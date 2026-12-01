@@ -834,3 +834,198 @@ publicEventTickets:
         $ref: ../common/responses.yaml#/NotFound
       '429':
         $ref: ../common/responses.yaml#/TooManyRequests
+publicEventQuote:
+  post:
+    tags: [Events]
+    operationId: quoteEventTickets
+    summary: "What tickets cost"
+    description: >-
+      Public. The all-in price of the tickets chosen: tax, fees and any discount code included. Nothing is reserved. A
+      ticket type that is not on sale, or has fewer left, is refused (`SOLD_OUT` when the tickets are gone).
+    security: []
+    parameters:
+      - name: organizerSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventSlug
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventQuoteRequest
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventQuote
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+myEventOrders:
+  get:
+    tags: [Events]
+    operationId: listMyEventOrders
+    summary: "The signed-in person's ticket orders"
+    description: Newest first, up to 100.
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventOrderList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+  post:
+    tags: [Events]
+    operationId: placeEventOrder
+    summary: "Order tickets"
+    description: >-
+      Needs sign-in. A free order is confirmed. Any other waits for payment and keeps the tickets for a few minutes
+      (`expiresAt`); pay it through `…/payment`. `SOLD_OUT` when someone took the last tickets, `PAYMENT_UNAVAILABLE`
+      when the organizer cannot take online payments yet.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventOrderRequest
+    responses:
+      '201':
+        description: Placed.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventOrder
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+myEventOrder:
+  get:
+    tags: [Events]
+    operationId: getMyEventOrder
+    summary: "One of the signed-in person's ticket orders"
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventOrder
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+myEventOrderPayment:
+  post:
+    tags: [Events]
+    operationId: startEventOrderPayment
+    summary: "Pay for an order"
+    description: Starts (or resumes) the online payment of an order waiting for it, and gives the provider's page to send the person to.
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              language:
+                type: string
+                maxLength: 5
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ../scheduling/schemas.yaml#/PaymentStart
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+
+myEventOrderPaymentCheck:
+  post:
+    tags: [Events]
+    operationId: checkEventOrderPayment
+    summary: "The person came back from the payment page"
+    description: Asks the provider now, and shows where the order stands.
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventOrder
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+
+myEventOrderCancel:
+  post:
+    tags: [Events]
+    operationId: cancelEventOrder
+    summary: "Let go of an order that is not paid"
+    description: The tickets go back on sale. An order that was paid is refunded through its own rules, not here (`CONFLICT`).
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventOrder
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+

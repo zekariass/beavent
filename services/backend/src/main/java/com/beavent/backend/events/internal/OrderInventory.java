@@ -1,0 +1,118 @@
+package com.beavent.backend.events.internal;
+
+import com.beavent.backend.platform.Ids;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+import org.jooq.DSLContext;
+import org.jooq.Record;
+
+/**
+ * The inventory movements of a ticket order (plan 6.4): reserving the tickets when the order is placed, confirming
+ * them when it is paid, letting them go when it is not. A ticket counts against every bucket it draws on (the date's
+ * total, its type's, the pools it is in); movements are written in bucket-id order, so two orders at once cannot wait
+ * for each other, and the database refuses the one that would oversell (docs/03 §7).
+ */
+final class OrderInventory {
+
+    private OrderInventory() {}
+
+    /** One movement to make: how many units of an order line against one bucket. */
+    record Move(UUID bucketId, UUID lineId, int quantity) {}
+
+    /** The buckets a ticket of this type on this date counts against. */
+    static List<UUID> bucketsOf(DSLContext db, UUID occurrenceId, UUID ticketTypeId) {
+        return db.resultQuery("""
+                        SELECT b.id FROM events.inventory_buckets b
+                         WHERE b.occurrence_id = ?
+                           AND (b.scope = 'OCCURRENCE'
+                                OR (b.scope = 'TICKET_TYPE' AND b.ticket_type_id = ?::uuid)
+                                OR (b.scope = 'POOL' AND EXISTS (
+                                      SELECT 1 FROM events.pool_ticket_types p
+                                       WHERE p.bucket_id = b.id AND p.ticket_type_id = ?::uuid)))
+                        """, occurrenceId, ticketTypeId, ticketTypeId).fetch(r -> r.get(0, UUID.class));
+    }
+
+    /** What each ticket line of an order needs, against each bucket it counts against, in bucket order. */
+    static List<Move> movesFor(DSLContext db, UUID orderId) {
+        List<Move> moves = new ArrayList<>();
+        for (Record line : db.resultQuery(
+                        "SELECT id, occurrence_id, ticket_type_id, quantity FROM commerce.order_lines"
+                                + " WHERE order_id = ? AND line_type = 'TICKET' ORDER BY seq",
+                        orderId)
+                .fetch()) {
+            for (UUID bucket :
+                    bucketsOf(db, line.get("occurrence_id", UUID.class), line.get("ticket_type_id", UUID.class))) {
+                moves.add(new Move(bucket, line.get("id", UUID.class), line.get("quantity", Integer.class)));
+            }
+        }
+        moves.sort(Comparator.comparing(Move::bucketId).thenComparing(Move::lineId));
+        return moves;
+    }
+
+    /** Writes one kind of movement for each of the moves, in the order given. */
+    static void write(DSLContext db, UUID orgId, UUID orderId, UUID actor, String kind, List<Move> moves) {
+        for (Move m : moves) {
+            db.execute(
+                    "INSERT INTO events.inventory_movements (id, org_id, bucket_id, kind, quantity, order_id,"
+                            + " order_line_id, actor_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    Ids.newId(),
+                    orgId,
+                    m.bucketId(),
+                    kind,
+                    m.quantity(),
+                    orderId,
+                    m.lineId(),
+                    actor);
+        }
+    }
+
+    /** Reserves what the order needs; the database raises when a bucket would be oversold. */
+    static void reserve(DSLContext db, UUID orgId, UUID orderId, UUID actor) {
+        write(db, orgId, orderId, actor, "RESERVE", movesFor(db, orderId));
+    }
+
+    /** Takes tickets out of the buckets for an order that needs no reservation (free, or paid late). */
+    static void sell(DSLContext db, UUID orgId, UUID orderId, UUID actor) {
+        write(db, orgId, orderId, actor, "SELL", movesFor(db, orderId));
+    }
+
+    /** The reservations of an order that are neither confirmed nor released yet, in bucket order. */
+    static List<Move> open(DSLContext db, UUID orderId) {
+        return db.resultQuery("""
+                        SELECT r.bucket_id, r.order_line_id, r.quantity FROM events.inventory_movements r
+                         WHERE r.order_id = ? AND r.kind = 'RESERVE'
+                           AND NOT EXISTS (SELECT 1 FROM events.inventory_movements s
+                                            WHERE s.order_line_id = r.order_line_id AND s.bucket_id = r.bucket_id
+                                              AND s.kind IN ('RELEASE', 'CONFIRM'))
+                         ORDER BY r.bucket_id, r.order_line_id
+                        """, orderId)
+                .fetch(r -> new Move(
+                        r.get("bucket_id", UUID.class),
+                        r.get("order_line_id", UUID.class),
+                        r.get("quantity", Integer.class)));
+    }
+
+    static void confirm(DSLContext db, UUID orgId, UUID orderId, UUID actor) {
+        write(db, orgId, orderId, actor, "CONFIRM", open(db, orderId));
+    }
+
+    static void release(DSLContext db, UUID orgId, UUID orderId, UUID actor) {
+        write(db, orgId, orderId, actor, "RELEASE", open(db, orderId));
+    }
+
+    /** Whether the tickets of an order were ever taken out of the buckets (confirmed, or sold directly). */
+    static boolean taken(DSLContext db, UUID orderId) {
+        return db.resultQuery(
+                        "SELECT EXISTS (SELECT 1 FROM events.inventory_movements WHERE order_id = ?"
+                                + " AND kind IN ('CONFIRM', 'SELL'))",
+                        orderId)
+                .fetchOne(0, Boolean.class);
+    }
+
+    /** Whether the order holds tickets now (a reservation not yet settled). */
+    static boolean holding(DSLContext db, UUID orderId) {
+        return !open(db, orderId).isEmpty();
+    }
+}

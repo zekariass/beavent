@@ -831,3 +831,212 @@ TicketOptions:
       type: array
       items:
         $ref: '#/TicketOption'
+CheckoutItem:
+  type: object
+  required: [ticketTypeId, quantity]
+  properties:
+    ticketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    quantity:
+      type: integer
+      minimum: 1
+      maximum: 500
+    amountMinor:
+      type: integer
+      format: int64
+      minimum: 0
+      description: Donation and pay-what-you-want only - what is given for each ticket; the suggested amount when absent.
+EventQuoteRequest:
+  type: object
+  required: [items]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: The date. Needed when the event has several dates still to come.
+    items:
+      type: array
+      minItems: 1
+      maxItems: 30
+      items:
+        $ref: '#/CheckoutItem'
+    promoCode:
+      type: string
+      maxLength: 40
+EventOrderRequest:
+  type: object
+  required: [organizerSlug, eventSlug, items]
+  properties:
+    organizerSlug:
+      type: string
+    eventSlug:
+      type: string
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    items:
+      type: array
+      minItems: 1
+      maxItems: 30
+      items:
+        $ref: '#/CheckoutItem'
+    promoCode:
+      type: string
+      maxLength: 40
+EventOrderLine:
+  type: object
+  required: [type, description, quantity, unitPriceMinor, discountMinor, totalMinor]
+  properties:
+    type:
+      type: string
+      description: "`TICKET`, or `BUYER_FEE` for a fee on the tickets."
+    ticketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    description:
+      type: string
+    quantity:
+      type: integer
+    unitPriceMinor:
+      type: integer
+      format: int64
+    discountMinor:
+      type: integer
+      format: int64
+    totalMinor:
+      type: integer
+      format: int64
+EventQuote:
+  type: object
+  description: The all-in price (tax and fees included), in minor units of the event's currency.
+  required: [occurrenceId, currency, lines, subtotalMinor, discountMinor, taxMinor, feesMinor, totalMinor]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    currency:
+      type: string
+    lines:
+      type: array
+      items:
+        $ref: '#/EventOrderLine'
+    subtotalMinor:
+      type: integer
+      format: int64
+    discountMinor:
+      type: integer
+      format: int64
+    taxMinor:
+      type: integer
+      format: int64
+    feesMinor:
+      type: integer
+      format: int64
+    totalMinor:
+      type: integer
+      format: int64
+    promoCode:
+      type: string
+    promoStatus:
+      type: string
+      enum: [APPLIED, UNKNOWN, EXPIRED, USED_UP, NOT_ELIGIBLE, NOT_APPLICABLE]
+EventOrderEvent:
+  type: object
+  required: [eventId, organizerSlug, eventSlug, title, occurrenceId, startsAt, timezone]
+  properties:
+    eventId:
+      $ref: ../common/schemas.yaml#/Uuid
+    organizerSlug:
+      type: string
+    eventSlug:
+      type: string
+    title:
+      type: string
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+    slotLabel:
+      type: string
+EventOrderPayment:
+  type: object
+  description: Where the online payment of an order stands.
+  required: [state, dueNowMinor, paidMinor, atVenueMinor, currency]
+  properties:
+    state:
+      type: string
+      enum: [NOT_REQUIRED, AWAITING_PAYMENT, PAID, FAILED, EXPIRED]
+    dueNowMinor:
+      type: integer
+      format: int64
+    paidMinor:
+      type: integer
+      format: int64
+    atVenueMinor:
+      type: integer
+      format: int64
+    currency:
+      type: string
+    expiresAt:
+      $ref: ../common/schemas.yaml#/Instant
+    redirectUrl:
+      type: [string, 'null']
+      format: uri
+EventOrder:
+  type: object
+  required: [id, number, status, paymentStatus, currency, totalMinor, lines]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    number:
+      type: string
+    status:
+      type: string
+      enum: [PENDING_PAYMENT, CONFIRMED, EXPIRED, CANCELLED, COMPLETED, DRAFT]
+    paymentStatus:
+      type: string
+    currency:
+      type: string
+    totalMinor:
+      type: integer
+      format: int64
+    expiresAt:
+      $ref: ../common/schemas.yaml#/Instant
+      description: Until when the tickets are kept for an order waiting for payment.
+    placedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    event:
+      $ref: '#/EventOrderEvent'
+    lines:
+      type: array
+      items:
+        $ref: '#/EventOrderLine'
+    payment:
+      $ref: '#/EventOrderPayment'
+EventOrderSummary:
+  type: object
+  required: [id, number, status, paymentStatus, currency, totalMinor]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    number:
+      type: string
+    status:
+      type: string
+    paymentStatus:
+      type: string
+    currency:
+      type: string
+    totalMinor:
+      type: integer
+      format: int64
+    placedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    event:
+      $ref: '#/EventOrderEvent'
+EventOrderList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/EventOrderSummary'

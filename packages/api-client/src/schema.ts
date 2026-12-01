@@ -3040,6 +3040,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/events/{organizerSlug}/{eventSlug}/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What tickets cost
+         * @description Public. The all-in price of the tickets chosen: tax, fees and any discount code included. Nothing is reserved. A ticket type that is not on sale, or has fewer left, is refused (`SOLD_OUT` when the tickets are gone).
+         */
+        post: operations["quoteEventTickets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/event-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in person's ticket orders
+         * @description Newest first, up to 100.
+         */
+        get: operations["listMyEventOrders"];
+        put?: never;
+        /**
+         * Order tickets
+         * @description Needs sign-in. A free order is confirmed. Any other waits for payment and keeps the tickets for a few minutes (`expiresAt`); pay it through `…/payment`. `SOLD_OUT` when someone took the last tickets, `PAYMENT_UNAVAILABLE` when the organizer cannot take online payments yet.
+         */
+        post: operations["placeEventOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/event-orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of the signed-in person's ticket orders */
+        get: operations["getMyEventOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/event-orders/{orderId}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay for an order
+         * @description Starts (or resumes) the online payment of an order waiting for it, and gives the provider's page to send the person to.
+         */
+        post: operations["startEventOrderPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/event-orders/{orderId}/payment/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The person came back from the payment page
+         * @description Asks the provider now, and shows where the order stands.
+         */
+        post: operations["checkEventOrderPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/event-orders/{orderId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Let go of an order that is not paid
+         * @description The tickets go back on sale. An order that was paid is refunded through its own rules, not here (`CONFLICT`).
+         */
+        post: operations["cancelEventOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/event-venues": {
         parameters: {
             query?: never;
@@ -7932,6 +8053,115 @@ export interface components {
             onlineProvider?: string;
             organizer: components["schemas"]["PublicEventOrganizer"];
             publishedAt?: components["schemas"]["Instant"];
+        };
+        CheckoutItem: {
+            ticketTypeId: components["schemas"]["Uuid"];
+            quantity: number;
+            /**
+             * Format: int64
+             * @description Donation and pay-what-you-want only - what is given for each ticket; the suggested amount when absent.
+             */
+            amountMinor?: number;
+        };
+        EventQuoteRequest: {
+            /** @description The date. Needed when the event has several dates still to come. */
+            occurrenceId?: components["schemas"]["Uuid"];
+            items: components["schemas"]["CheckoutItem"][];
+            promoCode?: string;
+        };
+        EventOrderLine: {
+            /** @description `TICKET`, or `BUYER_FEE` for a fee on the tickets. */
+            type: string;
+            ticketTypeId?: components["schemas"]["Uuid"];
+            description: string;
+            quantity: number;
+            /** Format: int64 */
+            unitPriceMinor: number;
+            /** Format: int64 */
+            discountMinor: number;
+            /** Format: int64 */
+            totalMinor: number;
+        };
+        /** @description The all-in price (tax and fees included), in minor units of the event's currency. */
+        EventQuote: {
+            occurrenceId: components["schemas"]["Uuid"];
+            currency: string;
+            lines: components["schemas"]["EventOrderLine"][];
+            /** Format: int64 */
+            subtotalMinor: number;
+            /** Format: int64 */
+            discountMinor: number;
+            /** Format: int64 */
+            taxMinor: number;
+            /** Format: int64 */
+            feesMinor: number;
+            /** Format: int64 */
+            totalMinor: number;
+            promoCode?: string;
+            /** @enum {string} */
+            promoStatus?: "APPLIED" | "UNKNOWN" | "EXPIRED" | "USED_UP" | "NOT_ELIGIBLE" | "NOT_APPLICABLE";
+        };
+        EventOrderEvent: {
+            eventId: components["schemas"]["Uuid"];
+            organizerSlug: string;
+            eventSlug: string;
+            title: string;
+            occurrenceId: components["schemas"]["Uuid"];
+            startsAt: components["schemas"]["Instant"];
+            timezone: string;
+            slotLabel?: string;
+        };
+        EventOrderSummary: {
+            id: components["schemas"]["Uuid"];
+            number: string;
+            status: string;
+            paymentStatus: string;
+            currency: string;
+            /** Format: int64 */
+            totalMinor: number;
+            placedAt?: components["schemas"]["Instant"];
+            event?: components["schemas"]["EventOrderEvent"];
+        };
+        EventOrderList: {
+            items: components["schemas"]["EventOrderSummary"][];
+        };
+        EventOrderRequest: {
+            organizerSlug: string;
+            eventSlug: string;
+            occurrenceId?: components["schemas"]["Uuid"];
+            items: components["schemas"]["CheckoutItem"][];
+            promoCode?: string;
+        };
+        /** @description Where the online payment of an order stands. */
+        EventOrderPayment: {
+            /** @enum {string} */
+            state: "NOT_REQUIRED" | "AWAITING_PAYMENT" | "PAID" | "FAILED" | "EXPIRED";
+            /** Format: int64 */
+            dueNowMinor: number;
+            /** Format: int64 */
+            paidMinor: number;
+            /** Format: int64 */
+            atVenueMinor: number;
+            currency: string;
+            expiresAt?: components["schemas"]["Instant"];
+            /** Format: uri */
+            redirectUrl?: string | null;
+        };
+        EventOrder: {
+            id: components["schemas"]["Uuid"];
+            number: string;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "CONFIRMED" | "EXPIRED" | "CANCELLED" | "COMPLETED" | "DRAFT";
+            paymentStatus: string;
+            currency: string;
+            /** Format: int64 */
+            totalMinor: number;
+            /** @description Until when the tickets are kept for an order waiting for payment. */
+            expiresAt?: components["schemas"]["Instant"];
+            placedAt?: components["schemas"]["Instant"];
+            event?: components["schemas"]["EventOrderEvent"];
+            lines: components["schemas"]["EventOrderLine"][];
+            payment?: components["schemas"]["EventOrderPayment"];
         };
         SharedVenue: {
             id: components["schemas"]["Uuid"];
@@ -15068,6 +15298,191 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    quoteEventTickets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizerSlug: string;
+                eventSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventQuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventQuote"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listMyEventOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOrderList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    placeEventOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Placed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOrder"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getMyEventOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOrder"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    startEventOrderPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    language?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentStart"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    checkEventOrderPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOrder"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    cancelEventOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOrder"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listEventVenues: {

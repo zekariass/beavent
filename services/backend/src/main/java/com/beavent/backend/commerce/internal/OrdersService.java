@@ -14,6 +14,7 @@ import static com.beavent.db.commerce.Tables.PROMOTIONS;
 import static com.beavent.db.commerce.Tables.PROMOTION_TARGETS;
 import static com.beavent.db.commerce.Tables.PROMO_CODES;
 import static com.beavent.db.commerce.Tables.REDEMPTIONS;
+import static com.beavent.db.events.Tables.TICKET_TYPES;
 import static com.beavent.db.ref.Tables.MARKETS;
 import static com.beavent.db.ref.Tables.TAX_RATES;
 import static com.beavent.db.scheduling.Tables.APPOINTMENTS;
@@ -88,13 +89,112 @@ class OrdersService implements Orders {
 
     @Override
     public Placed place(UUID orgId, Basket basket, String status, Instant expiresAt, UUID actorUserId) {
+        return place(orgId, basket, status, expiresAt, actorUserId, null, null);
+    }
+
+    /** What a ticket line sells, by its index in the basket. */
+    record TicketRef(UUID ticketTypeId, UUID occurrenceId) {}
+
+    @Override
+    public Quote quoteTickets(UUID orgId, TicketBasket basket) {
+        Basket plain = plain(basket);
+        return toQuote(price(
+                orgId,
+                plain,
+                entitySeller(basket.legalEntityId()),
+                ticketItems(
+                        plain.lines(),
+                        basket.lines().stream().map(TicketLine::ticketTypeId).toList())));
+    }
+
+    @Override
+    public Placed placeTickets(UUID orgId, TicketBasket basket, String status, Instant expiresAt, UUID actorUserId) {
+        Map<Integer, TicketRef> refs = new HashMap<>();
+        for (int i = 0; i < basket.lines().size(); i++) {
+            TicketLine line = basket.lines().get(i);
+            refs.put(i, new TicketRef(line.ticketTypeId(), line.occurrenceId()));
+        }
+        return place(orgId, plain(basket), status, expiresAt, actorUserId, entitySeller(basket.legalEntityId()), refs);
+    }
+
+    /** A ticket basket as the pricing code knows baskets: lines of type {@code TICKET} without a catalogue item. */
+    private static Basket plain(TicketBasket b) {
+        List<LineInput> lines = new ArrayList<>();
+        for (TicketLine l : b.lines()) {
+            lines.add(
+                    new LineInput("TICKET", null, null, null, null, l.description(), l.quantity(), l.unitPriceMinor()));
+        }
+        return new Basket(
+                null, b.customerId(), b.buyerUserId(), b.channel(), b.currency(), lines, b.promoCode(), null, b.at());
+    }
+
+    private List<OrderPricing.Item> ticketItems(List<LineInput> lines, List<UUID> ticketTypeIds) {
+        List<OrderPricing.Item> items = new ArrayList<>();
+        for (int i = 0; i < lines.size(); i++) {
+            LineInput in = lines.get(i);
+            if (in.quantity() <= 0 || in.unitPriceMinor() < 0) {
+                throw new ApiException(
+                        ProblemCode.VALIDATION_FAILED, "Quantities are positive and prices not negative.");
+            }
+            String category = dsl.select(TICKET_TYPES.TAX_CATEGORY_CODE)
+                    .from(TICKET_TYPES)
+                    .where(TICKET_TYPES.ID.eq(ticketTypeIds.get(i)))
+                    .fetchOne(TICKET_TYPES.TAX_CATEGORY_CODE);
+            if (category == null) throw new ApiException(ProblemCode.NOT_FOUND, "Unknown ticket type.");
+            items.add(new OrderPricing.Item(in, null, null, category));
+        }
+        return items;
+    }
+
+    /** The seller of an event: its legal entity, with the market's default for whether prices include tax. */
+    private Seller entitySeller(UUID legalEntityId) {
+        var row = dsl.select(
+                        LEGAL_ENTITIES.ID,
+                        LEGAL_ENTITIES.COUNTRY_CODE,
+                        LEGAL_ENTITIES.TAX_REGIME,
+                        MARKETS.PRICES_INCLUDE_TAX,
+                        MARKETS.DEFAULT_TIMEZONE)
+                .from(LEGAL_ENTITIES)
+                .leftJoin(MARKETS)
+                .on(MARKETS.COUNTRY_CODE.eq(LEGAL_ENTITIES.COUNTRY_CODE))
+                .where(LEGAL_ENTITIES.ID.eq(legalEntityId))
+                .fetchOne();
+        if (row == null) throw new ApiException(ProblemCode.NOT_FOUND, "Unknown seller.");
+        return new Seller(
+                null,
+                row.value1(),
+                row.value2(),
+                row.value3(),
+                row.value4() == null || row.value4(),
+                ZoneId.of(row.value5() == null ? "Africa/Addis_Ababa" : row.value5()));
+    }
+
+    private Placed place(
+            UUID orgId,
+            Basket basket,
+            String status,
+            Instant expiresAt,
+            UUID actorUserId,
+            Seller entity,
+            Map<Integer, TicketRef> refs) {
         if (!status.equals("PENDING_PAYMENT") && !status.equals("CONFIRMED")) {
             throw new IllegalArgumentException("An order is placed PENDING_PAYMENT or CONFIRMED");
         }
         if (status.equals("PENDING_PAYMENT") && expiresAt == null) {
             throw new IllegalArgumentException("A pending order needs expiresAt");
         }
-        Priced priced = price(orgId, basket);
+        Priced priced = entity == null
+                ? price(orgId, basket)
+                : price(
+                        orgId,
+                        basket,
+                        entity,
+                        ticketItems(
+                                basket.lines(),
+                                java.util.stream.IntStream.range(
+                                                0, basket.lines().size())
+                                        .mapToObj(i -> refs.get(i).ticketTypeId())
+                                        .toList()));
         // The buyer saw a price with their code in it: never place at another price without telling them.
         if (priced.promo() != null && !priced.promo().status().equals("APPLIED")) {
             throw new ApiException(
@@ -128,7 +228,7 @@ class OrdersService implements Orders {
                 .set(ORDERS.CONFIRMED_AT, status.equals("CONFIRMED") ? at : null)
                 .execute();
 
-        Map<Integer, UUID> lineIds = writeLines(orgId, orderId, basket, r, seller, 0);
+        Map<Integer, UUID> lineIds = writeLines(orgId, orderId, basket, r, seller, 0, refs);
 
         for (PromotionEngine.Applied a : r.promotions()) {
             dsl.insertInto(REDEMPTIONS)
@@ -211,7 +311,8 @@ class OrdersService implements Orders {
                 .from(ORDER_LINES)
                 .where(ORDER_LINES.ORDER_ID.eq(orderId))
                 .fetchOne(0, Short.class);
-        Map<Integer, UUID> lineIds = writeLines(orgId, orderId, basket, r, priced.seller(), last == null ? 0 : last);
+        Map<Integer, UUID> lineIds =
+                writeLines(orgId, orderId, basket, r, priced.seller(), last == null ? 0 : last, null);
         for (PromotionEngine.Applied a : r.promotions()) {
             dsl.insertInto(REDEMPTIONS)
                     .set(REDEMPTIONS.ORG_ID, orgId)
@@ -250,7 +351,13 @@ class OrdersService implements Orders {
      * order already has. Returns the id of each line by its index.
      */
     private Map<Integer, UUID> writeLines(
-            UUID orgId, UUID orderId, Basket basket, OrderPricing.Result r, Seller seller, int seqOffset) {
+            UUID orgId,
+            UUID orderId,
+            Basket basket,
+            OrderPricing.Result r,
+            Seller seller,
+            int seqOffset,
+            Map<Integer, TicketRef> refs) {
         Map<Integer, UUID> lineIds = new HashMap<>();
         for (PricedLine line : r.lines()) lineIds.put(line.index(), Ids.newId());
         Map<String, TaxEngine.Rate> rates = sellerRates(seller, basket.at());
@@ -258,6 +365,7 @@ class OrdersService implements Orders {
         for (PricedLine line : r.lines()) {
             LineInput in = line.index() < basket.lines().size() ? basket.lines().get(line.index()) : null;
             UUID id = lineIds.get(line.index());
+            TicketRef ref = refs == null ? null : refs.get(line.index());
             dsl.insertInto(ORDER_LINES)
                     .set(ORDER_LINES.ID, id)
                     .set(ORDER_LINES.ORG_ID, orgId)
@@ -271,6 +379,8 @@ class OrdersService implements Orders {
                     .set(ORDER_LINES.ADDON_ID, in == null ? null : in.addonId())
                     .set(ORDER_LINES.GIFT_CARD_PROGRAM_ID, in == null ? null : in.giftCardProgramId())
                     .set(ORDER_LINES.PRODUCT_VARIANT_ID, in == null ? null : in.productVariantId())
+                    .set(ORDER_LINES.TICKET_TYPE_ID, ref == null ? null : ref.ticketTypeId())
+                    .set(ORDER_LINES.OCCURRENCE_ID, ref == null ? null : ref.occurrenceId())
                     .set(ORDER_LINES.STAFF_ID, in == null ? null : in.staffId())
                     .set(ORDER_LINES.DESCRIPTION, line.description())
                     .set(ORDER_LINES.QUANTITY, line.quantity())
@@ -303,8 +413,11 @@ class OrdersService implements Orders {
 
     private Priced price(UUID orgId, Basket basket) {
         if (basket.lines().isEmpty()) throw new ApiException(ProblemCode.VALIDATION_FAILED, "The basket is empty.");
-        Seller seller = seller(basket.locationId());
-        List<OrderPricing.Item> items = items(basket.lines());
+        return price(orgId, basket, seller(basket.locationId()), items(basket.lines()));
+    }
+
+    private Priced price(UUID orgId, Basket basket, Seller seller, List<OrderPricing.Item> items) {
+        if (basket.lines().isEmpty()) throw new ApiException(ProblemCode.VALIDATION_FAILED, "The basket is empty.");
         Promotions promotions = promotions(orgId, basket, seller);
         BigDecimal platformVat = fees.platformVatRate(orgId, basket.at());
         TaxEngine.Rate platformRate = platformVat.signum() == 0 ? null : platformFeeRate(seller, basket.at());
