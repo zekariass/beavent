@@ -1,0 +1,332 @@
+LocalizedTexts:
+  type: object
+  description: A text per language (`am`, `en`, `om`).
+  additionalProperties:
+    type: string
+EventKind:
+  type: string
+  enum: [SINGLE, MULTI_DAY]
+  description: "`SINGLE`: one date and time (up to 24 hours). `MULTI_DAY`: one run over several days (up to 14). Recurring, timed-entry and class series come with 6.2."
+EventStatus:
+  type: string
+  enum: [DRAFT, PENDING_REVIEW, SCHEDULED, PUBLISHED, SALES_PAUSED, POSTPONED, CANCELLED, COMPLETED, ARCHIVED]
+NewEvent:
+  type: object
+  required: [title, category, kind, sourceLanguage]
+  properties:
+    title:
+      type: string
+      minLength: 3
+      maxLength: 120
+    category:
+      type: string
+      description: An event category code (`MUSIC`) or its id.
+    kind:
+      $ref: '#/EventKind'
+    sourceLanguage:
+      type: string
+      enum: [am, en]
+EventTranslation:
+  type: object
+  required: [title]
+  properties:
+    title:
+      type: string
+      minLength: 3
+      maxLength: 120
+    summary:
+      type: string
+      maxLength: 280
+    description:
+      type: string
+      maxLength: 8000
+      description: Paragraphs separated by a blank line.
+    machineTranslated:
+      type: boolean
+EventTranslationView:
+  type: object
+  required: [title, machineTranslated]
+  properties:
+    title:
+      type: string
+    summary:
+      type: string
+    description:
+      type: string
+    machineTranslated:
+      type: boolean
+AgendaItem:
+  type: object
+  required: [title]
+  properties:
+    time:
+      type: string
+      pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+    title:
+      $ref: '#/LocalizedTexts'
+    description:
+      $ref: '#/LocalizedTexts'
+LineupPerson:
+  type: object
+  required: [name]
+  properties:
+    name:
+      type: string
+      maxLength: 120
+    role:
+      $ref: '#/LocalizedTexts'
+    bio:
+      $ref: '#/LocalizedTexts'
+EventFaq:
+  type: object
+  required: [question, answer]
+  properties:
+    question:
+      $ref: '#/LocalizedTexts'
+    answer:
+      $ref: '#/LocalizedTexts'
+EventLink:
+  type: object
+  required: [label, url]
+  properties:
+    label:
+      type: string
+      maxLength: 80
+    url:
+      type: string
+      maxLength: 310
+EventContent:
+  type: object
+  description: What the event page shows besides the description. At most 50 of each; every text is per language.
+  properties:
+    agenda:
+      type: array
+      items:
+        $ref: '#/AgendaItem'
+    lineup:
+      type: array
+      items:
+        $ref: '#/LineupPerson'
+    faqs:
+      type: array
+      items:
+        $ref: '#/EventFaq'
+    highlights:
+      type: array
+      items:
+        $ref: '#/LocalizedTexts'
+    links:
+      type: array
+      items:
+        $ref: '#/EventLink'
+EventSettings:
+  type: object
+  required: [refundPolicy, maxTicketsPerOrder, waitlist, transfers, askMarketingConsent]
+  properties:
+    refundPolicy:
+      type: string
+      enum: [NO_REFUNDS, UNTIL_1_DAY, UNTIL_7_DAYS, UNTIL_30_DAYS, CUSTOM]
+    refundPolicyText:
+      type: string
+      maxLength: 500
+    minAge:
+      type: integer
+      minimum: 0
+      maximum: 25
+    maxTicketsPerOrder:
+      type: integer
+      minimum: 1
+      maximum: 500
+    waitlist:
+      type: boolean
+    transfers:
+      type: boolean
+    askMarketingConsent:
+      type: boolean
+EventCover:
+  type: object
+  properties:
+    fileId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: An uploaded, processed image of the organization; absent takes the cover away.
+EventScheduleInput:
+  type: object
+  required: [startsAt, endsAt, timezone]
+  properties:
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+      description: The time zone of the place, for example `Africa/Addis_Ababa`.
+    doorsOpenAt:
+      $ref: ../common/schemas.yaml#/Instant
+EventScheduleView:
+  type: object
+  required: [occurrenceId, startsAt, endsAt, timezone]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+    doorsOpenAt:
+      $ref: ../common/schemas.yaml#/Instant
+OnlineAccessInput:
+  type: object
+  required: [provider]
+  properties:
+    provider:
+      type: string
+      enum: [ZOOM, GOOGLE_MEET, YOUTUBE_LIVE, FACEBOOK_LIVE, TELEGRAM, CUSTOM]
+    url:
+      type: string
+      maxLength: 500
+      description: The join link, kept sealed and shown only to ticket holders. Absent keeps the one already set.
+    instructions:
+      type: string
+      maxLength: 500
+    revealAt:
+      $ref: ../common/schemas.yaml#/Instant
+EventVenueInput:
+  type: object
+  description: Where the event is. One of an own place (`locationId`) or a shared venue (`placeId`), and/or `online`; the event needs at least one.
+  properties:
+    locationId:
+      $ref: ../common/schemas.yaml#/Uuid
+    placeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    online:
+      $ref: '#/OnlineAccessInput'
+EventVenueView:
+  type: object
+  required: [type, onlineLinkSet]
+  properties:
+    type:
+      type: string
+      enum: [OWN_LOCATION, SHARED_VENUE, ONLINE, HYBRID]
+    locationId:
+      $ref: ../common/schemas.yaml#/Uuid
+    placeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    placeName:
+      type: string
+    landmark:
+      type: string
+    onlineProvider:
+      type: string
+    onlineLinkSet:
+      type: boolean
+    onlineRevealAt:
+      $ref: ../common/schemas.yaml#/Instant
+    onlineInstructions:
+      type: string
+EventCheck:
+  type: object
+  description: One thing to do before the event can be sent (`DETAILS`, `SCHEDULE`, `VENUE` are required; `COVER`, `TRANSLATIONS` are not).
+  required: [code, met, required]
+  properties:
+    code:
+      type: string
+    met:
+      type: boolean
+    required:
+      type: boolean
+EventDetail:
+  type: object
+  required: [id, slug, status, kind, format, sourceLanguage, currency, categoryId, categoryCode, translations, content, settings, readiness, createdAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    slug:
+      type: string
+    status:
+      $ref: '#/EventStatus'
+    kind:
+      $ref: '#/EventKind'
+    format:
+      type: string
+      enum: [IN_PERSON, ONLINE, HYBRID]
+    sourceLanguage:
+      type: string
+    currency:
+      type: string
+    categoryId:
+      $ref: ../common/schemas.yaml#/Uuid
+    categoryCode:
+      type: string
+    translations:
+      type: object
+      additionalProperties:
+        $ref: '#/EventTranslationView'
+    content:
+      $ref: '#/EventContent'
+    settings:
+      $ref: '#/EventSettings'
+    coverFileId:
+      $ref: ../common/schemas.yaml#/Uuid
+    coverUrl:
+      type: string
+    schedule:
+      $ref: '#/EventScheduleView'
+    venue:
+      $ref: '#/EventVenueView'
+    publishAt:
+      $ref: ../common/schemas.yaml#/Instant
+    publishedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    submittedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    reviewNote:
+      type: string
+      description: Why staff sent the event back, until it is sent again.
+    readiness:
+      type: array
+      items:
+        $ref: '#/EventCheck'
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+EventRow:
+  type: object
+  required: [id, slug, title, status, kind, format, createdAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    slug:
+      type: string
+    title:
+      type: string
+    status:
+      $ref: '#/EventStatus'
+    kind:
+      $ref: '#/EventKind'
+    format:
+      type: string
+    nextStartsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+    coverUrl:
+      type: string
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+EventPage:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/EventRow'
+    nextCursor:
+      type: string
+EventSubmit:
+  type: object
+  properties:
+    publishAt:
+      $ref: ../common/schemas.yaml#/Instant
+      description: When to publish after any review; now when absent.

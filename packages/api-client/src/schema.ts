@@ -2650,6 +2650,214 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{orgId}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The organization's events
+         * @description Needs `events.manage`. `tab`: `UPCOMING` (default, soonest first), `DRAFTS` (drafts and events waiting for review) or `PAST`.
+         */
+        get: operations["listEvents"];
+        put?: never;
+        /**
+         * Start an event as a draft
+         * @description Needs `events.manage`. The seller of record is the organization's default legal entity and the currency its currency (`CONSTRAINT_VIOLATION` without registration details).
+         */
+        post: operations["createEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An event with everything its organizer needs to finish it
+         * @description Needs `events.manage`. `readiness` lists what is still needed before it can be sent.
+         */
+        get: operations["getEvent"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a draft
+         * @description Needs `events.manage`. Only a draft can be deleted.
+         */
+        delete: operations["deleteEvent"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/translations/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Write the title, summary and description in a language
+         * @description Needs `events.manage`. Allowed until the event is over, except while it waits for review.
+         */
+        put: operations["saveEventTranslation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the agenda, line-up, FAQs, highlights and links
+         * @description Needs `events.manage`.
+         */
+        put: operations["saveEventContent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Refund policy, age limit and the limits of an order
+         * @description Needs `events.manage`.
+         */
+        put: operations["saveEventSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set or take away the cover picture
+         * @description Needs `events.manage`. The picture is one the organization uploaded and that is ready (`REFERENCE_NOT_FOUND` otherwise).
+         */
+        put: operations["saveEventCover"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set when the event is
+         * @description Needs `events.manage`. Only while the event is a draft (`CONFLICT` after). A single event lasts up to 24 hours, a multi-day event 2 to 14 days; the start is in the future.
+         */
+        put: operations["saveEventSchedule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/venue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set where the event is: an own place, a shared venue, online, or both
+         * @description Needs `events.manage`. Only while the event is a draft, and after the date is set (`CONSTRAINT_VIOLATION`). The join link of an online event is stored sealed and is not part of any answer.
+         */
+        put: operations["saveEventVenue"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the event to be published
+         * @description Needs `events.publish`. A new organizer's first event goes to staff review (`PENDING_REVIEW`); every other one is published now, or at `publishAt` (`SCHEDULED`). `CONSTRAINT_VIOLATION` names what is missing.
+         */
+        post: operations["submitEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take an event back from review to draft
+         * @description Needs `events.publish`.
+         */
+        post: operations["withdrawEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/marketing/audience": {
         parameters: {
             query?: never;
@@ -3399,6 +3607,47 @@ export interface paths {
         get: operations["listMarketplaceListings"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Events waiting for review (default, oldest first) or sent back
+         * @description Needs `admin.moderation`, in the organizer's market. `DRAFT` lists events staff sent back.
+         */
+        get: operations["listEventsForReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/events/{eventId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve an event or send it back with a reason (audited)
+         * @description Needs `admin.moderation`; staff cannot decide about an organization they belong to. `APPROVE` puts the event live,
+         *     or on the calendar for its publishing time; `REJECT` returns it to the organizer as a draft with the reason.
+         */
+        post: operations["decideEvent"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6481,6 +6730,172 @@ export interface components {
             items: components["schemas"]["Review"][];
             nextCursor?: string;
         };
+        /** @enum {string} */
+        EventStatus: "DRAFT" | "PENDING_REVIEW" | "SCHEDULED" | "PUBLISHED" | "SALES_PAUSED" | "POSTPONED" | "CANCELLED" | "COMPLETED" | "ARCHIVED";
+        /**
+         * @description `SINGLE`: one date and time (up to 24 hours). `MULTI_DAY`: one run over several days (up to 14). Recurring, timed-entry and class series come with 6.2.
+         * @enum {string}
+         */
+        EventKind: "SINGLE" | "MULTI_DAY";
+        EventRow: {
+            id: components["schemas"]["Uuid"];
+            slug: string;
+            title: string;
+            status: components["schemas"]["EventStatus"];
+            kind: components["schemas"]["EventKind"];
+            format: string;
+            nextStartsAt?: components["schemas"]["Instant"];
+            timezone?: string;
+            coverUrl?: string;
+            createdAt: components["schemas"]["Instant"];
+        };
+        EventPage: {
+            items: components["schemas"]["EventRow"][];
+            nextCursor?: string;
+        };
+        NewEvent: {
+            title: string;
+            /** @description An event category code (`MUSIC`) or its id. */
+            category: string;
+            kind: components["schemas"]["EventKind"];
+            /** @enum {string} */
+            sourceLanguage: "am" | "en";
+        };
+        EventTranslationView: {
+            title: string;
+            summary?: string;
+            description?: string;
+            machineTranslated: boolean;
+        };
+        /** @description A text per language (`am`, `en`, `om`). */
+        LocalizedTexts: {
+            [key: string]: string;
+        };
+        AgendaItem: {
+            time?: string;
+            title: components["schemas"]["LocalizedTexts"];
+            description?: components["schemas"]["LocalizedTexts"];
+        };
+        LineupPerson: {
+            name: string;
+            role?: components["schemas"]["LocalizedTexts"];
+            bio?: components["schemas"]["LocalizedTexts"];
+        };
+        EventFaq: {
+            question: components["schemas"]["LocalizedTexts"];
+            answer: components["schemas"]["LocalizedTexts"];
+        };
+        EventLink: {
+            label: string;
+            url: string;
+        };
+        /** @description What the event page shows besides the description. At most 50 of each; every text is per language. */
+        EventContent: {
+            agenda?: components["schemas"]["AgendaItem"][];
+            lineup?: components["schemas"]["LineupPerson"][];
+            faqs?: components["schemas"]["EventFaq"][];
+            highlights?: components["schemas"]["LocalizedTexts"][];
+            links?: components["schemas"]["EventLink"][];
+        };
+        EventSettings: {
+            /** @enum {string} */
+            refundPolicy: "NO_REFUNDS" | "UNTIL_1_DAY" | "UNTIL_7_DAYS" | "UNTIL_30_DAYS" | "CUSTOM";
+            refundPolicyText?: string;
+            minAge?: number;
+            maxTicketsPerOrder: number;
+            waitlist: boolean;
+            transfers: boolean;
+            askMarketingConsent: boolean;
+        };
+        EventScheduleView: {
+            occurrenceId: components["schemas"]["Uuid"];
+            startsAt: components["schemas"]["Instant"];
+            endsAt: components["schemas"]["Instant"];
+            timezone: string;
+            doorsOpenAt?: components["schemas"]["Instant"];
+        };
+        EventVenueView: {
+            /** @enum {string} */
+            type: "OWN_LOCATION" | "SHARED_VENUE" | "ONLINE" | "HYBRID";
+            locationId?: components["schemas"]["Uuid"];
+            placeId?: components["schemas"]["Uuid"];
+            placeName?: string;
+            landmark?: string;
+            onlineProvider?: string;
+            onlineLinkSet: boolean;
+            onlineRevealAt?: components["schemas"]["Instant"];
+            onlineInstructions?: string;
+        };
+        /** @description One thing to do before the event can be sent (`DETAILS`, `SCHEDULE`, `VENUE` are required; `COVER`, `TRANSLATIONS` are not). */
+        EventCheck: {
+            code: string;
+            met: boolean;
+            required: boolean;
+        };
+        EventDetail: {
+            id: components["schemas"]["Uuid"];
+            slug: string;
+            status: components["schemas"]["EventStatus"];
+            kind: components["schemas"]["EventKind"];
+            /** @enum {string} */
+            format: "IN_PERSON" | "ONLINE" | "HYBRID";
+            sourceLanguage: string;
+            currency: string;
+            categoryId: components["schemas"]["Uuid"];
+            categoryCode: string;
+            translations: {
+                [key: string]: components["schemas"]["EventTranslationView"];
+            };
+            content: components["schemas"]["EventContent"];
+            settings: components["schemas"]["EventSettings"];
+            coverFileId?: components["schemas"]["Uuid"];
+            coverUrl?: string;
+            schedule?: components["schemas"]["EventScheduleView"];
+            venue?: components["schemas"]["EventVenueView"];
+            publishAt?: components["schemas"]["Instant"];
+            publishedAt?: components["schemas"]["Instant"];
+            submittedAt?: components["schemas"]["Instant"];
+            /** @description Why staff sent the event back, until it is sent again. */
+            reviewNote?: string;
+            readiness: components["schemas"]["EventCheck"][];
+            createdAt: components["schemas"]["Instant"];
+        };
+        EventTranslation: {
+            title: string;
+            summary?: string;
+            /** @description Paragraphs separated by a blank line. */
+            description?: string;
+            machineTranslated?: boolean;
+        };
+        EventCover: {
+            /** @description An uploaded, processed image of the organization; absent takes the cover away. */
+            fileId?: components["schemas"]["Uuid"];
+        };
+        EventScheduleInput: {
+            startsAt: components["schemas"]["Instant"];
+            endsAt: components["schemas"]["Instant"];
+            /** @description The time zone of the place, for example `Africa/Addis_Ababa`. */
+            timezone: string;
+            doorsOpenAt?: components["schemas"]["Instant"];
+        };
+        OnlineAccessInput: {
+            /** @enum {string} */
+            provider: "ZOOM" | "GOOGLE_MEET" | "YOUTUBE_LIVE" | "FACEBOOK_LIVE" | "TELEGRAM" | "CUSTOM";
+            /** @description The join link, kept sealed and shown only to ticket holders. Absent keeps the one already set. */
+            url?: string;
+            instructions?: string;
+            revealAt?: components["schemas"]["Instant"];
+        };
+        /** @description Where the event is. One of an own place (`locationId`) or a shared venue (`placeId`), and/or `online`; the event needs at least one. */
+        EventVenueInput: {
+            locationId?: components["schemas"]["Uuid"];
+            placeId?: components["schemas"]["Uuid"];
+            online?: components["schemas"]["OnlineAccessInput"];
+        };
+        EventSubmit: {
+            /** @description When to publish after any review; now when absent. */
+            publishAt?: components["schemas"]["Instant"];
+        };
         /**
          * @description `FOLLOWERS`: people who follow the business and keep "news and offers" on. `CLIENTS`: clients with a phone number
          *     and a recorded agreement to hear from the business. `PAST_CLIENTS`: those clients who came within `days` (default
@@ -6904,6 +7319,29 @@ export interface components {
         MarketplaceListingPage: {
             items: components["schemas"]["MarketplaceListing"][];
             page: components["schemas"]["PageInfo"];
+        };
+        EventReview: {
+            id: components["schemas"]["Uuid"];
+            orgId: components["schemas"]["Uuid"];
+            organizer: string;
+            title?: string;
+            status: string;
+            /** @enum {string} */
+            kind: "SINGLE" | "MULTI_DAY";
+            startsAt?: components["schemas"]["Instant"];
+            timezone?: string;
+            categoryCode?: string;
+            submittedAt?: components["schemas"]["Instant"];
+            reviewNote?: string;
+        };
+        EventReviewPage: {
+            items: components["schemas"]["EventReview"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        EventDecision: {
+            /** @enum {string} */
+            decision: "APPROVE" | "REJECT";
+            reason: string;
         };
         StaffReviewReport: {
             id: components["schemas"]["Uuid"];
@@ -12659,6 +13097,371 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    listEvents: {
+        parameters: {
+            query?: {
+                tab?: "UPCOMING" | "DRAFTS" | "PAST";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewEvent"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    getEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    saveEventTranslation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+                language: "am" | "en" | "om";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventTranslation"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    saveEventContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventContent"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    saveEventSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventSettings"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    saveEventCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventCover"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    saveEventSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventScheduleInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    saveEventVenue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventVenueInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    submitEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EventSubmit"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    withdrawEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     getMarketingAudience: {
         parameters: {
             query: {
@@ -13928,6 +14731,64 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    listEventsForReview: {
+        parameters: {
+            query?: {
+                status?: "PENDING_REVIEW" | "DRAFT";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventReviewPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    decideEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventDecision"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventReview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listReviewsForModeration: {

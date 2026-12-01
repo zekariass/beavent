@@ -20,7 +20,8 @@
 | 8.4 Notifications | **In progress** (26 Nov 2026) | Done: reminder and review-request choices, quiet hours, review request after a visit, messages about reviews and the marketplace, push notifications (code complete, waiting for a native build and credentials), a message to the business about bookings customers make and cancel, in Amharic and English by SMS, email and push. Left: WhatsApp and Telegram, an in-app inbox, and the real SMS provider (D4) |
 | 8.5 Basic marketing | **Done for text messages** (27 Nov 2026) | SMS campaigns to followers and to clients with a recorded agreement, counted links, stop from the message; console, API and the web pages for links and stopping. Left: WhatsApp and Telegram, email and push campaigns, automations, a booking checkbox for consent, conversions |
 | 4 POS and in-person sales | **In progress** | Cut into slices 4.1–4.5 (below). 4.1 (the cash drawer and checking a visit out in cash) 4.2 (gift cards, balance, split tender, discounts) and 4.3 (receipts) and 4.4 (platform fees on sales paid at the venue) done; next 4.5 products |
-| 5–10 | Not started | Unchanged except where noted in §0.2 (8.1–8.5 are under way or done, above) |
+| 6.1 Event authoring | **In progress** (28 Nov 2026), built beside Stage 4 | Slice 1 (backend: drafts, languages, content, dates, places, review and publishing) done. Next: the organizer wizard (slice 2), the public event page and events in search (slice 3), recurring and timed-entry schedules (6.2) |
+| 5, 6 (from 6.2), 7, 9–10 | Not started | Unchanged except where noted in §0.2 (8.1–8.5 are under way or done, above) |
 
 ### 0.2 Review findings (what was wrong or missing in v2, and what v3 does)
 
@@ -613,11 +614,18 @@ Built in slices, in this order (re-cut 26 Nov 2026 so that each ends with someth
 
 **Goal:** organizers create events and sell tickets.
 
-**6.1 Event authoring.**
+**6.1 Event authoring.** *In progress.*
 - Wizard: details, Amharic/English translations, category, cover, content blocks (agenda, FAQs).
 - Venue: a shared public venue or own location.
 - Online access links revealed only to ticket holders.
 - New-organizer review before publishing.
+- **Slice 1, backend (28 Nov 2026).** Module `events` (migration `V6_01`; permissions `events.manage` to write and `events.publish` to send, so a manager can write but not publish).
+  - **Draft.** `POST /v1/orgs/{orgId}/events` makes a draft: title, an event category (code or id), `SINGLE` or `MULTI_DAY`, and the language it is written in (Amharic or English); the seller of record is the organization's default legal entity and the currency its currency. The address (slug) comes from the title and is made unique within the organizer. `GET` lists by tab (upcoming soonest first, drafts including those waiting for review, past) and gives one event with everything: texts, content, settings, dates, place, and a **readiness list** (details, date and place are required; cover and a second language are not).
+  - **Writing.** `PUT …/translations/{am|en|om}` (title 3 to 120, summary up to 280, description up to 8,000), `PUT …/content` (agenda, line-up, FAQs, highlights, links; at most 50 each, every text per language, web links only), `PUT …/settings` (refund policy, custom text, age limit, tickets per order, waitlist, transfers, marketing consent), `PUT …/cover` (an uploaded, processed image of the organization). Texts, content, settings and cover can change until the event is over, except while it waits for review.
+  - **Dates and place** (only while the event is a draft; after it is published the date and place change through postponing, 6.6). `PUT …/schedule`: start in the future, end after start, a time zone, optional doors-open time; a single event up to 24 hours, a multi-day event 2 to 14 days. `PUT …/venue`, after the date is set: an own location, a shared public venue, **online**, or **both** (hybrid). The join link of an online event is kept sealed and is in no answer; it is for ticket holders (6.5).
+  - **Publishing.** `POST …/submit` (needs everything required; names what is missing): an organizer's **first** event goes to **staff review** (`PENDING_REVIEW`); once an organizer has had one published, the next go live at once, or at a chosen time (`SCHEDULED`, published by a worker every 30 seconds). `POST …/withdraw` takes it back from review; a draft can be deleted. Staff (permission `admin.moderation`, in the organizer's market, not for an organization they belong to): `GET /v1/admin/events` (waiting, or sent back) and `POST /v1/admin/events/{id}/decision` to approve or send back with a reason the organizer reads on the event. Published events are refreshed in search at once (they show there once they have tickets, 6.3). Every change is audited; `event.created`, `event.submitted`, `event.published` and `event.rejected` are published.
+  - Tests: 5 API tests (draft and what is needed, texts and content and settings, dates and places and the sealed link, review and publishing, rights across roles and organizations).
+- **Left in 6.1:** the organizer wizard and events list in the console (slice 2); the public event page, the Events scope in search and organizer pages (slice 3); a message to the organizer when staff decide (8.4 style); co-hosts; shared venues need an admin screen to add them (they are added in the database for now); machine translation help.
 
 **6.2 Schedule.**
 - Single, multi-day, recurring (RRULE generation) and timed-entry slots.
