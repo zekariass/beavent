@@ -441,6 +441,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/appointments/{appointmentId}/refund-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /**
+         * What the customer may do about a refund for their booking
+         * @description Whether a refund can be asked for (the booking stands, something paid online is not back yet, no request waits), the
+         *     most that can be asked for, and the latest request with its answer.
+         */
+        get: operations["getMyRefundRequest"];
+        put?: never;
+        /**
+         * Ask the business for a refund
+         * @description For what was paid online (all of it by default). The business approves, with all or less, or declines with a reason;
+         *     the customer is told by text message. `CONFLICT` when a request already waits, the booking was cancelled (it is settled
+         *     by its terms) or nothing paid online is left to give back.
+         */
+        post: operations["askForRefund"];
+        /** Take the waiting request back */
+        delete: operations["withdrawRefundRequest"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/refund-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The customers' requests for refunds
+         * @description Needs `refunds.create`. Those waiting for an answer (the default) or all of them.
+         */
+        get: operations["listRefundRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/refund-requests/waiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many requests wait for an answer
+         * @description Needs `refunds.create`.
+         */
+        get: operations["countWaitingRefundRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/refund-requests/{requestId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve or decline a customer's request
+         * @description Needs `refunds.create`. Approving gives back `amountMinor` (the whole request by default, never more than was asked for)
+         *     of what was paid online; declining needs a note the customer is told. `CONFLICT` for a request already answered or
+         *     more than is left to give back.
+         */
+        post: operations["decideRefundRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/orders/{orderId}/refundable": {
         parameters: {
             query?: never;
@@ -4348,6 +4440,77 @@ export interface components {
             kind: "ADJUSTMENT" | "DAMAGE";
             reason: string;
         };
+        RefundRequestStanding: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            status: "PENDING" | "APPROVED" | "DECLINED" | "WITHDRAWN";
+            /** Format: int64 */
+            requestedMinor: number;
+            /** Format: int64 */
+            approvedMinor?: number | null;
+            currency: string;
+            /** @enum {string} */
+            reason: "SERVICE_PROBLEM" | "CHANGED_PLANS" | "OTHER";
+            message: string;
+            decisionNote?: string | null;
+            createdAt: components["schemas"]["Instant"];
+            decidedAt?: components["schemas"]["Instant"] | null;
+        };
+        MyRefundRequest: {
+            canAsk: boolean;
+            /**
+             * Format: int64
+             * @description The most that can be asked for (paid online and not back yet).
+             */
+            askableMinor: number;
+            currency: string;
+            latest?: components["schemas"]["RefundRequestStanding"] | null;
+        };
+        AskForRefundInput: {
+            /**
+             * Format: int64
+             * @description Up to `askableMinor`; the whole of it by default.
+             */
+            amountMinor?: number;
+            /** @enum {string} */
+            reason: "SERVICE_PROBLEM" | "CHANGED_PLANS" | "OTHER";
+            message: string;
+        };
+        RefundRequestItem: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            status: "PENDING" | "APPROVED" | "DECLINED" | "WITHDRAWN";
+            orderId: components["schemas"]["Uuid"];
+            appointmentId?: components["schemas"]["Uuid"] | null;
+            reference?: string | null;
+            customerName?: string | null;
+            /** @enum {string} */
+            reason: "SERVICE_PROBLEM" | "CHANGED_PLANS" | "OTHER";
+            message: string;
+            /** Format: int64 */
+            requestedMinor: number;
+            /** Format: int64 */
+            approvedMinor?: number | null;
+            /**
+             * Format: int64
+             * @description What can still be given back online (for a request that waits).
+             */
+            askableMinor: number;
+            currency: string;
+            decisionNote?: string | null;
+            createdAt: components["schemas"]["Instant"];
+            decidedAt?: components["schemas"]["Instant"] | null;
+        };
+        RefundRequestList: {
+            items: components["schemas"]["RefundRequestItem"][];
+        };
+        RefundRequestDecision: {
+            /** @enum {string} */
+            decision: "APPROVE" | "DECLINE";
+            /** Format: int64 */
+            amountMinor?: number;
+            note?: string;
+        };
         RefundableLine: {
             id: components["schemas"]["Uuid"];
             type: string;
@@ -8121,6 +8284,152 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["StockAdjustmentInput"];
+            };
+        };
+        responses: {
+            204: components["responses"]["NoContent"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getMyRefundRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The customer's refund options and latest request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyRefundRequest"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    askForRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskForRefundInput"];
+            };
+        };
+        responses: {
+            /** @description The request was made. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyRefundRequest"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    withdrawRefundRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: components["responses"]["NoContent"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listRefundRequests: {
+        parameters: {
+            query?: {
+                status?: "PENDING" | "ALL";
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The requests, oldest waiting first (newest first for ALL). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundRequestList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    countWaitingRefundRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The count. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    decideRefundRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                requestId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundRequestDecision"];
             };
         };
         responses: {

@@ -769,6 +769,163 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /v1/me/appointments/{appointmentId}/refund-request:
+    parameters:
+      - name: appointmentId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+    get:
+      tags:
+        - Counter
+      operationId: getMyRefundRequest
+      summary: What the customer may do about a refund for their booking
+      description: |
+        Whether a refund can be asked for (the booking stands, something paid online is not back yet, no request waits), the
+        most that can be asked for, and the latest request with its answer.
+      responses:
+        '200':
+          description: The customer's refund options and latest request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyRefundRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Counter
+      operationId: askForRefund
+      summary: Ask the business for a refund
+      description: |
+        For what was paid online (all of it by default). The business approves, with all or less, or declines with a reason;
+        the customer is told by text message. `CONFLICT` when a request already waits, the booking was cancelled (it is settled
+        by its terms) or nothing paid online is left to give back.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AskForRefundInput'
+      responses:
+        '201':
+          description: The request was made.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyRefundRequest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Counter
+      operationId: withdrawRefundRequest
+      summary: Take the waiting request back
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/refund-requests:
+    get:
+      tags:
+        - Counter
+      operationId: listRefundRequests
+      summary: The customers' requests for refunds
+      description: Needs `refunds.create`. Those waiting for an answer (the default) or all of them.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - PENDING
+              - ALL
+      responses:
+        '200':
+          description: The requests, oldest waiting first (newest first for ALL).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundRequestList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/orgs/{orgId}/refund-requests/waiting:
+    get:
+      tags:
+        - Counter
+      operationId: countWaitingRefundRequests
+      summary: How many requests wait for an answer
+      description: Needs `refunds.create`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      responses:
+        '200':
+          description: The count.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - count
+                properties:
+                  count:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/orgs/{orgId}/refund-requests/{requestId}/decision:
+    post:
+      tags:
+        - Counter
+      operationId: decideRefundRequest
+      summary: Approve or decline a customer's request
+      description: |
+        Needs `refunds.create`. Approving gives back `amountMinor` (the whole request by default, never more than was asked for)
+        of what was paid online; declining needs a note the customer is told. `CONFLICT` for a request already answered or
+        more than is left to give back.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequestDecision'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /v1/orgs/{orgId}/orders/{orderId}/refundable:
     get:
       tags:
@@ -8824,6 +8981,188 @@ components:
           type: string
           minLength: 3
           maxLength: 200
+    RefundRequestStanding:
+      type: object
+      required:
+        - id
+        - status
+        - requestedMinor
+        - currency
+        - reason
+        - message
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        status:
+          type: string
+          enum:
+            - PENDING
+            - APPROVED
+            - DECLINED
+            - WITHDRAWN
+        requestedMinor:
+          type: integer
+          format: int64
+        approvedMinor:
+          type:
+            - integer
+            - 'null'
+          format: int64
+        currency:
+          type: string
+        reason:
+          type: string
+          enum:
+            - SERVICE_PROBLEM
+            - CHANGED_PLANS
+            - OTHER
+        message:
+          type: string
+        decisionNote:
+          type:
+            - string
+            - 'null'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        decidedAt:
+          oneOf:
+            - $ref: '#/components/schemas/Instant'
+            - type: 'null'
+    MyRefundRequest:
+      type: object
+      required:
+        - canAsk
+        - askableMinor
+        - currency
+      properties:
+        canAsk:
+          type: boolean
+        askableMinor:
+          type: integer
+          format: int64
+          description: The most that can be asked for (paid online and not back yet).
+        currency:
+          type: string
+        latest:
+          oneOf:
+            - $ref: '#/components/schemas/RefundRequestStanding'
+            - type: 'null'
+    AskForRefundInput:
+      type: object
+      required:
+        - reason
+        - message
+      properties:
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Up to `askableMinor`; the whole of it by default.
+        reason:
+          type: string
+          enum:
+            - SERVICE_PROBLEM
+            - CHANGED_PLANS
+            - OTHER
+        message:
+          type: string
+          minLength: 3
+          maxLength: 500
+    RefundRequestItem:
+      type: object
+      required:
+        - id
+        - status
+        - orderId
+        - reason
+        - message
+        - requestedMinor
+        - askableMinor
+        - currency
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        status:
+          type: string
+          enum:
+            - PENDING
+            - APPROVED
+            - DECLINED
+            - WITHDRAWN
+        orderId:
+          $ref: '#/components/schemas/Uuid'
+        appointmentId:
+          oneOf:
+            - $ref: '#/components/schemas/Uuid'
+            - type: 'null'
+        reference:
+          type:
+            - string
+            - 'null'
+        customerName:
+          type:
+            - string
+            - 'null'
+        reason:
+          type: string
+          enum:
+            - SERVICE_PROBLEM
+            - CHANGED_PLANS
+            - OTHER
+        message:
+          type: string
+        requestedMinor:
+          type: integer
+          format: int64
+        approvedMinor:
+          type:
+            - integer
+            - 'null'
+          format: int64
+        askableMinor:
+          type: integer
+          format: int64
+          description: What can still be given back online (for a request that waits).
+        currency:
+          type: string
+        decisionNote:
+          type:
+            - string
+            - 'null'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        decidedAt:
+          oneOf:
+            - $ref: '#/components/schemas/Instant'
+            - type: 'null'
+    RefundRequestList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefundRequestItem'
+    RefundRequestDecision:
+      type: object
+      required:
+        - decision
+      properties:
+        decision:
+          type: string
+          enum:
+            - APPROVE
+            - DECLINE
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+        note:
+          type: string
+          maxLength: 300
     RefundableLine:
       type: object
       required:

@@ -35,6 +35,27 @@ class TextsTest {
     }
 
     @Test
+    void theAnswerToARefundRequestIsToldInBothLanguages() {
+        Map<String, Object> approved = new java.util.HashMap<>(DATA);
+        approved.putAll(Map.of("decision", "APPROVED", "refundMinor", 5_000L, "note", ""));
+        Map<String, Object> declined = new java.util.HashMap<>(DATA);
+        declined.putAll(Map.of("decision", "DECLINED", "refundMinor", 0L, "note", "The booking was kept"));
+        for (String language : new String[] {"am", "en"}) {
+            String yes = Texts.render(Notifier.REFUND_REQUEST_DECIDED, language, approved)
+                    .text();
+            assertThat(yes).contains("K7M2QX").contains("Abeba Beauty").contains("50");
+            String no = Texts.render(Notifier.REFUND_REQUEST_DECIDED, language, declined)
+                    .text();
+            assertThat(no).contains("K7M2QX").contains("The booking was kept");
+            assertThat(yes).isNotEqualTo(no);
+        }
+        assertThat(Texts.render(Notifier.REFUND_REQUEST_DECIDED, "en", approved).text())
+                .contains("approved");
+        assertThat(Texts.render(Notifier.REFUND_REQUEST_DECIDED, "am", approved).text())
+                .contains("ተፈቅዷል");
+    }
+
+    @Test
     void timesComeInBothConventionsTheReadersFirst() {
         // 10:00 in Addis Ababa (07:00 UTC) on Friday 27 November 2026 = Hidar 18, 2019 E.C.
         assertThat(Texts.render(Notifier.CONFIRMED, "en", DATA).text())

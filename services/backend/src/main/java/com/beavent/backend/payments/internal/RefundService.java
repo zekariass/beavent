@@ -132,13 +132,12 @@ class RefundService implements Refunds {
         if (attempt == null) return;
         // The cap trigger runs before a conflict is noticed, so a repeat is recognised here, and so is a payment that
         // was already refunded another way (a duplicate or late payment).
-        if (system.fetchExists(
-                REFUNDS,
-                REFUNDS.INTENT_ID
-                        .eq(intent.getId())
-                        .and(REFUNDS.STATUS.in("REQUESTED", "APPROVED", "PROCESSING", "SUCCEEDED")))) {
-            return;
-        }
+        if (system.fetchExists(REFUNDS, REFUNDS.IDEMPOTENCY_KEY.eq("cancel:" + intent.getId()))) return;
+        // Some of the payment may already be back (a duplicate or late payment, or a refund the business made, plan
+        // 5.1):
+        // only what is left can follow the terms.
+        refundMinor = Math.min(refundMinor, intent.getCapturedMinor() - committed(intent.getId()));
+        if (refundMinor <= 0) return;
         if (attempt.getMethodCode().equals("GIFT_CARD")
                 || attempt.getMethodCode().equals("STORE_CREDIT")) {
             refundInternal(intent, attempt, refundMinor, cause(terms, intent), now);

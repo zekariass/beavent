@@ -827,4 +827,132 @@ RefundResult:
           paid:
             type: boolean
             description: The customer has it already (cash, credit); false while the provider or finance is still paying.
+RefundRequestStanding:
+  type: object
+  required: [id, status, requestedMinor, currency, reason, message, createdAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    status:
+      type: string
+      enum: [PENDING, APPROVED, DECLINED, WITHDRAWN]
+    requestedMinor:
+      type: integer
+      format: int64
+    approvedMinor:
+      type: [integer, 'null']
+      format: int64
+    currency:
+      type: string
+    reason:
+      type: string
+      enum: [SERVICE_PROBLEM, CHANGED_PLANS, OTHER]
+    message:
+      type: string
+    decisionNote:
+      type: [string, 'null']
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+    decidedAt:
+      oneOf:
+        - $ref: ../common/schemas.yaml#/Instant
+        - type: 'null'
+MyRefundRequest:
+  type: object
+  required: [canAsk, askableMinor, currency]
+  properties:
+    canAsk:
+      type: boolean
+    askableMinor:
+      type: integer
+      format: int64
+      description: The most that can be asked for (paid online and not back yet).
+    currency:
+      type: string
+    latest:
+      oneOf:
+        - $ref: '#/RefundRequestStanding'
+        - type: 'null'
+AskForRefundInput:
+  type: object
+  required: [reason, message]
+  properties:
+    amountMinor:
+      type: integer
+      format: int64
+      minimum: 1
+      description: Up to `askableMinor`; the whole of it by default.
+    reason:
+      type: string
+      enum: [SERVICE_PROBLEM, CHANGED_PLANS, OTHER]
+    message:
+      type: string
+      minLength: 3
+      maxLength: 500
+RefundRequestItem:
+  type: object
+  required: [id, status, orderId, reason, message, requestedMinor, askableMinor, currency, createdAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    status:
+      type: string
+      enum: [PENDING, APPROVED, DECLINED, WITHDRAWN]
+    orderId:
+      $ref: ../common/schemas.yaml#/Uuid
+    appointmentId:
+      oneOf:
+        - $ref: ../common/schemas.yaml#/Uuid
+        - type: 'null'
+    reference:
+      type: [string, 'null']
+    customerName:
+      type: [string, 'null']
+    reason:
+      type: string
+      enum: [SERVICE_PROBLEM, CHANGED_PLANS, OTHER]
+    message:
+      type: string
+    requestedMinor:
+      type: integer
+      format: int64
+    approvedMinor:
+      type: [integer, 'null']
+      format: int64
+    askableMinor:
+      type: integer
+      format: int64
+      description: What can still be given back online (for a request that waits).
+    currency:
+      type: string
+    decisionNote:
+      type: [string, 'null']
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+    decidedAt:
+      oneOf:
+        - $ref: ../common/schemas.yaml#/Instant
+        - type: 'null'
+RefundRequestList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/RefundRequestItem'
+RefundRequestDecision:
+  type: object
+  required: [decision]
+  properties:
+    decision:
+      type: string
+      enum: [APPROVE, DECLINE]
+    amountMinor:
+      type: integer
+      format: int64
+      minimum: 1
+    note:
+      type: string
+      maxLength: 300
 

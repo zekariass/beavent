@@ -67,7 +67,8 @@ class OrderRefundController {
                         body.reason(),
                         body.note(),
                         body.destination() == null ? "ORIGINAL" : body.destination(),
-                        body.key()),
+                        body.key(),
+                        false),
                 Instant.now());
     }
 }

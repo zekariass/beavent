@@ -659,4 +659,152 @@ orderRefunds:
         $ref: ../common/responses.yaml#/Conflict
       '422':
         $ref: ../common/responses.yaml#/Unprocessable
+myRefundRequest:
+  parameters:
+    - name: appointmentId
+      in: path
+      required: true
+      schema:
+        $ref: ../common/schemas.yaml#/Uuid
+  get:
+    tags: [Counter]
+    operationId: getMyRefundRequest
+    summary: What the customer may do about a refund for their booking
+    description: |
+      Whether a refund can be asked for (the booking stands, something paid online is not back yet, no request waits), the
+      most that can be asked for, and the latest request with its answer.
+    responses:
+      '200':
+        description: The customer's refund options and latest request.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/MyRefundRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  post:
+    tags: [Counter]
+    operationId: askForRefund
+    summary: Ask the business for a refund
+    description: |
+      For what was paid online (all of it by default). The business approves, with all or less, or declines with a reason;
+      the customer is told by text message. `CONFLICT` when a request already waits, the booking was cancelled (it is settled
+      by its terms) or nothing paid online is left to give back.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/AskForRefundInput
+    responses:
+      '201':
+        description: The request was made.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/MyRefundRequest
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+  delete:
+    tags: [Counter]
+    operationId: withdrawRefundRequest
+    summary: Take the waiting request back
+    responses:
+      '204':
+        $ref: ../common/responses.yaml#/NoContent
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+refundRequests:
+  get:
+    tags: [Counter]
+    operationId: listRefundRequests
+    summary: The customers' requests for refunds
+    description: Needs `refunds.create`. Those waiting for an answer (the default) or all of them.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [PENDING, ALL]
+    responses:
+      '200':
+        description: The requests, oldest waiting first (newest first for ALL).
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/RefundRequestList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+refundRequestsWaiting:
+  get:
+    tags: [Counter]
+    operationId: countWaitingRefundRequests
+    summary: How many requests wait for an answer
+    description: Needs `refunds.create`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+    responses:
+      '200':
+        description: The count.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [count]
+              properties:
+                count:
+                  type: integer
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+refundRequestDecision:
+  post:
+    tags: [Counter]
+    operationId: decideRefundRequest
+    summary: Approve or decline a customer's request
+    description: |
+      Needs `refunds.create`. Approving gives back `amountMinor` (the whole request by default, never more than was asked for)
+      of what was paid online; declining needs a note the customer is told. `CONFLICT` for a request already answered or
+      more than is left to give back.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/RefundRequestDecision
+    responses:
+      '204':
+        $ref: ../common/responses.yaml#/NoContent
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
 

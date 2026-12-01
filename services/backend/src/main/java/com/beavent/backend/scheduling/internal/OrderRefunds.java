@@ -72,9 +72,16 @@ public class OrderRefunds {
      * @param lines the lines to give back, or null for an amount
      * @param destination {@code ORIGINAL} (the way it was paid) or {@code CREDIT} (credit with the business)
      * @param key repeating a request with the same key gives back nothing more
+     * @param onlineOnly give back only what was paid online (a customer's request, plan 5.2), never cash from the drawer
      */
     public record Request(
-            List<LineRequest> lines, Long amountMinor, String reason, String note, String destination, String key) {}
+            List<LineRequest> lines,
+            Long amountMinor,
+            String reason,
+            String note,
+            String destination,
+            String key,
+            boolean onlineOnly) {}
 
     /** One payment's part of a refund. */
     public record Given(String method, long amountMinor, boolean paid) {}
@@ -242,7 +249,9 @@ public class OrderRefunds {
         if (credit && order.getCustomerId() == null) {
             throw new ApiException(ProblemCode.VALIDATION_FAILED, "This sale has no client to keep the credit for.");
         }
-        List<Refunds.Tender> tenders = refunds.tenders(orgId, orderId);
+        List<Refunds.Tender> tenders = refunds.tenders(orgId, orderId).stream()
+                .filter(t -> !request.onlineOnly() || online(t))
+                .toList();
         long tenderLeft =
                 tenders.stream().mapToLong(Refunds.Tender::refundableMinor).sum();
         List<Line> lines = lines(orderId);
@@ -342,6 +351,11 @@ public class OrderRefunds {
             sessionId = session.id();
         }
         return new Plan(portions, restocks, total, order.getCustomerId(), order.getLocationId(), sessionId);
+    }
+
+    /** A payment taken online, through the provider (not at the counter, not a gift card or the customer's credit). */
+    static boolean online(Refunds.Tender t) {
+        return !t.atVenue() && !Set.of("CASH", "GIFT_CARD", "STORE_CREDIT").contains(t.method());
     }
 
     /** Only a sale that stands (confirmed or completed) can be refunded; never more than was paid or sold. */

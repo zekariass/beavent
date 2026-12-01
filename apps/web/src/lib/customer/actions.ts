@@ -284,3 +284,46 @@ export async function buyGiftCard(
   if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
   return { ok: true, value: data };
 }
+
+/** Asks the business for a refund of what was paid online (plan 5.2); returns the booking's refund options and the request. */
+export async function askForRefund(
+  language: string,
+  appointmentId: string,
+  input: {
+    amountMinor: number | null;
+    reason: "SERVICE_PROBLEM" | "CHANGED_PLANS" | "OTHER";
+    message: string;
+  },
+): Promise<Result<Schemas["MyRefundRequest"]>> {
+  const api = await customerApi(language);
+  if (!api) return { ok: false, code: "UNAUTHENTICATED", message: "" };
+  const { data, error } = await api.POST("/v1/me/appointments/{appointmentId}/refund-request", {
+    params: { path: { appointmentId } },
+    body: {
+      ...(input.amountMinor ? { amountMinor: input.amountMinor } : {}),
+      reason: input.reason,
+      message: input.message,
+    },
+  });
+  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  revalidatePath(`/${language}/account/bookings/${appointmentId}`);
+  return { ok: true, value: data };
+}
+
+/** Takes the waiting request back. */
+export async function withdrawRefundRequest(
+  language: string,
+  appointmentId: string,
+): Promise<Result<null>> {
+  const api = await customerApi(language);
+  if (!api) return { ok: false, code: "UNAUTHENTICATED", message: "" };
+  const { response, error } = await api.DELETE(
+    "/v1/me/appointments/{appointmentId}/refund-request",
+    {
+      params: { path: { appointmentId } },
+    },
+  );
+  if (!response.ok) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  revalidatePath(`/${language}/account/bookings/${appointmentId}`);
+  return { ok: true, value: null };
+}

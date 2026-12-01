@@ -108,6 +108,14 @@ paths:
     $ref: ./commerce/paths.yaml#/stockReceipts
   /v1/orgs/{orgId}/stock/adjustments:
     $ref: ./commerce/paths.yaml#/stockAdjustments
+  /v1/me/appointments/{appointmentId}/refund-request:
+    $ref: ./commerce/paths.yaml#/myRefundRequest
+  /v1/orgs/{orgId}/refund-requests:
+    $ref: ./commerce/paths.yaml#/refundRequests
+  /v1/orgs/{orgId}/refund-requests/waiting:
+    $ref: ./commerce/paths.yaml#/refundRequestsWaiting
+  /v1/orgs/{orgId}/refund-requests/{requestId}/decision:
+    $ref: ./commerce/paths.yaml#/refundRequestDecision
   /v1/orgs/{orgId}/orders/{orderId}/refundable:
     $ref: ./commerce/paths.yaml#/orderRefundable
   /v1/orgs/{orgId}/orders/{orderId}/refunds:
