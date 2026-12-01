@@ -19,6 +19,14 @@ export default async function WorkspaceLayout({
   const org = unwrap(
     await (await portalApi(language)).GET("/v1/orgs/{orgId}", { params: { path: { orgId } } }),
   );
+  // Customers' requests for money back: the link is for those who may answer them, with how many wait.
+  const waiting = (
+    await (
+      await portalApi(language)
+    ).GET("/v1/orgs/{orgId}/refund-requests/waiting", {
+      params: { path: { orgId } },
+    })
+  ).data;
   const base = `/${language}/business/o/${orgId}`;
   const links = [
     [`${base}/calendar`, t("portal.nav.calendar")],
@@ -28,9 +36,22 @@ export default async function WorkspaceLayout({
     [`${base}/team`, t("portal.nav.team")],
     [`${base}/rota`, t("portal.nav.rota")],
     [`${base}/policies`, t("portal.nav.policies")],
+    [`${base}/sell`, t("portal.nav.sell")],
+    [`${base}/products`, t("portal.nav.products")],
+    ...(waiting
+      ? ([
+          [
+            `${base}/refund-requests`,
+            waiting.count > 0
+              ? `${t("portal.nav.refundRequests")} (${waiting.count})`
+              : t("portal.nav.refundRequests"),
+          ],
+        ] as const)
+      : []),
     [`${base}/cash`, t("portal.nav.cash")],
     [`${base}/gift-cards`, t("portal.nav.giftCards")],
     [`${base}/earnings`, t("portal.nav.earnings")],
+    [`${base}/finance`, t("portal.nav.finance")],
     [`${base}/get-paid`, t("portal.nav.getPaid")],
     [`${base}/marketplace`, t("portal.nav.marketplace")],
     [`${base}/reviews`, t("portal.nav.reviews")],

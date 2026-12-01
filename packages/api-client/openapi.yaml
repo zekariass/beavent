@@ -578,6 +578,558 @@ paths:
                 $ref: '#/components/schemas/ReceiptView'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/products:
+    get:
+      tags:
+        - Counter
+      operationId: listProducts
+      summary: Retail products, with stock at a location
+      description: |
+        Needs `pos.sell`, `catalog.manage` or `inventory.manage`. Cost prices and archived products only for those who manage
+        the catalogue or the stock.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: locationId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: includeArchived
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: The products.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Counter
+      operationId: createProduct
+      summary: Add a retail product with its variants
+      description: Needs `catalog.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/products/{productId}:
+    put:
+      tags:
+        - Counter
+      operationId: updateProduct
+      summary: Change a product, its variants and prices, or archive it
+      description: Needs `catalog.manage`. A variant left out is archived.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: productId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/stock/movements:
+    get:
+      tags:
+        - Counter
+      operationId: listStockMovements
+      summary: A product's stock movements at a location, newest first
+      description: Needs `inventory.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: locationId
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: variantId
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+      responses:
+        '200':
+          description: The movements.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockMovementList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/stock/receipts:
+    post:
+      tags:
+        - Counter
+      operationId: receiveStock
+      summary: Goods received
+      description: Needs `inventory.manage`. A reason is kept; stock must be kept for the product.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockReceiptInput'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/stock/adjustments:
+    post:
+      tags:
+        - Counter
+      operationId: adjustStock
+      summary: A correction or goods lost
+      description: Needs `inventory.manage`. More cannot be taken off than is in stock (`CONFLICT`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockAdjustmentInput'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/me/appointments/{appointmentId}/refund-request:
+    parameters:
+      - name: appointmentId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+    get:
+      tags:
+        - Counter
+      operationId: getMyRefundRequest
+      summary: What the customer may do about a refund for their booking
+      description: |
+        Whether a refund can be asked for (the booking stands, something paid online is not back yet, no request waits), the
+        most that can be asked for, and the latest request with its answer.
+      responses:
+        '200':
+          description: The customer's refund options and latest request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyRefundRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Counter
+      operationId: askForRefund
+      summary: Ask the business for a refund
+      description: |
+        For what was paid online (all of it by default). The business approves, with all or less, or declines with a reason;
+        the customer is told by text message. `CONFLICT` when a request already waits, the booking was cancelled (it is settled
+        by its terms) or nothing paid online is left to give back.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AskForRefundInput'
+      responses:
+        '201':
+          description: The request was made.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyRefundRequest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Counter
+      operationId: withdrawRefundRequest
+      summary: Take the waiting request back
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/refund-requests:
+    get:
+      tags:
+        - Counter
+      operationId: listRefundRequests
+      summary: The customers' requests for refunds
+      description: Needs `refunds.create`. Those waiting for an answer (the default) or all of them.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - PENDING
+              - ALL
+      responses:
+        '200':
+          description: The requests, oldest waiting first (newest first for ALL).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundRequestList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/orgs/{orgId}/refund-requests/waiting:
+    get:
+      tags:
+        - Counter
+      operationId: countWaitingRefundRequests
+      summary: How many requests wait for an answer
+      description: Needs `refunds.create`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      responses:
+        '200':
+          description: The count.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - count
+                properties:
+                  count:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/orgs/{orgId}/refund-requests/{requestId}/decision:
+    post:
+      tags:
+        - Counter
+      operationId: decideRefundRequest
+      summary: Approve or decline a customer's request
+      description: |
+        Needs `refunds.create`. Approving gives back `amountMinor` (the whole request by default, never more than was asked for)
+        of what was paid online; declining needs a note the customer is told. `CONFLICT` for a request already answered or
+        more than is left to give back.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequestDecision'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/orders/{orderId}/refundable:
+    get:
+      tags:
+        - Counter
+      operationId: getOrderRefundable
+      summary: What can be given back for a sale
+      description: |
+        Needs `refunds.create`. The lines that can still be refunded (with what was refunded already), how much is left to
+        give back, whether the cash drawer is open (cash is handed back from it), whether the sale has a client to keep
+        credit for, and the refunds made so far.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: What can be refunded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refundable'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/orders/{orderId}/refunds:
+    post:
+      tags:
+        - Counter
+      operationId: refundOrder
+      summary: Give money back for a sale
+      description: |
+        Needs `refunds.create`. Give back chosen lines (goods can go back on the shelf) or an amount, with a reason and a note.
+        Each payment gives back its part, newest first: cash from the open drawer (`CONFLICT` when it is closed, 422 when it
+        holds too little), value back on a gift card or the customer's balance, online payments through the provider or by
+        hand from the finance queue; with `destination` `CREDIT` all of it stays with the business as credit for the client.
+        The platform's fees on the refunded part are given back. Repeating a request with the same `key` gives back nothing
+        more. `CONFLICT` for more than is left.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundInput'
+      responses:
+        '201':
+          description: What was given back.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/sales:
+    post:
+      tags:
+        - Counter
+      operationId: startSale
+      summary: Start a retail sale with no visit
+      description: |
+        Needs `pos.sell` (`pos.discount` for a discount). Makes the order and takes the goods off the stock; pay it with
+        `POST /sales/{orderId}/payment`, or cancel it while nothing is paid. `CONFLICT` when there is not enough in stock.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaleStart'
+      responses:
+        '201':
+          description: The sale.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleBill'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/sales/{orderId}:
+    get:
+      tags:
+        - Counter
+      operationId: getSale
+      summary: Where a retail sale stands
+      description: Needs `pos.sell`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: The sale.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleBill'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/sales/{orderId}/payment:
+    post:
+      tags:
+        - Counter
+      operationId: paySale
+      summary: Take the payment for a retail sale
+      description: |
+        Needs `pos.sell`. Gift cards and the customer's balance first, then the cash for the rest; completes the sale and
+        issues the receipt. What a card or balance paid is kept if the cash then falls short.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalePay'
+      responses:
+        '200':
+          description: Paid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutDone'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/sales/{orderId}/cancel:
+    post:
+      tags:
+        - Counter
+      operationId: cancelSale
+      summary: Cancel a retail sale nothing has been paid for
+      description: Needs `pos.sell`. The goods go back on the stock.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /v1/orgs/{orgId}/gift-cards/program:
     get:
       tags:
@@ -865,6 +1417,84 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Statement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/finance:
+    get:
+      tags:
+        - Payments
+      operationId: getFinance
+      summary: The business's money for a period
+      description: |
+        Needs `payouts.view`. What it took (online and at the venue, by way of paying), what went back, Beavent's fees
+        charged and given back, what reached its bank (payouts, or with a split at source what the provider's splits sent,
+        calculated), and what it owes Beavent. `from` and `to` are days in the business's time zone, inclusive; the default
+        is this month so far, and a period is at most a year.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: The report.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinancePeriod'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/finance/export:
+    get:
+      tags:
+        - Payments
+      operationId: exportFinance
+      summary: Everything that moved in a period, as a spreadsheet
+      description: |
+        Needs `payouts.view`. CSV with `date,time,type,sale,method,amount,note`, oldest first; money in is positive, money
+        out negative, amounts in whole currency units. Types: `PAYMENT`, `REFUND`, `FEE`, `FEE_RETURNED`, `PAYOUT`, `PAID_BACK`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: The CSV.
+          content:
+            text/csv:
+              schema:
+                type: string
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -8340,6 +8970,188 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /v1/admin/receivables:
+    get:
+      tags:
+        - Admin
+      operationId: listReceivables
+      summary: Businesses that owe the platform, who owes most first
+      description: |
+        Needs `admin.payments.view`. What the platform paid for them in refunds (split at source, where the provider pays the
+        business) and the fees on sales paid at the venue, how they pay back and the limit on what is funded for them.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivableList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/refund-float:
+    get:
+      tags:
+        - Admin
+      operationId: getRefundFloat
+      summary: The platform's refund float at the payment provider
+      description: |
+        Needs `admin.payments.view`. Empty unless refunds are paid from the platform's own balance at the provider (split at
+        source). `low` is raised once, as an event, when the float falls below its minimum.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundFloatList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/orgs/{orgId}/recovery-terms:
+    put:
+      tags:
+        - Admin
+      operationId: setRecoveryTerms
+      summary: Set how a business pays back and the limit on what is funded for it (step-up, audited)
+      description: Needs `admin.payments.refund` and a fresh code. A limit of null puts back the platform's own.
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: currency
+          in: query
+          required: false
+          schema:
+            type: string
+            default: ETB
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecoveryTerms'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receivable'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/orgs/{orgId}/recoveries:
+    post:
+      tags:
+        - Admin
+      operationId: recordRecoveryTransfer
+      summary: Record a transfer a business made against what it owes (step-up, audited)
+      description: |
+        Needs `admin.payments.refund` and a fresh code. Pays back refunds first, then fees; more than is owed is refused
+        (`CONFLICT`). Repeating the same `reference` records nothing more.
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecoveryTransfer'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receivable'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/admin/fee-refund-policies:
+    get:
+      tags:
+        - Admin
+      operationId: listFeeRefundPolicies
+      summary: What each market gives back of the platform's fee, per kind of refund
+      description: Needs `admin.payments.view`.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeePolicyList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/fee-refund-policies/{marketCode}/{cause}:
+    put:
+      tags:
+        - Admin
+      operationId: setFeeRefundPolicy
+      summary: Change what a market gives back of the platform's fee for a kind of refund (step-up, audited)
+      description: Needs `admin.billing.manage` in the market and a fresh code. Applies to refunds made from then on.
+      parameters:
+        - name: marketCode
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: cause
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - BUSINESS_CANCELLED
+              - CUSTOMER_CANCELLED
+              - SERVICE_PROBLEM
+              - CUSTOMER_REQUEST
+              - GOODWILL
+              - CORRECTION
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeePolicyChange'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeePolicy'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/admin/reconciliation/accounts:
     get:
       tags:
@@ -9345,6 +10157,21 @@ components:
     CheckoutInput:
       type: object
       properties:
+        products:
+          type: array
+          description: Retail products to sell with the visit; taken off the location's stock.
+          items:
+            type: object
+            required:
+              - variantId
+              - quantity
+            properties:
+              variantId:
+                $ref: '#/components/schemas/Uuid'
+              quantity:
+                type: integer
+                minimum: 1
+                maximum: 99
         tips:
           type: array
           items:
@@ -9588,6 +10415,766 @@ components:
           enum:
             - SMS
             - EMAIL
+    ProductVariant:
+      type: object
+      required:
+        - id
+        - label
+        - priceMinor
+        - currency
+        - status
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        label:
+          type: string
+          description: What tells the variant apart ("250 ml"); empty for a product with a single variant.
+        sku:
+          type:
+            - string
+            - 'null'
+        barcode:
+          type:
+            - string
+            - 'null'
+        priceMinor:
+          type: integer
+          format: int64
+        costMinor:
+          type:
+            - integer
+            - 'null'
+          format: int64
+          description: Shown to those who manage the catalogue or the stock only.
+        currency:
+          type: string
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - ARCHIVED
+        onHand:
+          type:
+            - integer
+            - 'null'
+          format: int64
+          description: In stock at the location asked about; null when stock is not kept or no location was asked about.
+    Product:
+      type: object
+      required:
+        - id
+        - name
+        - trackInventory
+        - status
+        - variants
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          type: object
+          additionalProperties:
+            type: string
+          description: The name per language (`am`, `en`).
+        brand:
+          type:
+            - string
+            - 'null'
+        trackInventory:
+          type: boolean
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - ARCHIVED
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductVariant'
+    ProductList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+    ProductInput:
+      type: object
+      required:
+        - name
+        - trackInventory
+        - variants
+      properties:
+        name:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 120
+        brand:
+          type: string
+          maxLength: 80
+        trackInventory:
+          type: boolean
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - ARCHIVED
+        variants:
+          type: array
+          minItems: 1
+          maxItems: 50
+          description: Without an `id` a variant is new; one left out is archived.
+          items:
+            type: object
+            required:
+              - priceMinor
+            properties:
+              id:
+                $ref: '#/components/schemas/Uuid'
+              label:
+                type: string
+                maxLength: 60
+              sku:
+                type: string
+                maxLength: 60
+              barcode:
+                type: string
+                maxLength: 60
+              priceMinor:
+                type: integer
+                format: int64
+                minimum: 0
+              costMinor:
+                type: integer
+                format: int64
+                minimum: 0
+    StockMovement:
+      type: object
+      required:
+        - id
+        - variantId
+        - kind
+        - quantity
+        - at
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        variantId:
+          $ref: '#/components/schemas/Uuid'
+        kind:
+          type: string
+          enum:
+            - RECEIPT
+            - SALE
+            - SALE_RETURN
+            - PROFESSIONAL_USE
+            - TRANSFER_OUT
+            - TRANSFER_IN
+            - ADJUSTMENT
+            - DAMAGE
+            - STOCKTAKE
+            - RESERVE
+            - UNRESERVE
+        quantity:
+          type: integer
+          format: int64
+          description: Signed effect on what is in stock.
+        unitCostMinor:
+          type:
+            - integer
+            - 'null'
+          format: int64
+        reason:
+          type:
+            - string
+            - 'null'
+        at:
+          $ref: '#/components/schemas/Instant'
+        byUserId:
+          oneOf:
+            - $ref: '#/components/schemas/Uuid'
+            - type: 'null'
+    StockMovementList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockMovement'
+    StockReceiptInput:
+      type: object
+      required:
+        - locationId
+        - variantId
+        - quantity
+        - reason
+      properties:
+        locationId:
+          $ref: '#/components/schemas/Uuid'
+        variantId:
+          $ref: '#/components/schemas/Uuid'
+        quantity:
+          type: integer
+          format: int64
+          minimum: 1
+        unitCostMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 200
+    StockAdjustmentInput:
+      type: object
+      required:
+        - locationId
+        - variantId
+        - change
+        - kind
+        - reason
+      properties:
+        locationId:
+          $ref: '#/components/schemas/Uuid'
+        variantId:
+          $ref: '#/components/schemas/Uuid'
+        change:
+          type: integer
+          format: int64
+          description: Added (positive) or taken off (negative), never zero.
+        kind:
+          type: string
+          enum:
+            - ADJUSTMENT
+            - DAMAGE
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 200
+    RefundRequestStanding:
+      type: object
+      required:
+        - id
+        - status
+        - requestedMinor
+        - currency
+        - reason
+        - message
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        status:
+          type: string
+          enum:
+            - PENDING
+            - APPROVED
+            - DECLINED
+            - WITHDRAWN
+        requestedMinor:
+          type: integer
+          format: int64
+        approvedMinor:
+          type:
+            - integer
+            - 'null'
+          format: int64
+        currency:
+          type: string
+        reason:
+          type: string
+          enum:
+            - SERVICE_PROBLEM
+            - CHANGED_PLANS
+            - OTHER
+        message:
+          type: string
+        decisionNote:
+          type:
+            - string
+            - 'null'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        decidedAt:
+          oneOf:
+            - $ref: '#/components/schemas/Instant'
+            - type: 'null'
+    MyRefundRequest:
+      type: object
+      required:
+        - canAsk
+        - askableMinor
+        - currency
+      properties:
+        canAsk:
+          type: boolean
+        askableMinor:
+          type: integer
+          format: int64
+          description: The most that can be asked for (paid online and not back yet).
+        currency:
+          type: string
+        latest:
+          oneOf:
+            - $ref: '#/components/schemas/RefundRequestStanding'
+            - type: 'null'
+    AskForRefundInput:
+      type: object
+      required:
+        - reason
+        - message
+      properties:
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Up to `askableMinor`; the whole of it by default.
+        reason:
+          type: string
+          enum:
+            - SERVICE_PROBLEM
+            - CHANGED_PLANS
+            - OTHER
+        message:
+          type: string
+          minLength: 3
+          maxLength: 500
+    RefundRequestItem:
+      type: object
+      required:
+        - id
+        - status
+        - orderId
+        - reason
+        - message
+        - requestedMinor
+        - askableMinor
+        - currency
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        status:
+          type: string
+          enum:
+            - PENDING
+            - APPROVED
+            - DECLINED
+            - WITHDRAWN
+        orderId:
+          $ref: '#/components/schemas/Uuid'
+        appointmentId:
+          oneOf:
+            - $ref: '#/components/schemas/Uuid'
+            - type: 'null'
+        reference:
+          type:
+            - string
+            - 'null'
+        customerName:
+          type:
+            - string
+            - 'null'
+        reason:
+          type: string
+          enum:
+            - SERVICE_PROBLEM
+            - CHANGED_PLANS
+            - OTHER
+        message:
+          type: string
+        requestedMinor:
+          type: integer
+          format: int64
+        approvedMinor:
+          type:
+            - integer
+            - 'null'
+          format: int64
+        askableMinor:
+          type: integer
+          format: int64
+          description: What can still be given back online (for a request that waits).
+        currency:
+          type: string
+        decisionNote:
+          type:
+            - string
+            - 'null'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        decidedAt:
+          oneOf:
+            - $ref: '#/components/schemas/Instant'
+            - type: 'null'
+    RefundRequestList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefundRequestItem'
+    RefundRequestDecision:
+      type: object
+      required:
+        - decision
+      properties:
+        decision:
+          type: string
+          enum:
+            - APPROVE
+            - DECLINE
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+        note:
+          type: string
+          maxLength: 300
+    RefundableLine:
+      type: object
+      required:
+        - id
+        - type
+        - description
+        - quantity
+        - refundedQuantity
+        - totalMinor
+        - refundedMinor
+        - product
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        type:
+          type: string
+        description:
+          type: string
+        quantity:
+          type: integer
+        refundedQuantity:
+          type: integer
+        totalMinor:
+          type: integer
+          format: int64
+        refundedMinor:
+          type: integer
+          format: int64
+        product:
+          type: boolean
+          description: A product can go back on the shelf.
+    PastRefund:
+      type: object
+      required:
+        - id
+        - amountMinor
+        - method
+        - status
+        - reason
+        - at
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        amountMinor:
+          type: integer
+          format: int64
+        method:
+          type: string
+          description: CASH, STORE_CREDIT, GIFT_CARD, ORIGINAL_METHOD or MANUAL_BANK_TRANSFER.
+        status:
+          type: string
+        reason:
+          type: string
+        at:
+          $ref: '#/components/schemas/Instant'
+    Refundable:
+      type: object
+      required:
+        - orderId
+        - number
+        - status
+        - currency
+        - paidMinor
+        - refundedMinor
+        - refundableMinor
+        - drawerOpen
+        - canCredit
+        - feesMinor
+        - feeBackBps
+        - lines
+        - refunds
+      properties:
+        orderId:
+          $ref: '#/components/schemas/Uuid'
+        number:
+          type: string
+        status:
+          type: string
+        currency:
+          type: string
+        customerId:
+          oneOf:
+            - $ref: '#/components/schemas/Uuid'
+            - type: 'null'
+        paidMinor:
+          type: integer
+          format: int64
+        refundedMinor:
+          type: integer
+          format: int64
+        refundableMinor:
+          type: integer
+          format: int64
+          description: What is left to give back (tips are not given back here).
+        drawerOpen:
+          type: boolean
+        canCredit:
+          type: boolean
+          description: The sale has a client, so the money can be kept as credit.
+        feesMinor:
+          type: integer
+          format: int64
+          description: Beavent's own fee (with VAT) charged to the business on this sale; 0 when it has none.
+        feeBackBps:
+          type: object
+          description: |
+            How much of Beavent's own fee (and the VAT on it) a refund gives back, per reason, in basis points (plan 5.4):
+            10000 is all of it in proportion to what is refunded, 0 is none. Set per market.
+          required:
+            - CUSTOMER_REQUEST
+            - GOODWILL
+            - ORDER_ADJUSTMENT
+          properties:
+            CUSTOMER_REQUEST:
+              type: integer
+            GOODWILL:
+              type: integer
+            ORDER_ADJUSTMENT:
+              type: integer
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefundableLine'
+        refunds:
+          type: array
+          items:
+            $ref: '#/components/schemas/PastRefund'
+    RefundInput:
+      type: object
+      description: Give back `lines` or an `amountMinor`, not both.
+      required:
+        - reason
+        - note
+      properties:
+        lines:
+          type: array
+          items:
+            type: object
+            required:
+              - lineId
+              - quantity
+            properties:
+              lineId:
+                $ref: '#/components/schemas/Uuid'
+              quantity:
+                type: integer
+                minimum: 1
+              restock:
+                type: boolean
+                description: Put a product back on the shelf.
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+        reason:
+          type: string
+          enum:
+            - CUSTOMER_REQUEST
+            - GOODWILL
+            - ORDER_ADJUSTMENT
+        note:
+          type: string
+          minLength: 3
+          maxLength: 300
+        destination:
+          type: string
+          enum:
+            - ORIGINAL
+            - CREDIT
+          default: ORIGINAL
+        key:
+          type: string
+          minLength: 8
+          maxLength: 80
+          description: Repeating a request with the same key gives back nothing more.
+    RefundResult:
+      type: object
+      required:
+        - orderId
+        - refundedMinor
+        - cashBackMinor
+        - feeBackMinor
+        - given
+      properties:
+        orderId:
+          $ref: '#/components/schemas/Uuid'
+        refundedMinor:
+          type: integer
+          format: int64
+        feeBackMinor:
+          type: integer
+          format: int64
+          description: Beavent's fee (with VAT) given back to the business with this refund; 0 when its policy keeps it.
+        cashBackMinor:
+          type: integer
+          format: int64
+          description: Cash to hand back from the drawer.
+        given:
+          type: array
+          items:
+            type: object
+            required:
+              - method
+              - amountMinor
+              - paid
+            properties:
+              method:
+                type: string
+              amountMinor:
+                type: integer
+                format: int64
+              paid:
+                type: boolean
+                description: The customer has it already (cash, credit); false while the provider or finance is still paying.
+    SaleStart:
+      type: object
+      required:
+        - locationId
+        - items
+      properties:
+        locationId:
+          $ref: '#/components/schemas/Uuid'
+        customerId:
+          $ref: '#/components/schemas/Uuid'
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required:
+              - variantId
+              - quantity
+            properties:
+              variantId:
+                $ref: '#/components/schemas/Uuid'
+              quantity:
+                type: integer
+                minimum: 1
+                maximum: 99
+        discount:
+          type: object
+          description: Needs `pos.discount`. Shared between the goods in proportion to their price.
+          required:
+            - kind
+            - value
+            - reason
+          properties:
+            kind:
+              type: string
+              enum:
+                - AMOUNT
+                - PERCENT
+            value:
+              type: integer
+              format: int64
+              minimum: 1
+            reason:
+              type: string
+              minLength: 3
+              maxLength: 200
+    SaleBill:
+      type: object
+      required:
+        - orderId
+        - locationId
+        - number
+        - status
+        - currency
+        - lines
+        - totalMinor
+        - dueMinor
+        - drawerOpen
+        - balanceMinor
+        - canCancel
+        - tenders
+      properties:
+        orderId:
+          $ref: '#/components/schemas/Uuid'
+        locationId:
+          $ref: '#/components/schemas/Uuid'
+        customerId:
+          oneOf:
+            - $ref: '#/components/schemas/Uuid'
+            - type: 'null'
+        number:
+          type: string
+        status:
+          type: string
+        currency:
+          type: string
+        lines:
+          type: array
+          items:
+            type: object
+            required:
+              - description
+              - totalMinor
+            properties:
+              description:
+                type: string
+              totalMinor:
+                type: integer
+                format: int64
+        totalMinor:
+          type: integer
+          format: int64
+        dueMinor:
+          type: integer
+          format: int64
+        drawerOpen:
+          type: boolean
+        balanceMinor:
+          type: integer
+          format: int64
+        canCancel:
+          type: boolean
+        receiptNumber:
+          type:
+            - string
+            - 'null'
+        tenders:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckoutTender'
+    SalePay:
+      type: object
+      properties:
+        giftCards:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+        useBalance:
+          type: boolean
+        cashTenderedMinor:
+          type: integer
+          format: int64
+          minimum: 0
     GiftCardProgram:
       type: object
       required:
@@ -10269,6 +11856,97 @@ components:
             $ref: '#/components/schemas/StatementLine'
         page:
           $ref: '#/components/schemas/PageInfo'
+    FinanceMethod:
+      type: object
+      required:
+        - method
+        - atVenue
+        - amountMinor
+        - count
+      properties:
+        method:
+          type: string
+          description: A `payments.methods` code (`CASH`, `GIFT_CARD`, `STORE_CREDIT`, `PROVIDER_CHECKOUT` …).
+        atVenue:
+          type: boolean
+        amountMinor:
+          type: integer
+          format: int64
+        count:
+          type: integer
+          format: int64
+    FinancePeriod:
+      type: object
+      required:
+        - currency
+        - from
+        - to
+        - collection
+        - takenOnlineMinor
+        - takenAtVenueMinor
+        - methods
+        - refundedMinor
+        - refundsCount
+        - feesChargedMinor
+        - feesReturnedMinor
+        - paidToYouMinor
+        - paidToYouCalculated
+        - owedRefundsMinor
+        - owedFeesMinor
+        - paidBackMinor
+      properties:
+        currency:
+          type: string
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        collection:
+          type: string
+          enum:
+            - PLATFORM_COLLECTS
+            - PROVIDER_SPLIT
+        takenOnlineMinor:
+          type: integer
+          format: int64
+        takenAtVenueMinor:
+          type: integer
+          format: int64
+        methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinanceMethod'
+        refundedMinor:
+          type: integer
+          format: int64
+        refundsCount:
+          type: integer
+          format: int64
+        feesChargedMinor:
+          type: integer
+          format: int64
+          description: Beavent's fees, with VAT, charged on the business's sales in the period.
+        feesReturnedMinor:
+          type: integer
+          format: int64
+          description: Beavent's fees given back with refunds in the period.
+        paidToYouMinor:
+          type: integer
+          format: int64
+        paidToYouCalculated:
+          type: boolean
+          description: True with a split at source, where the figure is worked out from the payments, not a payout Beavent made.
+        owedRefundsMinor:
+          type: integer
+          format: int64
+        owedFeesMinor:
+          type: integer
+          format: int64
+        paidBackMinor:
+          type: integer
+          format: int64
     OtpPurpose:
       type: string
       enum:
@@ -17736,6 +19414,202 @@ components:
           maxLength: 120
         note:
           type: string
+          maxLength: 500
+    Receivable:
+      type: object
+      description: What a business owes the platform, and how it pays back (plan 5.3).
+      required:
+        - orgId
+        - organization
+        - currency
+        - refundsOwedMinor
+        - feesOwedMinor
+        - recoveredMinor
+        - mode
+        - capBps
+        - exposureCapMinor
+        - exposureCapSet
+      properties:
+        orgId:
+          $ref: '#/components/schemas/Uuid'
+        organization:
+          type: string
+        currency:
+          type: string
+        refundsOwedMinor:
+          type: integer
+          format: int64
+          description: Refunds the platform paid on the business's behalf that it still owes.
+        feesOwedMinor:
+          type: integer
+          format: int64
+          description: Fees on sales paid at the venue not yet taken.
+        recoveredMinor:
+          type: integer
+          format: int64
+          description: Everything paid back so far by payments' splits and recorded transfers.
+        mode:
+          type: string
+          enum:
+            - SPLIT_TOP_UP
+            - INVOICE
+        capBps:
+          type: integer
+          description: The most one payment's split carries, in basis points of what the business would be paid from it.
+        exposureCapMinor:
+          type: integer
+          format: int64
+          description: The most the business may owe for refunds before the platform stops funding more.
+        exposureCapSet:
+          type: boolean
+          description: False when the limit is the platform's own, not one set for this business.
+    ReceivableList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Receivable'
+    RefundFloat:
+      type: object
+      description: What the platform holds at a provider for refunds, less the refunds it has promised.
+      required:
+        - provider
+        - currency
+        - holdsMinor
+        - promisedMinor
+        - availableMinor
+        - minimumMinor
+        - low
+      properties:
+        provider:
+          type: string
+        currency:
+          type: string
+        holdsMinor:
+          type: integer
+          format: int64
+        promisedMinor:
+          type: integer
+          format: int64
+        availableMinor:
+          type: integer
+          format: int64
+        minimumMinor:
+          type: integer
+          format: int64
+        low:
+          type: boolean
+        lowSince:
+          type:
+            - string
+            - 'null'
+          format: date-time
+    RefundFloatList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefundFloat'
+    RecoveryTerms:
+      type: object
+      required:
+        - mode
+        - capBps
+        - reason
+      properties:
+        mode:
+          type: string
+          enum:
+            - SPLIT_TOP_UP
+            - INVOICE
+        capBps:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        exposureCapMinor:
+          type:
+            - integer
+            - 'null'
+          format: int64
+          minimum: 0
+          description: The limit for this business; null puts back the platform's own.
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+    RecoveryTransfer:
+      type: object
+      required:
+        - currency
+        - amountMinor
+        - reference
+      properties:
+        currency:
+          type: string
+          pattern: ^[A-Z]{3}$
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 120
+    FeePolicy:
+      type: object
+      description: What a market gives back of the platform's fee for one kind of refund (plan 5.4).
+      required:
+        - marketCode
+        - cause
+        - returnedBps
+        - updatedAt
+      properties:
+        marketCode:
+          type: string
+        cause:
+          type: string
+          enum:
+            - BUSINESS_CANCELLED
+            - CUSTOMER_CANCELLED
+            - SERVICE_PROBLEM
+            - CUSTOMER_REQUEST
+            - GOODWILL
+            - CORRECTION
+        returnedBps:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          description: 10000 gives back the fee in proportion to what is refunded, 0 keeps it.
+        updatedAt:
+          $ref: '#/components/schemas/Instant'
+    FeePolicyList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeePolicy'
+    FeePolicyChange:
+      type: object
+      required:
+        - returnedBps
+        - reason
+      properties:
+        returnedBps:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        reason:
+          type: string
+          minLength: 5
           maxLength: 500
     ReconciliationAccount:
       type: object

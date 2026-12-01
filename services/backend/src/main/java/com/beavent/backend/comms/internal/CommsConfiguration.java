@@ -105,4 +105,12 @@ class CommsConfiguration {
                 .to(new TopicExchange(Outbox.EXCHANGE))
                 .with("refund.succeeded");
     }
+
+    /** The business answered a customer's request for a refund: the customer is told (plan 5.2). */
+    @Bean
+    Binding commsRefundRequestDecidedBinding(Queue commsAppointmentsQueue) {
+        return BindingBuilder.bind(commsAppointmentsQueue)
+                .to(new TopicExchange(Outbox.EXCHANGE))
+                .with("refund_request.decided");
+    }
 }

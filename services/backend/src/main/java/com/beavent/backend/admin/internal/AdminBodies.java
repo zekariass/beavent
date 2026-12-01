@@ -1,6 +1,8 @@
 package com.beavent.backend.admin.internal;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -204,6 +206,50 @@ public final class AdminBodies {
             Instant paidAt,
             String reference,
             String note) {}
+
+    /** What a seller owes the platform and how it is paid back (plan 5.3). */
+    public record Receivable(
+            UUID orgId,
+            String organization,
+            String currency,
+            long refundsOwedMinor,
+            long feesOwedMinor,
+            long recoveredMinor,
+            String mode,
+            int capBps,
+            long exposureCapMinor,
+            boolean exposureCapSet) {}
+
+    /** How a seller pays back, and the limit on what the platform funds for them ({@code null}: the platform's own). */
+    public record RecoveryTerms(
+            @NotBlank String mode,
+            @NotNull @Min(0) @Max(10000) Integer capBps,
+            @Min(0) Long exposureCapMinor,
+            @NotBlank @Size(min = 5, max = 500) String reason) {}
+
+    /** A transfer the seller made to the platform against what they owe, recorded by finance. */
+    public record RecoveryTransfer(
+            @NotBlank @Pattern(regexp = "[A-Z]{3}") String currency,
+            @Min(1) long amountMinor,
+            @NotBlank @Size(max = 120) String reference) {}
+
+    /** What a market gives back of the platform's fee for one kind of refund (plan 5.4). */
+    public record FeePolicy(String marketCode, String cause, int returnedBps, Instant updatedAt) {}
+
+    public record FeePolicyChange(
+            @NotNull @Min(0) @Max(10000) Integer returnedBps,
+            @NotBlank @Size(min = 5, max = 500) String reason) {}
+
+    /** The platform's refund float at a provider account. */
+    public record RefundFloat(
+            String provider,
+            String currency,
+            long holdsMinor,
+            long promisedMinor,
+            long availableMinor,
+            long minimumMinor,
+            boolean low,
+            Instant lowSince) {}
 
     public record RefundPayment(
             @NotBlank @Size(max = 120) String reference,

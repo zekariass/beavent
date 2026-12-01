@@ -34,18 +34,21 @@ class Captures {
     private final ActiveProvider providers;
     private final PayoutsProperties props;
     private final List<PaymentFulfilment> fulfilments;
+    private final RecoveryService recoveries;
 
     Captures(
             @SystemDb DSLContext system,
             Ledger ledger,
             ActiveProvider providers,
             PayoutsProperties props,
-            List<PaymentFulfilment> fulfilments) {
+            List<PaymentFulfilment> fulfilments,
+            RecoveryService recoveries) {
         this.system = system;
         this.ledger = ledger;
         this.providers = providers;
         this.props = props;
         this.fulfilments = fulfilments;
+        this.recoveries = recoveries;
     }
 
     /** A payment for an order that was confirmed. */
@@ -70,6 +73,8 @@ class Captures {
                     currency,
                     p.lines()));
         }
+        // What the split carried towards the seller's debts arrived with it.
+        if (split) recoveries.captured(a, orderId);
         long net = a.getAmountMinor() - share.totalMinor();
         if (!split && net > 0) {
             scheduleRelease(a, orderId, net, currency, now);
@@ -107,6 +112,7 @@ class Captures {
                 new Links(a.getId(), null, null, orderId),
                 a.getCurrencyCode().trim(),
                 p.lines()));
+        recoveries.captured(a, orderId);
     }
 
     boolean splitAtSource(PaymentAttemptsRecord a) {

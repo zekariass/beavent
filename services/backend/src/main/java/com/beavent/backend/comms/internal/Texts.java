@@ -125,6 +125,20 @@ final class Texts {
                         ? business + "፦ " + amount + " ተመላሽ ተልኳል። ቀጠሮ " + ref + "።"
                         : business + ": " + amount + " was refunded to you for booking " + ref + ".";
             }
+            case Notifier.REFUND_REQUEST_DECIDED -> {
+                boolean approved = "APPROVED".equals(String.valueOf(data.get("decision")));
+                String note = String.valueOf(data.getOrDefault("note", "")).strip();
+                if (approved) {
+                    String amount = birr(Long.parseLong(String.valueOf(data.get("refundMinor"))), am);
+                    yield am
+                            ? business + "፦ ለቀጠሮ " + ref + " የጠየቁት ተመላሽ ተፈቅዷል፤ " + amount + " ወደ እርስዎ በመመለስ ላይ ነው።"
+                            : business + ": your refund request for booking " + ref + " was approved. " + amount
+                                    + " is on its way back to you.";
+                }
+                yield am
+                        ? business + "፦ ለቀጠሮ " + ref + " የጠየቁት ተመላሽ አልተፈቀደም።" + (note.isEmpty() ? "" : " " + note)
+                        : business + ": we could not refund booking " + ref + "." + (note.isEmpty() ? "" : " " + note);
+            }
             case Notifier.RESCHEDULED ->
                 am
                         ? business + "፦ ቀጠሮዎ " + ref + " ወደ " + date + "፣ " + when + " ተዛውሯል።"

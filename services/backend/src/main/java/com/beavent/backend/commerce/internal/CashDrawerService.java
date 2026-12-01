@@ -147,6 +147,23 @@ class CashDrawerService implements CashDrawers {
                 .execute();
     }
 
+    @Override
+    public void recordRefund(UUID orgId, UUID sessionId, UUID refundId, long amountMinor, UUID userId) {
+        var s = sessionRow(orgId, sessionId);
+        if (!s.getStatus().equals("OPEN")) throw new ApiException(ProblemCode.CONFLICT, "The drawer is closed.");
+        if (amountMinor > expected(s)) {
+            throw new ApiException(ProblemCode.CONSTRAINT_VIOLATION, "There is not that much cash in the drawer.");
+        }
+        dsl.insertInto(CASH_MOVEMENTS)
+                .set(CASH_MOVEMENTS.ORG_ID, orgId)
+                .set(CASH_MOVEMENTS.SESSION_ID, sessionId)
+                .set(CASH_MOVEMENTS.KIND, "REFUND")
+                .set(CASH_MOVEMENTS.AMOUNT_MINOR, -amountMinor)
+                .set(CASH_MOVEMENTS.REFUND_ID, refundId)
+                .set(CASH_MOVEMENTS.ACTOR_USER_ID, userId)
+                .execute();
+    }
+
     // --- internals ---------------------------------------------------------------------------------------------------
 
     /** The location's drawer, made on first use in the currency of its legal entity. */
@@ -208,7 +225,7 @@ class CashDrawerService implements CashDrawers {
                         m.getOccurredAt().toInstant(),
                         m.getActorUserId()));
         long sales = movements.stream()
-                .filter(m -> m.kind().equals("SALE"))
+                .filter(m -> m.kind().equals("SALE") || m.kind().equals("REFUND"))
                 .mapToLong(Movement::amountMinor)
                 .sum();
         long in = movements.stream()
