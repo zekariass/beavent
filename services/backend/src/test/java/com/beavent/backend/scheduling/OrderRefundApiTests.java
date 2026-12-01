@@ -3,6 +3,7 @@ package com.beavent.backend.scheduling;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.beavent.backend.ledger.Ledger.Account;
 import com.beavent.backend.ledger.Ledger.Code;
@@ -190,8 +191,8 @@ class OrderRefundApiTests extends PayoutTestSupport {
         assertThat(after.get("refunds").size()).isEqualTo(1);
         assertThat(after.get("refunds").get(0).get("method").asString()).isEqualTo("CASH");
 
-        // The fees come back in proportion: a quarter of 5,750, and the ledger still balances.
-        assertThat(receivable(shop)).isEqualTo(5_750 - 1_437);
+        // The fee was charged on the service, not on the oil: a jar that goes back takes none of it with it.
+        assertThat(receivable(shop)).isEqualTo(5_750);
         assertThat(ledgerSum()).isEqualTo(ledgerBefore);
         assertThat(ledgerSum()).isZero();
 
@@ -201,7 +202,7 @@ class OrderRefundApiTests extends PayoutTestSupport {
         assertThat(expected(shop)).isEqualTo(75_000);
         assertThat(onHand(shop, variant)).isEqualTo(9);
         assertThat(refundable(shop, order, token).get("refundedMinor").asLong()).isEqualTo(25_000);
-        assertThat(receivable(shop)).isEqualTo(5_750 - 1_437);
+        assertThat(receivable(shop)).isEqualTo(5_750);
 
         // An amount for goodwill, kept as credit with the business: no cash leaves the drawer.
         Call credit = refund(
@@ -218,8 +219,8 @@ class OrderRefundApiTests extends PayoutTestSupport {
         assertThat(credit.body().get("given").get(0).get("method").asString()).isEqualTo("STORE_CREDIT");
         assertThat(expected(shop)).isEqualTo(75_000);
         assertThat(receivable(shop))
-                .as("after the credit, 35,000 of 100,000 is back")
-                .isEqualTo(5_750 - 2_012);
+                .as("an amount is spread over what is left: 10,000 of 75,000 gives back its share of the service's fee")
+                .isEqualTo(5_750 - 767);
         assertThat(((Number) system.fetchValue(
                                 "select coalesce(sum(balance_minor), 0) from retention.customer_balances where org_id = ?::uuid",
                                 shop.salon().id()))
@@ -264,7 +265,7 @@ class OrderRefundApiTests extends PayoutTestSupport {
         Call back = refund(
                 shop,
                 order,
-                Map.of("amountMinor", 50_000, "reason", "CUSTOMER_REQUEST", "note", "The visit was called off"),
+                Map.of("amountMinor", 50_000, "reason", "GOODWILL", "note", "The visit was called off"),
                 token);
         assertThat(back.status()).as(String.valueOf(back.body())).isEqualTo(201);
         assertThat(back.body().get("cashBackMinor").asLong()).isEqualTo(40_000);
@@ -291,6 +292,170 @@ class OrderRefundApiTests extends PayoutTestSupport {
         assertThat(ledgerSum()).isZero();
         assertThat(refundable(shop, order, token).get("refundableMinor").asLong())
                 .isZero();
+    }
+
+    private String lineOfType(JsonNode refundable, String type) {
+        for (JsonNode l : refundable.get("lines"))
+            if (l.get("type").asString().equals(type)) return l.get("id").asString();
+        throw new AssertionError("no such line");
+    }
+
+    private Shop cashVisitWithOil() throws Exception {
+        Shop shop = shop(true);
+        open(shop);
+        return shop;
+    }
+
+    @Test
+    void theFeeFollowsTheLineThatIsGivenBackAndTheMarketKeepsItWhenTheCustomerJustAsked() throws Exception {
+        Shop shop = cashVisitWithOil();
+        String token = shop.salon().owner().token();
+        JsonNode oil = oil(shop, 25_000);
+        String variant = oil.get("variants").get(0).get("id").asString();
+        Call done = checkout(
+                shop,
+                deskVisit(shop, 3),
+                Map.of("products", List.of(Map.of("variantId", variant, "quantity", 1)), "cashTenderedMinor", 75_000));
+        String order = done.text("orderId");
+        assertThat(receivable(shop))
+                .as("5,000 and its VAT, on the service only")
+                .isEqualTo(5_750);
+        JsonNode r = refundable(shop, order, token);
+        assertThat(r.get("feesMinor").asLong()).isEqualTo(5_750);
+        assertThat(r.get("feeBackBps").get("CUSTOMER_REQUEST").asInt())
+                .as("Ethiopia keeps it")
+                .isZero();
+        assertThat(r.get("feeBackBps").get("GOODWILL").asInt()).isEqualTo(10_000);
+        assertThat(r.get("feeBackBps").get("ORDER_ADJUSTMENT").asInt()).isEqualTo(10_000);
+
+        // The oil carried no fee: nothing comes back with it, whatever the reason.
+        Call oilBack = refund(
+                shop,
+                order,
+                Map.of(
+                        "lines", List.of(Map.of("lineId", lineOf(r, true), "quantity", 1)),
+                        "reason", "GOODWILL",
+                        "note", "Wrong oil"),
+                token);
+        assertThat(oilBack.status()).as(String.valueOf(oilBack.body())).isEqualTo(201);
+        assertThat(oilBack.body().get("feeBackMinor").asLong()).isZero();
+        assertThat(receivable(shop)).isEqualTo(5_750);
+
+        // The customer asked for the service's money back: Beavent keeps its fee, so the business still owes it.
+        Call serviceBack = refund(
+                shop,
+                order,
+                Map.of(
+                        "lines", List.of(Map.of("lineId", lineOfType(r, "SERVICE"), "quantity", 1)),
+                        "reason", "CUSTOMER_REQUEST",
+                        "note", "Changed their mind"),
+                token);
+        assertThat(serviceBack.status()).as(String.valueOf(serviceBack.body())).isEqualTo(201);
+        assertThat(serviceBack.body().get("feeBackMinor").asLong()).isZero();
+        assertThat(receivable(shop)).as("the fee stays owed").isEqualTo(5_750);
+        assertThat(system.fetchValue(
+                        "select count(*) from billing.fee_returns where order_id = ?::uuid and cause = 'CUSTOMER_REQUEST' "
+                                + "and rate_bps = 0 and fee_minor = 0",
+                        order))
+                .isEqualTo(1L);
+        assertThat(refundable(shop, order, token).get("refundableMinor").asLong())
+                .isZero();
+        assertThat(ledgerSum()).isZero();
+    }
+
+    @Test
+    void aServiceGivenBackAsAGestureReturnsItsWholeFeeAndFinanceCanChangeWhatAMarketReturns() throws Exception {
+        Shop shop = cashVisitWithOil();
+        String token = shop.salon().owner().token();
+        JsonNode oil = oil(shop, 25_000);
+        String variant = oil.get("variants").get(0).get("id").asString();
+        Person finance = financeStaff();
+        String step = step(finance);
+        String policy = "/v1/admin/fee-refund-policies/ET/GOODWILL";
+
+        assertThat(call(get("/v1/admin/fee-refund-policies"), null, finance.token())
+                        .body()
+                        .get("items")
+                        .toString())
+                .contains("\"cause\":\"CUSTOMER_REQUEST\"");
+        Map<String, Object> half = Map.of("returnedBps", 5_000, "reason", "Half, for the test");
+        assertThat(callInvalid(put(policy), half, finance.token()).status())
+                .as("a fresh code is needed")
+                .isEqualTo(403);
+        assertThat(callInvalid(put(policy), half, shop.salon().owner().token()).status())
+                .isEqualTo(403);
+        assertThat(callInvalid(put(policy), Map.of("returnedBps", 20_000, "reason", "Too much"), step)
+                        .status())
+                .isEqualTo(400);
+        assertThat(callInvalid(put("/v1/admin/fee-refund-policies/ET/NOPE"), half, step)
+                        .status())
+                .isEqualTo(404);
+        try {
+            assertThat(call(put(policy), half, step).body().get("returnedBps").asInt())
+                    .isEqualTo(5_000);
+            Call done = checkout(
+                    shop,
+                    deskVisit(shop, 3),
+                    Map.of(
+                            "products",
+                            List.of(Map.of("variantId", variant, "quantity", 1)),
+                            "cashTenderedMinor",
+                            75_000));
+            String order = done.text("orderId");
+            JsonNode r = refundable(shop, order, token);
+            assertThat(r.get("feeBackBps").get("GOODWILL").asInt()).isEqualTo(5_000);
+            Call back = refund(
+                    shop,
+                    order,
+                    Map.of(
+                            "lines", List.of(Map.of("lineId", lineOfType(r, "SERVICE"), "quantity", 1)),
+                            "reason", "GOODWILL",
+                            "note", "The service was poor"),
+                    token);
+            assertThat(back.status()).as(String.valueOf(back.body())).isEqualTo(201);
+            assertThat(back.body().get("feeBackMinor").asLong())
+                    .as("half of 5,750")
+                    .isEqualTo(2_875);
+            assertThat(receivable(shop)).isEqualTo(2_875);
+        } finally {
+            call(put(policy), Map.of("returnedBps", 10_000, "reason", "Back to all of it"), step);
+        }
+
+        // At the whole of it, the fee on the service goes back to the coin, whatever order the pieces come in.
+        Call done = checkout(
+                shop,
+                deskVisit(shop, 4),
+                Map.of("products", List.of(Map.of("variantId", variant, "quantity", 1)), "cashTenderedMinor", 75_000));
+        String order = done.text("orderId");
+        long before = receivable(shop);
+        JsonNode r = refundable(shop, order, token);
+        assertThat(refund(
+                                shop,
+                                order,
+                                Map.of("amountMinor", 20_000, "reason", "GOODWILL", "note", "Part, as an amount"),
+                                token)
+                        .status())
+                .isEqualTo(201);
+        assertThat(refund(
+                                shop,
+                                order,
+                                Map.of(
+                                        "lines", List.of(Map.of("lineId", lineOf(r, true), "quantity", 1)),
+                                        "reason", "ORDER_ADJUSTMENT",
+                                        "note", "The oil"),
+                                token)
+                        .status())
+                .isEqualTo(201);
+        long left = refundable(shop, order, token).get("refundableMinor").asLong();
+        assertThat(refund(shop, order, Map.of("amountMinor", left, "reason", "GOODWILL", "note", "The rest"), token)
+                        .status())
+                .isEqualTo(201);
+        assertThat(receivable(shop)).as("this sale's fees are all back").isEqualTo(before - 5_750);
+        assertThat(ledgerSum()).isZero();
+        assertThat(system.fetchCount(
+                        com.beavent.db.platform.Tables.AUDIT_LOG,
+                        com.beavent.db.platform.Tables.AUDIT_LOG.ACTION.eq("fee_policy.changed")))
+                .isGreaterThanOrEqualTo(2);
     }
 
     @Test

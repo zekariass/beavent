@@ -77,10 +77,12 @@ public interface Refunds {
      * Gives {@code amountMinor} of one payment back: cash from the drawer ({@code cashSessionId}; the caller records the
      * drawer movement), value back on a gift card or balance, or through the provider (by API, else by hand from the
      * finance queue). With {@code toCredit} the money stays with the business as credit for {@code customerId}.
-     * Fees are given back in proportion and the seller's balances follow. {@code lines} says which order lines the money is
+     * The platform's fees on the lines refunded are given back as the market's policy says (plan 5.4) and the seller's balances follow. {@code lines} says which order lines the money is
      * for (their refunded totals follow in the same transaction). Idempotent per {@code key} and payment.
      *
      * @param reason a {@code payments.refunds.reason}
+     * @param feeCause the kind of refund the market's fee policy looks at ({@code CUSTOMER_REQUEST}, {@code
+     *     SERVICE_PROBLEM}, {@code GOODWILL}, {@code CORRECTION}), or null to follow {@code reason}
      * @throws com.beavent.backend.platform.ApiException {@code CONFLICT} when more than is left of the payment is asked
      */
     Given refundTender(
@@ -94,6 +96,7 @@ public interface Refunds {
             UUID customerId,
             UUID cashSessionId,
             java.util.List<LineShare> lines,
+            String feeCause,
             String key,
             Instant now);
 }

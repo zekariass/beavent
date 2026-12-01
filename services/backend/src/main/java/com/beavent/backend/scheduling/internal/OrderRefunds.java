@@ -1,9 +1,13 @@
 package com.beavent.backend.scheduling.internal;
 
+import static com.beavent.db.billing.Tables.FEE_ASSESSMENTS;
+import static com.beavent.db.billing.Tables.FEE_REFUND_POLICIES;
+import static com.beavent.db.billing.Tables.FEE_RETURNS;
 import static com.beavent.db.commerce.Tables.CASH_MOVEMENTS;
 import static com.beavent.db.commerce.Tables.ORDERS;
 import static com.beavent.db.commerce.Tables.ORDER_LINES;
 import static com.beavent.db.payments.Tables.REFUNDS;
+import static com.beavent.db.tenant.Tables.ORGANIZATIONS;
 
 import com.beavent.backend.commerce.CashDrawers;
 import com.beavent.backend.payments.Refunds;
@@ -63,6 +67,8 @@ public class OrderRefunds {
             long refundableMinor,
             boolean drawerOpen,
             boolean canCredit,
+            long feesMinor,
+            Map<String, Integer> feeBackBps,
             List<Line> lines,
             List<Past> refunds) {}
 
@@ -71,6 +77,7 @@ public class OrderRefunds {
     /**
      * @param lines the lines to give back, or null for an amount
      * @param destination {@code ORIGINAL} (the way it was paid) or {@code CREDIT} (credit with the business)
+     * @param feeCause the kind of refund the market's fee policy looks at, or null to follow {@code reason}
      * @param key repeating a request with the same key gives back nothing more
      * @param onlineOnly give back only what was paid online (a customer's request, plan 5.2), never cash from the drawer
      */
@@ -80,13 +87,14 @@ public class OrderRefunds {
             String reason,
             String note,
             String destination,
+            String feeCause,
             String key,
             boolean onlineOnly) {}
 
     /** One payment's part of a refund. */
     public record Given(String method, long amountMinor, boolean paid) {}
 
-    public record Result(UUID orderId, long refundedMinor, long cashBackMinor, List<Given> given) {}
+    public record Result(UUID orderId, long refundedMinor, long feeBackMinor, long cashBackMinor, List<Given> given) {}
 
     private final DSLContext dsl;
     private final TransactionTemplate transactions;
@@ -150,6 +158,8 @@ public class OrderRefunds {
                 refundableOf(order.getStatus(), tenderLeft, linesLeft),
                 open,
                 order.getCustomerId() != null,
+                feesOn(orderId),
+                feeBackBps(orgId),
                 lines,
                 past);
     }
@@ -181,6 +191,7 @@ public class OrderRefunds {
                     plan.customerId(),
                     p.tender().method().equals("CASH") && !credit ? plan.sessionId() : null,
                     p.lines(),
+                    request.feeCause(),
                     key,
                     now));
         }
@@ -219,6 +230,14 @@ public class OrderRefunds {
             }
         });
 
+        long feeBack = transactions.execute(status -> dsl.select(org.jooq.impl.DSL.coalesce(
+                        org.jooq.impl.DSL.sum(FEE_RETURNS.FEE_MINOR.plus(FEE_RETURNS.VAT_MINOR)),
+                        java.math.BigDecimal.ZERO))
+                .from(FEE_RETURNS)
+                .where(FEE_RETURNS.REFUND_ID.in(
+                        done.stream().map(Refunds.Given::refundId).toList()))
+                .fetchSingle(0, java.math.BigDecimal.class)
+                .longValueExact());
         long cashBack = 0;
         List<Given> given = new ArrayList<>();
         for (int i = 0; i < done.size(); i++) {
@@ -226,7 +245,7 @@ public class OrderRefunds {
             given.add(new Given(done.get(i).method(), amount, done.get(i).paid()));
             if (done.get(i).method().equals("CASH")) cashBack += amount;
         }
-        return new Result(orderId, plan.totalMinor(), cashBack, given);
+        return new Result(orderId, plan.totalMinor(), feeBack, cashBack, given);
     }
 
     // --- planning --------------------------------------------------------------------------------------------------
@@ -380,6 +399,33 @@ public class OrderRefunds {
                 && !r.destination().equals("CREDIT")) {
             throw new ApiException(ProblemCode.VALIDATION_FAILED, "Choose where the money goes.");
         }
+    }
+
+    /** The platform's fee (with VAT) charged to the business on this sale. */
+    private long feesOn(UUID orderId) {
+        return dsl.select(org.jooq.impl.DSL.coalesce(
+                        org.jooq.impl.DSL.sum(FEE_ASSESSMENTS.AMOUNT_MINOR.plus(FEE_ASSESSMENTS.VAT_MINOR)),
+                        java.math.BigDecimal.ZERO))
+                .from(FEE_ASSESSMENTS)
+                .where(FEE_ASSESSMENTS.ORDER_ID.eq(orderId), FEE_ASSESSMENTS.PAYER.eq("SELLER"))
+                .and(FEE_ASSESSMENTS.STATUS.eq("ASSESSED"))
+                .fetchSingle(0, java.math.BigDecimal.class)
+                .longValueExact();
+    }
+
+    /** How much of the platform's fee each kind of refund the business can make gives back, in its market. */
+    private Map<String, Integer> feeBackBps(UUID orgId) {
+        Map<String, Integer> policy = dsl.select(FEE_REFUND_POLICIES.CAUSE, FEE_REFUND_POLICIES.RETURNED_BPS)
+                .from(FEE_REFUND_POLICIES)
+                .join(ORGANIZATIONS)
+                .on(ORGANIZATIONS.HOME_MARKET_ID.eq(FEE_REFUND_POLICIES.MARKET_ID))
+                .where(ORGANIZATIONS.ID.eq(orgId))
+                .fetchMap(FEE_REFUND_POLICIES.CAUSE, FEE_REFUND_POLICIES.RETURNED_BPS);
+        Map<String, Integer> out = new LinkedHashMap<>();
+        out.put("CUSTOMER_REQUEST", policy.getOrDefault("CUSTOMER_REQUEST", 10_000));
+        out.put("GOODWILL", policy.getOrDefault("GOODWILL", 10_000));
+        out.put("ORDER_ADJUSTMENT", policy.getOrDefault("CORRECTION", 10_000));
+        return out;
     }
 
     private com.beavent.db.commerce.tables.records.OrdersRecord order(OrgAccess access, UUID orderId) {

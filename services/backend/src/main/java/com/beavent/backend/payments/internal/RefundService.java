@@ -23,7 +23,6 @@ import com.beavent.backend.payments.internal.provider.RefundResult;
 import com.beavent.backend.payments.internal.provider.StatusResult;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.DomainEvent;
-import com.beavent.backend.platform.MoneyMath;
 import com.beavent.backend.platform.Outbox;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.SystemDb;
@@ -64,6 +63,7 @@ class RefundService implements Refunds {
     private final Outbox outbox;
     private final List<StoredValue> storedValues;
     private final RecoveryService recoveries;
+    private final FeeReturns feeReturns;
 
     RefundService(
             @SystemDb DSLContext system,
@@ -74,7 +74,8 @@ class RefundService implements Refunds {
             ActiveProvider providers,
             Outbox outbox,
             List<StoredValue> storedValues,
-            RecoveryService recoveries) {
+            RecoveryService recoveries,
+            FeeReturns feeReturns) {
         this.system = system;
         this.transactions = transactions;
         this.ledger = ledger;
@@ -84,6 +85,7 @@ class RefundService implements Refunds {
         this.outbox = outbox;
         this.storedValues = storedValues;
         this.recoveries = recoveries;
+        this.feeReturns = feeReturns;
     }
 
     // --- settling an order -----------------------------------------------------------------------------------------
@@ -185,7 +187,7 @@ class RefundService implements Refunds {
                 .fetchOptional(REFUNDS.ID)
                 .orElse(null);
         if (refundId == null) return null; // already refunded for this payment
-        postInitiated(intent, attempt, refundId, refundMinor);
+        postInitiated(intent, attempt, refundId, refundMinor, feesBack(intent, attempt, refundId, refundMinor, cause));
         outbox.publish(new DomainEvent(
                 "payments.refund",
                 refundId,
@@ -204,30 +206,53 @@ class RefundService implements Refunds {
         return refundId;
     }
 
-    /** Why a refund is made, who asked, the note kept with it and its idempotency key. */
-    private record Cause(String reason, String requestedBy, String note, String key, UUID byUserId) {}
+    /**
+     * Why a refund is made, who asked, the note kept with it and its idempotency key; {@code feeCause} is the kind of
+     * refund the market's fee policy looks at, {@code lines} the order lines it is for (null for an amount).
+     */
+    private record Cause(
+            String reason,
+            String requestedBy,
+            String note,
+            String key,
+            UUID byUserId,
+            String feeCause,
+            List<LineShare> lines) {}
 
     private static Cause cause(
             PaymentFulfilment.Settlement terms, com.beavent.db.payments.tables.records.PaymentIntentsRecord intent) {
+        String feeCause = terms.reason().equals("APPOINTMENT_CANCELLED")
+                ? switch (terms.requestedBy()) {
+                    case "CUSTOMER" -> FeeReturns.CUSTOMER_CANCELLED;
+                    case "ORGANIZATION", "PLATFORM" -> FeeReturns.BUSINESS_CANCELLED;
+                    default -> FeeReturns.CORRECTION;
+                }
+                : FeeReturns.CORRECTION;
         return new Cause(
                 terms.reason(),
                 terms.requestedBy(),
                 "Under the booking's cancellation terms",
                 "cancel:" + intent.getId(),
+                null,
+                feeCause,
                 null);
     }
 
-    /** What fraction of a refund is the platform's fees on it (rounded, split into fee and VAT). */
-    private long[] feesOn(com.beavent.db.payments.tables.records.PaymentIntentsRecord intent, long refundMinor) {
-        long captured = intent.getCapturedMinor();
-        PlatformShare share = intent.getOrderId() == null
-                ? PlatformShare.NONE
-                : PlatformShare.of(system, intent.getOrderId(), captured);
-        long reversed = share.totalMinor() == 0
-                ? 0
-                : MoneyMath.allocate(refundMinor, new long[] {share.totalMinor(), captured - share.totalMinor()})[0];
-        long vat = reversed == 0 ? 0 : MoneyMath.allocate(reversed, new long[] {share.vatMinor(), share.feeMinor()})[0];
-        return new long[] {reversed - vat, vat};
+    /** What this refund gives back of the platform's fees, as {fee, vat}: once per refund, by the market's policy. */
+    private long[] feesBack(
+            com.beavent.db.payments.tables.records.PaymentIntentsRecord intent,
+            PaymentAttemptsRecord attempt,
+            UUID refundId,
+            long refundMinor,
+            Cause cause) {
+        return feeReturns.back(
+                intent.getOrgId(),
+                intent.getOrderId(),
+                refundId,
+                attempt.getCurrencyCode().trim(),
+                refundMinor,
+                cause.feeCause(),
+                cause.lines());
     }
 
     private UUID insertDoneRefund(
@@ -283,12 +308,12 @@ class RefundService implements Refunds {
                     attempt.getId(),
                     refundId);
         }
+        long[] fees = feesBack(intent, attempt, refundId, refundMinor, cause);
         if (atVenue(intent)) {
-            postVenueFeesBack(intent.getOrgId(), intent.getOrderId(), refundMinor, attempt, refundId);
+            postVenueFeesBack(intent.getOrgId(), intent.getOrderId(), fees, attempt, refundId);
             publishCredited(intent, attempt, refundId, refundMinor);
             return;
         }
-        long[] fees = feesOn(intent, refundMinor);
         if (fees[0] + fees[1] > 0) {
             Postings.Planned p = Postings.tenderFeeReturned(intent.getOrgId(), fees[0], fees[1]);
             ledger.post(new Posting(
@@ -350,7 +375,7 @@ class RefundService implements Refunds {
                         intent.getOrderId(),
                         attempt.getId(),
                         refundId);
-        long[] fees = feesOn(intent, refundMinor);
+        long[] fees = feesBack(intent, attempt, refundId, refundMinor, cause);
         long back = fees[0] + fees[1];
         if (back > 0) {
             // The fees come back into what the business is owed: still waiting for release, or already available.
@@ -404,19 +429,13 @@ class RefundService implements Refunds {
             com.beavent.db.payments.tables.records.PaymentIntentsRecord intent,
             PaymentAttemptsRecord attempt,
             UUID refundId,
-            long refundMinor) {
+            long refundMinor,
+            long[] fees) {
         UUID orgId = intent.getOrgId();
         String currency = attempt.getCurrencyCode().trim();
-        long captured = intent.getCapturedMinor();
-        PlatformShare share = intent.getOrderId() == null
-                ? PlatformShare.NONE
-                : PlatformShare.of(system, intent.getOrderId(), captured);
-        long reversed = share.totalMinor() == 0
-                ? 0
-                : MoneyMath.allocate(refundMinor, new long[] {share.totalMinor(), captured - share.totalMinor()})[0];
-        long reversedVat =
-                reversed == 0 ? 0 : MoneyMath.allocate(reversed, new long[] {share.vatMinor(), share.feeMinor()})[0];
-        long reversedFee = reversed - reversedVat;
+        long reversedFee = fees[0];
+        long reversedVat = fees[1];
+        long reversed = reversedFee + reversedVat;
         long sellerPart = refundMinor - reversed;
 
         boolean split = captures.splitAtSource(attempt);
@@ -746,6 +765,7 @@ class RefundService implements Refunds {
             UUID customerId,
             UUID cashSessionId,
             List<LineShare> lines,
+            String feeCause,
             String key,
             Instant now) {
         return transactions.execute(status -> {
@@ -772,7 +792,14 @@ class RefundService implements Refunds {
             if (amountMinor <= 0 || amountMinor > intent.getCapturedMinor() - committed(intent.getId())) {
                 throw new ApiException(ProblemCode.CONFLICT, "That is more than is left of this payment to give back.");
             }
-            Cause cause = new Cause(reason, "ORGANIZATION", note, idempotencyKey, byUserId);
+            Cause cause = new Cause(
+                    reason,
+                    "ORGANIZATION",
+                    note,
+                    idempotencyKey,
+                    byUserId,
+                    feeCause != null ? feeCause : FeeReturns.causeOfReason(reason),
+                    lines);
             String method = attempt.getMethodCode();
             if (method.equals("GIFT_CARD") || method.equals("STORE_CREDIT")) {
                 refundInternal(intent, attempt, amountMinor, cause, now);
@@ -791,23 +818,34 @@ class RefundService implements Refunds {
                                     intent.getOrderId(),
                                     attempt.getId(),
                                     refundId);
-                    postVenueFeesBack(orgId, intent.getOrderId(), amountMinor, attempt, refundId);
+                    postVenueFeesBack(
+                            orgId,
+                            intent.getOrderId(),
+                            feesBack(intent, attempt, refundId, amountMinor, cause),
+                            attempt,
+                            refundId);
                     publishCredited(intent, attempt, refundId, amountMinor);
                 } else {
                     UUID refundId = insertDoneRefund(intent, attempt, amountMinor, cause, "CASH", now, cashSessionId);
-                    postVenueFeesBack(orgId, intent.getOrderId(), amountMinor, attempt, refundId);
+                    postVenueFeesBack(
+                            orgId,
+                            intent.getOrderId(),
+                            feesBack(intent, attempt, refundId, amountMinor, cause),
+                            attempt,
+                            refundId);
                 }
                 return finish(idempotencyKey, orgId, lines);
             }
             if (toCredit && !captures.splitAtSource(attempt)) {
                 refundToBalance(intent, attempt, amountMinor, cause, customerId, now);
             } else {
-                if (captures.splitAtSource(attempt)) {
-                    // The platform pays this from its own balance and the business owes it back: not without limit.
-                    long[] fees = feesOn(intent, amountMinor);
-                    recoveries.requireRoom(orgId, attempt.getCurrencyCode().trim(), amountMinor - fees[0] - fees[1]);
-                }
+                // With a split at source the platform pays this from its own balance and the business owes it back: not
+                // without limit.
+                boolean funded = captures.splitAtSource(attempt);
+                String currency = attempt.getCurrencyCode().trim();
+                long owedBefore = funded ? recoveries.refundsOwed(orgId, currency) : 0;
                 refundOnline(intent, attempt, amountMinor, cause, now);
+                if (funded) recoveries.requireRoomAfter(orgId, currency, owedBefore);
             }
             return finish(idempotencyKey, orgId, lines);
         });
@@ -847,82 +885,24 @@ class RefundService implements Refunds {
     }
 
     /**
-     * The fees charged to the seller on what was paid at the venue (plan 4.4) are given back in proportion to what is
-     * given back: the order's venue fees, less what was already returned, times the share of the venue money that this
-     * refund is (so the whole of it is returned only when all the venue money is).
+     * The fees a refund of money paid at the venue gives back (plan 5.4): they first cancel what the seller still owes
+     * for fees on sales at the venue (4.4); anything beyond that was already taken (netted at a payout, or collected
+     * online) and is the seller's again.
      */
     private void postVenueFeesBack(
-            UUID orgId, UUID orderId, long refundMinor, PaymentAttemptsRecord attempt, UUID refundId) {
-        if (orderId == null) return;
-        var e = com.beavent.db.ledger.Tables.ENTRIES;
-        var t = com.beavent.db.ledger.Tables.TRANSACTIONS;
-        var a = com.beavent.db.ledger.Tables.ACCOUNTS;
-        // What was charged: the receivable the venue-fee posting opened, split into the fee and the VAT on it.
-        var charged = system.select(a.CODE, org.jooq.impl.DSL.sum(e.AMOUNT_MINOR))
-                .from(e)
-                .join(t)
-                .on(t.ID.eq(e.TRANSACTION_ID))
-                .join(a)
-                .on(a.ID.eq(e.ACCOUNT_ID))
-                .where(t.ORDER_ID.eq(orderId), t.IDEMPOTENCY_KEY.eq("venuefees:" + orderId))
-                .groupBy(a.CODE)
-                .fetchMap(r -> r.value1(), r -> r.value2().longValue());
-        long fee = -charged.getOrDefault(Code.PLATFORM_FEE_REVENUE.name(), 0L);
-        long vat = -charged.getOrDefault(Code.TAX_PAYABLE.name(), 0L);
-        if (fee + vat <= 0) return; // no venue fees were charged for this order (yet)
-        long returned = -system.select(org.jooq.impl.DSL.coalesce(org.jooq.impl.DSL.sum(e.AMOUNT_MINOR), 0))
-                .from(e)
-                .join(t)
-                .on(t.ID.eq(e.TRANSACTION_ID))
-                .join(a)
-                .on(a.ID.eq(e.ACCOUNT_ID))
-                .where(t.ORDER_ID.eq(orderId), t.IDEMPOTENCY_KEY.like("venuefeesback:%"))
-                .and(a.CODE.eq(Code.SELLER_FEES_RECEIVABLE.name()))
-                .fetchSingle(0, Long.class);
-        long venuePaid = system.select(org.jooq.impl.DSL.coalesce(
-                        org.jooq.impl.DSL.sum(com.beavent.db.commerce.Tables.PAYMENT_SCHEDULE.COLLECTED_MINOR), 0))
-                .from(com.beavent.db.commerce.Tables.PAYMENT_SCHEDULE)
-                .where(com.beavent.db.commerce.Tables.PAYMENT_SCHEDULE.ORDER_ID.eq(orderId))
-                .and(com.beavent.db.commerce.Tables.PAYMENT_SCHEDULE.COLLECT_AT.eq("AT_VENUE"))
-                .and(com.beavent.db.commerce.Tables.PAYMENT_SCHEDULE.STATUS.eq("PAID"))
-                .fetchSingle(0, Long.class);
-        long tips = system.select(org.jooq.impl.DSL.coalesce(
-                        org.jooq.impl.DSL.sum(com.beavent.db.commerce.Tables.ORDER_LINES.TOTAL_MINOR), 0))
-                .from(com.beavent.db.commerce.Tables.ORDER_LINES)
-                .where(com.beavent.db.commerce.Tables.ORDER_LINES.ORDER_ID.eq(orderId))
-                .and(com.beavent.db.commerce.Tables.ORDER_LINES.LINE_TYPE.eq("TIP"))
-                .and(com.beavent.db.commerce.Tables.ORDER_LINES.STATUS.eq("ACTIVE"))
-                .fetchSingle(0, Long.class);
-        long base = venuePaid - tips;
-        if (base <= 0) return;
-        long charge = fee + vat;
-        // Cumulative, so rounding never leaves a coin behind: by the time all the venue money is back, so are all the
-        // fees.
-        var refunds = REFUNDS;
-        var intents = PAYMENT_INTENTS;
-        var schedule = com.beavent.db.commerce.Tables.PAYMENT_SCHEDULE;
-        long refundedAtVenue = system.select(org.jooq.impl.DSL.coalesce(org.jooq.impl.DSL.sum(refunds.AMOUNT_MINOR), 0))
-                .from(refunds)
-                .join(intents)
-                .on(intents.ID.eq(refunds.INTENT_ID))
-                .join(schedule)
-                .on(schedule.ID.eq(intents.PAYMENT_SCHEDULE_ID))
-                .where(refunds.ORDER_ID.eq(orderId), schedule.COLLECT_AT.eq("AT_VENUE"))
-                .and(refunds.STATUS.in("APPROVED", "PROCESSING", "SUCCEEDED"))
-                .fetchSingle(0, Long.class);
-        long entitled = refundedAtVenue >= base ? charge : Math.multiplyExact(charge, refundedAtVenue) / base;
-        long back = Math.min(charge - returned, entitled - returned);
-        if (back <= 0) return;
-        long[] parts = MoneyMath.allocate(back, new long[] {fee, vat});
-        if (parts[0] + parts[1] <= 0) return;
-        Postings.Planned p = Postings.venueFeesReturned(orgId, parts[0], parts[1]);
+            UUID orgId, UUID orderId, long[] fees, PaymentAttemptsRecord attempt, UUID refundId) {
+        long back = fees[0] + fees[1];
+        if (orderId == null || back <= 0) return;
+        String currency = attempt.getCurrencyCode().trim();
+        long owed = Math.max(0, ledger.balance(Account.seller(Code.SELLER_FEES_RECEIVABLE, orgId), currency));
+        Postings.Planned p = Postings.venueFeesReturned(orgId, fees[0], fees[1], Math.min(back, owed));
         ledger.post(new Posting(
                 p.kind(),
                 orgId,
                 "venuefeesback:" + refundId,
                 "Fees given back on a sale paid at the venue",
                 new Links(attempt.getId(), refundId, null, orderId),
-                attempt.getCurrencyCode().trim(),
+                currency,
                 p.lines()));
     }
 

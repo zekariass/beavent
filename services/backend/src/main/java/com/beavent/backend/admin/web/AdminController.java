@@ -6,6 +6,7 @@ import static com.beavent.db.ref.Tables.MARKETS;
 import com.beavent.backend.admin.internal.AdminBodies;
 import com.beavent.backend.admin.internal.AuditTrail;
 import com.beavent.backend.admin.internal.Directory;
+import com.beavent.backend.admin.internal.FeePolicyDesk;
 import com.beavent.backend.admin.internal.Flags;
 import com.beavent.backend.admin.internal.Kyb;
 import com.beavent.backend.admin.internal.MarketplaceReview;
@@ -44,6 +45,7 @@ class AdminController {
     private final PayoutDesk desk;
     private final RefundDesk refundDesk;
     private final ReceivablesDesk receivablesDesk;
+    private final FeePolicyDesk feePolicyDesk;
     private final ReconciliationDesk reconciliationDesk;
     private final AuditTrail auditTrail;
     private final Flags flags;
@@ -58,6 +60,7 @@ class AdminController {
             PayoutDesk desk,
             RefundDesk refundDesk,
             ReceivablesDesk receivablesDesk,
+            FeePolicyDesk feePolicyDesk,
             ReconciliationDesk reconciliationDesk,
             AuditTrail auditTrail,
             Flags flags,
@@ -70,6 +73,7 @@ class AdminController {
         this.desk = desk;
         this.refundDesk = refundDesk;
         this.receivablesDesk = receivablesDesk;
+        this.feePolicyDesk = feePolicyDesk;
         this.reconciliationDesk = reconciliationDesk;
         this.auditTrail = auditTrail;
         this.flags = flags;
@@ -260,6 +264,19 @@ class AdminController {
     AdminBodies.Receivable recoveryTransfer(
             @PathVariable UUID orgId, @Valid @RequestBody AdminBodies.RecoveryTransfer body) {
         return receivablesDesk.transfer(StaffAccess.current(), orgId, body);
+    }
+
+    @GetMapping("/v1/admin/fee-refund-policies")
+    AdminBodies.Items<AdminBodies.FeePolicy> feePolicies() {
+        return new AdminBodies.Items<>(feePolicyDesk.list(StaffAccess.current()));
+    }
+
+    @PutMapping("/v1/admin/fee-refund-policies/{marketCode}/{cause}")
+    AdminBodies.FeePolicy changeFeePolicy(
+            @PathVariable String marketCode,
+            @PathVariable String cause,
+            @Valid @RequestBody AdminBodies.FeePolicyChange body) {
+        return feePolicyDesk.change(StaffAccess.current(), marketCode, cause, body);
     }
 
     @GetMapping("/v1/admin/reconciliation/accounts")

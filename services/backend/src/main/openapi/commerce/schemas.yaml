@@ -724,7 +724,7 @@ PastRefund:
 Refundable:
   type: object
   required:
-    [orderId, number, status, currency, paidMinor, refundedMinor, refundableMinor, drawerOpen, canCredit, lines, refunds]
+    [orderId, number, status, currency, paidMinor, refundedMinor, refundableMinor, drawerOpen, canCredit, feesMinor, feeBackBps, lines, refunds]
   properties:
     orderId:
       $ref: ../common/schemas.yaml#/Uuid
@@ -753,6 +753,23 @@ Refundable:
     canCredit:
       type: boolean
       description: The sale has a client, so the money can be kept as credit.
+    feesMinor:
+      type: integer
+      format: int64
+      description: Beavent's own fee (with VAT) charged to the business on this sale; 0 when it has none.
+    feeBackBps:
+      type: object
+      description: |
+        How much of Beavent's own fee (and the VAT on it) a refund gives back, per reason, in basis points (plan 5.4):
+        10000 is all of it in proportion to what is refunded, 0 is none. Set per market.
+      required: [CUSTOMER_REQUEST, GOODWILL, ORDER_ADJUSTMENT]
+      properties:
+        CUSTOMER_REQUEST:
+          type: integer
+        GOODWILL:
+          type: integer
+        ORDER_ADJUSTMENT:
+          type: integer
     lines:
       type: array
       items:
@@ -802,13 +819,17 @@ RefundInput:
       description: Repeating a request with the same key gives back nothing more.
 RefundResult:
   type: object
-  required: [orderId, refundedMinor, cashBackMinor, given]
+  required: [orderId, refundedMinor, cashBackMinor, feeBackMinor, given]
   properties:
     orderId:
       $ref: ../common/schemas.yaml#/Uuid
     refundedMinor:
       type: integer
       format: int64
+    feeBackMinor:
+      type: integer
+      format: int64
+      description: Beavent's fee (with VAT) given back to the business with this refund; 0 when its policy keeps it.
     cashBackMinor:
       type: integer
       format: int64

@@ -228,6 +228,13 @@ public final class AdminBodies {
             @Min(1) long amountMinor,
             @NotBlank @Size(max = 120) String reference) {}
 
+    /** What a market gives back of the platform's fee for one kind of refund (plan 5.4). */
+    public record FeePolicy(String marketCode, String cause, int returnedBps, Instant updatedAt) {}
+
+    public record FeePolicyChange(
+            @NotNull @Min(0) @Max(10000) Integer returnedBps,
+            @NotBlank @Size(min = 5, max = 500) String reason) {}
+
     /** The platform's refund float at a provider account. */
     public record RefundFloat(
             String provider,

@@ -613,6 +613,43 @@ RefundFloatList:
       items:
         $ref: '#/RefundFloat'
 
+FeePolicy:
+  type: object
+  description: What a market gives back of the platform's fee for one kind of refund (plan 5.4).
+  required: [marketCode, cause, returnedBps, updatedAt]
+  properties:
+    marketCode:
+      type: string
+    cause:
+      type: string
+      enum: [BUSINESS_CANCELLED, CUSTOMER_CANCELLED, SERVICE_PROBLEM, CUSTOMER_REQUEST, GOODWILL, CORRECTION]
+    returnedBps:
+      type: integer
+      minimum: 0
+      maximum: 10000
+      description: 10000 gives back the fee in proportion to what is refunded, 0 keeps it.
+    updatedAt:
+      $ref: ../common/schemas.yaml#/Instant
+FeePolicyList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/FeePolicy'
+FeePolicyChange:
+  type: object
+  required: [returnedBps, reason]
+  properties:
+    returnedBps:
+      type: integer
+      minimum: 0
+      maximum: 10000
+    reason:
+      type: string
+      minLength: 5
+      maxLength: 500
 ReconciliationAccount:
   type: object
   required: [id, provider, name, environment, currency]

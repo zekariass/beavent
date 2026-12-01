@@ -744,6 +744,63 @@ adminRecoveryTransfer:
       '409':
         $ref: ../common/responses.yaml#/Conflict
 
+adminFeeRefundPolicies:
+  get:
+    tags: [Admin]
+    operationId: listFeeRefundPolicies
+    summary: What each market gives back of the platform's fee, per kind of refund
+    description: Needs `admin.payments.view`.
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/FeePolicyList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+adminFeeRefundPolicy:
+  put:
+    tags: [Admin]
+    operationId: setFeeRefundPolicy
+    summary: Change what a market gives back of the platform's fee for a kind of refund (step-up, audited)
+    description: Needs `admin.billing.manage` in the market and a fresh code. Applies to refunds made from then on.
+    parameters:
+      - name: marketCode
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: cause
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [BUSINESS_CANCELLED, CUSTOMER_CANCELLED, SERVICE_PROBLEM, CUSTOMER_REQUEST, GOODWILL, CORRECTION]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/FeePolicyChange
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/FeePolicy
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+
 adminReconciliationAccounts:
   get:
     tags: [Admin]

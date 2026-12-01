@@ -22,8 +22,8 @@ class BackendApplicationTests {
                 "select count(*) from flyway_schema_history where success and version is not null", Integer.class);
         assertThat(applied)
                 .isEqualTo(
-                        52); // db/migration: V1_00 .. V1_99 baseline + V2_01 .. V2_10 + V3_01 .. V3_08 + V4_01 .. V4_03
-        // + V5_01 .. V5_02
+                        53); // db/migration: V1_00 .. V1_99 baseline + V2_01 .. V2_10 + V3_01 .. V3_08 + V4_01 .. V4_03
+        // + V5_01 .. V5_03
         // + V8_01 .. V8_05
 
         Integer tables = owner.queryForObject("""
@@ -32,7 +32,7 @@ class BackendApplicationTests {
                        'commerce','scheduling','retention','stock','payments','ledger','billing','fiscal','marketing',
                        'comms','discovery','trust')
                 """, Integer.class);
-        assertThat(tables).isEqualTo(268);
+        assertThat(tables).isEqualTo(270);
 
         String postgis =
                 owner.queryForObject("select extversion from pg_extension where extname = 'postgis'", String.class);

@@ -102,15 +102,20 @@ public final class Postings {
     }
 
     /**
-     * Part of a sale paid at the venue was given back: the fees charged on it are given back too, so the seller owes
-     * less (or, once the fees were netted at a payout, the platform owes the seller the difference).
+     * Fees were given back because money paid at the venue was: the seller owes less ({@code receivableMinor} of it), and
+     * what they no longer owe beyond that was already taken from them, so it is theirs again.
      */
-    public static Planned venueFeesReturned(UUID orgId, long feeMinor, long vatMinor) {
+    public static Planned venueFeesReturned(UUID orgId, long feeMinor, long vatMinor, long receivableMinor) {
         check(feeMinor >= 0 && vatMinor >= 0 && feeMinor + vatMinor > 0, "fees are more than zero");
+        check(receivableMinor >= 0 && receivableMinor <= feeMinor + vatMinor, "no more is cleared than was given back");
         List<Line> lines = new ArrayList<>();
         if (feeMinor > 0) lines.add(new Line(Account.platform(Code.PLATFORM_FEE_REVENUE), feeMinor));
         if (vatMinor > 0) lines.add(new Line(Account.platform(Code.TAX_PAYABLE), vatMinor));
-        lines.add(new Line(Account.seller(Code.SELLER_FEES_RECEIVABLE, orgId), -(feeMinor + vatMinor)));
+        if (receivableMinor > 0) {
+            lines.add(new Line(Account.seller(Code.SELLER_FEES_RECEIVABLE, orgId), -receivableMinor));
+        }
+        long rest = feeMinor + vatMinor - receivableMinor;
+        if (rest > 0) lines.add(new Line(Account.seller(Code.SELLER_AVAILABLE, orgId), -rest));
         return new Planned("ADJUSTMENT", "venuefeesback", lines);
     }
 

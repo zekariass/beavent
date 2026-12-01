@@ -306,6 +306,8 @@ public class RefundRequests {
                             "CUSTOMER_REQUEST",
                             said.length() >= 3 ? said : "The customer's request, approved",
                             "ORIGINAL",
+                            // A problem with the service is the business's doing; the rest is the customer's choice.
+                            request.getReason().equals("SERVICE_PROBLEM") ? "SERVICE_PROBLEM" : "CUSTOMER_REQUEST",
                             "request:" + requestId,
                             true),
                     now);

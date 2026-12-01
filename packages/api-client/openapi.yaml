@@ -7596,6 +7596,70 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /v1/admin/fee-refund-policies:
+    get:
+      tags:
+        - Admin
+      operationId: listFeeRefundPolicies
+      summary: What each market gives back of the platform's fee, per kind of refund
+      description: Needs `admin.payments.view`.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeePolicyList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/fee-refund-policies/{marketCode}/{cause}:
+    put:
+      tags:
+        - Admin
+      operationId: setFeeRefundPolicy
+      summary: Change what a market gives back of the platform's fee for a kind of refund (step-up, audited)
+      description: Needs `admin.billing.manage` in the market and a fresh code. Applies to refunds made from then on.
+      parameters:
+        - name: marketCode
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: cause
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - BUSINESS_CANCELLED
+              - CUSTOMER_CANCELLED
+              - SERVICE_PROBLEM
+              - CUSTOMER_REQUEST
+              - GOODWILL
+              - CORRECTION
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeePolicyChange'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeePolicy'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/admin/reconciliation/accounts:
     get:
       tags:
@@ -9348,6 +9412,8 @@ components:
         - refundableMinor
         - drawerOpen
         - canCredit
+        - feesMinor
+        - feeBackBps
         - lines
         - refunds
       properties:
@@ -9378,6 +9444,26 @@ components:
         canCredit:
           type: boolean
           description: The sale has a client, so the money can be kept as credit.
+        feesMinor:
+          type: integer
+          format: int64
+          description: Beavent's own fee (with VAT) charged to the business on this sale; 0 when it has none.
+        feeBackBps:
+          type: object
+          description: |
+            How much of Beavent's own fee (and the VAT on it) a refund gives back, per reason, in basis points (plan 5.4):
+            10000 is all of it in proportion to what is refunded, 0 is none. Set per market.
+          required:
+            - CUSTOMER_REQUEST
+            - GOODWILL
+            - ORDER_ADJUSTMENT
+          properties:
+            CUSTOMER_REQUEST:
+              type: integer
+            GOODWILL:
+              type: integer
+            ORDER_ADJUSTMENT:
+              type: integer
         lines:
           type: array
           items:
@@ -9440,6 +9526,7 @@ components:
         - orderId
         - refundedMinor
         - cashBackMinor
+        - feeBackMinor
         - given
       properties:
         orderId:
@@ -9447,6 +9534,10 @@ components:
         refundedMinor:
           type: integer
           format: int64
+        feeBackMinor:
+          type: integer
+          format: int64
+          description: Beavent's fee (with VAT) given back to the business with this refund; 0 when its policy keeps it.
         cashBackMinor:
           type: integer
           format: int64
@@ -16516,6 +16607,56 @@ components:
           type: string
           minLength: 1
           maxLength: 120
+    FeePolicy:
+      type: object
+      description: What a market gives back of the platform's fee for one kind of refund (plan 5.4).
+      required:
+        - marketCode
+        - cause
+        - returnedBps
+        - updatedAt
+      properties:
+        marketCode:
+          type: string
+        cause:
+          type: string
+          enum:
+            - BUSINESS_CANCELLED
+            - CUSTOMER_CANCELLED
+            - SERVICE_PROBLEM
+            - CUSTOMER_REQUEST
+            - GOODWILL
+            - CORRECTION
+        returnedBps:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          description: 10000 gives back the fee in proportion to what is refunded, 0 keeps it.
+        updatedAt:
+          $ref: '#/components/schemas/Instant'
+    FeePolicyList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeePolicy'
+    FeePolicyChange:
+      type: object
+      required:
+        - returnedBps
+        - reason
+      properties:
+        returnedBps:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
     ReconciliationAccount:
       type: object
       required:

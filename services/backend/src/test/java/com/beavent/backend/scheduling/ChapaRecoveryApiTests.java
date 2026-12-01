@@ -112,7 +112,7 @@ class ChapaRecoveryApiTests extends PayoutTestSupport {
     private Call giveBack(Shop shop, String order, long amountMinor) throws Exception {
         return callInvalid(
                 post(shop.salon().path("/orders/" + order + "/refunds")),
-                Map.of("amountMinor", amountMinor, "reason", "CUSTOMER_REQUEST", "note", "The visit was called off"),
+                Map.of("amountMinor", amountMinor, "reason", "GOODWILL", "note", "The visit was called off"),
                 shop.salon().owner().token());
     }
 

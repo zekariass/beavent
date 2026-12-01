@@ -149,23 +149,29 @@ class RecoveryService implements Recoveries {
 
     // --- exposure -------------------------------------------------------------------------------------------------
 
-    /** What a seller owes for refunds the platform paid, in a currency; never negative. */
+    /** What a seller owes the platform (refunds and fees), in a currency; never negative. */
     private long owed(UUID orgId, String currency) {
         return Math.max(0, ledger.balance(Account.seller(Code.SELLER_RECEIVABLE, orgId), currency))
                 + Math.max(0, ledger.balance(Account.seller(Code.SELLER_FEES_RECEIVABLE, orgId), currency));
     }
 
+    /** What a seller owes for refunds the platform paid, in a currency; never negative. */
+    long refundsOwed(UUID orgId, String currency) {
+        return Math.max(0, ledger.balance(Account.seller(Code.SELLER_RECEIVABLE, orgId), currency));
+    }
+
     /**
-     * Refuses a refund the platform would have to fund when the seller already owes (or would then owe) more than their
-     * limit: the platform stops lending until they have paid some back.
+     * Refuses (and the caller's transaction rolls it back) a refund that made the seller owe more for refunds than
+     * their limit allows: the platform stops lending until they have paid some back. A refund that did not add to the
+     * debt is never refused.
      *
-     * @param additionalMinor what the seller would owe for this refund
+     * @param before what they owed for refunds before this one
      */
-    void requireRoom(UUID orgId, String currency, long additionalMinor) {
+    void requireRoomAfter(UUID orgId, String currency, long before) {
+        long after = refundsOwed(orgId, currency);
         long cap = cap(orgId);
-        long owed = Math.max(0, ledger.balance(Account.seller(Code.SELLER_RECEIVABLE, orgId), currency));
-        if (owed + additionalMinor > cap) {
-            log.info("Refund of {} refused for {}: owes {} of a limit of {}", additionalMinor, orgId, owed, cap);
+        if (after > before && after > cap) {
+            log.info("Refund refused for {}: would owe {} of a limit of {}", orgId, after, cap);
             throw new ApiException(
                     ProblemCode.CONSTRAINT_VIOLATION,
                     "Beavent cannot fund this refund right now: the business already owes it for refunds paid on its"

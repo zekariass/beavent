@@ -94,6 +94,11 @@ export function RefundForm({
           {t("refund.done", { amount: money(result.refundedMinor) })}
         </p>
         <ul className="divide-y divide-border border-y border-border">
+          {result.feeBackMinor > 0 && (
+            <li className="bv-type-body py-3">
+              {t("refund.fee.back", { amount: money(result.feeBackMinor) })}
+            </li>
+          )}
           {result.given.map((g, i) => (
             <li key={i} className="flex justify-between gap-4 py-3">
               <span className="bv-type-body">
@@ -208,6 +213,13 @@ export function RefundForm({
             </option>
           ))}
         </select>
+        {refundable.feesMinor > 0 && refundable.feeBackBps[reason] < 10_000 && (
+          <span className="bv-type-caption text-fg-muted">
+            {refundable.feeBackBps[reason] === 0
+              ? t("refund.fee.kept", { amount: money(refundable.feesMinor) })
+              : t("refund.fee.part", { percent: String(refundable.feeBackBps[reason] / 100) })}
+          </span>
+        )}
       </label>
 
       <label className="flex flex-col gap-2">

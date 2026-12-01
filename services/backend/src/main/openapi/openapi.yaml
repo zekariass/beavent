@@ -464,6 +464,10 @@ paths:
     $ref: ./admin/paths.yaml#/adminRecoveryTerms
   /v1/admin/orgs/{orgId}/recoveries:
     $ref: ./admin/paths.yaml#/adminRecoveryTransfer
+  /v1/admin/fee-refund-policies:
+    $ref: ./admin/paths.yaml#/adminFeeRefundPolicies
+  /v1/admin/fee-refund-policies/{marketCode}/{cause}:
+    $ref: ./admin/paths.yaml#/adminFeeRefundPolicy
   /v1/admin/reconciliation/accounts:
     $ref: ./admin/paths.yaml#/adminReconciliationAccounts
   /v1/admin/reconciliation/statements:

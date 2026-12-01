@@ -3758,6 +3758,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/fee-refund-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What each market gives back of the platform's fee, per kind of refund
+         * @description Needs `admin.payments.view`.
+         */
+        get: operations["listFeeRefundPolicies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/fee-refund-policies/{marketCode}/{cause}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change what a market gives back of the platform's fee for a kind of refund (step-up, audited)
+         * @description Needs `admin.billing.manage` in the market and a fresh code. Applies to refunds made from then on.
+         */
+        put: operations["setFeeRefundPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/reconciliation/accounts": {
         parameters: {
             query?: never;
@@ -4635,6 +4675,20 @@ export interface components {
             drawerOpen: boolean;
             /** @description The sale has a client, so the money can be kept as credit. */
             canCredit: boolean;
+            /**
+             * Format: int64
+             * @description Beavent's own fee (with VAT) charged to the business on this sale; 0 when it has none.
+             */
+            feesMinor: number;
+            /**
+             * @description How much of Beavent's own fee (and the VAT on it) a refund gives back, per reason, in basis points (plan 5.4):
+             *     10000 is all of it in proportion to what is refunded, 0 is none. Set per market.
+             */
+            feeBackBps: {
+                CUSTOMER_REQUEST: number;
+                GOODWILL: number;
+                ORDER_ADJUSTMENT: number;
+            };
             lines: components["schemas"]["RefundableLine"][];
             refunds: components["schemas"]["PastRefund"][];
         };
@@ -4663,6 +4717,11 @@ export interface components {
             orderId: components["schemas"]["Uuid"];
             /** Format: int64 */
             refundedMinor: number;
+            /**
+             * Format: int64
+             * @description Beavent's fee (with VAT) given back to the business with this refund; 0 when its policy keeps it.
+             */
+            feeBackMinor: number;
             /**
              * Format: int64
              * @description Cash to hand back from the drawer.
@@ -7419,6 +7478,22 @@ export interface components {
             /** Format: int64 */
             amountMinor: number;
             reference: string;
+        };
+        /** @description What a market gives back of the platform's fee for one kind of refund (plan 5.4). */
+        FeePolicy: {
+            marketCode: string;
+            /** @enum {string} */
+            cause: "BUSINESS_CANCELLED" | "CUSTOMER_CANCELLED" | "SERVICE_PROBLEM" | "CUSTOMER_REQUEST" | "GOODWILL" | "CORRECTION";
+            /** @description 10000 gives back the fee in proportion to what is refunded, 0 keeps it. */
+            returnedBps: number;
+            updatedAt: components["schemas"]["Instant"];
+        };
+        FeePolicyList: {
+            items: components["schemas"]["FeePolicy"][];
+        };
+        FeePolicyChange: {
+            returnedBps: number;
+            reason: string;
         };
         ReconciliationAccount: {
             id: components["schemas"]["Uuid"];
@@ -14729,6 +14804,59 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listFeeRefundPolicies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeePolicyList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    setFeeRefundPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                marketCode: string;
+                cause: "BUSINESS_CANCELLED" | "CUSTOMER_CANCELLED" | "SERVICE_PROBLEM" | "CUSTOMER_REQUEST" | "GOODWILL" | "CORRECTION";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeePolicyChange"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeePolicy"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     listReconciliationAccounts: {
