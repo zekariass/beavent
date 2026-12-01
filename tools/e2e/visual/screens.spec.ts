@@ -2920,3 +2920,316 @@ test("receipts · the front desk's page, the customer's link and the printed pag
   await shot(page, "receipt-print-en-desktop");
   await context.close();
 });
+
+// --- Stage 4.5: products ---------------------------------------------------------------------------------------------------
+
+test("products · the catalogue, selling at the counter and goods on a visit", async ({
+  browser,
+}) => {
+  test.setTimeout(900_000);
+  const salon = await seedSalon("Abeba Beauty", { deposit: true });
+  await api(
+    "POST",
+    `/v1/orgs/${salon.orgId}/cash-drawer/open`,
+    { locationId: salon.locationId, openingFloatMinor: 0 },
+    salon.token,
+  );
+  const makeProduct = async (
+    name: { en: string; am: string },
+    variants: { label?: string; sku: string; priceMinor: number }[],
+    stock: number,
+    brand?: string,
+  ) => {
+    const product = await api(
+      "POST",
+      `/v1/orgs/${salon.orgId}/products`,
+      { name, brand, trackInventory: true, variants },
+      salon.token,
+    );
+    for (const v of product.variants as { id: string }[]) {
+      await api(
+        "POST",
+        `/v1/orgs/${salon.orgId}/stock/receipts`,
+        {
+          locationId: salon.locationId,
+          variantId: v.id,
+          quantity: stock,
+          reason: "Opening stock",
+        },
+        salon.token,
+      );
+    }
+  };
+  await makeProduct({ en: "Shea butter", am: "የሺአ ቅቤ" }, [{ sku: "SHEA", priceMinor: 25000 }], 12);
+  await makeProduct(
+    { en: "Argan oil", am: "የአርጋን ዘይት" },
+    [
+      { label: "50 ml", sku: "ARG-50", priceMinor: 40000 },
+      { label: "100 ml", sku: "ARG-100", priceMinor: 70000 },
+    ],
+    6,
+    "Atlas",
+  );
+  await makeProduct(
+    { en: "Hair brush", am: "የጸጉር ማበጠሪያ" },
+    [{ sku: "BRUSH", priceMinor: 18000 }],
+    1,
+  );
+  const catalogue = (await api(
+    "GET",
+    `/v1/orgs/${salon.orgId}/products?locationId=${salon.locationId}`,
+    undefined,
+    salon.token,
+  )) as {
+    items: { variants: { id: string }[] }[];
+  };
+  const started = (await api(
+    "POST",
+    `/v1/orgs/${salon.orgId}/sales`,
+    {
+      locationId: salon.locationId,
+      items: [
+        { variantId: catalogue.items[0]!.variants[0]!.id, quantity: 2 },
+        { variantId: catalogue.items[1]!.variants[0]!.id, quantity: 1 },
+      ],
+    },
+    salon.token,
+  )) as { orderId: string };
+  const day = (n: number) =>
+    new Date(Date.now() + (3 + n * 24) * 3600_000).toISOString().slice(0, 10);
+  let start = "";
+  for (let d = 8; d < 15 && !start; d += 1)
+    start = await firstFreeStart(salon, day(d), day(d)).catch(() => "");
+  const visit = (await deskBook(salon, start, "Selam Bekele")) as { id: string };
+
+  const context = await browser.newContext({
+    locale: "en-US",
+    viewport: DESKTOP,
+    timezoneId: "Africa/Addis_Ababa",
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(60_000);
+  await page.waitForTimeout(31_000);
+  await webSignIn(page, `${WEB}/en/business/sign-in`, salon.phone, `0${salon.phone.slice(4)}`);
+  const base = (language: string) => `${WEB}/${language}/business/o/${salon.orgId}`;
+  const looks = async (
+    name: string,
+    url: (language: string) => string,
+    prepare: (p: Page, language: string) => Promise<void> = async () => undefined,
+  ) => {
+    for (const language of LANGUAGES) {
+      for (const scheme of SCHEMES) {
+        await page.emulateMedia({ colorScheme: scheme });
+        for (const [viewport, size] of [
+          ["desktop", DESKTOP],
+          ["phone", PHONE],
+        ] as const) {
+          await page.setViewportSize(size);
+          await page.goto(url(language));
+          await page.getByRole("heading", { level: 1 }).waitFor();
+          await page.waitForLoadState("networkidle");
+          await prepare(page, language);
+          await shot(page, `products-${name}-${language}-${scheme}-${viewport}`);
+        }
+      }
+    }
+  };
+
+  await looks(
+    "catalogue",
+    (l) => `${base(l)}/products`,
+    async (p) => {
+      await p.locator("details > summary").first().click(); // the price form, open
+    },
+  );
+  await looks(
+    "sell",
+    (l) => `${base(l)}/sell`,
+    async (p) => {
+      await p
+        .getByRole("button", { name: /^Add one|ጨምር$/ })
+        .first()
+        .click();
+      await p
+        .getByRole("button", { name: /^Add one|ጨምር$/ })
+        .nth(1)
+        .click();
+    },
+  );
+  await looks("sale-payment", (l) => `${base(l)}/sell/${started.orderId}`);
+  await looks(
+    "checkout",
+    (l) => `${base(l)}/checkout/${visit.id}`,
+    async (p) => {
+      await p
+        .getByRole("button", { name: /^Add one|ጨምር$/ })
+        .first()
+        .click();
+    },
+  );
+  await context.close();
+});
+
+// --- Stage 4.6: the counter in the business app ----------------------------------------------------------------------------
+
+test("business app · the counter: sales, drawer, checkout, selling goods, receipt", async ({
+  browser,
+}) => {
+  test.setTimeout(1_500_000);
+  for (const language of LANGUAGES) {
+    const salon = await seedSalon("Abeba Beauty");
+    const now = Date.now();
+    const soon = (minutes: number) =>
+      new Date(Math.ceil((now + minutes * 60_000) / 300_000) * 300_000).toISOString();
+    const visitA = (await deskBook(salon, soon(30), "Meron Tesfaye")) as { id: string };
+    const visitB = (await deskBook(salon, soon(-180), "Abel Girma")) as { id: string };
+    const product = await api(
+      "POST",
+      `/v1/orgs/${salon.orgId}/products`,
+      {
+        name: { en: "Shea butter", am: "የሺአ ቅቤ" },
+        trackInventory: true,
+        variants: [{ sku: "SHEA", priceMinor: 25000 }],
+      },
+      salon.token,
+    );
+    const second = await api(
+      "POST",
+      `/v1/orgs/${salon.orgId}/products`,
+      {
+        name: { en: "Argan oil", am: "የአርጋን ዘይት" },
+        trackInventory: true,
+        variants: [{ label: "50 ml", sku: "ARG", priceMinor: 40000 }],
+      },
+      salon.token,
+    );
+    for (const p of [product, second]) {
+      await api(
+        "POST",
+        `/v1/orgs/${salon.orgId}/stock/receipts`,
+        {
+          locationId: salon.locationId,
+          variantId: p.variants[0].id,
+          quantity: 8,
+          reason: "Opening stock",
+        },
+        salon.token,
+      );
+    }
+
+    const context = await browser.newContext({
+      locale: language === "am" ? "am-ET" : "en-US",
+      timezoneId: "Africa/Addis_Ababa",
+      viewport: { width: 390, height: 1000 },
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(90_000);
+    await page.waitForTimeout(31_000);
+    await page.goto(BUSINESS_APP);
+    await page.getByRole("textbox").first().fill(salon.phone);
+    const seen = codeCount(salon.phone);
+    await page
+      .getByRole("button")
+      .filter({ hasText: language === "am" ? "ኮድ" : "Send code" })
+      .first()
+      .click();
+    await page
+      .getByRole("textbox")
+      .last()
+      .fill(await codeFor(salon.phone, seen));
+    await page.getByRole("button").filter({ visible: true }).last().click();
+    await page.getByText("Meron Tesfaye").filter({ visible: true }).first().waitFor();
+
+    const look = async (name: string, path: string, prepare?: () => Promise<void>) => {
+      for (const scheme of SCHEMES) {
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.goto(`${BUSINESS_APP}${path}`);
+        await page.waitForLoadState("networkidle").catch(() => undefined);
+        await page.waitForTimeout(2500);
+        await prepare?.();
+        await shot(page, `business-app-${name}-${language}-${scheme}`);
+      }
+    };
+    const add = () =>
+      page
+        .getByRole("button", { name: /^Add one|ጨምር$/ })
+        .filter({ visible: true })
+        .first()
+        .click();
+
+    // The drawer is closed.
+    await look("sales-closed", "/sales");
+    await look("cash-closed", "/cash");
+    await look("checkout-closed", `/checkout/${visitA.id}`, async () => {
+      await page.getByRole("button", { name: "10%" }).filter({ visible: true }).first().click();
+    });
+
+    // The drawer is open, with a movement.
+    const drawer = await api(
+      "POST",
+      `/v1/orgs/${salon.orgId}/cash-drawer/open`,
+      { locationId: salon.locationId, openingFloatMinor: 50_000 },
+      salon.token,
+    );
+    await api(
+      "POST",
+      `/v1/orgs/${salon.orgId}/cash-drawer/${drawer.session?.id ?? drawer.id}/movements`,
+      { kind: "PAY_IN", amountMinor: 20_000, note: "Float top-up" },
+      salon.token,
+    );
+    await look("sales-open", "/sales");
+    await look("cash-open", "/cash");
+    await look("checkout-filled", `/checkout/${visitA.id}`, async () => {
+      await add();
+      await page.getByRole("button", { name: "10%" }).filter({ visible: true }).first().click();
+    });
+    await look("sell", "/sell", async () => {
+      await add();
+      await add();
+    });
+    const sale = await api(
+      "POST",
+      `/v1/orgs/${salon.orgId}/sales`,
+      {
+        locationId: salon.locationId,
+        items: [
+          { variantId: product.variants[0].id, quantity: 2 },
+          { variantId: second.variants[0].id, quantity: 1 },
+        ],
+      },
+      salon.token,
+    );
+    await look("sale-payment", `/sell/${sale.orderId}`);
+
+    // Finished: paid in cash, the receipt.
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto(`${BUSINESS_APP}/sell/${sale.orderId}`);
+    const cash = page.getByLabel(/Cash received|የተቀበሉት/).filter({ visible: true });
+    await cash.waitFor();
+    await cash.fill("1000");
+    await page.getByRole("button", { name: /900/ }).filter({ visible: true }).first().click();
+    await page.waitForTimeout(3500);
+    await shot(page, `business-app-sale-done-${language}-light`);
+    await look("receipt", `/receipt/${sale.orderId}`, async () => {
+      await page
+        .getByText(/R0000001/)
+        .filter({ visible: true })
+        .first()
+        .waitFor();
+    });
+
+    // A visit's checkout, finished by the API, for the receipt with a tip.
+    await api(
+      "POST",
+      `/v1/orgs/${salon.orgId}/appointments/${visitB.id}/checkout`,
+      {
+        tips: [{ staffId: salon.staffId, amountMinor: 18_000 }],
+        products: [{ variantId: product.variants[0].id, quantity: 1 }],
+        cashTenderedMinor: 250_000,
+      },
+      salon.token,
+    );
+    await look("checkout-already", `/checkout/${visitB.id}`);
+    await context.close();
+  }
+});

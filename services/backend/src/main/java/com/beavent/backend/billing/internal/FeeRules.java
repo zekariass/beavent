@@ -104,6 +104,7 @@ class FeeRules implements Fees {
                     .set(FEE_ASSESSMENTS.PAYER, fee.payer())
                     .set(FEE_ASSESSMENTS.ORDER_ID, orderId)
                     .set(FEE_ASSESSMENTS.ORDER_LINE_ID, c.feeLineId() != null ? c.feeLineId() : c.baseLineId())
+                    .set(FEE_ASSESSMENTS.BASE_LINE_ID, c.baseLineId())
                     .set(FEE_ASSESSMENTS.BASE_MINOR, fee.baseMinor())
                     .set(FEE_ASSESSMENTS.AMOUNT_MINOR, fee.amountMinor())
                     .set(FEE_ASSESSMENTS.VAT_MINOR, fee.vatMinor())

@@ -276,3 +276,535 @@ publicReceipt:
               $ref: ./schemas.yaml#/ReceiptView
       '404':
         $ref: ../common/responses.yaml#/NotFound
+products:
+  get:
+    tags: [Counter]
+    operationId: listProducts
+    summary: Retail products, with stock at a location
+    description: |
+      Needs `pos.sell`, `catalog.manage` or `inventory.manage`. Cost prices and archived products only for those who manage
+      the catalogue or the stock.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: locationId
+        in: query
+        required: false
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: includeArchived
+        in: query
+        required: false
+        schema:
+          type: boolean
+    responses:
+      '200':
+        description: The products.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/ProductList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  post:
+    tags: [Counter]
+    operationId: createProduct
+    summary: Add a retail product with its variants
+    description: Needs `catalog.manage`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/ProductInput
+    responses:
+      '201':
+        description: Created.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/Product
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+productById:
+  put:
+    tags: [Counter]
+    operationId: updateProduct
+    summary: Change a product, its variants and prices, or archive it
+    description: Needs `catalog.manage`. A variant left out is archived.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: productId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/ProductInput
+    responses:
+      '200':
+        description: Saved.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/Product
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+stockMovements:
+  get:
+    tags: [Counter]
+    operationId: listStockMovements
+    summary: A product's stock movements at a location, newest first
+    description: Needs `inventory.manage`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: locationId
+        in: query
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: variantId
+        in: query
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+    responses:
+      '200':
+        description: The movements.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/StockMovementList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+stockReceipts:
+  post:
+    tags: [Counter]
+    operationId: receiveStock
+    summary: Goods received
+    description: Needs `inventory.manage`. A reason is kept; stock must be kept for the product.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/StockReceiptInput
+    responses:
+      '204':
+        $ref: ../common/responses.yaml#/NoContent
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+stockAdjustments:
+  post:
+    tags: [Counter]
+    operationId: adjustStock
+    summary: A correction or goods lost
+    description: Needs `inventory.manage`. More cannot be taken off than is in stock (`CONFLICT`).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/StockAdjustmentInput
+    responses:
+      '204':
+        $ref: ../common/responses.yaml#/NoContent
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+sales:
+  post:
+    tags: [Counter]
+    operationId: startSale
+    summary: Start a retail sale with no visit
+    description: |
+      Needs `pos.sell` (`pos.discount` for a discount). Makes the order and takes the goods off the stock; pay it with
+      `POST /sales/{orderId}/payment`, or cancel it while nothing is paid. `CONFLICT` when there is not enough in stock.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/SaleStart
+    responses:
+      '201':
+        description: The sale.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/SaleBill
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+sale:
+  get:
+    tags: [Counter]
+    operationId: getSale
+    summary: Where a retail sale stands
+    description: Needs `pos.sell`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: The sale.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/SaleBill
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+salePayment:
+  post:
+    tags: [Counter]
+    operationId: paySale
+    summary: Take the payment for a retail sale
+    description: |
+      Needs `pos.sell`. Gift cards and the customer's balance first, then the cash for the rest; completes the sale and
+      issues the receipt. What a card or balance paid is kept if the cash then falls short.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/SalePay
+    responses:
+      '200':
+        description: Paid.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/CheckoutDone
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+saleCancel:
+  post:
+    tags: [Counter]
+    operationId: cancelSale
+    summary: Cancel a retail sale nothing has been paid for
+    description: Needs `pos.sell`. The goods go back on the stock.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '204':
+        $ref: ../common/responses.yaml#/NoContent
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orderRefundable:
+  get:
+    tags: [Counter]
+    operationId: getOrderRefundable
+    summary: What can be given back for a sale
+    description: |
+      Needs `refunds.create`. The lines that can still be refunded (with what was refunded already), how much is left to
+      give back, whether the cash drawer is open (cash is handed back from it), whether the sale has a client to keep
+      credit for, and the refunds made so far.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: What can be refunded.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/Refundable
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+orderRefunds:
+  post:
+    tags: [Counter]
+    operationId: refundOrder
+    summary: Give money back for a sale
+    description: |
+      Needs `refunds.create`. Give back chosen lines (goods can go back on the shelf) or an amount, with a reason and a note.
+      Each payment gives back its part, newest first: cash from the open drawer (`CONFLICT` when it is closed, 422 when it
+      holds too little), value back on a gift card or the customer's balance, online payments through the provider or by
+      hand from the finance queue; with `destination` `CREDIT` all of it stays with the business as credit for the client.
+      The platform's fees on the refunded part are given back. Repeating a request with the same `key` gives back nothing
+      more. `CONFLICT` for more than is left.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/RefundInput
+    responses:
+      '201':
+        description: What was given back.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/RefundResult
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+myRefundRequest:
+  parameters:
+    - name: appointmentId
+      in: path
+      required: true
+      schema:
+        $ref: ../common/schemas.yaml#/Uuid
+  get:
+    tags: [Counter]
+    operationId: getMyRefundRequest
+    summary: What the customer may do about a refund for their booking
+    description: |
+      Whether a refund can be asked for (the booking stands, something paid online is not back yet, no request waits), the
+      most that can be asked for, and the latest request with its answer.
+    responses:
+      '200':
+        description: The customer's refund options and latest request.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/MyRefundRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  post:
+    tags: [Counter]
+    operationId: askForRefund
+    summary: Ask the business for a refund
+    description: |
+      For what was paid online (all of it by default). The business approves, with all or less, or declines with a reason;
+      the customer is told by text message. `CONFLICT` when a request already waits, the booking was cancelled (it is settled
+      by its terms) or nothing paid online is left to give back.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/AskForRefundInput
+    responses:
+      '201':
+        description: The request was made.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/MyRefundRequest
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+  delete:
+    tags: [Counter]
+    operationId: withdrawRefundRequest
+    summary: Take the waiting request back
+    responses:
+      '204':
+        $ref: ../common/responses.yaml#/NoContent
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+refundRequests:
+  get:
+    tags: [Counter]
+    operationId: listRefundRequests
+    summary: The customers' requests for refunds
+    description: Needs `refunds.create`. Those waiting for an answer (the default) or all of them.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [PENDING, ALL]
+    responses:
+      '200':
+        description: The requests, oldest waiting first (newest first for ALL).
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/RefundRequestList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+refundRequestsWaiting:
+  get:
+    tags: [Counter]
+    operationId: countWaitingRefundRequests
+    summary: How many requests wait for an answer
+    description: Needs `refunds.create`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+    responses:
+      '200':
+        description: The count.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [count]
+              properties:
+                count:
+                  type: integer
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+refundRequestDecision:
+  post:
+    tags: [Counter]
+    operationId: decideRefundRequest
+    summary: Approve or decline a customer's request
+    description: |
+      Needs `refunds.create`. Approving gives back `amountMinor` (the whole request by default, never more than was asked for)
+      of what was paid online; declining needs a note the customer is told. `CONFLICT` for a request already answered or
+      more than is left to give back.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/RefundRequestDecision
+    responses:
+      '204':
+        $ref: ../common/responses.yaml#/NoContent
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+

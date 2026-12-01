@@ -202,6 +202,19 @@ CheckoutTender:
 CheckoutInput:
   type: object
   properties:
+    products:
+      type: array
+      description: Retail products to sell with the visit; taken off the location's stock.
+      items:
+        type: object
+        required: [variantId, quantity]
+        properties:
+          variantId:
+            $ref: ../common/schemas.yaml#/Uuid
+          quantity:
+            type: integer
+            minimum: 1
+            maximum: 99
     tips:
       type: array
       items:
@@ -390,3 +403,577 @@ ReceiptSent:
     via:
       type: string
       enum: [SMS, EMAIL]
+Product:
+  type: object
+  required: [id, name, trackInventory, status, variants]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      type: object
+      additionalProperties:
+        type: string
+      description: The name per language (`am`, `en`).
+    brand:
+      type: [string, 'null']
+    trackInventory:
+      type: boolean
+    status:
+      type: string
+      enum: [ACTIVE, ARCHIVED]
+    variants:
+      type: array
+      items:
+        $ref: '#/ProductVariant'
+ProductVariant:
+  type: object
+  required: [id, label, priceMinor, currency, status]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    label:
+      type: string
+      description: What tells the variant apart ("250 ml"); empty for a product with a single variant.
+    sku:
+      type: [string, 'null']
+    barcode:
+      type: [string, 'null']
+    priceMinor:
+      type: integer
+      format: int64
+    costMinor:
+      type: [integer, 'null']
+      format: int64
+      description: Shown to those who manage the catalogue or the stock only.
+    currency:
+      type: string
+    status:
+      type: string
+      enum: [ACTIVE, ARCHIVED]
+    onHand:
+      type: [integer, 'null']
+      format: int64
+      description: In stock at the location asked about; null when stock is not kept or no location was asked about.
+ProductList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/Product'
+ProductInput:
+  type: object
+  required: [name, trackInventory, variants]
+  properties:
+    name:
+      type: object
+      additionalProperties:
+        type: string
+        maxLength: 120
+    brand:
+      type: string
+      maxLength: 80
+    trackInventory:
+      type: boolean
+    status:
+      type: string
+      enum: [ACTIVE, ARCHIVED]
+    variants:
+      type: array
+      minItems: 1
+      maxItems: 50
+      description: Without an `id` a variant is new; one left out is archived.
+      items:
+        type: object
+        required: [priceMinor]
+        properties:
+          id:
+            $ref: ../common/schemas.yaml#/Uuid
+          label:
+            type: string
+            maxLength: 60
+          sku:
+            type: string
+            maxLength: 60
+          barcode:
+            type: string
+            maxLength: 60
+          priceMinor:
+            type: integer
+            format: int64
+            minimum: 0
+          costMinor:
+            type: integer
+            format: int64
+            minimum: 0
+StockReceiptInput:
+  type: object
+  required: [locationId, variantId, quantity, reason]
+  properties:
+    locationId:
+      $ref: ../common/schemas.yaml#/Uuid
+    variantId:
+      $ref: ../common/schemas.yaml#/Uuid
+    quantity:
+      type: integer
+      format: int64
+      minimum: 1
+    unitCostMinor:
+      type: integer
+      format: int64
+      minimum: 0
+    reason:
+      type: string
+      minLength: 3
+      maxLength: 200
+StockAdjustmentInput:
+  type: object
+  required: [locationId, variantId, change, kind, reason]
+  properties:
+    locationId:
+      $ref: ../common/schemas.yaml#/Uuid
+    variantId:
+      $ref: ../common/schemas.yaml#/Uuid
+    change:
+      type: integer
+      format: int64
+      description: Added (positive) or taken off (negative), never zero.
+    kind:
+      type: string
+      enum: [ADJUSTMENT, DAMAGE]
+    reason:
+      type: string
+      minLength: 3
+      maxLength: 200
+StockMovement:
+  type: object
+  required: [id, variantId, kind, quantity, at]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    variantId:
+      $ref: ../common/schemas.yaml#/Uuid
+    kind:
+      type: string
+      enum: [RECEIPT, SALE, SALE_RETURN, PROFESSIONAL_USE, TRANSFER_OUT, TRANSFER_IN, ADJUSTMENT, DAMAGE, STOCKTAKE, RESERVE, UNRESERVE]
+    quantity:
+      type: integer
+      format: int64
+      description: Signed effect on what is in stock.
+    unitCostMinor:
+      type: [integer, 'null']
+      format: int64
+    reason:
+      type: [string, 'null']
+    at:
+      $ref: ../common/schemas.yaml#/Instant
+    byUserId:
+      oneOf:
+        - $ref: ../common/schemas.yaml#/Uuid
+        - type: 'null'
+StockMovementList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/StockMovement'
+SaleStart:
+  type: object
+  required: [locationId, items]
+  properties:
+    locationId:
+      $ref: ../common/schemas.yaml#/Uuid
+    customerId:
+      $ref: ../common/schemas.yaml#/Uuid
+    items:
+      type: array
+      minItems: 1
+      items:
+        type: object
+        required: [variantId, quantity]
+        properties:
+          variantId:
+            $ref: ../common/schemas.yaml#/Uuid
+          quantity:
+            type: integer
+            minimum: 1
+            maximum: 99
+    discount:
+      type: object
+      description: Needs `pos.discount`. Shared between the goods in proportion to their price.
+      required: [kind, value, reason]
+      properties:
+        kind:
+          type: string
+          enum: [AMOUNT, PERCENT]
+        value:
+          type: integer
+          format: int64
+          minimum: 1
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 200
+SaleBill:
+  type: object
+  required:
+    [orderId, locationId, number, status, currency, lines, totalMinor, dueMinor, drawerOpen, balanceMinor, canCancel, tenders]
+  properties:
+    orderId:
+      $ref: ../common/schemas.yaml#/Uuid
+    locationId:
+      $ref: ../common/schemas.yaml#/Uuid
+    customerId:
+      oneOf:
+        - $ref: ../common/schemas.yaml#/Uuid
+        - type: 'null'
+    number:
+      type: string
+    status:
+      type: string
+    currency:
+      type: string
+    lines:
+      type: array
+      items:
+        type: object
+        required: [description, totalMinor]
+        properties:
+          description:
+            type: string
+          totalMinor:
+            type: integer
+            format: int64
+    totalMinor:
+      type: integer
+      format: int64
+    dueMinor:
+      type: integer
+      format: int64
+    drawerOpen:
+      type: boolean
+    balanceMinor:
+      type: integer
+      format: int64
+    canCancel:
+      type: boolean
+    receiptNumber:
+      type: [string, 'null']
+    tenders:
+      type: array
+      items:
+        $ref: '#/CheckoutTender'
+SalePay:
+  type: object
+  properties:
+    giftCards:
+      type: array
+      items:
+        type: string
+        maxLength: 40
+    useBalance:
+      type: boolean
+    cashTenderedMinor:
+      type: integer
+      format: int64
+      minimum: 0
+RefundableLine:
+  type: object
+  required: [id, type, description, quantity, refundedQuantity, totalMinor, refundedMinor, product]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    type:
+      type: string
+    description:
+      type: string
+    quantity:
+      type: integer
+    refundedQuantity:
+      type: integer
+    totalMinor:
+      type: integer
+      format: int64
+    refundedMinor:
+      type: integer
+      format: int64
+    product:
+      type: boolean
+      description: A product can go back on the shelf.
+PastRefund:
+  type: object
+  required: [id, amountMinor, method, status, reason, at]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    amountMinor:
+      type: integer
+      format: int64
+    method:
+      type: string
+      description: CASH, STORE_CREDIT, GIFT_CARD, ORIGINAL_METHOD or MANUAL_BANK_TRANSFER.
+    status:
+      type: string
+    reason:
+      type: string
+    at:
+      $ref: ../common/schemas.yaml#/Instant
+Refundable:
+  type: object
+  required:
+    [orderId, number, status, currency, paidMinor, refundedMinor, refundableMinor, drawerOpen, canCredit, feesMinor, feeBackBps, lines, refunds]
+  properties:
+    orderId:
+      $ref: ../common/schemas.yaml#/Uuid
+    number:
+      type: string
+    status:
+      type: string
+    currency:
+      type: string
+    customerId:
+      oneOf:
+        - $ref: ../common/schemas.yaml#/Uuid
+        - type: 'null'
+    paidMinor:
+      type: integer
+      format: int64
+    refundedMinor:
+      type: integer
+      format: int64
+    refundableMinor:
+      type: integer
+      format: int64
+      description: What is left to give back (tips are not given back here).
+    drawerOpen:
+      type: boolean
+    canCredit:
+      type: boolean
+      description: The sale has a client, so the money can be kept as credit.
+    feesMinor:
+      type: integer
+      format: int64
+      description: Beavent's own fee (with VAT) charged to the business on this sale; 0 when it has none.
+    feeBackBps:
+      type: object
+      description: |
+        How much of Beavent's own fee (and the VAT on it) a refund gives back, per reason, in basis points (plan 5.4):
+        10000 is all of it in proportion to what is refunded, 0 is none. Set per market.
+      required: [CUSTOMER_REQUEST, GOODWILL, ORDER_ADJUSTMENT]
+      properties:
+        CUSTOMER_REQUEST:
+          type: integer
+        GOODWILL:
+          type: integer
+        ORDER_ADJUSTMENT:
+          type: integer
+    lines:
+      type: array
+      items:
+        $ref: '#/RefundableLine'
+    refunds:
+      type: array
+      items:
+        $ref: '#/PastRefund'
+RefundInput:
+  type: object
+  description: Give back `lines` or an `amountMinor`, not both.
+  required: [reason, note]
+  properties:
+    lines:
+      type: array
+      items:
+        type: object
+        required: [lineId, quantity]
+        properties:
+          lineId:
+            $ref: ../common/schemas.yaml#/Uuid
+          quantity:
+            type: integer
+            minimum: 1
+          restock:
+            type: boolean
+            description: Put a product back on the shelf.
+    amountMinor:
+      type: integer
+      format: int64
+      minimum: 1
+    reason:
+      type: string
+      enum: [CUSTOMER_REQUEST, GOODWILL, ORDER_ADJUSTMENT]
+    note:
+      type: string
+      minLength: 3
+      maxLength: 300
+    destination:
+      type: string
+      enum: [ORIGINAL, CREDIT]
+      default: ORIGINAL
+    key:
+      type: string
+      minLength: 8
+      maxLength: 80
+      description: Repeating a request with the same key gives back nothing more.
+RefundResult:
+  type: object
+  required: [orderId, refundedMinor, cashBackMinor, feeBackMinor, given]
+  properties:
+    orderId:
+      $ref: ../common/schemas.yaml#/Uuid
+    refundedMinor:
+      type: integer
+      format: int64
+    feeBackMinor:
+      type: integer
+      format: int64
+      description: Beavent's fee (with VAT) given back to the business with this refund; 0 when its policy keeps it.
+    cashBackMinor:
+      type: integer
+      format: int64
+      description: Cash to hand back from the drawer.
+    given:
+      type: array
+      items:
+        type: object
+        required: [method, amountMinor, paid]
+        properties:
+          method:
+            type: string
+          amountMinor:
+            type: integer
+            format: int64
+          paid:
+            type: boolean
+            description: The customer has it already (cash, credit); false while the provider or finance is still paying.
+RefundRequestStanding:
+  type: object
+  required: [id, status, requestedMinor, currency, reason, message, createdAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    status:
+      type: string
+      enum: [PENDING, APPROVED, DECLINED, WITHDRAWN]
+    requestedMinor:
+      type: integer
+      format: int64
+    approvedMinor:
+      type: [integer, 'null']
+      format: int64
+    currency:
+      type: string
+    reason:
+      type: string
+      enum: [SERVICE_PROBLEM, CHANGED_PLANS, OTHER]
+    message:
+      type: string
+    decisionNote:
+      type: [string, 'null']
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+    decidedAt:
+      oneOf:
+        - $ref: ../common/schemas.yaml#/Instant
+        - type: 'null'
+MyRefundRequest:
+  type: object
+  required: [canAsk, askableMinor, currency]
+  properties:
+    canAsk:
+      type: boolean
+    askableMinor:
+      type: integer
+      format: int64
+      description: The most that can be asked for (paid online and not back yet).
+    currency:
+      type: string
+    latest:
+      oneOf:
+        - $ref: '#/RefundRequestStanding'
+        - type: 'null'
+AskForRefundInput:
+  type: object
+  required: [reason, message]
+  properties:
+    amountMinor:
+      type: integer
+      format: int64
+      minimum: 1
+      description: Up to `askableMinor`; the whole of it by default.
+    reason:
+      type: string
+      enum: [SERVICE_PROBLEM, CHANGED_PLANS, OTHER]
+    message:
+      type: string
+      minLength: 3
+      maxLength: 500
+RefundRequestItem:
+  type: object
+  required: [id, status, orderId, reason, message, requestedMinor, askableMinor, currency, createdAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    status:
+      type: string
+      enum: [PENDING, APPROVED, DECLINED, WITHDRAWN]
+    orderId:
+      $ref: ../common/schemas.yaml#/Uuid
+    appointmentId:
+      oneOf:
+        - $ref: ../common/schemas.yaml#/Uuid
+        - type: 'null'
+    reference:
+      type: [string, 'null']
+    customerName:
+      type: [string, 'null']
+    reason:
+      type: string
+      enum: [SERVICE_PROBLEM, CHANGED_PLANS, OTHER]
+    message:
+      type: string
+    requestedMinor:
+      type: integer
+      format: int64
+    approvedMinor:
+      type: [integer, 'null']
+      format: int64
+    askableMinor:
+      type: integer
+      format: int64
+      description: What can still be given back online (for a request that waits).
+    currency:
+      type: string
+    decisionNote:
+      type: [string, 'null']
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+    decidedAt:
+      oneOf:
+        - $ref: ../common/schemas.yaml#/Instant
+        - type: 'null'
+RefundRequestList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/RefundRequestItem'
+RefundRequestDecision:
+  type: object
+  required: [decision]
+  properties:
+    decision:
+      type: string
+      enum: [APPROVE, DECLINE]
+    amountMinor:
+      type: integer
+      format: int64
+      minimum: 1
+    note:
+      type: string
+      maxLength: 300
+

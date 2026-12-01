@@ -194,6 +194,82 @@ statement:
         $ref: ../common/responses.yaml#/Forbidden
       '404':
         $ref: ../common/responses.yaml#/NotFound
+finance:
+  get:
+    tags: [Payments]
+    operationId: getFinance
+    summary: The business's money for a period
+    description: |
+      Needs `payouts.view`. What it took (online and at the venue, by way of paying), what went back, Beavent's fees
+      charged and given back, what reached its bank (payouts, or with a split at source what the provider's splits sent,
+      calculated), and what it owes Beavent. `from` and `to` are days in the business's time zone, inclusive; the default
+      is this month so far, and a period is at most a year.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: The report.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/FinancePeriod
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+financeExport:
+  get:
+    tags: [Payments]
+    operationId: exportFinance
+    summary: Everything that moved in a period, as a spreadsheet
+    description: |
+      Needs `payouts.view`. CSV with `date,time,type,sale,method,amount,note`, oldest first; money in is positive, money
+      out negative, amounts in whole currency units. Types: `PAYMENT`, `REFUND`, `FEE`, `FEE_RETURNED`, `PAYOUT`, `PAID_BACK`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: The CSV.
+        content:
+          text/csv:
+            schema:
+              type: string
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
 LinkTokenParam:
   name: token
   in: path

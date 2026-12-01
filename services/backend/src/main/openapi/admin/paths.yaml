@@ -629,6 +629,178 @@ adminRefundPayment:
       '409':
         $ref: ../common/responses.yaml#/Conflict
 
+adminReceivables:
+  get:
+    tags: [Admin]
+    operationId: listReceivables
+    summary: Businesses that owe the platform, who owes most first
+    description: |
+      Needs `admin.payments.view`. What the platform paid for them in refunds (split at source, where the provider pays the
+      business) and the fees on sales paid at the venue, how they pay back and the limit on what is funded for them.
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/ReceivableList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+adminRefundFloat:
+  get:
+    tags: [Admin]
+    operationId: getRefundFloat
+    summary: The platform's refund float at the payment provider
+    description: |
+      Needs `admin.payments.view`. Empty unless refunds are paid from the platform's own balance at the provider (split at
+      source). `low` is raised once, as an event, when the float falls below its minimum.
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/RefundFloatList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+adminRecoveryTerms:
+  put:
+    tags: [Admin]
+    operationId: setRecoveryTerms
+    summary: Set how a business pays back and the limit on what is funded for it (step-up, audited)
+    description: Needs `admin.payments.refund` and a fresh code. A limit of null puts back the platform's own.
+    parameters:
+      - name: orgId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: currency
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ETB
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/RecoveryTerms
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/Receivable
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+adminRecoveryTransfer:
+  post:
+    tags: [Admin]
+    operationId: recordRecoveryTransfer
+    summary: Record a transfer a business made against what it owes (step-up, audited)
+    description: |
+      Needs `admin.payments.refund` and a fresh code. Pays back refunds first, then fees; more than is owed is refused
+      (`CONFLICT`). Repeating the same `reference` records nothing more.
+    parameters:
+      - name: orgId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/RecoveryTransfer
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/Receivable
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+
+adminFeeRefundPolicies:
+  get:
+    tags: [Admin]
+    operationId: listFeeRefundPolicies
+    summary: What each market gives back of the platform's fee, per kind of refund
+    description: Needs `admin.payments.view`.
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/FeePolicyList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+adminFeeRefundPolicy:
+  put:
+    tags: [Admin]
+    operationId: setFeeRefundPolicy
+    summary: Change what a market gives back of the platform's fee for a kind of refund (step-up, audited)
+    description: Needs `admin.billing.manage` in the market and a fresh code. Applies to refunds made from then on.
+    parameters:
+      - name: marketCode
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: cause
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [BUSINESS_CANCELLED, CUSTOMER_CANCELLED, SERVICE_PROBLEM, CUSTOMER_REQUEST, GOODWILL, CORRECTION]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/FeePolicyChange
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/FeePolicy
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+
 adminReconciliationAccounts:
   get:
     tags: [Admin]

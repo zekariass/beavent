@@ -336,6 +336,332 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{orgId}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Retail products, with stock at a location
+         * @description Needs `pos.sell`, `catalog.manage` or `inventory.manage`. Cost prices and archived products only for those who manage
+         *     the catalogue or the stock.
+         */
+        get: operations["listProducts"];
+        put?: never;
+        /**
+         * Add a retail product with its variants
+         * @description Needs `catalog.manage`.
+         */
+        post: operations["createProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/products/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a product, its variants and prices, or archive it
+         * @description Needs `catalog.manage`. A variant left out is archived.
+         */
+        put: operations["updateProduct"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/stock/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A product's stock movements at a location, newest first
+         * @description Needs `inventory.manage`.
+         */
+        get: operations["listStockMovements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/stock/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Goods received
+         * @description Needs `inventory.manage`. A reason is kept; stock must be kept for the product.
+         */
+        post: operations["receiveStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/stock/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A correction or goods lost
+         * @description Needs `inventory.manage`. More cannot be taken off than is in stock (`CONFLICT`).
+         */
+        post: operations["adjustStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/appointments/{appointmentId}/refund-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /**
+         * What the customer may do about a refund for their booking
+         * @description Whether a refund can be asked for (the booking stands, something paid online is not back yet, no request waits), the
+         *     most that can be asked for, and the latest request with its answer.
+         */
+        get: operations["getMyRefundRequest"];
+        put?: never;
+        /**
+         * Ask the business for a refund
+         * @description For what was paid online (all of it by default). The business approves, with all or less, or declines with a reason;
+         *     the customer is told by text message. `CONFLICT` when a request already waits, the booking was cancelled (it is settled
+         *     by its terms) or nothing paid online is left to give back.
+         */
+        post: operations["askForRefund"];
+        /** Take the waiting request back */
+        delete: operations["withdrawRefundRequest"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/refund-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The customers' requests for refunds
+         * @description Needs `refunds.create`. Those waiting for an answer (the default) or all of them.
+         */
+        get: operations["listRefundRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/refund-requests/waiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many requests wait for an answer
+         * @description Needs `refunds.create`.
+         */
+        get: operations["countWaitingRefundRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/refund-requests/{requestId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve or decline a customer's request
+         * @description Needs `refunds.create`. Approving gives back `amountMinor` (the whole request by default, never more than was asked for)
+         *     of what was paid online; declining needs a note the customer is told. `CONFLICT` for a request already answered or
+         *     more than is left to give back.
+         */
+        post: operations["decideRefundRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/orders/{orderId}/refundable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What can be given back for a sale
+         * @description Needs `refunds.create`. The lines that can still be refunded (with what was refunded already), how much is left to
+         *     give back, whether the cash drawer is open (cash is handed back from it), whether the sale has a client to keep
+         *     credit for, and the refunds made so far.
+         */
+        get: operations["getOrderRefundable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/orders/{orderId}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give money back for a sale
+         * @description Needs `refunds.create`. Give back chosen lines (goods can go back on the shelf) or an amount, with a reason and a note.
+         *     Each payment gives back its part, newest first: cash from the open drawer (`CONFLICT` when it is closed, 422 when it
+         *     holds too little), value back on a gift card or the customer's balance, online payments through the provider or by
+         *     hand from the finance queue; with `destination` `CREDIT` all of it stays with the business as credit for the client.
+         *     The platform's fees on the refunded part are given back. Repeating a request with the same `key` gives back nothing
+         *     more. `CONFLICT` for more than is left.
+         */
+        post: operations["refundOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a retail sale with no visit
+         * @description Needs `pos.sell` (`pos.discount` for a discount). Makes the order and takes the goods off the stock; pay it with
+         *     `POST /sales/{orderId}/payment`, or cancel it while nothing is paid. `CONFLICT` when there is not enough in stock.
+         */
+        post: operations["startSale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/sales/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where a retail sale stands
+         * @description Needs `pos.sell`.
+         */
+        get: operations["getSale"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/sales/{orderId}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take the payment for a retail sale
+         * @description Needs `pos.sell`. Gift cards and the customer's balance first, then the cash for the rest; completes the sale and
+         *     issues the receipt. What a card or balance paid is kept if the cash then falls short.
+         */
+        post: operations["paySale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/sales/{orderId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a retail sale nothing has been paid for
+         * @description Needs `pos.sell`. The goods go back on the stock.
+         */
+        post: operations["cancelSale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/gift-cards/program": {
         parameters: {
             query?: never;
@@ -515,6 +841,50 @@ export interface paths {
          *     (positive: more). Movements between the business's own balances (a release for payout) are left out.
          */
         get: operations["getStatement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/finance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The business's money for a period
+         * @description Needs `payouts.view`. What it took (online and at the venue, by way of paying), what went back, Beavent's fees
+         *     charged and given back, what reached its bank (payouts, or with a split at source what the provider's splits sent,
+         *     calculated), and what it owes Beavent. `from` and `to` are days in the business's time zone, inclusive; the default
+         *     is this month so far, and a period is at most a year.
+         */
+        get: operations["getFinance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/finance/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything that moved in a period, as a spreadsheet
+         * @description Needs `payouts.view`. CSV with `date,time,type,sale,method,amount,note`, oldest first; money in is positive, money
+         *     out negative, amounts in whole currency units. Types: `PAYMENT`, `REFUND`, `FEE`, `FEE_RETURNED`, `PAYOUT`, `PAID_BACK`.
+         */
+        get: operations["exportFinance"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4181,6 +4551,129 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/receivables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Businesses that owe the platform, who owes most first
+         * @description Needs `admin.payments.view`. What the platform paid for them in refunds (split at source, where the provider pays the
+         *     business) and the fees on sales paid at the venue, how they pay back and the limit on what is funded for them.
+         */
+        get: operations["listReceivables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/refund-float": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The platform's refund float at the payment provider
+         * @description Needs `admin.payments.view`. Empty unless refunds are paid from the platform's own balance at the provider (split at
+         *     source). `low` is raised once, as an event, when the float falls below its minimum.
+         */
+        get: operations["getRefundFloat"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/orgs/{orgId}/recovery-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set how a business pays back and the limit on what is funded for it (step-up, audited)
+         * @description Needs `admin.payments.refund` and a fresh code. A limit of null puts back the platform's own.
+         */
+        put: operations["setRecoveryTerms"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/orgs/{orgId}/recoveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a transfer a business made against what it owes (step-up, audited)
+         * @description Needs `admin.payments.refund` and a fresh code. Pays back refunds first, then fees; more than is owed is refused
+         *     (`CONFLICT`). Repeating the same `reference` records nothing more.
+         */
+        post: operations["recordRecoveryTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/fee-refund-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What each market gives back of the platform's fee, per kind of refund
+         * @description Needs `admin.payments.view`.
+         */
+        get: operations["listFeeRefundPolicies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/fee-refund-policies/{marketCode}/{cause}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change what a market gives back of the platform's fee for a kind of refund (step-up, audited)
+         * @description Needs `admin.billing.manage` in the market and a fresh code. Applies to refunds made from then on.
+         */
+        put: operations["setFeeRefundPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/reconciliation/accounts": {
         parameters: {
             query?: never;
@@ -4741,6 +5234,11 @@ export interface components {
             tenders: components["schemas"]["CheckoutTender"][];
         };
         CheckoutInput: {
+            /** @description Retail products to sell with the visit; taken off the location's stock. */
+            products?: {
+                variantId: components["schemas"]["Uuid"];
+                quantity: number;
+            }[];
             tips?: {
                 staffId: components["schemas"]["Uuid"];
                 /** Format: int64 */
@@ -4843,6 +5341,320 @@ export interface components {
         ReceiptSent: {
             /** @enum {string} */
             via: "SMS" | "EMAIL";
+        };
+        ProductVariant: {
+            id: components["schemas"]["Uuid"];
+            /** @description What tells the variant apart ("250 ml"); empty for a product with a single variant. */
+            label: string;
+            sku?: string | null;
+            barcode?: string | null;
+            /** Format: int64 */
+            priceMinor: number;
+            /**
+             * Format: int64
+             * @description Shown to those who manage the catalogue or the stock only.
+             */
+            costMinor?: number | null;
+            currency: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "ARCHIVED";
+            /**
+             * Format: int64
+             * @description In stock at the location asked about; null when stock is not kept or no location was asked about.
+             */
+            onHand?: number | null;
+        };
+        Product: {
+            id: components["schemas"]["Uuid"];
+            /** @description The name per language (`am`, `en`). */
+            name: {
+                [key: string]: string;
+            };
+            brand?: string | null;
+            trackInventory: boolean;
+            /** @enum {string} */
+            status: "ACTIVE" | "ARCHIVED";
+            variants: components["schemas"]["ProductVariant"][];
+        };
+        ProductList: {
+            items: components["schemas"]["Product"][];
+        };
+        ProductInput: {
+            name: {
+                [key: string]: string;
+            };
+            brand?: string;
+            trackInventory: boolean;
+            /** @enum {string} */
+            status?: "ACTIVE" | "ARCHIVED";
+            /** @description Without an `id` a variant is new; one left out is archived. */
+            variants: {
+                id?: components["schemas"]["Uuid"];
+                label?: string;
+                sku?: string;
+                barcode?: string;
+                /** Format: int64 */
+                priceMinor: number;
+                /** Format: int64 */
+                costMinor?: number;
+            }[];
+        };
+        StockMovement: {
+            id: components["schemas"]["Uuid"];
+            variantId: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            kind: "RECEIPT" | "SALE" | "SALE_RETURN" | "PROFESSIONAL_USE" | "TRANSFER_OUT" | "TRANSFER_IN" | "ADJUSTMENT" | "DAMAGE" | "STOCKTAKE" | "RESERVE" | "UNRESERVE";
+            /**
+             * Format: int64
+             * @description Signed effect on what is in stock.
+             */
+            quantity: number;
+            /** Format: int64 */
+            unitCostMinor?: number | null;
+            reason?: string | null;
+            at: components["schemas"]["Instant"];
+            byUserId?: components["schemas"]["Uuid"] | null;
+        };
+        StockMovementList: {
+            items: components["schemas"]["StockMovement"][];
+        };
+        StockReceiptInput: {
+            locationId: components["schemas"]["Uuid"];
+            variantId: components["schemas"]["Uuid"];
+            /** Format: int64 */
+            quantity: number;
+            /** Format: int64 */
+            unitCostMinor?: number;
+            reason: string;
+        };
+        StockAdjustmentInput: {
+            locationId: components["schemas"]["Uuid"];
+            variantId: components["schemas"]["Uuid"];
+            /**
+             * Format: int64
+             * @description Added (positive) or taken off (negative), never zero.
+             */
+            change: number;
+            /** @enum {string} */
+            kind: "ADJUSTMENT" | "DAMAGE";
+            reason: string;
+        };
+        RefundRequestStanding: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            status: "PENDING" | "APPROVED" | "DECLINED" | "WITHDRAWN";
+            /** Format: int64 */
+            requestedMinor: number;
+            /** Format: int64 */
+            approvedMinor?: number | null;
+            currency: string;
+            /** @enum {string} */
+            reason: "SERVICE_PROBLEM" | "CHANGED_PLANS" | "OTHER";
+            message: string;
+            decisionNote?: string | null;
+            createdAt: components["schemas"]["Instant"];
+            decidedAt?: components["schemas"]["Instant"] | null;
+        };
+        MyRefundRequest: {
+            canAsk: boolean;
+            /**
+             * Format: int64
+             * @description The most that can be asked for (paid online and not back yet).
+             */
+            askableMinor: number;
+            currency: string;
+            latest?: components["schemas"]["RefundRequestStanding"] | null;
+        };
+        AskForRefundInput: {
+            /**
+             * Format: int64
+             * @description Up to `askableMinor`; the whole of it by default.
+             */
+            amountMinor?: number;
+            /** @enum {string} */
+            reason: "SERVICE_PROBLEM" | "CHANGED_PLANS" | "OTHER";
+            message: string;
+        };
+        RefundRequestItem: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            status: "PENDING" | "APPROVED" | "DECLINED" | "WITHDRAWN";
+            orderId: components["schemas"]["Uuid"];
+            appointmentId?: components["schemas"]["Uuid"] | null;
+            reference?: string | null;
+            customerName?: string | null;
+            /** @enum {string} */
+            reason: "SERVICE_PROBLEM" | "CHANGED_PLANS" | "OTHER";
+            message: string;
+            /** Format: int64 */
+            requestedMinor: number;
+            /** Format: int64 */
+            approvedMinor?: number | null;
+            /**
+             * Format: int64
+             * @description What can still be given back online (for a request that waits).
+             */
+            askableMinor: number;
+            currency: string;
+            decisionNote?: string | null;
+            createdAt: components["schemas"]["Instant"];
+            decidedAt?: components["schemas"]["Instant"] | null;
+        };
+        RefundRequestList: {
+            items: components["schemas"]["RefundRequestItem"][];
+        };
+        RefundRequestDecision: {
+            /** @enum {string} */
+            decision: "APPROVE" | "DECLINE";
+            /** Format: int64 */
+            amountMinor?: number;
+            note?: string;
+        };
+        RefundableLine: {
+            id: components["schemas"]["Uuid"];
+            type: string;
+            description: string;
+            quantity: number;
+            refundedQuantity: number;
+            /** Format: int64 */
+            totalMinor: number;
+            /** Format: int64 */
+            refundedMinor: number;
+            /** @description A product can go back on the shelf. */
+            product: boolean;
+        };
+        PastRefund: {
+            id: components["schemas"]["Uuid"];
+            /** Format: int64 */
+            amountMinor: number;
+            /** @description CASH, STORE_CREDIT, GIFT_CARD, ORIGINAL_METHOD or MANUAL_BANK_TRANSFER. */
+            method: string;
+            status: string;
+            reason: string;
+            at: components["schemas"]["Instant"];
+        };
+        Refundable: {
+            orderId: components["schemas"]["Uuid"];
+            number: string;
+            status: string;
+            currency: string;
+            customerId?: components["schemas"]["Uuid"] | null;
+            /** Format: int64 */
+            paidMinor: number;
+            /** Format: int64 */
+            refundedMinor: number;
+            /**
+             * Format: int64
+             * @description What is left to give back (tips are not given back here).
+             */
+            refundableMinor: number;
+            drawerOpen: boolean;
+            /** @description The sale has a client, so the money can be kept as credit. */
+            canCredit: boolean;
+            /**
+             * Format: int64
+             * @description Beavent's own fee (with VAT) charged to the business on this sale; 0 when it has none.
+             */
+            feesMinor: number;
+            /**
+             * @description How much of Beavent's own fee (and the VAT on it) a refund gives back, per reason, in basis points (plan 5.4):
+             *     10000 is all of it in proportion to what is refunded, 0 is none. Set per market.
+             */
+            feeBackBps: {
+                CUSTOMER_REQUEST: number;
+                GOODWILL: number;
+                ORDER_ADJUSTMENT: number;
+            };
+            lines: components["schemas"]["RefundableLine"][];
+            refunds: components["schemas"]["PastRefund"][];
+        };
+        /** @description Give back `lines` or an `amountMinor`, not both. */
+        RefundInput: {
+            lines?: {
+                lineId: components["schemas"]["Uuid"];
+                quantity: number;
+                /** @description Put a product back on the shelf. */
+                restock?: boolean;
+            }[];
+            /** Format: int64 */
+            amountMinor?: number;
+            /** @enum {string} */
+            reason: "CUSTOMER_REQUEST" | "GOODWILL" | "ORDER_ADJUSTMENT";
+            note: string;
+            /**
+             * @default ORIGINAL
+             * @enum {string}
+             */
+            destination: "ORIGINAL" | "CREDIT";
+            /** @description Repeating a request with the same key gives back nothing more. */
+            key?: string;
+        };
+        RefundResult: {
+            orderId: components["schemas"]["Uuid"];
+            /** Format: int64 */
+            refundedMinor: number;
+            /**
+             * Format: int64
+             * @description Beavent's fee (with VAT) given back to the business with this refund; 0 when its policy keeps it.
+             */
+            feeBackMinor: number;
+            /**
+             * Format: int64
+             * @description Cash to hand back from the drawer.
+             */
+            cashBackMinor: number;
+            given: {
+                method: string;
+                /** Format: int64 */
+                amountMinor: number;
+                /** @description The customer has it already (cash, credit); false while the provider or finance is still paying. */
+                paid: boolean;
+            }[];
+        };
+        SaleStart: {
+            locationId: components["schemas"]["Uuid"];
+            customerId?: components["schemas"]["Uuid"];
+            items: {
+                variantId: components["schemas"]["Uuid"];
+                quantity: number;
+            }[];
+            /** @description Needs `pos.discount`. Shared between the goods in proportion to their price. */
+            discount?: {
+                /** @enum {string} */
+                kind: "AMOUNT" | "PERCENT";
+                /** Format: int64 */
+                value: number;
+                reason: string;
+            };
+        };
+        SaleBill: {
+            orderId: components["schemas"]["Uuid"];
+            locationId: components["schemas"]["Uuid"];
+            customerId?: components["schemas"]["Uuid"] | null;
+            number: string;
+            status: string;
+            currency: string;
+            lines: {
+                description: string;
+                /** Format: int64 */
+                totalMinor: number;
+            }[];
+            /** Format: int64 */
+            totalMinor: number;
+            /** Format: int64 */
+            dueMinor: number;
+            drawerOpen: boolean;
+            /** Format: int64 */
+            balanceMinor: number;
+            canCancel: boolean;
+            receiptNumber?: string | null;
+            tenders: components["schemas"]["CheckoutTender"][];
+        };
+        SalePay: {
+            giftCards?: string[];
+            useBalance?: boolean;
+            /** Format: int64 */
+            cashTenderedMinor?: number;
         };
         GiftCardProgram: {
             id: components["schemas"]["Uuid"];
@@ -5139,6 +5951,53 @@ export interface components {
         Statement: {
             items: components["schemas"]["StatementLine"][];
             page: components["schemas"]["PageInfo"];
+        };
+        FinanceMethod: {
+            /** @description A `payments.methods` code (`CASH`, `GIFT_CARD`, `STORE_CREDIT`, `PROVIDER_CHECKOUT` …). */
+            method: string;
+            atVenue: boolean;
+            /** Format: int64 */
+            amountMinor: number;
+            /** Format: int64 */
+            count: number;
+        };
+        FinancePeriod: {
+            currency: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @enum {string} */
+            collection: "PLATFORM_COLLECTS" | "PROVIDER_SPLIT";
+            /** Format: int64 */
+            takenOnlineMinor: number;
+            /** Format: int64 */
+            takenAtVenueMinor: number;
+            methods: components["schemas"]["FinanceMethod"][];
+            /** Format: int64 */
+            refundedMinor: number;
+            /** Format: int64 */
+            refundsCount: number;
+            /**
+             * Format: int64
+             * @description Beavent's fees, with VAT, charged on the business's sales in the period.
+             */
+            feesChargedMinor: number;
+            /**
+             * Format: int64
+             * @description Beavent's fees given back with refunds in the period.
+             */
+            feesReturnedMinor: number;
+            /** Format: int64 */
+            paidToYouMinor: number;
+            /** @description True with a split at source, where the figure is worked out from the payments, not a payout Beavent made. */
+            paidToYouCalculated: boolean;
+            /** Format: int64 */
+            owedRefundsMinor: number;
+            /** Format: int64 */
+            owedFeesMinor: number;
+            /** Format: int64 */
+            paidBackMinor: number;
         };
         /**
          * @description SIGN_IN creates the account on first use (phone-first sign-up).
@@ -8148,6 +9007,93 @@ export interface components {
             reference: string;
             note?: string;
         };
+        /** @description What a business owes the platform, and how it pays back (plan 5.3). */
+        Receivable: {
+            orgId: components["schemas"]["Uuid"];
+            organization: string;
+            currency: string;
+            /**
+             * Format: int64
+             * @description Refunds the platform paid on the business's behalf that it still owes.
+             */
+            refundsOwedMinor: number;
+            /**
+             * Format: int64
+             * @description Fees on sales paid at the venue not yet taken.
+             */
+            feesOwedMinor: number;
+            /**
+             * Format: int64
+             * @description Everything paid back so far by payments' splits and recorded transfers.
+             */
+            recoveredMinor: number;
+            /** @enum {string} */
+            mode: "SPLIT_TOP_UP" | "INVOICE";
+            /** @description The most one payment's split carries, in basis points of what the business would be paid from it. */
+            capBps: number;
+            /**
+             * Format: int64
+             * @description The most the business may owe for refunds before the platform stops funding more.
+             */
+            exposureCapMinor: number;
+            /** @description False when the limit is the platform's own, not one set for this business. */
+            exposureCapSet: boolean;
+        };
+        ReceivableList: {
+            items: components["schemas"]["Receivable"][];
+        };
+        /** @description What the platform holds at a provider for refunds, less the refunds it has promised. */
+        RefundFloat: {
+            provider: string;
+            currency: string;
+            /** Format: int64 */
+            holdsMinor: number;
+            /** Format: int64 */
+            promisedMinor: number;
+            /** Format: int64 */
+            availableMinor: number;
+            /** Format: int64 */
+            minimumMinor: number;
+            low: boolean;
+            /** Format: date-time */
+            lowSince?: string | null;
+        };
+        RefundFloatList: {
+            items: components["schemas"]["RefundFloat"][];
+        };
+        RecoveryTerms: {
+            /** @enum {string} */
+            mode: "SPLIT_TOP_UP" | "INVOICE";
+            capBps: number;
+            /**
+             * Format: int64
+             * @description The limit for this business; null puts back the platform's own.
+             */
+            exposureCapMinor?: number | null;
+            reason: string;
+        };
+        RecoveryTransfer: {
+            currency: string;
+            /** Format: int64 */
+            amountMinor: number;
+            reference: string;
+        };
+        /** @description What a market gives back of the platform's fee for one kind of refund (plan 5.4). */
+        FeePolicy: {
+            marketCode: string;
+            /** @enum {string} */
+            cause: "BUSINESS_CANCELLED" | "CUSTOMER_CANCELLED" | "SERVICE_PROBLEM" | "CUSTOMER_REQUEST" | "GOODWILL" | "CORRECTION";
+            /** @description 10000 gives back the fee in proportion to what is refunded, 0 keeps it. */
+            returnedBps: number;
+            updatedAt: components["schemas"]["Instant"];
+        };
+        FeePolicyList: {
+            items: components["schemas"]["FeePolicy"][];
+        };
+        FeePolicyChange: {
+            returnedBps: number;
+            reason: string;
+        };
         ReconciliationAccount: {
             id: components["schemas"]["Uuid"];
             provider: string;
@@ -9012,6 +9958,484 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    listProducts: {
+        parameters: {
+            query?: {
+                locationId?: components["schemas"]["Uuid"];
+                includeArchived?: boolean;
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The products. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductInput"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                productId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductInput"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listStockMovements: {
+        parameters: {
+            query: {
+                locationId: components["schemas"]["Uuid"];
+                variantId: components["schemas"]["Uuid"];
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The movements. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockMovementList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    receiveStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockReceiptInput"];
+            };
+        };
+        responses: {
+            204: components["responses"]["NoContent"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    adjustStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockAdjustmentInput"];
+            };
+        };
+        responses: {
+            204: components["responses"]["NoContent"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getMyRefundRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The customer's refund options and latest request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyRefundRequest"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    askForRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskForRefundInput"];
+            };
+        };
+        responses: {
+            /** @description The request was made. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyRefundRequest"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    withdrawRefundRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: components["responses"]["NoContent"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listRefundRequests: {
+        parameters: {
+            query?: {
+                status?: "PENDING" | "ALL";
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The requests, oldest waiting first (newest first for ALL). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundRequestList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    countWaitingRefundRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The count. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    decideRefundRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                requestId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundRequestDecision"];
+            };
+        };
+        responses: {
+            204: components["responses"]["NoContent"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getOrderRefundable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What can be refunded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refundable"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    refundOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundInput"];
+            };
+        };
+        responses: {
+            /** @description What was given back. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    startSale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaleStart"];
+            };
+        };
+        responses: {
+            /** @description The sale. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleBill"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getSale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sale. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleBill"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    paySale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalePay"];
+            };
+        };
+        responses: {
+            /** @description Paid. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutDone"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    cancelSale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: components["responses"]["NoContent"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     getGiftCardProgram: {
         parameters: {
             query?: never;
@@ -9282,6 +10706,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Statement"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getFinance: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePeriod"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    exportFinance: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The CSV. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
                 };
             };
             400: components["responses"]["BadRequest"];
@@ -16335,6 +17817,166 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listReceivables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivableList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getRefundFloat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundFloatList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    setRecoveryTerms: {
+        parameters: {
+            query?: {
+                currency?: string;
+            };
+            header?: never;
+            path: {
+                orgId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecoveryTerms"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Receivable"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    recordRecoveryTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecoveryTransfer"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Receivable"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listFeeRefundPolicies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeePolicyList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    setFeeRefundPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                marketCode: string;
+                cause: "BUSINESS_CANCELLED" | "CUSTOMER_CANCELLED" | "SERVICE_PROBLEM" | "CUSTOMER_REQUEST" | "GOODWILL" | "CORRECTION";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeePolicyChange"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeePolicy"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     listReconciliationAccounts: {

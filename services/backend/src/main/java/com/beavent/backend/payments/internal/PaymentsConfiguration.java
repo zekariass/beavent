@@ -17,7 +17,7 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties({PaymentsProperties.class, PayoutsProperties.class})
+@EnableConfigurationProperties({PaymentsProperties.class, PayoutsProperties.class, RecoveryProperties.class})
 class PaymentsConfiguration {
 
     /**

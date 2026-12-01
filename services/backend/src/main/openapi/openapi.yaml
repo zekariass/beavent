@@ -102,6 +102,36 @@ paths:
     $ref: ./commerce/paths.yaml#/orderReceiptSend
   /v1/public/receipts/{token}:
     $ref: ./commerce/paths.yaml#/publicReceipt
+  /v1/orgs/{orgId}/products:
+    $ref: ./commerce/paths.yaml#/products
+  /v1/orgs/{orgId}/products/{productId}:
+    $ref: ./commerce/paths.yaml#/productById
+  /v1/orgs/{orgId}/stock/movements:
+    $ref: ./commerce/paths.yaml#/stockMovements
+  /v1/orgs/{orgId}/stock/receipts:
+    $ref: ./commerce/paths.yaml#/stockReceipts
+  /v1/orgs/{orgId}/stock/adjustments:
+    $ref: ./commerce/paths.yaml#/stockAdjustments
+  /v1/me/appointments/{appointmentId}/refund-request:
+    $ref: ./commerce/paths.yaml#/myRefundRequest
+  /v1/orgs/{orgId}/refund-requests:
+    $ref: ./commerce/paths.yaml#/refundRequests
+  /v1/orgs/{orgId}/refund-requests/waiting:
+    $ref: ./commerce/paths.yaml#/refundRequestsWaiting
+  /v1/orgs/{orgId}/refund-requests/{requestId}/decision:
+    $ref: ./commerce/paths.yaml#/refundRequestDecision
+  /v1/orgs/{orgId}/orders/{orderId}/refundable:
+    $ref: ./commerce/paths.yaml#/orderRefundable
+  /v1/orgs/{orgId}/orders/{orderId}/refunds:
+    $ref: ./commerce/paths.yaml#/orderRefunds
+  /v1/orgs/{orgId}/sales:
+    $ref: ./commerce/paths.yaml#/sales
+  /v1/orgs/{orgId}/sales/{orderId}:
+    $ref: ./commerce/paths.yaml#/sale
+  /v1/orgs/{orgId}/sales/{orderId}/payment:
+    $ref: ./commerce/paths.yaml#/salePayment
+  /v1/orgs/{orgId}/sales/{orderId}/cancel:
+    $ref: ./commerce/paths.yaml#/saleCancel
   /v1/orgs/{orgId}/gift-cards/program:
     $ref: ./retention/paths.yaml#/giftCardProgram
   /v1/orgs/{orgId}/gift-cards:
@@ -120,6 +150,10 @@ paths:
     $ref: ./payments/paths.yaml#/earnings
   /v1/orgs/{orgId}/statement:
     $ref: ./payments/paths.yaml#/statement
+  /v1/orgs/{orgId}/finance:
+    $ref: ./payments/paths.yaml#/finance
+  /v1/orgs/{orgId}/finance/export:
+    $ref: ./payments/paths.yaml#/financeExport
   # --- identity ---------------------------------------------------------------------------------------------
   /v1/auth/otp/request:
     $ref: ./identity/paths.yaml#/otpRequest
@@ -508,6 +542,18 @@ paths:
     $ref: ./admin/paths.yaml#/adminRefundApproval
   /v1/admin/refunds/{refundId}/payment:
     $ref: ./admin/paths.yaml#/adminRefundPayment
+  /v1/admin/receivables:
+    $ref: ./admin/paths.yaml#/adminReceivables
+  /v1/admin/refund-float:
+    $ref: ./admin/paths.yaml#/adminRefundFloat
+  /v1/admin/orgs/{orgId}/recovery-terms:
+    $ref: ./admin/paths.yaml#/adminRecoveryTerms
+  /v1/admin/orgs/{orgId}/recoveries:
+    $ref: ./admin/paths.yaml#/adminRecoveryTransfer
+  /v1/admin/fee-refund-policies:
+    $ref: ./admin/paths.yaml#/adminFeeRefundPolicies
+  /v1/admin/fee-refund-policies/{marketCode}/{cause}:
+    $ref: ./admin/paths.yaml#/adminFeeRefundPolicy
   /v1/admin/reconciliation/accounts:
     $ref: ./admin/paths.yaml#/adminReconciliationAccounts
   /v1/admin/reconciliation/statements:

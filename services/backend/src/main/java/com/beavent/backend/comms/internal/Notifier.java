@@ -47,6 +47,8 @@ class Notifier {
     static final String PAYMENT_LINK = "APPOINTMENT_PAYMENT_LINK";
     /** A refund was kept as credit or put back on a gift card (plan 3.8). */
     static final String REFUND_CREDITED = "APPOINTMENT_REFUND_CREDITED";
+    /** The business answered the customer's request for a refund (plan 5.2). */
+    static final String REFUND_REQUEST_DECIDED = "APPOINTMENT_REFUND_REQUEST_DECIDED";
     /** A gift card arrived for the recipient (plan 3.8). */
     static final String GIFT_CARD_RECEIVED = "GIFT_CARD_RECEIVED";
 
@@ -359,6 +361,22 @@ class Notifier {
             });
             return;
         }
+        if (type.equals("refund_request.decided")) {
+            UUID orderId = UUID.fromString(body.get("orderId").asString());
+            Map<String, Object> extra = Map.of(
+                    "refundId", body.get("requestId").asString(),
+                    "decision", body.get("decision").asString(),
+                    "refundMinor", body.get("approvedMinor").asLong(),
+                    "note", body.get("note").asString());
+            processedMessages.runOnce(CONSUMER, messageId, () -> {
+                UUID appointmentId = system.select(APPOINTMENTS.ID)
+                        .from(APPOINTMENTS)
+                        .where(APPOINTMENTS.ORDER_ID.eq(orderId))
+                        .fetchOne(APPOINTMENTS.ID);
+                if (appointmentId != null) handle(type, appointmentId, true, Instant.now(), extra);
+            });
+            return;
+        }
         if (type.equals("refund.succeeded")) {
             UUID orderId = UUID.fromString(body.get("orderId").asString());
             Map<String, Object> extra = Map.of(
@@ -460,6 +478,7 @@ class Notifier {
             case "refund.succeeded" -> add(orgId, customerId, userId, REFUND_SENT, data, now, start);
             case "payment_link.created" -> add(orgId, customerId, userId, PAYMENT_LINK, data, now, start);
             case "refund.credited" -> add(orgId, customerId, userId, REFUND_CREDITED, data, now, start);
+            case "refund_request.decided" -> add(orgId, customerId, userId, REFUND_REQUEST_DECIDED, data, now, start);
             case "appointment.completed" -> {
                 // Only a person with an account can review; a guest has nowhere to write it.
                 if (userId != null) {

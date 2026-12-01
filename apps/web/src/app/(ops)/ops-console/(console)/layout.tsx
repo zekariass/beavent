@@ -12,6 +12,8 @@ const sections = () => [
   { href: "/payout-accounts", label: "Payout accounts" },
   { href: "/payouts", label: "Payouts" },
   { href: "/refunds", label: "Refunds" },
+  { href: "/receivables", label: "Money owed to Beavent" },
+  { href: "/fee-policies", label: "Fees on refunds" },
   { href: "/reconciliation", label: "Reconciliation" },
   { href: "/provider", label: "Provider" },
   { href: "/people", label: "People" },

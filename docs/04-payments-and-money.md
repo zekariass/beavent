@@ -198,7 +198,7 @@ Card-on-file no-show protection (Fresha's model) does not work where most custom
 | Cap | `payments.guard_refund_total()` locks the intent and rejects any approval that would push approved + processing + succeeded refunds above `captured_minor` |
 | Method | `ORIGINAL_METHOD` when the capability supports API refunds (full/partial). Otherwise **`PAYOUT`**: a `REFUND_DISBURSEMENT` payout to the customer's wallet/bank (number verified by OTP or name enquiry). Also `STORE_CREDIT`, `GIFT_CARD`, `CASH` (needs an open drawer session), `MANUAL_BANK_TRANSFER` |
 | Lines | `payments.refund_lines` say which order lines and quantities are refunded. Ticket refunds insert `RETURN` inventory movements and void tickets; appointment refunds release reservations |
-| Fees | Configurable per market: buyer service fees are refunded when the *organizer* cancels; when the *buyer* requests, they are refunded only if policy says so. Marketplace new-client commission follows the rules in §10 |
+| Fees | Configurable per market and per kind of refund (`billing.fee_refund_policies`, built in 5.4): the share of the platform's fee (and VAT) that goes back, following the line it was charged on, so refunding a product gives back no booking fee. Ethiopia gives all of it back except when the customer simply asked for their money back. Buyer-paid fees go back with their line. Marketplace new-client commission follows the rules in §10 |
 | Finality | A `SUCCEEDED` refund is immutable (trigger) and updates `intent.refunded_minor`, which updates the order (trigger) |
 | Fiscal | A credit note is submitted where the market's e-invoicing scheme requires it (`fiscal.documents.refund_id`) |
 

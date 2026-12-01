@@ -11,6 +11,7 @@ import { routeLanguage, translator } from "@/lib/i18n";
 import { menuNames } from "@/lib/venue";
 import { MyReviewRow } from "@/components/reviews/MyReviewRow";
 import { ReviewForm } from "@/components/reviews/ReviewForm";
+import { AskForRefund } from "./AskForRefund";
 import { CancelBooking } from "./CancelBooking";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -69,6 +70,18 @@ export default async function AppointmentPage({
         })
       ).data?.items ?? []);
 
+  // Money back for what was paid online (plan 5.2): where a request stands, and the form while one can be made.
+  const refundState =
+    a.payment &&
+    a.payment.paidMinor > 0 &&
+    !["CANCELLED", "DECLINED", "EXPIRED", "NO_SHOW"].includes(a.status)
+      ? ((
+          await api.GET("/v1/me/appointments/{appointmentId}/refund-request", {
+            params: { path: { appointmentId } },
+          })
+        ).data ?? null)
+      : null;
+
   // A completed visit can be reviewed here: the form while it waits, the review afterwards.
   const reviews =
     a.status === "COMPLETED"
@@ -116,6 +129,14 @@ export default async function AppointmentPage({
           <p role="status" className="bv-type-body text-fg">
             {refundText}
           </p>
+        ) : null}
+        {refundState && (refundState.canAsk || refundState.latest) ? (
+          <AskForRefund
+            language={language}
+            appointmentId={a.id}
+            business={business}
+            state={refundState}
+          />
         ) : null}
         {a.status === "PENDING_PAYMENT" && a.payment && a.payment.state !== "EXPIRED" ? (
           <Link

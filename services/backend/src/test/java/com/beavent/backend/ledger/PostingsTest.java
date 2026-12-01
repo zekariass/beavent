@@ -58,6 +58,29 @@ class PostingsTest {
     }
 
     @Test
+    void whatTheSellerPaysBackClearsTheRefundDebtFirstThenTheFeesAndTheRestIsTheirs() {
+        Map<String, Long> books = new HashMap<>();
+        // A refund of Br 300 the platform funded: the seller owes it. A split carries Br 120 towards it.
+        apply(
+                books,
+                List.of(
+                        new Line(Account.seller(Code.SELLER_RECEIVABLE, ORG), 30_000),
+                        new Line(Account.platform(Code.REFUNDS_PAYABLE), -30_000)));
+        var part = Postings.recovered(CLEARING, ORG, 12_000, 12_000, 0);
+        assertThat(part.kind()).isEqualTo("SELLER_RECOVERY");
+        apply(books, part.lines());
+        assertThat(books.get("SELLER_RECEIVABLE")).isEqualTo(18_000);
+        assertThat(books.get("PROVIDER_CLEARING")).isEqualTo(12_000);
+        // Br 200 more arrives: Br 180 clears the rest, Br 15 the venue fees owed, and Br 5 is the seller's.
+        apply(books, Postings.recovered(CLEARING, ORG, 20_000, 18_000, 1_500).lines());
+        assertThat(books.get("SELLER_RECEIVABLE")).isZero();
+        assertThat(books.get("SELLER_FEES_RECEIVABLE")).isEqualTo(-1_500);
+        assertThat(books.get("SELLER_AVAILABLE")).isEqualTo(-500);
+        assertThatThrownBy(() -> Postings.recovered(CLEARING, ORG, 100, 90, 20))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void aPaymentWithoutFeesIsOneTransactionAndTheSellerOwnsAllOfIt() {
         var planned = Postings.captured(false, ORG, CLEARING, 10_000, 0, 0);
         assertThat(planned)
