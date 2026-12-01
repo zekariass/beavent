@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import type { Language } from "@beavent/i18n";
 import type { SearchPage } from "@beavent/venue";
+import { EventResultRow } from "@/components/discovery/EventResultRow";
 import { VenueResultRow } from "@/components/discovery/VenueResultRow";
 import { translator } from "@/lib/i18n";
 import { morePlaces } from "@/app/(site)/[lang]/search/actions";
@@ -49,18 +50,22 @@ export function ResultsList({
   return (
     <div className="flex flex-col">
       <ul className="grid">
-        {items.map((item) => (
-          <VenueResultRow
-            key={item.id}
-            item={item}
-            language={language}
-            save={
-              saved
-                ? { signedIn: saved.signedIn, saved: saved.ids.includes(item.locationId ?? "") }
-                : undefined
-            }
-          />
-        ))}
+        {items.map((item) =>
+          item.kind === "EVENT" ? (
+            <EventResultRow key={item.id} item={item} language={language} />
+          ) : (
+            <VenueResultRow
+              key={item.id}
+              item={item}
+              language={language}
+              save={
+                saved
+                  ? { signedIn: saved.signedIn, saved: saved.ids.includes(item.locationId ?? "") }
+                  : undefined
+              }
+            />
+          ),
+        )}
       </ul>
       {failed ? (
         <p role="alert" className="bv-type-label pt-4 text-danger">

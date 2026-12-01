@@ -935,3 +935,68 @@ adminReviewDecision:
         $ref: ../common/responses.yaml#/NotFound
       '409':
         $ref: ../common/responses.yaml#/Conflict
+adminEvents:
+  get:
+    tags: [Admin]
+    operationId: listEventsForReview
+    summary: Events waiting for review (default, oldest first) or sent back
+    description: Needs `admin.moderation`, in the organizer's market. `DRAFT` lists events staff sent back.
+    parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [PENDING_REVIEW, DRAFT]
+      - $ref: ../common/parameters.yaml#/Cursor
+      - $ref: ../common/parameters.yaml#/Limit
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventReviewPage
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+adminEventDecision:
+  post:
+    tags: [Admin]
+    operationId: decideEvent
+    summary: Approve an event or send it back with a reason (audited)
+    description: |
+      Needs `admin.moderation`; staff cannot decide about an organization they belong to. `APPROVE` puts the event live,
+      or on the calendar for its publishing time; `REJECT` returns it to the organizer as a draft with the reason.
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventDecision
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventReview
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict

@@ -191,7 +191,7 @@ export function ResultsMap({
             <span className="bv-type-label text-fg-muted">{pinLabel(chosen, language)}</span>
           </div>
           <a
-            href={`/${language}/b${chosen.path}`}
+            href={`/${language}${chosen.kind === "EVENT" ? "/e" : "/b"}${chosen.path}`}
             className="bv-type-button inline-flex min-h-12 items-center rounded-lg bg-primary px-4 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
           >
             {t("map.view")}
