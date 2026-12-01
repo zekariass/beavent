@@ -103,6 +103,25 @@ test("a published event has a public page, is found in search and shows on its o
     },
     salon.token,
   );
+  // Two ticket types: a paid one with an early-bird price and a free one.
+  await api(
+    "POST",
+    `${base}/${event.id}/ticket-types`,
+    {
+      name: { en: "Regular", am: "መደበኛ" },
+      pricing: "PAID",
+      priceMinor: 50_000,
+      quantity: 100,
+      phases: [{ name: { en: "Early bird" }, priceMinor: 40_000, quantityLimit: 10 }],
+    },
+    salon.token,
+  );
+  await api(
+    "POST",
+    `${base}/${event.id}/ticket-types`,
+    { name: { en: "Student" }, pricing: "FREE", priceMinor: 0, quantity: 5 },
+    salon.token,
+  );
   await api("POST", `${base}/${event.id}/submit`, {}, salon.token);
 
   // Not public while it waits for review.
@@ -120,7 +139,14 @@ test("a published event has a public page, is found in search and shows on its o
   await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
   await expect(page.getByText("An evening of live jazz in the courtyard.")).toBeVisible();
   await expect(page.getByText(/7:00 PM/)).toBeVisible();
-  await expect(page.getByText("Tickets will be sold here soon.")).toBeVisible();
+  // The tickets, with the early-bird price and how many are left of the small one.
+  await expect(page.getByRole("heading", { name: "Tickets", level: 2 })).toBeVisible();
+  await expect(page.getByText("Regular")).toBeVisible();
+  await expect(page.getByText("Br 400")).toBeVisible();
+  await expect(page.getByText("Early bird")).toBeVisible();
+  await expect(page.getByText("Student")).toBeVisible();
+  await expect(page.getByText("Only 5 left")).toBeVisible();
+  await expect(page.getByText("Buying opens soon.")).toBeVisible();
   await page.getByText("Can I bring a child?").click();
   await expect(page.getByText("Yes, until 20:00.")).toBeVisible();
   await page.goto(`${WEB}/am/e/${salon.orgSlug}/${event.slug}`);

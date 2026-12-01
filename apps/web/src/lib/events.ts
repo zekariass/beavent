@@ -7,6 +7,7 @@ const server = createApiClient({
 });
 
 export type PublicEvent = Schemas["PublicEvent"];
+export type TicketOptions = Schemas["TicketOptions"];
 
 /** The event page's data, `null` when there is no such public event; throws for any other failure. */
 export async function loadEvent(organizer: string, event: string): Promise<PublicEvent | null> {
@@ -27,4 +28,25 @@ export function eventText<T>(
 ): T | undefined {
   if (!texts) return undefined;
   return texts[language] ?? texts[source] ?? Object.values(texts)[0];
+}
+
+/** The ticket types of one date of an event (the next date when none is given), or `null` when there is none to show. */
+export async function loadTickets(
+  organizer: string,
+  event: string,
+  occurrenceId?: string,
+): Promise<TicketOptions | null> {
+  const { data, response } = await server.GET(
+    "/v1/public/events/{organizerSlug}/{eventSlug}/tickets",
+    {
+      params: {
+        path: { organizerSlug: organizer, eventSlug: event },
+        query: occurrenceId ? { occurrenceId } : {},
+      },
+      cache: "no-store",
+    },
+  );
+  if (response.status === 404) return null;
+  if (!data) throw new Error(`tickets: ${response.status}`);
+  return data;
 }

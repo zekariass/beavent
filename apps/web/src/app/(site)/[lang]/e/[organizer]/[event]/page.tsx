@@ -3,10 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { localDateOf, pick } from "@beavent/venue";
-import { dualClock, eventStartText, patternText } from "@beavent/venue";
+import { dualClock, eventStartText, patternText, price } from "@beavent/venue";
 import { zoned } from "@beavent/calendar";
 import { SiteHeader } from "@/components/SiteHeader";
-import { eventText, loadEvent } from "@/lib/events";
+import { eventText, loadEvent, loadTickets } from "@/lib/events";
 import { routeLanguage, translator } from "@/lib/i18n";
 
 type Props = PageProps<"/[lang]/e/[organizer]/[event]">;
@@ -33,13 +33,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** The public page of an event: when, where, what it is, and what a buyer is promised. Reached from search or a link. */
-export default async function EventPage({ params }: Props) {
+export default async function EventPage({ params, searchParams }: Props) {
   await connection();
   const { lang, organizer, event } = await params;
+  const { date: rawDate } = await searchParams;
   const language = routeLanguage(lang);
   const t = translator(language);
   const e = await loadEvent(organizer, event);
   if (!e) notFound();
+  // Tickets are on sale for a date: the one chosen in the list of dates, else the next.
+  const chosen =
+    typeof rawDate === "string" ? e.occurrences.find((o) => o.id === rawDate) : undefined;
+  const tickets =
+    e.status === "PUBLISHED" || e.status === "SALES_PAUSED" || e.status === "POSTPONED"
+      ? await loadTickets(organizer, event, chosen?.id).catch(() => null)
+      : null;
   const text = eventText(e.translations, language, e.sourceLanguage);
   const zone = e.schedule?.timezone ?? "Africa/Addis_Ababa";
   const schedule = e.schedule;
@@ -109,6 +117,18 @@ export default async function EventPage({ params }: Props) {
         }
       : undefined,
     organizer: { "@type": "Organization", name: e.organizer.name },
+    offers: tickets?.items.map((x) => ({
+      "@type": "Offer",
+      name: eventText(x.name, language, e.sourceLanguage),
+      price: (x.priceMinor / 100).toFixed(2),
+      priceCurrency: x.currency,
+      availability:
+        x.state === "ON_SALE"
+          ? "https://schema.org/InStock"
+          : x.state === "SOLD_OUT"
+            ? "https://schema.org/SoldOut"
+            : "https://schema.org/PreOrder",
+    })),
   };
 
   const row = (label: string, children: React.ReactNode) => (
@@ -217,8 +237,91 @@ export default async function EventPage({ params }: Props) {
             : null}
         </dl>
 
-        {e.status === "PUBLISHED" ? (
-          <p className="bv-type-body text-fg-muted">{t("event.tickets.soon")}</p>
+        {tickets && tickets.items.length > 0 ? (
+          <section id="tickets" className="flex scroll-mt-4 flex-col gap-3">
+            <h2 className="bv-type-title2 text-fg">{t("event.tickets")}</h2>
+            {e.occurrenceCount > 1 ? (
+              <p className="bv-type-label text-fg-muted">
+                {t("event.tickets.for", {
+                  date: eventStartText(tickets.startsAt, zone, language),
+                })}
+              </p>
+            ) : null}
+            <ul className="divide-y divide-border border-y border-border">
+              {tickets.items.map((x) => {
+                const name = eventText(x.name, language, e.sourceLanguage) ?? "";
+                const description = eventText(x.description, language, e.sourceLanguage);
+                const phase = x.phaseName
+                  ? eventText(x.phaseName, language, e.sourceLanguage)
+                  : null;
+                const cost =
+                  x.pricing === "FREE"
+                    ? t("event.ticket.free")
+                    : x.pricing === "PAID"
+                      ? price(x.priceMinor, x.currency, language)
+                      : t(
+                          x.pricing === "DONATION" ? "event.ticket.donation" : "event.ticket.pwyw",
+                          {
+                            price: price(x.minPriceMinor ?? 0, x.currency, language),
+                          },
+                        );
+                const status =
+                  x.state === "SOLD_OUT"
+                    ? t("event.ticket.soldOut")
+                    : x.state === "ENDED"
+                      ? t("event.ticket.ended")
+                      : x.state === "PAUSED"
+                        ? t("event.ticket.paused")
+                        : x.state === "NOT_YET"
+                          ? x.salesStartAt
+                            ? t("event.ticket.notYet", {
+                                time: eventStartText(x.salesStartAt, zone, language),
+                              })
+                            : t("event.ticket.notYetPlain")
+                          : x.left !== undefined && x.left <= 10
+                            ? t("event.ticket.left", { count: x.left })
+                            : null;
+                const dim = x.state !== "ON_SALE";
+                return (
+                  <li key={x.id} className="flex flex-col gap-1 py-4">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span
+                        className={`bv-type-body font-semibold ${dim ? "text-fg-muted" : "text-fg"}`}
+                      >
+                        {name}
+                      </span>
+                      <span
+                        className={`bv-type-body font-semibold ${dim ? "text-fg-muted" : "text-fg"}`}
+                      >
+                        {cost}
+                      </span>
+                    </div>
+                    {phase ? <span className="bv-type-label text-fg-muted">{phase}</span> : null}
+                    {description ? (
+                      <span className="bv-type-label max-w-prose text-fg-muted">{description}</span>
+                    ) : null}
+                    <span className="bv-type-caption text-fg-muted">
+                      {[
+                        status,
+                        x.admissionsPerUnit > 1
+                          ? t("event.ticket.admits", { count: x.admissionsPerUnit })
+                          : null,
+                        x.state === "ON_SALE" && x.maxPerOrder > 1
+                          ? t("event.ticket.upTo", { count: x.maxPerOrder })
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="bv-type-body text-fg-muted">{t("event.tickets.buying")}</p>
+            {e.occurrenceCount > 1 ? (
+              <p className="bv-type-caption text-fg-muted">{t("event.tickets.pickDate")}</p>
+            ) : null}
+          </section>
         ) : null}
 
         {e.pattern && e.occurrences.length > 0 ? (
@@ -226,9 +329,15 @@ export default async function EventPage({ params }: Props) {
             <h2 className="bv-type-title2 text-fg">{t("event.dates")}</h2>
             <ul className="divide-y divide-border border-y border-border">
               {e.occurrences.slice(0, 12).map((o) => (
-                <li key={o.id} className="bv-type-body py-3 text-fg">
-                  {eventStartText(o.startsAt, zone, language)}
-                  {o.slotLabel ? ` · ${o.slotLabel}` : ""}
+                <li key={o.id}>
+                  <Link
+                    href={`/${language}/e/${organizer}/${event}?date=${o.id}#tickets`}
+                    aria-current={tickets?.occurrenceId === o.id ? "true" : undefined}
+                    className="bv-type-body flex min-h-12 items-center py-3 text-fg hover:text-primary aria-[current=true]:font-semibold focus-visible:outline-2 focus-visible:outline-focus"
+                  >
+                    {eventStartText(o.startsAt, zone, language)}
+                    {o.slotLabel ? ` · ${o.slotLabel}` : ""}
+                  </Link>
                 </li>
               ))}
             </ul>
