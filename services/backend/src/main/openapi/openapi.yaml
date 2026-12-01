@@ -376,6 +376,18 @@ paths:
     $ref: ./events/paths.yaml#/orgEventSchedule
   /v1/orgs/{orgId}/events/{eventId}/pattern:
     $ref: ./events/paths.yaml#/orgEventPattern
+  /v1/orgs/{orgId}/events/{eventId}/ticket-types:
+    $ref: ./events/paths.yaml#/orgEventTicketTypes
+  /v1/orgs/{orgId}/events/{eventId}/ticket-types/{typeId}:
+    $ref: ./events/paths.yaml#/orgEventTicketType
+  /v1/orgs/{orgId}/events/{eventId}/capacity:
+    $ref: ./events/paths.yaml#/orgEventCapacity
+  /v1/orgs/{orgId}/events/{eventId}/holds:
+    $ref: ./events/paths.yaml#/orgEventHolds
+  /v1/orgs/{orgId}/events/{eventId}/holds/{holdId}:
+    $ref: ./events/paths.yaml#/orgEventHold
+  /v1/public/events/{organizerSlug}/{eventSlug}/tickets:
+    $ref: ./events/paths.yaml#/publicEventTickets
   /v1/orgs/{orgId}/events/{eventId}/venue:
     $ref: ./events/paths.yaml#/orgEventVenue
   /v1/orgs/{orgId}/events/{eventId}/submit:

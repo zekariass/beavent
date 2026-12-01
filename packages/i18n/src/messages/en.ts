@@ -1043,6 +1043,7 @@ export const en = {
   "portal.events.check.DETAILS": "Title and summary",
   "portal.events.check.SCHEDULE": "Date and time",
   "portal.events.check.VENUE": "Place",
+  "portal.events.check.TICKETS": "Tickets (optional)",
   "portal.events.check.COVER": "Cover picture (optional)",
   "portal.events.check.TRANSLATIONS": "Both Amharic and English (optional)",
   "portal.events.details.english": "In English",

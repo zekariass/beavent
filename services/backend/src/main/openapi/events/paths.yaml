@@ -504,3 +504,333 @@ publicEvent:
         $ref: ../common/responses.yaml#/NotFound
       '429':
         $ref: ../common/responses.yaml#/TooManyRequests
+orgEventTicketTypes:
+  get:
+    tags: [Events]
+    operationId: listTicketTypes
+    summary: "The event's ticket types"
+    description: >-
+      Needs `events.manage`. With what has been sold, reserved and held, over every date.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketTypeList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  post:
+    tags: [Events]
+    operationId: createTicketType
+    summary: "Add a ticket type"
+    description: >-
+      Needs `events.manage`. Not while the event waits for review or is over. A quantity makes a limit for every date of the event; a price that changes (`phases`) is for paid tickets.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/TicketTypeInput
+    responses:
+      '201':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketType
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventTicketType:
+  put:
+    tags: [Events]
+    operationId: saveTicketType
+    summary: "Change a ticket type"
+    description: >-
+      Needs `events.manage`. The whole ticket type is replaced. Once tickets are sold or held, its kind of price and how many people one ticket admits cannot change, and the quantity cannot go below what is taken (`CONFLICT`).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: typeId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/TicketTypeInput
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketType
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+  delete:
+    tags: [Events]
+    operationId: deleteTicketType
+    summary: "Delete a ticket type"
+    description: >-
+      Needs `events.manage`. Only a type nothing was ever sold or held from, and none waits for; archive any other (`CONFLICT`).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: typeId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '204':
+        description: Done.
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventCapacity:
+  get:
+    tags: [Events]
+    operationId: getEventCapacity
+    summary: "What one date of the event can hold"
+    description: >-
+      Needs `events.manage`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventCapacity
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  put:
+    tags: [Events]
+    operationId: saveEventCapacity
+    summary: "Set what one date can hold, and the pools ticket types share"
+    description: >-
+      Needs `events.manage`. The limits apply to every date; they cannot go below what is sold, held or being bought (`CONFLICT`).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventCapacity
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventCapacity
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventHolds:
+  get:
+    tags: [Events]
+    operationId: listEventHolds
+    summary: "Tickets kept back from sale"
+    description: >-
+      Needs `events.manage`. Newest first, up to 200.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventHoldList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  post:
+    tags: [Events]
+    operationId: createEventHold
+    summary: "Keep tickets back from sale"
+    description: >-
+      Needs `events.manage`. For sponsors, guests or press, once the event is published or about to be. Counts against every limit the tickets count against; `SOLD_OUT` when not enough are left.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventHoldInput
+    responses:
+      '201':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventHold
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventHold:
+  delete:
+    tags: [Events]
+    operationId: releaseEventHold
+    summary: "Put held tickets back on sale"
+    description: >-
+      Needs `events.manage`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: holdId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '204':
+        description: Done.
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+publicEventTickets:
+  get:
+    tags: [Events]
+    operationId: getPublicEventTickets
+    summary: "The ticket types a buyer sees on one date of an event"
+    description: >-
+      Public. The next date when `occurrenceId` is absent. Prices are the ones that apply now. Hidden ticket types
+      are not listed; one hidden when unavailable shows only while it is on sale.
+    security: []
+    parameters:
+      - name: organizerSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: occurrenceId
+        in: query
+        required: false
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: The ticket types.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketOptions
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests

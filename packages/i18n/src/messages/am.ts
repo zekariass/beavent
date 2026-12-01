@@ -1010,6 +1010,7 @@ export const am: Catalogue = {
   "portal.events.check.DETAILS": "ርዕስና ማጠቃለያ",
   "portal.events.check.SCHEDULE": "ቀንና ሰዓት",
   "portal.events.check.VENUE": "ቦታ",
+  "portal.events.check.TICKETS": "ትኬቶች (አማራጭ)",
   "portal.events.check.COVER": "የሽፋን ፎቶ (አማራጭ)",
   "portal.events.check.TRANSLATIONS": "አማርኛና እንግሊዝኛ ሁለቱም (አማራጭ)",
   "portal.events.details.english": "በእንግሊዝኛ",

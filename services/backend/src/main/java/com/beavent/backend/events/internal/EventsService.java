@@ -59,6 +59,7 @@ class EventsService implements Events, EventPages {
     private final FileAccess files;
     private final SecretBox secrets;
     private final Listings listings;
+    private final TicketsService tickets;
 
     EventsService(
             @SystemDb DSLContext system,
@@ -68,7 +69,8 @@ class EventsService implements Events, EventPages {
             Outbox outbox,
             FileAccess files,
             SecretBox secrets,
-            Listings listings) {
+            Listings listings,
+            TicketsService tickets) {
         this.system = system;
         this.transactions = transactions;
         this.json = json;
@@ -77,6 +79,7 @@ class EventsService implements Events, EventPages {
         this.files = files;
         this.secrets = secrets;
         this.listings = listings;
+        this.tickets = tickets;
     }
 
     // --- shared -----------------------------------------------------------------------------------------------
@@ -441,7 +444,11 @@ class EventsService implements Events, EventPages {
                     oc.get("instructions", String.class));
         }
         UUID cover = e.get("cover_file_id", UUID.class);
-        List<Check> readiness = readiness(e, translations, schedule, venue);
+        boolean hasTickets = system.resultQuery(
+                        "SELECT EXISTS (SELECT 1 FROM events.ticket_types WHERE event_id = ? AND status <> 'ARCHIVED')",
+                        id)
+                .fetchOne(0, Boolean.class);
+        List<Check> readiness = readiness(e, translations, schedule, venue, hasTickets);
         return new Detail(
                 id,
                 e.get("slug", String.class),
@@ -512,7 +519,7 @@ class EventsService implements Events, EventPages {
     }
 
     private List<Check> readiness(
-            Record e, Map<String, Translation> translations, ScheduleView schedule, VenueView venue) {
+            Record e, Map<String, Translation> translations, ScheduleView schedule, VenueView venue, boolean tickets) {
         String source = e.get("source_language", String.class);
         Translation own = translations.get(source);
         boolean details = own != null
@@ -525,6 +532,7 @@ class EventsService implements Events, EventPages {
                 new Check("DETAILS", details, true),
                 new Check("SCHEDULE", schedule != null && schedule.startsAt().isAfter(Instant.now()), true),
                 new Check("VENUE", venue != null, true),
+                new Check("TICKETS", tickets, false),
                 new Check("COVER", e.get("cover_file_id") != null, false),
                 new Check("TRANSLATIONS", both, false));
     }
@@ -811,6 +819,7 @@ class EventsService implements Events, EventPages {
                         in.doorsOpenAt() == null ? null : in.doorsOpenAt().toString(),
                         occurrence);
             }
+            tickets.sync(orgId, eventId);
             touch(eventId);
             changed(
                     orgId,
@@ -850,6 +859,8 @@ class EventsService implements Events, EventPages {
                                     + " WHERE o.event_id = ? ORDER BY o.starts_at LIMIT 1",
                             eventId)
                     .fetchOne();
+            // A draft has sold nothing, so its buckets go with its dates and are made again below.
+            system.execute("DELETE FROM events.inventory_buckets WHERE event_id = ?", eventId);
             system.execute("DELETE FROM events.occurrences WHERE event_id = ?", eventId);
             system.execute("DELETE FROM events.recurrence_rules WHERE event_id = ?", eventId);
             UUID rule = Ids.newId();
@@ -912,6 +923,7 @@ class EventsService implements Events, EventPages {
                         old.get("instructions", String.class),
                         eventId);
             }
+            tickets.sync(orgId, eventId);
             touch(eventId);
             changed(
                     orgId,

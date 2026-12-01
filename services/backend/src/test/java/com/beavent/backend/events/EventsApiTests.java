@@ -857,6 +857,391 @@ class EventsApiTests extends ApiTestSupport {
         assertThat(event(salon, id).get("occurrenceCount").asInt()).isEqualTo(12);
     }
 
+    Map<String, Object> ticketType(String name, String pricing, long price, Integer quantity) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("name", Map.of("en", name));
+        body.put("pricing", pricing);
+        body.put("priceMinor", price);
+        if (quantity != null) body.put("quantity", quantity);
+        return body;
+    }
+
+    Call addType(Salon salon, String eventId, Map<String, Object> body) throws Exception {
+        return call(
+                post(path(salon, "/" + eventId + "/ticket-types")),
+                body,
+                salon.owner().token());
+    }
+
+    String typeId(Salon salon, String eventId, Map<String, Object> body) throws Exception {
+        Call c = addType(salon, eventId, body);
+        assertThat(c.status()).as(String.valueOf(c.body())).isEqualTo(201);
+        return c.text("id");
+    }
+
+    int buckets(String eventId, String scope) {
+        return system.resultQuery(
+                        "SELECT count(*) FROM events.inventory_buckets WHERE event_id = ?::uuid AND scope = ?",
+                        eventId,
+                        scope)
+                .fetchOne(0, Integer.class);
+    }
+
+    @Test
+    void ticketTypesAreCheckedPricedInPhasesAndMakeABucketForEveryDate() throws Exception {
+        Salon salon = newSalon("Tickets " + UUID.randomUUID().toString().substring(0, 6));
+        String id = ready(salon, "Ticket Night");
+        assertThat(event(salon, id).get("readiness").toString()).contains("\"code\":\"TICKETS\",\"met\":false");
+
+        // A paid type with an early-bird phase that ends after 10 sold; a free one with no limit.
+        Map<String, Object> regular = ticketType("Regular", "PAID", 50_000, 100);
+        regular.put(
+                "phases",
+                List.of(Map.of("name", Map.of("en", "Early bird"), "priceMinor", 40_000, "quantityLimit", 10)));
+        regular.put("maxPerOrder", 6);
+        String regularId = typeId(salon, id, regular);
+        String freeId = typeId(salon, id, ticketType("Student", "FREE", 0, null));
+        assertThat(event(salon, id).get("readiness").toString()).contains("\"code\":\"TICKETS\",\"met\":true");
+        Call listed = call(
+                get(path(salon, "/" + id + "/ticket-types")),
+                null,
+                salon.owner().token());
+        assertThat(listed.body().get("items")).hasSize(2);
+        JsonNode first = listed.body().get("items").get(0);
+        assertThat(first.get("currency").asString()).isEqualTo("ETB");
+        assertThat(first.get("phases").get(0).get("priceMinor").asLong()).isEqualTo(40_000);
+        assertThat(first.get("stock").get("sold").asInt()).isZero();
+        // One bucket for the one date, for the type that has a quantity only.
+        assertThat(buckets(id, "TICKET_TYPE")).isEqualTo(1);
+
+        // Donation and pay-what-you-want name the least a person may pay.
+        String donation = typeId(salon, id, withMin(ticketType("Donation", "DONATION", 5_000, null), 0));
+        typeId(salon, id, withMin(ticketType("Your price", "PAY_WHAT_YOU_WANT", 20_000, 50), 10_000));
+
+        // What a ticket type may not be.
+        assertThat(addType(salon, id, ticketType("Free but priced", "FREE", 100, null))
+                        .status())
+                .isEqualTo(400);
+        assertThat(addType(salon, id, ticketType("Paid for nothing", "PAID", 0, null))
+                        .status())
+                .isEqualTo(400);
+        assertThat(addType(salon, id, ticketType("No minimum", "DONATION", 100, null))
+                        .status())
+                .isEqualTo(400);
+        Map<String, Object> phaseOnFree = ticketType("Free phase", "FREE", 0, null);
+        phaseOnFree.put("phases", List.of(Map.of("name", Map.of("en", "x"), "priceMinor", 100)));
+        assertThat(addType(salon, id, phaseOnFree).status()).isEqualTo(400);
+        Map<String, Object> phaseNoQuantity = ticketType("Phase without quantity", "PAID", 100, null);
+        phaseNoQuantity.put("phases", List.of(Map.of("name", Map.of("en", "x"), "priceMinor", 50, "quantityLimit", 5)));
+        assertThat(addType(salon, id, phaseNoQuantity).status()).isEqualTo(400);
+        Map<String, Object> tooMany = ticketType("Too many per order", "PAID", 100, null);
+        tooMany.put("maxPerOrder", 400);
+        assertThat(addType(salon, id, tooMany).status()).isEqualTo(400);
+        Map<String, Object> unnamed = ticketType("", "PAID", 100, null);
+        unnamed.put("name", Map.of("en", " "));
+        assertThat(addType(salon, id, unnamed).status()).isEqualTo(400);
+
+        // Sequential release: a type can wait for another, never in a circle.
+        Map<String, Object> second = ticketType("Second wave", "PAID", 60_000, 20);
+        second.put("releaseAfterTicketTypeId", regularId);
+        String secondId = typeId(salon, id, second);
+        Map<String, Object> circle = new HashMap<>(regular);
+        circle.put("releaseAfterTicketTypeId", secondId);
+        assertThat(call(
+                                put(path(salon, "/" + id + "/ticket-types/" + regularId)),
+                                circle,
+                                salon.owner().token())
+                        .status())
+                .isEqualTo(400);
+        Map<String, Object> self = new HashMap<>(regular);
+        self.put("releaseAfterTicketTypeId", regularId);
+        assertThat(call(
+                                put(path(salon, "/" + id + "/ticket-types/" + regularId)),
+                                self,
+                                salon.owner().token())
+                        .status())
+                .isEqualTo(400);
+        // A type that others wait for is not deleted.
+        assertThat(call(
+                                delete(path(salon, "/" + id + "/ticket-types/" + regularId)),
+                                null,
+                                salon.owner().token())
+                        .status())
+                .isEqualTo(409);
+
+        // Changing a type: a new price and quantity; the buckets follow.
+        Map<String, Object> changed = new HashMap<>(regular);
+        changed.put("priceMinor", 55_000);
+        changed.put("quantity", 120);
+        Call saved = call(
+                put(path(salon, "/" + id + "/ticket-types/" + regularId)),
+                changed,
+                salon.owner().token());
+        assertThat(saved.status()).as(String.valueOf(saved.body())).isEqualTo(200);
+        assertThat(saved.body().get("priceMinor").asLong()).isEqualTo(55_000);
+        assertThat(system.resultQuery(
+                                "SELECT capacity FROM events.inventory_buckets WHERE ticket_type_id = ?::uuid",
+                                regularId)
+                        .fetchOne(0, Integer.class))
+                .isEqualTo(120);
+        // Taking the quantity away removes the bucket of a type nothing moved through.
+        changed.remove("quantity");
+        changed.remove("phases");
+        assertThat(call(
+                                put(path(salon, "/" + id + "/ticket-types/" + regularId)),
+                                changed,
+                                salon.owner().token())
+                        .status())
+                .isEqualTo(200);
+        assertThat(buckets(id, "TICKET_TYPE")).isEqualTo(2); // second wave and "Your price"
+        // An unused type is deleted.
+        assertThat(call(
+                                delete(path(salon, "/" + id + "/ticket-types/" + donation)),
+                                null,
+                                salon.owner().token())
+                        .status())
+                .isEqualTo(204);
+        assertThat(call(
+                                get(path(salon, "/" + id + "/ticket-types")),
+                                null,
+                                salon.owner().token())
+                        .body()
+                        .get("items"))
+                .hasSize(4);
+        // Another organization cannot read or change them.
+        Salon other = newSalon("Other " + UUID.randomUUID().toString().substring(0, 6));
+        assertThat(call(
+                                get(other.path("/events/" + id + "/ticket-types")),
+                                null,
+                                other.owner().token())
+                        .status())
+                .isEqualTo(404);
+        assertThat(freeId).isNotBlank();
+    }
+
+    Map<String, Object> withMin(Map<String, Object> body, long min) {
+        body.put("minPriceMinor", min);
+        return body;
+    }
+
+    @Test
+    void capacityPoolsAndHoldsCountAgainstEveryLimitAndShowInTheTicketsBuyersSee() throws Exception {
+        Salon salon = newSalon("Capacity " + UUID.randomUUID().toString().substring(0, 6));
+        String orgSlug = system.resultQuery("SELECT slug::text FROM tenant.organizations WHERE id = ?", salon.id())
+                .fetchOne(0, String.class);
+        String id = ready(salon, "Capacity Night");
+        Map<String, Object> regular = ticketType("Regular", "PAID", 50_000, 100);
+        regular.put(
+                "phases",
+                List.of(Map.of("name", Map.of("en", "Early bird"), "priceMinor", 40_000, "quantityLimit", 10)));
+        String regularId = typeId(salon, id, regular);
+        String vipId = typeId(salon, id, ticketType("VIP", "PAID", 150_000, 20));
+        Map<String, Object> late = ticketType("Late", "PAID", 70_000, 5);
+        late.put("releaseAfterTicketTypeId", vipId);
+        String lateId = typeId(salon, id, late);
+        Map<String, Object> secret = ticketType("Secret", "PAID", 10_000, 5);
+        secret.put("visibility", "HIDDEN");
+        typeId(salon, id, secret);
+        Map<String, Object> paused = ticketType("Paused", "PAID", 10_000, 5);
+        paused.put("status", "PAUSED");
+        typeId(salon, id, paused);
+
+        // The place holds 150; Regular and VIP share a pool of 30.
+        Call cap = call(
+                put(path(salon, "/" + id + "/capacity")),
+                Map.of(
+                        "total",
+                        150,
+                        "pools",
+                        List.of(Map.of("name", "Front", "quantity", 30, "ticketTypeIds", List.of(regularId, vipId)))),
+                salon.owner().token());
+        assertThat(cap.status()).as(String.valueOf(cap.body())).isEqualTo(200);
+        assertThat(cap.body().get("total").asInt()).isEqualTo(150);
+        assertThat(buckets(id, "OCCURRENCE")).isEqualTo(1);
+        assertThat(buckets(id, "POOL")).isEqualTo(1);
+        assertThat(system.resultQuery(
+                                "SELECT count(*) FROM events.pool_ticket_types p JOIN events.inventory_buckets b"
+                                        + " ON b.id = p.bucket_id WHERE b.event_id = ?::uuid",
+                                id)
+                        .fetchOne(0, Integer.class))
+                .isEqualTo(2);
+        // Bad pools: a type of another event, two with one name, nothing in it.
+        assertThat(call(
+                                put(path(salon, "/" + id + "/capacity")),
+                                Map.of(
+                                        "pools",
+                                        List.of(Map.of(
+                                                "name",
+                                                "X",
+                                                "quantity",
+                                                5,
+                                                "ticketTypeIds",
+                                                List.of(UUID.randomUUID().toString())))),
+                                salon.owner().token())
+                        .status())
+                .isEqualTo(400);
+        assertThat(call(
+                                put(path(salon, "/" + id + "/capacity")),
+                                Map.of(
+                                        "pools",
+                                        List.of(
+                                                Map.of("name", "A", "quantity", 5, "ticketTypeIds", List.of(regularId)),
+                                                Map.of("name", "a", "quantity", 5, "ticketTypeIds", List.of(vipId)))),
+                                salon.owner().token())
+                        .status())
+                .isEqualTo(400);
+
+        // Not public before it is published: a draft has no ticket page.
+        String page = "/v1/public/events/" + orgSlug + "/capacity-night/tickets";
+        assertThat(call(get(page), null, null).status()).isEqualTo(404);
+        // Holds need a published (or about to be) event.
+        Map<String, Object> early = Map.of("ticketTypeId", regularId, "name", "Sponsors", "quantity", 5);
+        assertThat(call(
+                                post(path(salon, "/" + id + "/holds")),
+                                early,
+                                salon.owner().token())
+                        .status())
+                .isEqualTo(409);
+        assertThat(submit(salon, id, null).text("status")).isEqualTo("PENDING_REVIEW");
+        assertThat(decide(staff("MODERATOR"), id, "APPROVE", "Clear and complete.")
+                        .status())
+                .isEqualTo(200);
+
+        // What a buyer sees: the early-bird price, hidden types left out, a paused one paused, the late one waiting.
+        JsonNode items = call(get(page), null, null).body().get("items");
+        assertThat(items).hasSize(4);
+        JsonNode regularOption = option(items, "Regular");
+        assertThat(regularOption.get("state").asString()).isEqualTo("ON_SALE");
+        assertThat(regularOption.get("priceMinor").asLong()).isEqualTo(40_000);
+        assertThat(regularOption.get("phaseName").get("en").asString()).isEqualTo("Early bird");
+        assertThat(regularOption.get("left").asInt())
+                .as("the pool of 30 is the smallest limit")
+                .isEqualTo(30);
+        assertThat(option(items, "Paused").get("state").asString()).isEqualTo("PAUSED");
+        assertThat(option(items, "Late").get("state").asString()).isEqualTo("NOT_YET");
+        assertThat(option(items, "Secret")).isNull();
+
+        // A hold of 20 VIP takes from the type, the pool and the date; 20 more would pass the pool.
+        Call held = call(
+                post(path(salon, "/" + id + "/holds")),
+                Map.of("ticketTypeId", vipId, "name", "Sponsors", "quantity", 20),
+                salon.owner().token());
+        assertThat(held.status()).as(String.valueOf(held.body())).isEqualTo(201);
+        assertThat(system.resultQuery(
+                                "SELECT scope || ':' || held FROM events.inventory_buckets WHERE event_id = ?::uuid AND held > 0 ORDER BY scope",
+                                id)
+                        .fetch(r -> r.get(0, String.class)))
+                .containsExactly("OCCURRENCE:20", "POOL:20", "TICKET_TYPE:20");
+        assertThat(call(
+                                post(path(salon, "/" + id + "/holds")),
+                                Map.of("ticketTypeId", regularId, "name", "Press", "quantity", 11),
+                                salon.owner().token())
+                        .status())
+                .as("11 more would pass the pool of 30")
+                .isEqualTo(409);
+        items = call(get(page), null, null).body().get("items");
+        assertThat(option(items, "VIP").get("state").asString()).isEqualTo("SOLD_OUT");
+        assertThat(option(items, "VIP").get("left").asInt()).isZero();
+        assertThat(option(items, "Regular").get("left").asInt()).isEqualTo(10);
+        // VIP is gone: the one waiting for it goes on sale.
+        assertThat(option(items, "Late").get("state").asString()).isEqualTo("ON_SALE");
+
+        // Limits cannot go below what is held.
+        assertThat(call(
+                                put(path(salon, "/" + id + "/capacity")),
+                                Map.of("total", 10, "pools", List.of()),
+                                salon.owner().token())
+                        .status())
+                .isEqualTo(409);
+        Map<String, Object> smaller = new HashMap<>(ticketType("VIP", "PAID", 150_000, 10));
+        assertThat(call(
+                                put(path(salon, "/" + id + "/ticket-types/" + vipId)),
+                                smaller,
+                                salon.owner().token())
+                        .status())
+                .isEqualTo(409);
+        Map<String, Object> otherKind = new HashMap<>(ticketType("VIP", "FREE", 0, 20));
+        assertThat(call(
+                                put(path(salon, "/" + id + "/ticket-types/" + vipId)),
+                                otherKind,
+                                salon.owner().token())
+                        .status())
+                .isEqualTo(409);
+        assertThat(call(
+                                delete(path(salon, "/" + id + "/ticket-types/" + vipId)),
+                                null,
+                                salon.owner().token())
+                        .status())
+                .isEqualTo(409);
+
+        // Releasing the hold puts the tickets back on sale; it cannot be released twice.
+        String holdId = held.text("id");
+        assertThat(call(
+                                get(path(salon, "/" + id + "/holds")),
+                                null,
+                                salon.owner().token())
+                        .body()
+                        .get("items")
+                        .get(0)
+                        .get("status")
+                        .asString())
+                .isEqualTo("ACTIVE");
+        assertThat(call(
+                                delete(path(salon, "/" + id + "/holds/" + holdId)),
+                                null,
+                                salon.owner().token())
+                        .status())
+                .isEqualTo(204);
+        assertThat(call(
+                                delete(path(salon, "/" + id + "/holds/" + holdId)),
+                                null,
+                                salon.owner().token())
+                        .status())
+                .isEqualTo(409);
+        items = call(get(page), null, null).body().get("items");
+        assertThat(option(items, "VIP").get("state").asString()).isEqualTo("ON_SALE");
+        assertThat(option(items, "Regular").get("left").asInt()).isEqualTo(30);
+        assertThat(lateId).isNotBlank();
+    }
+
+    JsonNode option(JsonNode items, String name) {
+        for (JsonNode item : items) {
+            if (item.get("name").get("en").asString().equals(name)) return item;
+        }
+        return null;
+    }
+
+    @Test
+    void everyDateOfARepeatingEventGetsItsOwnLimits() throws Exception {
+        Salon salon = newSalon("Series " + UUID.randomUUID().toString().substring(0, 6));
+        String id = create(salon, "Weekly Class", "RECURRING").text("id");
+        typeId(salon, id, ticketType("Seat", "PAID", 20_000, 12));
+        assertThat(buckets(id, "TICKET_TYPE")).as("no dates yet").isZero();
+        java.time.LocalDate first = java.time.LocalDate.now(java.time.ZoneId.of("Africa/Addis_Ababa"))
+                .plusDays(10);
+        assertThat(pattern(salon, id, weeklyFrom(first, 6)).status()).isEqualTo(200);
+        assertThat(buckets(id, "TICKET_TYPE")).isEqualTo(6);
+        assertThat(system.resultQuery(
+                                "SELECT DISTINCT capacity FROM events.inventory_buckets WHERE event_id = ?::uuid", id)
+                        .fetch(r -> r.get(0, Integer.class)))
+                .containsExactly(12);
+        // Making the dates again makes the buckets again.
+        assertThat(pattern(salon, id, weeklyFrom(first, 3)).status()).isEqualTo(200);
+        assertThat(buckets(id, "TICKET_TYPE")).isEqualTo(3);
+        // A total for the place goes to every date.
+        assertThat(call(
+                                put(path(salon, "/" + id + "/capacity")),
+                                Map.of("total", 40, "pools", List.of()),
+                                salon.owner().token())
+                        .status())
+                .isEqualTo(200);
+        assertThat(buckets(id, "OCCURRENCE")).isEqualTo(3);
+    }
+
+    Map<String, Object> weeklyFrom(java.time.LocalDate startsOn, int count) {
+        return weekly(startsOn, count, List.of());
+    }
+
     @Test
     void onlyTheRightRolesAndTheRightOrganizationReachAnEvent() throws Exception {
         Salon salon = newSalon("Rights " + UUID.randomUUID().toString().substring(0, 6));

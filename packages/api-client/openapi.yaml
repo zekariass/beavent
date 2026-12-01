@@ -6151,6 +6151,335 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/ticket-types:
+    get:
+      tags:
+        - Events
+      operationId: listTicketTypes
+      summary: The event's ticket types
+      description: Needs `events.manage`. With what has been sold, reserved and held, over every date.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketTypeList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Events
+      operationId: createTicketType
+      summary: Add a ticket type
+      description: Needs `events.manage`. Not while the event waits for review or is over. A quantity makes a limit for every date of the event; a price that changes (`phases`) is for paid tickets.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketTypeInput'
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketType'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/ticket-types/{typeId}:
+    put:
+      tags:
+        - Events
+      operationId: saveTicketType
+      summary: Change a ticket type
+      description: Needs `events.manage`. The whole ticket type is replaced. Once tickets are sold or held, its kind of price and how many people one ticket admits cannot change, and the quantity cannot go below what is taken (`CONFLICT`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: typeId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketTypeInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketType'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Events
+      operationId: deleteTicketType
+      summary: Delete a ticket type
+      description: Needs `events.manage`. Only a type nothing was ever sold or held from, and none waits for; archive any other (`CONFLICT`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: typeId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/capacity:
+    get:
+      tags:
+        - Events
+      operationId: getEventCapacity
+      summary: What one date of the event can hold
+      description: Needs `events.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventCapacity'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Events
+      operationId: saveEventCapacity
+      summary: Set what one date can hold, and the pools ticket types share
+      description: Needs `events.manage`. The limits apply to every date; they cannot go below what is sold, held or being bought (`CONFLICT`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventCapacity'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventCapacity'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/holds:
+    get:
+      tags:
+        - Events
+      operationId: listEventHolds
+      summary: Tickets kept back from sale
+      description: Needs `events.manage`. Newest first, up to 200.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventHoldList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Events
+      operationId: createEventHold
+      summary: Keep tickets back from sale
+      description: Needs `events.manage`. For sponsors, guests or press, once the event is published or about to be. Counts against every limit the tickets count against; `SOLD_OUT` when not enough are left.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventHoldInput'
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventHold'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/holds/{holdId}:
+    delete:
+      tags:
+        - Events
+      operationId: releaseEventHold
+      summary: Put held tickets back on sale
+      description: Needs `events.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: holdId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/public/events/{organizerSlug}/{eventSlug}/tickets:
+    get:
+      tags:
+        - Events
+      operationId: getPublicEventTickets
+      summary: The ticket types a buyer sees on one date of an event
+      description: Public. The next date when `occurrenceId` is absent. Prices are the ones that apply now. Hidden ticket types are not listed; one hidden when unavailable shows only while it is on sale.
+      security: []
+      parameters:
+        - name: organizerSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: eventSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: occurrenceId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: The ticket types.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketOptions'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/orgs/{orgId}/events/{eventId}/venue:
     put:
       tags:
@@ -15408,7 +15737,7 @@ components:
           type: string
     EventCheck:
       type: object
-      description: One thing to do before the event can be sent (`DETAILS`, `SCHEDULE`, `VENUE` are required; `COVER`, `TRANSLATIONS` are not).
+      description: One thing to do before the event can be sent (`DETAILS`, `SCHEDULE`, `VENUE` are required; `TICKETS`, `COVER`, `TRANSLATIONS` are not).
       required:
         - code
         - met
@@ -15543,6 +15872,390 @@ components:
           description: The time zone of the place, for example `Africa/Addis_Ababa`.
         doorsOpenAt:
           $ref: '#/components/schemas/Instant'
+    TicketPhaseView:
+      type: object
+      required:
+        - id
+        - name
+        - priceMinor
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        priceMinor:
+          type: integer
+          format: int64
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        quantityLimit:
+          type: integer
+    TicketStock:
+      type: object
+      required:
+        - sold
+        - reserved
+        - held
+      properties:
+        sold:
+          type: integer
+        reserved:
+          type: integer
+        held:
+          type: integer
+    TicketType:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - pricing
+        - priceMinor
+        - currency
+        - visibility
+        - minPerOrder
+        - maxPerOrder
+        - transferable
+        - requiresAttendeeDetails
+        - feeHandling
+        - admissionsPerUnit
+        - status
+        - phases
+        - stock
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        description:
+          $ref: '#/components/schemas/LocalizedTexts'
+        pricing:
+          type: string
+          enum:
+            - PAID
+            - FREE
+            - DONATION
+            - PAY_WHAT_YOU_WANT
+        priceMinor:
+          type: integer
+          format: int64
+        minPriceMinor:
+          type: integer
+          format: int64
+        currency:
+          type: string
+        visibility:
+          type: string
+        quantity:
+          type: integer
+        minPerOrder:
+          type: integer
+        maxPerOrder:
+          type: integer
+        salesStartAt:
+          $ref: '#/components/schemas/Instant'
+        salesEndAt:
+          $ref: '#/components/schemas/Instant'
+        releaseAfterTicketTypeId:
+          $ref: '#/components/schemas/Uuid'
+        transferable:
+          type: boolean
+        requiresAttendeeDetails:
+          type: boolean
+        feeHandling:
+          type: string
+        admissionsPerUnit:
+          type: integer
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - PAUSED
+            - ARCHIVED
+        phases:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketPhaseView'
+        stock:
+          $ref: '#/components/schemas/TicketStock'
+    TicketTypeList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketType'
+    TicketPhase:
+      type: object
+      required:
+        - name
+        - priceMinor
+      properties:
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        priceMinor:
+          type: integer
+          format: int64
+          minimum: 1
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        quantityLimit:
+          type: integer
+          minimum: 1
+          description: How many tickets sell at this price. The quantities of the phases so far add up, so the ticket type needs a `quantity`.
+    TicketTypeInput:
+      type: object
+      required:
+        - name
+        - pricing
+        - priceMinor
+      properties:
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        description:
+          $ref: '#/components/schemas/LocalizedTexts'
+        pricing:
+          type: string
+          enum:
+            - PAID
+            - FREE
+            - DONATION
+            - PAY_WHAT_YOU_WANT
+        priceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: '`PAID`: the price. Donation and pay-what-you-want: the suggested amount. `FREE`: 0. In minor units of the event''s currency.'
+        minPriceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Donation and pay-what-you-want only, and required for them; not for paid or free.
+        visibility:
+          type: string
+          enum:
+            - VISIBLE
+            - HIDDEN
+            - HIDDEN_WHEN_UNAVAILABLE
+          description: '`HIDDEN` is not listed on the event page. Access codes and box-office tickets come later.'
+        quantity:
+          type: integer
+          minimum: 1
+          description: How many are for sale on each date; no limit of its own when absent.
+        minPerOrder:
+          type: integer
+          minimum: 1
+        maxPerOrder:
+          type: integer
+          minimum: 1
+          maximum: 500
+          description: At most the event's limit for an order.
+        salesStartAt:
+          $ref: '#/components/schemas/Instant'
+        salesEndAt:
+          $ref: '#/components/schemas/Instant'
+        releaseAfterTicketTypeId:
+          $ref: '#/components/schemas/Uuid'
+          description: Goes on sale when that ticket type of the same event sells out or its sales end.
+        transferable:
+          type: boolean
+        requiresAttendeeDetails:
+          type: boolean
+        feeHandling:
+          type: string
+          enum:
+            - PASS_TO_BUYER
+            - ABSORB
+        admissionsPerUnit:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: A table for 8 sells one unit and admits 8.
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - PAUSED
+            - ARCHIVED
+        phases:
+          type: array
+          maxItems: 6
+          items:
+            $ref: '#/components/schemas/TicketPhase'
+    TicketPool:
+      type: object
+      required:
+        - name
+        - quantity
+        - ticketTypeIds
+      properties:
+        name:
+          type: string
+          maxLength: 60
+        quantity:
+          type: integer
+          minimum: 1
+        ticketTypeIds:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Uuid'
+    EventCapacity:
+      type: object
+      required:
+        - pools
+      description: What one date can hold. Every date of the event has the same limits.
+      properties:
+        total:
+          type: integer
+          minimum: 1
+          description: The most people one date holds (the place's limit); no limit when absent.
+        pools:
+          type: array
+          maxItems: 10
+          description: Capacity several ticket types share.
+          items:
+            $ref: '#/components/schemas/TicketPool'
+    EventHold:
+      type: object
+      required:
+        - id
+        - occurrenceId
+        - name
+        - quantity
+        - status
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        ticketTypeId:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          type: string
+        quantity:
+          type: integer
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - RELEASED
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+    EventHoldList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventHold'
+    EventHoldInput:
+      type: object
+      required:
+        - name
+        - quantity
+      properties:
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+          description: Which date; absent for an event with one date.
+        ticketTypeId:
+          $ref: '#/components/schemas/Uuid'
+          description: Which ticket type the tickets come out of; absent = out of the date's total.
+        name:
+          type: string
+          maxLength: 80
+          description: Who the tickets are kept for (sponsor, guests, press).
+        quantity:
+          type: integer
+          minimum: 1
+    TicketOption:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - pricing
+        - priceMinor
+        - currency
+        - state
+        - minPerOrder
+        - maxPerOrder
+        - admissionsPerUnit
+        - transferable
+        - feeHandling
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        description:
+          $ref: '#/components/schemas/LocalizedTexts'
+        pricing:
+          type: string
+          enum:
+            - PAID
+            - FREE
+            - DONATION
+            - PAY_WHAT_YOU_WANT
+        priceMinor:
+          type: integer
+          format: int64
+          description: The price now - the phase that applies, else the base price.
+        minPriceMinor:
+          type: integer
+          format: int64
+        currency:
+          type: string
+        phaseName:
+          $ref: '#/components/schemas/LocalizedTexts'
+        state:
+          type: string
+          enum:
+            - ON_SALE
+            - NOT_YET
+            - ENDED
+            - SOLD_OUT
+            - PAUSED
+        salesStartAt:
+          $ref: '#/components/schemas/Instant'
+          description: When it goes on sale, when `state` is `NOT_YET` because of a date.
+        left:
+          type: integer
+          description: How many can still be bought on this date; no limit when absent.
+        minPerOrder:
+          type: integer
+        maxPerOrder:
+          type: integer
+        admissionsPerUnit:
+          type: integer
+        transferable:
+          type: boolean
+        feeHandling:
+          type: string
+    TicketOptions:
+      type: object
+      required:
+        - occurrenceId
+        - startsAt
+        - items
+      properties:
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketOption'
     OnlineAccessInput:
       type: object
       required:

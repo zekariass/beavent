@@ -2858,6 +2858,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{orgId}/events/{eventId}/ticket-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The event's ticket types
+         * @description Needs `events.manage`. With what has been sold, reserved and held, over every date.
+         */
+        get: operations["listTicketTypes"];
+        put?: never;
+        /**
+         * Add a ticket type
+         * @description Needs `events.manage`. Not while the event waits for review or is over. A quantity makes a limit for every date of the event; a price that changes (`phases`) is for paid tickets.
+         */
+        post: operations["createTicketType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/ticket-types/{typeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a ticket type
+         * @description Needs `events.manage`. The whole ticket type is replaced. Once tickets are sold or held, its kind of price and how many people one ticket admits cannot change, and the quantity cannot go below what is taken (`CONFLICT`).
+         */
+        put: operations["saveTicketType"];
+        post?: never;
+        /**
+         * Delete a ticket type
+         * @description Needs `events.manage`. Only a type nothing was ever sold or held from, and none waits for; archive any other (`CONFLICT`).
+         */
+        delete: operations["deleteTicketType"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What one date of the event can hold
+         * @description Needs `events.manage`.
+         */
+        get: operations["getEventCapacity"];
+        /**
+         * Set what one date can hold, and the pools ticket types share
+         * @description Needs `events.manage`. The limits apply to every date; they cannot go below what is sold, held or being bought (`CONFLICT`).
+         */
+        put: operations["saveEventCapacity"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tickets kept back from sale
+         * @description Needs `events.manage`. Newest first, up to 200.
+         */
+        get: operations["listEventHolds"];
+        put?: never;
+        /**
+         * Keep tickets back from sale
+         * @description Needs `events.manage`. For sponsors, guests or press, once the event is published or about to be. Counts against every limit the tickets count against; `SOLD_OUT` when not enough are left.
+         */
+        post: operations["createEventHold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/holds/{holdId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Put held tickets back on sale
+         * @description Needs `events.manage`.
+         */
+        delete: operations["releaseEventHold"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/events/{organizerSlug}/{eventSlug}/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The ticket types a buyer sees on one date of an event
+         * @description Public. The next date when `occurrenceId` is absent. Prices are the ones that apply now. Hidden ticket types are not listed; one hidden when unavailable shows only while it is on sale.
+         */
+        get: operations["getPublicEventTickets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/events/{eventId}/venue": {
         parameters: {
             query?: never;
@@ -6993,7 +7129,7 @@ export interface components {
             onlineRevealAt?: components["schemas"]["Instant"];
             onlineInstructions?: string;
         };
-        /** @description One thing to do before the event can be sent (`DETAILS`, `SCHEDULE`, `VENUE` are required; `COVER`, `TRANSLATIONS` are not). */
+        /** @description One thing to do before the event can be sent (`DETAILS`, `SCHEDULE`, `VENUE` are required; `TICKETS`, `COVER`, `TRANSLATIONS` are not). */
         EventCheck: {
             code: string;
             met: boolean;
@@ -7049,6 +7185,164 @@ export interface components {
             /** @description The time zone of the place, for example `Africa/Addis_Ababa`. */
             timezone: string;
             doorsOpenAt?: components["schemas"]["Instant"];
+        };
+        TicketPhaseView: {
+            id: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedTexts"];
+            /** Format: int64 */
+            priceMinor: number;
+            startsAt?: components["schemas"]["Instant"];
+            endsAt?: components["schemas"]["Instant"];
+            quantityLimit?: number;
+        };
+        TicketStock: {
+            sold: number;
+            reserved: number;
+            held: number;
+        };
+        TicketType: {
+            id: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedTexts"];
+            description: components["schemas"]["LocalizedTexts"];
+            /** @enum {string} */
+            pricing: "PAID" | "FREE" | "DONATION" | "PAY_WHAT_YOU_WANT";
+            /** Format: int64 */
+            priceMinor: number;
+            /** Format: int64 */
+            minPriceMinor?: number;
+            currency: string;
+            visibility: string;
+            quantity?: number;
+            minPerOrder: number;
+            maxPerOrder: number;
+            salesStartAt?: components["schemas"]["Instant"];
+            salesEndAt?: components["schemas"]["Instant"];
+            releaseAfterTicketTypeId?: components["schemas"]["Uuid"];
+            transferable: boolean;
+            requiresAttendeeDetails: boolean;
+            feeHandling: string;
+            admissionsPerUnit: number;
+            /** @enum {string} */
+            status: "ACTIVE" | "PAUSED" | "ARCHIVED";
+            phases: components["schemas"]["TicketPhaseView"][];
+            stock: components["schemas"]["TicketStock"];
+        };
+        TicketTypeList: {
+            items: components["schemas"]["TicketType"][];
+        };
+        TicketPhase: {
+            name: components["schemas"]["LocalizedTexts"];
+            /** Format: int64 */
+            priceMinor: number;
+            startsAt?: components["schemas"]["Instant"];
+            endsAt?: components["schemas"]["Instant"];
+            /** @description How many tickets sell at this price. The quantities of the phases so far add up, so the ticket type needs a `quantity`. */
+            quantityLimit?: number;
+        };
+        TicketTypeInput: {
+            name: components["schemas"]["LocalizedTexts"];
+            description?: components["schemas"]["LocalizedTexts"];
+            /** @enum {string} */
+            pricing: "PAID" | "FREE" | "DONATION" | "PAY_WHAT_YOU_WANT";
+            /**
+             * Format: int64
+             * @description `PAID`: the price. Donation and pay-what-you-want: the suggested amount. `FREE`: 0. In minor units of the event's currency.
+             */
+            priceMinor: number;
+            /**
+             * Format: int64
+             * @description Donation and pay-what-you-want only, and required for them; not for paid or free.
+             */
+            minPriceMinor?: number;
+            /**
+             * @description `HIDDEN` is not listed on the event page. Access codes and box-office tickets come later.
+             * @enum {string}
+             */
+            visibility?: "VISIBLE" | "HIDDEN" | "HIDDEN_WHEN_UNAVAILABLE";
+            /** @description How many are for sale on each date; no limit of its own when absent. */
+            quantity?: number;
+            minPerOrder?: number;
+            /** @description At most the event's limit for an order. */
+            maxPerOrder?: number;
+            salesStartAt?: components["schemas"]["Instant"];
+            salesEndAt?: components["schemas"]["Instant"];
+            /** @description Goes on sale when that ticket type of the same event sells out or its sales end. */
+            releaseAfterTicketTypeId?: components["schemas"]["Uuid"];
+            transferable?: boolean;
+            requiresAttendeeDetails?: boolean;
+            /** @enum {string} */
+            feeHandling?: "PASS_TO_BUYER" | "ABSORB";
+            /** @description A table for 8 sells one unit and admits 8. */
+            admissionsPerUnit?: number;
+            /** @enum {string} */
+            status?: "ACTIVE" | "PAUSED" | "ARCHIVED";
+            phases?: components["schemas"]["TicketPhase"][];
+        };
+        TicketPool: {
+            name: string;
+            quantity: number;
+            ticketTypeIds: components["schemas"]["Uuid"][];
+        };
+        /** @description What one date can hold. Every date of the event has the same limits. */
+        EventCapacity: {
+            /** @description The most people one date holds (the place's limit); no limit when absent. */
+            total?: number;
+            /** @description Capacity several ticket types share. */
+            pools: components["schemas"]["TicketPool"][];
+        };
+        EventHold: {
+            id: components["schemas"]["Uuid"];
+            occurrenceId: components["schemas"]["Uuid"];
+            ticketTypeId?: components["schemas"]["Uuid"];
+            name: string;
+            quantity: number;
+            /** @enum {string} */
+            status: "ACTIVE" | "RELEASED";
+            createdAt: components["schemas"]["Instant"];
+        };
+        EventHoldList: {
+            items: components["schemas"]["EventHold"][];
+        };
+        EventHoldInput: {
+            /** @description Which date; absent for an event with one date. */
+            occurrenceId?: components["schemas"]["Uuid"];
+            /** @description Which ticket type the tickets come out of; absent = out of the date's total. */
+            ticketTypeId?: components["schemas"]["Uuid"];
+            /** @description Who the tickets are kept for (sponsor, guests, press). */
+            name: string;
+            quantity: number;
+        };
+        TicketOption: {
+            id: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedTexts"];
+            description: components["schemas"]["LocalizedTexts"];
+            /** @enum {string} */
+            pricing: "PAID" | "FREE" | "DONATION" | "PAY_WHAT_YOU_WANT";
+            /**
+             * Format: int64
+             * @description The price now - the phase that applies, else the base price.
+             */
+            priceMinor: number;
+            /** Format: int64 */
+            minPriceMinor?: number;
+            currency: string;
+            phaseName?: components["schemas"]["LocalizedTexts"];
+            /** @enum {string} */
+            state: "ON_SALE" | "NOT_YET" | "ENDED" | "SOLD_OUT" | "PAUSED";
+            /** @description When it goes on sale, when `state` is `NOT_YET` because of a date. */
+            salesStartAt?: components["schemas"]["Instant"];
+            /** @description How many can still be bought on this date; no limit when absent. */
+            left?: number;
+            minPerOrder: number;
+            maxPerOrder: number;
+            admissionsPerUnit: number;
+            transferable: boolean;
+            feeHandling: string;
+        };
+        TicketOptions: {
+            occurrenceId: components["schemas"]["Uuid"];
+            startsAt: components["schemas"]["Instant"];
+            items: components["schemas"]["TicketOption"][];
         };
         OnlineAccessInput: {
             /** @enum {string} */
@@ -13622,6 +13916,294 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listTicketTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTypeList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createTicketType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketTypeInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketType"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    saveTicketType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+                typeId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketTypeInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketType"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteTicketType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+                typeId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getEventCapacity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventCapacity"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveEventCapacity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventCapacity"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventCapacity"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listEventHolds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventHoldList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createEventHold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventHoldInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventHold"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    releaseEventHold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+                holdId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getPublicEventTickets: {
+        parameters: {
+            query?: {
+                occurrenceId?: components["schemas"]["Uuid"];
+            };
+            header?: never;
+            path: {
+                organizerSlug: string;
+                eventSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ticket types. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOptions"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     saveEventVenue: {

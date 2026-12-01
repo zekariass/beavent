@@ -301,7 +301,7 @@ EventVenueView:
       type: string
 EventCheck:
   type: object
-  description: One thing to do before the event can be sent (`DETAILS`, `SCHEDULE`, `VENUE` are required; `COVER`, `TRANSLATIONS` are not).
+  description: One thing to do before the event can be sent (`DETAILS`, `SCHEDULE`, `VENUE` are required; `TICKETS`, `COVER`, `TRANSLATIONS` are not).
   required: [code, met, required]
   properties:
     code:
@@ -533,3 +533,301 @@ PublicEvent:
       $ref: '#/PublicEventOrganizer'
     publishedAt:
       $ref: ../common/schemas.yaml#/Instant
+TicketPhase:
+  type: object
+  required: [name, priceMinor]
+  properties:
+    name:
+      $ref: '#/LocalizedTexts'
+    priceMinor:
+      type: integer
+      format: int64
+      minimum: 1
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    quantityLimit:
+      type: integer
+      minimum: 1
+      description: How many tickets sell at this price. The quantities of the phases so far add up, so the ticket type needs a `quantity`.
+TicketPhaseView:
+  type: object
+  required: [id, name, priceMinor]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      $ref: '#/LocalizedTexts'
+    priceMinor:
+      type: integer
+      format: int64
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    quantityLimit:
+      type: integer
+TicketTypeInput:
+  type: object
+  required: [name, pricing, priceMinor]
+  properties:
+    name:
+      $ref: '#/LocalizedTexts'
+    description:
+      $ref: '#/LocalizedTexts'
+    pricing:
+      type: string
+      enum: [PAID, FREE, DONATION, PAY_WHAT_YOU_WANT]
+    priceMinor:
+      type: integer
+      format: int64
+      minimum: 0
+      description: "`PAID`: the price. Donation and pay-what-you-want: the suggested amount. `FREE`: 0. In minor units of the event's currency."
+    minPriceMinor:
+      type: integer
+      format: int64
+      minimum: 0
+      description: Donation and pay-what-you-want only, and required for them; not for paid or free.
+    visibility:
+      type: string
+      enum: [VISIBLE, HIDDEN, HIDDEN_WHEN_UNAVAILABLE]
+      description: "`HIDDEN` is not listed on the event page. Access codes and box-office tickets come later."
+    quantity:
+      type: integer
+      minimum: 1
+      description: How many are for sale on each date; no limit of its own when absent.
+    minPerOrder:
+      type: integer
+      minimum: 1
+    maxPerOrder:
+      type: integer
+      minimum: 1
+      maximum: 500
+      description: At most the event's limit for an order.
+    salesStartAt:
+      $ref: ../common/schemas.yaml#/Instant
+    salesEndAt:
+      $ref: ../common/schemas.yaml#/Instant
+    releaseAfterTicketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: Goes on sale when that ticket type of the same event sells out or its sales end.
+    transferable:
+      type: boolean
+    requiresAttendeeDetails:
+      type: boolean
+    feeHandling:
+      type: string
+      enum: [PASS_TO_BUYER, ABSORB]
+    admissionsPerUnit:
+      type: integer
+      minimum: 1
+      maximum: 100
+      description: A table for 8 sells one unit and admits 8.
+    status:
+      type: string
+      enum: [ACTIVE, PAUSED, ARCHIVED]
+    phases:
+      type: array
+      maxItems: 6
+      items:
+        $ref: '#/TicketPhase'
+TicketStock:
+  type: object
+  required: [sold, reserved, held]
+  properties:
+    sold:
+      type: integer
+    reserved:
+      type: integer
+    held:
+      type: integer
+TicketType:
+  type: object
+  required: [id, name, description, pricing, priceMinor, currency, visibility, minPerOrder, maxPerOrder, transferable, requiresAttendeeDetails, feeHandling, admissionsPerUnit, status, phases, stock]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      $ref: '#/LocalizedTexts'
+    description:
+      $ref: '#/LocalizedTexts'
+    pricing:
+      type: string
+      enum: [PAID, FREE, DONATION, PAY_WHAT_YOU_WANT]
+    priceMinor:
+      type: integer
+      format: int64
+    minPriceMinor:
+      type: integer
+      format: int64
+    currency:
+      type: string
+    visibility:
+      type: string
+    quantity:
+      type: integer
+    minPerOrder:
+      type: integer
+    maxPerOrder:
+      type: integer
+    salesStartAt:
+      $ref: ../common/schemas.yaml#/Instant
+    salesEndAt:
+      $ref: ../common/schemas.yaml#/Instant
+    releaseAfterTicketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    transferable:
+      type: boolean
+    requiresAttendeeDetails:
+      type: boolean
+    feeHandling:
+      type: string
+    admissionsPerUnit:
+      type: integer
+    status:
+      type: string
+      enum: [ACTIVE, PAUSED, ARCHIVED]
+    phases:
+      type: array
+      items:
+        $ref: '#/TicketPhaseView'
+    stock:
+      $ref: '#/TicketStock'
+TicketTypeList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/TicketType'
+TicketPool:
+  type: object
+  required: [name, quantity, ticketTypeIds]
+  properties:
+    name:
+      type: string
+      maxLength: 60
+    quantity:
+      type: integer
+      minimum: 1
+    ticketTypeIds:
+      type: array
+      minItems: 1
+      items:
+        $ref: ../common/schemas.yaml#/Uuid
+EventCapacity:
+  type: object
+  required: [pools]
+  description: What one date can hold. Every date of the event has the same limits.
+  properties:
+    total:
+      type: integer
+      minimum: 1
+      description: The most people one date holds (the place's limit); no limit when absent.
+    pools:
+      type: array
+      maxItems: 10
+      description: Capacity several ticket types share.
+      items:
+        $ref: '#/TicketPool'
+EventHoldInput:
+  type: object
+  required: [name, quantity]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: Which date; absent for an event with one date.
+    ticketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: Which ticket type the tickets come out of; absent = out of the date's total.
+    name:
+      type: string
+      maxLength: 80
+      description: Who the tickets are kept for (sponsor, guests, press).
+    quantity:
+      type: integer
+      minimum: 1
+EventHold:
+  type: object
+  required: [id, occurrenceId, name, quantity, status, createdAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    ticketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      type: string
+    quantity:
+      type: integer
+    status:
+      type: string
+      enum: [ACTIVE, RELEASED]
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+EventHoldList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/EventHold'
+TicketOption:
+  type: object
+  required: [id, name, description, pricing, priceMinor, currency, state, minPerOrder, maxPerOrder, admissionsPerUnit, transferable, feeHandling]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      $ref: '#/LocalizedTexts'
+    description:
+      $ref: '#/LocalizedTexts'
+    pricing:
+      type: string
+      enum: [PAID, FREE, DONATION, PAY_WHAT_YOU_WANT]
+    priceMinor:
+      type: integer
+      format: int64
+      description: The price now - the phase that applies, else the base price.
+    minPriceMinor:
+      type: integer
+      format: int64
+    currency:
+      type: string
+    phaseName:
+      $ref: '#/LocalizedTexts'
+    state:
+      type: string
+      enum: [ON_SALE, NOT_YET, ENDED, SOLD_OUT, PAUSED]
+    salesStartAt:
+      $ref: ../common/schemas.yaml#/Instant
+      description: When it goes on sale, when `state` is `NOT_YET` because of a date.
+    left:
+      type: integer
+      description: How many can still be bought on this date; no limit when absent.
+    minPerOrder:
+      type: integer
+    maxPerOrder:
+      type: integer
+    admissionsPerUnit:
+      type: integer
+    transferable:
+      type: boolean
+    feeHandling:
+      type: string
+TicketOptions:
+  type: object
+  required: [occurrenceId, startsAt, items]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    items:
+      type: array
+      items:
+        $ref: '#/TicketOption'
