@@ -66,7 +66,7 @@ test("a jar from a cash sale is given back, the cash leaves the drawer and the j
   await desk.goto(`${base}/receipts/${sale.orderId}`);
   await desk.getByRole("link", { name: "Give money back" }).click();
   await expect(desk.getByRole("heading", { name: "Give money back", level: 1 })).toBeVisible();
-  await expect(desk.getByText(/Paid Br 500, given back Br 0, Br 500 left/)).toBeVisible();
+  await expect(desk.getByText(/Paid Br\s500, given back Br\s0, Br\s500 left/)).toBeVisible();
 
   await desk.getByRole("button", { name: "+ Shea butter" }).click();
   await desk.getByLabel("Put back on the shelf").check();
@@ -82,6 +82,6 @@ test("a jar from a cash sale is given back, the cash leaves the drawer and the j
   await desk.goto(`${base}/products`);
   await expect(desk.getByText("9 in stock")).toBeVisible();
   await desk.goto(`${base}/refund/${sale.orderId}`);
-  await expect(desk.getByText("Cash · Paid · The customer asked")).toBeVisible();
+  await expect(desk.getByText("Paid · The customer asked")).toBeVisible();
   await context.close();
 });

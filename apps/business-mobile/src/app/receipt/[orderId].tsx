@@ -4,7 +4,7 @@ import type { MessageKey } from "@beavent/i18n";
 import { Banner, Button, Divider, Screen, SkeletonRows, Text, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { calendarLanguage, price } from "@beavent/venue";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
@@ -18,6 +18,7 @@ export default function ReceiptScreen() {
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
   const { api, t, language } = useApp();
   const workspace = useWorkspace();
+  const router = useRouter();
   const [via, setVia] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -200,6 +201,12 @@ export default function ReceiptScreen() {
       {via ? <Banner tone="success">{t(`receipt.sent.${via}` as MessageKey)}</Banner> : null}
       {error ? <Banner tone="danger">{error}</Banner> : null}
       <Button block variant="secondary" loading={busy} label={t("receipt.send")} onPress={send} />
+      <Button
+        block
+        variant="secondary"
+        label={t("refund.title")}
+        onPress={() => router.push(`/refund/${orderId}`)}
+      />
     </Screen>
   );
 }

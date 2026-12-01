@@ -32,7 +32,7 @@ export function sellables(products: Schemas["Product"][], language: string): Sel
     });
 }
 
-function Step({
+export function Step({
   label,
   glyph,
   disabled,

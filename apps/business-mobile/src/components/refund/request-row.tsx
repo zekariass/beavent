@@ -1,0 +1,108 @@
+import type { Schemas } from "@beavent/api-client";
+import { Banner, Button, Text, TextField, useApp } from "@beavent/native";
+import { space } from "@beavent/ui";
+import { price } from "@beavent/venue";
+import { useState } from "react";
+import { View } from "react-native";
+
+import { birrText, parseBirr, problemText } from "@/lib/money";
+
+/**
+ * A request that waits (plan 5.2): who asked, what for and why, and the answer: approve all or less, or decline with a
+ * reason the customer is told. Approving gives back only what was paid online, never cash from the drawer.
+ */
+export function RequestRow({
+  orgId,
+  item,
+  onAnswered,
+}: {
+  orgId: string;
+  item: Schemas["RefundRequestItem"];
+  onAnswered: () => void;
+}) {
+  const { api, t, language } = useApp();
+  const money = (minor: number) => price(minor, item.currency, language);
+  const most = Math.min(item.requestedMinor, item.askableMinor);
+  const [amount, setAmount] = useState(birrText(most));
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<"APPROVE" | "DECLINE" | null>(null);
+  const give = Math.min(parseBirr(amount), most);
+
+  async function answer(decision: "APPROVE" | "DECLINE") {
+    setError(null);
+    if (decision === "DECLINE" && note.trim().length < 3) {
+      setError(t("refundRequests.needNote"));
+      return;
+    }
+    setBusy(decision);
+    const { response, error: problem } = await api.POST(
+      "/v1/orgs/{orgId}/refund-requests/{requestId}/decision",
+      {
+        params: { path: { orgId, requestId: item.id } },
+        body: {
+          decision,
+          amountMinor: decision === "APPROVE" ? give : undefined,
+          note: note.trim() || undefined,
+        },
+      },
+    );
+    setBusy(null);
+    // The answer is 204 with no body: the status says whether it was saved.
+    if (response.ok) onAnswered();
+    else setError(problemText(problem, t("refundRequests.error")));
+  }
+
+  return (
+    <View style={{ gap: space[3], paddingVertical: space[4] }}>
+      <View style={{ gap: space[1] }}>
+        <Text role="bodyStrong">
+          {item.customerName ?? ""}
+          {item.reference ? ` · ${item.reference}` : ""}
+        </Text>
+        <Text role="body">
+          {t("refundRequests.asked", {
+            amount: money(item.requestedMinor),
+            reason: t(`refundRequest.reason.${item.reason}`),
+          })}
+        </Text>
+        <Text role="body" tone="muted">
+          {item.message}
+        </Text>
+        <Text role="caption" tone="muted">
+          {t("refundRequests.left", { amount: money(item.askableMinor) })}
+        </Text>
+      </View>
+      <TextField
+        label={t("refundRequests.amount")}
+        value={amount}
+        onChangeText={setAmount}
+        keyboardType="decimal-pad"
+      />
+      <TextField
+        label={t("refundRequests.note")}
+        value={note}
+        onChangeText={setNote}
+        maxLength={300}
+      />
+      {error ? <Banner tone="danger">{error}</Banner> : null}
+      <View style={{ gap: space[3] }}>
+        <Button
+          block
+          loading={busy === "APPROVE"}
+          disabled={busy !== null || give === 0}
+          label={t("refundRequests.approve", { amount: money(give) })}
+          onPress={() => void answer("APPROVE")}
+        />
+        <Button
+          block
+          variant="secondary"
+          loading={busy === "DECLINE"}
+          disabled={busy !== null}
+          label={t("refundRequests.decline")}
+          onPress={() => void answer("DECLINE")}
+        />
+      </View>
+    </View>
+  );
+}
