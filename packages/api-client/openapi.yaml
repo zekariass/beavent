@@ -1421,6 +1421,84 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/finance:
+    get:
+      tags:
+        - Payments
+      operationId: getFinance
+      summary: The business's money for a period
+      description: |
+        Needs `payouts.view`. What it took (online and at the venue, by way of paying), what went back, Beavent's fees
+        charged and given back, what reached its bank (payouts, or with a split at source what the provider's splits sent,
+        calculated), and what it owes Beavent. `from` and `to` are days in the business's time zone, inclusive; the default
+        is this month so far, and a period is at most a year.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: The report.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinancePeriod'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/finance/export:
+    get:
+      tags:
+        - Payments
+      operationId: exportFinance
+      summary: Everything that moved in a period, as a spreadsheet
+      description: |
+        Needs `payouts.view`. CSV with `date,time,type,sale,method,amount,note`, oldest first; money in is positive, money
+        out negative, amounts in whole currency units. Types: `PAYMENT`, `REFUND`, `FEE`, `FEE_RETURNED`, `PAYOUT`, `PAID_BACK`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: The CSV.
+          content:
+            text/csv:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/auth/otp/request:
     post:
       tags:
@@ -10364,6 +10442,97 @@ components:
             $ref: '#/components/schemas/StatementLine'
         page:
           $ref: '#/components/schemas/PageInfo'
+    FinanceMethod:
+      type: object
+      required:
+        - method
+        - atVenue
+        - amountMinor
+        - count
+      properties:
+        method:
+          type: string
+          description: A `payments.methods` code (`CASH`, `GIFT_CARD`, `STORE_CREDIT`, `PROVIDER_CHECKOUT` …).
+        atVenue:
+          type: boolean
+        amountMinor:
+          type: integer
+          format: int64
+        count:
+          type: integer
+          format: int64
+    FinancePeriod:
+      type: object
+      required:
+        - currency
+        - from
+        - to
+        - collection
+        - takenOnlineMinor
+        - takenAtVenueMinor
+        - methods
+        - refundedMinor
+        - refundsCount
+        - feesChargedMinor
+        - feesReturnedMinor
+        - paidToYouMinor
+        - paidToYouCalculated
+        - owedRefundsMinor
+        - owedFeesMinor
+        - paidBackMinor
+      properties:
+        currency:
+          type: string
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        collection:
+          type: string
+          enum:
+            - PLATFORM_COLLECTS
+            - PROVIDER_SPLIT
+        takenOnlineMinor:
+          type: integer
+          format: int64
+        takenAtVenueMinor:
+          type: integer
+          format: int64
+        methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinanceMethod'
+        refundedMinor:
+          type: integer
+          format: int64
+        refundsCount:
+          type: integer
+          format: int64
+        feesChargedMinor:
+          type: integer
+          format: int64
+          description: Beavent's fees, with VAT, charged on the business's sales in the period.
+        feesReturnedMinor:
+          type: integer
+          format: int64
+          description: Beavent's fees given back with refunds in the period.
+        paidToYouMinor:
+          type: integer
+          format: int64
+        paidToYouCalculated:
+          type: boolean
+          description: True with a split at source, where the figure is worked out from the payments, not a payout Beavent made.
+        owedRefundsMinor:
+          type: integer
+          format: int64
+        owedFeesMinor:
+          type: integer
+          format: int64
+        paidBackMinor:
+          type: integer
+          format: int64
     OtpPurpose:
       type: string
       enum:

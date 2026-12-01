@@ -12,6 +12,7 @@ import com.beavent.backend.ledger.Postings;
 import com.beavent.backend.payments.FakeChapa;
 import com.beavent.backend.payments.Recoveries;
 import com.beavent.backend.payments.Refunds;
+import com.beavent.backend.payments.SellerFinance;
 import com.beavent.backend.payments.internal.ProviderSwitch;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.SystemDb;
@@ -64,6 +65,9 @@ class ChapaRecoveryApiTests extends PayoutTestSupport {
 
     @Autowired
     Refunds refunds;
+
+    @Autowired
+    SellerFinance finance;
 
     @Autowired
     ProviderSwitch providerSwitch;
@@ -173,6 +177,17 @@ class ChapaRecoveryApiTests extends PayoutTestSupport {
         assertThat(chapa.payment(third.attemptId()).platformKeepsMinor())
                 .as("an invoiced seller's split carries only the fees")
                 .isEqualTo(1_150);
+        // What reached the business's bank, as the provider's splits sent it (calculated from the payments).
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Africa/Addis_Ababa"));
+        var report = finance.period(org, today.minusDays(1), today.plusDays(1));
+        assertThat(report.collection()).isEqualTo("PROVIDER_SPLIT");
+        assertThat(report.paidToYouCalculated()).isTrue();
+        assertThat(report.takenOnlineMinor()).isEqualTo(30_000);
+        assertThat(report.paidToYouMinor())
+                .as("three deposits of Br 100, less the fees of Br 11.50 each and Br 17.70 carried once")
+                .isEqualTo(3 * (10_000 - 1_150) - 1_770);
+        assertThat(report.owedRefundsMinor()).isEqualTo(8_850 - 1_770);
+        assertThat(report.paidBackMinor()).isEqualTo(1_770);
         long owes = refundsOwed(shop);
         assertThat(owes).isEqualTo(8_850 - 1_770);
         recoveries.record(org, "ETB", 5_000, "CBE-TRANSFER-1", staff, Instant.now());

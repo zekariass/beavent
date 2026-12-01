@@ -146,6 +146,10 @@ paths:
     $ref: ./payments/paths.yaml#/earnings
   /v1/orgs/{orgId}/statement:
     $ref: ./payments/paths.yaml#/statement
+  /v1/orgs/{orgId}/finance:
+    $ref: ./payments/paths.yaml#/finance
+  /v1/orgs/{orgId}/finance/export:
+    $ref: ./payments/paths.yaml#/financeExport
   # --- identity ---------------------------------------------------------------------------------------------
   /v1/auth/otp/request:
     $ref: ./identity/paths.yaml#/otpRequest

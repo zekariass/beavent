@@ -51,6 +51,7 @@ export default async function WorkspaceLayout({
     [`${base}/cash`, t("portal.nav.cash")],
     [`${base}/gift-cards`, t("portal.nav.giftCards")],
     [`${base}/earnings`, t("portal.nav.earnings")],
+    [`${base}/finance`, t("portal.nav.finance")],
     [`${base}/get-paid`, t("portal.nav.getPaid")],
     [`${base}/marketplace`, t("portal.nav.marketplace")],
     [`${base}/reviews`, t("portal.nav.reviews")],

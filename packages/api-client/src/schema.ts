@@ -849,6 +849,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{orgId}/finance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The business's money for a period
+         * @description Needs `payouts.view`. What it took (online and at the venue, by way of paying), what went back, Beavent's fees
+         *     charged and given back, what reached its bank (payouts, or with a split at source what the provider's splits sent,
+         *     calculated), and what it owes Beavent. `from` and `to` are days in the business's time zone, inclusive; the default
+         *     is this month so far, and a period is at most a year.
+         */
+        get: operations["getFinance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/finance/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything that moved in a period, as a spreadsheet
+         * @description Needs `payouts.view`. CSV with `date,time,type,sale,method,amount,note`, oldest first; money in is positive, money
+         *     out negative, amounts in whole currency units. Types: `PAYMENT`, `REFUND`, `FEE`, `FEE_RETURNED`, `PAYOUT`, `PAID_BACK`.
+         */
+        get: operations["exportFinance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/otp/request": {
         parameters: {
             query?: never;
@@ -5076,6 +5120,53 @@ export interface components {
             items: components["schemas"]["StatementLine"][];
             page: components["schemas"]["PageInfo"];
         };
+        FinanceMethod: {
+            /** @description A `payments.methods` code (`CASH`, `GIFT_CARD`, `STORE_CREDIT`, `PROVIDER_CHECKOUT` …). */
+            method: string;
+            atVenue: boolean;
+            /** Format: int64 */
+            amountMinor: number;
+            /** Format: int64 */
+            count: number;
+        };
+        FinancePeriod: {
+            currency: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @enum {string} */
+            collection: "PLATFORM_COLLECTS" | "PROVIDER_SPLIT";
+            /** Format: int64 */
+            takenOnlineMinor: number;
+            /** Format: int64 */
+            takenAtVenueMinor: number;
+            methods: components["schemas"]["FinanceMethod"][];
+            /** Format: int64 */
+            refundedMinor: number;
+            /** Format: int64 */
+            refundsCount: number;
+            /**
+             * Format: int64
+             * @description Beavent's fees, with VAT, charged on the business's sales in the period.
+             */
+            feesChargedMinor: number;
+            /**
+             * Format: int64
+             * @description Beavent's fees given back with refunds in the period.
+             */
+            feesReturnedMinor: number;
+            /** Format: int64 */
+            paidToYouMinor: number;
+            /** @description True with a split at source, where the figure is worked out from the payments, not a payout Beavent made. */
+            paidToYouCalculated: boolean;
+            /** Format: int64 */
+            owedRefundsMinor: number;
+            /** Format: int64 */
+            owedFeesMinor: number;
+            /** Format: int64 */
+            paidBackMinor: number;
+        };
         /**
          * @description SIGN_IN creates the account on first use (phone-first sign-up).
          * @enum {string}
@@ -9107,6 +9198,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Statement"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getFinance: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancePeriod"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    exportFinance: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The CSV. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
                 };
             };
             400: components["responses"]["BadRequest"];
