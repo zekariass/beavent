@@ -26,7 +26,12 @@ async function signIn(page: Page, url: string, phone: string, local: string) {
 }
 
 /** One page in both languages and themes, at phone and desktop width. */
-async function everyLook(page: Page, url: string, name: string, languages = LANGUAGES) {
+async function everyLook(
+  page: Page,
+  url: string,
+  name: string,
+  languages: readonly (typeof LANGUAGES)[number][] = LANGUAGES,
+) {
   for (const scheme of SCHEMES) {
     await page.emulateMedia({ colorScheme: scheme });
     for (const language of languages) {
