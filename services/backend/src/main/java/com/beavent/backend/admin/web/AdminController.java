@@ -11,6 +11,7 @@ import com.beavent.backend.admin.internal.Kyb;
 import com.beavent.backend.admin.internal.MarketplaceReview;
 import com.beavent.backend.admin.internal.PayoutDesk;
 import com.beavent.backend.admin.internal.PayoutReview;
+import com.beavent.backend.admin.internal.ReceivablesDesk;
 import com.beavent.backend.admin.internal.ReconciliationDesk;
 import com.beavent.backend.admin.internal.RefundDesk;
 import com.beavent.backend.admin.internal.ReviewModeration;
@@ -42,6 +43,7 @@ class AdminController {
     private final ReviewModeration reviewModeration;
     private final PayoutDesk desk;
     private final RefundDesk refundDesk;
+    private final ReceivablesDesk receivablesDesk;
     private final ReconciliationDesk reconciliationDesk;
     private final AuditTrail auditTrail;
     private final Flags flags;
@@ -55,6 +57,7 @@ class AdminController {
             ReviewModeration reviewModeration,
             PayoutDesk desk,
             RefundDesk refundDesk,
+            ReceivablesDesk receivablesDesk,
             ReconciliationDesk reconciliationDesk,
             AuditTrail auditTrail,
             Flags flags,
@@ -66,6 +69,7 @@ class AdminController {
         this.reviewModeration = reviewModeration;
         this.desk = desk;
         this.refundDesk = refundDesk;
+        this.receivablesDesk = receivablesDesk;
         this.reconciliationDesk = reconciliationDesk;
         this.auditTrail = auditTrail;
         this.flags = flags;
@@ -232,6 +236,30 @@ class AdminController {
     AdminBodies.RefundSummary payRefund(
             @PathVariable UUID refundId, @Valid @RequestBody AdminBodies.RefundPayment body) {
         return refundDesk.pay(StaffAccess.current(), refundId, body);
+    }
+
+    @GetMapping("/v1/admin/receivables")
+    AdminBodies.Items<AdminBodies.Receivable> receivables() {
+        return new AdminBodies.Items<>(receivablesDesk.owing(StaffAccess.current()));
+    }
+
+    @GetMapping("/v1/admin/refund-float")
+    AdminBodies.Items<AdminBodies.RefundFloat> refundFloat() {
+        return new AdminBodies.Items<>(receivablesDesk.refundFloat(StaffAccess.current()));
+    }
+
+    @PutMapping("/v1/admin/orgs/{orgId}/recovery-terms")
+    AdminBodies.Receivable recoveryTerms(
+            @PathVariable UUID orgId,
+            @RequestParam(defaultValue = "ETB") String currency,
+            @Valid @RequestBody AdminBodies.RecoveryTerms body) {
+        return receivablesDesk.terms(StaffAccess.current(), orgId, currency, body);
+    }
+
+    @PostMapping("/v1/admin/orgs/{orgId}/recoveries")
+    AdminBodies.Receivable recoveryTransfer(
+            @PathVariable UUID orgId, @Valid @RequestBody AdminBodies.RecoveryTransfer body) {
+        return receivablesDesk.transfer(StaffAccess.current(), orgId, body);
     }
 
     @GetMapping("/v1/admin/reconciliation/accounts")

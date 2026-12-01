@@ -1,6 +1,7 @@
 package com.beavent.backend.payments.internal;
 
 import com.beavent.backend.payments.Payouts;
+import com.beavent.backend.payments.Recoveries;
 import com.beavent.backend.payments.Refunds;
 import java.time.Instant;
 import org.slf4j.Logger;
@@ -8,7 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** Releases delivered sales and runs the payouts on a timer (docs/04 §9); both are safe to repeat. */
+/** Releases delivered sales, runs the payouts and watches the refund float on a timer (docs/04 §9); all safe to repeat. */
 @Component
 class PayoutWorker {
 
@@ -16,10 +17,12 @@ class PayoutWorker {
 
     private final Payouts payouts;
     private final Refunds refunds;
+    private final Recoveries recoveries;
 
-    PayoutWorker(Payouts payouts, Refunds refunds) {
+    PayoutWorker(Payouts payouts, Refunds refunds, Recoveries recoveries) {
         this.payouts = payouts;
         this.refunds = refunds;
+        this.recoveries = recoveries;
     }
 
     @Scheduled(
@@ -33,6 +36,7 @@ class PayoutWorker {
             payouts.sweepVenueFees(now);
             int created = payouts.createDue(now);
             int moved = refunds.processApiRefunds(now);
+            recoveries.checkFloat(now);
             if (released + created + settled + moved > 0) {
                 log.info(
                         "Released {} sales, settled {} orders, created {} payouts, moved {} refunds",

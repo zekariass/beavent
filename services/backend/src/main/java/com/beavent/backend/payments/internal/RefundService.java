@@ -63,6 +63,7 @@ class RefundService implements Refunds {
     private final ActiveProvider providers;
     private final Outbox outbox;
     private final List<StoredValue> storedValues;
+    private final RecoveryService recoveries;
 
     RefundService(
             @SystemDb DSLContext system,
@@ -72,7 +73,8 @@ class RefundService implements Refunds {
             List<PaymentFulfilment> fulfilments,
             ActiveProvider providers,
             Outbox outbox,
-            List<StoredValue> storedValues) {
+            List<StoredValue> storedValues,
+            RecoveryService recoveries) {
         this.system = system;
         this.transactions = transactions;
         this.ledger = ledger;
@@ -81,6 +83,7 @@ class RefundService implements Refunds {
         this.providers = providers;
         this.outbox = outbox;
         this.storedValues = storedValues;
+        this.recoveries = recoveries;
     }
 
     // --- settling an order -----------------------------------------------------------------------------------------
@@ -799,6 +802,11 @@ class RefundService implements Refunds {
             if (toCredit && !captures.splitAtSource(attempt)) {
                 refundToBalance(intent, attempt, amountMinor, cause, customerId, now);
             } else {
+                if (captures.splitAtSource(attempt)) {
+                    // The platform pays this from its own balance and the business owes it back: not without limit.
+                    long[] fees = feesOn(intent, amountMinor);
+                    recoveries.requireRoom(orgId, attempt.getCurrencyCode().trim(), amountMinor - fees[0] - fees[1]);
+                }
                 refundOnline(intent, attempt, amountMinor, cause, now);
             }
             return finish(idempotencyKey, orgId, lines);

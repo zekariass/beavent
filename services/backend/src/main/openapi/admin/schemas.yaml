@@ -499,6 +499,120 @@ RefundApproval:
       type: string
       maxLength: 500
 
+Receivable:
+  type: object
+  description: What a business owes the platform, and how it pays back (plan 5.3).
+  required: [orgId, organization, currency, refundsOwedMinor, feesOwedMinor, recoveredMinor, mode, capBps, exposureCapMinor, exposureCapSet]
+  properties:
+    orgId:
+      $ref: ../common/schemas.yaml#/Uuid
+    organization:
+      type: string
+    currency:
+      type: string
+    refundsOwedMinor:
+      type: integer
+      format: int64
+      description: Refunds the platform paid on the business's behalf that it still owes.
+    feesOwedMinor:
+      type: integer
+      format: int64
+      description: Fees on sales paid at the venue not yet taken.
+    recoveredMinor:
+      type: integer
+      format: int64
+      description: Everything paid back so far by payments' splits and recorded transfers.
+    mode:
+      type: string
+      enum: [SPLIT_TOP_UP, INVOICE]
+    capBps:
+      type: integer
+      description: The most one payment's split carries, in basis points of what the business would be paid from it.
+    exposureCapMinor:
+      type: integer
+      format: int64
+      description: The most the business may owe for refunds before the platform stops funding more.
+    exposureCapSet:
+      type: boolean
+      description: False when the limit is the platform's own, not one set for this business.
+ReceivableList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/Receivable'
+RecoveryTerms:
+  type: object
+  required: [mode, capBps, reason]
+  properties:
+    mode:
+      type: string
+      enum: [SPLIT_TOP_UP, INVOICE]
+    capBps:
+      type: integer
+      minimum: 0
+      maximum: 10000
+    exposureCapMinor:
+      type: [integer, 'null']
+      format: int64
+      minimum: 0
+      description: The limit for this business; null puts back the platform's own.
+    reason:
+      type: string
+      minLength: 5
+      maxLength: 500
+RecoveryTransfer:
+  type: object
+  required: [currency, amountMinor, reference]
+  properties:
+    currency:
+      type: string
+      pattern: '^[A-Z]{3}$'
+    amountMinor:
+      type: integer
+      format: int64
+      minimum: 1
+    reference:
+      type: string
+      minLength: 1
+      maxLength: 120
+RefundFloat:
+  type: object
+  description: What the platform holds at a provider for refunds, less the refunds it has promised.
+  required: [provider, currency, holdsMinor, promisedMinor, availableMinor, minimumMinor, low]
+  properties:
+    provider:
+      type: string
+    currency:
+      type: string
+    holdsMinor:
+      type: integer
+      format: int64
+    promisedMinor:
+      type: integer
+      format: int64
+    availableMinor:
+      type: integer
+      format: int64
+    minimumMinor:
+      type: integer
+      format: int64
+    low:
+      type: boolean
+    lowSince:
+      type: [string, 'null']
+      format: date-time
+RefundFloatList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/RefundFloat'
+
 ReconciliationAccount:
   type: object
   required: [id, provider, name, environment, currency]

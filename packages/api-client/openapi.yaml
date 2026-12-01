@@ -7478,6 +7478,124 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /v1/admin/receivables:
+    get:
+      tags:
+        - Admin
+      operationId: listReceivables
+      summary: Businesses that owe the platform, who owes most first
+      description: |
+        Needs `admin.payments.view`. What the platform paid for them in refunds (split at source, where the provider pays the
+        business) and the fees on sales paid at the venue, how they pay back and the limit on what is funded for them.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivableList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/refund-float:
+    get:
+      tags:
+        - Admin
+      operationId: getRefundFloat
+      summary: The platform's refund float at the payment provider
+      description: |
+        Needs `admin.payments.view`. Empty unless refunds are paid from the platform's own balance at the provider (split at
+        source). `low` is raised once, as an event, when the float falls below its minimum.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundFloatList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/orgs/{orgId}/recovery-terms:
+    put:
+      tags:
+        - Admin
+      operationId: setRecoveryTerms
+      summary: Set how a business pays back and the limit on what is funded for it (step-up, audited)
+      description: Needs `admin.payments.refund` and a fresh code. A limit of null puts back the platform's own.
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: currency
+          in: query
+          required: false
+          schema:
+            type: string
+            default: ETB
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecoveryTerms'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receivable'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/orgs/{orgId}/recoveries:
+    post:
+      tags:
+        - Admin
+      operationId: recordRecoveryTransfer
+      summary: Record a transfer a business made against what it owes (step-up, audited)
+      description: |
+        Needs `admin.payments.refund` and a fresh code. Pays back refunds first, then fees; more than is owed is refused
+        (`CONFLICT`). Repeating the same `reference` records nothing more.
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecoveryTransfer'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receivable'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /v1/admin/reconciliation/accounts:
     get:
       tags:
@@ -16252,6 +16370,152 @@ components:
         note:
           type: string
           maxLength: 500
+    Receivable:
+      type: object
+      description: What a business owes the platform, and how it pays back (plan 5.3).
+      required:
+        - orgId
+        - organization
+        - currency
+        - refundsOwedMinor
+        - feesOwedMinor
+        - recoveredMinor
+        - mode
+        - capBps
+        - exposureCapMinor
+        - exposureCapSet
+      properties:
+        orgId:
+          $ref: '#/components/schemas/Uuid'
+        organization:
+          type: string
+        currency:
+          type: string
+        refundsOwedMinor:
+          type: integer
+          format: int64
+          description: Refunds the platform paid on the business's behalf that it still owes.
+        feesOwedMinor:
+          type: integer
+          format: int64
+          description: Fees on sales paid at the venue not yet taken.
+        recoveredMinor:
+          type: integer
+          format: int64
+          description: Everything paid back so far by payments' splits and recorded transfers.
+        mode:
+          type: string
+          enum:
+            - SPLIT_TOP_UP
+            - INVOICE
+        capBps:
+          type: integer
+          description: The most one payment's split carries, in basis points of what the business would be paid from it.
+        exposureCapMinor:
+          type: integer
+          format: int64
+          description: The most the business may owe for refunds before the platform stops funding more.
+        exposureCapSet:
+          type: boolean
+          description: False when the limit is the platform's own, not one set for this business.
+    ReceivableList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Receivable'
+    RefundFloat:
+      type: object
+      description: What the platform holds at a provider for refunds, less the refunds it has promised.
+      required:
+        - provider
+        - currency
+        - holdsMinor
+        - promisedMinor
+        - availableMinor
+        - minimumMinor
+        - low
+      properties:
+        provider:
+          type: string
+        currency:
+          type: string
+        holdsMinor:
+          type: integer
+          format: int64
+        promisedMinor:
+          type: integer
+          format: int64
+        availableMinor:
+          type: integer
+          format: int64
+        minimumMinor:
+          type: integer
+          format: int64
+        low:
+          type: boolean
+        lowSince:
+          type:
+            - string
+            - 'null'
+          format: date-time
+    RefundFloatList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefundFloat'
+    RecoveryTerms:
+      type: object
+      required:
+        - mode
+        - capBps
+        - reason
+      properties:
+        mode:
+          type: string
+          enum:
+            - SPLIT_TOP_UP
+            - INVOICE
+        capBps:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        exposureCapMinor:
+          type:
+            - integer
+            - 'null'
+          format: int64
+          minimum: 0
+          description: The limit for this business; null puts back the platform's own.
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+    RecoveryTransfer:
+      type: object
+      required:
+        - currency
+        - amountMinor
+        - reference
+      properties:
+        currency:
+          type: string
+          pattern: ^[A-Z]{3}$
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 120
     ReconciliationAccount:
       type: object
       required:

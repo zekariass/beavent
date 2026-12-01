@@ -114,6 +114,29 @@ public final class Postings {
         return new Planned("ADJUSTMENT", "venuefeesback", lines);
     }
 
+    /**
+     * Money the platform received from the seller towards what they owe it (docs/04 §8): the extra amount their payment
+     * carried in the provider's split, or a transfer finance recorded. It pays back refunds the platform funded first,
+     * then the fees on sales paid at the venue; anything beyond both is the seller's, so the platform owes it to them.
+     *
+     * @param clearing the provider account the money arrived in
+     */
+    public static Planned recovered(
+            Account clearing, UUID orgId, long receivedMinor, long receivableMinor, long feesReceivableMinor) {
+        check(receivedMinor > 0, "a recovery is more than zero");
+        check(receivableMinor >= 0 && feesReceivableMinor >= 0, "what is paid back is not negative");
+        check(receivableMinor + feesReceivableMinor <= receivedMinor, "no more is paid back than was received");
+        long excess = receivedMinor - receivableMinor - feesReceivableMinor;
+        List<Line> lines = new ArrayList<>();
+        lines.add(new Line(clearing, receivedMinor));
+        if (receivableMinor > 0) lines.add(new Line(Account.seller(Code.SELLER_RECEIVABLE, orgId), -receivableMinor));
+        if (feesReceivableMinor > 0) {
+            lines.add(new Line(Account.seller(Code.SELLER_FEES_RECEIVABLE, orgId), -feesReceivableMinor));
+        }
+        if (excess > 0) lines.add(new Line(Account.seller(Code.SELLER_AVAILABLE, orgId), -excess));
+        return new Planned("SELLER_RECOVERY", "recovery", lines);
+    }
+
     /** What the seller owed in fees is taken from the money the platform owes them (at a payout). */
     public static Planned feesCollected(UUID orgId, long amountMinor) {
         check(amountMinor > 0, "an amount is more than zero");

@@ -3675,6 +3675,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/receivables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Businesses that owe the platform, who owes most first
+         * @description Needs `admin.payments.view`. What the platform paid for them in refunds (split at source, where the provider pays the
+         *     business) and the fees on sales paid at the venue, how they pay back and the limit on what is funded for them.
+         */
+        get: operations["listReceivables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/refund-float": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The platform's refund float at the payment provider
+         * @description Needs `admin.payments.view`. Empty unless refunds are paid from the platform's own balance at the provider (split at
+         *     source). `low` is raised once, as an event, when the float falls below its minimum.
+         */
+        get: operations["getRefundFloat"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/orgs/{orgId}/recovery-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set how a business pays back and the limit on what is funded for it (step-up, audited)
+         * @description Needs `admin.payments.refund` and a fresh code. A limit of null puts back the platform's own.
+         */
+        put: operations["setRecoveryTerms"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/orgs/{orgId}/recoveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a transfer a business made against what it owes (step-up, audited)
+         * @description Needs `admin.payments.refund` and a fresh code. Pays back refunds first, then fees; more than is owed is refused
+         *     (`CONFLICT`). Repeating the same `reference` records nothing more.
+         */
+        post: operations["recordRecoveryTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/reconciliation/accounts": {
         parameters: {
             query?: never;
@@ -7265,6 +7348,77 @@ export interface components {
         RefundPayment: {
             reference: string;
             note?: string;
+        };
+        /** @description What a business owes the platform, and how it pays back (plan 5.3). */
+        Receivable: {
+            orgId: components["schemas"]["Uuid"];
+            organization: string;
+            currency: string;
+            /**
+             * Format: int64
+             * @description Refunds the platform paid on the business's behalf that it still owes.
+             */
+            refundsOwedMinor: number;
+            /**
+             * Format: int64
+             * @description Fees on sales paid at the venue not yet taken.
+             */
+            feesOwedMinor: number;
+            /**
+             * Format: int64
+             * @description Everything paid back so far by payments' splits and recorded transfers.
+             */
+            recoveredMinor: number;
+            /** @enum {string} */
+            mode: "SPLIT_TOP_UP" | "INVOICE";
+            /** @description The most one payment's split carries, in basis points of what the business would be paid from it. */
+            capBps: number;
+            /**
+             * Format: int64
+             * @description The most the business may owe for refunds before the platform stops funding more.
+             */
+            exposureCapMinor: number;
+            /** @description False when the limit is the platform's own, not one set for this business. */
+            exposureCapSet: boolean;
+        };
+        ReceivableList: {
+            items: components["schemas"]["Receivable"][];
+        };
+        /** @description What the platform holds at a provider for refunds, less the refunds it has promised. */
+        RefundFloat: {
+            provider: string;
+            currency: string;
+            /** Format: int64 */
+            holdsMinor: number;
+            /** Format: int64 */
+            promisedMinor: number;
+            /** Format: int64 */
+            availableMinor: number;
+            /** Format: int64 */
+            minimumMinor: number;
+            low: boolean;
+            /** Format: date-time */
+            lowSince?: string | null;
+        };
+        RefundFloatList: {
+            items: components["schemas"]["RefundFloat"][];
+        };
+        RecoveryTerms: {
+            /** @enum {string} */
+            mode: "SPLIT_TOP_UP" | "INVOICE";
+            capBps: number;
+            /**
+             * Format: int64
+             * @description The limit for this business; null puts back the platform's own.
+             */
+            exposureCapMinor?: number | null;
+            reason: string;
+        };
+        RecoveryTransfer: {
+            currency: string;
+            /** Format: int64 */
+            amountMinor: number;
+            reference: string;
         };
         ReconciliationAccount: {
             id: components["schemas"]["Uuid"];
@@ -14461,6 +14615,113 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RefundSummary"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listReceivables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivableList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getRefundFloat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundFloatList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    setRecoveryTerms: {
+        parameters: {
+            query?: {
+                currency?: string;
+            };
+            header?: never;
+            path: {
+                orgId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecoveryTerms"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Receivable"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    recordRecoveryTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecoveryTransfer"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Receivable"];
                 };
             };
             400: components["responses"]["BadRequest"];

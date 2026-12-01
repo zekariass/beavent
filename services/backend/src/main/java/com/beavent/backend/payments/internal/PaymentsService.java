@@ -53,6 +53,7 @@ class PaymentsService implements Payments {
     private final SellerAccounts sellers;
     private final PaymentsProperties props;
     private final JsonMapper json;
+    private final RecoveryService recoveries;
     private final List<StoredValue> storedValues;
 
     PaymentsService(
@@ -65,6 +66,7 @@ class PaymentsService implements Payments {
             SellerAccounts sellers,
             PaymentsProperties props,
             JsonMapper json,
+            RecoveryService recoveries,
             List<StoredValue> storedValues) {
         this.dsl = dsl;
         this.system = system;
@@ -75,6 +77,7 @@ class PaymentsService implements Payments {
         this.sellers = sellers;
         this.props = props;
         this.json = json;
+        this.recoveries = recoveries;
         this.storedValues = storedValues;
     }
 
@@ -114,11 +117,23 @@ class PaymentsService implements Payments {
         if (!sellers.available(orgId)) {
             throw new ApiException(ProblemCode.PAYMENT_UNAVAILABLE, "This business cannot take online payments yet.");
         }
-        Phase phase = transactions.execute(status -> begin(orgId, orderId, target, payer, adapter, now));
+        boolean split = adapter.collectionMode().equals("PROVIDER_SPLIT");
+        long[] recovery = {0};
+        Phase phase = transactions.execute(status -> {
+            Phase opened = begin(orgId, orderId, target, payer, adapter, now);
+            // A split cannot change once the provider has it: what the seller owes is added to it now, not later.
+            if (split && opened.resume() == null) {
+                var attempt = system.selectFrom(PAYMENT_ATTEMPTS)
+                        .where(PAYMENT_ATTEMPTS.ID.eq(opened.attemptId()))
+                        .fetchSingle();
+                recovery[0] = recoveries.reserve(attempt, platformShare(orderId, opened.amountMinor()));
+            }
+            return opened;
+        });
         if (phase.resume() != null) return phase.resume();
         // Chapa mode pays the seller at source: their subaccount, and the platform's share of this payment.
-        CollectionRequest.Split split = null;
-        if (adapter.collectionMode().equals("PROVIDER_SPLIT")) {
+        CollectionRequest.Split splitRequest = null;
+        if (split) {
             String sub = sellers.subAccountOf(orgId);
             if (sub == null) sub = sellers.ensureSubAccount(orgId);
             if (sub == null) {
@@ -126,7 +141,7 @@ class PaymentsService implements Payments {
                 throw new ApiException(
                         ProblemCode.PAYMENT_UNAVAILABLE, "This business cannot take online payments yet.");
             }
-            split = new CollectionRequest.Split(sub, platformShare(orderId, phase.amountMinor()));
+            splitRequest = new CollectionRequest.Split(sub, platformShare(orderId, phase.amountMinor()) + recovery[0]);
         }
 
         CollectionResult created;
@@ -145,7 +160,7 @@ class PaymentsService implements Payments {
                     URI.create(props.notifyBaseUrl() + "/v1/hooks/"
                             + adapter.providerCode().toLowerCase()),
                     phase.expiresAt(),
-                    split));
+                    splitRequest));
         } catch (ProviderException e) {
             log.warn("Creating the collection for attempt {} failed: {}", phase.attemptId(), e.getMessage());
             if (e.code() == com.beavent.backend.payments.internal.provider.FailureCode.PROVIDER_UNAVAILABLE) {
