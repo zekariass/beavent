@@ -2,6 +2,7 @@ import type { Schemas } from "@beavent/api-client";
 import { formatEthiopianTime, formatStandardTime, toEthiopianTime, zoned } from "@beavent/calendar";
 import { Banner, Button, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -42,6 +43,7 @@ export function VisitActions({
   onChanged: () => void;
 }) {
   const { api, t } = useApp();
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const s = visit.status;
@@ -114,6 +116,14 @@ export function VisitActions({
         <Button
           block
           variant={s === "IN_PROGRESS" ? "primary" : "secondary"}
+          label={t("counter.checkout.link")}
+          onPress={() => router.push(`/checkout/${visit.id}`)}
+        />
+      ) : null}
+      {s === "CONFIRMED" || s === "ARRIVED" || s === "IN_PROGRESS" ? (
+        <Button
+          block
+          variant="secondary"
           label={t("portal.calendar.complete")}
           onPress={() => status("COMPLETED")}
         />
