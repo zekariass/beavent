@@ -304,8 +304,25 @@ export function nextAvailableText(
   return t("results.next.date", { date: date.primary, time });
 }
 
-/** The page of a result: venue pages open at `/b/{business}/{location}` (events later, Stage 6). */
-export const resultHref = (item: SearchItem): string => `/b${item.path}`;
+/** The page of a result: venue pages open at `/b/{business}/{location}`, event pages at `/e/{organizer}/{event}`. */
+export const resultHref = (item: SearchItem): string =>
+  `${item.kind === "EVENT" ? "/e" : "/b"}${item.path}`;
+
+/**
+ * When an event starts, for a result or its page: the date in both calendars and the time in both conventions,
+ * in the event's own zone ("Saturday, December 5, 2026 · 7:00 PM (1:00 in the evening)").
+ */
+export function eventStartText(instant: string, timeZone: string, language: Language): string {
+  const local = zoned(instant, timeZone);
+  const hhmm = `${String(local.hour).padStart(2, "0")}:${String(local.minute).padStart(2, "0")}`;
+  const clock = dualClock(hhmm, language);
+  const date = formatDualDate(
+    instant,
+    { ...defaultDisplayPreferences(calendarLanguage(language)), timeZone },
+    { weekday: true },
+  );
+  return `${date.primary} · ${clock.primary} (${clock.secondary})`;
+}
 
 /** URL-safe name of a category or city, for landing pages: "HAIR_SALON" → "hair-salon", "Addis Ababa" → "addis-ababa". */
 export const slugOf = (text: string): string =>

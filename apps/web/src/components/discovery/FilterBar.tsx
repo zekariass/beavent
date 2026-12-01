@@ -58,6 +58,11 @@ export function FilterBar({
   const number = (value: string) => (value === "" ? undefined : Number(value));
   const text = (value: string) => (value === "" ? undefined : value);
   const count = activeFilterCount(filters) + (filters.area ? 1 : 0);
+  const events = filters.scope === "events";
+  const sorts = events
+    ? (["RECOMMENDED", "SOONEST", "NEWEST"] as const)
+    : SORTS.filter((s) => s !== "NEAREST" && s !== "TOP_RATED" && s !== "SOONEST");
+  const defaultSort: Sort = events ? "SOONEST" : "RECOMMENDED";
 
   const field = (label: string, children: React.ReactNode) => (
     <label className="flex flex-col gap-1">
@@ -88,13 +93,13 @@ export function FilterBar({
       {field(
         t("filter.sort"),
         <select
-          value={filters.sort ?? "RECOMMENDED"}
+          value={filters.sort ?? defaultSort}
           onChange={(e) =>
-            apply({ sort: e.target.value === "RECOMMENDED" ? undefined : (e.target.value as Sort) })
+            apply({ sort: e.target.value === defaultSort ? undefined : (e.target.value as Sort) })
           }
           className={control}
         >
-          {SORTS.filter((s) => s !== "NEAREST" && s !== "TOP_RATED").map((s) => (
+          {sorts.map((s) => (
             <option key={s} value={s}>
               {t(`filter.sort.${s}`)}
             </option>
@@ -155,71 +160,81 @@ export function FilterBar({
               </select>,
             )
           : null}
-        {field(
-          t("filter.price"),
-          <select
-            value={filters.maxPrice === undefined ? "" : String(filters.maxPrice)}
-            onChange={(e) => apply({ maxPrice: number(e.target.value) })}
-            className={control}
-          >
-            <option value="">{t("filter.price.any")}</option>
-            {PRICE_CEILINGS_ETB.map((etb) => (
-              <option key={etb} value={etb * 100}>
-                {t("filter.price.under", { amount: price(etb * 100, "ETB", language) })}
-              </option>
-            ))}
-          </select>,
-        )}
-        {field(
-          t("filter.rating"),
-          <select
-            value={filters.minRating === undefined ? "" : String(filters.minRating)}
-            onChange={(e) => apply({ minRating: number(e.target.value) })}
-            className={control}
-          >
-            <option value="">{t("filter.rating.any")}</option>
-            {RATINGS.map((r) => (
-              <option key={r} value={r}>
-                {t("filter.rating.from", { rating: r })}
-              </option>
-            ))}
-          </select>,
-        )}
-        {field(
-          t("filter.for"),
-          <select
-            value={filters.audience ?? ""}
-            onChange={(e) => apply({ audience: text(e.target.value) as Audience | undefined })}
-            className={control}
-          >
-            <option value="">{t("filter.for.any")}</option>
-            {AUDIENCES.map((a) => (
-              <option key={a} value={a}>
-                {t(`filter.for.${a}`)}
-              </option>
-            ))}
-          </select>,
-        )}
-        {field(
-          t("filter.language"),
-          <select
-            value={filters.language ?? ""}
-            onChange={(e) => apply({ language: text(e.target.value) })}
-            className={control}
-          >
-            <option value="">{t("filter.language.any")}</option>
-            {LANGUAGES.map((l) => (
-              <option key={l} value={l}>
-                {LANGUAGE_NAMES[l]}
-              </option>
-            ))}
-          </select>,
+        {events ? null : (
+          <>
+            {field(
+              t("filter.price"),
+              <select
+                value={filters.maxPrice === undefined ? "" : String(filters.maxPrice)}
+                onChange={(e) => apply({ maxPrice: number(e.target.value) })}
+                className={control}
+              >
+                <option value="">{t("filter.price.any")}</option>
+                {PRICE_CEILINGS_ETB.map((etb) => (
+                  <option key={etb} value={etb * 100}>
+                    {t("filter.price.under", { amount: price(etb * 100, "ETB", language) })}
+                  </option>
+                ))}
+              </select>,
+            )}
+            {field(
+              t("filter.rating"),
+              <select
+                value={filters.minRating === undefined ? "" : String(filters.minRating)}
+                onChange={(e) => apply({ minRating: number(e.target.value) })}
+                className={control}
+              >
+                <option value="">{t("filter.rating.any")}</option>
+                {RATINGS.map((r) => (
+                  <option key={r} value={r}>
+                    {t("filter.rating.from", { rating: r })}
+                  </option>
+                ))}
+              </select>,
+            )}
+            {field(
+              t("filter.for"),
+              <select
+                value={filters.audience ?? ""}
+                onChange={(e) => apply({ audience: text(e.target.value) as Audience | undefined })}
+                className={control}
+              >
+                <option value="">{t("filter.for.any")}</option>
+                {AUDIENCES.map((a) => (
+                  <option key={a} value={a}>
+                    {t(`filter.for.${a}`)}
+                  </option>
+                ))}
+              </select>,
+            )}
+            {field(
+              t("filter.language"),
+              <select
+                value={filters.language ?? ""}
+                onChange={(e) => apply({ language: text(e.target.value) })}
+                className={control}
+              >
+                <option value="">{t("filter.language.any")}</option>
+                {LANGUAGES.map((l) => (
+                  <option key={l} value={l}>
+                    {LANGUAGE_NAMES[l]}
+                  </option>
+                ))}
+              </select>,
+            )}
+          </>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          {toggle(t("filter.openNow"), filters.openNow, (on) =>
-            apply({ openNow: on || undefined }),
-          )}
-          {toggle(t("filter.atHome"), filters.atHome, (on) => apply({ atHome: on || undefined }))}
+          {events
+            ? null
+            : toggle(t("filter.openNow"), filters.openNow, (on) =>
+                apply({ openNow: on || undefined }),
+              )}
+          {events
+            ? null
+            : toggle(t("filter.atHome"), filters.atHome, (on) =>
+                apply({ atHome: on || undefined }),
+              )}
           {count > 0 ? (
             <button
               type="button"

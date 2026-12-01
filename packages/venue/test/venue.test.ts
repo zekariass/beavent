@@ -296,6 +296,7 @@ test("links and slugs", () => {
 import {
   activeFilterChips,
   activeFilterCount,
+  eventStartText,
   parseBox,
   parseFilters,
   toApiQuery,
@@ -451,4 +452,35 @@ test("a text message campaign counts its parts the way the server does", () => {
   // Amharic (and anything outside plain Latin) takes more messages.
   assert.equal(smsSegments("ሰላም ".repeat(17)), 1);
   assert.equal(smsSegments("ሰላም ".repeat(18)), 2);
+});
+
+test("the events scope searches events, soonest first, and rides in the URL", () => {
+  const places = parseFilters({ q: "jazz" });
+  assert.equal(places.scope, undefined);
+  assert.equal(toApiQuery(places, { market: "ET", limit: 20 }).kind, "LOCATION");
+  assert.equal(toApiQuery(places, { market: "ET", limit: 20 }).sort, undefined);
+
+  const events = parseFilters({ q: "jazz", scope: "events" });
+  assert.equal(events.scope, "events");
+  assert.equal(toRecord(events).scope, "events");
+  const api = toApiQuery(events, { market: "ET", limit: 20 });
+  assert.equal(api.kind, "EVENT");
+  assert.equal(api.sort, "SOONEST");
+  assert.equal(
+    toApiQuery({ ...events, sort: "NEWEST" }, { market: "ET", limit: 20 }).sort,
+    "NEWEST",
+  );
+  assert.equal(parseFilters({ scope: "nonsense" }).scope, undefined);
+});
+
+test("a result opens its own kind of page, and an event start reads in both calendars and clocks", () => {
+  const base = { path: "/jazz-house/courtyard-jazz" } as Parameters<typeof resultHref>[0];
+  assert.equal(resultHref({ ...base, kind: "EVENT" }), "/e/jazz-house/courtyard-jazz");
+  assert.equal(resultHref({ ...base, kind: "LOCATION" }), "/b/jazz-house/courtyard-jazz");
+  // 16:00 UTC is 19:00 in Addis Ababa.
+  const en = eventStartText("2026-12-05T16:00:00Z", "Africa/Addis_Ababa", "en");
+  assert.match(en, /December 5, 2026/);
+  assert.match(en, /7:00 PM/);
+  const am = eventStartText("2026-12-05T16:00:00Z", "Africa/Addis_Ababa", "am");
+  assert.match(am, /\(7:00 PM\)/);
 });

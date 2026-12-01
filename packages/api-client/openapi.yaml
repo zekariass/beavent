@@ -5749,6 +5749,36 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /v1/public/events/{organizerSlug}/{eventSlug}:
+    get:
+      tags:
+        - Events
+      operationId: getPublicEvent
+      summary: An event's public page
+      description: Public. A published event (or one that was postponed, cancelled or is over) of an organizer, by their public addresses. The join link of an online event is not part of it.
+      security: []
+      parameters:
+        - name: organizerSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: eventSlug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicEvent'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/orgs/{orgId}/event-venues:
     get:
       tags:
@@ -14844,29 +14874,6 @@ components:
             $ref: '#/components/schemas/Review'
         nextCursor:
           type: string
-    SharedVenue:
-      type: object
-      required:
-        - id
-        - name
-      properties:
-        id:
-          $ref: '#/components/schemas/Uuid'
-        name:
-          type: string
-        landmark:
-          type: string
-        city:
-          type: string
-    SharedVenueList:
-      type: object
-      required:
-        - items
-      properties:
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/SharedVenue'
     EventStatus:
       type: string
       enum:
@@ -14885,70 +14892,6 @@ components:
         - SINGLE
         - MULTI_DAY
       description: '`SINGLE`: one date and time (up to 24 hours). `MULTI_DAY`: one run over several days (up to 14). Recurring, timed-entry and class series come with 6.2.'
-    EventRow:
-      type: object
-      required:
-        - id
-        - slug
-        - title
-        - status
-        - kind
-        - format
-        - createdAt
-      properties:
-        id:
-          $ref: '#/components/schemas/Uuid'
-        slug:
-          type: string
-        title:
-          type: string
-        status:
-          $ref: '#/components/schemas/EventStatus'
-        kind:
-          $ref: '#/components/schemas/EventKind'
-        format:
-          type: string
-        nextStartsAt:
-          $ref: '#/components/schemas/Instant'
-        timezone:
-          type: string
-        coverUrl:
-          type: string
-        createdAt:
-          $ref: '#/components/schemas/Instant'
-    EventPage:
-      type: object
-      required:
-        - items
-      properties:
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/EventRow'
-        nextCursor:
-          type: string
-    NewEvent:
-      type: object
-      required:
-        - title
-        - category
-        - kind
-        - sourceLanguage
-      properties:
-        title:
-          type: string
-          minLength: 3
-          maxLength: 120
-        category:
-          type: string
-          description: An event category code (`MUSIC`) or its id.
-        kind:
-          $ref: '#/components/schemas/EventKind'
-        sourceLanguage:
-          type: string
-          enum:
-            - am
-            - en
     EventTranslationView:
       type: object
       required:
@@ -15038,6 +14981,229 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EventLink'
+    PublicEventSettings:
+      type: object
+      required:
+        - refundPolicy
+        - maxTicketsPerOrder
+      properties:
+        refundPolicy:
+          type: string
+          enum:
+            - NO_REFUNDS
+            - UNTIL_1_DAY
+            - UNTIL_7_DAYS
+            - UNTIL_30_DAYS
+            - CUSTOM
+        refundPolicyText:
+          type: string
+        minAge:
+          type: integer
+        maxTicketsPerOrder:
+          type: integer
+    EventScheduleView:
+      type: object
+      required:
+        - occurrenceId
+        - startsAt
+        - endsAt
+        - timezone
+      properties:
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+        doorsOpenAt:
+          $ref: '#/components/schemas/Instant'
+    PublicEventPlace:
+      type: object
+      required:
+        - name
+        - area
+      properties:
+        name:
+          type: string
+        landmark:
+          type: string
+        addressLine:
+          type: string
+        city:
+          type: string
+        area:
+          $ref: '#/components/schemas/LocalizedText'
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+    PublicEventOrganizer:
+      type: object
+      required:
+        - slug
+        - name
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+    PublicEvent:
+      type: object
+      required:
+        - id
+        - slug
+        - status
+        - kind
+        - format
+        - sourceLanguage
+        - currency
+        - categoryCode
+        - category
+        - translations
+        - content
+        - settings
+        - coverVariants
+        - organizer
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        slug:
+          type: string
+        status:
+          $ref: '#/components/schemas/EventStatus'
+        kind:
+          $ref: '#/components/schemas/EventKind'
+        format:
+          type: string
+          enum:
+            - IN_PERSON
+            - ONLINE
+            - HYBRID
+        sourceLanguage:
+          type: string
+        currency:
+          type: string
+        categoryCode:
+          type: string
+        category:
+          $ref: '#/components/schemas/LocalizedText'
+        translations:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/EventTranslationView'
+        content:
+          $ref: '#/components/schemas/EventContent'
+        settings:
+          $ref: '#/components/schemas/PublicEventSettings'
+        coverUrl:
+          type: string
+        coverVariants:
+          type: object
+          description: Smaller sizes by name (w320, w960).
+          additionalProperties:
+            type: string
+        schedule:
+          $ref: '#/components/schemas/EventScheduleView'
+        place:
+          $ref: '#/components/schemas/PublicEventPlace'
+        onlineProvider:
+          type: string
+          description: Where an online or hybrid event is held. The join link is for ticket holders and is not here.
+        organizer:
+          $ref: '#/components/schemas/PublicEventOrganizer'
+        publishedAt:
+          $ref: '#/components/schemas/Instant'
+    SharedVenue:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          type: string
+        landmark:
+          type: string
+        city:
+          type: string
+    SharedVenueList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedVenue'
+    EventRow:
+      type: object
+      required:
+        - id
+        - slug
+        - title
+        - status
+        - kind
+        - format
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        slug:
+          type: string
+        title:
+          type: string
+        status:
+          $ref: '#/components/schemas/EventStatus'
+        kind:
+          $ref: '#/components/schemas/EventKind'
+        format:
+          type: string
+        nextStartsAt:
+          $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+        coverUrl:
+          type: string
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+    EventPage:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventRow'
+        nextCursor:
+          type: string
+    NewEvent:
+      type: object
+      required:
+        - title
+        - category
+        - kind
+        - sourceLanguage
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 120
+        category:
+          type: string
+          description: An event category code (`MUSIC`) or its id.
+        kind:
+          $ref: '#/components/schemas/EventKind'
+        sourceLanguage:
+          type: string
+          enum:
+            - am
+            - en
     EventSettings:
       type: object
       required:
@@ -15072,24 +15238,6 @@ components:
           type: boolean
         askMarketingConsent:
           type: boolean
-    EventScheduleView:
-      type: object
-      required:
-        - occurrenceId
-        - startsAt
-        - endsAt
-        - timezone
-      properties:
-        occurrenceId:
-          $ref: '#/components/schemas/Uuid'
-        startsAt:
-          $ref: '#/components/schemas/Instant'
-        endsAt:
-          $ref: '#/components/schemas/Instant'
-        timezone:
-          type: string
-        doorsOpenAt:
-          $ref: '#/components/schemas/Instant'
     EventVenueView:
       type: object
       required:

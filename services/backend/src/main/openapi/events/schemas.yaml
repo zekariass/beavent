@@ -350,3 +350,93 @@ SharedVenueList:
       type: array
       items:
         $ref: '#/SharedVenue'
+PublicEventPlace:
+  type: object
+  required: [name, area]
+  properties:
+    name:
+      type: string
+    landmark:
+      type: string
+    addressLine:
+      type: string
+    city:
+      type: string
+    area:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    latitude:
+      type: number
+      format: double
+    longitude:
+      type: number
+      format: double
+PublicEventOrganizer:
+  type: object
+  required: [slug, name]
+  properties:
+    slug:
+      type: string
+    name:
+      type: string
+PublicEventSettings:
+  type: object
+  required: [refundPolicy, maxTicketsPerOrder]
+  properties:
+    refundPolicy:
+      type: string
+      enum: [NO_REFUNDS, UNTIL_1_DAY, UNTIL_7_DAYS, UNTIL_30_DAYS, CUSTOM]
+    refundPolicyText:
+      type: string
+    minAge:
+      type: integer
+    maxTicketsPerOrder:
+      type: integer
+PublicEvent:
+  type: object
+  required: [id, slug, status, kind, format, sourceLanguage, currency, categoryCode, category, translations, content, settings, coverVariants, organizer]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    slug:
+      type: string
+    status:
+      $ref: '#/EventStatus'
+    kind:
+      $ref: '#/EventKind'
+    format:
+      type: string
+      enum: [IN_PERSON, ONLINE, HYBRID]
+    sourceLanguage:
+      type: string
+    currency:
+      type: string
+    categoryCode:
+      type: string
+    category:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    translations:
+      type: object
+      additionalProperties:
+        $ref: '#/EventTranslationView'
+    content:
+      $ref: '#/EventContent'
+    settings:
+      $ref: '#/PublicEventSettings'
+    coverUrl:
+      type: string
+    coverVariants:
+      type: object
+      description: Smaller sizes by name (w320, w960).
+      additionalProperties:
+        type: string
+    schedule:
+      $ref: '#/EventScheduleView'
+    place:
+      $ref: '#/PublicEventPlace'
+    onlineProvider:
+      type: string
+      description: Where an online or hybrid event is held. The join link is for ticket holders and is not here.
+    organizer:
+      $ref: '#/PublicEventOrganizer'
+    publishedAt:
+      $ref: ../common/schemas.yaml#/Instant

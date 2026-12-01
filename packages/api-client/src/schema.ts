@@ -2650,6 +2650,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/events/{organizerSlug}/{eventSlug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An event's public page
+         * @description Public. A published event (or one that was postponed, cancelled or is over) of an organizer, by their public addresses. The join link of an online event is not part of it.
+         */
+        get: operations["getPublicEvent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/event-venues": {
         parameters: {
             query?: never;
@@ -6750,15 +6770,6 @@ export interface components {
             items: components["schemas"]["Review"][];
             nextCursor?: string;
         };
-        SharedVenue: {
-            id: components["schemas"]["Uuid"];
-            name: string;
-            landmark?: string;
-            city?: string;
-        };
-        SharedVenueList: {
-            items: components["schemas"]["SharedVenue"][];
-        };
         /** @enum {string} */
         EventStatus: "DRAFT" | "PENDING_REVIEW" | "SCHEDULED" | "PUBLISHED" | "SALES_PAUSED" | "POSTPONED" | "CANCELLED" | "COMPLETED" | "ARCHIVED";
         /**
@@ -6766,30 +6777,6 @@ export interface components {
          * @enum {string}
          */
         EventKind: "SINGLE" | "MULTI_DAY";
-        EventRow: {
-            id: components["schemas"]["Uuid"];
-            slug: string;
-            title: string;
-            status: components["schemas"]["EventStatus"];
-            kind: components["schemas"]["EventKind"];
-            format: string;
-            nextStartsAt?: components["schemas"]["Instant"];
-            timezone?: string;
-            coverUrl?: string;
-            createdAt: components["schemas"]["Instant"];
-        };
-        EventPage: {
-            items: components["schemas"]["EventRow"][];
-            nextCursor?: string;
-        };
-        NewEvent: {
-            title: string;
-            /** @description An event category code (`MUSIC`) or its id. */
-            category: string;
-            kind: components["schemas"]["EventKind"];
-            /** @enum {string} */
-            sourceLanguage: "am" | "en";
-        };
         EventTranslationView: {
             title: string;
             summary?: string;
@@ -6826,6 +6813,96 @@ export interface components {
             highlights?: components["schemas"]["LocalizedTexts"][];
             links?: components["schemas"]["EventLink"][];
         };
+        PublicEventSettings: {
+            /** @enum {string} */
+            refundPolicy: "NO_REFUNDS" | "UNTIL_1_DAY" | "UNTIL_7_DAYS" | "UNTIL_30_DAYS" | "CUSTOM";
+            refundPolicyText?: string;
+            minAge?: number;
+            maxTicketsPerOrder: number;
+        };
+        EventScheduleView: {
+            occurrenceId: components["schemas"]["Uuid"];
+            startsAt: components["schemas"]["Instant"];
+            endsAt: components["schemas"]["Instant"];
+            timezone: string;
+            doorsOpenAt?: components["schemas"]["Instant"];
+        };
+        PublicEventPlace: {
+            name: string;
+            landmark?: string;
+            addressLine?: string;
+            city?: string;
+            area: components["schemas"]["LocalizedText"];
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
+        };
+        PublicEventOrganizer: {
+            slug: string;
+            name: string;
+        };
+        PublicEvent: {
+            id: components["schemas"]["Uuid"];
+            slug: string;
+            status: components["schemas"]["EventStatus"];
+            kind: components["schemas"]["EventKind"];
+            /** @enum {string} */
+            format: "IN_PERSON" | "ONLINE" | "HYBRID";
+            sourceLanguage: string;
+            currency: string;
+            categoryCode: string;
+            category: components["schemas"]["LocalizedText"];
+            translations: {
+                [key: string]: components["schemas"]["EventTranslationView"];
+            };
+            content: components["schemas"]["EventContent"];
+            settings: components["schemas"]["PublicEventSettings"];
+            coverUrl?: string;
+            /** @description Smaller sizes by name (w320, w960). */
+            coverVariants: {
+                [key: string]: string;
+            };
+            schedule?: components["schemas"]["EventScheduleView"];
+            place?: components["schemas"]["PublicEventPlace"];
+            /** @description Where an online or hybrid event is held. The join link is for ticket holders and is not here. */
+            onlineProvider?: string;
+            organizer: components["schemas"]["PublicEventOrganizer"];
+            publishedAt?: components["schemas"]["Instant"];
+        };
+        SharedVenue: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            landmark?: string;
+            city?: string;
+        };
+        SharedVenueList: {
+            items: components["schemas"]["SharedVenue"][];
+        };
+        EventRow: {
+            id: components["schemas"]["Uuid"];
+            slug: string;
+            title: string;
+            status: components["schemas"]["EventStatus"];
+            kind: components["schemas"]["EventKind"];
+            format: string;
+            nextStartsAt?: components["schemas"]["Instant"];
+            timezone?: string;
+            coverUrl?: string;
+            createdAt: components["schemas"]["Instant"];
+        };
+        EventPage: {
+            items: components["schemas"]["EventRow"][];
+            nextCursor?: string;
+        };
+        NewEvent: {
+            title: string;
+            /** @description An event category code (`MUSIC`) or its id. */
+            category: string;
+            kind: components["schemas"]["EventKind"];
+            /** @enum {string} */
+            sourceLanguage: "am" | "en";
+        };
         EventSettings: {
             /** @enum {string} */
             refundPolicy: "NO_REFUNDS" | "UNTIL_1_DAY" | "UNTIL_7_DAYS" | "UNTIL_30_DAYS" | "CUSTOM";
@@ -6835,13 +6912,6 @@ export interface components {
             waitlist: boolean;
             transfers: boolean;
             askMarketingConsent: boolean;
-        };
-        EventScheduleView: {
-            occurrenceId: components["schemas"]["Uuid"];
-            startsAt: components["schemas"]["Instant"];
-            endsAt: components["schemas"]["Instant"];
-            timezone: string;
-            doorsOpenAt?: components["schemas"]["Instant"];
         };
         EventVenueView: {
             /** @enum {string} */
@@ -13120,6 +13190,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReviewPage"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getPublicEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizerSlug: string;
+                eventSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The event. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicEvent"];
                 };
             };
             404: components["responses"]["NotFound"];

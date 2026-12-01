@@ -610,6 +610,70 @@ class EventsApiTests extends ApiTestSupport {
     }
 
     @Test
+    void aPublishedEventHasAPublicPageAndIsFoundInSearch() throws Exception {
+        Salon salon = newSalon("Stage " + UUID.randomUUID().toString().substring(0, 6));
+        String orgSlug = system.resultQuery("SELECT slug::text FROM tenant.organizations WHERE id = ?", salon.id())
+                .fetchOne(0, String.class);
+        String id = ready(salon, "Courtyard Jazz");
+        assertThat(call(
+                                put(path(salon, "/" + id + "/content")),
+                                Map.of(
+                                        "faqs",
+                                        List.of(Map.of(
+                                                "question", Map.of("en", "Can I bring a child?"),
+                                                "answer", Map.of("en", "Yes, until 20:00."))),
+                                        "links",
+                                        List.of(Map.of("label", "Band", "url", "https://example.com/band"))),
+                                salon.owner().token())
+                        .status())
+                .isEqualTo(200);
+
+        // Not public while a draft or waiting for review.
+        String page = "/v1/public/events/" + orgSlug + "/courtyard-jazz";
+        assertThat(call(get(page), null, null).status()).isEqualTo(404);
+        assertThat(submit(salon, id, null).text("status")).isEqualTo("PENDING_REVIEW");
+        assertThat(call(get(page), null, null).status()).isEqualTo(404);
+
+        // Approved: anyone can read it.
+        assertThat(decide(staff("MODERATOR"), id, "APPROVE", "Clear and complete.")
+                        .status())
+                .isEqualTo(200);
+        Call open = call(get(page), null, null);
+        assertThat(open.status()).as(String.valueOf(open.body())).isEqualTo(200);
+        JsonNode event = open.body();
+        assertThat(event.get("status").asString()).isEqualTo("PUBLISHED");
+        assertThat(event.get("organizer").get("slug").asString()).isEqualTo(orgSlug);
+        assertThat(event.get("translations").get("en").get("title").asString()).isEqualTo("Courtyard Jazz");
+        assertThat(event.get("content")
+                        .get("faqs")
+                        .get(0)
+                        .get("answer")
+                        .get("en")
+                        .asString())
+                .isEqualTo("Yes, until 20:00.");
+        assertThat(event.get("schedule").get("timezone").asString()).isEqualTo("Africa/Addis_Ababa");
+        assertThat(event.get("place").get("name").asString()).isNotBlank();
+        assertThat(event.get("category").get("en").asString()).isNotBlank();
+        assertThat(event.get("settings").get("maxTicketsPerOrder").asInt()).isPositive();
+        assertThat(event.has("reviewNote")).isFalse();
+        assertThat(event.has("readiness")).isFalse();
+        assertThat(call(get("/v1/public/events/" + orgSlug + "/no-such-event"), null, null)
+                        .status())
+                .isEqualTo(404);
+        assertThat(call(get("/v1/public/events/no-such-organizer/courtyard-jazz"), null, null)
+                        .status())
+                .isEqualTo(404);
+
+        // It is in the search, as an event, with the address of its page.
+        Call found = call(get("/v1/public/search?kind=EVENT&business=" + orgSlug), null, null);
+        assertThat(found.status()).as(String.valueOf(found.body())).isEqualTo(200);
+        JsonNode item = found.body().get("items").get(0);
+        assertThat(item.get("kind").asString()).isEqualTo("EVENT");
+        assertThat(item.get("eventSlug").asString()).isEqualTo("courtyard-jazz");
+        assertThat(item.get("path").asString()).isEqualTo("/" + orgSlug + "/courtyard-jazz");
+    }
+
+    @Test
     void onlyTheRightRolesAndTheRightOrganizationReachAnEvent() throws Exception {
         Salon salon = newSalon("Rights " + UUID.randomUUID().toString().substring(0, 6));
         String id = ready(salon, "Rights Night");

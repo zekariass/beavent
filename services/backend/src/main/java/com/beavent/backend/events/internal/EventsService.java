@@ -1,6 +1,7 @@
 package com.beavent.backend.events.internal;
 
 import com.beavent.backend.discovery.Listings;
+import com.beavent.backend.events.EventPages;
 import com.beavent.backend.events.Events;
 import com.beavent.backend.files.FileAccess;
 import com.beavent.backend.platform.ApiException;
@@ -28,6 +29,7 @@ import org.jooq.JSONB;
 import org.jooq.Record;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -37,7 +39,7 @@ import tools.jackson.databind.json.JsonMapper;
  * changes are published.
  */
 @Component
-class EventsService implements Events {
+class EventsService implements Events, EventPages {
 
     private static final Set<String> PROVIDERS =
             Set.of("ZOOM", "GOOGLE_MEET", "YOUTUBE_LIVE", "FACEBOOK_LIVE", "TELEGRAM", "CUSTOM");
@@ -258,6 +260,91 @@ class EventsService implements Events {
         Record e = system.resultQuery(EVENT + " WHERE e.org_id = ? AND e.id = ?", orgId, eventId)
                 .fetchOne();
         return e == null ? Optional.empty() : Optional.of(detail(e));
+    }
+
+    private static final TypeReference<Map<String, String>> TEXTS = new TypeReference<>() {};
+
+    private Map<String, String> texts(JSONB value) {
+        return value == null ? Map.of() : json.readValue(value.data(), TEXTS);
+    }
+
+    @Override
+    public Optional<PublicEvent> page(String organizerSlug, String eventSlug) {
+        Record e = system.resultQuery(
+                        EVENT
+                                + " JOIN tenant.organizations o ON o.id = e.org_id"
+                                + " WHERE o.slug = ?::citext AND e.slug = ?::citext"
+                                + " AND o.status IN ('ACTIVE','ONBOARDING') AND e.visibility IN ('PUBLIC','UNLISTED')"
+                                + " AND e.status IN ('PUBLISHED','SALES_PAUSED','POSTPONED','CANCELLED','COMPLETED')",
+                        organizerSlug,
+                        eventSlug)
+                .fetchOne();
+        if (e == null) {
+            return Optional.empty();
+        }
+        Detail d = detail(e);
+        Record org = system.resultQuery(
+                        "SELECT slug::text AS slug, display_name FROM tenant.organizations WHERE id = ?",
+                        e.get("org_id", UUID.class))
+                .fetchOne();
+        Map<String, String> category =
+                texts(system.resultQuery("SELECT name_i18n FROM ref.categories WHERE id = ?", d.categoryId())
+                        .fetchOne(0, JSONB.class));
+        Place place = null;
+        if (d.venue() != null && d.venue().placeId() != null) {
+            Record p = system.resultQuery("""
+                            SELECT p.name, p.landmark, p.address_line, p.city,
+                                   ST_Y(p.geo::geometry) AS lat, ST_X(p.geo::geometry) AS lng,
+                                   aa.name_i18n AS area_name, aa.name AS area_en
+                              FROM tenant.places p
+                              LEFT JOIN ref.administrative_areas aa ON aa.id = p.admin_area_id
+                             WHERE p.id = ?
+                            """, d.venue().placeId()).fetchOne();
+            if (p != null) {
+                Map<String, String> area = new LinkedHashMap<>(texts(p.get("area_name", JSONB.class)));
+                if (area.isEmpty() && p.get("area_en", String.class) != null) {
+                    area.put("en", p.get("area_en", String.class));
+                }
+                place = new Place(
+                        p.get("name", String.class),
+                        p.get("landmark", String.class),
+                        p.get("address_line", String.class),
+                        p.get("city", String.class),
+                        area,
+                        p.get("lat", Double.class),
+                        p.get("lng", Double.class));
+            }
+        }
+        Map<String, String> variants = Map.of();
+        String cover = null;
+        if (d.coverFileId() != null) {
+            Optional<FileAccess.PublicImage> image = files.publicImage(d.coverFileId());
+            if (image.isPresent()) {
+                cover = image.get().variants().getOrDefault("w960", image.get().url());
+                variants = image.get().variants();
+            }
+        }
+        Settings s = d.settings();
+        return Optional.of(new PublicEvent(
+                d.id(),
+                d.slug(),
+                d.status(),
+                d.kind(),
+                d.format(),
+                d.sourceLanguage(),
+                d.currency(),
+                d.categoryCode(),
+                category,
+                d.translations(),
+                d.content(),
+                new PublicSettings(s.refundPolicy(), s.refundPolicyText(), s.minAge(), s.maxTicketsPerOrder()),
+                cover,
+                variants,
+                d.schedule(),
+                place,
+                d.venue() == null ? null : d.venue().onlineProvider(),
+                new Organizer(org.get("slug", String.class), org.get("display_name", String.class)),
+                d.publishedAt()));
     }
 
     private Detail detail(Record e) {

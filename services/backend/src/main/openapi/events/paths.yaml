@@ -434,3 +434,34 @@ orgEventWithdraw:
         $ref: ../common/responses.yaml#/NotFound
       '409':
         $ref: ../common/responses.yaml#/Conflict
+publicEvent:
+  get:
+    tags: [Events]
+    operationId: getPublicEvent
+    summary: "An event's public page"
+    description: >-
+      Public. A published event (or one that was postponed, cancelled or is over) of an organizer, by their public
+      addresses. The join link of an online event is not part of it.
+    security: []
+    parameters:
+      - name: organizerSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventSlug
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: The event.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/PublicEvent
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests

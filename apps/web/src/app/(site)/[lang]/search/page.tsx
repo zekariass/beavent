@@ -9,7 +9,8 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { loadCity, loadPlaces } from "@/lib/discovery";
 import { savedLocationIds } from "@/lib/customer/saved";
 import { routeLanguage, translator } from "@/lib/i18n";
-import { parseFilters, toParams } from "@/lib/search-filters";
+import { parseFilters, searchHref, toParams, withFilters } from "@/lib/search-filters";
+import Link from "next/link";
 import { pick } from "@beavent/venue";
 
 type Props = PageProps<"/[lang]/search">;
@@ -46,6 +47,32 @@ export default async function SearchPage({ params, searchParams }: Props) {
           {filters.q ? `“${filters.q}”` : t("search.title")}
         </h1>
         <SearchBar language={language} filters={filters} city={city} areas={areas} compact />
+        <nav aria-label={t("search.scope.label")} className="flex gap-2 border-b border-border">
+          {(["places", "events"] as const).map((scope) => {
+            const current = (filters.scope ?? "places") === scope;
+            return (
+              <Link
+                key={scope}
+                href={searchHref(
+                  language,
+                  withFilters(filters, {
+                    scope: scope === "events" ? "events" : undefined,
+                    sort: undefined,
+                    bbox: undefined,
+                  }),
+                )}
+                aria-current={current ? "page" : undefined}
+                className={`bv-type-label -mb-px inline-flex min-h-12 items-center border-b-2 px-3 focus-visible:outline-2 focus-visible:outline-focus ${
+                  current
+                    ? "border-primary text-fg"
+                    : "border-transparent text-fg-muted hover:text-fg"
+                }`}
+              >
+                {t(`search.scope.${scope}`)}
+              </Link>
+            );
+          })}
+        </nav>
         <FilterBar
           language={language}
           filters={filters}

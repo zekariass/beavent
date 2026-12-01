@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { pick } from "@beavent/venue";
 import { FollowButton } from "@/components/discovery/FollowButton";
 import { PlaceImage } from "@/components/discovery/PlaceImage";
+import { EventResultRow } from "@/components/discovery/EventResultRow";
 import { VenueResultRow } from "@/components/discovery/VenueResultRow";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -19,7 +20,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, business } = await params;
   const language = routeLanguage(lang);
   const brand = await loadBrand(business).catch(() => null);
-  if (!brand || brand.places < 2) return { robots: { index: false } };
+  if (!brand) return { robots: { index: false } };
+  if (brand.places < 2) {
+    const events = await loadPlaces({ scope: "events" }, { business, limit: 1 }).catch(() => null);
+    if (!events || events.items.length === 0) return { robots: { index: false } };
+  }
   return {
     title: brand.name,
     description: pick(brand.description, language) || pick(brand.category, language),
@@ -37,11 +42,14 @@ export default async function BusinessPage({ params }: Props) {
   const language = routeLanguage(lang);
   const t = translator(language);
   const brand = await loadBrand(business);
-  const places =
-    brand && brand.places >= 2
-      ? await loadPlaces({}, { business, limit: 50 }).catch(() => null)
-      : null;
-  if (!brand || !places || places.items.length < 2) {
+  const [places, events] = brand
+    ? await Promise.all([
+        loadPlaces({}, { business, limit: 50 }).catch(() => null),
+        loadPlaces({ scope: "events" }, { business, limit: 12 }).catch(() => null),
+      ])
+    : [null, null];
+  const upcoming = events?.items ?? [];
+  if (!brand || !places || (places.items.length < 2 && upcoming.length === 0)) {
     const slugs = await loadLocationSlugs(business);
     if (!slugs?.[0]) notFound();
     redirect(`/${language}/b/${business}/${slugs[0]}`);
@@ -68,7 +76,7 @@ export default async function BusinessPage({ params }: Props) {
             <p className="bv-type-label text-fg-muted">
               {[
                 pick(brand.category, language),
-                t("brand.places", { count: brand.places }),
+                brand.places > 0 ? t("brand.places", { count: brand.places }) : "",
                 brand.followers > 0 ? t("follow.followers", { count: brand.followers }) : "",
               ]
                 .filter(Boolean)
@@ -85,22 +93,34 @@ export default async function BusinessPage({ params }: Props) {
             />
           </div>
         </header>
-        <section className="flex flex-col gap-2">
-          <h2 className="bv-type-title2 text-fg">{t("brand.locations")}</h2>
-          <ul>
-            {places.items.map((item) => (
-              <VenueResultRow
-                key={item.id}
-                item={item}
-                language={language}
-                save={{
-                  signedIn: saved.signedIn,
-                  saved: saved.ids.includes(item.locationId ?? ""),
-                }}
-              />
-            ))}
-          </ul>
-        </section>
+        {upcoming.length > 0 ? (
+          <section className="flex flex-col gap-2">
+            <h2 className="bv-type-title2 text-fg">{t("brand.events")}</h2>
+            <ul>
+              {upcoming.map((item) => (
+                <EventResultRow key={item.id} item={item} language={language} />
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {places.items.length > 0 ? (
+          <section className="flex flex-col gap-2">
+            <h2 className="bv-type-title2 text-fg">{t("brand.locations")}</h2>
+            <ul>
+              {places.items.map((item) => (
+                <VenueResultRow
+                  key={item.id}
+                  item={item}
+                  language={language}
+                  save={{
+                    signedIn: saved.signedIn,
+                    saved: saved.ids.includes(item.locationId ?? ""),
+                  }}
+                />
+              ))}
+            </ul>
+          </section>
+        ) : null}
         {reviews ? (
           <ReviewsSection
             page={reviews}
