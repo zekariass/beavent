@@ -1,0 +1,833 @@
+LocalizedTexts:
+  type: object
+  description: A text per language (`am`, `en`, `om`).
+  additionalProperties:
+    type: string
+EventKind:
+  type: string
+  enum: [SINGLE, MULTI_DAY, RECURRING, TIMED_ENTRY]
+  description: "`SINGLE`: one date and time (up to 24 hours). `MULTI_DAY`: one run over several days (up to 14). `RECURRING`: a pattern of dates (up to 200). `TIMED_ENTRY`: a pattern of days cut into slots people book (up to 2,000 slots). `RECURRING` and `TIMED_ENTRY` are dated with `PUT …/pattern`, the others with `PUT …/schedule`. Class series come with 6.7."
+EventStatus:
+  type: string
+  enum: [DRAFT, PENDING_REVIEW, SCHEDULED, PUBLISHED, SALES_PAUSED, POSTPONED, CANCELLED, COMPLETED, ARCHIVED]
+NewEvent:
+  type: object
+  required: [title, category, kind, sourceLanguage]
+  properties:
+    title:
+      type: string
+      minLength: 3
+      maxLength: 120
+    category:
+      type: string
+      description: An event category code (`MUSIC`) or its id.
+    kind:
+      $ref: '#/EventKind'
+    sourceLanguage:
+      type: string
+      enum: [am, en]
+EventTranslation:
+  type: object
+  required: [title]
+  properties:
+    title:
+      type: string
+      minLength: 3
+      maxLength: 120
+    summary:
+      type: string
+      maxLength: 280
+    description:
+      type: string
+      maxLength: 8000
+      description: Paragraphs separated by a blank line.
+    machineTranslated:
+      type: boolean
+EventTranslationView:
+  type: object
+  required: [title, machineTranslated]
+  properties:
+    title:
+      type: string
+    summary:
+      type: string
+    description:
+      type: string
+    machineTranslated:
+      type: boolean
+AgendaItem:
+  type: object
+  required: [title]
+  properties:
+    time:
+      type: string
+      pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+    title:
+      $ref: '#/LocalizedTexts'
+    description:
+      $ref: '#/LocalizedTexts'
+LineupPerson:
+  type: object
+  required: [name]
+  properties:
+    name:
+      type: string
+      maxLength: 120
+    role:
+      $ref: '#/LocalizedTexts'
+    bio:
+      $ref: '#/LocalizedTexts'
+EventFaq:
+  type: object
+  required: [question, answer]
+  properties:
+    question:
+      $ref: '#/LocalizedTexts'
+    answer:
+      $ref: '#/LocalizedTexts'
+EventLink:
+  type: object
+  required: [label, url]
+  properties:
+    label:
+      type: string
+      maxLength: 80
+    url:
+      type: string
+      maxLength: 310
+EventContent:
+  type: object
+  description: What the event page shows besides the description. At most 50 of each; every text is per language.
+  properties:
+    agenda:
+      type: array
+      items:
+        $ref: '#/AgendaItem'
+    lineup:
+      type: array
+      items:
+        $ref: '#/LineupPerson'
+    faqs:
+      type: array
+      items:
+        $ref: '#/EventFaq'
+    highlights:
+      type: array
+      items:
+        $ref: '#/LocalizedTexts'
+    links:
+      type: array
+      items:
+        $ref: '#/EventLink'
+EventSettings:
+  type: object
+  required: [refundPolicy, maxTicketsPerOrder, waitlist, transfers, askMarketingConsent]
+  properties:
+    refundPolicy:
+      type: string
+      enum: [NO_REFUNDS, UNTIL_1_DAY, UNTIL_7_DAYS, UNTIL_30_DAYS, CUSTOM]
+    refundPolicyText:
+      type: string
+      maxLength: 500
+    minAge:
+      type: integer
+      minimum: 0
+      maximum: 25
+    maxTicketsPerOrder:
+      type: integer
+      minimum: 1
+      maximum: 500
+    waitlist:
+      type: boolean
+    transfers:
+      type: boolean
+    askMarketingConsent:
+      type: boolean
+EventCover:
+  type: object
+  properties:
+    fileId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: An uploaded, processed image of the organization; absent takes the cover away.
+EventScheduleInput:
+  type: object
+  required: [startsAt, endsAt, timezone]
+  properties:
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+      description: The time zone of the place, for example `Africa/Addis_Ababa`.
+    doorsOpenAt:
+      $ref: ../common/schemas.yaml#/Instant
+EventPattern:
+  type: object
+  description: >-
+    How a recurring or timed-entry event repeats. It ends by `until` or `count` (exactly one). Every date becomes an
+    occurrence; for timed entry every slot of every date.
+  required: [frequency, startsOn, timezone, startTime]
+  properties:
+    frequency:
+      type: string
+      enum: [DAILY, WEEKLY, MONTHLY]
+      description: "`MONTHLY` repeats on the day of the month of `startsOn`; months without that day are passed by."
+    interval:
+      type: integer
+      minimum: 1
+      maximum: 12
+      description: Every this many days, weeks or months. 1 when absent.
+    weekdays:
+      type: array
+      items:
+        type: string
+        enum: [MO, TU, WE, TH, FR, SA, SU]
+      description: For `WEEKLY`; the weekday of `startsOn` when absent.
+    startsOn:
+      type: string
+      format: date
+      description: The first date, in the future.
+    until:
+      type: string
+      format: date
+      description: The last date (inclusive), within two years of `startsOn`.
+    count:
+      type: integer
+      minimum: 1
+      maximum: 366
+      description: How many dates there are before the skipped ones are taken away.
+    skip:
+      type: array
+      maxItems: 400
+      items:
+        type: string
+        format: date
+      description: Dates that do not happen.
+    timezone:
+      type: string
+    startTime:
+      type: string
+      pattern: ^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$
+      description: Local time it starts; for timed entry, when the day opens.
+    durationMinutes:
+      type: integer
+      description: "`RECURRING`: how long each date lasts, 15 to 1,440."
+    closesAt:
+      type: string
+      pattern: ^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$
+      description: "`TIMED_ENTRY`: when the day closes (the same day)."
+    slotMinutes:
+      type: integer
+      description: "`TIMED_ENTRY`: the length of a slot, 5 to 240 minutes."
+    doorsBeforeMinutes:
+      type: integer
+      description: "`RECURRING`: doors open this many minutes before the start, up to 600."
+EventOccurrence:
+  type: object
+  required: [id, startsAt, endsAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    slotLabel:
+      type: string
+      description: For timed entry, for example `10:00–10:30`.
+EventScheduleView:
+  type: object
+  required: [occurrenceId, startsAt, endsAt, timezone]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+    doorsOpenAt:
+      $ref: ../common/schemas.yaml#/Instant
+OnlineAccessInput:
+  type: object
+  required: [provider]
+  properties:
+    provider:
+      type: string
+      enum: [ZOOM, GOOGLE_MEET, YOUTUBE_LIVE, FACEBOOK_LIVE, TELEGRAM, CUSTOM]
+    url:
+      type: string
+      maxLength: 500
+      description: The join link, kept sealed and shown only to ticket holders. Absent keeps the one already set.
+    instructions:
+      type: string
+      maxLength: 500
+    revealAt:
+      $ref: ../common/schemas.yaml#/Instant
+EventVenueInput:
+  type: object
+  description: Where the event is. One of an own place (`locationId`) or a shared venue (`placeId`), and/or `online`; the event needs at least one.
+  properties:
+    locationId:
+      $ref: ../common/schemas.yaml#/Uuid
+    placeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    online:
+      $ref: '#/OnlineAccessInput'
+EventVenueView:
+  type: object
+  required: [type, onlineLinkSet]
+  properties:
+    type:
+      type: string
+      enum: [OWN_LOCATION, SHARED_VENUE, ONLINE, HYBRID]
+    locationId:
+      $ref: ../common/schemas.yaml#/Uuid
+    placeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    placeName:
+      type: string
+    landmark:
+      type: string
+    onlineProvider:
+      type: string
+    onlineLinkSet:
+      type: boolean
+    onlineRevealAt:
+      $ref: ../common/schemas.yaml#/Instant
+    onlineInstructions:
+      type: string
+EventCheck:
+  type: object
+  description: One thing to do before the event can be sent (`DETAILS`, `SCHEDULE`, `VENUE` are required; `TICKETS`, `COVER`, `TRANSLATIONS` are not).
+  required: [code, met, required]
+  properties:
+    code:
+      type: string
+    met:
+      type: boolean
+    required:
+      type: boolean
+EventDetail:
+  type: object
+  required: [id, slug, status, kind, format, sourceLanguage, currency, categoryId, categoryCode, translations, content, settings, occurrenceCount, occurrences, readiness, createdAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    slug:
+      type: string
+    status:
+      $ref: '#/EventStatus'
+    kind:
+      $ref: '#/EventKind'
+    format:
+      type: string
+      enum: [IN_PERSON, ONLINE, HYBRID]
+    sourceLanguage:
+      type: string
+    currency:
+      type: string
+    categoryId:
+      $ref: ../common/schemas.yaml#/Uuid
+    categoryCode:
+      type: string
+    translations:
+      type: object
+      additionalProperties:
+        $ref: '#/EventTranslationView'
+    content:
+      $ref: '#/EventContent'
+    settings:
+      $ref: '#/EventSettings'
+    coverFileId:
+      $ref: ../common/schemas.yaml#/Uuid
+    coverUrl:
+      type: string
+    schedule:
+      $ref: '#/EventScheduleView'
+    pattern:
+      $ref: '#/EventPattern'
+    occurrenceCount:
+      type: integer
+      description: How many dates (slots) the event has.
+    occurrences:
+      type: array
+      description: The next dates, or the first when over; up to 30.
+      items:
+        $ref: '#/EventOccurrence'
+    venue:
+      $ref: '#/EventVenueView'
+    publishAt:
+      $ref: ../common/schemas.yaml#/Instant
+    publishedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    submittedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    reviewNote:
+      type: string
+      description: Why staff sent the event back, until it is sent again.
+    readiness:
+      type: array
+      items:
+        $ref: '#/EventCheck'
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+EventRow:
+  type: object
+  required: [id, slug, title, status, kind, format, createdAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    slug:
+      type: string
+    title:
+      type: string
+    status:
+      $ref: '#/EventStatus'
+    kind:
+      $ref: '#/EventKind'
+    format:
+      type: string
+    nextStartsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+    coverUrl:
+      type: string
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+EventPage:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/EventRow'
+    nextCursor:
+      type: string
+EventSubmit:
+  type: object
+  properties:
+    publishAt:
+      $ref: ../common/schemas.yaml#/Instant
+      description: When to publish after any review; now when absent.
+SharedVenue:
+  type: object
+  required: [id, name]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      type: string
+    landmark:
+      type: string
+    city:
+      type: string
+SharedVenueList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/SharedVenue'
+PublicEventPlace:
+  type: object
+  required: [name, area]
+  properties:
+    name:
+      type: string
+    landmark:
+      type: string
+    addressLine:
+      type: string
+    city:
+      type: string
+    area:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    latitude:
+      type: number
+      format: double
+    longitude:
+      type: number
+      format: double
+PublicEventOrganizer:
+  type: object
+  required: [slug, name]
+  properties:
+    slug:
+      type: string
+    name:
+      type: string
+PublicEventSettings:
+  type: object
+  required: [refundPolicy, maxTicketsPerOrder]
+  properties:
+    refundPolicy:
+      type: string
+      enum: [NO_REFUNDS, UNTIL_1_DAY, UNTIL_7_DAYS, UNTIL_30_DAYS, CUSTOM]
+    refundPolicyText:
+      type: string
+    minAge:
+      type: integer
+    maxTicketsPerOrder:
+      type: integer
+PublicEvent:
+  type: object
+  required: [id, slug, status, kind, format, sourceLanguage, currency, categoryCode, category, translations, content, settings, coverVariants, occurrenceCount, occurrences, organizer]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    slug:
+      type: string
+    status:
+      $ref: '#/EventStatus'
+    kind:
+      $ref: '#/EventKind'
+    format:
+      type: string
+      enum: [IN_PERSON, ONLINE, HYBRID]
+    sourceLanguage:
+      type: string
+    currency:
+      type: string
+    categoryCode:
+      type: string
+    category:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    translations:
+      type: object
+      additionalProperties:
+        $ref: '#/EventTranslationView'
+    content:
+      $ref: '#/EventContent'
+    settings:
+      $ref: '#/PublicEventSettings'
+    coverUrl:
+      type: string
+    coverVariants:
+      type: object
+      description: Smaller sizes by name (w320, w960).
+      additionalProperties:
+        type: string
+    schedule:
+      $ref: '#/EventScheduleView'
+    pattern:
+      $ref: '#/EventPattern'
+    occurrenceCount:
+      type: integer
+    occurrences:
+      type: array
+      description: The next dates, up to 30.
+      items:
+        $ref: '#/EventOccurrence'
+    place:
+      $ref: '#/PublicEventPlace'
+    onlineProvider:
+      type: string
+      description: Where an online or hybrid event is held. The join link is for ticket holders and is not here.
+    organizer:
+      $ref: '#/PublicEventOrganizer'
+    publishedAt:
+      $ref: ../common/schemas.yaml#/Instant
+TicketPhase:
+  type: object
+  required: [name, priceMinor]
+  properties:
+    name:
+      $ref: '#/LocalizedTexts'
+    priceMinor:
+      type: integer
+      format: int64
+      minimum: 1
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    quantityLimit:
+      type: integer
+      minimum: 1
+      description: How many tickets sell at this price. The quantities of the phases so far add up, so the ticket type needs a `quantity`.
+TicketPhaseView:
+  type: object
+  required: [id, name, priceMinor]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      $ref: '#/LocalizedTexts'
+    priceMinor:
+      type: integer
+      format: int64
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    quantityLimit:
+      type: integer
+TicketTypeInput:
+  type: object
+  required: [name, pricing, priceMinor]
+  properties:
+    name:
+      $ref: '#/LocalizedTexts'
+    description:
+      $ref: '#/LocalizedTexts'
+    pricing:
+      type: string
+      enum: [PAID, FREE, DONATION, PAY_WHAT_YOU_WANT]
+    priceMinor:
+      type: integer
+      format: int64
+      minimum: 0
+      description: "`PAID`: the price. Donation and pay-what-you-want: the suggested amount. `FREE`: 0. In minor units of the event's currency."
+    minPriceMinor:
+      type: integer
+      format: int64
+      minimum: 0
+      description: Donation and pay-what-you-want only, and required for them; not for paid or free.
+    visibility:
+      type: string
+      enum: [VISIBLE, HIDDEN, HIDDEN_WHEN_UNAVAILABLE]
+      description: "`HIDDEN` is not listed on the event page. Access codes and box-office tickets come later."
+    quantity:
+      type: integer
+      minimum: 1
+      description: How many are for sale on each date; no limit of its own when absent.
+    minPerOrder:
+      type: integer
+      minimum: 1
+    maxPerOrder:
+      type: integer
+      minimum: 1
+      maximum: 500
+      description: At most the event's limit for an order.
+    salesStartAt:
+      $ref: ../common/schemas.yaml#/Instant
+    salesEndAt:
+      $ref: ../common/schemas.yaml#/Instant
+    releaseAfterTicketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: Goes on sale when that ticket type of the same event sells out or its sales end.
+    transferable:
+      type: boolean
+    requiresAttendeeDetails:
+      type: boolean
+    feeHandling:
+      type: string
+      enum: [PASS_TO_BUYER, ABSORB]
+    admissionsPerUnit:
+      type: integer
+      minimum: 1
+      maximum: 100
+      description: A table for 8 sells one unit and admits 8.
+    status:
+      type: string
+      enum: [ACTIVE, PAUSED, ARCHIVED]
+    phases:
+      type: array
+      maxItems: 6
+      items:
+        $ref: '#/TicketPhase'
+TicketStock:
+  type: object
+  required: [sold, reserved, held]
+  properties:
+    sold:
+      type: integer
+    reserved:
+      type: integer
+    held:
+      type: integer
+TicketType:
+  type: object
+  required: [id, name, description, pricing, priceMinor, currency, visibility, minPerOrder, maxPerOrder, transferable, requiresAttendeeDetails, feeHandling, admissionsPerUnit, status, phases, stock]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      $ref: '#/LocalizedTexts'
+    description:
+      $ref: '#/LocalizedTexts'
+    pricing:
+      type: string
+      enum: [PAID, FREE, DONATION, PAY_WHAT_YOU_WANT]
+    priceMinor:
+      type: integer
+      format: int64
+    minPriceMinor:
+      type: integer
+      format: int64
+    currency:
+      type: string
+    visibility:
+      type: string
+    quantity:
+      type: integer
+    minPerOrder:
+      type: integer
+    maxPerOrder:
+      type: integer
+    salesStartAt:
+      $ref: ../common/schemas.yaml#/Instant
+    salesEndAt:
+      $ref: ../common/schemas.yaml#/Instant
+    releaseAfterTicketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    transferable:
+      type: boolean
+    requiresAttendeeDetails:
+      type: boolean
+    feeHandling:
+      type: string
+    admissionsPerUnit:
+      type: integer
+    status:
+      type: string
+      enum: [ACTIVE, PAUSED, ARCHIVED]
+    phases:
+      type: array
+      items:
+        $ref: '#/TicketPhaseView'
+    stock:
+      $ref: '#/TicketStock'
+TicketTypeList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/TicketType'
+TicketPool:
+  type: object
+  required: [name, quantity, ticketTypeIds]
+  properties:
+    name:
+      type: string
+      maxLength: 60
+    quantity:
+      type: integer
+      minimum: 1
+    ticketTypeIds:
+      type: array
+      minItems: 1
+      items:
+        $ref: ../common/schemas.yaml#/Uuid
+EventCapacity:
+  type: object
+  required: [pools]
+  description: What one date can hold. Every date of the event has the same limits.
+  properties:
+    total:
+      type: integer
+      minimum: 1
+      description: The most people one date holds (the place's limit); no limit when absent.
+    pools:
+      type: array
+      maxItems: 10
+      description: Capacity several ticket types share.
+      items:
+        $ref: '#/TicketPool'
+EventHoldInput:
+  type: object
+  required: [name, quantity]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: Which date; absent for an event with one date.
+    ticketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: Which ticket type the tickets come out of; absent = out of the date's total.
+    name:
+      type: string
+      maxLength: 80
+      description: Who the tickets are kept for (sponsor, guests, press).
+    quantity:
+      type: integer
+      minimum: 1
+EventHold:
+  type: object
+  required: [id, occurrenceId, name, quantity, status, createdAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    ticketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      type: string
+    quantity:
+      type: integer
+    status:
+      type: string
+      enum: [ACTIVE, RELEASED]
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+EventHoldList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/EventHold'
+TicketOption:
+  type: object
+  required: [id, name, description, pricing, priceMinor, currency, state, minPerOrder, maxPerOrder, admissionsPerUnit, transferable, feeHandling]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      $ref: '#/LocalizedTexts'
+    description:
+      $ref: '#/LocalizedTexts'
+    pricing:
+      type: string
+      enum: [PAID, FREE, DONATION, PAY_WHAT_YOU_WANT]
+    priceMinor:
+      type: integer
+      format: int64
+      description: The price now - the phase that applies, else the base price.
+    minPriceMinor:
+      type: integer
+      format: int64
+    currency:
+      type: string
+    phaseName:
+      $ref: '#/LocalizedTexts'
+    state:
+      type: string
+      enum: [ON_SALE, NOT_YET, ENDED, SOLD_OUT, PAUSED]
+    salesStartAt:
+      $ref: ../common/schemas.yaml#/Instant
+      description: When it goes on sale, when `state` is `NOT_YET` because of a date.
+    left:
+      type: integer
+      description: How many can still be bought on this date; no limit when absent.
+    minPerOrder:
+      type: integer
+    maxPerOrder:
+      type: integer
+    admissionsPerUnit:
+      type: integer
+    transferable:
+      type: boolean
+    feeHandling:
+      type: string
+TicketOptions:
+  type: object
+  required: [occurrenceId, startsAt, items]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    items:
+      type: array
+      items:
+        $ref: '#/TicketOption'

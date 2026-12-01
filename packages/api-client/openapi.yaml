@@ -22,6 +22,10 @@ servers:
 security:
   - bearerAuth: []
 tags:
+  - name: Events
+    description: Writing, dating, placing and publishing events
+  - name: Marketing
+    description: SMS campaigns, counted links, and stopping from a message
   - name: Notifications
     description: What the signed-in person chose about reminders and quiet hours
   - name: Auth
@@ -6297,6 +6301,1347 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /v1/public/events/{organizerSlug}/{eventSlug}:
+    get:
+      tags:
+        - Events
+      operationId: getPublicEvent
+      summary: An event's public page
+      description: Public. A published event (or one that was postponed, cancelled or is over) of an organizer, by their public addresses. The join link of an online event is not part of it.
+      security: []
+      parameters:
+        - name: organizerSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: eventSlug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicEvent'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/orgs/{orgId}/event-venues:
+    get:
+      tags:
+        - Events
+      operationId: listEventVenues
+      summary: Shared venues an event can be held at
+      description: Needs `events.manage`. Venues whose name, landmark or city contains `q` (all when absent), by name, up to 30.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedVenueList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/orgs/{orgId}/events:
+    get:
+      tags:
+        - Events
+      operationId: listEvents
+      summary: The organization's events
+      description: 'Needs `events.manage`. `tab`: `UPCOMING` (default, soonest first), `DRAFTS` (drafts and events waiting for review) or `PAST`.'
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: tab
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - UPCOMING
+              - DRAFTS
+              - PAST
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - Events
+      operationId: createEvent
+      summary: Start an event as a draft
+      description: Needs `events.manage`. The seller of record is the organization's default legal entity and the currency its currency (`CONSTRAINT_VIOLATION` without registration details).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewEvent'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/events/{eventId}:
+    get:
+      tags:
+        - Events
+      operationId: getEvent
+      summary: An event with everything its organizer needs to finish it
+      description: Needs `events.manage`. `readiness` lists what is still needed before it can be sent.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+        - Events
+      operationId: deleteEvent
+      summary: Delete a draft
+      description: Needs `events.manage`. Only a draft can be deleted.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/translations/{language}:
+    put:
+      tags:
+        - Events
+      operationId: saveEventTranslation
+      summary: Write the title, summary and description in a language
+      description: Needs `events.manage`. Allowed until the event is over, except while it waits for review.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: language
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - am
+              - en
+              - om
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventTranslation'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/content:
+    put:
+      tags:
+        - Events
+      operationId: saveEventContent
+      summary: Set the agenda, line-up, FAQs, highlights and links
+      description: Needs `events.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventContent'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/settings:
+    put:
+      tags:
+        - Events
+      operationId: saveEventSettings
+      summary: Refund policy, age limit and the limits of an order
+      description: Needs `events.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventSettings'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/cover:
+    put:
+      tags:
+        - Events
+      operationId: saveEventCover
+      summary: Set or take away the cover picture
+      description: Needs `events.manage`. The picture is one the organization uploaded and that is ready (`REFERENCE_NOT_FOUND` otherwise).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventCover'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/events/{eventId}/schedule:
+    put:
+      tags:
+        - Events
+      operationId: saveEventSchedule
+      summary: Set when the event is
+      description: Needs `events.manage`. Only while the event is a draft (`CONFLICT` after). A single event lasts up to 24 hours, a multi-day event 2 to 14 days; the start is in the future.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventScheduleInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/pattern:
+    put:
+      tags:
+        - Events
+      operationId: saveEventPattern
+      summary: Set the pattern of a recurring or timed-entry event
+      description: Needs `events.manage`. Only for a `RECURRING` or `TIMED_ENTRY` event, and only while it is a draft (`CONFLICT` after). Makes every date of the pattern at once and replaces the ones made before; the place and online link already set carry over. At most 200 dates, or 2,000 slots, within two years; the first date is in the future.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventPattern'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/ticket-types:
+    get:
+      tags:
+        - Events
+      operationId: listTicketTypes
+      summary: The event's ticket types
+      description: Needs `events.manage`. With what has been sold, reserved and held, over every date.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketTypeList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Events
+      operationId: createTicketType
+      summary: Add a ticket type
+      description: Needs `events.manage`. Not while the event waits for review or is over. A quantity makes a limit for every date of the event; a price that changes (`phases`) is for paid tickets.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketTypeInput'
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketType'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/ticket-types/{typeId}:
+    put:
+      tags:
+        - Events
+      operationId: saveTicketType
+      summary: Change a ticket type
+      description: Needs `events.manage`. The whole ticket type is replaced. Once tickets are sold or held, its kind of price and how many people one ticket admits cannot change, and the quantity cannot go below what is taken (`CONFLICT`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: typeId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketTypeInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketType'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Events
+      operationId: deleteTicketType
+      summary: Delete a ticket type
+      description: Needs `events.manage`. Only a type nothing was ever sold or held from, and none waits for; archive any other (`CONFLICT`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: typeId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/capacity:
+    get:
+      tags:
+        - Events
+      operationId: getEventCapacity
+      summary: What one date of the event can hold
+      description: Needs `events.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventCapacity'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Events
+      operationId: saveEventCapacity
+      summary: Set what one date can hold, and the pools ticket types share
+      description: Needs `events.manage`. The limits apply to every date; they cannot go below what is sold, held or being bought (`CONFLICT`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventCapacity'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventCapacity'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/holds:
+    get:
+      tags:
+        - Events
+      operationId: listEventHolds
+      summary: Tickets kept back from sale
+      description: Needs `events.manage`. Newest first, up to 200.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventHoldList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Events
+      operationId: createEventHold
+      summary: Keep tickets back from sale
+      description: Needs `events.manage`. For sponsors, guests or press, once the event is published or about to be. Counts against every limit the tickets count against; `SOLD_OUT` when not enough are left.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventHoldInput'
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventHold'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/holds/{holdId}:
+    delete:
+      tags:
+        - Events
+      operationId: releaseEventHold
+      summary: Put held tickets back on sale
+      description: Needs `events.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: holdId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/public/events/{organizerSlug}/{eventSlug}/tickets:
+    get:
+      tags:
+        - Events
+      operationId: getPublicEventTickets
+      summary: The ticket types a buyer sees on one date of an event
+      description: Public. The next date when `occurrenceId` is absent. Prices are the ones that apply now. Hidden ticket types are not listed; one hidden when unavailable shows only while it is on sale.
+      security: []
+      parameters:
+        - name: organizerSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: eventSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: occurrenceId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: The ticket types.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketOptions'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/orgs/{orgId}/events/{eventId}/venue:
+    put:
+      tags:
+        - Events
+      operationId: saveEventVenue
+      summary: 'Set where the event is: an own place, a shared venue, online, or both'
+      description: Needs `events.manage`. Only while the event is a draft, and after the date is set (`CONSTRAINT_VIOLATION`). The join link of an online event is stored sealed and is not part of any answer.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventVenueInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/events/{eventId}/submit:
+    post:
+      tags:
+        - Events
+      operationId: submitEvent
+      summary: Send the event to be published
+      description: Needs `events.publish`. A new organizer's first event goes to staff review (`PENDING_REVIEW`); every other one is published now, or at `publishAt` (`SCHEDULED`). `CONSTRAINT_VIOLATION` names what is missing.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventSubmit'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/events/{eventId}/withdraw:
+    post:
+      tags:
+        - Events
+      operationId: withdrawEvent
+      summary: Take an event back from review to draft
+      description: Needs `events.publish`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/marketing/audience:
+    get:
+      tags:
+        - Marketing
+      operationId: getMarketingAudience
+      summary: How many people a campaign to this audience would reach
+      description: Needs `marketing.manage`. People who asked to stop are counted apart.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: audience
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/Audience'
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1095
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AudienceCount'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/orgs/{orgId}/marketing/campaigns:
+    get:
+      tags:
+        - Marketing
+      operationId: listCampaigns
+      summary: The business's campaigns, newest first
+      description: Needs `marketing.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - Marketing
+      operationId: createCampaign
+      summary: Start a campaign as a draft
+      description: Needs `marketing.manage`. Nothing is sent until the campaign is scheduled.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Campaign'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/marketing/campaigns/{campaignId}:
+    get:
+      tags:
+        - Marketing
+      operationId: getCampaign
+      summary: A campaign with what became of its messages
+      description: Needs `marketing.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Campaign'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Marketing
+      operationId: updateCampaign
+      summary: Change a draft
+      description: Needs `marketing.manage`. A campaign that was started cannot be changed (`CONFLICT`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Campaign'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+    delete:
+      tags:
+        - Marketing
+      operationId: deleteCampaign
+      summary: Delete a draft
+      description: Needs `marketing.manage`. Only a draft (or a cancelled campaign nobody was queued for) can be deleted.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/marketing/campaigns/{campaignId}/preview:
+    get:
+      tags:
+        - Marketing
+      operationId: previewCampaign
+      summary: How the message reads in each language, with the link and the stop line
+      description: Needs `marketing.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessagePreviewList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/marketing/campaigns/{campaignId}/test:
+    post:
+      tags:
+        - Marketing
+      operationId: testCampaign
+      summary: Send the message to your own confirmed phone
+      description: Needs `marketing.manage`. Ten test messages a day per person (`RATE_LIMITED` after).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessagePreview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/orgs/{orgId}/marketing/campaigns/{campaignId}/schedule:
+    post:
+      tags:
+        - Marketing
+      operationId: scheduleCampaign
+      summary: Send the campaign now or at a time
+      description: |
+        Needs `marketing.manage`. Messages go between 08:00 and 20:00 in the place's time, by text message, and never to
+        someone who asked to stop. At most 3 campaigns a day (`CONSTRAINT_VIOLATION`), and not to an empty audience.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Campaign'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/marketing/campaigns/{campaignId}/cancel:
+    post:
+      tags:
+        - Marketing
+      operationId: cancelCampaign
+      summary: Cancel a campaign; messages not yet sent are not sent
+      description: Needs `marketing.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Campaign'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/marketing/links:
+    get:
+      tags:
+        - Marketing
+      operationId: listTrackingLinks
+      summary: Counted links the business shares
+      description: Needs `marketing.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackingLinkList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - Marketing
+      operationId: createTrackingLink
+      summary: Make a short counted link to a place
+      description: Needs `marketing.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrackingLinkInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackingLink'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/marketing/links/{linkId}:
+    delete:
+      tags:
+        - Marketing
+      operationId: deleteTrackingLink
+      summary: Delete a link
+      description: Needs `marketing.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: linkId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/customers/{customerId}/marketing-consent:
+    get:
+      tags:
+        - Marketing
+      operationId: getMarketingConsent
+      summary: Whether the client agreed to hear from the business by text message
+      description: Needs `marketing.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketingConsent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags:
+        - Marketing
+      operationId: recordMarketingConsent
+      summary: Record that the client agrees (or no longer agrees) to hear from the business
+      description: |
+        Needs `marketing.manage`. The business attests that the client agreed (for example on a form); the note is kept
+        as evidence and the change is audited. A client who stops from a message's stop link is recorded the same way.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarketingConsentInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketingConsent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/public/links/{code}:
+    get:
+      tags:
+        - Marketing
+      operationId: followLink
+      summary: Count a click on a link from a message or a shared link, and say where it leads
+      description: Public. The web platform turns the answer into a redirect.
+      security: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkTarget'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/public/marketing/stop/{token}:
+    get:
+      tags:
+        - Marketing
+      operationId: getStopPage
+      summary: Which business a stop link is from
+      description: Public. Does not stop anything, so a link preview cannot.
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StopPage'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags:
+        - Marketing
+      operationId: stopMessages
+      summary: Stop hearing from the business by text message
+      description: Public. Withdraws the person's agreement, turns off news and offers for a follower, and holds every queued message.
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Stopped.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/me/notification-settings:
     get:
       tags:
@@ -7125,6 +8470,75 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/admin/events:
+    get:
+      tags:
+        - Admin
+      operationId: listEventsForReview
+      summary: Events waiting for review (default, oldest first) or sent back
+      description: Needs `admin.moderation`, in the organizer's market. `DRAFT` lists events staff sent back.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - PENDING_REVIEW
+              - DRAFT
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventReviewPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/events/{eventId}/decision:
+    post:
+      tags:
+        - Admin
+      operationId: decideEvent
+      summary: Approve an event or send it back with a reason (audited)
+      description: |
+        Needs `admin.moderation`; staff cannot decide about an organization they belong to. `APPROVE` puts the event live,
+        or on the calendar for its publishing time; `REJECT` returns it to the organizer as a draft with the reason.
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventDecision'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /v1/admin/reviews:
     get:
       tags:
@@ -15335,6 +16749,1314 @@ components:
             $ref: '#/components/schemas/Review'
         nextCursor:
           type: string
+    EventStatus:
+      type: string
+      enum:
+        - DRAFT
+        - PENDING_REVIEW
+        - SCHEDULED
+        - PUBLISHED
+        - SALES_PAUSED
+        - POSTPONED
+        - CANCELLED
+        - COMPLETED
+        - ARCHIVED
+    EventKind:
+      type: string
+      enum:
+        - SINGLE
+        - MULTI_DAY
+        - RECURRING
+        - TIMED_ENTRY
+      description: '`SINGLE`: one date and time (up to 24 hours). `MULTI_DAY`: one run over several days (up to 14). `RECURRING`: a pattern of dates (up to 200). `TIMED_ENTRY`: a pattern of days cut into slots people book (up to 2,000 slots). `RECURRING` and `TIMED_ENTRY` are dated with `PUT …/pattern`, the others with `PUT …/schedule`. Class series come with 6.7.'
+    EventTranslationView:
+      type: object
+      required:
+        - title
+        - machineTranslated
+      properties:
+        title:
+          type: string
+        summary:
+          type: string
+        description:
+          type: string
+        machineTranslated:
+          type: boolean
+    LocalizedTexts:
+      type: object
+      description: A text per language (`am`, `en`, `om`).
+      additionalProperties:
+        type: string
+    AgendaItem:
+      type: object
+      required:
+        - title
+      properties:
+        time:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        title:
+          $ref: '#/components/schemas/LocalizedTexts'
+        description:
+          $ref: '#/components/schemas/LocalizedTexts'
+    LineupPerson:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        role:
+          $ref: '#/components/schemas/LocalizedTexts'
+        bio:
+          $ref: '#/components/schemas/LocalizedTexts'
+    EventFaq:
+      type: object
+      required:
+        - question
+        - answer
+      properties:
+        question:
+          $ref: '#/components/schemas/LocalizedTexts'
+        answer:
+          $ref: '#/components/schemas/LocalizedTexts'
+    EventLink:
+      type: object
+      required:
+        - label
+        - url
+      properties:
+        label:
+          type: string
+          maxLength: 80
+        url:
+          type: string
+          maxLength: 310
+    EventContent:
+      type: object
+      description: What the event page shows besides the description. At most 50 of each; every text is per language.
+      properties:
+        agenda:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgendaItem'
+        lineup:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineupPerson'
+        faqs:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventFaq'
+        highlights:
+          type: array
+          items:
+            $ref: '#/components/schemas/LocalizedTexts'
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventLink'
+    PublicEventSettings:
+      type: object
+      required:
+        - refundPolicy
+        - maxTicketsPerOrder
+      properties:
+        refundPolicy:
+          type: string
+          enum:
+            - NO_REFUNDS
+            - UNTIL_1_DAY
+            - UNTIL_7_DAYS
+            - UNTIL_30_DAYS
+            - CUSTOM
+        refundPolicyText:
+          type: string
+        minAge:
+          type: integer
+        maxTicketsPerOrder:
+          type: integer
+    EventScheduleView:
+      type: object
+      required:
+        - occurrenceId
+        - startsAt
+        - endsAt
+        - timezone
+      properties:
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+        doorsOpenAt:
+          $ref: '#/components/schemas/Instant'
+    EventPattern:
+      type: object
+      description: How a recurring or timed-entry event repeats. It ends by `until` or `count` (exactly one). Every date becomes an occurrence; for timed entry every slot of every date.
+      required:
+        - frequency
+        - startsOn
+        - timezone
+        - startTime
+      properties:
+        frequency:
+          type: string
+          enum:
+            - DAILY
+            - WEEKLY
+            - MONTHLY
+          description: '`MONTHLY` repeats on the day of the month of `startsOn`; months without that day are passed by.'
+        interval:
+          type: integer
+          minimum: 1
+          maximum: 12
+          description: Every this many days, weeks or months. 1 when absent.
+        weekdays:
+          type: array
+          items:
+            type: string
+            enum:
+              - MO
+              - TU
+              - WE
+              - TH
+              - FR
+              - SA
+              - SU
+          description: For `WEEKLY`; the weekday of `startsOn` when absent.
+        startsOn:
+          type: string
+          format: date
+          description: The first date, in the future.
+        until:
+          type: string
+          format: date
+          description: The last date (inclusive), within two years of `startsOn`.
+        count:
+          type: integer
+          minimum: 1
+          maximum: 366
+          description: How many dates there are before the skipped ones are taken away.
+        skip:
+          type: array
+          maxItems: 400
+          items:
+            type: string
+            format: date
+          description: Dates that do not happen.
+        timezone:
+          type: string
+        startTime:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$
+          description: Local time it starts; for timed entry, when the day opens.
+        durationMinutes:
+          type: integer
+          description: '`RECURRING`: how long each date lasts, 15 to 1,440.'
+        closesAt:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$
+          description: '`TIMED_ENTRY`: when the day closes (the same day).'
+        slotMinutes:
+          type: integer
+          description: '`TIMED_ENTRY`: the length of a slot, 5 to 240 minutes.'
+        doorsBeforeMinutes:
+          type: integer
+          description: '`RECURRING`: doors open this many minutes before the start, up to 600.'
+    EventOccurrence:
+      type: object
+      required:
+        - id
+        - startsAt
+        - endsAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        slotLabel:
+          type: string
+          description: For timed entry, for example `10:00–10:30`.
+    PublicEventPlace:
+      type: object
+      required:
+        - name
+        - area
+      properties:
+        name:
+          type: string
+        landmark:
+          type: string
+        addressLine:
+          type: string
+        city:
+          type: string
+        area:
+          $ref: '#/components/schemas/LocalizedText'
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+    PublicEventOrganizer:
+      type: object
+      required:
+        - slug
+        - name
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+    PublicEvent:
+      type: object
+      required:
+        - id
+        - slug
+        - status
+        - kind
+        - format
+        - sourceLanguage
+        - currency
+        - categoryCode
+        - category
+        - translations
+        - content
+        - settings
+        - coverVariants
+        - occurrenceCount
+        - occurrences
+        - organizer
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        slug:
+          type: string
+        status:
+          $ref: '#/components/schemas/EventStatus'
+        kind:
+          $ref: '#/components/schemas/EventKind'
+        format:
+          type: string
+          enum:
+            - IN_PERSON
+            - ONLINE
+            - HYBRID
+        sourceLanguage:
+          type: string
+        currency:
+          type: string
+        categoryCode:
+          type: string
+        category:
+          $ref: '#/components/schemas/LocalizedText'
+        translations:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/EventTranslationView'
+        content:
+          $ref: '#/components/schemas/EventContent'
+        settings:
+          $ref: '#/components/schemas/PublicEventSettings'
+        coverUrl:
+          type: string
+        coverVariants:
+          type: object
+          description: Smaller sizes by name (w320, w960).
+          additionalProperties:
+            type: string
+        schedule:
+          $ref: '#/components/schemas/EventScheduleView'
+        pattern:
+          $ref: '#/components/schemas/EventPattern'
+        occurrenceCount:
+          type: integer
+        occurrences:
+          type: array
+          description: The next dates, up to 30.
+          items:
+            $ref: '#/components/schemas/EventOccurrence'
+        place:
+          $ref: '#/components/schemas/PublicEventPlace'
+        onlineProvider:
+          type: string
+          description: Where an online or hybrid event is held. The join link is for ticket holders and is not here.
+        organizer:
+          $ref: '#/components/schemas/PublicEventOrganizer'
+        publishedAt:
+          $ref: '#/components/schemas/Instant'
+    SharedVenue:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          type: string
+        landmark:
+          type: string
+        city:
+          type: string
+    SharedVenueList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedVenue'
+    EventRow:
+      type: object
+      required:
+        - id
+        - slug
+        - title
+        - status
+        - kind
+        - format
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        slug:
+          type: string
+        title:
+          type: string
+        status:
+          $ref: '#/components/schemas/EventStatus'
+        kind:
+          $ref: '#/components/schemas/EventKind'
+        format:
+          type: string
+        nextStartsAt:
+          $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+        coverUrl:
+          type: string
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+    EventPage:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventRow'
+        nextCursor:
+          type: string
+    NewEvent:
+      type: object
+      required:
+        - title
+        - category
+        - kind
+        - sourceLanguage
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 120
+        category:
+          type: string
+          description: An event category code (`MUSIC`) or its id.
+        kind:
+          $ref: '#/components/schemas/EventKind'
+        sourceLanguage:
+          type: string
+          enum:
+            - am
+            - en
+    EventSettings:
+      type: object
+      required:
+        - refundPolicy
+        - maxTicketsPerOrder
+        - waitlist
+        - transfers
+        - askMarketingConsent
+      properties:
+        refundPolicy:
+          type: string
+          enum:
+            - NO_REFUNDS
+            - UNTIL_1_DAY
+            - UNTIL_7_DAYS
+            - UNTIL_30_DAYS
+            - CUSTOM
+        refundPolicyText:
+          type: string
+          maxLength: 500
+        minAge:
+          type: integer
+          minimum: 0
+          maximum: 25
+        maxTicketsPerOrder:
+          type: integer
+          minimum: 1
+          maximum: 500
+        waitlist:
+          type: boolean
+        transfers:
+          type: boolean
+        askMarketingConsent:
+          type: boolean
+    EventVenueView:
+      type: object
+      required:
+        - type
+        - onlineLinkSet
+      properties:
+        type:
+          type: string
+          enum:
+            - OWN_LOCATION
+            - SHARED_VENUE
+            - ONLINE
+            - HYBRID
+        locationId:
+          $ref: '#/components/schemas/Uuid'
+        placeId:
+          $ref: '#/components/schemas/Uuid'
+        placeName:
+          type: string
+        landmark:
+          type: string
+        onlineProvider:
+          type: string
+        onlineLinkSet:
+          type: boolean
+        onlineRevealAt:
+          $ref: '#/components/schemas/Instant'
+        onlineInstructions:
+          type: string
+    EventCheck:
+      type: object
+      description: One thing to do before the event can be sent (`DETAILS`, `SCHEDULE`, `VENUE` are required; `TICKETS`, `COVER`, `TRANSLATIONS` are not).
+      required:
+        - code
+        - met
+        - required
+      properties:
+        code:
+          type: string
+        met:
+          type: boolean
+        required:
+          type: boolean
+    EventDetail:
+      type: object
+      required:
+        - id
+        - slug
+        - status
+        - kind
+        - format
+        - sourceLanguage
+        - currency
+        - categoryId
+        - categoryCode
+        - translations
+        - content
+        - settings
+        - occurrenceCount
+        - occurrences
+        - readiness
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        slug:
+          type: string
+        status:
+          $ref: '#/components/schemas/EventStatus'
+        kind:
+          $ref: '#/components/schemas/EventKind'
+        format:
+          type: string
+          enum:
+            - IN_PERSON
+            - ONLINE
+            - HYBRID
+        sourceLanguage:
+          type: string
+        currency:
+          type: string
+        categoryId:
+          $ref: '#/components/schemas/Uuid'
+        categoryCode:
+          type: string
+        translations:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/EventTranslationView'
+        content:
+          $ref: '#/components/schemas/EventContent'
+        settings:
+          $ref: '#/components/schemas/EventSettings'
+        coverFileId:
+          $ref: '#/components/schemas/Uuid'
+        coverUrl:
+          type: string
+        schedule:
+          $ref: '#/components/schemas/EventScheduleView'
+        pattern:
+          $ref: '#/components/schemas/EventPattern'
+        occurrenceCount:
+          type: integer
+          description: How many dates (slots) the event has.
+        occurrences:
+          type: array
+          description: The next dates, or the first when over; up to 30.
+          items:
+            $ref: '#/components/schemas/EventOccurrence'
+        venue:
+          $ref: '#/components/schemas/EventVenueView'
+        publishAt:
+          $ref: '#/components/schemas/Instant'
+        publishedAt:
+          $ref: '#/components/schemas/Instant'
+        submittedAt:
+          $ref: '#/components/schemas/Instant'
+        reviewNote:
+          type: string
+          description: Why staff sent the event back, until it is sent again.
+        readiness:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventCheck'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+    EventTranslation:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 120
+        summary:
+          type: string
+          maxLength: 280
+        description:
+          type: string
+          maxLength: 8000
+          description: Paragraphs separated by a blank line.
+        machineTranslated:
+          type: boolean
+    EventCover:
+      type: object
+      properties:
+        fileId:
+          $ref: '#/components/schemas/Uuid'
+          description: An uploaded, processed image of the organization; absent takes the cover away.
+    EventScheduleInput:
+      type: object
+      required:
+        - startsAt
+        - endsAt
+        - timezone
+      properties:
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+          description: The time zone of the place, for example `Africa/Addis_Ababa`.
+        doorsOpenAt:
+          $ref: '#/components/schemas/Instant'
+    TicketPhaseView:
+      type: object
+      required:
+        - id
+        - name
+        - priceMinor
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        priceMinor:
+          type: integer
+          format: int64
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        quantityLimit:
+          type: integer
+    TicketStock:
+      type: object
+      required:
+        - sold
+        - reserved
+        - held
+      properties:
+        sold:
+          type: integer
+        reserved:
+          type: integer
+        held:
+          type: integer
+    TicketType:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - pricing
+        - priceMinor
+        - currency
+        - visibility
+        - minPerOrder
+        - maxPerOrder
+        - transferable
+        - requiresAttendeeDetails
+        - feeHandling
+        - admissionsPerUnit
+        - status
+        - phases
+        - stock
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        description:
+          $ref: '#/components/schemas/LocalizedTexts'
+        pricing:
+          type: string
+          enum:
+            - PAID
+            - FREE
+            - DONATION
+            - PAY_WHAT_YOU_WANT
+        priceMinor:
+          type: integer
+          format: int64
+        minPriceMinor:
+          type: integer
+          format: int64
+        currency:
+          type: string
+        visibility:
+          type: string
+        quantity:
+          type: integer
+        minPerOrder:
+          type: integer
+        maxPerOrder:
+          type: integer
+        salesStartAt:
+          $ref: '#/components/schemas/Instant'
+        salesEndAt:
+          $ref: '#/components/schemas/Instant'
+        releaseAfterTicketTypeId:
+          $ref: '#/components/schemas/Uuid'
+        transferable:
+          type: boolean
+        requiresAttendeeDetails:
+          type: boolean
+        feeHandling:
+          type: string
+        admissionsPerUnit:
+          type: integer
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - PAUSED
+            - ARCHIVED
+        phases:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketPhaseView'
+        stock:
+          $ref: '#/components/schemas/TicketStock'
+    TicketTypeList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketType'
+    TicketPhase:
+      type: object
+      required:
+        - name
+        - priceMinor
+      properties:
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        priceMinor:
+          type: integer
+          format: int64
+          minimum: 1
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        quantityLimit:
+          type: integer
+          minimum: 1
+          description: How many tickets sell at this price. The quantities of the phases so far add up, so the ticket type needs a `quantity`.
+    TicketTypeInput:
+      type: object
+      required:
+        - name
+        - pricing
+        - priceMinor
+      properties:
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        description:
+          $ref: '#/components/schemas/LocalizedTexts'
+        pricing:
+          type: string
+          enum:
+            - PAID
+            - FREE
+            - DONATION
+            - PAY_WHAT_YOU_WANT
+        priceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: '`PAID`: the price. Donation and pay-what-you-want: the suggested amount. `FREE`: 0. In minor units of the event''s currency.'
+        minPriceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Donation and pay-what-you-want only, and required for them; not for paid or free.
+        visibility:
+          type: string
+          enum:
+            - VISIBLE
+            - HIDDEN
+            - HIDDEN_WHEN_UNAVAILABLE
+          description: '`HIDDEN` is not listed on the event page. Access codes and box-office tickets come later.'
+        quantity:
+          type: integer
+          minimum: 1
+          description: How many are for sale on each date; no limit of its own when absent.
+        minPerOrder:
+          type: integer
+          minimum: 1
+        maxPerOrder:
+          type: integer
+          minimum: 1
+          maximum: 500
+          description: At most the event's limit for an order.
+        salesStartAt:
+          $ref: '#/components/schemas/Instant'
+        salesEndAt:
+          $ref: '#/components/schemas/Instant'
+        releaseAfterTicketTypeId:
+          $ref: '#/components/schemas/Uuid'
+          description: Goes on sale when that ticket type of the same event sells out or its sales end.
+        transferable:
+          type: boolean
+        requiresAttendeeDetails:
+          type: boolean
+        feeHandling:
+          type: string
+          enum:
+            - PASS_TO_BUYER
+            - ABSORB
+        admissionsPerUnit:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: A table for 8 sells one unit and admits 8.
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - PAUSED
+            - ARCHIVED
+        phases:
+          type: array
+          maxItems: 6
+          items:
+            $ref: '#/components/schemas/TicketPhase'
+    TicketPool:
+      type: object
+      required:
+        - name
+        - quantity
+        - ticketTypeIds
+      properties:
+        name:
+          type: string
+          maxLength: 60
+        quantity:
+          type: integer
+          minimum: 1
+        ticketTypeIds:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Uuid'
+    EventCapacity:
+      type: object
+      required:
+        - pools
+      description: What one date can hold. Every date of the event has the same limits.
+      properties:
+        total:
+          type: integer
+          minimum: 1
+          description: The most people one date holds (the place's limit); no limit when absent.
+        pools:
+          type: array
+          maxItems: 10
+          description: Capacity several ticket types share.
+          items:
+            $ref: '#/components/schemas/TicketPool'
+    EventHold:
+      type: object
+      required:
+        - id
+        - occurrenceId
+        - name
+        - quantity
+        - status
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        ticketTypeId:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          type: string
+        quantity:
+          type: integer
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - RELEASED
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+    EventHoldList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventHold'
+    EventHoldInput:
+      type: object
+      required:
+        - name
+        - quantity
+      properties:
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+          description: Which date; absent for an event with one date.
+        ticketTypeId:
+          $ref: '#/components/schemas/Uuid'
+          description: Which ticket type the tickets come out of; absent = out of the date's total.
+        name:
+          type: string
+          maxLength: 80
+          description: Who the tickets are kept for (sponsor, guests, press).
+        quantity:
+          type: integer
+          minimum: 1
+    TicketOption:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - pricing
+        - priceMinor
+        - currency
+        - state
+        - minPerOrder
+        - maxPerOrder
+        - admissionsPerUnit
+        - transferable
+        - feeHandling
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        description:
+          $ref: '#/components/schemas/LocalizedTexts'
+        pricing:
+          type: string
+          enum:
+            - PAID
+            - FREE
+            - DONATION
+            - PAY_WHAT_YOU_WANT
+        priceMinor:
+          type: integer
+          format: int64
+          description: The price now - the phase that applies, else the base price.
+        minPriceMinor:
+          type: integer
+          format: int64
+        currency:
+          type: string
+        phaseName:
+          $ref: '#/components/schemas/LocalizedTexts'
+        state:
+          type: string
+          enum:
+            - ON_SALE
+            - NOT_YET
+            - ENDED
+            - SOLD_OUT
+            - PAUSED
+        salesStartAt:
+          $ref: '#/components/schemas/Instant'
+          description: When it goes on sale, when `state` is `NOT_YET` because of a date.
+        left:
+          type: integer
+          description: How many can still be bought on this date; no limit when absent.
+        minPerOrder:
+          type: integer
+        maxPerOrder:
+          type: integer
+        admissionsPerUnit:
+          type: integer
+        transferable:
+          type: boolean
+        feeHandling:
+          type: string
+    TicketOptions:
+      type: object
+      required:
+        - occurrenceId
+        - startsAt
+        - items
+      properties:
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketOption'
+    OnlineAccessInput:
+      type: object
+      required:
+        - provider
+      properties:
+        provider:
+          type: string
+          enum:
+            - ZOOM
+            - GOOGLE_MEET
+            - YOUTUBE_LIVE
+            - FACEBOOK_LIVE
+            - TELEGRAM
+            - CUSTOM
+        url:
+          type: string
+          maxLength: 500
+          description: The join link, kept sealed and shown only to ticket holders. Absent keeps the one already set.
+        instructions:
+          type: string
+          maxLength: 500
+        revealAt:
+          $ref: '#/components/schemas/Instant'
+    EventVenueInput:
+      type: object
+      description: Where the event is. One of an own place (`locationId`) or a shared venue (`placeId`), and/or `online`; the event needs at least one.
+      properties:
+        locationId:
+          $ref: '#/components/schemas/Uuid'
+        placeId:
+          $ref: '#/components/schemas/Uuid'
+        online:
+          $ref: '#/components/schemas/OnlineAccessInput'
+    EventSubmit:
+      type: object
+      properties:
+        publishAt:
+          $ref: '#/components/schemas/Instant'
+          description: When to publish after any review; now when absent.
+    Audience:
+      type: string
+      enum:
+        - FOLLOWERS
+        - CLIENTS
+        - PAST_CLIENTS
+        - LAPSED_CLIENTS
+      description: |
+        `FOLLOWERS`: people who follow the business and keep "news and offers" on. `CLIENTS`: clients with a phone number
+        and a recorded agreement to hear from the business. `PAST_CLIENTS`: those clients who came within `days` (default
+        365). `LAPSED_CLIENTS`: those whose last visit was longer than `days` ago (default 90).
+    AudienceCount:
+      type: object
+      required:
+        - audience
+        - reachable
+        - suppressed
+      properties:
+        audience:
+          $ref: '#/components/schemas/Audience'
+        reachable:
+          type: integer
+          description: People a campaign would reach.
+        suppressed:
+          type: integer
+          description: People left out because they asked to stop.
+    CampaignTexts:
+      type: object
+      description: The message per language; a person gets their language's text, or the other one when it is empty. `{name}` is replaced by the person's given name.
+      properties:
+        am:
+          type: string
+          maxLength: 960
+        en:
+          type: string
+          maxLength: 960
+    CampaignStats:
+      type: object
+      required:
+        - recipients
+        - sent
+        - failed
+        - suppressed
+        - clicks
+      properties:
+        recipients:
+          type: integer
+        sent:
+          type: integer
+        failed:
+          type: integer
+        suppressed:
+          type: integer
+          description: Not sent because the person stopped (or the campaign was cancelled) first.
+        clicks:
+          type: integer
+          description: People who opened the link in the message.
+    Campaign:
+      type: object
+      required:
+        - id
+        - name
+        - audience
+        - texts
+        - status
+        - stats
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          type: string
+        audience:
+          $ref: '#/components/schemas/Audience'
+        days:
+          type: integer
+        locationId:
+          $ref: '#/components/schemas/Uuid'
+        texts:
+          $ref: '#/components/schemas/CampaignTexts'
+        status:
+          type: string
+          enum:
+            - DRAFT
+            - SCHEDULED
+            - SENDING
+            - SENT
+            - CANCELLED
+            - FAILED
+        scheduledAt:
+          $ref: '#/components/schemas/Instant'
+        sentAt:
+          $ref: '#/components/schemas/Instant'
+        stats:
+          $ref: '#/components/schemas/CampaignStats'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+    CampaignList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Campaign'
+    CampaignInput:
+      type: object
+      required:
+        - name
+        - audience
+        - texts
+      properties:
+        name:
+          type: string
+          maxLength: 80
+        audience:
+          $ref: '#/components/schemas/Audience'
+        days:
+          type: integer
+          minimum: 1
+          maximum: 1095
+        locationId:
+          $ref: '#/components/schemas/Uuid'
+          description: The place the link in the message opens; the first active place when absent.
+        texts:
+          $ref: '#/components/schemas/CampaignTexts'
+    MessagePreview:
+      type: object
+      description: A message as a person will read it, with the link and the stop line.
+      required:
+        - language
+        - text
+        - characters
+        - segments
+      properties:
+        language:
+          type: string
+          enum:
+            - am
+            - en
+        text:
+          type: string
+        characters:
+          type: integer
+        segments:
+          type: integer
+          description: How many text messages it takes (160 characters in one for Latin text, 70 once Amharic is in it).
+    MessagePreviewList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessagePreview'
+    ScheduleInput:
+      type: object
+      properties:
+        at:
+          $ref: '#/components/schemas/Instant'
+          description: When to send; now when absent. Messages go between 08:00 and 20:00 in the place's time.
+    TrackingLink:
+      type: object
+      required:
+        - id
+        - code
+        - url
+        - name
+        - clicks
+        - clicksLast7Days
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        code:
+          type: string
+        url:
+          type: string
+          description: The short link to share.
+        name:
+          type: string
+        locationId:
+          $ref: '#/components/schemas/Uuid'
+        clicks:
+          type: integer
+        clicksLast7Days:
+          type: integer
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+    TrackingLinkList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrackingLink'
+    TrackingLinkInput:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          maxLength: 80
+        locationId:
+          $ref: '#/components/schemas/Uuid'
+    MarketingConsent:
+      type: object
+      description: Whether the client agreed to hear from the business by text message.
+      required:
+        - granted
+      properties:
+        granted:
+          type: boolean
+        at:
+          $ref: '#/components/schemas/Instant'
+        source:
+          type: string
+    MarketingConsentInput:
+      type: object
+      required:
+        - granted
+      properties:
+        granted:
+          type: boolean
+        note:
+          type: string
+          maxLength: 300
+          description: How the client agreed (kept as evidence).
+    LinkTarget:
+      type: object
+      description: Where a counted link leads, as a path on the web platform (without the language) and the campaign parameters to add.
+      required:
+        - path
+        - params
+      properties:
+        path:
+          type: string
+        params:
+          type: object
+          additionalProperties:
+            type: string
+    StopPage:
+      type: object
+      required:
+        - business
+      properties:
+        business:
+          type: string
     NotificationSettings:
       type: object
       description: |
@@ -16128,6 +18850,69 @@ components:
             $ref: '#/components/schemas/MarketplaceListing'
         page:
           $ref: '#/components/schemas/PageInfo'
+    EventReview:
+      type: object
+      required:
+        - id
+        - orgId
+        - organizer
+        - status
+        - kind
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        orgId:
+          $ref: '#/components/schemas/Uuid'
+        organizer:
+          type: string
+        title:
+          type: string
+        status:
+          type: string
+        kind:
+          type: string
+          enum:
+            - SINGLE
+            - MULTI_DAY
+            - RECURRING
+            - TIMED_ENTRY
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+        categoryCode:
+          type: string
+        submittedAt:
+          $ref: '#/components/schemas/Instant'
+        reviewNote:
+          type: string
+    EventReviewPage:
+      type: object
+      required:
+        - items
+        - page
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventReview'
+        page:
+          $ref: '#/components/schemas/PageInfo'
+    EventDecision:
+      type: object
+      required:
+        - decision
+        - reason
+      properties:
+        decision:
+          type: string
+          enum:
+            - APPROVE
+            - REJECT
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
     StaffReviewReport:
       type: object
       required:

@@ -968,3 +968,54 @@ ReviewDecision:
       type: string
       minLength: 5
       maxLength: 500
+
+EventReview:
+  type: object
+  required: [id, orgId, organizer, status, kind]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    orgId:
+      $ref: ../common/schemas.yaml#/Uuid
+    organizer:
+      type: string
+    title:
+      type: string
+    status:
+      type: string
+    kind:
+      type: string
+      enum: [SINGLE, MULTI_DAY, RECURRING, TIMED_ENTRY]
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+    categoryCode:
+      type: string
+    submittedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    reviewNote:
+      type: string
+
+EventReviewPage:
+  type: object
+  required: [items, page]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/EventReview'
+    page:
+      $ref: ../common/schemas.yaml#/PageInfo
+
+EventDecision:
+  type: object
+  required: [decision, reason]
+  properties:
+    decision:
+      type: string
+      enum: [APPROVE, REJECT]
+    reason:
+      type: string
+      minLength: 5
+      maxLength: 500
