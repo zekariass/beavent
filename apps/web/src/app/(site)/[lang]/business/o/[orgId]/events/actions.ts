@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { parse } from "@beavent/money";
 import { localToInstant } from "@beavent/venue";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, problemText } from "@/lib/business/session";
@@ -324,4 +325,192 @@ export async function deleteEvent(language: string, orgId: string, eventId: stri
   ).DELETE("/v1/orgs/{orgId}/events/{eventId}", { params: { path: { orgId, eventId } } });
   revalidatePath(base(language, orgId));
   redirect(`${base(language, orgId)}?tab=DRAFTS`);
+}
+
+/** "150" or "150.50" in the event's currency as minor units; `null` when empty, `NaN` when it is not an amount. */
+function minor(value: string, currency: string): number | null {
+  if (!value.trim()) return null;
+  try {
+    return parse(value, currency).amountMinor;
+  } catch {
+    return Number.NaN;
+  }
+}
+
+/** A date and a time from the form as an instant in the event's zone; the time defaults to midnight. */
+function instantOf(form: FormData, dateName: string, timeName: string): string | undefined {
+  const date = text(form, dateName);
+  return date ? localToInstant(date, text(form, timeName) || "00:00", ZONE) : undefined;
+}
+
+/** Adds a ticket type (`typeId` null) or saves changes to one. */
+export async function saveTicketType(
+  language: string,
+  orgId: string,
+  eventId: string,
+  typeId: string | null,
+  currency: string,
+  _: EventState,
+  form: FormData,
+): Promise<EventState> {
+  const t = translator(routeLanguage(language));
+  const pricing = text(form, "pricing") as "PAID" | "FREE" | "DONATION" | "PAY_WHAT_YOU_WANT";
+  const price = minor(text(form, "price"), currency);
+  const least = minor(text(form, "minPrice"), currency);
+  const phaseRows = [...rows(form, "phase").values()];
+  const phasePrices = phaseRows.map((r) => minor(r.get("price") ?? "", currency));
+  if ([price, least, ...phasePrices].some((v) => v !== null && Number.isNaN(v))) {
+    return { error: t("portal.events.tickets.amountError") };
+  }
+  const whole = (name: string) => {
+    const n = Number(text(form, name));
+    return text(form, name) && Number.isInteger(n) ? n : undefined;
+  };
+  const texts = (en: string, am: string) => {
+    const out: Record<string, string> = {};
+    if (text(form, en)) out.en = text(form, en);
+    if (text(form, am)) out.am = text(form, am);
+    return out;
+  };
+  const phases = phaseRows.flatMap((r, i) => {
+    const name: Record<string, string> = {};
+    if (r.get("name.en")) name.en = r.get("name.en")!;
+    if (r.get("name.am")) name.am = r.get("name.am")!;
+    if (!phasePrices[i] && !Object.keys(name).length) return [];
+    const at = (date?: string, time?: string) =>
+      date ? localToInstant(date, time || "00:00", ZONE) : undefined;
+    return [
+      {
+        name,
+        priceMinor: phasePrices[i] ?? 0,
+        startsAt: at(r.get("fromDate"), r.get("fromTime")),
+        endsAt: at(r.get("toDate"), r.get("toTime")),
+        quantityLimit: r.get("quantityLimit") ? Number(r.get("quantityLimit")) : undefined,
+      },
+    ];
+  });
+  const body = {
+    name: texts("name.en", "name.am"),
+    description: texts("description.en", "description.am"),
+    pricing,
+    priceMinor: pricing === "FREE" ? 0 : (price ?? 0),
+    minPriceMinor:
+      pricing === "DONATION" || pricing === "PAY_WHAT_YOU_WANT" ? (least ?? 0) : undefined,
+    visibility: text(form, "visibility") as "VISIBLE",
+    quantity: whole("quantity"),
+    minPerOrder: whole("minPerOrder"),
+    maxPerOrder: whole("maxPerOrder"),
+    salesStartAt: instantOf(form, "salesStartDate", "salesStartTime"),
+    salesEndAt: instantOf(form, "salesEndDate", "salesEndTime"),
+    releaseAfterTicketTypeId: text(form, "releaseAfter") || undefined,
+    transferable: form.get("transferable") === "on",
+    requiresAttendeeDetails: form.get("requiresAttendeeDetails") === "on",
+    feeHandling: text(form, "feeHandling") as "PASS_TO_BUYER",
+    admissionsPerUnit: whole("admissionsPerUnit"),
+    status: text(form, "status") as "ACTIVE",
+    phases: pricing === "PAID" ? phases : [],
+  };
+  const api = await portalApi(language);
+  const { data, error } = typeId
+    ? await api.PUT("/v1/orgs/{orgId}/events/{eventId}/ticket-types/{typeId}", {
+        params: { path: { orgId, eventId, typeId } },
+        body,
+      })
+    : await api.POST("/v1/orgs/{orgId}/events/{eventId}/ticket-types", {
+        params: { path: { orgId, eventId } },
+        body,
+      });
+  if (!data) return { error: problemText(error, t("portal.events.error")) };
+  revalidatePath(`${base(language, orgId)}/${eventId}`);
+  if (!typeId) redirect(`${base(language, orgId)}/${eventId}?step=tickets`);
+  return { done: t("portal.events.saved") };
+}
+
+export async function deleteTicketType(
+  language: string,
+  orgId: string,
+  eventId: string,
+  typeId: string,
+): Promise<void> {
+  await (
+    await portalApi(language)
+  ).DELETE("/v1/orgs/{orgId}/events/{eventId}/ticket-types/{typeId}", {
+    params: { path: { orgId, eventId, typeId } },
+  });
+  revalidatePath(`${base(language, orgId)}/${eventId}`);
+  redirect(`${base(language, orgId)}/${eventId}?step=tickets`);
+}
+
+/** What one date holds, and the pools several ticket types share (sent as JSON by the form). */
+export async function saveCapacity(
+  language: string,
+  orgId: string,
+  eventId: string,
+  _: EventState,
+  form: FormData,
+): Promise<EventState> {
+  const t = translator(routeLanguage(language));
+  const payload = JSON.parse(String(form.get("payload") ?? "{}")) as {
+    total: string;
+    pools: { name: string; quantity: string; ticketTypeIds: string[] }[];
+  };
+  const total = Number(payload.total);
+  const { response, error } = await (
+    await portalApi(language)
+  ).PUT("/v1/orgs/{orgId}/events/{eventId}/capacity", {
+    params: { path: { orgId, eventId } },
+    body: {
+      total: payload.total.trim() && Number.isInteger(total) ? total : undefined,
+      pools: payload.pools
+        .filter((p) => p.name.trim())
+        .map((p) => ({
+          name: p.name.trim(),
+          quantity: Number(p.quantity),
+          ticketTypeIds: p.ticketTypeIds,
+        })),
+    },
+  });
+  if (!response.ok) return { error: problemText(error, t("portal.events.error")) };
+  revalidatePath(`${base(language, orgId)}/${eventId}`);
+  return { done: t("portal.events.saved") };
+}
+
+/** Keeps tickets back from sale for sponsors, guests or press. */
+export async function createHold(
+  language: string,
+  orgId: string,
+  eventId: string,
+  _: EventState,
+  form: FormData,
+): Promise<EventState> {
+  const t = translator(routeLanguage(language));
+  const { response, error } = await (
+    await portalApi(language)
+  ).POST("/v1/orgs/{orgId}/events/{eventId}/holds", {
+    params: { path: { orgId, eventId } },
+    body: {
+      name: text(form, "name"),
+      quantity: Number(text(form, "quantity")),
+      ticketTypeId: text(form, "ticketTypeId") || undefined,
+      occurrenceId: text(form, "occurrenceId") || undefined,
+    },
+  });
+  if (!response.ok) return { error: problemText(error, t("portal.events.error")) };
+  revalidatePath(`${base(language, orgId)}/${eventId}`);
+  return { done: t("portal.events.saved") };
+}
+
+export async function releaseHold(
+  language: string,
+  orgId: string,
+  eventId: string,
+  holdId: string,
+): Promise<void> {
+  await (
+    await portalApi(language)
+  ).DELETE("/v1/orgs/{orgId}/events/{eventId}/holds/{holdId}", {
+    params: { path: { orgId, eventId, holdId } },
+  });
+  revalidatePath(`${base(language, orgId)}/${eventId}`);
+  redirect(`${base(language, orgId)}/${eventId}?step=tickets`);
 }

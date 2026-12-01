@@ -4,10 +4,13 @@ import { zoned } from "@beavent/calendar";
 import { localDateOf } from "@beavent/venue";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, publicApi, unwrap } from "@/lib/business/session";
-import { deleteEvent, withdrawEvent } from "../actions";
+import { deleteEvent, deleteTicketType, releaseHold, withdrawEvent } from "../actions";
 import { whenText } from "../when";
+import { formatPrice, toBirr, buttonClass, listClass } from "@/components/business/ui";
+import { pick } from "@beavent/venue";
 import { ConfirmButton } from "./DeleteDraft";
 import { PatternForm } from "./PatternForm";
+import { CapacityForm, HoldForm, TicketTypeForm, type TicketTypeInitial } from "./TicketForms";
 import {
   ContentForm,
   DetailsForm,
@@ -17,7 +20,7 @@ import {
   VenueForm,
 } from "./Steps";
 
-const STEPS = ["details", "schedule", "venue", "content", "settings", "review"] as const;
+const STEPS = ["details", "schedule", "venue", "tickets", "content", "settings", "review"] as const;
 type Step = (typeof STEPS)[number];
 
 const hhmm = (instant: string, zone: string) => {
@@ -31,7 +34,7 @@ export default async function EventPage({
   searchParams,
 }: PageProps<"/[lang]/business/o/[orgId]/events/[eventId]">) {
   const { lang, orgId, eventId } = await params;
-  const { step: rawStep, q: rawQuery } = await searchParams;
+  const { step: rawStep, q: rawQuery, type: rawType } = await searchParams;
   const language = routeLanguage(lang);
   const t = translator(language);
   const step: Step = STEPS.find((s) => s === rawStep) ?? "details";
@@ -205,6 +208,226 @@ export default async function EventPage({
         </div>
       );
     }
+  } else if (step === "tickets") {
+    const [typeList, capacity, holdList] = await Promise.all([
+      api
+        .GET("/v1/orgs/{orgId}/events/{eventId}/ticket-types", {
+          params: { path: { orgId, eventId } },
+        })
+        .then(unwrap),
+      api
+        .GET("/v1/orgs/{orgId}/events/{eventId}/capacity", { params: { path: { orgId, eventId } } })
+        .then(unwrap),
+      api
+        .GET("/v1/orgs/{orgId}/events/{eventId}/holds", { params: { path: { orgId, eventId } } })
+        .then(unwrap),
+    ]);
+    const types = typeList.items;
+    const label = (x: { name: Record<string, string> }) => pick(x.name, language) || "—";
+    const typeParam = typeof rawType === "string" ? rawType : "";
+    const editing = types.find((x) => x.id === typeParam);
+    const hhmmOf = (instant?: string) => (instant ? hhmm(instant, zone) : "");
+    const dateOf = (instant?: string) => (instant ? localDateOf(instant, zone) : "");
+    const initial: TicketTypeInitial = {
+      nameEn: editing?.name.en ?? "",
+      nameAm: editing?.name.am ?? "",
+      descriptionEn: editing?.description.en ?? "",
+      descriptionAm: editing?.description.am ?? "",
+      pricing: editing?.pricing ?? "PAID",
+      price:
+        editing && editing.pricing !== "FREE" ? toBirr(editing.priceMinor, event.currency) : "",
+      minPrice:
+        editing?.minPriceMinor === undefined ? "" : toBirr(editing.minPriceMinor, event.currency),
+      quantity: editing?.quantity === undefined ? "" : String(editing.quantity),
+      minPerOrder: String(editing?.minPerOrder ?? 1),
+      maxPerOrder: String(editing?.maxPerOrder ?? Math.min(10, event.settings.maxTicketsPerOrder)),
+      salesStartDate: dateOf(editing?.salesStartAt),
+      salesStartTime: hhmmOf(editing?.salesStartAt),
+      salesEndDate: dateOf(editing?.salesEndAt),
+      salesEndTime: hhmmOf(editing?.salesEndAt),
+      releaseAfter: editing?.releaseAfterTicketTypeId ?? "",
+      visibility: editing?.visibility ?? "VISIBLE",
+      status: editing?.status ?? "ACTIVE",
+      transferable: editing?.transferable ?? true,
+      requiresAttendeeDetails: editing?.requiresAttendeeDetails ?? false,
+      feeHandling: editing?.feeHandling ?? "PASS_TO_BUYER",
+      admissionsPerUnit: String(editing?.admissionsPerUnit ?? 1),
+      phases: (editing?.phases ?? []).map((p) => ({
+        "name.en": p.name.en ?? "",
+        "name.am": p.name.am ?? "",
+        price: toBirr(p.priceMinor, event.currency),
+        quantityLimit: p.quantityLimit === undefined ? "" : String(p.quantityLimit),
+        fromDate: dateOf(p.startsAt),
+        fromTime: hhmmOf(p.startsAt),
+        toDate: dateOf(p.endsAt),
+        toTime: hhmmOf(p.endsAt),
+      })),
+    };
+    const used = editing
+      ? editing.stock.sold + editing.stock.reserved + editing.stock.held > 0
+      : false;
+    const live = ["SCHEDULED", "PUBLISHED", "SALES_PAUSED"].includes(event.status);
+    const priceText = (x: (typeof types)[number]) =>
+      t(`portal.events.tickets.price.${x.pricing}`, {
+        price: formatPrice(
+          x.pricing === "PAID" ? x.priceMinor : (x.minPriceMinor ?? 0),
+          x.currency,
+          language,
+        ),
+      });
+    body = (
+      <div className="flex max-w-3xl flex-col gap-10">
+        <p className="bv-type-body max-w-2xl text-fg-muted">{t("portal.events.tickets.intro")}</p>
+
+        <section className="flex flex-col gap-3">
+          <h2 className="bv-type-title2">{t("portal.events.tickets.types")}</h2>
+          {types.length === 0 ? (
+            <p className="bv-type-body text-fg-muted">{t("portal.events.tickets.none")}</p>
+          ) : (
+            <ul className={listClass}>
+              {types.map((x) => (
+                <li key={x.id}>
+                  <Link
+                    href={`${base}?step=tickets&type=${x.id}`}
+                    aria-current={x.id === editing?.id ? "true" : undefined}
+                    className="flex min-h-14 flex-col gap-1 px-3 py-3 hover:bg-surface aria-[current=true]:bg-surface"
+                  >
+                    <span className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="bv-type-body font-semibold">{label(x)}</span>
+                      <span className="bv-type-label text-fg-muted">
+                        {t(`portal.events.tickets.status.${x.status}`)}
+                      </span>
+                    </span>
+                    <span className="bv-type-caption text-fg-muted">
+                      {priceText(x)}
+                      {" · "}
+                      {x.quantity === undefined
+                        ? t("portal.events.tickets.noLimit")
+                        : t("portal.events.tickets.perDate", { count: x.quantity })}
+                      {x.stock.sold + x.stock.held > 0
+                        ? ` · ${t("portal.events.tickets.taken", { sold: x.stock.sold, held: x.stock.held })}`
+                        : ""}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {typeParam !== "new" ? (
+            <Link href={`${base}?step=tickets&type=new`} className={`self-start ${buttonClass}`}>
+              {t("portal.events.tickets.add")}
+            </Link>
+          ) : null}
+        </section>
+
+        {typeParam === "new" || editing ? (
+          <section className="flex flex-col gap-4">
+            <h2 className="bv-type-title2">
+              {editing ? label(editing) : t("portal.events.tickets.add")}
+            </h2>
+            <TicketTypeForm
+              key={editing?.id ?? "new"}
+              language={language}
+              orgId={orgId}
+              eventId={eventId}
+              typeId={editing?.id ?? null}
+              currency={event.currency}
+              initial={initial}
+              others={types
+                .filter((x) => x.id !== editing?.id && x.status !== "ARCHIVED")
+                .map((x) => ({ id: x.id, label: label(x) }))}
+            />
+            {editing ? (
+              used ? (
+                <p className="bv-type-caption max-w-prose text-fg-muted">
+                  {t("portal.events.tickets.archiveHint")}
+                </p>
+              ) : (
+                <ConfirmButton
+                  label={t("portal.events.tickets.delete")}
+                  question={t("portal.events.tickets.deleteConfirm")}
+                  action={deleteTicketType.bind(null, language, orgId, eventId, editing.id)}
+                />
+              )
+            ) : null}
+          </section>
+        ) : null}
+
+        {types.length > 0 ? (
+          <section className="flex flex-col gap-3">
+            <h2 className="bv-type-title2">{t("portal.events.tickets.capacity")}</h2>
+            <CapacityForm
+              language={language}
+              orgId={orgId}
+              eventId={eventId}
+              total={capacity.total === undefined ? "" : String(capacity.total)}
+              pools={capacity.pools}
+              types={types
+                .filter((x) => x.status !== "ARCHIVED")
+                .map((x) => ({ id: x.id, label: label(x) }))}
+            />
+          </section>
+        ) : null}
+
+        <section className="flex flex-col gap-3">
+          <h2 className="bv-type-title2">{t("portal.events.tickets.holds")}</h2>
+          <p className="bv-type-caption max-w-prose text-fg-muted">
+            {t("portal.events.tickets.holdsHint")}
+          </p>
+          {live ? (
+            <>
+              {holdList.items.length === 0 ? (
+                <p className="bv-type-body text-fg-muted">{t("portal.events.tickets.holdNone")}</p>
+              ) : (
+                <ul className={listClass}>
+                  {holdList.items.map((h) => (
+                    <li
+                      key={h.id}
+                      className="flex flex-wrap items-center justify-between gap-3 px-3 py-3"
+                    >
+                      <span className="flex min-w-0 flex-col">
+                        <span className="bv-type-body font-semibold">
+                          {h.name} · {h.quantity}
+                        </span>
+                        <span className="bv-type-caption text-fg-muted">
+                          {h.ticketTypeId
+                            ? label(types.find((x) => x.id === h.ticketTypeId) ?? { name: {} })
+                            : t("portal.events.tickets.holdTotal")}
+                          {" · "}
+                          {h.status === "ACTIVE"
+                            ? t("portal.events.tickets.holdActive")
+                            : t("portal.events.tickets.holdReleased")}
+                        </span>
+                      </span>
+                      {h.status === "ACTIVE" ? (
+                        <ConfirmButton
+                          label={t("portal.events.tickets.holdRelease")}
+                          action={releaseHold.bind(null, language, orgId, eventId, h.id)}
+                        />
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <HoldForm
+                language={language}
+                orgId={orgId}
+                eventId={eventId}
+                types={types
+                  .filter((x) => x.status !== "ARCHIVED")
+                  .map((x) => ({ id: x.id, label: label(x) }))}
+                dates={event.occurrences.map((o) => ({
+                  id: o.id,
+                  label: `${whenText(o.startsAt, zone, language)}${o.slotLabel ? ` · ${o.slotLabel}` : ""}`,
+                }))}
+              />
+            </>
+          ) : (
+            <p className="bv-type-body text-fg-muted">{t("portal.events.tickets.holdsLocked")}</p>
+          )}
+        </section>
+      </div>
+    );
   } else if (step === "content") {
     const c = event.content;
     const pair = (field: string, texts?: Record<string, string>) => ({

@@ -63,6 +63,17 @@ test("an organizer writes an event step by step and sends it for review", async 
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Saved.")).toBeVisible();
 
+  // Tickets: one paid type with a quantity; it shows in the list with its price and how many there are.
+  await page.getByRole("link", { name: "Tickets", exact: true }).click();
+  await expect(page.getByText("No ticket types yet.")).toBeVisible();
+  await page.getByRole("link", { name: "Add a ticket type" }).click();
+  await page.getByLabel("Name (English)").fill("Regular");
+  await page.getByLabel("Price (Birr)", { exact: true }).fill("150");
+  await page.getByLabel("How many on each date (empty for no limit)").fill("100");
+  await page.getByRole("button", { name: "Save ticket type" }).click();
+  await expect(page.getByRole("link", { name: /Regular/ })).toContainText("100 on each date");
+  await expect(page.getByRole("link", { name: /Regular/ })).toContainText("150");
+
   // Page content: one question and one link.
   await page.getByRole("link", { name: "Page content" }).click();
   await page.getByLabel("Question (English)").fill("Can I bring a child?");
