@@ -1,0 +1,172 @@
+package com.beavent.backend.events.web;
+
+import com.beavent.backend.events.Checkout;
+import com.beavent.backend.payments.Payments;
+import com.beavent.backend.platform.ApiException;
+import com.beavent.backend.platform.ProblemCode;
+import com.beavent.backend.platform.PublicEndpoints;
+import com.beavent.backend.platform.RateLimiter;
+import com.beavent.backend.platform.RequestContext;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Buying tickets (plan 6.4): anyone can ask what tickets cost; a signed-in person places an order, pays it, and sees
+ * their orders.
+ */
+@RestController
+class EventCheckoutController {
+
+    record ItemBody(
+            @NotNull UUID ticketTypeId,
+            @Min(1) @Max(500) int quantity,
+            @Min(0) Long amountMinor) {}
+
+    record QuoteBody(
+            UUID occurrenceId,
+            @NotEmpty @Size(max = 30) List<@Valid ItemBody> items,
+            @Size(max = 40) String promoCode) {
+
+        Checkout.Request toRequest() {
+            return new Checkout.Request(
+                    occurrenceId,
+                    items.stream()
+                            .map(i -> new Checkout.Item(i.ticketTypeId(), i.quantity(), i.amountMinor()))
+                            .toList(),
+                    promoCode);
+        }
+    }
+
+    record PlaceBody(
+            @NotBlank String organizerSlug,
+            @NotBlank String eventSlug,
+            UUID occurrenceId,
+            @NotEmpty @Size(max = 30) List<@Valid ItemBody> items,
+            @Size(max = 40) String promoCode) {}
+
+    record StartPaymentBody(@Size(max = 5) String language) {}
+
+    /** The provider's page to send the person to, and when it stops accepting payment. */
+    record PaymentStartBody(UUID attemptId, String redirectUrl, Instant expiresAt, long amountMinor, String currency) {}
+
+    record OrderList(List<Checkout.Summary> items) {}
+
+    private final Checkout checkout;
+    private final RateLimiter rateLimiter;
+
+    EventCheckoutController(Checkout checkout, RateLimiter rateLimiter) {
+        this.checkout = checkout;
+        this.rateLimiter = rateLimiter;
+    }
+
+    private UUID orgOfOrder(UUID userId, UUID orderId) {
+        return checkout.organizationOf(userId, orderId)
+                .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "There is no such order."));
+    }
+
+    @PostMapping("/v1/public/events/{organizerSlug}/{eventSlug}/quote")
+    Checkout.Quote quote(
+            @PathVariable String organizerSlug,
+            @PathVariable String eventSlug,
+            @Valid @RequestBody QuoteBody body,
+            HttpServletRequest request) {
+        rateLimiter.hit("quote:ip:" + request.getRemoteAddr(), 120, Duration.ofMinutes(1));
+        UUID orgId = checkout.organizationOfEvent(organizerSlug, eventSlug)
+                .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "There is no such event."));
+        return RequestContext.forOrganization(null, orgId)
+                .call(() -> checkout.quote(organizerSlug, eventSlug, body.toRequest(), Instant.now()));
+    }
+
+    @PostMapping("/v1/me/event-orders")
+    ResponseEntity<Checkout.Order> place(@Valid @RequestBody PlaceBody body, @AuthenticationPrincipal Jwt jwt) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        rateLimiter.hit("order:user:" + userId, 30, Duration.ofHours(1));
+        UUID orgId = checkout.organizationOfEvent(body.organizerSlug(), body.eventSlug())
+                .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "There is no such event."));
+        Checkout.Order order = RequestContext.forOrganization(userId, orgId)
+                .call(() -> checkout.place(
+                        userId,
+                        body.organizerSlug(),
+                        body.eventSlug(),
+                        new QuoteBody(body.occurrenceId(), body.items(), body.promoCode()).toRequest(),
+                        Instant.now()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(order);
+    }
+
+    @GetMapping("/v1/me/event-orders")
+    OrderList mine(@AuthenticationPrincipal Jwt jwt) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        return new OrderList(checkout.mine(userId));
+    }
+
+    @GetMapping("/v1/me/event-orders/{orderId}")
+    Checkout.Order order(@PathVariable UUID orderId, @AuthenticationPrincipal Jwt jwt) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        UUID orgId = orgOfOrder(userId, orderId);
+        return RequestContext.forOrganization(userId, orgId).call(() -> checkout.order(userId, orderId, Instant.now()));
+    }
+
+    @PostMapping("/v1/me/event-orders/{orderId}/payment")
+    PaymentStartBody startPayment(
+            @PathVariable UUID orderId,
+            @Valid @RequestBody(required = false) StartPaymentBody body,
+            @AuthenticationPrincipal Jwt jwt) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        UUID orgId = orgOfOrder(userId, orderId);
+        Payments.Started started = RequestContext.forOrganization(userId, orgId)
+                .call(() ->
+                        checkout.startPayment(userId, orderId, body == null ? null : body.language(), Instant.now()));
+        return new PaymentStartBody(
+                started.attemptId(),
+                started.redirectUrl() == null ? null : started.redirectUrl().toString(),
+                started.expiresAt(),
+                started.amountMinor(),
+                started.currency());
+    }
+
+    @PostMapping("/v1/me/event-orders/{orderId}/payment/check")
+    Checkout.Order checkPayment(@PathVariable UUID orderId, @AuthenticationPrincipal Jwt jwt) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        UUID orgId = orgOfOrder(userId, orderId);
+        return RequestContext.forOrganization(userId, orgId)
+                .call(() -> checkout.checkPayment(userId, orderId, Instant.now()));
+    }
+
+    @PostMapping("/v1/me/event-orders/{orderId}/cancel")
+    Checkout.Order cancel(@PathVariable UUID orderId, @AuthenticationPrincipal Jwt jwt) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        UUID orgId = orgOfOrder(userId, orderId);
+        return RequestContext.forOrganization(userId, orgId)
+                .call(() -> checkout.cancel(userId, orderId, Instant.now()));
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    static class Endpoints {
+
+        @Bean
+        PublicEndpoints checkoutPublicEndpoints() {
+            return () -> List.of("/v1/public/events/*/*/quote");
+        }
+    }
+}

@@ -139,6 +139,35 @@ public interface Orders {
     Quote quote(UUID orgId, Basket basket);
 
     /**
+     * A ticket to sell: one ticket type of one date, at the price the buyer saw.
+     *
+     * @param description what the order keeps of what was sold ("Regular · Courtyard Jazz")
+     */
+    record TicketLine(UUID ticketTypeId, UUID occurrenceId, String description, int quantity, long unitPriceMinor) {}
+
+    /**
+     * What an event sells (plan 6.4). The seller is the event's legal entity (there is no location); prices include tax
+     * when the market's do. Tickets are taxed by the ticket type's tax category.
+     *
+     * @param customerId the organizer's client record of the buyer, when there is one yet
+     */
+    record TicketBasket(
+            UUID legalEntityId,
+            UUID customerId,
+            UUID buyerUserId,
+            String channel,
+            String currency,
+            List<TicketLine> lines,
+            String promoCode,
+            Instant at) {}
+
+    /** Prices tickets like {@link #quote}: tax, promotions, and the platform's fees on {@code TICKET} lines. */
+    Quote quoteTickets(UUID orgId, TicketBasket basket);
+
+    /** Places a ticket order like {@link #place}; its lines keep the ticket type and date they sell. */
+    Placed placeTickets(UUID orgId, TicketBasket basket, String status, Instant expiresAt, UUID actorUserId);
+
+    /**
      * Places the order with the quote's numbers, frozen: lines, tax snapshots, promotion redemptions, fee assessments
      * and the next order number of the location's legal entity.
      *

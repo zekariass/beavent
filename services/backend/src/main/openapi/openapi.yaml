@@ -358,6 +358,18 @@ paths:
     $ref: ./discovery/paths.yaml#/brandReviews
   /v1/public/events/{organizerSlug}/{eventSlug}:
     $ref: ./events/paths.yaml#/publicEvent
+  /v1/public/events/{organizerSlug}/{eventSlug}/quote:
+    $ref: ./events/paths.yaml#/publicEventQuote
+  /v1/me/event-orders:
+    $ref: ./events/paths.yaml#/myEventOrders
+  /v1/me/event-orders/{orderId}:
+    $ref: ./events/paths.yaml#/myEventOrder
+  /v1/me/event-orders/{orderId}/payment:
+    $ref: ./events/paths.yaml#/myEventOrderPayment
+  /v1/me/event-orders/{orderId}/payment/check:
+    $ref: ./events/paths.yaml#/myEventOrderPaymentCheck
+  /v1/me/event-orders/{orderId}/cancel:
+    $ref: ./events/paths.yaml#/myEventOrderCancel
   /v1/orgs/{orgId}/event-venues:
     $ref: ./events/paths.yaml#/orgEventVenues
   /v1/orgs/{orgId}/events:
