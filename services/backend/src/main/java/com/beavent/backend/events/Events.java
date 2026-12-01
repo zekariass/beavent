@@ -154,7 +154,13 @@ public interface Events {
             Instant submittedAt,
             String reviewNote) {}
 
+    /** A venue shared by all organizers (a hall, a hotel's conference room) that an event can be held at. */
+    record SharedVenue(UUID id, String name, String landmark, String city) {}
+
     // --- the organizer ----------------------------------------------------------------------------------------
+
+    /** Shared venues whose name, landmark or city contains {@code query} (all when blank), by name. */
+    List<SharedVenue> sharedVenues(String query, int limit);
 
     Page list(UUID orgId, Tab tab, String cursor, int limit);
 

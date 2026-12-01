@@ -399,6 +399,30 @@ class EventsApiTests extends ApiTestSupport {
                 "INSERT INTO tenant.places (id, name, kind, is_public_venue, country_code, landmark, timezone)"
                         + " VALUES (?, 'Fendika Cultural Center', 'VENUE', true, 'ET', 'Kazanchis, near the Ghion hotel', 'Africa/Addis_Ababa')",
                 shared);
+        // Shared venues can be searched by name, landmark or city; the desk has no event rights.
+        JsonNode found = call(
+                        get(salon.path("/event-venues?q=kazanchis")),
+                        null,
+                        salon.owner().token())
+                .body()
+                .get("items");
+        assertThat(found.size()).isEqualTo(1);
+        assertThat(found.get(0).get("name").asString()).isEqualTo("Fendika Cultural Center");
+        assertThat(found.get(0).get("id").asString()).isEqualTo(shared.toString());
+        assertThat(call(
+                                get(salon.path("/event-venues?q=nothing-like-this")),
+                                null,
+                                salon.owner().token())
+                        .body()
+                        .get("items")
+                        .size())
+                .isZero();
+        assertThat(call(
+                                get(salon.path("/event-venues")),
+                                null,
+                                newMember(salon, "RECEPTIONIST").token())
+                        .status())
+                .isEqualTo(403);
         assertThat(call(
                                 put(path(salon, "/" + id + "/venue")),
                                 Map.of("locationId", salon.location1().toString(), "placeId", shared.toString()),

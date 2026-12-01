@@ -356,6 +356,8 @@ paths:
     $ref: ./discovery/paths.yaml#/brand
   /v1/public/businesses/{businessSlug}/reviews:
     $ref: ./discovery/paths.yaml#/brandReviews
+  /v1/orgs/{orgId}/event-venues:
+    $ref: ./events/paths.yaml#/orgEventVenues
   /v1/orgs/{orgId}/events:
     $ref: ./events/paths.yaml#/orgEvents
   /v1/orgs/{orgId}/events/{eventId}:

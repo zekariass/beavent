@@ -2650,6 +2650,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{orgId}/event-venues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shared venues an event can be held at
+         * @description Needs `events.manage`. Venues whose name, landmark or city contains `q` (all when absent), by name, up to 30.
+         */
+        get: operations["listEventVenues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/events": {
         parameters: {
             query?: never;
@@ -6729,6 +6749,15 @@ export interface components {
             summary: components["schemas"]["ReviewSummary"];
             items: components["schemas"]["Review"][];
             nextCursor?: string;
+        };
+        SharedVenue: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            landmark?: string;
+            city?: string;
+        };
+        SharedVenueList: {
+            items: components["schemas"]["SharedVenue"][];
         };
         /** @enum {string} */
         EventStatus: "DRAFT" | "PENDING_REVIEW" | "SCHEDULED" | "PUBLISHED" | "SALES_PAUSED" | "POSTPONED" | "CANCELLED" | "COMPLETED" | "ARCHIVED";
@@ -13095,6 +13124,32 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listEventVenues: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedVenueList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     listEvents: {

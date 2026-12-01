@@ -330,3 +330,23 @@ EventSubmit:
     publishAt:
       $ref: ../common/schemas.yaml#/Instant
       description: When to publish after any review; now when absent.
+SharedVenue:
+  type: object
+  required: [id, name]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      type: string
+    landmark:
+      type: string
+    city:
+      type: string
+SharedVenueList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/SharedVenue'

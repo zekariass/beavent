@@ -11,6 +11,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -82,6 +83,14 @@ class OrgEventsController {
 
     private static OrgAccess publish() {
         return OrgAccess.current().require(PUBLISH);
+    }
+
+    record Venues(List<Events.SharedVenue> items) {}
+
+    @GetMapping("/v1/orgs/{orgId}/event-venues")
+    Venues venues(@PathVariable UUID orgId, @RequestParam(required = false) String q) {
+        manage();
+        return new Venues(events.sharedVenues(q, 30));
     }
 
     @GetMapping("/v1/orgs/{orgId}/events")

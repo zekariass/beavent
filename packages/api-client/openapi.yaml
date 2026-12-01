@@ -5749,6 +5749,32 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /v1/orgs/{orgId}/event-venues:
+    get:
+      tags:
+        - Events
+      operationId: listEventVenues
+      summary: Shared venues an event can be held at
+      description: Needs `events.manage`. Venues whose name, landmark or city contains `q` (all when absent), by name, up to 30.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedVenueList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/orgs/{orgId}/events:
     get:
       tags:
@@ -14818,6 +14844,29 @@ components:
             $ref: '#/components/schemas/Review'
         nextCursor:
           type: string
+    SharedVenue:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          type: string
+        landmark:
+          type: string
+        city:
+          type: string
+    SharedVenueList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedVenue'
     EventStatus:
       type: string
       enum:

@@ -156,6 +156,26 @@ class EventsService implements Events {
     // --- reading ----------------------------------------------------------------------------------------------
 
     @Override
+    public List<SharedVenue> sharedVenues(String query, int limit) {
+        String like =
+                query == null || query.isBlank() ? "%" : "%" + query.strip().replace("%", "") + "%";
+        List<SharedVenue> out = new ArrayList<>();
+        for (Record r : system.resultQuery("""
+                        SELECT id, name, landmark, city FROM tenant.places
+                         WHERE is_public_venue AND status = 'ACTIVE'
+                           AND (name ILIKE ? OR landmark ILIKE ? OR city ILIKE ?)
+                         ORDER BY name LIMIT ?
+                        """, like, like, like, limit).fetch()) {
+            out.add(new SharedVenue(
+                    r.get("id", UUID.class),
+                    r.get("name", String.class),
+                    r.get("landmark", String.class),
+                    r.get("city", String.class)));
+        }
+        return out;
+    }
+
+    @Override
     public Page list(UUID orgId, Tab tab, String cursor, int limit) {
         Instant now = Instant.now();
         boolean soonest = tab == Tab.UPCOMING;

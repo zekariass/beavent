@@ -1,3 +1,29 @@
+orgEventVenues:
+  get:
+    tags: [Events]
+    operationId: listEventVenues
+    summary: "Shared venues an event can be held at"
+    description: >-
+      Needs `events.manage`. Venues whose name, landmark or city contains `q` (all when absent), by name, up to 30.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/SharedVenueList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
 orgEvents:
   get:
     tags: [Events]
