@@ -30,7 +30,10 @@ export async function createEvent(
     body: {
       title: text(form, "title"),
       category: text(form, "category"),
-      kind: text(form, "kind") === "MULTI_DAY" ? "MULTI_DAY" : "SINGLE",
+      kind:
+        (["MULTI_DAY", "RECURRING", "TIMED_ENTRY"] as const).find(
+          (k) => k === text(form, "kind"),
+        ) ?? "SINGLE",
       sourceLanguage: text(form, "sourceLanguage") === "en" ? "en" : "am",
     },
   });
@@ -94,6 +97,54 @@ export async function saveSchedule(
       endsAt: localToInstant(endDate, endTime, zone),
       timezone: zone,
       doorsOpenAt: doorsTime ? localToInstant(startDate, doorsTime, zone) : undefined,
+    },
+  });
+  if (!response.ok) return { error: problemText(error, t("portal.events.error")) };
+  revalidatePath(`${base(language, orgId)}/${eventId}`);
+  return { done: t("portal.events.saved") };
+}
+
+/** How a recurring or timed-entry event repeats; every date is made when this is saved. */
+export async function savePattern(
+  language: string,
+  orgId: string,
+  eventId: string,
+  _: EventState,
+  form: FormData,
+): Promise<EventState> {
+  const t = translator(routeLanguage(language));
+  const timed = text(form, "kind") === "TIMED_ENTRY";
+  const number = (name: string) => {
+    const n = Number(text(form, name));
+    return text(form, name) && Number.isInteger(n) ? n : undefined;
+  };
+  const byCount = text(form, "ends") === "count";
+  const skip = [...rows(form, "skip").values()].flatMap((r) =>
+    r.get("date") ? [r.get("date")!] : [],
+  );
+  const { response, error } = await (
+    await portalApi(language)
+  ).PUT("/v1/orgs/{orgId}/events/{eventId}/pattern", {
+    params: { path: { orgId, eventId } },
+    body: {
+      frequency: text(form, "frequency") as "DAILY",
+      interval: number("interval"),
+      weekdays:
+        text(form, "frequency") === "WEEKLY"
+          ? (form.getAll("weekday").map(String) as (
+              "MO" | "TU" | "WE" | "TH" | "FR" | "SA" | "SU"
+            )[])
+          : undefined,
+      startsOn: text(form, "startsOn"),
+      until: byCount ? undefined : text(form, "until") || undefined,
+      count: byCount ? number("count") : undefined,
+      skip,
+      timezone: text(form, "timezone") || ZONE,
+      startTime: text(form, "startTime"),
+      durationMinutes: timed ? undefined : number("durationMinutes"),
+      doorsBeforeMinutes: timed ? undefined : number("doorsBeforeMinutes"),
+      closesAt: timed ? text(form, "closesAt") || undefined : undefined,
+      slotMinutes: timed ? number("slotMinutes") : undefined,
     },
   });
   if (!response.ok) return { error: problemText(error, t("portal.events.error")) };

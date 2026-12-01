@@ -327,6 +327,45 @@ orgEventSchedule:
         $ref: ../common/responses.yaml#/NotFound
       '409':
         $ref: ../common/responses.yaml#/Conflict
+orgEventPattern:
+  put:
+    tags: [Events]
+    operationId: saveEventPattern
+    summary: "Set the pattern of a recurring or timed-entry event"
+    description: >-
+      Needs `events.manage`. Only for a `RECURRING` or `TIMED_ENTRY` event, and only while it is a draft (`CONFLICT`
+      after). Makes every date of the pattern at once and replaces the ones made before; the place and online link
+      already set carry over. At most 200 dates, or 2,000 slots, within two years; the first date is in the future.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventPattern
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventDetail
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
 orgEventVenue:
   put:
     tags: [Events]

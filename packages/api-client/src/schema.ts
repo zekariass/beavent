@@ -2838,6 +2838,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{orgId}/events/{eventId}/pattern": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the pattern of a recurring or timed-entry event
+         * @description Needs `events.manage`. Only for a `RECURRING` or `TIMED_ENTRY` event, and only while it is a draft (`CONFLICT` after). Makes every date of the pattern at once and replaces the ones made before; the place and online link already set carry over. At most 200 dates, or 2,000 slots, within two years; the first date is in the future.
+         */
+        put: operations["saveEventPattern"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/events/{eventId}/venue": {
         parameters: {
             query?: never;
@@ -6773,10 +6793,10 @@ export interface components {
         /** @enum {string} */
         EventStatus: "DRAFT" | "PENDING_REVIEW" | "SCHEDULED" | "PUBLISHED" | "SALES_PAUSED" | "POSTPONED" | "CANCELLED" | "COMPLETED" | "ARCHIVED";
         /**
-         * @description `SINGLE`: one date and time (up to 24 hours). `MULTI_DAY`: one run over several days (up to 14). Recurring, timed-entry and class series come with 6.2.
+         * @description `SINGLE`: one date and time (up to 24 hours). `MULTI_DAY`: one run over several days (up to 14). `RECURRING`: a pattern of dates (up to 200). `TIMED_ENTRY`: a pattern of days cut into slots people book (up to 2,000 slots). `RECURRING` and `TIMED_ENTRY` are dated with `PUT …/pattern`, the others with `PUT …/schedule`. Class series come with 6.7.
          * @enum {string}
          */
-        EventKind: "SINGLE" | "MULTI_DAY";
+        EventKind: "SINGLE" | "MULTI_DAY" | "RECURRING" | "TIMED_ENTRY";
         EventTranslationView: {
             title: string;
             summary?: string;
@@ -6827,6 +6847,50 @@ export interface components {
             timezone: string;
             doorsOpenAt?: components["schemas"]["Instant"];
         };
+        /** @description How a recurring or timed-entry event repeats. It ends by `until` or `count` (exactly one). Every date becomes an occurrence; for timed entry every slot of every date. */
+        EventPattern: {
+            /**
+             * @description `MONTHLY` repeats on the day of the month of `startsOn`; months without that day are passed by.
+             * @enum {string}
+             */
+            frequency: "DAILY" | "WEEKLY" | "MONTHLY";
+            /** @description Every this many days, weeks or months. 1 when absent. */
+            interval?: number;
+            /** @description For `WEEKLY`; the weekday of `startsOn` when absent. */
+            weekdays?: ("MO" | "TU" | "WE" | "TH" | "FR" | "SA" | "SU")[];
+            /**
+             * Format: date
+             * @description The first date, in the future.
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description The last date (inclusive), within two years of `startsOn`.
+             */
+            until?: string;
+            /** @description How many dates there are before the skipped ones are taken away. */
+            count?: number;
+            /** @description Dates that do not happen. */
+            skip?: string[];
+            timezone: string;
+            /** @description Local time it starts; for timed entry, when the day opens. */
+            startTime: string;
+            /** @description `RECURRING`: how long each date lasts, 15 to 1,440. */
+            durationMinutes?: number;
+            /** @description `TIMED_ENTRY`: when the day closes (the same day). */
+            closesAt?: string;
+            /** @description `TIMED_ENTRY`: the length of a slot, 5 to 240 minutes. */
+            slotMinutes?: number;
+            /** @description `RECURRING`: doors open this many minutes before the start, up to 600. */
+            doorsBeforeMinutes?: number;
+        };
+        EventOccurrence: {
+            id: components["schemas"]["Uuid"];
+            startsAt: components["schemas"]["Instant"];
+            endsAt: components["schemas"]["Instant"];
+            /** @description For timed entry, for example `10:00–10:30`. */
+            slotLabel?: string;
+        };
         PublicEventPlace: {
             name: string;
             landmark?: string;
@@ -6864,6 +6928,10 @@ export interface components {
                 [key: string]: string;
             };
             schedule?: components["schemas"]["EventScheduleView"];
+            pattern?: components["schemas"]["EventPattern"];
+            occurrenceCount: number;
+            /** @description The next dates, up to 30. */
+            occurrences: components["schemas"]["EventOccurrence"][];
             place?: components["schemas"]["PublicEventPlace"];
             /** @description Where an online or hybrid event is held. The join link is for ticket holders and is not here. */
             onlineProvider?: string;
@@ -6950,6 +7018,11 @@ export interface components {
             coverFileId?: components["schemas"]["Uuid"];
             coverUrl?: string;
             schedule?: components["schemas"]["EventScheduleView"];
+            pattern?: components["schemas"]["EventPattern"];
+            /** @description How many dates (slots) the event has. */
+            occurrenceCount: number;
+            /** @description The next dates, or the first when over; up to 30. */
+            occurrences: components["schemas"]["EventOccurrence"][];
             venue?: components["schemas"]["EventVenueView"];
             publishAt?: components["schemas"]["Instant"];
             publishedAt?: components["schemas"]["Instant"];
@@ -7426,7 +7499,7 @@ export interface components {
             title?: string;
             status: string;
             /** @enum {string} */
-            kind: "SINGLE" | "MULTI_DAY";
+            kind: "SINGLE" | "MULTI_DAY" | "RECURRING" | "TIMED_ENTRY";
             startsAt?: components["schemas"]["Instant"];
             timezone?: string;
             categoryCode?: string;
@@ -13500,6 +13573,38 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["EventScheduleInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    saveEventPattern: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventPattern"];
             };
         };
         responses: {

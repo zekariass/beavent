@@ -6114,6 +6114,43 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/pattern:
+    put:
+      tags:
+        - Events
+      operationId: saveEventPattern
+      summary: Set the pattern of a recurring or timed-entry event
+      description: Needs `events.manage`. Only for a `RECURRING` or `TIMED_ENTRY` event, and only while it is a draft (`CONFLICT` after). Makes every date of the pattern at once and replaces the ones made before; the place and online link already set carry over. At most 200 dates, or 2,000 slots, within two years; the first date is in the future.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventPattern'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /v1/orgs/{orgId}/events/{eventId}/venue:
     put:
       tags:
@@ -14891,7 +14928,9 @@ components:
       enum:
         - SINGLE
         - MULTI_DAY
-      description: '`SINGLE`: one date and time (up to 24 hours). `MULTI_DAY`: one run over several days (up to 14). Recurring, timed-entry and class series come with 6.2.'
+        - RECURRING
+        - TIMED_ENTRY
+      description: '`SINGLE`: one date and time (up to 24 hours). `MULTI_DAY`: one run over several days (up to 14). `RECURRING`: a pattern of dates (up to 200). `TIMED_ENTRY`: a pattern of days cut into slots people book (up to 2,000 slots). `RECURRING` and `TIMED_ENTRY` are dated with `PUT …/pattern`, the others with `PUT …/schedule`. Class series come with 6.7.'
     EventTranslationView:
       type: object
       required:
@@ -15019,6 +15058,95 @@ components:
           type: string
         doorsOpenAt:
           $ref: '#/components/schemas/Instant'
+    EventPattern:
+      type: object
+      description: How a recurring or timed-entry event repeats. It ends by `until` or `count` (exactly one). Every date becomes an occurrence; for timed entry every slot of every date.
+      required:
+        - frequency
+        - startsOn
+        - timezone
+        - startTime
+      properties:
+        frequency:
+          type: string
+          enum:
+            - DAILY
+            - WEEKLY
+            - MONTHLY
+          description: '`MONTHLY` repeats on the day of the month of `startsOn`; months without that day are passed by.'
+        interval:
+          type: integer
+          minimum: 1
+          maximum: 12
+          description: Every this many days, weeks or months. 1 when absent.
+        weekdays:
+          type: array
+          items:
+            type: string
+            enum:
+              - MO
+              - TU
+              - WE
+              - TH
+              - FR
+              - SA
+              - SU
+          description: For `WEEKLY`; the weekday of `startsOn` when absent.
+        startsOn:
+          type: string
+          format: date
+          description: The first date, in the future.
+        until:
+          type: string
+          format: date
+          description: The last date (inclusive), within two years of `startsOn`.
+        count:
+          type: integer
+          minimum: 1
+          maximum: 366
+          description: How many dates there are before the skipped ones are taken away.
+        skip:
+          type: array
+          maxItems: 400
+          items:
+            type: string
+            format: date
+          description: Dates that do not happen.
+        timezone:
+          type: string
+        startTime:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$
+          description: Local time it starts; for timed entry, when the day opens.
+        durationMinutes:
+          type: integer
+          description: '`RECURRING`: how long each date lasts, 15 to 1,440.'
+        closesAt:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$
+          description: '`TIMED_ENTRY`: when the day closes (the same day).'
+        slotMinutes:
+          type: integer
+          description: '`TIMED_ENTRY`: the length of a slot, 5 to 240 minutes.'
+        doorsBeforeMinutes:
+          type: integer
+          description: '`RECURRING`: doors open this many minutes before the start, up to 600.'
+    EventOccurrence:
+      type: object
+      required:
+        - id
+        - startsAt
+        - endsAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        slotLabel:
+          type: string
+          description: For timed entry, for example `10:00–10:30`.
     PublicEventPlace:
       type: object
       required:
@@ -15067,6 +15195,8 @@ components:
         - content
         - settings
         - coverVariants
+        - occurrenceCount
+        - occurrences
         - organizer
       properties:
         id:
@@ -15108,6 +15238,15 @@ components:
             type: string
         schedule:
           $ref: '#/components/schemas/EventScheduleView'
+        pattern:
+          $ref: '#/components/schemas/EventPattern'
+        occurrenceCount:
+          type: integer
+        occurrences:
+          type: array
+          description: The next dates, up to 30.
+          items:
+            $ref: '#/components/schemas/EventOccurrence'
         place:
           $ref: '#/components/schemas/PublicEventPlace'
         onlineProvider:
@@ -15296,6 +15435,8 @@ components:
         - translations
         - content
         - settings
+        - occurrenceCount
+        - occurrences
         - readiness
         - createdAt
       properties:
@@ -15335,6 +15476,16 @@ components:
           type: string
         schedule:
           $ref: '#/components/schemas/EventScheduleView'
+        pattern:
+          $ref: '#/components/schemas/EventPattern'
+        occurrenceCount:
+          type: integer
+          description: How many dates (slots) the event has.
+        occurrences:
+          type: array
+          description: The next dates, or the first when over; up to 30.
+          items:
+            $ref: '#/components/schemas/EventOccurrence'
         venue:
           $ref: '#/components/schemas/EventVenueView'
         publishAt:
@@ -16501,6 +16652,8 @@ components:
           enum:
             - SINGLE
             - MULTI_DAY
+            - RECURRING
+            - TIMED_ENTRY
         startsAt:
           $ref: '#/components/schemas/Instant'
         timezone:

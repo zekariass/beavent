@@ -11,6 +11,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -51,6 +53,21 @@ class OrgEventsController {
             @NotNull Instant endsAt,
             @NotBlank String timezone,
             Instant doorsOpenAt) {}
+
+    record PatternBody(
+            @NotBlank String frequency,
+            @Min(1) @Max(12) Integer interval,
+            List<String> weekdays,
+            @NotNull LocalDate startsOn,
+            LocalDate until,
+            @Min(1) @Max(366) Integer count,
+            @Size(max = 400) List<LocalDate> skip,
+            @NotBlank String timezone,
+            @NotNull LocalTime startTime,
+            Integer durationMinutes,
+            LocalTime closesAt,
+            Integer slotMinutes,
+            Integer doorsBeforeMinutes) {}
 
     record OnlineBody(
             @NotBlank String provider,
@@ -178,6 +195,30 @@ class OrgEventsController {
                 access.userId(),
                 eventId,
                 new Events.Schedule(body.startsAt(), body.endsAt(), body.timezone(), body.doorsOpenAt()),
+                Instant.now());
+    }
+
+    @PutMapping("/v1/orgs/{orgId}/events/{eventId}/pattern")
+    Events.Detail pattern(@PathVariable UUID orgId, @PathVariable UUID eventId, @Valid @RequestBody PatternBody body) {
+        OrgAccess access = manage();
+        return events.savePattern(
+                access.orgId(),
+                access.userId(),
+                eventId,
+                new Events.Pattern(
+                        body.frequency(),
+                        body.interval(),
+                        body.weekdays(),
+                        body.startsOn(),
+                        body.until(),
+                        body.count(),
+                        body.skip(),
+                        body.timezone(),
+                        body.startTime(),
+                        body.durationMinutes(),
+                        body.closesAt(),
+                        body.slotMinutes(),
+                        body.doorsBeforeMinutes()),
                 Instant.now());
     }
 

@@ -673,6 +673,190 @@ class EventsApiTests extends ApiTestSupport {
         assertThat(item.get("path").asString()).isEqualTo("/" + orgSlug + "/courtyard-jazz");
     }
 
+    Call pattern(Salon salon, String id, Map<String, Object> body) throws Exception {
+        return call(put(path(salon, "/" + id + "/pattern")), body, salon.owner().token());
+    }
+
+    Map<String, Object> weekly(java.time.LocalDate startsOn, int count, List<String> skip) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("frequency", "WEEKLY");
+        body.put("weekdays", List.of("TU", "TH"));
+        body.put("startsOn", startsOn.toString());
+        body.put("count", count);
+        body.put("skip", skip);
+        body.put("timezone", "Africa/Addis_Ababa");
+        body.put("startTime", "19:00");
+        body.put("durationMinutes", 150);
+        return body;
+    }
+
+    @Test
+    void aRecurringEventMakesEveryDateOfItsPatternAndKeepsItsPlace() throws Exception {
+        Salon salon = newSalon("Weekly " + UUID.randomUUID().toString().substring(0, 6));
+        String orgSlug = system.resultQuery("SELECT slug::text FROM tenant.organizations WHERE id = ?", salon.id())
+                .fetchOne(0, String.class);
+        String id = create(salon, "Tuesday Jazz", "RECURRING").text("id");
+        assertThat(translate(salon, id, "en", "Tuesday Jazz", "Every Tuesday and Thursday.")
+                        .status())
+                .isEqualTo(200);
+
+        // One date is not how a repeating event is dated; the venue needs dates first.
+        Instant start = soon(10);
+        assertThat(schedule(salon, id, start, start.plus(2, ChronoUnit.HOURS)).status())
+                .isEqualTo(400);
+        assertThat(venueOwn(salon, id).status()).isEqualTo(422);
+
+        // Six dates, Tuesdays and Thursdays at 19:00 in Addis Ababa (16:00 UTC).
+        java.time.LocalDate first = java.time.LocalDate.now(java.time.ZoneId.of("Africa/Addis_Ababa"))
+                .plusDays(10)
+                .with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.TUESDAY));
+        Call made = pattern(salon, id, weekly(first, 6, List.of()));
+        assertThat(made.status()).as(String.valueOf(made.body())).isEqualTo(200);
+        assertThat(made.body().get("occurrenceCount").asInt()).isEqualTo(6);
+        assertThat(made.body().get("occurrences")).hasSize(6);
+        assertThat(made.body().get("occurrences").get(0).get("startsAt").asString())
+                .startsWith(first + "T16:00:00");
+        assertThat(made.body().get("occurrences").get(1).get("startsAt").asString())
+                .startsWith(first.plusDays(2) + "T16:00:00");
+        assertThat(made.body().get("pattern").get("frequency").asString()).isEqualTo("WEEKLY");
+        assertThat(made.body().get("pattern").get("weekdays").get(1).asString()).isEqualTo("TH");
+        assertThat(made.body().get("pattern").get("count").asInt()).isEqualTo(6);
+        assertThat(made.body().get("pattern").get("startTime").asString()).startsWith("19:00");
+
+        // The place goes to every date; a skipped date and a new count make the dates again, with the same place.
+        assertThat(venueOwn(salon, id).status()).isEqualTo(200);
+        Call again =
+                pattern(salon, id, weekly(first, 8, List.of(first.plusDays(2).toString())));
+        assertThat(again.status()).as(String.valueOf(again.body())).isEqualTo(200);
+        assertThat(again.body().get("occurrenceCount").asInt()).isEqualTo(7);
+        assertThat(again.body().get("pattern").get("skip").get(0).asString())
+                .isEqualTo(first.plusDays(2).toString());
+        assertThat(system.resultQuery(
+                                "SELECT count(*) FROM events.occurrences WHERE event_id = ?::uuid AND place_id IS NOT NULL",
+                                id)
+                        .fetchOne(0, Integer.class))
+                .isEqualTo(7);
+        assertThat(again.body().get("venue").get("type").asString()).isEqualTo("OWN_LOCATION");
+        assertThat(again.body().get("readiness").toString()).contains("\"met\":true");
+
+        // An online link is the same for every date and cannot have its own reveal time.
+        Map<String, Object> online = new HashMap<>();
+        online.put("provider", "ZOOM");
+        online.put("url", "https://zoom.example/j/1");
+        online.put("revealAt", start.toString());
+        assertThat(call(
+                                put(path(salon, "/" + id + "/venue")),
+                                Map.of("locationId", salon.location1().toString(), "online", online),
+                                salon.owner().token())
+                        .status())
+                .isEqualTo(400);
+        online.remove("revealAt");
+        assertThat(call(
+                                put(path(salon, "/" + id + "/venue")),
+                                Map.of("locationId", salon.location1().toString(), "online", online),
+                                salon.owner().token())
+                        .body()
+                        .get("venue")
+                        .get("type")
+                        .asString())
+                .isEqualTo("HYBRID");
+        assertThat(system.resultQuery(
+                                "SELECT count(*) FROM events.online_access a JOIN events.occurrences o ON o.id = a.occurrence_id"
+                                        + " WHERE o.event_id = ?::uuid",
+                                id)
+                        .fetchOne(0, Integer.class))
+                .isEqualTo(7);
+
+        // What a pattern may not be.
+        Map<String, Object> noEnd = weekly(first, 6, List.of());
+        noEnd.remove("count");
+        assertThat(pattern(salon, id, noEnd).status()).isEqualTo(400);
+        Map<String, Object> bothEnds = weekly(first, 6, List.of());
+        bothEnds.put("until", first.plusDays(30).toString());
+        assertThat(pattern(salon, id, bothEnds).status()).isEqualTo(400);
+        Map<String, Object> daily = weekly(first, 300, List.of());
+        daily.put("frequency", "DAILY");
+        daily.remove("weekdays");
+        assertThat(pattern(salon, id, daily).status()).isEqualTo(400);
+        Map<String, Object> past = weekly(java.time.LocalDate.now().minusDays(3), 3, List.of());
+        assertThat(pattern(salon, id, past).status()).isEqualTo(400);
+        Map<String, Object> withSlots = weekly(first, 3, List.of());
+        withSlots.put("closesAt", "21:00");
+        withSlots.put("slotMinutes", 30);
+        assertThat(pattern(salon, id, withSlots).status()).isEqualTo(400);
+        assertThat(event(salon, id).get("occurrenceCount").asInt())
+                .as("nothing changed")
+                .isEqualTo(7);
+
+        // A single event has no pattern.
+        String single = draft(salon, "One Night");
+        assertThat(pattern(salon, single, weekly(first, 3, List.of())).status()).isEqualTo(400);
+
+        // Sent, approved: the page shows the dates, and the pattern can no longer change.
+        assertThat(submit(salon, id, null).text("status")).isEqualTo("PENDING_REVIEW");
+        assertThat(decide(staff("MODERATOR"), id, "APPROVE", "Clear and complete.")
+                        .status())
+                .isEqualTo(200);
+        assertThat(pattern(salon, id, weekly(first, 3, List.of())).status()).isEqualTo(409);
+        JsonNode page = call(get("/v1/public/events/" + orgSlug + "/tuesday-jazz"), null, null)
+                .body();
+        assertThat(page.get("occurrenceCount").asInt()).isEqualTo(7);
+        assertThat(page.get("occurrences")).hasSize(7);
+        assertThat(page.get("pattern").get("frequency").asString()).isEqualTo("WEEKLY");
+        // Search shows the next date.
+        JsonNode item = call(get("/v1/public/search?kind=EVENT&business=" + orgSlug), null, null)
+                .body()
+                .get("items")
+                .get(0);
+        assertThat(item.get("nextStartsAt").asString()).startsWith(first + "T16:00:00");
+    }
+
+    @Test
+    void aTimedEntryEventMakesASlotForEveryHalfHourOfEveryDay() throws Exception {
+        Salon salon = newSalon("Museum " + UUID.randomUUID().toString().substring(0, 6));
+        String id = create(salon, "Open Museum", "TIMED_ENTRY").text("id");
+        assertThat(translate(salon, id, "en", "Open Museum", "Pick a time to visit.")
+                        .status())
+                .isEqualTo(200);
+        java.time.LocalDate first = java.time.LocalDate.now(java.time.ZoneId.of("Africa/Addis_Ababa"))
+                .plusDays(7);
+        Map<String, Object> body = new HashMap<>();
+        body.put("frequency", "DAILY");
+        body.put("startsOn", first.toString());
+        body.put("count", 3);
+        body.put("timezone", "Africa/Addis_Ababa");
+        body.put("startTime", "10:00");
+        body.put("closesAt", "12:00");
+        body.put("slotMinutes", 30);
+        Call made = pattern(salon, id, body);
+        assertThat(made.status()).as(String.valueOf(made.body())).isEqualTo(200);
+        assertThat(made.body().get("occurrenceCount").asInt()).isEqualTo(12);
+        assertThat(made.body().get("occurrences").get(0).get("slotLabel").asString())
+                .isEqualTo("10:00–10:30");
+        assertThat(made.body().get("occurrences").get(3).get("slotLabel").asString())
+                .isEqualTo("11:30–12:00");
+        assertThat(made.body().get("occurrences").get(4).get("startsAt").asString())
+                .startsWith(first.plusDays(1) + "T07:00:00");
+        assertThat(made.body().get("pattern").get("slotMinutes").asInt()).isEqualTo(30);
+        assertThat(made.body().get("pattern").get("closesAt").asString()).startsWith("12:00");
+        assertThat(made.body().get("pattern").has("durationMinutes")).isFalse();
+
+        // No more than 2,000 slots; a day shorter than a slot; a duration is for recurring events.
+        Map<String, Object> huge = new HashMap<>(body);
+        huge.put("startTime", "08:00");
+        huge.put("closesAt", "18:00");
+        huge.put("slotMinutes", 5);
+        huge.put("count", 30);
+        assertThat(pattern(salon, id, huge).status()).isEqualTo(400);
+        Map<String, Object> shortDay = new HashMap<>(body);
+        shortDay.put("closesAt", "10:10");
+        assertThat(pattern(salon, id, shortDay).status()).isEqualTo(400);
+        Map<String, Object> withDuration = new HashMap<>(body);
+        withDuration.put("durationMinutes", 60);
+        assertThat(pattern(salon, id, withDuration).status()).isEqualTo(400);
+        assertThat(event(salon, id).get("occurrenceCount").asInt()).isEqualTo(12);
+    }
+
     @Test
     void onlyTheRightRolesAndTheRightOrganizationReachAnEvent() throws Exception {
         Salon salon = newSalon("Rights " + UUID.randomUUID().toString().substring(0, 6));

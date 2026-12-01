@@ -374,6 +374,8 @@ paths:
     $ref: ./events/paths.yaml#/orgEventCover
   /v1/orgs/{orgId}/events/{eventId}/schedule:
     $ref: ./events/paths.yaml#/orgEventSchedule
+  /v1/orgs/{orgId}/events/{eventId}/pattern:
+    $ref: ./events/paths.yaml#/orgEventPattern
   /v1/orgs/{orgId}/events/{eventId}/venue:
     $ref: ./events/paths.yaml#/orgEventVenue
   /v1/orgs/{orgId}/events/{eventId}/submit:

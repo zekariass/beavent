@@ -15,6 +15,8 @@ import com.beavent.backend.platform.SecretBox;
 import com.beavent.backend.platform.SystemDb;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -341,6 +343,11 @@ class EventsService implements Events, EventPages {
                 cover,
                 variants,
                 d.schedule(),
+                d.pattern(),
+                d.occurrenceCount(),
+                d.occurrences().stream()
+                        .filter(o -> o.endsAt().isAfter(Instant.now()))
+                        .toList(),
                 place,
                 d.venue() == null ? null : d.venue().onlineProvider(),
                 new Organizer(org.get("slug", String.class), org.get("display_name", String.class)),
@@ -394,7 +401,7 @@ class EventsService implements Events, EventPages {
                                 + " a.instructions"
                                 + " FROM events.occurrences o LEFT JOIN tenant.places p ON p.id = o.place_id"
                                 + " LEFT JOIN events.online_access a ON a.occurrence_id = o.id"
-                                + " WHERE o.event_id = ? ORDER BY o.starts_at LIMIT 1",
+                                + " WHERE o.event_id = ? ORDER BY (o.ends_at < now()), o.starts_at LIMIT 1",
                         id)
                 .fetchOne();
         ScheduleView schedule = oc == null
@@ -405,6 +412,18 @@ class EventsService implements Events, EventPages {
                         instant(oc, "ends_at"),
                         oc.get("timezone", String.class),
                         instant(oc, "doors_open_at"));
+        int occurrenceCount = system.resultQuery("SELECT count(*) FROM events.occurrences WHERE event_id = ?", id)
+                .fetchOne(0, Integer.class);
+        List<OccurrenceView> occurrences = system.resultQuery(
+                        "SELECT id, starts_at, ends_at, slot_label FROM events.occurrences WHERE event_id = ?"
+                                + " ORDER BY (ends_at < now()), starts_at LIMIT 30",
+                        id)
+                .fetch(r -> new OccurrenceView(
+                        r.get("id", UUID.class),
+                        instant(r, "starts_at"),
+                        instant(r, "ends_at"),
+                        r.get("slot_label", String.class)));
+        Pattern pattern = pattern(id);
         VenueView venue = null;
         if (oc != null && (oc.get("place_id") != null || oc.get("provider") != null)) {
             boolean place = oc.get("place_id") != null;
@@ -439,6 +458,9 @@ class EventsService implements Events, EventPages {
                 cover,
                 coverUrl(cover),
                 schedule,
+                pattern,
+                occurrenceCount,
+                occurrences,
                 venue,
                 instant(e, "publish_at"),
                 instant(e, "published_at"),
@@ -446,6 +468,47 @@ class EventsService implements Events, EventPages {
                 e.get("review_note", String.class),
                 readiness,
                 instant(e, "created_at"));
+    }
+
+    /** The pattern of a recurring or timed-entry event, read back from its stored rule. */
+    private Pattern pattern(UUID eventId) {
+        Record r = system.resultQuery(
+                        "SELECT rrule, timezone, starts_on::text AS starts_on, until_date::text AS until_date,"
+                                + " start_time::text AS start_time, duration_minutes, closes_at::text AS closes_at,"
+                                + " slot_minutes, doors_before_minutes,"
+                                + " coalesce(array_to_string(exceptions, ','), '') AS skipped"
+                                + " FROM events.recurrence_rules WHERE event_id = ?",
+                        eventId)
+                .fetchOne();
+        if (r == null) {
+            return null;
+        }
+        Map<String, String> parts = new LinkedHashMap<>();
+        for (String part : r.get("rrule", String.class).split(";")) {
+            String[] kv = part.split("=", 2);
+            parts.put(kv[0], kv.length > 1 ? kv[1] : "");
+        }
+        String closes = r.get("closes_at", String.class);
+        boolean timed = closes != null;
+        String skipped = r.get("skipped", String.class);
+        return new Pattern(
+                parts.get("FREQ"),
+                Integer.parseInt(parts.getOrDefault("INTERVAL", "1")),
+                parts.containsKey("BYDAY") ? List.of(parts.get("BYDAY").split(",")) : List.of(),
+                LocalDate.parse(r.get("starts_on", String.class)),
+                r.get("until_date", String.class) == null ? null : LocalDate.parse(r.get("until_date", String.class)),
+                parts.containsKey("COUNT") ? Integer.valueOf(parts.get("COUNT")) : null,
+                skipped.isEmpty()
+                        ? List.of()
+                        : java.util.Arrays.stream(skipped.split(","))
+                                .map(LocalDate::parse)
+                                .toList(),
+                r.get("timezone", String.class),
+                LocalTime.parse(r.get("start_time", String.class)),
+                timed ? null : r.get("duration_minutes", Integer.class),
+                timed ? LocalTime.parse(closes) : null,
+                r.get("slot_minutes", Integer.class),
+                r.get("doors_before_minutes", Integer.class));
     }
 
     private List<Check> readiness(
@@ -707,6 +770,9 @@ class EventsService implements Events, EventPages {
             Record e = lock(orgId, eventId);
             editable(e, true);
             Kind kind = Kind.valueOf(e.get("kind", String.class));
+            if (kind == Kind.RECURRING || kind == Kind.TIMED_ENTRY) {
+                throw invalid("This event repeats: set its pattern instead of one date.");
+            }
             var startDay = in.startsAt().atZone(zone).toLocalDate();
             var endDay = in.endsAt().atZone(zone).toLocalDate();
             if (kind == Kind.SINGLE
@@ -757,6 +823,107 @@ class EventsService implements Events, EventPages {
     }
 
     @Override
+    public Detail savePattern(UUID orgId, UUID userId, UUID eventId, Pattern in, Instant now) {
+        if (in == null || in.timezone() == null) {
+            throw invalid("Give the pattern and the time zone.");
+        }
+        ZoneId zone;
+        try {
+            zone = ZoneId.of(in.timezone());
+        } catch (java.time.DateTimeException e) {
+            throw invalid("That is not a time zone.");
+        }
+        LocalDate today = now.atZone(zone).toLocalDate();
+        transactions.executeWithoutResult(s -> {
+            Record e = lock(orgId, eventId);
+            editable(e, true);
+            Kind kind = Kind.valueOf(e.get("kind", String.class));
+            EventPattern.Checked checked = EventPattern.check(kind, in, today);
+            List<EventPattern.Slot> slots = EventPattern.expand(checked);
+            if (!slots.getFirst().startsAt().isAfter(now)) {
+                throw invalid("Choose a first date in the future.");
+            }
+            // The place and the online link already chosen carry over to the new dates.
+            Record old = system.resultQuery(
+                            "SELECT o.place_id, a.provider, a.join_url_secret_ref, a.instructions"
+                                    + " FROM events.occurrences o LEFT JOIN events.online_access a ON a.occurrence_id = o.id"
+                                    + " WHERE o.event_id = ? ORDER BY o.starts_at LIMIT 1",
+                            eventId)
+                    .fetchOne();
+            system.execute("DELETE FROM events.occurrences WHERE event_id = ?", eventId);
+            system.execute("DELETE FROM events.recurrence_rules WHERE event_id = ?", eventId);
+            UUID rule = Ids.newId();
+            List<LocalDate> dates = EventPattern.dates(checked);
+            system.execute(
+                    "INSERT INTO events.recurrence_rules (id, org_id, event_id, rrule, timezone, starts_on, until_date,"
+                            + " start_time, duration_minutes, exceptions, generated_through, closes_at, slot_minutes,"
+                            + " doors_before_minutes) VALUES (?, ?, ?, ?, ?, ?::date, ?::date, ?::time, ?,"
+                            + " string_to_array(?, ',')::date[], ?::date, ?::time, ?, ?)",
+                    rule,
+                    orgId,
+                    eventId,
+                    EventPattern.rrule(checked),
+                    zone.getId(),
+                    checked.startsOn().toString(),
+                    checked.until() == null ? null : checked.until().toString(),
+                    checked.startTime().toString(),
+                    checked.durationMinutes(),
+                    checked.skip().stream().map(LocalDate::toString).collect(java.util.stream.Collectors.joining(",")),
+                    dates.getLast().toString(),
+                    checked.closesAt() == null ? null : checked.closesAt().toString(),
+                    checked.slotMinutes(),
+                    checked.doorsBeforeMinutes());
+            String placeId = old == null || old.get("place_id") == null
+                    ? null
+                    : old.get("place_id", UUID.class).toString();
+            for (int from = 0; from < slots.size(); from += 400) {
+                List<EventPattern.Slot> chunk = slots.subList(from, Math.min(slots.size(), from + 400));
+                StringBuilder sql = new StringBuilder(
+                        "INSERT INTO events.occurrences (id, org_id, event_id, recurrence_rule_id, starts_at, ends_at,"
+                                + " timezone, doors_open_at, place_id, slot_label) VALUES ");
+                List<Object> binds = new ArrayList<>();
+                for (int i = 0; i < chunk.size(); i++) {
+                    EventPattern.Slot slot = chunk.get(i);
+                    sql.append(i == 0 ? "" : ", ")
+                            .append("(?, ?, ?, ?, ?::timestamptz, ?::timestamptz, ?, ?::timestamptz, ?::uuid, ?)");
+                    binds.add(Ids.newId());
+                    binds.add(orgId);
+                    binds.add(eventId);
+                    binds.add(rule);
+                    binds.add(slot.startsAt().toString());
+                    binds.add(slot.endsAt().toString());
+                    binds.add(zone.getId());
+                    binds.add(
+                            slot.doorsOpenAt() == null
+                                    ? null
+                                    : slot.doorsOpenAt().toString());
+                    binds.add(placeId);
+                    binds.add(slot.label());
+                }
+                system.execute(sql.toString(), binds.toArray());
+            }
+            if (old != null && old.get("provider") != null) {
+                system.execute(
+                        "INSERT INTO events.online_access (org_id, occurrence_id, provider, join_url_secret_ref, instructions)"
+                                + " SELECT ?, o.id, ?, ?, ? FROM events.occurrences o WHERE o.event_id = ?",
+                        orgId,
+                        old.get("provider", String.class),
+                        old.get("join_url_secret_ref", String.class),
+                        old.get("instructions", String.class),
+                        eventId);
+            }
+            touch(eventId);
+            changed(
+                    orgId,
+                    userId,
+                    eventId,
+                    "pattern_saved",
+                    Map.of("dates", dates.size(), "occurrences", slots.size()));
+        });
+        return get(orgId, eventId).orElseThrow();
+    }
+
+    @Override
     public Detail saveVenue(UUID orgId, UUID userId, UUID eventId, Venue venue) {
         boolean place = venue.locationId() != null || venue.placeId() != null;
         if (venue.locationId() != null && venue.placeId() != null) {
@@ -780,10 +947,14 @@ class EventsService implements Events, EventPages {
         transactions.executeWithoutResult(s -> {
             Record e = lock(orgId, eventId);
             editable(e, true);
-            UUID occurrence = system.resultQuery(
-                            "SELECT id FROM events.occurrences WHERE event_id = ? ORDER BY starts_at LIMIT 1", eventId)
-                    .fetchOne(0, UUID.class);
-            if (occurrence == null) {
+            Kind kind = Kind.valueOf(e.get("kind", String.class));
+            if (online != null && online.revealAt() != null && (kind == Kind.RECURRING || kind == Kind.TIMED_ENTRY)) {
+                throw invalid("The link of a repeating event shows as soon as a person has a ticket.");
+            }
+            boolean dated = system.resultQuery(
+                            "SELECT EXISTS (SELECT 1 FROM events.occurrences WHERE event_id = ?)", eventId)
+                    .fetchOne(0, Boolean.class);
+            if (!dated) {
                 throw new ApiException(ProblemCode.CONSTRAINT_VIOLATION, "Set the date and time first.");
             }
             UUID placeId = null;
@@ -809,17 +980,25 @@ class EventsService implements Events, EventPages {
                 }
                 placeId = venue.placeId();
             }
+            // Every date of the event is held at the same place and online in the same way.
             system.execute(
-                    "UPDATE events.occurrences SET place_id = ?, updated_at = now() WHERE id = ?", placeId, occurrence);
+                    "UPDATE events.occurrences SET place_id = ?, updated_at = now() WHERE event_id = ?",
+                    placeId,
+                    eventId);
             system.execute("UPDATE events.events SET location_id = ? WHERE id = ?", locationId, eventId);
             if (online == null) {
-                system.execute("DELETE FROM events.online_access WHERE occurrence_id = ?", occurrence);
+                system.execute(
+                        "DELETE FROM events.online_access WHERE occurrence_id IN"
+                                + " (SELECT id FROM events.occurrences WHERE event_id = ?)",
+                        eventId);
             } else {
                 String sealed =
                         online.url() == null ? null : secrets.seal(online.url().strip());
                 String existing = system.resultQuery(
-                                "SELECT join_url_secret_ref FROM events.online_access WHERE occurrence_id = ?",
-                                occurrence)
+                                "SELECT a.join_url_secret_ref FROM events.online_access a"
+                                        + " JOIN events.occurrences o ON o.id = a.occurrence_id WHERE o.event_id = ?"
+                                        + " ORDER BY o.starts_at LIMIT 1",
+                                eventId)
                         .fetchOne(0, String.class);
                 if (sealed == null && existing == null) {
                     throw invalid("Give the link people will use to join.");
@@ -827,20 +1006,19 @@ class EventsService implements Events, EventPages {
                 system.execute(
                         """
                         INSERT INTO events.online_access (org_id, occurrence_id, provider, join_url_secret_ref, instructions, reveal_at)
-                        VALUES (?, ?, ?, ?, ?, ?::timestamptz)
+                        SELECT ?, o.id, ?, ?, ?, ?::timestamptz FROM events.occurrences o WHERE o.event_id = ?
                         ON CONFLICT (occurrence_id) DO UPDATE SET provider = excluded.provider,
-                          join_url_secret_ref = coalesce(?, events.online_access.join_url_secret_ref),
+                          join_url_secret_ref = excluded.join_url_secret_ref,
                           instructions = excluded.instructions, reveal_at = excluded.reveal_at
                         """,
                         orgId,
-                        occurrence,
                         online.provider(),
                         sealed == null ? existing : sealed,
                         online.instructions() == null || online.instructions().isBlank()
                                 ? null
                                 : online.instructions().strip(),
                         online.revealAt() == null ? null : online.revealAt().toString(),
-                        sealed);
+                        eventId);
             }
             String format = place && online != null ? "HYBRID" : online != null ? "ONLINE" : "IN_PERSON";
             system.execute("UPDATE events.events SET format = ?, updated_at = now() WHERE id = ?", format, eventId);

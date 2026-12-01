@@ -7,6 +7,7 @@ import { portalApi, publicApi, unwrap } from "@/lib/business/session";
 import { deleteEvent, withdrawEvent } from "../actions";
 import { whenText } from "../when";
 import { ConfirmButton } from "./DeleteDraft";
+import { PatternForm } from "./PatternForm";
 import {
   ContentForm,
   DetailsForm,
@@ -67,6 +68,61 @@ export default async function EventPage({
         initial={{ am: tr("am"), en: tr("en") }}
         categoryLabel={category ? localized(category.name, language) : event.categoryCode}
       />
+    );
+  } else if (step === "schedule" && (event.kind === "RECURRING" || event.kind === "TIMED_ENTRY")) {
+    const p = event.pattern;
+    const timed = event.kind === "TIMED_ENTRY";
+    const shown = event.occurrences.slice(0, 10);
+    body = (
+      <div className="flex max-w-2xl flex-col gap-8">
+        <PatternForm
+          language={language}
+          orgId={orgId}
+          eventId={eventId}
+          kind={event.kind}
+          locked={!draft}
+          initial={{
+            frequency: (p?.frequency as "DAILY" | "WEEKLY" | "MONTHLY") ?? "WEEKLY",
+            interval: String(p?.interval ?? 1),
+            weekdays: p?.weekdays ?? [],
+            startsOn: p?.startsOn ?? "",
+            ends: p?.until ? "until" : "count",
+            until: p?.until ?? "",
+            count: String(p?.count ?? 8),
+            skip: p?.skip ?? [],
+            startTime: p?.startTime.slice(0, 5) ?? (timed ? "10:00" : "19:00"),
+            durationMinutes: String(p?.durationMinutes ?? 120),
+            doorsBeforeMinutes:
+              p?.doorsBeforeMinutes === undefined ? "" : String(p.doorsBeforeMinutes),
+            closesAt: p?.closesAt?.slice(0, 5) ?? "18:00",
+            slotMinutes: String(p?.slotMinutes ?? 30),
+            timezone: p?.timezone ?? zone,
+          }}
+        />
+        {event.occurrenceCount > 0 ? (
+          <section className="flex flex-col gap-2">
+            <h2 className="bv-type-title2">
+              {t(timed ? "portal.events.pattern.madeSlots" : "portal.events.pattern.made", {
+                count: event.occurrenceCount,
+              })}
+            </h2>
+            <p className="bv-type-label text-fg-muted">{t("portal.events.pattern.first")}</p>
+            <ul className="divide-y divide-border border-y border-border">
+              {shown.map((o) => (
+                <li key={o.id} className="bv-type-body px-3 py-2">
+                  {whenText(o.startsAt, zone, language)}
+                  {o.slotLabel ? ` · ${o.slotLabel}` : ""}
+                </li>
+              ))}
+            </ul>
+            {event.occurrenceCount > shown.length ? (
+              <p className="bv-type-caption text-fg-muted">
+                {t("portal.events.pattern.more", { count: event.occurrenceCount - shown.length })}
+              </p>
+            ) : null}
+          </section>
+        ) : null}
+      </div>
     );
   } else if (step === "schedule") {
     const s = event.schedule;

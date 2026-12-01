@@ -16,7 +16,11 @@ public interface Events {
         /** One date and time. */
         SINGLE,
         /** One run over several days (a festival). */
-        MULTI_DAY
+        MULTI_DAY,
+        /** A pattern of dates: every Tuesday and Thursday, the first of the month. */
+        RECURRING,
+        /** Visitors book a slot of a day's opening hours (a museum, a tour). */
+        TIMED_ENTRY
     }
 
     /**
@@ -52,6 +56,40 @@ public interface Events {
      * @param doorsOpenAt when people may come in, if before {@code startsAt}
      */
     record Schedule(Instant startsAt, Instant endsAt, String timezone, Instant doorsOpenAt) {}
+
+    /**
+     * How a recurring or timed-entry event repeats; ends by {@code until} or {@code count}. Every date becomes an
+     * occurrence (timed entry: one for every slot of every date).
+     *
+     * @param frequency {@code DAILY}, {@code WEEKLY} or {@code MONTHLY} (the day of the month of {@code startsOn})
+     * @param interval every this many days, weeks or months (1 to 12)
+     * @param weekdays {@code MO} … {@code SU} for {@code WEEKLY}; the weekday of {@code startsOn} when empty
+     * @param until the last date (inclusive); or give {@code count}
+     * @param count how many dates (before the skipped ones are taken away); or give {@code until}
+     * @param skip dates that do not happen
+     * @param startTime when it starts (timed entry: when the day opens), local time in {@code timezone}
+     * @param durationMinutes recurring: how long each lasts
+     * @param closesAt timed entry: when the day closes
+     * @param slotMinutes timed entry: the length of a slot
+     * @param doorsBeforeMinutes recurring: doors open this long before the start
+     */
+    record Pattern(
+            String frequency,
+            Integer interval,
+            List<String> weekdays,
+            java.time.LocalDate startsOn,
+            java.time.LocalDate until,
+            Integer count,
+            List<java.time.LocalDate> skip,
+            String timezone,
+            java.time.LocalTime startTime,
+            Integer durationMinutes,
+            java.time.LocalTime closesAt,
+            Integer slotMinutes,
+            Integer doorsBeforeMinutes) {}
+
+    /** One date of the event (a slot, for timed entry). */
+    record OccurrenceView(UUID id, Instant startsAt, Instant endsAt, String slotLabel) {}
 
     /** Where it is: a place (own location or a shared venue), online, or both (hybrid). */
     record Venue(UUID locationId, UUID placeId, Online online) {}
@@ -106,6 +144,9 @@ public interface Events {
             UUID coverFileId,
             String coverUrl,
             ScheduleView schedule,
+            Pattern pattern,
+            int occurrenceCount,
+            List<OccurrenceView> occurrences,
             VenueView venue,
             Instant publishAt,
             Instant publishedAt,
@@ -180,6 +221,12 @@ public interface Events {
 
     /** Changes when the event is; only while it is a draft. */
     Detail saveSchedule(UUID orgId, UUID userId, UUID eventId, Schedule schedule, Instant now);
+
+    /**
+     * Sets the pattern of a {@code RECURRING} or {@code TIMED_ENTRY} event and makes every date of it; replaces the
+     * dates made before. Only while it is a draft; the place and online link already set carry over.
+     */
+    Detail savePattern(UUID orgId, UUID userId, UUID eventId, Pattern pattern, Instant now);
 
     /** Changes where the event is; only while it is a draft. */
     Detail saveVenue(UUID orgId, UUID userId, UUID eventId, Venue venue);

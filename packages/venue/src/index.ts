@@ -233,6 +233,7 @@ export function waitlistWhen(
 // How a place reads in a result row (S-02 VenueResultRow, S-01 VenueCard): the same on web and in the app.
 
 export type SearchItem = Schemas["SearchItem"];
+export type EventPattern = Schemas["EventPattern"];
 export type SearchMenuLine = Schemas["SearchMenuLine"];
 export type SearchPage = Schemas["SearchPage"];
 export type SearchPin = Schemas["SearchPin"];
@@ -307,6 +308,38 @@ export function nextAvailableText(
 /** The page of a result: venue pages open at `/b/{business}/{location}`, event pages at `/e/{organizer}/{event}`. */
 export const resultHref = (item: SearchItem): string =>
   `${item.kind === "EVENT" ? "/e" : "/b"}${item.path}`;
+
+/**
+ * How a recurring or timed-entry event repeats, in words: "Every week on Tuesday and Thursday",
+ * "Open 10:00 AM (4:00 in the morning) to 6:00 PM (12:00 in the afternoon), in slots of 30 minutes".
+ */
+export function patternText(p: EventPattern, language: Language, t: Translate): string {
+  if (p.slotMinutes !== undefined && p.closesAt) {
+    const opens = dualClock(p.startTime.slice(0, 5), language);
+    const closes = dualClock(p.closesAt.slice(0, 5), language);
+    return t("event.pattern.slots", {
+      opens: `${opens.primary} (${opens.secondary})`,
+      closes: `${closes.primary} (${closes.secondary})`,
+      minutes: p.slotMinutes,
+    });
+  }
+  const interval = p.interval ?? 1;
+  const one = interval === 1;
+  if (p.frequency === "DAILY")
+    return one ? t("event.pattern.daily1") : t("event.pattern.dailyN", { interval });
+  if (p.frequency === "WEEKLY") {
+    const days = new Intl.ListFormat(language === "am" ? "am" : "en", {
+      type: "conjunction",
+    }).format((p.weekdays ?? []).map((d) => t(`event.weekday.${d as "MO"}`)));
+    return one
+      ? t("event.pattern.weekly1", { days })
+      : t("event.pattern.weeklyN", { interval, days });
+  }
+  const day = Number(p.startsOn.slice(8, 10));
+  return one
+    ? t("event.pattern.monthly1", { day })
+    : t("event.pattern.monthlyN", { interval, day });
+}
 
 /**
  * When an event starts, for a result or its page: the date in both calendars and the time in both conventions,

@@ -81,3 +81,35 @@ test("an organizer writes an event step by step and sends it for review", async 
   await expect(page.getByText("Jazz at the courtyard")).toBeVisible();
   await expect(page.getByText("Waiting for review")).toBeVisible();
 });
+
+/** Plan step 6.2: an organizer makes a repeating event; every date of the pattern is made when it is saved. */
+test("an organizer sets a weekly pattern and sees the dates it made", async ({ browser }) => {
+  test.setTimeout(300_000);
+  const salon = await seedSalon(`Weekly ${Date.now().toString(36)}`);
+  const page = await (await browser.newContext({ locale: "en-US" })).newPage();
+  await page.waitForTimeout(31_000);
+  await webSignIn(page, `${WEB}/en/business/sign-in`, salon.phone, `0${salon.phone.slice(4)}`);
+
+  await page.goto(`${WEB}/en/business/o/${salon.orgId}/events/new`);
+  await page.getByLabel("Event title").fill("Tuesday jazz");
+  await page.getByLabel("Write it in").selectOption("en");
+  await page.getByLabel("Category").selectOption({ index: 0 });
+  await page.getByLabel("How does it run?").selectOption("RECURRING");
+  await page.getByRole("button", { name: "Create and continue" }).click();
+  await expect(page.getByRole("heading", { name: "Tuesday jazz", level: 1 })).toBeVisible();
+
+  await page.getByRole("link", { name: "Date and time" }).click();
+  await page.getByLabel("Repeats", { exact: true }).selectOption("WEEKLY");
+  await page.getByLabel("Tuesday").check();
+  await page.getByLabel("Thursday").check();
+  await page.getByLabel("First date").fill(inDays(10));
+  await page.getByLabel("Starts at").fill("19:00");
+  await page.getByLabel("Lasts (minutes)").fill("150");
+  await page.getByLabel("How does it end?").selectOption("count");
+  await page.getByLabel("Number of dates").fill("6");
+  await page.getByRole("button", { name: "Save" }).click();
+
+  // The dates it made are listed under the form.
+  await expect(page.getByText("6 dates made.")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "19:00" }).first()).toBeVisible();
+});

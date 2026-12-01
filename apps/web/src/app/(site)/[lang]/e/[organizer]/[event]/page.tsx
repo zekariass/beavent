@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { localDateOf, pick } from "@beavent/venue";
-import { dualClock, eventStartText } from "@beavent/venue";
+import { dualClock, eventStartText, patternText } from "@beavent/venue";
 import { zoned } from "@beavent/calendar";
 import { SiteHeader } from "@/components/SiteHeader";
 import { eventText, loadEvent } from "@/lib/events";
@@ -159,12 +159,19 @@ export default async function EventPage({ params }: Props) {
             ? row(
                 t("event.when"),
                 <>
-                  <span className="font-semibold">
-                    {eventStartText(schedule.startsAt, zone, language)}
+                  {e.pattern ? (
+                    <span className="font-semibold">{patternText(e.pattern, language, t)}</span>
+                  ) : null}
+                  <span className={e.pattern ? "" : "font-semibold"}>
+                    {e.pattern
+                      ? t("event.next", { time: eventStartText(schedule.startsAt, zone, language) })
+                      : eventStartText(schedule.startsAt, zone, language)}
                   </span>
-                  <span className="bv-type-label text-fg-muted">
-                    {t("event.ends", { time: endsText })}
-                  </span>
+                  {e.pattern ? null : (
+                    <span className="bv-type-label text-fg-muted">
+                      {t("event.ends", { time: endsText })}
+                    </span>
+                  )}
                   {doors ? (
                     <span className="bv-type-label text-fg-muted">
                       {t("event.doors", { time: doors })}
@@ -212,6 +219,27 @@ export default async function EventPage({ params }: Props) {
 
         {e.status === "PUBLISHED" ? (
           <p className="bv-type-body text-fg-muted">{t("event.tickets.soon")}</p>
+        ) : null}
+
+        {e.pattern && e.occurrences.length > 0 ? (
+          <section className="flex flex-col gap-3">
+            <h2 className="bv-type-title2 text-fg">{t("event.dates")}</h2>
+            <ul className="divide-y divide-border border-y border-border">
+              {e.occurrences.slice(0, 12).map((o) => (
+                <li key={o.id} className="bv-type-body py-3 text-fg">
+                  {eventStartText(o.startsAt, zone, language)}
+                  {o.slotLabel ? ` · ${o.slotLabel}` : ""}
+                </li>
+              ))}
+            </ul>
+            {e.occurrenceCount > Math.min(12, e.occurrences.length) ? (
+              <p className="bv-type-caption text-fg-muted">
+                {t("event.dates.more", {
+                  count: e.occurrenceCount - Math.min(12, e.occurrences.length),
+                })}
+              </p>
+            ) : null}
+          </section>
         ) : null}
 
         {paragraphs.length > 0 || highlights.length > 0 ? (

@@ -298,6 +298,7 @@ import {
   activeFilterCount,
   eventStartText,
   parseBox,
+  patternText,
   parseFilters,
   toApiQuery,
   toPinsQuery,
@@ -483,4 +484,46 @@ test("a result opens its own kind of page, and an event start reads in both cale
   assert.match(en, /7:00 PM/);
   const am = eventStartText("2026-12-05T16:00:00Z", "Africa/Addis_Ababa", "am");
   assert.match(am, /\(7:00 PM\)/);
+});
+
+test("a pattern reads as a sentence in words", () => {
+  const en = createTranslator("en");
+  const am = createTranslator("am");
+  const weekly = {
+    frequency: "WEEKLY" as const,
+    interval: 1,
+    weekdays: ["TU", "TH"] as ("TU" | "TH")[],
+    startsOn: "2027-01-05",
+    timezone: "Africa/Addis_Ababa",
+    startTime: "19:00:00",
+    durationMinutes: 150,
+  };
+  assert.equal(patternText(weekly, "en", en), "Every week on Tuesday and Thursday");
+  assert.match(
+    patternText({ ...weekly, interval: 2 }, "en", en),
+    /Every 2 weeks on Tuesday and Thursday/,
+  );
+  assert.match(patternText(weekly, "am", am), /^በየሳምንቱ ማክሰኞ/);
+  assert.equal(patternText({ ...weekly, frequency: "DAILY", weekdays: [] }, "en", en), "Every day");
+  assert.equal(
+    patternText(
+      { ...weekly, frequency: "MONTHLY", weekdays: [], startsOn: "2027-01-15" },
+      "en",
+      en,
+    ),
+    "Every month on day 15",
+  );
+  const slots = patternText(
+    {
+      ...weekly,
+      frequency: "DAILY",
+      weekdays: [],
+      startTime: "10:00:00",
+      closesAt: "18:00:00",
+      slotMinutes: 30,
+    },
+    "en",
+    en,
+  );
+  assert.match(slots, /Open 10:00 AM .* to 6:00 PM .*, in slots of 30 minutes/);
 });
