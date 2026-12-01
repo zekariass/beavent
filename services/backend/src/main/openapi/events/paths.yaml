@@ -1,0 +1,836 @@
+orgEventVenues:
+  get:
+    tags: [Events]
+    operationId: listEventVenues
+    summary: "Shared venues an event can be held at"
+    description: >-
+      Needs `events.manage`. Venues whose name, landmark or city contains `q` (all when absent), by name, up to 30.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/SharedVenueList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+orgEvents:
+  get:
+    tags: [Events]
+    operationId: listEvents
+    summary: "The organization's events"
+    description: >-
+      Needs `events.manage`. `tab`: `UPCOMING` (default, soonest first), `DRAFTS` (drafts and events waiting for review) or `PAST`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: tab
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [UPCOMING, DRAFTS, PAST]
+      - $ref: ../common/parameters.yaml#/Cursor
+      - $ref: ../common/parameters.yaml#/Limit
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventPage
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+  post:
+    tags: [Events]
+    operationId: createEvent
+    summary: "Start an event as a draft"
+    description: >-
+      Needs `events.manage`. The seller of record is the organization's default legal entity and the currency its currency (`CONSTRAINT_VIOLATION` without registration details).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/NewEvent
+    responses:
+      '201':
+        description: Created.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventDetail
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+orgEvent:
+  get:
+    tags: [Events]
+    operationId: getEvent
+    summary: "An event with everything its organizer needs to finish it"
+    description: >-
+      Needs `events.manage`. `readiness` lists what is still needed before it can be sent.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventDetail
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  delete:
+    tags: [Events]
+    operationId: deleteEvent
+    summary: "Delete a draft"
+    description: >-
+      Needs `events.manage`. Only a draft can be deleted.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '204':
+        description: Deleted.
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventTranslation:
+  put:
+    tags: [Events]
+    operationId: saveEventTranslation
+    summary: "Write the title, summary and description in a language"
+    description: >-
+      Needs `events.manage`. Allowed until the event is over, except while it waits for review.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: language
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [am, en, om]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventTranslation
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventDetail
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventContent:
+  put:
+    tags: [Events]
+    operationId: saveEventContent
+    summary: "Set the agenda, line-up, FAQs, highlights and links"
+    description: >-
+      Needs `events.manage`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventContent
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventDetail
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventSettings:
+  put:
+    tags: [Events]
+    operationId: saveEventSettings
+    summary: "Refund policy, age limit and the limits of an order"
+    description: >-
+      Needs `events.manage`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventSettings
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventDetail
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventCover:
+  put:
+    tags: [Events]
+    operationId: saveEventCover
+    summary: "Set or take away the cover picture"
+    description: >-
+      Needs `events.manage`. The picture is one the organization uploaded and that is ready (`REFERENCE_NOT_FOUND` otherwise).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventCover
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventDetail
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+orgEventSchedule:
+  put:
+    tags: [Events]
+    operationId: saveEventSchedule
+    summary: "Set when the event is"
+    description: >-
+      Needs `events.manage`. Only while the event is a draft (`CONFLICT` after). A single event lasts up to 24 hours, a multi-day event 2 to 14 days; the start is in the future.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventScheduleInput
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventDetail
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventPattern:
+  put:
+    tags: [Events]
+    operationId: saveEventPattern
+    summary: "Set the pattern of a recurring or timed-entry event"
+    description: >-
+      Needs `events.manage`. Only for a `RECURRING` or `TIMED_ENTRY` event, and only while it is a draft (`CONFLICT`
+      after). Makes every date of the pattern at once and replaces the ones made before; the place and online link
+      already set carry over. At most 200 dates, or 2,000 slots, within two years; the first date is in the future.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventPattern
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventDetail
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventVenue:
+  put:
+    tags: [Events]
+    operationId: saveEventVenue
+    summary: "Set where the event is: an own place, a shared venue, online, or both"
+    description: >-
+      Needs `events.manage`. Only while the event is a draft, and after the date is set (`CONSTRAINT_VIOLATION`). The join link of an online event is stored sealed and is not part of any answer.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventVenueInput
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventDetail
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+orgEventSubmit:
+  post:
+    tags: [Events]
+    operationId: submitEvent
+    summary: "Send the event to be published"
+    description: >-
+      Needs `events.publish`. A new organizer's first event goes to staff review (`PENDING_REVIEW`); every other one is published now, or at `publishAt` (`SCHEDULED`). `CONSTRAINT_VIOLATION` names what is missing.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventSubmit
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventDetail
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+orgEventWithdraw:
+  post:
+    tags: [Events]
+    operationId: withdrawEvent
+    summary: "Take an event back from review to draft"
+    description: >-
+      Needs `events.publish`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventDetail
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+publicEvent:
+  get:
+    tags: [Events]
+    operationId: getPublicEvent
+    summary: "An event's public page"
+    description: >-
+      Public. A published event (or one that was postponed, cancelled or is over) of an organizer, by their public
+      addresses. The join link of an online event is not part of it.
+    security: []
+    parameters:
+      - name: organizerSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventSlug
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: The event.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/PublicEvent
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+orgEventTicketTypes:
+  get:
+    tags: [Events]
+    operationId: listTicketTypes
+    summary: "The event's ticket types"
+    description: >-
+      Needs `events.manage`. With what has been sold, reserved and held, over every date.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketTypeList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  post:
+    tags: [Events]
+    operationId: createTicketType
+    summary: "Add a ticket type"
+    description: >-
+      Needs `events.manage`. Not while the event waits for review or is over. A quantity makes a limit for every date of the event; a price that changes (`phases`) is for paid tickets.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/TicketTypeInput
+    responses:
+      '201':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketType
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventTicketType:
+  put:
+    tags: [Events]
+    operationId: saveTicketType
+    summary: "Change a ticket type"
+    description: >-
+      Needs `events.manage`. The whole ticket type is replaced. Once tickets are sold or held, its kind of price and how many people one ticket admits cannot change, and the quantity cannot go below what is taken (`CONFLICT`).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: typeId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/TicketTypeInput
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketType
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+  delete:
+    tags: [Events]
+    operationId: deleteTicketType
+    summary: "Delete a ticket type"
+    description: >-
+      Needs `events.manage`. Only a type nothing was ever sold or held from, and none waits for; archive any other (`CONFLICT`).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: typeId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '204':
+        description: Done.
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventCapacity:
+  get:
+    tags: [Events]
+    operationId: getEventCapacity
+    summary: "What one date of the event can hold"
+    description: >-
+      Needs `events.manage`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventCapacity
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  put:
+    tags: [Events]
+    operationId: saveEventCapacity
+    summary: "Set what one date can hold, and the pools ticket types share"
+    description: >-
+      Needs `events.manage`. The limits apply to every date; they cannot go below what is sold, held or being bought (`CONFLICT`).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventCapacity
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventCapacity
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventHolds:
+  get:
+    tags: [Events]
+    operationId: listEventHolds
+    summary: "Tickets kept back from sale"
+    description: >-
+      Needs `events.manage`. Newest first, up to 200.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventHoldList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  post:
+    tags: [Events]
+    operationId: createEventHold
+    summary: "Keep tickets back from sale"
+    description: >-
+      Needs `events.manage`. For sponsors, guests or press, once the event is published or about to be. Counts against every limit the tickets count against; `SOLD_OUT` when not enough are left.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventHoldInput
+    responses:
+      '201':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventHold
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventHold:
+  delete:
+    tags: [Events]
+    operationId: releaseEventHold
+    summary: "Put held tickets back on sale"
+    description: >-
+      Needs `events.manage`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: holdId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '204':
+        description: Done.
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+publicEventTickets:
+  get:
+    tags: [Events]
+    operationId: getPublicEventTickets
+    summary: "The ticket types a buyer sees on one date of an event"
+    description: >-
+      Public. The next date when `occurrenceId` is absent. Prices are the ones that apply now. Hidden ticket types
+      are not listed; one hidden when unavailable shows only while it is on sale.
+    security: []
+    parameters:
+      - name: organizerSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: occurrenceId
+        in: query
+        required: false
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: The ticket types.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketOptions
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests

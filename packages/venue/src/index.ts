@@ -233,6 +233,7 @@ export function waitlistWhen(
 // How a place reads in a result row (S-02 VenueResultRow, S-01 VenueCard): the same on web and in the app.
 
 export type SearchItem = Schemas["SearchItem"];
+export type EventPattern = Schemas["EventPattern"];
 export type SearchMenuLine = Schemas["SearchMenuLine"];
 export type SearchPage = Schemas["SearchPage"];
 export type SearchPin = Schemas["SearchPin"];
@@ -304,8 +305,57 @@ export function nextAvailableText(
   return t("results.next.date", { date: date.primary, time });
 }
 
-/** The page of a result: venue pages open at `/b/{business}/{location}` (events later, Stage 6). */
-export const resultHref = (item: SearchItem): string => `/b${item.path}`;
+/** The page of a result: venue pages open at `/b/{business}/{location}`, event pages at `/e/{organizer}/{event}`. */
+export const resultHref = (item: SearchItem): string =>
+  `${item.kind === "EVENT" ? "/e" : "/b"}${item.path}`;
+
+/**
+ * How a recurring or timed-entry event repeats, in words: "Every week on Tuesday and Thursday",
+ * "Open 10:00 AM (4:00 in the morning) to 6:00 PM (12:00 in the afternoon), in slots of 30 minutes".
+ */
+export function patternText(p: EventPattern, language: Language, t: Translate): string {
+  if (p.slotMinutes !== undefined && p.closesAt) {
+    const opens = dualClock(p.startTime.slice(0, 5), language);
+    const closes = dualClock(p.closesAt.slice(0, 5), language);
+    return t("event.pattern.slots", {
+      opens: `${opens.primary} (${opens.secondary})`,
+      closes: `${closes.primary} (${closes.secondary})`,
+      minutes: p.slotMinutes,
+    });
+  }
+  const interval = p.interval ?? 1;
+  const one = interval === 1;
+  if (p.frequency === "DAILY")
+    return one ? t("event.pattern.daily1") : t("event.pattern.dailyN", { interval });
+  if (p.frequency === "WEEKLY") {
+    const days = new Intl.ListFormat(language === "am" ? "am" : "en", {
+      type: "conjunction",
+    }).format((p.weekdays ?? []).map((d) => t(`event.weekday.${d as "MO"}`)));
+    return one
+      ? t("event.pattern.weekly1", { days })
+      : t("event.pattern.weeklyN", { interval, days });
+  }
+  const day = Number(p.startsOn.slice(8, 10));
+  return one
+    ? t("event.pattern.monthly1", { day })
+    : t("event.pattern.monthlyN", { interval, day });
+}
+
+/**
+ * When an event starts, for a result or its page: the date in both calendars and the time in both conventions,
+ * in the event's own zone ("Saturday, December 5, 2026 · 7:00 PM (1:00 in the evening)").
+ */
+export function eventStartText(instant: string, timeZone: string, language: Language): string {
+  const local = zoned(instant, timeZone);
+  const hhmm = `${String(local.hour).padStart(2, "0")}:${String(local.minute).padStart(2, "0")}`;
+  const clock = dualClock(hhmm, language);
+  const date = formatDualDate(
+    instant,
+    { ...defaultDisplayPreferences(calendarLanguage(language)), timeZone },
+    { weekday: true },
+  );
+  return `${date.primary} · ${clock.primary} (${clock.secondary})`;
+}
 
 /** URL-safe name of a category or city, for landing pages: "HAIR_SALON" → "hair-salon", "Addis Ababa" → "addis-ababa". */
 export const slugOf = (text: string): string =>
@@ -559,4 +609,32 @@ export function quietHoursText(
     primary: t("notifications.quiet.range", { from: a.primary, to: b.primary }),
     secondary: t("notifications.quiet.range", { from: a.secondary, to: b.secondary }),
   };
+}
+
+// --- text message campaigns (plan 8.5) ----------------------------------------------------------------------------
+
+export type Campaign = Schemas["Campaign"];
+export type CampaignStats = Schemas["CampaignStats"];
+export type TrackingLink = Schemas["TrackingLink"];
+export type MarketingAudience = Schemas["Audience"];
+export type AudienceCount = Schemas["AudienceCount"];
+export type MessagePreview = Schemas["MessagePreview"];
+
+/** The audiences a campaign can address, in the order they are offered. */
+export const MARKETING_AUDIENCES: MarketingAudience[] = [
+  "FOLLOWERS",
+  "CLIENTS",
+  "PAST_CLIENTS",
+  "LAPSED_CLIENTS",
+];
+
+/** The characters of a text that count against an SMS: the same count the server makes. */
+export const smsLength = (text: string): number => [...text].length;
+
+/** How many text messages a text takes: 160 characters in one for plain Latin text (153 each when longer), 70 (67) once any other script is in it. */
+export function smsSegments(text: string): number {
+  const n = smsLength(text);
+  if (n === 0) return 0;
+  const plain = [...text].every((c) => c.charCodeAt(0) < 128);
+  return plain ? (n <= 160 ? 1 : Math.ceil(n / 153)) : n <= 70 ? 1 : Math.ceil(n / 67);
 }

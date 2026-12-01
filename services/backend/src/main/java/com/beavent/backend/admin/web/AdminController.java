@@ -6,6 +6,7 @@ import static com.beavent.db.ref.Tables.MARKETS;
 import com.beavent.backend.admin.internal.AdminBodies;
 import com.beavent.backend.admin.internal.AuditTrail;
 import com.beavent.backend.admin.internal.Directory;
+import com.beavent.backend.admin.internal.EventReview;
 import com.beavent.backend.admin.internal.FeePolicyDesk;
 import com.beavent.backend.admin.internal.Flags;
 import com.beavent.backend.admin.internal.Kyb;
@@ -42,6 +43,7 @@ class AdminController {
     private final PayoutReview payouts;
     private final MarketplaceReview marketplaceReview;
     private final ReviewModeration reviewModeration;
+    private final EventReview eventReview;
     private final PayoutDesk desk;
     private final RefundDesk refundDesk;
     private final ReceivablesDesk receivablesDesk;
@@ -57,6 +59,7 @@ class AdminController {
             PayoutReview payouts,
             MarketplaceReview marketplaceReview,
             ReviewModeration reviewModeration,
+            EventReview eventReview,
             PayoutDesk desk,
             RefundDesk refundDesk,
             ReceivablesDesk receivablesDesk,
@@ -70,6 +73,7 @@ class AdminController {
         this.payouts = payouts;
         this.marketplaceReview = marketplaceReview;
         this.reviewModeration = reviewModeration;
+        this.eventReview = eventReview;
         this.desk = desk;
         this.refundDesk = refundDesk;
         this.receivablesDesk = receivablesDesk;
@@ -159,6 +163,24 @@ class AdminController {
     AdminBodies.PayoutAccountSummary decidePayoutAccount(
             @PathVariable UUID accountId, @Valid @RequestBody AdminBodies.Decision body) {
         return payouts.decide(StaffAccess.current(), accountId, body);
+    }
+
+    @GetMapping("/v1/admin/events")
+    AdminBodies.Page<com.beavent.backend.events.Events.Review> eventsForReview(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String cursor,
+            @RequestParam(required = false) Integer limit) {
+        return eventReview.queue(StaffAccess.current(), status, cursor, limit(limit));
+    }
+
+    @PostMapping("/v1/admin/events/{eventId}/decision")
+    com.beavent.backend.events.Events.Review decideEvent(
+            @PathVariable UUID eventId, @Valid @RequestBody AdminBodies.EventDecision body) {
+        return eventReview.decide(
+                StaffAccess.current(),
+                eventId,
+                com.beavent.backend.events.Events.Decision.valueOf(body.decision()),
+                body.reason());
     }
 
     @GetMapping("/v1/admin/reviews")

@@ -1,7 +1,14 @@
 // What a person asked for in a search, kept in the page's URL (web) or the screen's route params (app), so a result
 // page can be shared, bookmarked and reached with the back button. Pure functions shared by web and the consumer app.
 
-export const SORTS = ["RECOMMENDED", "NEAREST", "TOP_RATED", "LOWEST_PRICE", "NEWEST"] as const;
+export const SORTS = [
+  "RECOMMENDED",
+  "NEAREST",
+  "TOP_RATED",
+  "LOWEST_PRICE",
+  "SOONEST",
+  "NEWEST",
+] as const;
 export type Sort = (typeof SORTS)[number];
 export const PARTS = ["MORNING", "AFTERNOON", "EVENING"] as const;
 export type Part = (typeof PARTS)[number];
@@ -14,6 +21,8 @@ export const RATINGS = [4, 4.5] as const;
 
 export interface Filters {
   q?: string;
+  /** `events` searches events instead of places. */
+  scope?: "events";
   category?: string;
   area?: string;
   sort?: Sort;
@@ -56,6 +65,7 @@ export function parseFilters(raw: Raw): Filters {
   const date = text("date");
   return {
     q: text("q")?.slice(0, 100),
+    scope: text("scope") === "events" ? ("events" as const) : undefined,
     category: text("category"),
     area: text("area"),
     sort: oneOf(SORTS, text("sort")),
@@ -114,11 +124,11 @@ export function toApiQuery(
 ) {
   return {
     q: filters.q,
-    kind: "LOCATION" as const,
+    kind: filters.scope === "events" ? ("EVENT" as const) : ("LOCATION" as const),
     market: extra.market,
     category: extra.category ?? filters.category,
     area: extra.area ?? filters.area,
-    sort: filters.sort,
+    sort: filters.sort ?? (filters.scope === "events" ? ("SOONEST" as const) : undefined),
     maxPrice: filters.maxPrice,
     minRating: filters.minRating,
     openNow: filters.openNow,
