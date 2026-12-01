@@ -18,6 +18,7 @@ import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-rou
 import { useCallback, useEffect, useState } from "react";
 import { Linking, View } from "react-native";
 
+import { AskForRefund } from "@/components/refund/ask-for-refund";
 import { ReviewForm } from "@/components/reviews/review-form";
 import { enablePush, pushState, type PushState } from "@/lib/push";
 import { StarRow } from "@/components/reviews/star-row";
@@ -203,6 +204,10 @@ export default function AppointmentScreen() {
             onPress={checkPaid}
           />
         </View>
+      ) : null}
+
+      {a.status !== "PENDING_PAYMENT" && a.status !== "REQUESTED" ? (
+        <AskForRefund appointmentId={a.id} business={business} />
       ) : null}
 
       {phone === "off" && (a.status === "CONFIRMED" || a.status === "REQUESTED") ? (

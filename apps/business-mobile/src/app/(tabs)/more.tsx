@@ -10,13 +10,32 @@ import {
   useApp,
 } from "@beavent/native";
 import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
+
+import { useWorkspace } from "@/hooks/use-workspace";
 
 /** More (B-5): who is signed in, "My schedule", display preferences, sign out. Customers and messages join later. */
 export default function MoreScreen() {
   const app = useApp();
   const { t, signedIn } = app;
   const router = useRouter();
+  const workspace = useWorkspace();
+  // How many refund requests wait for an answer (only those who may answer them are told).
+  const [waiting, setWaiting] = useState<{ count: number } | null>(null);
+  useEffect(() => {
+    if (workspace.state !== "ready") return;
+    let cancelled = false;
+    app.api
+      .GET("/v1/orgs/{orgId}/refund-requests/waiting", {
+        params: { path: { orgId: workspace.orgId } },
+      })
+      .then(({ data }) => !cancelled && setWaiting(data ?? null))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [app.api, workspace]);
   return (
     <Screen inTabs>
       <ScreenTitle>{t("nav.more")}</ScreenTitle>
@@ -29,6 +48,17 @@ export default function MoreScreen() {
             chevron
             onPress={() => router.push("/schedule")}
           />
+          {waiting ? (
+            <ListRow
+              title={
+                waiting.count > 0
+                  ? `${t("refundRequests.title")} (${waiting.count})`
+                  : t("refundRequests.title")
+              }
+              chevron
+              onPress={() => router.push("/refund-requests")}
+            />
+          ) : null}
         </Group>
       ) : null}
       <PreferencesSections />

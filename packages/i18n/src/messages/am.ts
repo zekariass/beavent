@@ -925,6 +925,7 @@ export const am: Catalogue = {
   "refundRequests.status.APPROVED": "{amount} ተፈቅዷል",
   "refundRequests.status.DECLINED": "አልተፈቀደም",
   "refundRequests.status.WITHDRAWN": "ተመልሷል",
+  "mobile.refund.forbidden": "ገንዘብ መመለስ የሚችለው ባለቤቱ ወይም የተፈቀደለት ሰው ብቻ ነው። ባለቤቱን ይጠይቁ።",
   "refund.open": "ገንዘብ መልስ",
   "portal.nav.products": "ዕቃዎች",
   "portal.nav.sell": "ሽያጭ",

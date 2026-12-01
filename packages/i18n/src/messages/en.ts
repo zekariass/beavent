@@ -954,6 +954,8 @@ export const en = {
   "refundRequests.status.APPROVED": "Approved {amount}",
   "refundRequests.status.DECLINED": "Declined",
   "refundRequests.status.WITHDRAWN": "Taken back",
+  "mobile.refund.forbidden":
+    "Only the owner or someone allowed to give money back can do this. Ask the owner.",
   "refund.open": "Give money back",
   "portal.nav.products": "Products",
   "portal.nav.sell": "Sell",
