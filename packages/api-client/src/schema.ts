@@ -441,6 +441,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{orgId}/orders/{orderId}/refundable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What can be given back for a sale
+         * @description Needs `refunds.create`. The lines that can still be refunded (with what was refunded already), how much is left to
+         *     give back, whether the cash drawer is open (cash is handed back from it), whether the sale has a client to keep
+         *     credit for, and the refunds made so far.
+         */
+        get: operations["getOrderRefundable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/orders/{orderId}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give money back for a sale
+         * @description Needs `refunds.create`. Give back chosen lines (goods can go back on the shelf) or an amount, with a reason and a note.
+         *     Each payment gives back its part, newest first: cash from the open drawer (`CONFLICT` when it is closed, 422 when it
+         *     holds too little), value back on a gift card or the customer's balance, online payments through the provider or by
+         *     hand from the finance queue; with `destination` `CREDIT` all of it stays with the business as credit for the client.
+         *     The platform's fees on the refunded part are given back. Repeating a request with the same `key` gives back nothing
+         *     more. `CONFLICT` for more than is left.
+         */
+        post: operations["refundOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/sales": {
         parameters: {
             query?: never;
@@ -4301,6 +4348,88 @@ export interface components {
             kind: "ADJUSTMENT" | "DAMAGE";
             reason: string;
         };
+        RefundableLine: {
+            id: components["schemas"]["Uuid"];
+            type: string;
+            description: string;
+            quantity: number;
+            refundedQuantity: number;
+            /** Format: int64 */
+            totalMinor: number;
+            /** Format: int64 */
+            refundedMinor: number;
+            /** @description A product can go back on the shelf. */
+            product: boolean;
+        };
+        PastRefund: {
+            id: components["schemas"]["Uuid"];
+            /** Format: int64 */
+            amountMinor: number;
+            /** @description CASH, STORE_CREDIT, GIFT_CARD, ORIGINAL_METHOD or MANUAL_BANK_TRANSFER. */
+            method: string;
+            status: string;
+            reason: string;
+            at: components["schemas"]["Instant"];
+        };
+        Refundable: {
+            orderId: components["schemas"]["Uuid"];
+            number: string;
+            status: string;
+            currency: string;
+            customerId?: components["schemas"]["Uuid"] | null;
+            /** Format: int64 */
+            paidMinor: number;
+            /** Format: int64 */
+            refundedMinor: number;
+            /**
+             * Format: int64
+             * @description What is left to give back (tips are not given back here).
+             */
+            refundableMinor: number;
+            drawerOpen: boolean;
+            /** @description The sale has a client, so the money can be kept as credit. */
+            canCredit: boolean;
+            lines: components["schemas"]["RefundableLine"][];
+            refunds: components["schemas"]["PastRefund"][];
+        };
+        /** @description Give back `lines` or an `amountMinor`, not both. */
+        RefundInput: {
+            lines?: {
+                lineId: components["schemas"]["Uuid"];
+                quantity: number;
+                /** @description Put a product back on the shelf. */
+                restock?: boolean;
+            }[];
+            /** Format: int64 */
+            amountMinor?: number;
+            /** @enum {string} */
+            reason: "CUSTOMER_REQUEST" | "GOODWILL" | "ORDER_ADJUSTMENT";
+            note: string;
+            /**
+             * @default ORIGINAL
+             * @enum {string}
+             */
+            destination: "ORIGINAL" | "CREDIT";
+            /** @description Repeating a request with the same key gives back nothing more. */
+            key?: string;
+        };
+        RefundResult: {
+            orderId: components["schemas"]["Uuid"];
+            /** Format: int64 */
+            refundedMinor: number;
+            /**
+             * Format: int64
+             * @description Cash to hand back from the drawer.
+             */
+            cashBackMinor: number;
+            given: {
+                method: string;
+                /** Format: int64 */
+                amountMinor: number;
+                /** @description The customer has it already (cash, credit); false while the provider or finance is still paying. */
+                paid: boolean;
+            }[];
+        };
         SaleStart: {
             locationId: components["schemas"]["Uuid"];
             customerId?: components["schemas"]["Uuid"];
@@ -8001,6 +8130,65 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    getOrderRefundable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What can be refunded. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refundable"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    refundOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundInput"];
+            };
+        };
+        responses: {
+            /** @description What was given back. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     startSale: {

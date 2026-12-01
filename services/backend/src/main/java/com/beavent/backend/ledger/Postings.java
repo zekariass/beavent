@@ -101,6 +101,19 @@ public final class Postings {
         return new Planned("FEES_ASSESSED", "venuefees", lines);
     }
 
+    /**
+     * Part of a sale paid at the venue was given back: the fees charged on it are given back too, so the seller owes
+     * less (or, once the fees were netted at a payout, the platform owes the seller the difference).
+     */
+    public static Planned venueFeesReturned(UUID orgId, long feeMinor, long vatMinor) {
+        check(feeMinor >= 0 && vatMinor >= 0 && feeMinor + vatMinor > 0, "fees are more than zero");
+        List<Line> lines = new ArrayList<>();
+        if (feeMinor > 0) lines.add(new Line(Account.platform(Code.PLATFORM_FEE_REVENUE), feeMinor));
+        if (vatMinor > 0) lines.add(new Line(Account.platform(Code.TAX_PAYABLE), vatMinor));
+        lines.add(new Line(Account.seller(Code.SELLER_FEES_RECEIVABLE, orgId), -(feeMinor + vatMinor)));
+        return new Planned("ADJUSTMENT", "venuefeesback", lines);
+    }
+
     /** What the seller owed in fees is taken from the money the platform owes them (at a payout). */
     public static Planned feesCollected(UUID orgId, long amountMinor) {
         check(amountMinor > 0, "an amount is more than zero");

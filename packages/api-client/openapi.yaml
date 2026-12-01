@@ -769,6 +769,81 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/orders/{orderId}/refundable:
+    get:
+      tags:
+        - Counter
+      operationId: getOrderRefundable
+      summary: What can be given back for a sale
+      description: |
+        Needs `refunds.create`. The lines that can still be refunded (with what was refunded already), how much is left to
+        give back, whether the cash drawer is open (cash is handed back from it), whether the sale has a client to keep
+        credit for, and the refunds made so far.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: What can be refunded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refundable'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/orders/{orderId}/refunds:
+    post:
+      tags:
+        - Counter
+      operationId: refundOrder
+      summary: Give money back for a sale
+      description: |
+        Needs `refunds.create`. Give back chosen lines (goods can go back on the shelf) or an amount, with a reason and a note.
+        Each payment gives back its part, newest first: cash from the open drawer (`CONFLICT` when it is closed, 422 when it
+        holds too little), value back on a gift card or the customer's balance, online payments through the provider or by
+        hand from the finance queue; with `destination` `CREDIT` all of it stays with the business as credit for the client.
+        The platform's fees on the refunded part are given back. Repeating a request with the same `key` gives back nothing
+        more. `CONFLICT` for more than is left.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundInput'
+      responses:
+        '201':
+          description: What was given back.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
   /v1/orgs/{orgId}/sales:
     post:
       tags:
@@ -8749,6 +8824,193 @@ components:
           type: string
           minLength: 3
           maxLength: 200
+    RefundableLine:
+      type: object
+      required:
+        - id
+        - type
+        - description
+        - quantity
+        - refundedQuantity
+        - totalMinor
+        - refundedMinor
+        - product
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        type:
+          type: string
+        description:
+          type: string
+        quantity:
+          type: integer
+        refundedQuantity:
+          type: integer
+        totalMinor:
+          type: integer
+          format: int64
+        refundedMinor:
+          type: integer
+          format: int64
+        product:
+          type: boolean
+          description: A product can go back on the shelf.
+    PastRefund:
+      type: object
+      required:
+        - id
+        - amountMinor
+        - method
+        - status
+        - reason
+        - at
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        amountMinor:
+          type: integer
+          format: int64
+        method:
+          type: string
+          description: CASH, STORE_CREDIT, GIFT_CARD, ORIGINAL_METHOD or MANUAL_BANK_TRANSFER.
+        status:
+          type: string
+        reason:
+          type: string
+        at:
+          $ref: '#/components/schemas/Instant'
+    Refundable:
+      type: object
+      required:
+        - orderId
+        - number
+        - status
+        - currency
+        - paidMinor
+        - refundedMinor
+        - refundableMinor
+        - drawerOpen
+        - canCredit
+        - lines
+        - refunds
+      properties:
+        orderId:
+          $ref: '#/components/schemas/Uuid'
+        number:
+          type: string
+        status:
+          type: string
+        currency:
+          type: string
+        customerId:
+          oneOf:
+            - $ref: '#/components/schemas/Uuid'
+            - type: 'null'
+        paidMinor:
+          type: integer
+          format: int64
+        refundedMinor:
+          type: integer
+          format: int64
+        refundableMinor:
+          type: integer
+          format: int64
+          description: What is left to give back (tips are not given back here).
+        drawerOpen:
+          type: boolean
+        canCredit:
+          type: boolean
+          description: The sale has a client, so the money can be kept as credit.
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefundableLine'
+        refunds:
+          type: array
+          items:
+            $ref: '#/components/schemas/PastRefund'
+    RefundInput:
+      type: object
+      description: Give back `lines` or an `amountMinor`, not both.
+      required:
+        - reason
+        - note
+      properties:
+        lines:
+          type: array
+          items:
+            type: object
+            required:
+              - lineId
+              - quantity
+            properties:
+              lineId:
+                $ref: '#/components/schemas/Uuid'
+              quantity:
+                type: integer
+                minimum: 1
+              restock:
+                type: boolean
+                description: Put a product back on the shelf.
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 1
+        reason:
+          type: string
+          enum:
+            - CUSTOMER_REQUEST
+            - GOODWILL
+            - ORDER_ADJUSTMENT
+        note:
+          type: string
+          minLength: 3
+          maxLength: 300
+        destination:
+          type: string
+          enum:
+            - ORIGINAL
+            - CREDIT
+          default: ORIGINAL
+        key:
+          type: string
+          minLength: 8
+          maxLength: 80
+          description: Repeating a request with the same key gives back nothing more.
+    RefundResult:
+      type: object
+      required:
+        - orderId
+        - refundedMinor
+        - cashBackMinor
+        - given
+      properties:
+        orderId:
+          $ref: '#/components/schemas/Uuid'
+        refundedMinor:
+          type: integer
+          format: int64
+        cashBackMinor:
+          type: integer
+          format: int64
+          description: Cash to hand back from the drawer.
+        given:
+          type: array
+          items:
+            type: object
+            required:
+              - method
+              - amountMinor
+              - paid
+            properties:
+              method:
+                type: string
+              amountMinor:
+                type: integer
+                format: int64
+              paid:
+                type: boolean
+                description: The customer has it already (cash, credit); false while the provider or finance is still paying.
     SaleStart:
       type: object
       required:

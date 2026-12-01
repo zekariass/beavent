@@ -108,6 +108,10 @@ paths:
     $ref: ./commerce/paths.yaml#/stockReceipts
   /v1/orgs/{orgId}/stock/adjustments:
     $ref: ./commerce/paths.yaml#/stockAdjustments
+  /v1/orgs/{orgId}/orders/{orderId}/refundable:
+    $ref: ./commerce/paths.yaml#/orderRefundable
+  /v1/orgs/{orgId}/orders/{orderId}/refunds:
+    $ref: ./commerce/paths.yaml#/orderRefunds
   /v1/orgs/{orgId}/sales:
     $ref: ./commerce/paths.yaml#/sales
   /v1/orgs/{orgId}/sales/{orderId}:

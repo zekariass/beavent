@@ -586,3 +586,77 @@ saleCancel:
         $ref: ../common/responses.yaml#/NotFound
       '409':
         $ref: ../common/responses.yaml#/Conflict
+orderRefundable:
+  get:
+    tags: [Counter]
+    operationId: getOrderRefundable
+    summary: What can be given back for a sale
+    description: |
+      Needs `refunds.create`. The lines that can still be refunded (with what was refunded already), how much is left to
+      give back, whether the cash drawer is open (cash is handed back from it), whether the sale has a client to keep
+      credit for, and the refunds made so far.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: What can be refunded.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/Refundable
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+orderRefunds:
+  post:
+    tags: [Counter]
+    operationId: refundOrder
+    summary: Give money back for a sale
+    description: |
+      Needs `refunds.create`. Give back chosen lines (goods can go back on the shelf) or an amount, with a reason and a note.
+      Each payment gives back its part, newest first: cash from the open drawer (`CONFLICT` when it is closed, 422 when it
+      holds too little), value back on a gift card or the customer's balance, online payments through the provider or by
+      hand from the finance queue; with `destination` `CREDIT` all of it stays with the business as credit for the client.
+      The platform's fees on the refunded part are given back. Repeating a request with the same `key` gives back nothing
+      more. `CONFLICT` for more than is left.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/RefundInput
+    responses:
+      '201':
+        description: What was given back.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/RefundResult
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+

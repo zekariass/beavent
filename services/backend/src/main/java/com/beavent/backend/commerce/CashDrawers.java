@@ -67,4 +67,12 @@ public interface CashDrawers {
 
     /** Cash taken for an order: the amount that stays in the drawer (what was handed over less the change). */
     void recordSale(UUID orgId, UUID sessionId, UUID attemptId, long amountMinor, UUID userId);
+
+    /**
+     * Cash handed back to a customer for a refund: leaves the drawer ({@code amountMinor} is positive).
+     *
+     * @throws com.beavent.backend.platform.ApiException {@code CONFLICT} when the drawer is closed;
+     *     {@code CONSTRAINT_VIOLATION} (422) when there is not that much cash in it
+     */
+    void recordRefund(UUID orgId, UUID sessionId, UUID refundId, long amountMinor, UUID userId);
 }

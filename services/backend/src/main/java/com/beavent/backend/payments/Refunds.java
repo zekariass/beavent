@@ -43,4 +43,57 @@ public interface Refunds {
      * money leaves the provider account in the ledger and the customer is told.
      */
     void markPaid(UUID refundId, UUID byUserId, String reference, String note);
+
+    // --- refunds the business starts (plan 5.1) ---------------------------------------------------------------------
+
+    /**
+     * One payment of an order, as far as giving it back goes.
+     *
+     * @param method how it was paid: {@code CASH}, {@code GIFT_CARD}, {@code STORE_CREDIT} or a provider's method
+     * @param atVenue taken at the counter, not online
+     * @param paidMinor what the payment brought in
+     * @param refundedMinor what has been given back or is on its way
+     */
+    record Tender(UUID attemptId, String method, boolean atVenue, long paidMinor, long refundedMinor, Instant paidAt) {
+        public long refundableMinor() {
+            return paidMinor - refundedMinor;
+        }
+    }
+
+    /** The order's payments that went through, newest first. */
+    java.util.List<Tender> tenders(UUID orgId, UUID orderId);
+
+    /**
+     * What a payment gave back: the refund, how it is given ({@code CASH}, {@code STORE_CREDIT}, {@code GIFT_CARD},
+     * {@code ORIGINAL_METHOD} through the provider, {@code MANUAL_BANK_TRANSFER} paid by finance) and whether the customer
+     * already has it ({@code paid}); {@code created} is false when the same request was made before.
+     */
+    record Given(UUID refundId, String method, boolean paid, boolean created) {}
+
+    /** The part of a refund that is for an order line: how many of it and how much. */
+    record LineShare(UUID orderLineId, int quantity, long amountMinor) {}
+
+    /**
+     * Gives {@code amountMinor} of one payment back: cash from the drawer ({@code cashSessionId}; the caller records the
+     * drawer movement), value back on a gift card or balance, or through the provider (by API, else by hand from the
+     * finance queue). With {@code toCredit} the money stays with the business as credit for {@code customerId}.
+     * Fees are given back in proportion and the seller's balances follow. {@code lines} says which order lines the money is
+     * for (their refunded totals follow in the same transaction). Idempotent per {@code key} and payment.
+     *
+     * @param reason a {@code payments.refunds.reason}
+     * @throws com.beavent.backend.platform.ApiException {@code CONFLICT} when more than is left of the payment is asked
+     */
+    Given refundTender(
+            UUID orgId,
+            UUID attemptId,
+            long amountMinor,
+            String reason,
+            UUID byUserId,
+            String note,
+            boolean toCredit,
+            UUID customerId,
+            UUID cashSessionId,
+            java.util.List<LineShare> lines,
+            String key,
+            Instant now);
 }

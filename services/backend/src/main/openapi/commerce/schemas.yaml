@@ -680,3 +680,151 @@ SalePay:
       type: integer
       format: int64
       minimum: 0
+RefundableLine:
+  type: object
+  required: [id, type, description, quantity, refundedQuantity, totalMinor, refundedMinor, product]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    type:
+      type: string
+    description:
+      type: string
+    quantity:
+      type: integer
+    refundedQuantity:
+      type: integer
+    totalMinor:
+      type: integer
+      format: int64
+    refundedMinor:
+      type: integer
+      format: int64
+    product:
+      type: boolean
+      description: A product can go back on the shelf.
+PastRefund:
+  type: object
+  required: [id, amountMinor, method, status, reason, at]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    amountMinor:
+      type: integer
+      format: int64
+    method:
+      type: string
+      description: CASH, STORE_CREDIT, GIFT_CARD, ORIGINAL_METHOD or MANUAL_BANK_TRANSFER.
+    status:
+      type: string
+    reason:
+      type: string
+    at:
+      $ref: ../common/schemas.yaml#/Instant
+Refundable:
+  type: object
+  required:
+    [orderId, number, status, currency, paidMinor, refundedMinor, refundableMinor, drawerOpen, canCredit, lines, refunds]
+  properties:
+    orderId:
+      $ref: ../common/schemas.yaml#/Uuid
+    number:
+      type: string
+    status:
+      type: string
+    currency:
+      type: string
+    customerId:
+      oneOf:
+        - $ref: ../common/schemas.yaml#/Uuid
+        - type: 'null'
+    paidMinor:
+      type: integer
+      format: int64
+    refundedMinor:
+      type: integer
+      format: int64
+    refundableMinor:
+      type: integer
+      format: int64
+      description: What is left to give back (tips are not given back here).
+    drawerOpen:
+      type: boolean
+    canCredit:
+      type: boolean
+      description: The sale has a client, so the money can be kept as credit.
+    lines:
+      type: array
+      items:
+        $ref: '#/RefundableLine'
+    refunds:
+      type: array
+      items:
+        $ref: '#/PastRefund'
+RefundInput:
+  type: object
+  description: Give back `lines` or an `amountMinor`, not both.
+  required: [reason, note]
+  properties:
+    lines:
+      type: array
+      items:
+        type: object
+        required: [lineId, quantity]
+        properties:
+          lineId:
+            $ref: ../common/schemas.yaml#/Uuid
+          quantity:
+            type: integer
+            minimum: 1
+          restock:
+            type: boolean
+            description: Put a product back on the shelf.
+    amountMinor:
+      type: integer
+      format: int64
+      minimum: 1
+    reason:
+      type: string
+      enum: [CUSTOMER_REQUEST, GOODWILL, ORDER_ADJUSTMENT]
+    note:
+      type: string
+      minLength: 3
+      maxLength: 300
+    destination:
+      type: string
+      enum: [ORIGINAL, CREDIT]
+      default: ORIGINAL
+    key:
+      type: string
+      minLength: 8
+      maxLength: 80
+      description: Repeating a request with the same key gives back nothing more.
+RefundResult:
+  type: object
+  required: [orderId, refundedMinor, cashBackMinor, given]
+  properties:
+    orderId:
+      $ref: ../common/schemas.yaml#/Uuid
+    refundedMinor:
+      type: integer
+      format: int64
+    cashBackMinor:
+      type: integer
+      format: int64
+      description: Cash to hand back from the drawer.
+    given:
+      type: array
+      items:
+        type: object
+        required: [method, amountMinor, paid]
+        properties:
+          method:
+            type: string
+          amountMinor:
+            type: integer
+            format: int64
+          paid:
+            type: boolean
+            description: The customer has it already (cash, credit); false while the provider or finance is still paying.
+
