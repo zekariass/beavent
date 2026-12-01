@@ -27,11 +27,11 @@ test("a customer asks for part of a deposit back and the business approves it", 
   await expect(web.getByRole("button", { name: "Sign out" })).toBeVisible({ timeout: 30_000 });
   await web.goto(`/en/account/bookings/${booked.id}`);
   await web.getByRole("button", { name: "Ask for a refund" }).click();
-  await expect(web.getByText(/You paid Br 360 online/)).toBeVisible();
+  await expect(web.getByText(/You paid Br\s360 online/)).toBeVisible();
   await web.getByLabel("How much (birr)").fill("200");
   await web.getByLabel("Tell them what happened").fill("Hana was an hour late");
   await web.getByRole("button", { name: "Send the request" }).click();
-  await expect(web.getByText(/Your request for Br 200 is with Abeba Beauty/)).toBeVisible({
+  await expect(web.getByText(/Your request for Br\s200 is with Abeba Beauty/)).toBeVisible({
     timeout: 30_000,
   });
 
