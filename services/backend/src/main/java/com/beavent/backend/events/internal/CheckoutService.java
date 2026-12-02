@@ -362,6 +362,11 @@ class CheckoutService implements Checkout {
 
     /** The business's client record of a person: theirs if they have one, a walk-in with the same phone, or a new one. */
     private UUID customer(UUID orgId, People.Person person) {
+        // Two orders of a new buyer at the same moment (a double tap, two tabs) must not both create the record: the
+        // second waits for the first to commit and then finds it (load test finding F2).
+        dsl.execute(
+                "select pg_advisory_xact_lock(hashtextextended(?, 0))",
+                "crm.customer:" + orgId + ":" + person.userId());
         UUID existing = dsl.select(CUSTOMERS.ID)
                 .from(CUSTOMERS)
                 .where(CUSTOMERS.ORG_ID.eq(orgId), CUSTOMERS.USER_ID.eq(person.userId()), CUSTOMERS.STATUS.eq("ACTIVE"))
