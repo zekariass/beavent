@@ -1,0 +1,8 @@
+// Lets `./gradlew dependencies --write-locks --init-script <this file>` write services/backend/gradle.lockfile, the
+// resolved dependency versions of every configuration, for the dependency scan (.github/workflows/security.yml).
+// The build itself does not use dependency locking; the file is not committed.
+allprojects {
+    dependencyLocking {
+        lockAllConfigurations()
+    }
+}

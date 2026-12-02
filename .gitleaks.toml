@@ -1,0 +1,17 @@
+# Secrets scan (.github/workflows/security.yml). The default rules apply; only these known, public values are allowed.
+title = "Beavent"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Local development secrets: fixed keys for the local profile only, never used outside a developer's machine (docs/security/asvs-l2-review.md V14)"
+paths = [
+  '''(^|/)application-local\.properties$''',
+]
+
+[[allowlists]]
+description = "Published test vectors of the Ed25519 signature standard, used by the door-scan tests (apps/business-mobile)"
+paths = [
+  '''^apps/business-mobile/test/crypto\.test\.ts$''',
+]
