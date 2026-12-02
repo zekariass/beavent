@@ -1282,3 +1282,65 @@ DoorAssignmentRequest:
       $ref: ../common/schemas.yaml#/Instant
     validUntil:
       $ref: ../common/schemas.yaml#/Instant
+Ticket:
+  type: object
+  description: One admission (docs/09-ticket-credential-contract.md).
+  required: [id, serial, status, orderId, orderNumber, unitIndex, admissionIndex, ticketType, event, issuedAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    serial:
+      type: string
+      description: Short code for SMS and manual lookup, `XXXX-XXXX`. Not a credential.
+      pattern: ^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$
+    status:
+      type: string
+      enum: [VALID, VOID, REFUNDED, CANCELLED]
+    orderId:
+      $ref: ../common/schemas.yaml#/Uuid
+    orderNumber:
+      type: string
+    unitIndex:
+      type: integer
+      description: Which of the order line's tickets this is, from 1.
+    admissionIndex:
+      type: integer
+      description: Which person a ticket that admits several is for (a table for 8 gives 1 to 8).
+    ticketType:
+      $ref: '#/TicketTypeRef'
+    event:
+      $ref: '#/EventOrderEvent'
+    holderName:
+      type: string
+    issuedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    voidedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    qrSecret:
+      type: string
+      description: The text the QR code carries (`BV1.` and 43 characters). Only in the answer for one ticket or a guest's order, and only while the ticket is `VALID`.
+TicketTypeRef:
+  type: object
+  required: [id, name]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      type: object
+      description: The name in each language written.
+      additionalProperties:
+        type: string
+TicketList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/Ticket'
+TicketCheck:
+  type: object
+  required: [valid]
+  properties:
+    valid:
+      type: boolean
