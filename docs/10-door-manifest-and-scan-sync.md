@@ -109,4 +109,4 @@ A device credential is not a person's token and a person's token is not a device
 
 ## 5. Left (not in 7.2/7.3)
 
-Live counters over WebSocket (7.4) and the box office (7.5); announcing `door.ticket_admitted` for others to consume (7.4); resolving or annotating a conflict (the list is read-only); sessions inside a date (`events.sessions`; admissions use no session today); a manifest for a device that works several events; compressing very large manifests; the scanner screen in the business app.
+Live counters over WebSocket (7.4) and the box office (7.5); announcing `door.ticket_admitted` for others to consume (7.4); resolving or annotating a conflict (the list is read-only); sessions inside a date (`events.sessions`; admissions use no session today); a manifest for a device that works several events; compressing very large manifests. (The scanner screen in the business app was built with 7.3; see plan 7.3, "Client".)

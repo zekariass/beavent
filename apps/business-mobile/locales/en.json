@@ -1,0 +1,5 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Beavent Business uses the camera to read the QR code on event tickets at the door. Nothing is saved."
+  }
+}
