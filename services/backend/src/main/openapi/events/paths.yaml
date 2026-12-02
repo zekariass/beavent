@@ -1184,7 +1184,6 @@ myEventOrderPayment:
         $ref: ../common/responses.yaml#/NotFound
       '409':
         $ref: ../common/responses.yaml#/Conflict
-
 myEventOrderPaymentCheck:
   post:
     tags: [Events]
@@ -1208,7 +1207,6 @@ myEventOrderPaymentCheck:
         $ref: ../common/responses.yaml#/Unauthorized
       '404':
         $ref: ../common/responses.yaml#/NotFound
-
 myEventOrderCancel:
   post:
     tags: [Events]
@@ -1234,8 +1232,260 @@ myEventOrderCancel:
         $ref: ../common/responses.yaml#/NotFound
       '409':
         $ref: ../common/responses.yaml#/Conflict
-
-
+orgEventDevices:
+  get:
+    tags: [Door]
+    operationId: listDoorDevices
+    summary: "The scanner devices of an event"
+    description: >-
+      Needs `events.checkin` or `events.manage`, for the organization or for this event through an assignment. A person
+      assigned to some dates only sees those dates' devices. Neither the pairing code nor the credential is ever in it.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/DoorDeviceList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  post:
+    tags: [Door]
+    operationId: registerDoorDevice
+    summary: "Register a scanner device"
+    description: >-
+      Needs `events.manage` for the event (or, for a device of one date, for that date). The answer carries a one-time
+      pairing code, shown once and valid for a few minutes, that the device exchanges for its credential
+      (`POST /v1/door/pair`). An event can have 50 devices that are not revoked. `409` when the event is over.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/DoorDeviceRequest
+    responses:
+      '201':
+        description: Registered.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/DoorDeviceRegistration
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+orgEventDevicePairingCode:
+  post:
+    tags: [Door]
+    operationId: newDoorDevicePairingCode
+    summary: "A new pairing code for a device that is not paired yet"
+    description: >-
+      Needs `events.manage` for the device's scope. The old code stops working. `409` once the device is paired or was
+      revoked (register it again).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+      - $ref: '#/parameters/DeviceId'
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/DoorDeviceRegistration
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventDeviceRevoke:
+  post:
+    tags: [Door]
+    operationId: revokeDoorDevice
+    summary: "Take a scanner device out of use"
+    description: >-
+      Needs `events.manage` for the device's scope. The device's credential and pairing code stop working at once.
+      Revoking a revoked device is not an error.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+      - $ref: '#/parameters/DeviceId'
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/DoorDeviceRevokeRequest
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/DoorDevice
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+orgEventStaff:
+  get:
+    tags: [Door]
+    operationId: listEventStaff
+    summary: "People assigned to work one event"
+    description: Needs `events.manage` for the organization or for this event.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/DoorAssignmentList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  post:
+    tags: [Door]
+    operationId: assignEventStaff
+    summary: "Assign a team member to one event (or one date)"
+    description: >-
+      Needs `events.manage` for the whole organization, and the permissions of the role (a person cannot give what they
+      do not hold). The member works that event only, on top of their organization role: give a door-only person the
+      organization role `EVENT_STAFF`, which has no permissions of its own. `CHECK_IN` scans, `BOX_OFFICE` scans and
+      sells, `EVENT_MANAGER` runs the door of the event (devices, staff). `409` for a duplicate or an inactive member.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/DoorAssignmentRequest
+    responses:
+      '201':
+        description: Assigned.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/DoorAssignment
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+orgEventStaffMember:
+  delete:
+    tags: [Door]
+    operationId: unassignEventStaff
+    summary: "Take an assignment away"
+    description: Needs `events.manage` for the whole organization.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+      - name: assignmentId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '204':
+        $ref: ../common/responses.yaml#/NoContent
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+doorPair:
+  post:
+    tags: [Door]
+    operationId: pairDoorDevice
+    summary: "Exchange a pairing code for a device credential"
+    description: >-
+      Public: the code is the proof. It works once, within a few minutes of being shown. The answer carries the
+      credential, shown once (only its hash is kept), valid until a day after the last date ends and never longer than 90
+      days. `404` for a code that is wrong, used or expired; `429` after too many tries from one address. A phone that
+      already holds a credential of the same organization gets this one instead.
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/DoorPairRequest
+    responses:
+      '200':
+        description: Paired.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/DoorPaired
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+doorDevice:
+  get:
+    tags: [Door]
+    operationId: getDoorDevice
+    summary: "The device itself"
+    description: >-
+      Authenticated by the device credential (`Authorization: Device <credential>`). Says where the device works and
+      carries the server's clock. `401` when the credential is unknown, revoked or expired: the device must be paired
+      again.
+    security:
+      - deviceAuth: []
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/DoorDeviceSelf
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
 myTickets:
   get:
     tags: [Events]
@@ -1349,3 +1599,16 @@ publicTicketCheck:
               $ref: ./schemas.yaml#/TicketCheck
       '429':
         $ref: ../common/responses.yaml#/TooManyRequests
+parameters:
+  EventId:
+    name: eventId
+    in: path
+    required: true
+    schema:
+      $ref: ../common/schemas.yaml#/Uuid
+  DeviceId:
+    name: deviceId
+    in: path
+    required: true
+    schema:
+      $ref: ../common/schemas.yaml#/Uuid

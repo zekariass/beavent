@@ -1,0 +1,129 @@
+package com.beavent.backend.events;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * The door of an event (plan Stage 7). Step 7.1: the scanner devices of an event or one of its dates, and the people
+ * assigned to work it. A device is registered by someone with permission and gets a one-time pairing code; the device
+ * itself exchanges the code for a credential ({@link #pair}), which is kept only as a hash, expires and can be revoked.
+ * Later steps (7.2 manifest, 7.3 scanning) authenticate a request with {@link #authenticate} and act inside the
+ * {@link DeviceSession}'s scope.
+ *
+ * <p>Whoever calls the organization-side methods has checked the permission (see {@code OrgDoorController}).
+ */
+public interface Doors {
+
+    /**
+     * @param status {@code PENDING} (a pairing code is waiting), {@code PAIRING_EXPIRED} (the code ran out; ask for
+     *     another), {@code ACTIVE}, {@code EXPIRED} (the credential ran out) or {@code REVOKED}
+     * @param occurrenceId the one date the device works; {@code null} = every date of the event
+     */
+    record Device(
+            UUID id,
+            String name,
+            UUID eventId,
+            UUID occurrenceId,
+            String status,
+            boolean offlineEnabled,
+            String platform,
+            String appVersion,
+            Instant pairingExpiresAt,
+            Instant pairedAt,
+            Instant credentialExpiresAt,
+            Instant lastSeenAt,
+            Instant revokedAt,
+            String revokeReason,
+            UUID registeredBy,
+            Instant createdAt) {}
+
+    record NewDevice(String name, UUID occurrenceId, Boolean offlineEnabled) {}
+
+    /** A device just registered, or given a new code: the code is in no other answer. */
+    record Registration(Device device, String pairingCode, Instant pairingExpiresAt) {}
+
+    /** What the device sends to exchange its code. */
+    record Pairing(String code, String installationId, String platform, String appVersion) {}
+
+    /** What the device gets: the credential is shown once. */
+    record Paired(Device device, String credential, Instant credentialExpiresAt, EventSummary event) {}
+
+    record EventSummary(UUID id, String title) {}
+
+    /** An authenticated device: where it works. Outside this scope it may do nothing. */
+    record DeviceSession(
+            UUID deviceId,
+            UUID orgId,
+            UUID eventId,
+            UUID occurrenceId,
+            boolean offlineEnabled,
+            Instant credentialExpiresAt) {}
+
+    /** What a device sees of itself (and the server's clock, to notice a wrong phone clock). */
+    record DeviceSelf(Device device, EventSummary event, Instant serverTime) {}
+
+    /**
+     * @param onlyOccurrences {@code null} = every device of the event; else the devices of those dates only
+     */
+    List<Device> devices(UUID orgId, UUID eventId, Set<UUID> onlyOccurrences);
+
+    Registration register(UUID orgId, UUID userId, UUID eventId, NewDevice device);
+
+    /** A new pairing code for a device that is not paired yet; the old code stops working. */
+    Registration newPairingCode(UUID orgId, UUID userId, UUID eventId, UUID deviceId);
+
+    /** The device of the event, for checking whose it is before changing it. */
+    Device device(UUID orgId, UUID eventId, UUID deviceId);
+
+    /** Takes the device out of use; its credential stops working at once. Revoking twice is not an error. */
+    Device revoke(UUID orgId, UUID userId, UUID eventId, UUID deviceId, String reason);
+
+    /**
+     * The device exchanges its pairing code for a credential. An installation that already holds a credential of the
+     * same organization gets this one instead (the older device record is revoked).
+     *
+     * @throws com.beavent.backend.platform.ApiException {@code NOT_FOUND} for a code that is wrong, used or expired
+     */
+    Paired pair(Pairing pairing);
+
+    /**
+     * The device behind a credential ({@code Authorization: Device <credential>}).
+     *
+     * @throws com.beavent.backend.platform.ApiException {@code UNAUTHENTICATED} when the credential is unknown,
+     *     revoked or expired
+     */
+    DeviceSession authenticate(String credential);
+
+    DeviceSelf self(DeviceSession session);
+
+    // --- staff ----------------------------------------------------------------------------------------------
+
+    /**
+     * @param role {@code EVENT_MANAGER}, {@code CHECK_IN} or {@code BOX_OFFICE}
+     * @param occurrenceId one date of the event; {@code null} = the whole event
+     * @param validFrom when it starts to hold (default: now)
+     * @param validUntil when it stops holding; {@code null} = until removed
+     */
+    record NewAssignment(UUID memberId, String role, UUID occurrenceId, Instant validFrom, Instant validUntil) {}
+
+    record Assignment(
+            UUID id,
+            UUID memberId,
+            UUID userId,
+            String name,
+            String role,
+            UUID eventId,
+            UUID occurrenceId,
+            Instant validFrom,
+            Instant validUntil,
+            boolean active,
+            Instant createdAt) {}
+
+    List<Assignment> staff(UUID orgId, UUID eventId);
+
+    Assignment assign(UUID orgId, UUID userId, UUID eventId, NewAssignment assignment);
+
+    void unassign(UUID orgId, UUID userId, UUID eventId, UUID assignmentId);
+}
