@@ -54,10 +54,6 @@ class OperationalMetricsTests extends ApiTestSupport {
     @Test
     void everyMetricSourceHasAReadingAndNoLabelNamesAPersonOrATenant() throws Exception {
         String body = scrape();
-        Files.writeString(
-                Path.of(
-                        "/private/tmp/claude-501/-Users-zekarias-Desktop-beavent/9d8078b4-44db-4f03-9d25-0ddbee1ecc73/scratchpad/scrape.txt"),
-                body); // TEMP
 
         for (GaugeSource source : sources) {
             assertThat(body)
