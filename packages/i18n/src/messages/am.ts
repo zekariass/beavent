@@ -2079,7 +2079,6 @@ export const am: Catalogue = {
   "events.class.date.over": "አልፏል",
   "events.class.date.change": "ይህን ቀን ቀይር",
   "events.class.date.apply": "ይህን ቀን አስቀምጥ",
-  "events.class.date.useSeries": "እንደ ትምህርቱ",
   "events.class.date.changed": "ይህ ቀን ተቀይሯል።",
   "events.class.date.postpone": "ወደ ሌላ ሰዓት ለማዛወር በአስተዳደር ውስጥ ይህን ቀን ያስተላልፉ።",
   "events.class.spots": "ከ{total} ቦታዎች {left} ቀርተዋል",

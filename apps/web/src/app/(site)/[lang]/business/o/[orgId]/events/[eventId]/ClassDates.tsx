@@ -1,8 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useTransition } from "react";
 import type { Language } from "@beavent/i18n";
-import { buttonClass, Field, FormMessage, inputClass } from "@/components/business/ui";
+import {
+  Field,
+  FormMessage,
+  inputClass,
+  secondaryButtonLargeClass,
+} from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
 import { changeClassDate, type ClassState } from "../class-actions";
 import { whenText } from "../when";
@@ -49,8 +54,15 @@ function DateChange({
     changeClassDate.bind(null, language, orgId, eventId, date.id),
     {} as ClassState,
   );
+  // Submitted by hand so a refused save does not reset the form: what was chosen stays while the clashes are read.
+  const [, startTransition] = useTransition();
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
+    startTransition(() => action(data));
+  };
   return (
-    <form action={action} className="flex flex-col gap-4 pt-3">
+    <form onSubmit={submit} className="flex flex-col gap-4 pt-3">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("events.class.instructor")}>
           <select
@@ -79,7 +91,7 @@ function DateChange({
       </div>
       {state.clashes ? <ClashList language={language} clashes={state.clashes} zone={zone} /> : null}
       <FormMessage error={state.error} done={state.done} />
-      <button disabled={pending} className={`self-start ${buttonClass}`}>
+      <button disabled={pending} className={`self-start ${secondaryButtonLargeClass}`}>
         {t("events.class.date.apply")}
       </button>
       <p className="bv-type-caption text-fg-muted">{t("events.class.date.postpone")}</p>

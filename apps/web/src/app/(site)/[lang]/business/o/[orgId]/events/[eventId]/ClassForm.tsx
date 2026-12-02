@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import type { Language } from "@beavent/i18n";
 import {
   buttonClass,
@@ -44,16 +44,26 @@ export function ClassForm({
     saveClass.bind(null, language, orgId, eventId),
     {} as ClassState,
   );
+  // Submitted by hand so a refused save does not reset the form: what was chosen stays while the clashes are read.
+  const [, startTransition] = useTransition();
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
+    startTransition(() => action(data));
+  };
   const [locationId, setLocationId] = useState(
     data.initial.locationId || (data.locations.length === 1 ? data.locations[0]!.id : ""),
   );
   const [roomId, setRoomId] = useState(data.initial.roomId);
+  // Kept in state so a refused save (the clashes) does not clear what was chosen.
+  const [instructorId, setInstructorId] = useState(data.initial.instructorId);
+  const [capacity, setCapacity] = useState(data.initial.capacity);
   const staff = data.staff.filter((s) => s.locationIds.includes(locationId));
   const rooms = data.rooms.filter((r) => r.locationId === locationId);
   const room = rooms.find((r) => r.id === roomId);
   const empty = locationId !== "" && (staff.length === 0 || rooms.length === 0);
   return (
-    <form action={action} className="flex max-w-2xl flex-col gap-5">
+    <form onSubmit={submit} className="flex max-w-2xl flex-col gap-5">
       <p className="bv-type-body max-w-prose text-fg-muted">{t("events.class.intro")}</p>
       {locked ? <p className="bv-type-caption text-fg-muted">{t("events.class.locked")}</p> : null}
       <fieldset disabled={locked} className="flex flex-col gap-5">
@@ -78,11 +88,9 @@ export function ClassForm({
         </Field>
         <Field label={t("events.class.instructor")}>
           <select
-            key={locationId}
             name="instructorStaffId"
-            defaultValue={
-              staff.some((s) => s.id === data.initial.instructorId) ? data.initial.instructorId : ""
-            }
+            value={staff.some((s) => s.id === instructorId) ? instructorId : ""}
+            onChange={(e) => setInstructorId(e.target.value)}
             required
             className={inputClass}
           >
@@ -125,7 +133,8 @@ export function ClassForm({
             name="capacity"
             min={1}
             max={room?.capacity ?? 5000}
-            defaultValue={data.initial.capacity}
+            value={capacity}
+            onChange={(e) => setCapacity(e.target.value)}
             required={room !== undefined && !room.capacity}
             className={inputClass}
           />

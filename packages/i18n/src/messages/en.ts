@@ -2160,7 +2160,6 @@ export const en = {
   "events.class.date.over": "Over",
   "events.class.date.change": "Change this date",
   "events.class.date.apply": "Save this date",
-  "events.class.date.useSeries": "Same as the class",
   "events.class.date.changed": "This date is changed.",
   "events.class.date.postpone": "To move it to another time, postpone this date in Manage.",
   "events.class.spots": "{left} of {total} places left",

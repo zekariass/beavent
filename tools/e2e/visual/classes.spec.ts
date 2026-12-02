@@ -187,12 +187,13 @@ test("classes · the class step, a clash, a substitute and the public page, both
     await p.locator("summary").nth(1).click();
   });
   await everyLook(page, step(draft.id), "step-clash", async (p) => {
+    await p.waitForLoadState("networkidle"); // the form is hydrated before it is filled in
     await p.locator("select[name=locationId]").selectOption({ index: 1 });
     await p.locator("select[name=instructorStaffId]").selectOption({ index: 1 });
     await p.locator("select[name=roomResourceId]").selectOption({ index: 1 });
     await p.locator("input[name=capacity]").fill("5");
     await p.locator("button[name=intent][value=save]").click();
-    await expect(p.getByRole("alert")).toBeVisible();
+    await expect(p.getByText(/Not saved|አልተቀመጠም/)).toBeVisible();
   });
   await everyLook(page, `${WEB}/LANG/business/o/${salon.orgId}/events/new`, "new", async (p) => {
     await p.locator("select[name=kind]").selectOption("CLASS_SERIES");
