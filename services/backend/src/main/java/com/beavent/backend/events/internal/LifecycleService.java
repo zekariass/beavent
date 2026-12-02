@@ -12,6 +12,7 @@ import com.beavent.backend.platform.Ids;
 import com.beavent.backend.platform.Outbox;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.SystemDb;
+import com.beavent.backend.scheduling.ClassLedger;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -54,6 +55,7 @@ class LifecycleService implements Lifecycle {
     private final Recoveries recoveries;
     private final Payments payments;
     private final TicketIssuance issuance;
+    private final ClassLedger classLedger;
 
     LifecycleService(
             @SystemDb DSLContext system,
@@ -64,7 +66,8 @@ class LifecycleService implements Lifecycle {
             Refunds refunds,
             Recoveries recoveries,
             Payments payments,
-            TicketIssuance issuance) {
+            TicketIssuance issuance,
+            ClassLedger classLedger) {
         this.system = system;
         this.transactions = transactions;
         this.audit = audit;
@@ -74,6 +77,7 @@ class LifecycleService implements Lifecycle {
         this.recoveries = recoveries;
         this.payments = payments;
         this.issuance = issuance;
+        this.classLedger = classLedger;
     }
 
     // --- shared -----------------------------------------------------------------------------------------------
@@ -358,6 +362,8 @@ class LifecycleService implements Lifecycle {
                 repeated[0] = true;
                 return;
             }
+            // A class holds its instructor and room at the new time, or the postponement is refused with what clashes.
+            classLedger.move(orgId, occId, newStartsAt, newEndsAt, now);
             // Where the date was before the first postponement stays on record.
             system.execute(
                     "UPDATE events.occurrences SET starts_at = ?::timestamptz, ends_at = ?::timestamptz,"
@@ -508,6 +514,8 @@ class LifecycleService implements Lifecycle {
             system.execute(
                     "UPDATE events.occurrences SET status = 'CANCELLED', updated_at = now() WHERE id IN " + in(dates),
                     binds.toArray());
+            // A cancelled class date lets go of its instructor and room, so they can be booked again.
+            classLedger.release(orgId, dates);
             int left = system.resultQuery(
                             "SELECT count(*) FROM events.occurrences WHERE event_id = ?"
                                     + " AND status NOT IN ('CANCELLED','COMPLETED') AND ends_at > ?::timestamptz",

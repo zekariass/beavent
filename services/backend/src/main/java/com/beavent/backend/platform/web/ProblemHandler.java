@@ -26,7 +26,9 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ProblemDetail> handleApi(ApiException exception) {
-        return respond(problem(exception.code(), exception.getMessage()));
+        ProblemDetail problem = problem(exception.code(), exception.getMessage());
+        exception.extensions().forEach(problem::setProperty);
+        return respond(problem);
     }
 
     @ExceptionHandler(DataAccessException.class)

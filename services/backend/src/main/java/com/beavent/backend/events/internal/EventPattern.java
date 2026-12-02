@@ -70,10 +70,12 @@ final class EventPattern {
     }
 
     /** Checks a pattern for an event of this kind; the first date must be after {@code today}. */
-    static Checked check(Kind kind, Pattern p, LocalDate today) {
-        if (kind != Kind.RECURRING && kind != Kind.TIMED_ENTRY) {
-            throw invalid("Only a recurring or timed-entry event has a pattern. Set the date and time instead.");
+    static Checked check(Kind eventKind, Pattern p, LocalDate today) {
+        if (eventKind != Kind.RECURRING && eventKind != Kind.TIMED_ENTRY && eventKind != Kind.CLASS_SERIES) {
+            throw invalid("Only a recurring, timed-entry or class event has a pattern. Set the date and time instead.");
         }
+        // A class series is dated like a recurring event (a fixed time and length on every date).
+        Kind kind = eventKind == Kind.CLASS_SERIES ? Kind.RECURRING : eventKind;
         if (p.frequency() == null || !Set.of("DAILY", "WEEKLY", "MONTHLY").contains(p.frequency())) {
             throw invalid("Choose how it repeats: daily, weekly or monthly.");
         }

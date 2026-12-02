@@ -13,6 +13,8 @@ import { AttendeeList } from "./AttendeeList";
 import { ManagePanel } from "./ManagePanel";
 import { SalesPanel } from "./SalesPanel";
 import { PatternForm } from "./PatternForm";
+import { ClassForm } from "./ClassForm";
+import { ClassDates } from "./ClassDates";
 import { CapacityForm, HoldForm, TicketTypeForm, type TicketTypeInitial } from "./TicketForms";
 import {
   ContentForm,
@@ -101,7 +103,10 @@ export default async function EventPage({
         categoryLabel={category ? localized(category.name, language) : event.categoryCode}
       />
     );
-  } else if (step === "schedule" && (event.kind === "RECURRING" || event.kind === "TIMED_ENTRY")) {
+  } else if (
+    step === "schedule" &&
+    (event.kind === "RECURRING" || event.kind === "TIMED_ENTRY" || event.kind === "CLASS_SERIES")
+  ) {
     const p = event.pattern;
     const timed = event.kind === "TIMED_ENTRY";
     const shown = event.occurrences.slice(0, 10);
@@ -111,7 +116,7 @@ export default async function EventPage({
           language={language}
           orgId={orgId}
           eventId={eventId}
-          kind={event.kind}
+          kind={event.kind === "CLASS_SERIES" ? "RECURRING" : event.kind}
           locked={!draft}
           initial={{
             frequency: (p?.frequency as "DAILY" | "WEEKLY" | "MONTHLY") ?? "WEEKLY",
@@ -176,6 +181,84 @@ export default async function EventPage({
         }}
       />
     );
+  } else if (step === "venue" && event.kind === "CLASS_SERIES") {
+    if (!event.schedule) {
+      body = <p className="bv-type-body text-fg-muted">{t("events.class.needDates")}</p>;
+    } else {
+      const [locations, staff, resources, series] = await Promise.all([
+        api
+          .GET("/v1/orgs/{orgId}/locations", { params: { path: { orgId }, query: { limit: 100 } } })
+          .then(unwrap),
+        api.GET("/v1/orgs/{orgId}/staff", { params: { path: { orgId } } }).then(unwrap),
+        api.GET("/v1/orgs/{orgId}/resources", { params: { path: { orgId } } }).then(unwrap),
+        api
+          .GET("/v1/orgs/{orgId}/events/{eventId}/class", { params: { path: { orgId, eventId } } })
+          .then(unwrap),
+      ]);
+      const roomKinds = ["ROOM", "OTHER"];
+      const rooms = resources.items
+        .filter((r) => r.isActive && roomKinds.includes(r.kind))
+        .map((r) => ({
+          id: r.id,
+          name: r.name,
+          locationId: r.locationId,
+          capacity: r.capacity ?? undefined,
+        }));
+      const team = staff.items
+        .filter((s) => s.status === "ACTIVE")
+        .map((s) => ({ id: s.id, name: s.displayName, locationIds: s.locationIds }));
+      const place = series.locationId ?? "";
+      body = (
+        <div className="flex flex-col gap-10">
+          <ClassForm
+            language={language}
+            orgId={orgId}
+            eventId={eventId}
+            zone={zone}
+            locked={!draft}
+            data={{
+              locations: locations.items.map((l) => ({ id: l.id, name: l.name })),
+              staff: team,
+              rooms,
+              initial: {
+                locationId: place,
+                instructorId: series.instructor?.id ?? "",
+                roomId: series.room?.id ?? "",
+                capacity: series.capacity ? String(series.capacity) : "",
+              },
+            }}
+          />
+          {series.instructor ? (
+            <ClassDates
+              language={language}
+              orgId={orgId}
+              eventId={eventId}
+              zone={zone}
+              total={series.capacity}
+              canChange={event.status !== "PENDING_REVIEW"}
+              choices={{
+                staff: team.filter((s) => s.locationIds.includes(place)),
+                rooms: rooms.filter((r) => r.locationId === place),
+                capacity: series.capacity,
+              }}
+              dates={series.dates.map((d) => ({
+                id: d.occurrenceId,
+                startsAt: d.startsAt,
+                endsAt: d.endsAt,
+                status: d.status,
+                instructorId: d.instructor?.id,
+                instructorName: d.instructor?.name,
+                roomId: d.room?.id,
+                roomName: d.room?.name,
+                substitute: d.substitute,
+                spotsLeft: d.spotsLeft,
+                over: !isUpcoming(d.endsAt),
+              }))}
+            />
+          ) : null}
+        </div>
+      );
+    }
   } else if (step === "venue") {
     if (!event.schedule) {
       body = <p className="bv-type-body text-fg-muted">{t("portal.events.venue.needDate")}</p>;
@@ -681,7 +764,9 @@ export default async function EventPage({
           >
             {s === "sales" || s === "attendees" || s === "manage"
               ? t(`events.ops.step.${s}`)
-              : t(`portal.events.step.${s}`)}
+              : s === "venue" && event.kind === "CLASS_SERIES"
+                ? t("events.class.step")
+                : t(`portal.events.step.${s}`)}
           </Link>
         ))}
       </nav>

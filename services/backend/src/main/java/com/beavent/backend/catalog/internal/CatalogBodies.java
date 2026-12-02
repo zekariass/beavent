@@ -138,9 +138,11 @@ public final class CatalogBodies {
             @NotNull @Size(min = 1, max = 80) String name,
             @NotNull @Pattern(regexp = RESOURCE_KIND) String kind,
             @Min(1) @Max(500) Integer units,
-            Boolean isActive) {}
+            Boolean isActive,
+            @Min(1) @Max(5000) Integer capacity) {}
 
-    public record Resource(UUID id, UUID locationId, String name, String kind, int units, boolean isActive) {}
+    public record Resource(
+            UUID id, UUID locationId, String name, String kind, int units, boolean isActive, Integer capacity) {}
 
     public record BundleItem(
             @NotNull UUID serviceVariantId, @Min(1) @Max(20) Integer quantity) {}

@@ -609,6 +609,21 @@ class TicketsService implements Tickets {
         }
         transactions.executeWithoutResult(s -> {
             Record e = lock(orgId, eventId);
+            // A class sells places on every date up to what its room holds (and always has a limit: the room's).
+            Record room = system.resultQuery(
+                            "SELECT r.capacity FROM events.class_series c"
+                                    + " JOIN catalog.resources r ON r.id = c.room_resource_id WHERE c.event_id = ?",
+                            eventId)
+                    .fetchOne();
+            if (room != null) {
+                Integer limit = room.get("capacity", Integer.class);
+                if (in.total() == null) {
+                    throw invalid("A class date holds a number of people: give how many places it has.");
+                }
+                if (limit != null && in.total() > limit) {
+                    throw invalid("The room holds " + limit + " people at most.");
+                }
+            }
             Set<UUID> types =
                     new HashSet<>(system.resultQuery("SELECT id FROM events.ticket_types WHERE event_id = ?", eventId)
                             .fetch(r -> r.get(0, UUID.class)));

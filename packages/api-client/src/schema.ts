@@ -3611,7 +3611,7 @@ export interface paths {
         get: operations["getEventCapacity"];
         /**
          * Set what one date can hold, and the pools ticket types share
-         * @description Needs `events.manage`. The limits apply to every date; they cannot go below what is sold, held or being bought (`CONFLICT`).
+         * @description Needs `events.manage`. The limits apply to every date; they cannot go below what is sold, held or being bought (`CONFLICT`). A class (`CLASS_SERIES`) must have a total, and not more than its room holds (`VALIDATION_FAILED`).
          */
         put: operations["saveEventCapacity"];
         post?: never;
@@ -4107,6 +4107,70 @@ export interface paths {
          * @description Needs `events.manage` for the event. The ticket is no longer admitted and the door sees it as void; nothing is refunded here. `409` when it was taken back already (repeating the same void is fine).
          */
         post: operations["voidTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/class": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A class series: where, by whom, in which room, and each date
+         * @description Needs `events.manage`. Only for a `CLASS_SERIES` event (`CONFLICT` for any other). Before the class is set up the instructor, room and place are empty and each date has no instructor.
+         */
+        get: operations["getClass"];
+        /**
+         * Set the place, instructor and room of a class, and hold them on every date
+         * @description Needs `events.manage`. Only while the event is a draft whose dates are set (`PUT …/pattern`). The instructor must be on the team at the place and the room one of its rooms. Every date then holds the instructor and the whole room in the booking ledger, so no appointment can be booked over them; the place becomes the event's place and the capacity becomes what every date holds. When the instructor, the room or the place is already doing something at the time of a date (an appointment, a block, another class, approved time off, a closure) nothing is saved and the answer is `409 SLOT_TAKEN` with `clashes` naming each. Saving the dates again holds them again. The room's size limits the capacity (`CONSTRAINT_VIOLATION`).
+         */
+        put: operations["saveClass"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/class/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look for clashes of a class setup without saving it
+         * @description Needs `events.manage`. Answers `ok` or the `clashes` that saving the same setup would meet, against the dates the event has now.
+         */
+        post: operations["checkClass"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/class/dates/{occurrenceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give one date of a class its own instructor (a substitute) or room
+         * @description Needs `events.manage`. For a draft or a published class, until the date is over; a cancelled date cannot change. The new instructor or room must be free at the date's time (`409 SLOT_TAKEN` with `clashes`) and a room must hold at least as many people as the class sells (`CONSTRAINT_VIOLATION`). Putting back the series' own instructor or room clears `substitute`. A different time for one date is a postponement (`POST …/postpone`), which holds the instructor and room at the new time or is refused with the clashes; cancelling one date (`POST …/cancel`) lets go of them and refunds its holders as for any event.
+         */
+        put: operations["changeClassDate"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5798,6 +5862,26 @@ export interface components {
             /** @enum {string} */
             code: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "STEP_UP_REQUIRED" | "NOT_FOUND" | "CONFLICT" | "SLOT_TAKEN" | "HOLD_EXPIRED" | "SOLD_OUT" | "IMMUTABLE" | "CONCURRENT_UPDATE" | "IDEMPOTENCY_IN_PROGRESS" | "PRECONDITION_FAILED" | "IDEMPOTENCY_KEY_REUSED" | "REFERENCE_NOT_FOUND" | "CONSTRAINT_VIOLATION" | "PATCH_TEST_REQUIRED" | "PRECONDITION_REQUIRED" | "RATE_LIMITED" | "PAYMENT_UNAVAILABLE" | "INTERNAL";
             requestId?: string;
+            /** @description With `SLOT_TAKEN` for a class: what the instructor, the room or the place is already doing at the time of the class's dates (an appointment, a block, another class, time off, a closure). */
+            clashes?: {
+                /** @enum {string} */
+                subject: "INSTRUCTOR" | "ROOM" | "PLACE";
+                /** @enum {string} */
+                kind: "APPOINTMENT" | "BLOCK" | "CLASS" | "HOLD" | "TIME_OFF" | "CLOSED";
+                /**
+                 * Format: uuid
+                 * @description The date of the class that is affected.
+                 */
+                occurrenceId: string;
+                /** Format: date-time */
+                startsAt: string;
+                /** Format: date-time */
+                endsAt: string;
+                /** @description An appointment's reference, a block's title, another class's title, or the kind of time off. */
+                label?: string;
+                /** Format: uuid */
+                otherEventId?: string;
+            }[];
             /** @description Field-level validation errors. */
             errors?: {
                 field: string;
@@ -7450,6 +7534,8 @@ export interface components {
             kind: components["schemas"]["ResourceKind"];
             units: number;
             isActive: boolean;
+            /** @description How many people the room holds; null when not stated. */
+            capacity?: number | null;
         };
         ResourceList: {
             items: components["schemas"]["Resource"][];
@@ -7461,6 +7547,8 @@ export interface components {
             /** @description Places used in parallel (a sauna for 4 = 4). */
             units?: number;
             isActive?: boolean;
+            /** @description How many people the room holds (a class never sells more places than this); empty = not stated. */
+            capacity?: number | null;
         };
         Bundle: {
             id: components["schemas"]["Uuid"];
@@ -8696,10 +8784,10 @@ export interface components {
         /** @enum {string} */
         EventStatus: "DRAFT" | "PENDING_REVIEW" | "SCHEDULED" | "PUBLISHED" | "SALES_PAUSED" | "POSTPONED" | "CANCELLED" | "COMPLETED" | "ARCHIVED";
         /**
-         * @description `SINGLE`: one date and time (up to 24 hours). `MULTI_DAY`: one run over several days (up to 14). `RECURRING`: a pattern of dates (up to 200). `TIMED_ENTRY`: a pattern of days cut into slots people book (up to 2,000 slots). `RECURRING` and `TIMED_ENTRY` are dated with `PUT …/pattern`, the others with `PUT …/schedule`. Class series come with 6.7.
+         * @description `SINGLE`: one date and time (up to 24 hours). `MULTI_DAY`: one run over several days (up to 14). `RECURRING`: a pattern of dates (up to 200). `TIMED_ENTRY`: a pattern of days cut into slots people book (up to 2,000 slots). `CLASS_SERIES`: a recurring class at the organization's own place with an instructor and a room held in the booking ledger (see `PUT …/class`). `RECURRING`, `TIMED_ENTRY` and `CLASS_SERIES` are dated with `PUT …/pattern`, the others with `PUT …/schedule`.
          * @enum {string}
          */
-        EventKind: "SINGLE" | "MULTI_DAY" | "RECURRING" | "TIMED_ENTRY";
+        EventKind: "SINGLE" | "MULTI_DAY" | "RECURRING" | "TIMED_ENTRY" | "CLASS_SERIES";
         EventTranslationView: {
             title: string;
             summary?: string;
@@ -8809,6 +8897,26 @@ export interface components {
             slug: string;
             name: string;
         };
+        PublicClassDate: {
+            occurrenceId: components["schemas"]["Uuid"];
+            startsAt: components["schemas"]["Instant"];
+            endsAt: components["schemas"]["Instant"];
+            status: string;
+            instructorName?: string;
+            roomName?: string;
+            substitute: boolean;
+            /** @description Places left on this date; empty when it has no limit. */
+            spotsLeft?: number | null;
+        };
+        /** @description What a class page adds (only for a `CLASS_SERIES` event that has its instructor and room). */
+        PublicClass: {
+            instructorName: string;
+            roomName: string;
+            capacity?: number | null;
+            locationName?: string;
+            /** @description The dates still to come, up to 100, with who teaches and the places left. */
+            dates: components["schemas"]["PublicClassDate"][];
+        } | null;
         PublicEvent: {
             id: components["schemas"]["Uuid"];
             slug: string;
@@ -8840,6 +8948,7 @@ export interface components {
             onlineProvider?: string;
             organizer: components["schemas"]["PublicEventOrganizer"];
             publishedAt?: components["schemas"]["Instant"];
+            classInfo?: components["schemas"]["PublicClass"];
         };
         CheckoutItem: {
             ticketTypeId: components["schemas"]["Uuid"];
@@ -9612,6 +9721,66 @@ export interface components {
         TicketVoidRequest: {
             reason: string;
         };
+        ClassPerson: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+        };
+        ClassRoom: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            /** @description How many people the room holds; empty when not stated. */
+            capacity?: number | null;
+        };
+        ClassDate: {
+            occurrenceId: components["schemas"]["Uuid"];
+            startsAt: components["schemas"]["Instant"];
+            endsAt: components["schemas"]["Instant"];
+            /** @description The date's status (`SCHEDULED`, `ON_SALE`, `POSTPONED`, `CANCELLED` …). */
+            status: string;
+            instructor?: components["schemas"]["ClassPerson"];
+            room?: components["schemas"]["ClassRoom"];
+            /** @description The instructor or the room is not the series' usual one for this date. */
+            substitute: boolean;
+            /** @description Places not taken, held back or being bought; empty when the date has no limit. */
+            spotsLeft?: number | null;
+        };
+        ClassView: {
+            eventId: components["schemas"]["Uuid"];
+            locationId?: components["schemas"]["Uuid"];
+            locationName?: string;
+            landmark?: string;
+            instructor?: components["schemas"]["ClassPerson"];
+            room?: components["schemas"]["ClassRoom"];
+            capacity?: number | null;
+            dates: components["schemas"]["ClassDate"][];
+        };
+        ClassSetup: {
+            locationId: components["schemas"]["Uuid"];
+            instructorStaffId: components["schemas"]["Uuid"];
+            roomResourceId: components["schemas"]["Uuid"];
+            /** @description The most people one date holds; at most what the room holds, and the room's own size when left out. */
+            capacity?: number;
+        };
+        ClassClash: {
+            /** @enum {string} */
+            subject: "INSTRUCTOR" | "ROOM" | "PLACE";
+            /** @enum {string} */
+            kind: "APPOINTMENT" | "BLOCK" | "CLASS" | "HOLD" | "TIME_OFF" | "CLOSED";
+            occurrenceId: components["schemas"]["Uuid"];
+            startsAt: components["schemas"]["Instant"];
+            endsAt: components["schemas"]["Instant"];
+            label?: string;
+            otherEventId?: components["schemas"]["Uuid"];
+        };
+        ClassCheck: {
+            ok: boolean;
+            clashes: components["schemas"]["ClassClash"][];
+        };
+        /** @description What one date changes. Whatever is left out stays as it is. */
+        ClassChange: {
+            instructorStaffId?: components["schemas"]["Uuid"];
+            roomResourceId?: components["schemas"]["Uuid"];
+        };
         Attendee: {
             ticketId: components["schemas"]["Uuid"];
             serial: string;
@@ -10168,7 +10337,7 @@ export interface components {
             title?: string;
             status: string;
             /** @enum {string} */
-            kind: "SINGLE" | "MULTI_DAY" | "RECURRING" | "TIMED_ENTRY";
+            kind: "SINGLE" | "MULTI_DAY" | "RECURRING" | "TIMED_ENTRY" | "CLASS_SERIES";
             startsAt?: components["schemas"]["Instant"];
             timezone?: string;
             categoryCode?: string;
@@ -18313,6 +18482,133 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    getClass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassView"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    saveClass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClassSetup"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassView"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    checkClass: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClassSetup"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassCheck"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    changeClassDate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+                occurrenceId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClassChange"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassView"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     listEventAttendees: {

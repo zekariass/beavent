@@ -24,6 +24,8 @@ security:
 tags:
   - name: Events
     description: Writing, dating, placing and publishing events
+  - name: Classes
+    description: Recurring classes at the organization's own place, with an instructor and a room held in the booking ledger
   - name: Door
     description: Scanner devices and the people who work an event's door
   - name: Marketing
@@ -498,6 +500,12 @@ paths:
     $ref: ./events/paths.yaml#/orgEventLifecycle
   /v1/orgs/{orgId}/events/{eventId}/tickets/{ticketId}/void:
     $ref: ./events/paths.yaml#/orgEventTicketVoid
+  /v1/orgs/{orgId}/events/{eventId}/class:
+    $ref: ./classes/paths.yaml#/orgEventClass
+  /v1/orgs/{orgId}/events/{eventId}/class/check:
+    $ref: ./classes/paths.yaml#/orgEventClassCheck
+  /v1/orgs/{orgId}/events/{eventId}/class/dates/{occurrenceId}:
+    $ref: ./classes/paths.yaml#/orgEventClassDate
   /v1/orgs/{orgId}/events/{eventId}/attendees:
     $ref: ./events/paths.yaml#/orgEventAttendees
   /v1/orgs/{orgId}/events/{eventId}/attendees/export:
