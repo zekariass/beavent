@@ -231,29 +231,38 @@ class OrdersApiTests extends SchedulingTestSupport {
     void anOrganizationsOwnFeeRuleBeatsTheMarketDefault() throws Exception {
         Shop shop = shop();
         UUID org = shop.salon().id();
-        system.execute(
+        // The market default is shared by every test of the run (one database), and a buyer fee on tickets would show
+        // up in every later ticket quote, so it is retired again at the end.
+        UUID marketRule = (UUID) system.fetchValue(
                 "insert into billing.fee_rules (market_id, fee_code, payer, applies_to, percent_bps, currency_code, valid_during) "
                         + "select ?::uuid, 'TICKET_SERVICE_FEE', 'BUYER', array['TICKET'], 300, 'ETB', tstzrange('2026-01-01', null) "
                         + "where not exists (select 1 from billing.fee_rules where market_id = ?::uuid and org_id is null "
-                        + "and fee_code = 'TICKET_SERVICE_FEE' and payer = 'BUYER' and status = 'ACTIVE')",
+                        + "and fee_code = 'TICKET_SERVICE_FEE' and payer = 'BUYER' and status = 'ACTIVE') "
+                        + "returning id",
                 market(),
                 market());
-        Shop other = shop();
-        List<FeeEngine.Rule> before = asOrg(org, () -> fees.orderRules(org, "ETB", NOW));
-        assertThat(before)
-                .filteredOn(r -> r.feeCode().equals("TICKET_SERVICE_FEE"))
-                .singleElement()
-                .satisfies(r -> assertThat(r.percentBps()).isEqualTo(300));
-        fee(org, "TICKET_SERVICE_FEE", "BUYER", 800, "TICKET");
-        assertThat(asOrg(org, () -> fees.orderRules(org, "ETB", NOW)))
-                .filteredOn(r -> r.feeCode().equals("TICKET_SERVICE_FEE"))
-                .singleElement()
-                .satisfies(r -> assertThat(r.percentBps()).isEqualTo(800));
-        UUID otherOrg = other.salon().id();
-        assertThat(asOrg(otherOrg, () -> fees.orderRules(otherOrg, "ETB", NOW)))
-                .filteredOn(r -> r.feeCode().equals("TICKET_SERVICE_FEE"))
-                .singleElement()
-                .satisfies(r -> assertThat(r.percentBps()).isEqualTo(300));
+        try {
+            Shop other = shop();
+            List<FeeEngine.Rule> before = asOrg(org, () -> fees.orderRules(org, "ETB", NOW));
+            assertThat(before)
+                    .filteredOn(r -> r.feeCode().equals("TICKET_SERVICE_FEE"))
+                    .singleElement()
+                    .satisfies(r -> assertThat(r.percentBps()).isEqualTo(300));
+            fee(org, "TICKET_SERVICE_FEE", "BUYER", 800, "TICKET");
+            assertThat(asOrg(org, () -> fees.orderRules(org, "ETB", NOW)))
+                    .filteredOn(r -> r.feeCode().equals("TICKET_SERVICE_FEE"))
+                    .singleElement()
+                    .satisfies(r -> assertThat(r.percentBps()).isEqualTo(800));
+            UUID otherOrg = other.salon().id();
+            assertThat(asOrg(otherOrg, () -> fees.orderRules(otherOrg, "ETB", NOW)))
+                    .filteredOn(r -> r.feeCode().equals("TICKET_SERVICE_FEE"))
+                    .singleElement()
+                    .satisfies(r -> assertThat(r.percentBps()).isEqualTo(300));
+        } finally {
+            if (marketRule != null) {
+                system.execute("update billing.fee_rules set status = 'RETIRED' where id = ?::uuid", marketRule);
+            }
+        }
     }
 
     @Test

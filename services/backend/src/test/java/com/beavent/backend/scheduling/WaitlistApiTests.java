@@ -65,6 +65,22 @@ class WaitlistApiTests extends SchedulingTestSupport {
         return got.body();
     }
 
+    /**
+     * An offer is made by a sweep that claims the entry with {@code SKIP LOCKED}. The background sweep of the running
+     * application can be in the middle of claiming it when the test's own sweep runs, and then the test's sweep skips
+     * it: the status changes a moment later, so it is waited for.
+     */
+    void awaitStatus(Person person, String entryId, String status) throws Exception {
+        BookingMessagesTests.waitFor("the waitlist entry to be " + status, () -> {
+            try {
+                return status.equals(entry(person, entryId).get("status").asString());
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        assertThat(entry(person, entryId).get("status").asString()).isEqualTo(status);
+    }
+
     void cancel(Person person, String appointmentId) throws Exception {
         assertThat(call(post("/v1/me/appointments/" + appointmentId + "/cancel"), Map.of(), person.token())
                         .status())
@@ -88,8 +104,8 @@ class WaitlistApiTests extends SchedulingTestSupport {
         // The first customer cancels: the time is offered to the person waiting, held for them, and they are told.
         cancel(first, appointment);
         waitlist.sweep(Instant.now());
+        awaitStatus(waiting, entryId, "OFFERED");
         JsonNode offered = entry(waiting, entryId);
-        assertThat(offered.get("status").asString()).isEqualTo("OFFERED");
         assertThat(Instant.parse(offered.get("offer").get("start").asString()))
                 .isEqualTo(at(day(), "10:00").toInstant());
         BookingMessagesTests.waitFor(
@@ -127,7 +143,7 @@ class WaitlistApiTests extends SchedulingTestSupport {
 
         cancel(first, appointment);
         waitlist.sweep(Instant.now());
-        assertThat(entry(earlier, a).get("status").asString()).isEqualTo("OFFERED");
+        awaitStatus(earlier, a, "OFFERED");
         assertThat(entry(later, b).get("status").asString()).isEqualTo("WAITING");
 
         // "Not this time": the time goes to the next person; the first keeps waiting.
@@ -135,8 +151,8 @@ class WaitlistApiTests extends SchedulingTestSupport {
                         .status())
                 .isEqualTo(204);
         waitlist.sweep(Instant.now());
+        awaitStatus(later, b, "OFFERED");
         assertThat(entry(earlier, a).get("status").asString()).isEqualTo("WAITING");
-        assertThat(entry(later, b).get("status").asString()).isEqualTo("OFFERED");
 
         // The second lets it run out: it is not offered to either of them again.
         system.execute(
@@ -152,7 +168,7 @@ class WaitlistApiTests extends SchedulingTestSupport {
                         + "where hold_id in (select hold_id from commerce.waitlist_offers where entry_id = ?::uuid)",
                 java.util.UUID.fromString(b));
         waitlist.sweep(Instant.now());
-        assertThat(entry(later, b).get("status").asString()).isEqualTo("WAITING");
+        awaitStatus(later, b, "WAITING");
         assertThat(entry(earlier, a).get("status").asString()).isEqualTo("WAITING");
         assertThat(call(post("/v1/me/waitlist/" + b + "/accept"), null, later.token())
                         .status())
