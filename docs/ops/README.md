@@ -7,6 +7,7 @@ How to see what the platform is doing, how alerts reach a person, and what that 
 | [on-call.md](on-call.md) | Severities, who is paged, quiet hours, the rota, the incident log |
 | [runbooks/](runbooks/) | What to do for each alert, in short sentences |
 | [`ops/`](../../ops/README.md) | The dashboards, alert rules and routing as code, and how to run them locally |
+| [load-test-report.md](load-test-report.md) | Plan 9.1: results of the first local run of the load-test kit (`tools/loadtest/`), findings, what a staging run needs |
 
 ## Runbooks
 
