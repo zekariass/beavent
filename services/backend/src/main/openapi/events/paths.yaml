@@ -672,7 +672,7 @@ orgEventCapacity:
     operationId: saveEventCapacity
     summary: "Set what one date can hold, and the pools ticket types share"
     description: >-
-      Needs `events.manage`. The limits apply to every date; they cannot go below what is sold, held or being bought (`CONFLICT`).
+      Needs `events.manage`. The limits apply to every date; they cannot go below what is sold, held or being bought (`CONFLICT`). A class (`CLASS_SERIES`) must have a total, and not more than its room holds (`VALIDATION_FAILED`).
     parameters:
       - $ref: ../common/parameters.yaml#/OrgId
       - name: eventId

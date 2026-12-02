@@ -5,8 +5,12 @@ LocalizedTexts:
     type: string
 EventKind:
   type: string
-  enum: [SINGLE, MULTI_DAY, RECURRING, TIMED_ENTRY]
-  description: "`SINGLE`: one date and time (up to 24 hours). `MULTI_DAY`: one run over several days (up to 14). `RECURRING`: a pattern of dates (up to 200). `TIMED_ENTRY`: a pattern of days cut into slots people book (up to 2,000 slots). `RECURRING` and `TIMED_ENTRY` are dated with `PUT …/pattern`, the others with `PUT …/schedule`. Class series come with 6.7."
+  enum: [SINGLE, MULTI_DAY, RECURRING, TIMED_ENTRY, CLASS_SERIES]
+  description: "`SINGLE`: one date and time (up to 24 hours). `MULTI_DAY`: one run over several days (up to 14). `RECURRING`: a pattern of dates (up to 200). `TIMED_ENTRY`: a pattern of days cut into slots people book (up to 2,000 slots). `CLASS_SERIES`: a recurring class at the organization's own place with an instructor and a room held in the booking ledger (see `PUT …/class`). `RECURRING`, `TIMED_ENTRY` and `CLASS_SERIES` are dated with `PUT …/pattern`, the others with `PUT …/schedule`."
+EventKindOpen:
+  type: string
+  x-extensible-enum: [SINGLE, MULTI_DAY, RECURRING, TIMED_ENTRY, CLASS_SERIES]
+  description: "The kind of an event in an answer (the values of `EventKind`). New kinds can appear over time: a client must show an unknown kind as a plain event, not fail."
 EventStatus:
   type: string
   enum: [DRAFT, PENDING_REVIEW, SCHEDULED, PUBLISHED, SALES_PAUSED, POSTPONED, CANCELLED, COMPLETED, ARCHIVED]
@@ -321,7 +325,7 @@ EventDetail:
     status:
       $ref: '#/EventStatus'
     kind:
-      $ref: '#/EventKind'
+      $ref: '#/EventKindOpen'
     format:
       type: string
       enum: [IN_PERSON, ONLINE, HYBRID]
@@ -387,7 +391,7 @@ EventRow:
     status:
       $ref: '#/EventStatus'
     kind:
-      $ref: '#/EventKind'
+      $ref: '#/EventKindOpen'
     format:
       type: string
     nextStartsAt:
@@ -486,7 +490,7 @@ PublicEvent:
     status:
       $ref: '#/EventStatus'
     kind:
-      $ref: '#/EventKind'
+      $ref: '#/EventKindOpen'
     format:
       type: string
       enum: [IN_PERSON, ONLINE, HYBRID]
@@ -533,6 +537,8 @@ PublicEvent:
       $ref: '#/PublicEventOrganizer'
     publishedAt:
       $ref: ../common/schemas.yaml#/Instant
+    classInfo:
+      $ref: ../classes/schemas.yaml#/PublicClass
 TicketPhase:
   type: object
   required: [name, priceMinor]

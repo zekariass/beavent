@@ -1,0 +1,154 @@
+orgEventClass:
+  get:
+    tags: [Classes]
+    operationId: getClass
+    summary: "A class series: where, by whom, in which room, and each date"
+    description: >-
+      Needs `events.manage`. Only for a `CLASS_SERIES` event (`CONFLICT` for any other). Before the class is set up
+      the instructor, room and place are empty and each date has no instructor.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/ClassView
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+  put:
+    tags: [Classes]
+    operationId: saveClass
+    summary: "Set the place, instructor and room of a class, and hold them on every date"
+    description: >-
+      Needs `events.manage`. Only while the event is a draft whose dates are set (`PUT …/pattern`). The instructor must
+      be on the team at the place and the room one of its rooms. Every date then holds the instructor and the whole
+      room in the booking ledger, so no appointment can be booked over them; the place becomes the event's place and
+      the capacity becomes what every date holds. When the instructor, the room or the place is already doing
+      something at the time of a date (an appointment, a block, another class, approved time off, a closure) nothing is
+      saved and the answer is `409 SLOT_TAKEN` with `clashes` naming each. Saving the dates again holds them again.
+      The room's size limits the capacity (`CONSTRAINT_VIOLATION`).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/ClassSetup
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/ClassView
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+orgEventClassCheck:
+  post:
+    tags: [Classes]
+    operationId: checkClass
+    summary: "Look for clashes of a class setup without saving it"
+    description: >-
+      Needs `events.manage`. Answers `ok` or the `clashes` that saving the same setup would meet, against the dates the
+      event has now.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/ClassSetup
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/ClassCheck
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+orgEventClassDate:
+  put:
+    tags: [Classes]
+    operationId: changeClassDate
+    summary: "Give one date of a class its own instructor (a substitute) or room"
+    description: >-
+      Needs `events.manage`. For a draft or a published class, until the date is over; a cancelled date cannot change.
+      The new instructor or room must be free at the date's time (`409 SLOT_TAKEN` with `clashes`) and a room must hold
+      at least as many people as the class sells (`CONSTRAINT_VIOLATION`). Putting back the series' own instructor or
+      room clears `substitute`. A different time for one date is a postponement (`POST …/postpone`), which holds the
+      instructor and room at the new time or is refused with the clashes; cancelling one date (`POST …/cancel`) lets go
+      of them and refunds its holders as for any event.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+      - name: occurrenceId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/ClassChange
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/ClassView
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+parameters:
+  EventId:
+    name: eventId
+    in: path
+    required: true
+    schema:
+      $ref: ../common/schemas.yaml#/Uuid

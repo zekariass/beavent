@@ -53,7 +53,33 @@ public interface EventPages {
             Place place,
             String onlineProvider,
             Organizer organizer,
-            Instant publishedAt) {}
+            Instant publishedAt,
+            PublicClass classInfo) {}
+
+    /**
+     * One date of a class: who teaches it and in which room.
+     *
+     * @param status {@code SCHEDULED}, {@code ON_SALE}, {@code POSTPONED} or {@code CANCELLED} …
+     * @param substitute the instructor or room is not the usual one for this date
+     * @param spotsLeft places left on this date; {@code null} when it has no limit
+     */
+    record ClassDate(
+            UUID occurrenceId,
+            Instant startsAt,
+            Instant endsAt,
+            String status,
+            String instructorName,
+            String roomName,
+            boolean substitute,
+            Integer spotsLeft) {}
+
+    /** What a class page adds: the usual instructor and room, the place's name, and the dates still to come. */
+    record PublicClass(
+            String instructorName,
+            String roomName,
+            Integer capacity,
+            String locationName,
+            java.util.List<ClassDate> dates) {}
 
     /** The page of a public event of an organization, by their public addresses; empty when there is no such event. */
     Optional<PublicEvent> page(String organizerSlug, String eventSlug);

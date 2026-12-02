@@ -120,6 +120,8 @@ public class Extras {
             resource.setKind(input.kind());
             resource.setUnits((short) (input.units() == null ? 1 : input.units()));
             resource.setIsActive(input.isActive() == null || input.isActive());
+            resource.setCapacity(
+                    input.capacity() == null ? null : input.capacity().shortValue());
             resource.store();
             return resource(resource);
         });
@@ -127,7 +129,13 @@ public class Extras {
 
     private static CatalogBodies.Resource resource(ResourcesRecord r) {
         return new CatalogBodies.Resource(
-                r.getId(), r.getLocationId(), r.getName(), r.getKind(), r.getUnits(), r.getIsActive());
+                r.getId(),
+                r.getLocationId(),
+                r.getName(),
+                r.getKind(),
+                r.getUnits(),
+                r.getIsActive(),
+                r.getCapacity() == null ? null : r.getCapacity().intValue());
     }
 
     // --- bundles -------------------------------------------------------------------------------------------

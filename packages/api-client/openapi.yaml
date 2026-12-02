@@ -24,6 +24,8 @@ security:
 tags:
   - name: Events
     description: Writing, dating, placing and publishing events
+  - name: Classes
+    description: Recurring classes at the organization's own place, with an instructor and a room held in the booking ledger
   - name: Door
     description: Scanner devices and the people who work an event's door
   - name: Marketing
@@ -7736,7 +7738,7 @@ paths:
         - Events
       operationId: saveEventCapacity
       summary: Set what one date can hold, and the pools ticket types share
-      description: Needs `events.manage`. The limits apply to every date; they cannot go below what is sold, held or being bought (`CONFLICT`).
+      description: Needs `events.manage`. The limits apply to every date; they cannot go below what is sold, held or being bought (`CONFLICT`). A class (`CLASS_SERIES`) must have a total, and not more than its room holds (`VALIDATION_FAILED`).
       parameters:
         - $ref: '#/components/parameters/OrgId'
         - name: eventId
@@ -9074,6 +9076,140 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/class:
+    get:
+      tags:
+        - Classes
+      operationId: getClass
+      summary: 'A class series: where, by whom, in which room, and each date'
+      description: Needs `events.manage`. Only for a `CLASS_SERIES` event (`CONFLICT` for any other). Before the class is set up the instructor, room and place are empty and each date has no instructor.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassView'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    put:
+      tags:
+        - Classes
+      operationId: saveClass
+      summary: Set the place, instructor and room of a class, and hold them on every date
+      description: Needs `events.manage`. Only while the event is a draft whose dates are set (`PUT …/pattern`). The instructor must be on the team at the place and the room one of its rooms. Every date then holds the instructor and the whole room in the booking ledger, so no appointment can be booked over them; the place becomes the event's place and the capacity becomes what every date holds. When the instructor, the room or the place is already doing something at the time of a date (an appointment, a block, another class, approved time off, a closure) nothing is saved and the answer is `409 SLOT_TAKEN` with `clashes` naming each. Saving the dates again holds them again. The room's size limits the capacity (`CONSTRAINT_VIOLATION`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClassSetup'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/events/{eventId}/class/check:
+    post:
+      tags:
+        - Classes
+      operationId: checkClass
+      summary: Look for clashes of a class setup without saving it
+      description: Needs `events.manage`. Answers `ok` or the `clashes` that saving the same setup would meet, against the dates the event has now.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClassSetup'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassCheck'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/events/{eventId}/class/dates/{occurrenceId}:
+    put:
+      tags:
+        - Classes
+      operationId: changeClassDate
+      summary: Give one date of a class its own instructor (a substitute) or room
+      description: Needs `events.manage`. For a draft or a published class, until the date is over; a cancelled date cannot change. The new instructor or room must be free at the date's time (`409 SLOT_TAKEN` with `clashes`) and a room must hold at least as many people as the class sells (`CONSTRAINT_VIOLATION`). Putting back the series' own instructor or room clears `substitute`. A different time for one date is a postponement (`POST …/postpone`), which holds the instructor and room at the new time or is refused with the clashes; cancelling one date (`POST …/cancel`) lets go of them and refunds its holders as for any event.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - name: occurrenceId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClassChange'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClassView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
   /v1/orgs/{orgId}/events/{eventId}/attendees:
     get:
       tags:
@@ -11875,6 +12011,49 @@ components:
             - INTERNAL
         requestId:
           type: string
+        clashes:
+          type: array
+          description: 'With `SLOT_TAKEN` for a class: what the instructor, the room or the place is already doing at the time of the class''s dates (an appointment, a block, another class, time off, a closure).'
+          items:
+            type: object
+            required:
+              - subject
+              - kind
+              - occurrenceId
+              - startsAt
+              - endsAt
+            properties:
+              subject:
+                type: string
+                enum:
+                  - INSTRUCTOR
+                  - ROOM
+                  - PLACE
+              kind:
+                type: string
+                enum:
+                  - APPOINTMENT
+                  - BLOCK
+                  - CLASS
+                  - HOLD
+                  - TIME_OFF
+                  - CLOSED
+              occurrenceId:
+                type: string
+                format: uuid
+                description: The date of the class that is affected.
+              startsAt:
+                type: string
+                format: date-time
+              endsAt:
+                type: string
+                format: date-time
+              label:
+                type: string
+                description: An appointment's reference, a block's title, another class's title, or the kind of time off.
+              otherEventId:
+                type: string
+                format: uuid
         errors:
           type: array
           description: Field-level validation errors.
@@ -15938,6 +16117,11 @@ components:
           type: integer
         isActive:
           type: boolean
+        capacity:
+          type:
+            - integer
+            - 'null'
+          description: How many people the room holds; null when not stated.
     ResourceList:
       type: object
       required:
@@ -15969,6 +16153,13 @@ components:
           description: Places used in parallel (a sauna for 4 = 4).
         isActive:
           type: boolean
+        capacity:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          maximum: 5000
+          description: How many people the room holds (a class never sells more places than this); empty = not stated.
     Bundle:
       type: object
       required:
@@ -19151,14 +19342,15 @@ components:
         - CANCELLED
         - COMPLETED
         - ARCHIVED
-    EventKind:
+    EventKindOpen:
       type: string
-      enum:
+      x-extensible-enum:
         - SINGLE
         - MULTI_DAY
         - RECURRING
         - TIMED_ENTRY
-      description: '`SINGLE`: one date and time (up to 24 hours). `MULTI_DAY`: one run over several days (up to 14). `RECURRING`: a pattern of dates (up to 200). `TIMED_ENTRY`: a pattern of days cut into slots people book (up to 2,000 slots). `RECURRING` and `TIMED_ENTRY` are dated with `PUT …/pattern`, the others with `PUT …/schedule`. Class series come with 6.7.'
+        - CLASS_SERIES
+      description: 'The kind of an event in an answer (the values of `EventKind`). New kinds can appear over time: a client must show an unknown kind as a plain event, not fail.'
     EventTranslationView:
       type: object
       required:
@@ -19407,6 +19599,59 @@ components:
           type: string
         name:
           type: string
+    PublicClassDate:
+      type: object
+      required:
+        - occurrenceId
+        - startsAt
+        - endsAt
+        - status
+        - substitute
+      properties:
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        status:
+          type: string
+        instructorName:
+          type: string
+        roomName:
+          type: string
+        substitute:
+          type: boolean
+        spotsLeft:
+          type:
+            - integer
+            - 'null'
+          description: Places left on this date; empty when it has no limit.
+    PublicClass:
+      type:
+        - object
+        - 'null'
+      description: What a class page adds (only for a `CLASS_SERIES` event that has its instructor and room).
+      required:
+        - instructorName
+        - roomName
+        - dates
+      properties:
+        instructorName:
+          type: string
+        roomName:
+          type: string
+        capacity:
+          type:
+            - integer
+            - 'null'
+        locationName:
+          type: string
+        dates:
+          type: array
+          description: The dates still to come, up to 100, with who teaches and the places left.
+          items:
+            $ref: '#/components/schemas/PublicClassDate'
     PublicEvent:
       type: object
       required:
@@ -19434,7 +19679,7 @@ components:
         status:
           $ref: '#/components/schemas/EventStatus'
         kind:
-          $ref: '#/components/schemas/EventKind'
+          $ref: '#/components/schemas/EventKindOpen'
         format:
           type: string
           enum:
@@ -19484,6 +19729,8 @@ components:
           $ref: '#/components/schemas/PublicEventOrganizer'
         publishedAt:
           $ref: '#/components/schemas/Instant'
+        classInfo:
+          $ref: '#/components/schemas/PublicClass'
     CheckoutItem:
       type: object
       required:
@@ -20074,7 +20321,7 @@ components:
         status:
           $ref: '#/components/schemas/EventStatus'
         kind:
-          $ref: '#/components/schemas/EventKind'
+          $ref: '#/components/schemas/EventKindOpen'
         format:
           type: string
         nextStartsAt:
@@ -20096,6 +20343,15 @@ components:
             $ref: '#/components/schemas/EventRow'
         nextCursor:
           type: string
+    EventKind:
+      type: string
+      enum:
+        - SINGLE
+        - MULTI_DAY
+        - RECURRING
+        - TIMED_ENTRY
+        - CLASS_SERIES
+      description: '`SINGLE`: one date and time (up to 24 hours). `MULTI_DAY`: one run over several days (up to 14). `RECURRING`: a pattern of dates (up to 200). `TIMED_ENTRY`: a pattern of days cut into slots people book (up to 2,000 slots). `CLASS_SERIES`: a recurring class at the organization''s own place with an instructor and a room held in the booking ledger (see `PUT …/class`). `RECURRING`, `TIMED_ENTRY` and `CLASS_SERIES` are dated with `PUT …/pattern`, the others with `PUT …/schedule`.'
     NewEvent:
       type: object
       required:
@@ -20222,7 +20478,7 @@ components:
         status:
           $ref: '#/components/schemas/EventStatus'
         kind:
-          $ref: '#/components/schemas/EventKind'
+          $ref: '#/components/schemas/EventKindOpen'
         format:
           type: string
           enum:
@@ -21897,6 +22153,159 @@ components:
           type: string
           minLength: 1
           maxLength: 500
+    ClassPerson:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          type: string
+    ClassRoom:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          type: string
+        capacity:
+          type:
+            - integer
+            - 'null'
+          description: How many people the room holds; empty when not stated.
+    ClassDate:
+      type: object
+      required:
+        - occurrenceId
+        - startsAt
+        - endsAt
+        - status
+        - substitute
+      properties:
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        status:
+          type: string
+          description: The date's status (`SCHEDULED`, `ON_SALE`, `POSTPONED`, `CANCELLED` …).
+        instructor:
+          $ref: '#/components/schemas/ClassPerson'
+        room:
+          $ref: '#/components/schemas/ClassRoom'
+        substitute:
+          type: boolean
+          description: The instructor or the room is not the series' usual one for this date.
+        spotsLeft:
+          type:
+            - integer
+            - 'null'
+          description: Places not taken, held back or being bought; empty when the date has no limit.
+    ClassView:
+      type: object
+      required:
+        - eventId
+        - dates
+      properties:
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        locationId:
+          $ref: '#/components/schemas/Uuid'
+        locationName:
+          type: string
+        landmark:
+          type: string
+        instructor:
+          $ref: '#/components/schemas/ClassPerson'
+        room:
+          $ref: '#/components/schemas/ClassRoom'
+        capacity:
+          type:
+            - integer
+            - 'null'
+        dates:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClassDate'
+    ClassSetup:
+      type: object
+      required:
+        - locationId
+        - instructorStaffId
+        - roomResourceId
+      properties:
+        locationId:
+          $ref: '#/components/schemas/Uuid'
+        instructorStaffId:
+          $ref: '#/components/schemas/Uuid'
+        roomResourceId:
+          $ref: '#/components/schemas/Uuid'
+        capacity:
+          type: integer
+          minimum: 1
+          maximum: 5000
+          description: The most people one date holds; at most what the room holds, and the room's own size when left out.
+    ClassClash:
+      type: object
+      required:
+        - subject
+        - kind
+        - occurrenceId
+        - startsAt
+        - endsAt
+      properties:
+        subject:
+          type: string
+          enum:
+            - INSTRUCTOR
+            - ROOM
+            - PLACE
+        kind:
+          type: string
+          enum:
+            - APPOINTMENT
+            - BLOCK
+            - CLASS
+            - HOLD
+            - TIME_OFF
+            - CLOSED
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        label:
+          type: string
+        otherEventId:
+          $ref: '#/components/schemas/Uuid'
+    ClassCheck:
+      type: object
+      required:
+        - ok
+        - clashes
+      properties:
+        ok:
+          type: boolean
+        clashes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClassClash'
+    ClassChange:
+      type: object
+      description: What one date changes. Whatever is left out stays as it is.
+      properties:
+        instructorStaffId:
+          $ref: '#/components/schemas/Uuid'
+        roomResourceId:
+          $ref: '#/components/schemas/Uuid'
     Attendee:
       type: object
       required:
@@ -23258,11 +23667,12 @@ components:
           type: string
         kind:
           type: string
-          enum:
+          x-extensible-enum:
             - SINGLE
             - MULTI_DAY
             - RECURRING
             - TIMED_ENTRY
+            - CLASS_SERIES
         startsAt:
           $ref: '#/components/schemas/Instant'
         timezone:

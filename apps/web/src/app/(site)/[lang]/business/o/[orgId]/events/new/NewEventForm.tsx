@@ -47,6 +47,7 @@ export function NewEventForm({
           <option value="MULTI_DAY">{t("portal.events.kind.MULTI_DAY")}</option>
           <option value="RECURRING">{t("portal.events.kind.RECURRING")}</option>
           <option value="TIMED_ENTRY">{t("portal.events.kind.TIMED_ENTRY")}</option>
+          <option value="CLASS_SERIES">{t("portal.events.kind.CLASS_SERIES")}</option>
         </select>
       </Field>
       <FormMessage error={state.error} />

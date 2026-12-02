@@ -60,6 +60,7 @@ class EventsService implements Events, EventPages {
     private final SecretBox secrets;
     private final Listings listings;
     private final TicketsService tickets;
+    private final ClassService classes;
 
     EventsService(
             @SystemDb DSLContext system,
@@ -70,7 +71,8 @@ class EventsService implements Events, EventPages {
             FileAccess files,
             SecretBox secrets,
             Listings listings,
-            TicketsService tickets) {
+            TicketsService tickets,
+            ClassService classes) {
         this.system = system;
         this.transactions = transactions;
         this.json = json;
@@ -80,6 +82,7 @@ class EventsService implements Events, EventPages {
         this.secrets = secrets;
         this.listings = listings;
         this.tickets = tickets;
+        this.classes = classes;
     }
 
     // --- shared -----------------------------------------------------------------------------------------------
@@ -354,7 +357,8 @@ class EventsService implements Events, EventPages {
                 place,
                 d.venue() == null ? null : d.venue().onlineProvider(),
                 new Organizer(org.get("slug", String.class), org.get("display_name", String.class)),
-                d.publishedAt()));
+                d.publishedAt(),
+                classes.publicView(d.id(), Instant.now())));
     }
 
     private Detail detail(Record e) {
@@ -449,6 +453,19 @@ class EventsService implements Events, EventPages {
                         id)
                 .fetchOne(0, Boolean.class);
         List<Check> readiness = readiness(e, translations, schedule, venue, hasTickets);
+        if (Kind.valueOf(e.get("kind", String.class)) == Kind.CLASS_SERIES) {
+            // A class needs its instructor and room (they also give it its place).
+            List<Check> withClass = new ArrayList<>(readiness);
+            withClass.add(
+                    3,
+                    new Check(
+                            "CLASS",
+                            system.resultQuery(
+                                            "SELECT EXISTS (SELECT 1 FROM events.class_series WHERE event_id = ?)", id)
+                                    .fetchOne(0, Boolean.class),
+                            true));
+            readiness = withClass;
+        }
         return new Detail(
                 id,
                 e.get("slug", String.class),
@@ -778,7 +795,7 @@ class EventsService implements Events, EventPages {
             Record e = lock(orgId, eventId);
             editable(e, true);
             Kind kind = Kind.valueOf(e.get("kind", String.class));
-            if (kind == Kind.RECURRING || kind == Kind.TIMED_ENTRY) {
+            if (kind == Kind.RECURRING || kind == Kind.TIMED_ENTRY || kind == Kind.CLASS_SERIES) {
                 throw invalid("This event repeats: set its pattern instead of one date.");
             }
             var startDay = in.startsAt().atZone(zone).toLocalDate();
@@ -924,6 +941,10 @@ class EventsService implements Events, EventPages {
                         eventId);
             }
             tickets.sync(orgId, eventId);
+            // The instructor and room of a class are held again for the new dates (or the pattern is refused).
+            if (kind == Kind.CLASS_SERIES) {
+                classes.reapply(orgId, eventId, now);
+            }
             touch(eventId);
             changed(
                     orgId,
@@ -960,6 +981,10 @@ class EventsService implements Events, EventPages {
             Record e = lock(orgId, eventId);
             editable(e, true);
             Kind kind = Kind.valueOf(e.get("kind", String.class));
+            if (kind == Kind.CLASS_SERIES) {
+                throw invalid(
+                        "A class is held at your place with its instructor and room: set them in the class step.");
+            }
             if (online != null && online.revealAt() != null && (kind == Kind.RECURRING || kind == Kind.TIMED_ENTRY)) {
                 throw invalid("The link of a repeating event shows as soon as a person has a ticket.");
             }
@@ -1133,6 +1158,10 @@ class EventsService implements Events, EventPages {
             if (!e.get("status", String.class).equals("DRAFT")) {
                 throw conflict("Only a draft can be deleted.");
             }
+            // A draft has sold nothing: its capacity buckets, ticket types and dates go, and with them the instructor
+            // and room a class held (their reservations are the dates' own).
+            system.execute("DELETE FROM events.inventory_buckets WHERE event_id = ?", eventId);
+            system.execute("DELETE FROM events.ticket_types WHERE event_id = ?", eventId);
             system.execute("DELETE FROM events.occurrences WHERE event_id = ?", eventId);
             system.execute("DELETE FROM events.events WHERE id = ?", eventId);
             changed(orgId, userId, eventId, "deleted", Map.of());

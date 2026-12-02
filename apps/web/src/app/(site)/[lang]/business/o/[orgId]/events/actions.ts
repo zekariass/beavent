@@ -32,7 +32,7 @@ export async function createEvent(
       title: text(form, "title"),
       category: text(form, "category"),
       kind:
-        (["MULTI_DAY", "RECURRING", "TIMED_ENTRY"] as const).find(
+        (["MULTI_DAY", "RECURRING", "TIMED_ENTRY", "CLASS_SERIES"] as const).find(
           (k) => k === text(form, "kind"),
         ) ?? "SINGLE",
       sourceLanguage: text(form, "sourceLanguage") === "en" ? "en" : "am",

@@ -1,0 +1,156 @@
+ClassSetup:
+  type: object
+  required: [locationId, instructorStaffId, roomResourceId]
+  properties:
+    locationId:
+      $ref: ../common/schemas.yaml#/Uuid
+    instructorStaffId:
+      $ref: ../common/schemas.yaml#/Uuid
+    roomResourceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    capacity:
+      type: integer
+      minimum: 1
+      maximum: 5000
+      description: The most people one date holds; at most what the room holds, and the room's own size when left out.
+ClassPerson:
+  type: object
+  required: [id, name]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      type: string
+ClassRoom:
+  type: object
+  required: [id, name]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      type: string
+    capacity:
+      type: [integer, "null"]
+      description: How many people the room holds; empty when not stated.
+ClassDate:
+  type: object
+  required: [occurrenceId, startsAt, endsAt, status, substitute]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    status:
+      type: string
+      description: The date's status (`SCHEDULED`, `ON_SALE`, `POSTPONED`, `CANCELLED` …).
+    instructor:
+      $ref: '#/ClassPerson'
+    room:
+      $ref: '#/ClassRoom'
+    substitute:
+      type: boolean
+      description: The instructor or the room is not the series' usual one for this date.
+    spotsLeft:
+      type: [integer, "null"]
+      description: Places not taken, held back or being bought; empty when the date has no limit.
+ClassView:
+  type: object
+  required: [eventId, dates]
+  properties:
+    eventId:
+      $ref: ../common/schemas.yaml#/Uuid
+    locationId:
+      $ref: ../common/schemas.yaml#/Uuid
+    locationName:
+      type: string
+    landmark:
+      type: string
+    instructor:
+      $ref: '#/ClassPerson'
+    room:
+      $ref: '#/ClassRoom'
+    capacity:
+      type: [integer, "null"]
+    dates:
+      type: array
+      items:
+        $ref: '#/ClassDate'
+ClassChange:
+  type: object
+  description: What one date changes. Whatever is left out stays as it is.
+  properties:
+    instructorStaffId:
+      $ref: ../common/schemas.yaml#/Uuid
+    roomResourceId:
+      $ref: ../common/schemas.yaml#/Uuid
+ClassClash:
+  type: object
+  required: [subject, kind, occurrenceId, startsAt, endsAt]
+  properties:
+    subject:
+      type: string
+      enum: [INSTRUCTOR, ROOM, PLACE]
+    kind:
+      type: string
+      enum: [APPOINTMENT, BLOCK, CLASS, HOLD, TIME_OFF, CLOSED]
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    label:
+      type: string
+    otherEventId:
+      $ref: ../common/schemas.yaml#/Uuid
+ClassCheck:
+  type: object
+  required: [ok, clashes]
+  properties:
+    ok:
+      type: boolean
+    clashes:
+      type: array
+      items:
+        $ref: '#/ClassClash'
+PublicClassDate:
+  type: object
+  required: [occurrenceId, startsAt, endsAt, status, substitute]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    status:
+      type: string
+    instructorName:
+      type: string
+    roomName:
+      type: string
+    substitute:
+      type: boolean
+    spotsLeft:
+      type: [integer, "null"]
+      description: Places left on this date; empty when it has no limit.
+PublicClass:
+  type: [object, "null"]
+  description: What a class page adds (only for a `CLASS_SERIES` event that has its instructor and room).
+  required: [instructorName, roomName, dates]
+  properties:
+    instructorName:
+      type: string
+    roomName:
+      type: string
+    capacity:
+      type: [integer, "null"]
+    locationName:
+      type: string
+    dates:
+      type: array
+      description: The dates still to come, up to 100, with who teaches and the places left.
+      items:
+        $ref: '#/PublicClassDate'

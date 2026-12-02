@@ -83,6 +83,8 @@ export default async function EventPage({ params, searchParams }: Props) {
     place?.latitude !== undefined && place?.longitude !== undefined
       ? `https://www.openstreetmap.org/?mlat=${place.latitude}&mlon=${place.longitude}#map=17/${place.latitude}/${place.longitude}`
       : null;
+  const klass = e.classInfo ?? undefined;
+  const classDates = new Map((klass?.dates ?? []).map((d) => [d.occurrenceId, d]));
   const faqs = e.content.faqs ?? [];
   const agenda = e.content.agenda ?? [];
   const lineup = e.content.lineup ?? [];
@@ -243,6 +245,20 @@ export default async function EventPage({ params, searchParams }: Props) {
                 </>,
               )
             : null}
+          {klass
+            ? row(
+                t("events.class.taughtBy"),
+                <>
+                  <span className="font-semibold">{klass.instructorName}</span>
+                  <span className="bv-type-label text-fg-muted">
+                    {t("events.class.heldIn")}: {klass.roomName}
+                    {klass.capacity
+                      ? ` · ${t("events.class.places", { count: klass.capacity })}`
+                      : ""}
+                  </span>
+                </>,
+              )
+            : null}
         </dl>
 
         {tickets && tickets.items.length > 0 ? (
@@ -270,18 +286,38 @@ export default async function EventPage({ params, searchParams }: Props) {
           <section className="flex flex-col gap-3">
             <h2 className="bv-type-title2 text-fg">{t("event.dates")}</h2>
             <ul className="divide-y divide-border border-y border-border">
-              {e.occurrences.slice(0, 12).map((o) => (
-                <li key={o.id}>
-                  <Link
-                    href={`/${language}/e/${organizer}/${event}?date=${o.id}#tickets`}
-                    aria-current={tickets?.occurrenceId === o.id ? "true" : undefined}
-                    className="bv-type-body flex min-h-12 items-center py-3 text-fg hover:text-primary aria-[current=true]:font-semibold focus-visible:outline-2 focus-visible:outline-focus"
-                  >
-                    {eventStartText(o.startsAt, zone, language)}
-                    {o.slotLabel ? ` · ${o.slotLabel}` : ""}
-                  </Link>
-                </li>
-              ))}
+              {e.occurrences.slice(0, 12).map((o) => {
+                const c = classDates.get(o.id);
+                const cancelled = c?.status === "CANCELLED";
+                return (
+                  <li key={o.id}>
+                    <Link
+                      href={`/${language}/e/${organizer}/${event}?date=${o.id}#tickets`}
+                      aria-current={tickets?.occurrenceId === o.id ? "true" : undefined}
+                      className="bv-type-body flex min-h-12 flex-col justify-center gap-1 py-3 text-fg hover:text-primary aria-[current=true]:font-semibold focus-visible:outline-2 focus-visible:outline-focus sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                    >
+                      <span className={cancelled ? "text-fg-muted line-through" : undefined}>
+                        {eventStartText(o.startsAt, zone, language)}
+                        {o.slotLabel ? ` · ${o.slotLabel}` : ""}
+                      </span>
+                      {c ? (
+                        <span className="bv-type-label text-fg-muted">
+                          {cancelled
+                            ? t("events.class.page.cancelled")
+                            : c.spotsLeft === 0
+                              ? t("events.class.page.full")
+                              : c.spotsLeft != null
+                                ? t("events.class.page.spots", { count: c.spotsLeft })
+                                : ""}
+                          {c.substitute && c.instructorName && !cancelled
+                            ? `${c.spotsLeft != null ? " · " : ""}${t("events.class.page.substitute", { name: c.instructorName })}`
+                            : ""}
+                        </span>
+                      ) : null}
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
             {e.occurrenceCount > Math.min(12, e.occurrences.length) ? (
               <p className="bv-type-caption text-fg-muted">

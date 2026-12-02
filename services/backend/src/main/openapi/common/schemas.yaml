@@ -126,6 +126,37 @@ Problem:
         - INTERNAL
     requestId:
       type: string
+    clashes:
+      type: array
+      description: >-
+        With `SLOT_TAKEN` for a class: what the instructor, the room or the place is already doing at the time of the
+        class's dates (an appointment, a block, another class, time off, a closure).
+      items:
+        type: object
+        required: [subject, kind, occurrenceId, startsAt, endsAt]
+        properties:
+          subject:
+            type: string
+            enum: [INSTRUCTOR, ROOM, PLACE]
+          kind:
+            type: string
+            enum: [APPOINTMENT, BLOCK, CLASS, HOLD, TIME_OFF, CLOSED]
+          occurrenceId:
+            type: string
+            format: uuid
+            description: The date of the class that is affected.
+          startsAt:
+            type: string
+            format: date-time
+          endsAt:
+            type: string
+            format: date-time
+          label:
+            type: string
+            description: An appointment's reference, a block's title, another class's title, or the kind of time off.
+          otherEventId:
+            type: string
+            format: uuid
     errors:
       type: array
       description: Field-level validation errors.

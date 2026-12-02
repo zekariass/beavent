@@ -20,7 +20,12 @@ public interface Events {
         /** A pattern of dates: every Tuesday and Thursday, the first of the month. */
         RECURRING,
         /** Visitors book a slot of a day's opening hours (a museum, a tour). */
-        TIMED_ENTRY
+        TIMED_ENTRY,
+        /**
+         * A recurring class at the organization's own place, with an instructor and a room held in the booking ledger
+         * (6.7): dated with a pattern like {@code RECURRING}, set up with {@link Classes}.
+         */
+        CLASS_SERIES
     }
 
     /**
@@ -223,7 +228,7 @@ public interface Events {
     Detail saveSchedule(UUID orgId, UUID userId, UUID eventId, Schedule schedule, Instant now);
 
     /**
-     * Sets the pattern of a {@code RECURRING} or {@code TIMED_ENTRY} event and makes every date of it; replaces the
+     * Sets the pattern of a {@code RECURRING}, {@code TIMED_ENTRY} or {@code CLASS_SERIES} event and makes every date of it; replaces the
      * dates made before. Only while it is a draft; the place and online link already set carry over.
      */
     Detail savePattern(UUID orgId, UUID userId, UUID eventId, Pattern pattern, Instant now);
