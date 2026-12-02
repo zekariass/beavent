@@ -63,6 +63,13 @@ public abstract class ApiTestSupport {
     /** A signed-in person: phone and access token. */
     public record Person(String phone, String token) {}
 
+    /**
+     * The contract, parsed once. {@code openApi().isValid(CONTRACT)} would read and parse the whole specification (over
+     * 600 KB of YAML) again on every request, which took most of the suite's time.
+     */
+    private static final OpenApiInteractionValidator VALIDATOR =
+            OpenApiInteractionValidator.createForSpecificationUrl(CONTRACT).build();
+
     /** Checks responses only, for tests that send requests the contract forbids on purpose. */
     private static final OpenApiInteractionValidator RESPONSES_ONLY =
             OpenApiInteractionValidator.createForSpecificationUrl(CONTRACT)
@@ -92,7 +99,7 @@ public abstract class ApiTestSupport {
         MvcResult result = mvc.perform(request).andReturn();
         String content = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
         try {
-            (invalidRequest ? openApi().isValid(RESPONSES_ONLY) : openApi().isValid(CONTRACT)).match(result);
+            (invalidRequest ? openApi().isValid(RESPONSES_ONLY) : openApi().isValid(VALIDATOR)).match(result);
         } catch (Exception | AssertionError e) {
             throw new AssertionError(
                     e.getMessage() + "\nResponse " + result.getResponse().getStatus() + ": " + content, e);

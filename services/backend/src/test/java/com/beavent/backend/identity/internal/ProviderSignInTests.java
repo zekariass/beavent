@@ -5,36 +5,35 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.beavent.backend.ApiTestSupport;
+import com.beavent.backend.SwitchableIdTokenVerifier;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.ProblemCode;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 
 /**
  * Google/Apple sign-in account rules, with a stub verifier (token "subject|email"); real token verification is
  * covered by {@link IdTokenVerifierTest}.
  */
-@Import(ProviderSignInTests.StubVerifier.class)
 class ProviderSignInTests extends ApiTestSupport {
 
-    @TestConfiguration
-    static class StubVerifier {
-        @Bean
-        @Primary
-        IdTokenVerifier stubIdTokenVerifier() {
-            return (provider, idToken, nonce) -> {
-                if (!"google".equals(provider)) {
-                    throw new ApiException(ProblemCode.NOT_FOUND);
-                }
-                String[] parts = idToken.split("\\|");
-                return new IdTokenVerifier.VerifiedIdentity(provider, parts[0], parts[1], true);
-            };
-        }
+    @BeforeEach
+    void stubTheVerifier() {
+        SwitchableIdTokenVerifier.use((provider, idToken, nonce) -> {
+            if (!"google".equals(provider)) {
+                throw new ApiException(ProblemCode.NOT_FOUND);
+            }
+            String[] parts = idToken.split("\\|");
+            return new IdTokenVerifier.VerifiedIdentity(provider, parts[0], parts[1], true);
+        });
+    }
+
+    @AfterEach
+    void restoreTheVerifier() {
+        SwitchableIdTokenVerifier.use(null);
     }
 
     Call google(String subject, String email) throws Exception {

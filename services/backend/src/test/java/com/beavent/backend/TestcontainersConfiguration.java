@@ -1,8 +1,10 @@
 package com.beavent.backend;
 
+import com.beavent.backend.identity.internal.IdTokenVerifier;
 import com.beavent.backend.payments.FakeArifPay;
 import java.nio.file.Path;
 import java.time.Duration;
+import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
@@ -51,6 +53,19 @@ public class TestcontainersConfiguration {
                 .withExposedPorts(8333)
                 .waitingFor(Wait.forHttp("/").forPort(8333).forStatusCodeMatching(code -> code < 500))
                 .withStartupTimeout(Duration.ofMinutes(2));
+    }
+
+    /** Lets a test stand in for the ID-token verifier without a context of its own (see {@link SwitchableIdTokenVerifier}). */
+    @Bean
+    static BeanPostProcessor idTokenVerifierSwitch() {
+        return new BeanPostProcessor() {
+            @Override
+            public Object postProcessAfterInitialization(Object bean, String beanName) {
+                return bean instanceof IdTokenVerifier verifier && !(bean instanceof SwitchableIdTokenVerifier)
+                        ? new SwitchableIdTokenVerifier(verifier)
+                        : bean;
+            }
+        };
     }
 
     /** ArifPay's checkout, in-process: payment tests drive what the payer does (see {@link FakeArifPay}). */
