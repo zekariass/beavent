@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.beavent.backend.ApiTestSupport;
+import com.beavent.backend.TestAddresses;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
@@ -71,8 +72,7 @@ class DoorDevicesApiTests extends ApiTestSupport {
     }
 
     /** Each test comes from its own address, so the per-address limit of one does not reach another. */
-    final String ip =
-            "203.0.113." + java.util.concurrent.ThreadLocalRandom.current().nextInt(1, 250);
+    final String ip = TestAddresses.next();
 
     Call pair(String code, String installation) throws Exception {
         return call(

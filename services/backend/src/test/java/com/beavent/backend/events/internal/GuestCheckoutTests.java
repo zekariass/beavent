@@ -4,13 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import com.beavent.backend.TestAddresses;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -25,7 +25,7 @@ import tools.jackson.databind.JsonNode;
 class GuestCheckoutTests extends EventSalesTestSupport {
 
     /** Each test comes from its own address, so the per-address limits of one do not reach another. */
-    final String ip = "198.51.100." + ThreadLocalRandom.current().nextInt(1, 250);
+    final String ip = TestAddresses.next();
 
     static MockHttpServletRequestBuilder from(MockHttpServletRequestBuilder request, String address) {
         return request.with(r -> {
@@ -474,7 +474,7 @@ class GuestCheckoutTests extends EventSalesTestSupport {
         assertThat(guest(live, phone, "Many Orders", regular, 1).status()).isEqualTo(201);
 
         // An address may place only so many guest orders an hour (and wrong guesses count).
-        String address = "203.0.113." + ThreadLocalRandom.current().nextInt(1, 250);
+        String address = TestAddresses.next();
         Map<String, Object> guess = guestBody("Guesser", UUID.randomUUID().toString(), "123456", regular, 1);
         int refused = 0;
         // (45 tries: whichever way an hour boundary falls, one window holds more than 20 of them.)
@@ -488,7 +488,7 @@ class GuestCheckoutTests extends EventSalesTestSupport {
         // Reading an order with guessed keys is limited per address too: 120 a minute. The window is a fixed
         // clock minute, so the counter is set to just under the limit instead of racing it with 120 real requests
         // (on a slow machine those would be spread over several windows and never trip it).
-        String reader = "203.0.113." + ThreadLocalRandom.current().nextInt(1, 250);
+        String reader = TestAddresses.next();
         setMinuteCounter("guest-order-key:ip:" + reader, 118);
         UUID nothing = UUID.randomUUID();
         List<Integer> statuses = new java.util.ArrayList<>();
