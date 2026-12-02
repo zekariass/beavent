@@ -1,0 +1,145 @@
+import { formatDualDate, formatDualTime } from "@beavent/calendar";
+import {
+  BottomSheet,
+  Banner,
+  Button,
+  Group,
+  ListRow,
+  ScreenTitle,
+  Section,
+  SkeletonRows,
+  Text,
+  useApp,
+} from "@beavent/native";
+import { space } from "@beavent/ui";
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { View } from "react-native";
+
+import { useDoor, useDoorEngine } from "@/door/provider";
+import { useNow } from "@/door/use-now";
+
+import { ageText, ConnectionLine, DoorNotices } from "./status";
+
+/** The paired phone's door screen: what it works on, its connection, its counters and the two ways to check people in. */
+export function DoorHome() {
+  const { t, display } = useApp();
+  const router = useRouter();
+  const engine = useDoorEngine();
+  const door = useDoor();
+  const [confirming, setConfirming] = useState(false);
+  const occurrence = door.occurrence;
+  const day = occurrence ? formatDualDate(occurrence.startsAt, display, { weekday: true }) : null;
+  const start = occurrence ? formatDualTime(occurrence.startsAt, display) : null;
+  const manifest = door.manifest;
+  const now = useNow();
+
+  return (
+    <>
+      <View style={{ gap: space[2] }}>
+        <ScreenTitle>{door.event?.title ?? t("door.tab")}</ScreenTitle>
+        {day && start ? (
+          <View accessible accessibilityLabel={`${day.primary}, ${start.primary}`}>
+            <Text role="body" numeric>
+              {`${day.primary} · ${start.primary}`}
+            </Text>
+            <Text role="caption" tone="muted" numeric>
+              {`${day.secondary} · ${start.secondary}`}
+            </Text>
+          </View>
+        ) : null}
+        <Text role="label" tone="muted">
+          {t("door.home.pairedAs", { device: door.device?.name ?? "" })}
+        </Text>
+      </View>
+
+      <View style={{ gap: space[3] }}>
+        <ConnectionLine />
+        {manifest.state === "loading" ? (
+          <>
+            <Text role="label" tone="muted">
+              {t("door.manifest.loading")}
+            </Text>
+            <SkeletonRows count={1} />
+          </>
+        ) : manifest.state === "ready" ? (
+          <Text role="label" tone="muted" numeric>
+            {t("door.manifest.ready", {
+              count: manifest.count,
+              age: ageText(manifest.syncedAt ?? now, now, t),
+            })}
+          </Text>
+        ) : door.device && !door.device.offlineEnabled ? (
+          <Banner tone="info">{t("door.manifest.none")}</Banner>
+        ) : null}
+        <DoorNotices />
+      </View>
+
+      <View style={{ gap: space[3] }}>
+        <Button
+          label={t("door.home.scan")}
+          size="lg"
+          block
+          onPress={() => router.push("/door/scan")}
+        />
+        <Button
+          label={t("door.home.find")}
+          variant="secondary"
+          size="lg"
+          block
+          onPress={() => router.push("/door/lookup")}
+        />
+      </View>
+
+      <Section title={t("door.home.thisPhone")}>
+        <Group>
+          <ListRow title={t("door.count.admitted")} trailing={String(door.counters.admitted)} />
+          <ListRow title={t("door.count.already")} trailing={String(door.counters.alreadyInside)} />
+          <ListRow title={t("door.count.refused")} trailing={String(door.counters.refused)} />
+          <ListRow title={t("door.count.exited")} trailing={String(door.counters.exited)} />
+          <ListRow title={t("door.count.conflicts")} trailing={String(door.counters.conflicts)} />
+        </Group>
+        <Button
+          variant="tertiary"
+          label={t("door.sync.now")}
+          loading={door.sync.busy}
+          onPress={() => void engine.syncNow()}
+        />
+      </Section>
+
+      <View style={{ alignItems: "center" }}>
+        <Button
+          variant="destructiveTertiary"
+          label={t("door.unpair.action")}
+          onPress={() => setConfirming(true)}
+        />
+      </View>
+
+      <BottomSheet
+        visible={confirming}
+        onClose={() => setConfirming(false)}
+        title={t("door.unpair.title")}
+        closeLabel={t("door.unpair.cancel")}
+        footer={
+          <Button
+            variant="destructive"
+            size="lg"
+            block
+            label={t("door.unpair.confirm")}
+            onPress={() => {
+              setConfirming(false);
+              void engine.unpair();
+            }}
+          />
+        }
+      >
+        <View style={{ gap: space[3] }}>
+          <Text role="body">{t("door.unpair.body")}</Text>
+          {door.waiting > 0 && (
+            <Text role="body">{t("door.unpair.waiting", { count: door.waiting })}</Text>
+          )}
+        </View>
+      </BottomSheet>
+    </>
+  );
+}

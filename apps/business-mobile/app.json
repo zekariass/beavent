@@ -7,7 +7,11 @@
     "icon": "./assets/images/icon.png",
     "scheme": "beavent-business",
     "userInterfaceStyle": "automatic",
-    "ios": {},
+    "ios": {
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
+    },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#0B6B53",
@@ -35,11 +39,23 @@
           }
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Beavent Business uses the camera to read the QR code on event tickets at the door. Nothing is saved.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "locales": {
+      "en": "./locales/en.json",
+      "am": "./locales/am.json"
     }
   }
 }

@@ -23,6 +23,8 @@ export function BeaventTabs({ tabs, title }: BeaventTabsProps) {
             style={{
               flexDirection: "row",
               alignItems: "center",
+              // The business app has five tabs (DD13): on a phone width they wrap under the title instead of running off.
+              flexWrap: "wrap",
               gap: space[2],
               alignSelf: "center",
               width: "100%",
@@ -31,7 +33,7 @@ export function BeaventTabs({ tabs, title }: BeaventTabsProps) {
               paddingVertical: space[2],
             }}
           >
-            <Text role="title2" style={{ marginEnd: "auto" }}>
+            <Text role="title2" style={{ marginEnd: "auto", flexShrink: 0 }}>
               {title ?? t("app.name")}
             </Text>
             {tabs.map((tab) => (
