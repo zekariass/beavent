@@ -5,10 +5,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
@@ -88,6 +93,45 @@ class EventCheckoutTests extends EventSalesTestSupport {
                 .isEqualTo(400);
         assertThat(place(live, UUID.randomUUID().toString(), 1, buyer.token()).status())
                 .isEqualTo(400);
+    }
+
+    /**
+     * Found by the load tests (docs/ops/load-test-report.md, F2): a person's first two orders for one organizer, placed
+     * at the same moment (a double tap, two tabs), both tried to create the organizer's client record of them and one
+     * was refused with "conflicts with existing data". Both are placed now, and there is one client record.
+     */
+    @Test
+    void aBuyersFirstTwoSimultaneousOrdersAreBothPlaced() throws Exception {
+        Live live = live("Double Tap", false, List.of(type("Open door", "FREE", 0, 100)));
+        String open = typeId(live, "Open door");
+        List<Person> buyers = new ArrayList<>();
+        for (int i = 0; i < 6; i++) buyers.add(newPerson());
+        ExecutorService pool = Executors.newFixedThreadPool(buyers.size() * 2);
+        try {
+            CountDownLatch go = new CountDownLatch(1);
+            List<Future<Call>> calls = new ArrayList<>();
+            for (Person buyer : buyers) {
+                for (int twice = 0; twice < 2; twice++) {
+                    calls.add(pool.submit(() -> {
+                        go.await();
+                        return place(live, open, 1, buyer.token());
+                    }));
+                }
+            }
+            go.countDown();
+            for (Future<Call> call : calls) {
+                Call answer = call.get();
+                assertThat(answer.status()).as(String.valueOf(answer.body())).isEqualTo(201);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(bucket(live, "sold", open)).isEqualTo(buyers.size() * 2);
+        assertThat(count(
+                        "SELECT count(*) FROM crm.customers WHERE org_id = ?::uuid AND user_id IS NOT NULL",
+                        live.salon().id().toString()))
+                .as("one client record for each buyer")
+                .isEqualTo(buyers.size());
     }
 
     @Test
