@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import com.beavent.backend.TestAddresses;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
@@ -14,7 +15,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -43,7 +43,7 @@ class TicketCredentialTests extends EventSalesTestSupport {
     }
 
     /** Each test comes from its own address, so the per-address limits of one do not reach another. */
-    final String ip = "203.0.113." + ThreadLocalRandom.current().nextInt(1, 250);
+    final String ip = TestAddresses.next();
 
     static final java.util.regex.Pattern SERIAL =
             java.util.regex.Pattern.compile("^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$");

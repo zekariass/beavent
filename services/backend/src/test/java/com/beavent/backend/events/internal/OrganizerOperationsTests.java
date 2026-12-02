@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import com.beavent.backend.TestAddresses;
 import com.beavent.backend.events.Lifecycle;
 import com.beavent.backend.ledger.Ledger;
 import com.beavent.backend.ledger.Ledger.Links;
@@ -24,7 +25,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -52,7 +52,7 @@ class OrganizerOperationsTests extends EventSalesTestSupport {
     TransactionTemplate transactions;
 
     /** Each test works from its own address, so the per-address limits of one do not reach another. */
-    final String ip = "192.0.2." + ThreadLocalRandom.current().nextInt(1, 250);
+    final String ip = TestAddresses.next();
 
     // --- helpers ----------------------------------------------------------------------------------------------
 

@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.beavent.backend.ApiTestSupport.Person;
+import com.beavent.backend.TestAddresses;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
 import java.security.MessageDigest;
@@ -20,7 +21,6 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.JsonNode;
@@ -38,7 +38,7 @@ class DoorScanningTests extends EventSalesTestSupport {
     record Gate(String credential, String deviceId) {}
 
     /** Each test pairs from its own address, so the per-address limit of one does not reach another. */
-    final String ip = "198.51.100." + ThreadLocalRandom.current().nextInt(1, 250);
+    final String ip = TestAddresses.next();
 
     static String sha256(String text) throws Exception {
         return HexFormat.of()
