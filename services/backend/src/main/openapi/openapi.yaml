@@ -394,6 +394,18 @@ paths:
     $ref: ./events/paths.yaml#/publicEvent
   /v1/public/events/{organizerSlug}/{eventSlug}/quote:
     $ref: ./events/paths.yaml#/publicEventQuote
+  /v1/public/events/{organizerSlug}/{eventSlug}/guest-orders:
+    $ref: ./events/paths.yaml#/publicEventGuestOrders
+  /v1/public/event-orders/{orderId}:
+    $ref: ./events/paths.yaml#/guestEventOrder
+  /v1/public/event-orders/{orderId}/payment:
+    $ref: ./events/paths.yaml#/guestEventOrderPayment
+  /v1/public/event-orders/{orderId}/payment/check:
+    $ref: ./events/paths.yaml#/guestEventOrderPaymentCheck
+  /v1/public/event-orders/{orderId}/cancel:
+    $ref: ./events/paths.yaml#/guestEventOrderCancel
+  /v1/me/event-orders/claim:
+    $ref: ./events/paths.yaml#/myEventOrdersClaim
   /v1/me/event-orders:
     $ref: ./events/paths.yaml#/myEventOrders
   /v1/me/event-orders/{orderId}:

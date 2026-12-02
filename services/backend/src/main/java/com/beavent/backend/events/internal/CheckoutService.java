@@ -1,11 +1,13 @@
 package com.beavent.backend.events.internal;
 
+import static com.beavent.db.commerce.Tables.ORDERS;
 import static com.beavent.db.crm.Tables.CUSTOMERS;
 
 import com.beavent.backend.commerce.Orders;
 import com.beavent.backend.events.Checkout;
 import com.beavent.backend.events.Tickets;
 import com.beavent.backend.identity.People;
+import com.beavent.backend.identity.PhoneProofs;
 import com.beavent.backend.payments.Payments;
 import com.beavent.backend.payments.SellerPayments;
 import com.beavent.backend.platform.ApiException;
@@ -13,13 +15,20 @@ import com.beavent.backend.platform.DomainEvent;
 import com.beavent.backend.platform.Ids;
 import com.beavent.backend.platform.Outbox;
 import com.beavent.backend.platform.ProblemCode;
+import com.beavent.backend.platform.RateLimiter;
 import com.beavent.backend.platform.SystemDb;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -42,6 +51,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class CheckoutService implements Checkout {
 
     private static final String CHANNEL = "MARKETPLACE_WEB";
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     private final DSLContext dsl;
     private final TransactionTemplate transactions;
@@ -51,6 +61,10 @@ class CheckoutService implements Checkout {
     private final Payments payments;
     private final SellerPayments sellers;
     private final People people;
+    private final PhoneProofs phones;
+    private final RateLimiter rateLimiter;
+    private final int guestPendingPerPhone;
+    private final TransactionTemplate systemTransactions;
     private final Outbox outbox;
     private final String webUrl;
     private final Duration window;
@@ -64,9 +78,13 @@ class CheckoutService implements Checkout {
             Payments payments,
             SellerPayments sellers,
             People people,
+            PhoneProofs phones,
+            RateLimiter rateLimiter,
+            @SystemDb TransactionTemplate systemTransactions,
             Outbox outbox,
             @Value("${beavent.web.public-url}") String webUrl,
-            @Value("${beavent.events.reservation-window:15m}") Duration window) {
+            @Value("${beavent.events.reservation-window:15m}") Duration window,
+            @Value("${beavent.events.guest-pending-per-phone:3}") int guestPendingPerPhone) {
         this.dsl = dsl;
         this.transactions = transactions;
         this.system = system;
@@ -75,6 +93,10 @@ class CheckoutService implements Checkout {
         this.payments = payments;
         this.sellers = sellers;
         this.people = people;
+        this.phones = phones;
+        this.rateLimiter = rateLimiter;
+        this.guestPendingPerPhone = guestPendingPerPhone;
+        this.systemTransactions = systemTransactions;
         this.outbox = outbox;
         this.webUrl = webUrl;
         this.window = window;
@@ -258,13 +280,46 @@ class CheckoutService implements Checkout {
 
     // --- placing ----------------------------------------------------------------------------------------------
 
+    /** Who an order is placed for: its buyer's client record in the organization, and what to keep once it is placed. */
+    private interface Buyer {
+
+        /** The signed-in buyer; {@code null} for a guest. */
+        UUID userId();
+
+        UUID customer(UUID orgId);
+
+        default void placed(UUID orgId, UUID orderId) {}
+    }
+
     @Override
     public Order place(UUID userId, String organizerSlug, String eventSlug, Request request, Instant now) {
         Cart cart = cart(organizerSlug, eventSlug, request, now);
+        UUID orderId = placeOrder(
+                cart,
+                request,
+                new Buyer() {
+                    @Override
+                    public UUID userId() {
+                        return userId;
+                    }
+
+                    @Override
+                    public UUID customer(UUID orgId) {
+                        People.Person person =
+                                people.find(userId).orElseThrow(() -> new ApiException(ProblemCode.UNAUTHENTICATED));
+                        return CheckoutService.this.customer(orgId, person);
+                    }
+                },
+                now);
+        return order(userId, orderId, now);
+    }
+
+    /** Prices and places the order, and keeps its tickets (reserved for the window, or taken at once when free). */
+    private UUID placeOrder(Cart cart, Request request, Buyer buyer, Instant now) {
         UUID orgId = cart.event().get("org_id", UUID.class);
-        UUID orderId = transactions.execute(s -> {
-            People.Person person = people.find(userId).orElseThrow(() -> new ApiException(ProblemCode.UNAUTHENTICATED));
-            UUID customerId = customer(orgId, person);
+        UUID userId = buyer.userId();
+        return transactions.execute(s -> {
+            UUID customerId = buyer.customer(orgId);
             Orders.TicketBasket basket = basket(cart, customerId, userId, request.promoCode(), now);
             Orders.Quote quote = orders.quoteTickets(orgId, basket);
             boolean free = quote.totalMinor() == 0;
@@ -274,6 +329,7 @@ class CheckoutService implements Checkout {
             }
             Orders.Placed placed = orders.placeTickets(
                     orgId, basket, free ? "CONFIRMED" : "PENDING_PAYMENT", free ? null : now.plus(window), userId);
+            buyer.placed(orgId, placed.orderId());
             // The tickets are kept for the buyer: reserved for the payment window, or taken at once when it is free.
             if (free) {
                 OrderInventory.sell(dsl, orgId, placed.orderId(), userId);
@@ -294,10 +350,10 @@ class CheckoutService implements Checkout {
                     Map.of(
                             "orderId", placed.orderId(),
                             "eventId", cart.event().get("id", UUID.class),
-                            "occurrenceId", cart.occurrenceId())));
+                            "occurrenceId", cart.occurrenceId(),
+                            "guest", userId == null)));
             return placed.orderId();
         });
-        return order(userId, orderId, now);
     }
 
     /** The business's client record of a person: theirs if they have one, a walk-in with the same phone, or a new one. */
@@ -395,10 +451,13 @@ class CheckoutService implements Checkout {
                 r.get("slot_label", String.class));
     }
 
+    private static final String ORDER_COLUMNS =
+            "SELECT o.id, o.org_id, o.number, o.status, o.payment_status, o.currency_code, o.total_minor,"
+                    + " o.expires_at, o.placed_at, o.buyer_phone_e164";
+
     private Record own(UUID userId, UUID orderId) {
         Record o = system.resultQuery(
-                        "SELECT o.id, o.org_id, o.number, o.status, o.payment_status, o.currency_code, o.total_minor,"
-                                + " o.expires_at, o.placed_at FROM commerce.orders o WHERE o.id = ? AND o.buyer_user_id = ?"
+                        ORDER_COLUMNS + " FROM commerce.orders o WHERE o.id = ? AND o.buyer_user_id = ?"
                                 + " AND EXISTS (SELECT 1 FROM commerce.order_lines l WHERE l.order_id = o.id"
                                 + " AND l.line_type = 'TICKET')",
                         orderId,
@@ -481,18 +540,28 @@ class CheckoutService implements Checkout {
     @Override
     public Payments.Started startPayment(UUID userId, UUID orderId, String language, Instant now) {
         Record o = own(userId, orderId);
+        People.Person person = people.find(userId).orElseThrow(() -> new ApiException(ProblemCode.UNAUTHENTICATED));
+        return start(
+                o, new Payments.Payer(userId, person.phone(), person.email(), lang(language)), "account/tickets", now);
+    }
+
+    private static String lang(String language) {
+        return language == null || language.isBlank() ? "en" : language;
+    }
+
+    /** Starts the payment of an order: the provider sends the person back to {@code <web>/<language>/<backPath>/<id>}. */
+    private Payments.Started start(Record o, Payments.Payer payer, String backPath, Instant now) {
         if (!o.get("status", String.class).equals("PENDING_PAYMENT")) {
             throw new ApiException(ProblemCode.CONFLICT, "This order is not waiting for payment.");
         }
         UUID orgId = o.get("org_id", UUID.class);
-        People.Person person = people.find(userId).orElseThrow(() -> new ApiException(ProblemCode.UNAUTHENTICATED));
-        String lang = language == null || language.isBlank() ? "en" : language;
-        String back = webUrl + "/" + lang + "/account/tickets/" + orderId + "?result=";
+        UUID orderId = o.get("id", UUID.class);
+        String back = webUrl + "/" + payer.language() + "/" + backPath + "/" + orderId + "?result=";
         EventRef event = eventOf(orderId);
         return payments.start(
                 orgId,
                 orderId,
-                new Payments.Payer(userId, person.phone(), person.email(), lang),
+                payer,
                 new Payments.Urls(
                         URI.create(back + "success"), URI.create(back + "cancel"), URI.create(back + "error")),
                 "Beavent · " + (event == null ? "" : event.title() + " · ") + o.get("number", String.class),
@@ -511,15 +580,223 @@ class CheckoutService implements Checkout {
     @Override
     public Order cancel(UUID userId, UUID orderId, Instant now) {
         Record o = own(userId, orderId);
+        letGo(o, userId, now);
+        return view(own(userId, orderId), now);
+    }
+
+    private void letGo(Record o, UUID actor, Instant now) {
         if (!o.get("status", String.class).equals("PENDING_PAYMENT")) {
             throw new ApiException(ProblemCode.CONFLICT, "Only an order waiting for payment can be cancelled here.");
         }
         UUID orgId = o.get("org_id", UUID.class);
+        UUID orderId = o.get("id", UUID.class);
         transactions.executeWithoutResult(s -> {
-            OrderInventory.release(dsl, orgId, orderId, userId);
-            CheckoutSweeps.close(dsl, orgId, orderId, "CANCELLED", userId, now);
+            OrderInventory.release(dsl, orgId, orderId, actor);
+            CheckoutSweeps.close(dsl, orgId, orderId, "CANCELLED", actor, now);
         });
         payments.cancel(orgId, orderId, "CANCELLED");
-        return view(own(userId, orderId), now);
+    }
+
+    // --- guests: buying without an account ----------------------------------------------------------------------
+
+    @Override
+    public GuestOrder placeAsGuest(String organizerSlug, String eventSlug, Request request, Guest guest, Instant now) {
+        String name = guest == null || guest.name() == null ? "" : guest.name().strip();
+        if (name.isEmpty() || name.length() > 120) {
+            throw invalid("Give the name the tickets are for.");
+        }
+        // The order is checked before the code is used, so a code is not lost to an order that cannot be placed.
+        Cart cart = cart(organizerSlug, eventSlug, request, now);
+        String phone = phones.verify(guest.challengeId(), guest.code(), PhoneProofs.Purpose.GUEST_CHECKOUT, null);
+        // Abuse limits per verified phone: orders an hour, and orders holding tickets without being paid.
+        rateLimiter.hit("guest-order:phone:" + phone, 10, Duration.ofHours(1));
+        String key = newKey();
+        UUID orderId = placeOrder(
+                cart,
+                request,
+                new Buyer() {
+                    @Override
+                    public UUID userId() {
+                        return null;
+                    }
+
+                    @Override
+                    public UUID customer(UUID orgId) {
+                        int waiting = system.resultQuery(
+                                        "SELECT count(*) FROM events.guest_orders g JOIN commerce.orders o ON o.id = g.order_id"
+                                                + " WHERE g.phone_e164 = ? AND g.claimed_at IS NULL"
+                                                + " AND o.status = 'PENDING_PAYMENT'",
+                                        phone)
+                                .fetchOne(0, Integer.class);
+                        if (waiting >= guestPendingPerPhone) {
+                            throw new ApiException(
+                                    ProblemCode.RATE_LIMITED,
+                                    "This number has orders waiting for payment. Pay or cancel them first.");
+                        }
+                        return guestCustomer(orgId, phone, name);
+                    }
+
+                    @Override
+                    public void placed(UUID orgId, UUID orderId) {
+                        dsl.update(ORDERS)
+                                .set(ORDERS.BUYER_NAME, name)
+                                .set(ORDERS.BUYER_PHONE_E164, phone)
+                                .where(ORDERS.ID.eq(orderId))
+                                .execute();
+                        dsl.execute(
+                                "INSERT INTO events.guest_orders (order_id, org_id, phone_e164, buyer_name, access_hash)"
+                                        + " VALUES (?, ?, ?, ?, ?)",
+                                orderId,
+                                orgId,
+                                phone,
+                                name,
+                                hash(key));
+                    }
+                },
+                now);
+        return new GuestOrder(key, view(guestOwn(orderId, key), now));
+    }
+
+    /** The business's client record of a phone number: one they already have, or a new one. */
+    private UUID guestCustomer(UUID orgId, String phone, String name) {
+        UUID existing = dsl.select(CUSTOMERS.ID)
+                .from(CUSTOMERS)
+                .where(CUSTOMERS.PHONE_E164.eq(phone), CUSTOMERS.STATUS.eq("ACTIVE"))
+                .orderBy(org.jooq.impl.DSL.field(CUSTOMERS.USER_ID.isNull()), CUSTOMERS.FIRST_SEEN_AT)
+                .limit(1)
+                .fetchOne(CUSTOMERS.ID);
+        if (existing != null) {
+            return notBlocked(existing);
+        }
+        UUID id = Ids.newId();
+        dsl.insertInto(CUSTOMERS)
+                .set(CUSTOMERS.ID, id)
+                .set(CUSTOMERS.ORG_ID, orgId)
+                .set(CUSTOMERS.DISPLAY_NAME, name)
+                .set(CUSTOMERS.PHONE_E164, phone)
+                .set(CUSTOMERS.SOURCE, "EVENT_ORDER")
+                .execute();
+        return id;
+    }
+
+    /** A random key with 256 bits; only its hash is stored. */
+    private static String newKey() {
+        byte[] bytes = new byte[32];
+        RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private static String hash(String key) {
+        try {
+            return HexFormat.of()
+                    .formatHex(MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The guest order the key opens (until it is claimed). */
+    private Record guestOwn(UUID orderId, String key) {
+        Record o = key == null || key.isBlank()
+                ? null
+                : system.resultQuery(
+                                ORDER_COLUMNS
+                                        + " FROM commerce.orders o JOIN events.guest_orders g ON g.order_id = o.id"
+                                        + " WHERE o.id = ? AND g.access_hash = ? AND g.claimed_at IS NULL",
+                                orderId,
+                                hash(key))
+                        .fetchOne();
+        if (o == null) {
+            throw new ApiException(ProblemCode.NOT_FOUND, "There is no such order.");
+        }
+        return o;
+    }
+
+    @Override
+    public Optional<UUID> organizationOfGuestOrder(UUID orderId, String accessKey) {
+        try {
+            return Optional.of(guestOwn(orderId, accessKey).get("org_id", UUID.class));
+        } catch (ApiException e) {
+            return Optional.empty();
+        }
+    }
+
+    @Override
+    public Order guestOrder(UUID orderId, String accessKey, Instant now) {
+        return view(guestOwn(orderId, accessKey), now);
+    }
+
+    @Override
+    public Payments.Started startGuestPayment(UUID orderId, String accessKey, String language, Instant now) {
+        Record o = guestOwn(orderId, accessKey);
+        String phone = o.get("buyer_phone_e164", String.class);
+        return start(o, new Payments.Payer(null, phone, null, lang(language)), "tickets/order", now);
+    }
+
+    @Override
+    public Order checkGuestPayment(UUID orderId, String accessKey, Instant now) {
+        Record o = guestOwn(orderId, accessKey);
+        if (o.get("status", String.class).equals("PENDING_PAYMENT")) {
+            payments.check(o.get("org_id", UUID.class), orderId, now);
+        }
+        return view(guestOwn(orderId, accessKey), now);
+    }
+
+    @Override
+    public Order cancelGuestOrder(UUID orderId, String accessKey, Instant now) {
+        letGo(guestOwn(orderId, accessKey), null, now);
+        return view(guestOwn(orderId, accessKey), now);
+    }
+
+    // --- claiming guest orders ------------------------------------------------------------------------------------
+
+    @Override
+    public Claimed claimGuestOrders(UUID userId, UUID challengeId, String code, Instant now) {
+        String phone = phones.verify(challengeId, code, PhoneProofs.Purpose.CLAIM_GUEST_ORDERS, userId);
+        List<UUID> claimed = systemTransactions.execute(s -> {
+            List<Record> rows = system.resultQuery(
+                            "SELECT order_id, org_id FROM events.guest_orders WHERE phone_e164 = ? AND claimed_at IS NULL"
+                                    + " ORDER BY created_at FOR UPDATE",
+                            phone)
+                    .fetch();
+            Set<UUID> orgs = new java.util.LinkedHashSet<>();
+            List<UUID> ids = new ArrayList<>();
+            for (Record r : rows) {
+                UUID orderId = r.get("order_id", UUID.class);
+                UUID orgId = r.get("org_id", UUID.class);
+                system.execute(
+                        "UPDATE events.guest_orders SET claimed_by_user_id = ?, claimed_at = ?::timestamptz,"
+                                + " access_hash = NULL WHERE order_id = ?",
+                        userId,
+                        now.atOffset(java.time.ZoneOffset.UTC).toString(),
+                        orderId);
+                system.execute(
+                        "UPDATE commerce.orders SET buyer_user_id = ?, version = version + 1, updated_at = now()"
+                                + " WHERE id = ? AND buyer_user_id IS NULL",
+                        userId,
+                        orderId);
+                orgs.add(orgId);
+                ids.add(orderId);
+            }
+            // Each business's client record of the number becomes the person's, unless they already have one there.
+            for (UUID orgId : orgs) {
+                system.execute(
+                        "UPDATE crm.customers SET user_id = ?, updated_at = now() WHERE id = ("
+                                + "SELECT c.id FROM crm.customers c WHERE c.org_id = ? AND c.phone_e164 = ?"
+                                + " AND c.user_id IS NULL AND c.status = 'ACTIVE' ORDER BY c.first_seen_at LIMIT 1)"
+                                + " AND NOT EXISTS (SELECT 1 FROM crm.customers x WHERE x.org_id = ? AND x.user_id = ?"
+                                + " AND x.status = 'ACTIVE')",
+                        userId,
+                        orgId,
+                        phone,
+                        orgId,
+                        userId);
+            }
+            return ids;
+        });
+        Set<UUID> taken = new HashSet<>(claimed);
+        return new Claimed(
+                claimed.size(),
+                mine(userId).stream().filter(x -> taken.contains(x.id())).toList());
     }
 }

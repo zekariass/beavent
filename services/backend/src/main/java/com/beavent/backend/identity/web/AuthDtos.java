@@ -33,7 +33,8 @@ final class AuthDtos {
             @Pattern(regexp = PHONE) String phone,
             @Email @Size(max = 200) String email,
 
-            @NotNull @Pattern(regexp = "SIGN_IN|VERIFY_PHONE|STEP_UP|CLAIM_GUEST_ORDERS|CHANGE_PAYOUT_ACCOUNT")
+            @NotNull
+            @Pattern(regexp = "SIGN_IN|VERIFY_PHONE|STEP_UP|CLAIM_GUEST_ORDERS|CHANGE_PAYOUT_ACCOUNT|GUEST_CHECKOUT")
             String purpose,
 
             @Pattern(regexp = "SMS|TELEGRAM|WHATSAPP|VOICE|EMAIL")

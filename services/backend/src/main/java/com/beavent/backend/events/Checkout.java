@@ -117,6 +117,61 @@ public interface Checkout {
      */
     Order place(UUID userId, String organizerSlug, String eventSlug, Request request, Instant now);
 
+    /**
+     * Who buys without an account: a name, and a one-time code (asked for with the purpose {@code GUEST_CHECKOUT}) that
+     * proves the phone number the order is kept against.
+     */
+    record Guest(String name, UUID challengeId, String code) {}
+
+    /**
+     * A guest's order, with the key that reaches it again.
+     *
+     * @param accessKey given once, here; only its hash is kept. It opens the order, pays it and lets it go until the
+     *     order is claimed by an account.
+     */
+    record GuestOrder(String accessKey, Order order) {}
+
+    /**
+     * The guest orders of a phone number taken into an account.
+     *
+     * @param claimed how many orders became the person's
+     * @param orders those orders
+     */
+    record Claimed(int claimed, List<Summary> orders) {}
+
+    /**
+     * Places the order of a person who is not signed in. The phone number is the one the code was sent to; the order
+     * and the business's client record are kept against it. Otherwise like {@link #place}: a free order is confirmed,
+     * any other keeps the tickets until {@link Order#expiresAt}.
+     *
+     * @throws com.beavent.backend.platform.ApiException {@code UNAUTHENTICATED} when the code is wrong, expired or used
+     *     (the order is checked first, so a code is not used up by an order that cannot be placed), plus everything
+     *     {@link #place} refuses
+     */
+    GuestOrder placeAsGuest(String organizerSlug, String eventSlug, Request request, Guest guest, Instant now);
+
+    /** The organization of a guest's order, when the key opens it (to bind its context). */
+    Optional<UUID> organizationOfGuestOrder(UUID orderId, String accessKey);
+
+    /** @throws com.beavent.backend.platform.ApiException {@code NOT_FOUND} when the key does not open the order */
+    Order guestOrder(UUID orderId, String accessKey, Instant now);
+
+    Payments.Started startGuestPayment(UUID orderId, String accessKey, String language, Instant now);
+
+    Order checkGuestPayment(UUID orderId, String accessKey, Instant now);
+
+    Order cancelGuestOrder(UUID orderId, String accessKey, Instant now);
+
+    /**
+     * Takes every unclaimed guest order of the phone number the code was sent to (purpose
+     * {@code CLAIM_GUEST_ORDERS}, asked for by this person) into the person's account. A number with no guest orders
+     * claims none. The keys of the claimed orders stop working: the account owns them now.
+     *
+     * @throws com.beavent.backend.platform.ApiException {@code UNAUTHENTICATED} when the code is wrong, expired, used or
+     *     was asked for by someone else
+     */
+    Claimed claimGuestOrders(UUID userId, UUID challengeId, String code, Instant now);
+
     /** The organization that sells an event (to bind its context). */
     Optional<UUID> organizationOfEvent(String organizerSlug, String eventSlug);
 

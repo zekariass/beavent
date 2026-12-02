@@ -12,8 +12,10 @@ import com.beavent.backend.identity.web.AuthDtos.*;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.IdentityDb;
 import com.beavent.backend.platform.ProblemCode;
+import com.beavent.backend.platform.RateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -36,6 +38,7 @@ class AuthController {
     private final Accounts accounts;
     private final Profiles profiles;
     private final TransactionTemplate transactions;
+    private final RateLimiter rateLimiter;
 
     AuthController(
             Otps otps,
@@ -43,13 +46,15 @@ class AuthController {
             Sessions sessions,
             Accounts accounts,
             Profiles profiles,
-            @IdentityDb TransactionTemplate transactions) {
+            @IdentityDb TransactionTemplate transactions,
+            RateLimiter rateLimiter) {
         this.otps = otps;
         this.signIn = signIn;
         this.sessions = sessions;
         this.accounts = accounts;
         this.profiles = profiles;
         this.transactions = transactions;
+        this.rateLimiter = rateLimiter;
     }
 
     @PostMapping("/v1/auth/otp/request")
@@ -83,6 +88,25 @@ class AuthController {
                     throw new ApiException(
                             ProblemCode.VALIDATION_FAILED, "Use the verified phone number or email on your account.");
                 }
+            }
+            // Buying event tickets without an account (plan 6.4): the code proves the buyer holds the phone number.
+            case "GUEST_CHECKOUT" -> {
+                if (byEmail) {
+                    throw new ApiException(ProblemCode.VALIDATION_FAILED, "Tickets are bought with a phone number.");
+                }
+            }
+            // Taking guest orders into an account (plan 6.4): the code goes to the number the orders were bought with,
+            // which need not be the account's own. Orders for the number are claimed by POST /v1/me/event-orders/claim.
+            case "CLAIM_GUEST_ORDERS" -> {
+                if (jwt == null) {
+                    throw new ApiException(ProblemCode.UNAUTHENTICATED);
+                }
+                if (byEmail) {
+                    throw new ApiException(
+                            ProblemCode.VALIDATION_FAILED, "Guest orders are claimed with the phone number they used.");
+                }
+                userId = UUID.fromString(jwt.getSubject());
+                rateLimiter.hit("otp:claim:user:" + userId, 10, Duration.ofHours(1));
             }
             default -> throw new ApiException(ProblemCode.VALIDATION_FAILED, "This code purpose is not available yet.");
         }

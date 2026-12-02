@@ -3,7 +3,9 @@ otpRequest:
     tags: [Auth]
     operationId: requestOtp
     summary: Send a one-time code to a phone number
-    description: Rate limited per phone and IP. SIGN_IN creates the account on first successful verification.
+    description: >-
+      Rate limited per phone and IP. SIGN_IN creates the account on first successful verification. GUEST_CHECKOUT needs no
+      account; CLAIM_GUEST_ORDERS needs sign-in (`401` otherwise).
     security: []
     requestBody:
       required: true
@@ -20,6 +22,8 @@ otpRequest:
               $ref: ./schemas.yaml#/OtpChallenge
       '400':
         $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
       '429':
         $ref: ../common/responses.yaml#/TooManyRequests
 otpVerify:

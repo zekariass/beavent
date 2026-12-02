@@ -904,7 +904,7 @@ export interface paths {
         put?: never;
         /**
          * Send a one-time code to a phone number
-         * @description Rate limited per phone and IP. SIGN_IN creates the account on first successful verification.
+         * @description Rate limited per phone and IP. SIGN_IN creates the account on first successful verification. GUEST_CHECKOUT needs no account; CLAIM_GUEST_ORDERS needs sign-in (`401` otherwise).
          */
         post: operations["requestOtp"];
         delete?: never;
@@ -3054,6 +3054,126 @@ export interface paths {
          * @description Public. The all-in price of the tickets chosen: tax, fees and any discount code included. Nothing is reserved. A ticket type that is not on sale, or has fewer left, is refused (`SOLD_OUT` when the tickets are gone).
          */
         post: operations["quoteEventTickets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/events/{organizerSlug}/{eventSlug}/guest-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Order tickets without an account
+         * @description Public. The buyer proves the phone number with a one-time code (`POST /v1/auth/otp/request`, purpose `GUEST_CHECKOUT`); the order is kept against that number. Like an order of a signed-in person: a free order is confirmed, any other waits for payment and keeps the tickets for a few minutes. The answer carries `accessKey`, shown once, that opens the order again (`X-Order-Key`). The order is checked before the code is used, so a code is not lost to an order that cannot be placed. `401` when the code is wrong, expired or used; `429` when the number or the address has asked too often or has orders waiting for payment.
+         */
+        post: operations["placeEventGuestOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/event-orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A guest's ticket order
+         * @description Public; the key given when the order was placed opens it. `404` for a wrong key and for an order that was claimed.
+         */
+        get: operations["getGuestEventOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/event-orders/{orderId}/payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay for a guest's order
+         * @description Starts (or resumes) the online payment of an order waiting for it, and gives the provider's page to send the person to.
+         */
+        post: operations["startGuestEventOrderPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/event-orders/{orderId}/payment/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The guest came back from the payment page
+         * @description Asks the provider now, and shows where the order stands.
+         */
+        post: operations["checkGuestEventOrderPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/event-orders/{orderId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Let go of a guest's order that is not paid
+         * @description The tickets go back on sale. An order that was paid is refunded through its own rules, not here (`CONFLICT`).
+         */
+        post: operations["cancelGuestEventOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/event-orders/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take guest orders into the account
+         * @description Needs sign-in. The person asks for a code to the phone number the guest orders were bought with (`POST /v1/auth/otp/request`, purpose `CLAIM_GUEST_ORDERS`, signed in) and sends it here; every unclaimed guest order of that number becomes theirs and shows in their orders. A number with no guest orders claims none. The orders' keys stop working. `401` when the code is wrong, expired, used, or asked for by someone else.
+         */
+        post: operations["claimGuestEventOrders"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6000,10 +6120,10 @@ export interface components {
             paidBackMinor: number;
         };
         /**
-         * @description SIGN_IN creates the account on first use (phone-first sign-up).
+         * @description SIGN_IN creates the account on first use (phone-first sign-up). GUEST_CHECKOUT (phone only) proves the buyer holds the number when buying event tickets without an account; CLAIM_GUEST_ORDERS (signed in, phone only) goes to the number the guest orders were bought with.
          * @enum {string}
          */
-        OtpPurpose: "SIGN_IN" | "VERIFY_PHONE" | "STEP_UP" | "CLAIM_GUEST_ORDERS" | "CHANGE_PAYOUT_ACCOUNT";
+        OtpPurpose: "SIGN_IN" | "VERIFY_PHONE" | "STEP_UP" | "CLAIM_GUEST_ORDERS" | "CHANGE_PAYOUT_ACCOUNT" | "GUEST_CHECKOUT";
         /** @enum {string} */
         OtpChannel: "SMS" | "TELEGRAM" | "WHATSAPP" | "VOICE" | "EMAIL";
         /** @enum {string} */
@@ -8101,6 +8221,16 @@ export interface components {
             /** @enum {string} */
             promoStatus?: "APPLIED" | "UNKNOWN" | "EXPIRED" | "USED_UP" | "NOT_ELIGIBLE" | "NOT_APPLICABLE";
         };
+        EventGuestOrderRequest: {
+            /** @description The name the tickets are for. */
+            name: string;
+            /** @description The code sent to the buyer's phone with `POST /v1/auth/otp/request`, purpose `GUEST_CHECKOUT`. */
+            challengeId: components["schemas"]["Uuid"];
+            code: string;
+            occurrenceId?: components["schemas"]["Uuid"];
+            items: components["schemas"]["CheckoutItem"][];
+            promoCode?: string;
+        };
         EventOrderEvent: {
             eventId: components["schemas"]["Uuid"];
             organizerSlug: string;
@@ -8110,27 +8240,6 @@ export interface components {
             startsAt: components["schemas"]["Instant"];
             timezone: string;
             slotLabel?: string;
-        };
-        EventOrderSummary: {
-            id: components["schemas"]["Uuid"];
-            number: string;
-            status: string;
-            paymentStatus: string;
-            currency: string;
-            /** Format: int64 */
-            totalMinor: number;
-            placedAt?: components["schemas"]["Instant"];
-            event?: components["schemas"]["EventOrderEvent"];
-        };
-        EventOrderList: {
-            items: components["schemas"]["EventOrderSummary"][];
-        };
-        EventOrderRequest: {
-            organizerSlug: string;
-            eventSlug: string;
-            occurrenceId?: components["schemas"]["Uuid"];
-            items: components["schemas"]["CheckoutItem"][];
-            promoCode?: string;
         };
         /** @description Where the online payment of an order stands. */
         EventOrderPayment: {
@@ -8162,6 +8271,41 @@ export interface components {
             event?: components["schemas"]["EventOrderEvent"];
             lines: components["schemas"]["EventOrderLine"][];
             payment?: components["schemas"]["EventOrderPayment"];
+        };
+        EventGuestOrder: {
+            /** @description Given once. Send it as `X-Order-Key` to see, pay or cancel the order. It stops working when the order is claimed by an account. */
+            accessKey: string;
+            order: components["schemas"]["EventOrder"];
+        };
+        EventClaimRequest: {
+            /** @description The code sent with `POST /v1/auth/otp/request`, purpose `CLAIM_GUEST_ORDERS`, to the number the orders were bought with. */
+            challengeId: components["schemas"]["Uuid"];
+            code: string;
+        };
+        EventOrderSummary: {
+            id: components["schemas"]["Uuid"];
+            number: string;
+            status: string;
+            paymentStatus: string;
+            currency: string;
+            /** Format: int64 */
+            totalMinor: number;
+            placedAt?: components["schemas"]["Instant"];
+            event?: components["schemas"]["EventOrderEvent"];
+        };
+        EventClaimed: {
+            claimed: number;
+            orders: components["schemas"]["EventOrderSummary"][];
+        };
+        EventOrderList: {
+            items: components["schemas"]["EventOrderSummary"][];
+        };
+        EventOrderRequest: {
+            organizerSlug: string;
+            eventSlug: string;
+            occurrenceId?: components["schemas"]["Uuid"];
+            items: components["schemas"]["CheckoutItem"][];
+            promoCode?: string;
         };
         SharedVenue: {
             id: components["schemas"]["Uuid"];
@@ -10795,6 +10939,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -15328,6 +15473,177 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    placeEventGuestOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizerSlug: string;
+                eventSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventGuestOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Placed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventGuestOrder"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getGuestEventOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Order-Key": string;
+            };
+            path: {
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOrder"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    startGuestEventOrderPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Order-Key": string;
+            };
+            path: {
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    language?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentStart"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    checkGuestEventOrderPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Order-Key": string;
+            };
+            path: {
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOrder"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    cancelGuestEventOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Order-Key": string;
+            };
+            path: {
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOrder"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    claimGuestEventOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventClaimRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventClaimed"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
             429: components["responses"]["TooManyRequests"];
         };
     };

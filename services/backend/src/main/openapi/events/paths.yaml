@@ -875,6 +875,212 @@ publicEventQuote:
         $ref: ../common/responses.yaml#/Conflict
       '429':
         $ref: ../common/responses.yaml#/TooManyRequests
+publicEventGuestOrders:
+  post:
+    tags: [Events]
+    operationId: placeEventGuestOrder
+    summary: "Order tickets without an account"
+    description: >-
+      Public. The buyer proves the phone number with a one-time code (`POST /v1/auth/otp/request`, purpose
+      `GUEST_CHECKOUT`); the order is kept against that number. Like an order of a signed-in person: a free order is
+      confirmed, any other waits for payment and keeps the tickets for a few minutes. The answer carries `accessKey`,
+      shown once, that opens the order again (`X-Order-Key`). The order is checked before the code is used, so a code is
+      not lost to an order that cannot be placed. `401` when the code is wrong, expired or used; `429` when the number
+      or the address has asked too often or has orders waiting for payment.
+    security: []
+    parameters:
+      - name: organizerSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventSlug
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventGuestOrderRequest
+    responses:
+      '201':
+        description: Placed.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventGuestOrder
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+guestEventOrder:
+  get:
+    tags: [Events]
+    operationId: getGuestEventOrder
+    summary: "A guest's ticket order"
+    description: Public; the key given when the order was placed opens it. `404` for a wrong key and for an order that was claimed.
+    security: []
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: X-Order-Key
+        in: header
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventOrder
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+guestEventOrderPayment:
+  post:
+    tags: [Events]
+    operationId: startGuestEventOrderPayment
+    summary: "Pay for a guest's order"
+    description: Starts (or resumes) the online payment of an order waiting for it, and gives the provider's page to send the person to.
+    security: []
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: X-Order-Key
+        in: header
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              language:
+                type: string
+                maxLength: 5
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ../scheduling/schemas.yaml#/PaymentStart
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+guestEventOrderPaymentCheck:
+  post:
+    tags: [Events]
+    operationId: checkGuestEventOrderPayment
+    summary: "The guest came back from the payment page"
+    description: Asks the provider now, and shows where the order stands.
+    security: []
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: X-Order-Key
+        in: header
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventOrder
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+guestEventOrderCancel:
+  post:
+    tags: [Events]
+    operationId: cancelGuestEventOrder
+    summary: "Let go of a guest's order that is not paid"
+    description: The tickets go back on sale. An order that was paid is refunded through its own rules, not here (`CONFLICT`).
+    security: []
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: X-Order-Key
+        in: header
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventOrder
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+myEventOrdersClaim:
+  post:
+    tags: [Events]
+    operationId: claimGuestEventOrders
+    summary: "Take guest orders into the account"
+    description: >-
+      Needs sign-in. The person asks for a code to the phone number the guest orders were bought with
+      (`POST /v1/auth/otp/request`, purpose `CLAIM_GUEST_ORDERS`, signed in) and sends it here; every unclaimed guest
+      order of that number becomes theirs and shows in their orders. A number with no guest orders claims none. The
+      orders' keys stop working. `401` when the code is wrong, expired, used, or asked for by someone else.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventClaimRequest
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventClaimed
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
 myEventOrders:
   get:
     tags: [Events]

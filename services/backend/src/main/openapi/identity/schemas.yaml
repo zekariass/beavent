@@ -1,7 +1,10 @@
 OtpPurpose:
   type: string
-  enum: [SIGN_IN, VERIFY_PHONE, STEP_UP, CLAIM_GUEST_ORDERS, CHANGE_PAYOUT_ACCOUNT]
-  description: SIGN_IN creates the account on first use (phone-first sign-up).
+  enum: [SIGN_IN, VERIFY_PHONE, STEP_UP, CLAIM_GUEST_ORDERS, CHANGE_PAYOUT_ACCOUNT, GUEST_CHECKOUT]
+  description: >-
+    SIGN_IN creates the account on first use (phone-first sign-up). GUEST_CHECKOUT (phone only) proves the buyer holds the
+    number when buying event tickets without an account; CLAIM_GUEST_ORDERS (signed in, phone only) goes to the number the
+    guest orders were bought with.
 OtpChannel:
   type: string
   enum: [SMS, TELEGRAM, WHATSAPP, VOICE, EMAIL]

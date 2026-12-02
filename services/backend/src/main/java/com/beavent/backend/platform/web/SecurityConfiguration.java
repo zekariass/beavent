@@ -70,7 +70,8 @@ class SecurityConfiguration {
                 "Accept-Language",
                 "X-Request-Id",
                 "If-Match",
-                "Idempotency-Key"));
+                "Idempotency-Key",
+                "X-Order-Key"));
         config.setExposedHeaders(List.of("ETag", "X-Request-Id", "Retry-After"));
         config.setAllowCredentials(false);
         config.setMaxAge(3600L);
