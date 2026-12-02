@@ -153,6 +153,40 @@ tasks.named('jar') {
 
 tasks.named('test') {
 	useJUnitPlatform()
+
+	// CI prints only what the log shows. Without this the log is silent until the first failure, so a stuck or
+	// slow class cannot be told apart from a healthy run. Per-test timeouts live in src/test/resources/junit-platform.properties.
+	testLogging {
+		events 'failed'
+		exceptionFormat 'full'
+		showCauses true
+		showStackTraces false
+		showStandardStreams false
+	}
+	// "START" when a class begins (a hang shows which class it is in), and one line per class when it ends with its
+	// duration; a test that takes more than 20 seconds gets its own line.
+	def slowTestMillis = 20_000L
+	beforeSuite { descriptor ->
+		if (descriptor.className != null) {
+			logger.lifecycle("START ${descriptor.className}")
+		}
+	}
+	afterTest { descriptor, result ->
+		def took = result.endTime - result.startTime
+		if (took >= slowTestMillis) {
+			logger.lifecycle("  SLOW ${descriptor.className}.${descriptor.name}: ${(took / 1000) as long}s [${result.resultType}]")
+		}
+	}
+	afterSuite { descriptor, result ->
+		if (descriptor.className != null) {
+			def took = result.endTime - result.startTime
+			logger.lifecycle("DONE  ${descriptor.className}: ${result.testCount} tests, ${result.failedTestCount} failed, " +
+					"${result.skippedTestCount} skipped, ${(took / 1000) as long}s")
+		} else if (descriptor.parent == null) {
+			logger.lifecycle("TESTS ${result.resultType}: ${result.testCount} tests, ${result.failedTestCount} failed, " +
+					"${result.skippedTestCount} skipped, ${((result.endTime - result.startTime) / 1000) as long}s")
+		}
+	}
 }
 
 // ./gradlew bootRun uses the local profile (docker compose services).
