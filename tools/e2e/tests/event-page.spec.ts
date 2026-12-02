@@ -146,7 +146,9 @@ test("a published event has a public page, is found in search and shows on its o
   await expect(page.getByText("Early bird")).toBeVisible();
   await expect(page.getByText("Student")).toBeVisible();
   await expect(page.getByText("Only 5 left")).toBeVisible();
-  await expect(page.getByText("Buying opens soon.")).toBeVisible();
+  // Both types can be bought (the steppers are there); the checkout itself is tested in events-checkout.spec.ts.
+  await expect(page.getByRole("button", { name: "More: Regular" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "More: Student" })).toBeVisible();
   await page.getByText("Can I bring a child?").click();
   await expect(page.getByText("Yes, until 20:00.")).toBeVisible();
   await page.goto(`${WEB}/am/e/${salon.orgSlug}/${event.slug}`);

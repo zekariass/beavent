@@ -244,3 +244,4 @@ Record design-system changes here (date — what — why), per AI_AGENT_DESIGN_I
   international time in every language (`formatClock`); Noto Sans Ethiopic bundled and used by `Text`/`TextField`;
   `expo-haptics` added (`selectionFeedback` on option rows and chips); map/brightness/camera packages chosen;
   bundle budget defined as gzip and enforced by `npm run bundle:check -w @beavent/public-mobile` in CI.
+- 2 Dec 2026 — Web ticket checkout (plan 6.8, lane D): no token or design-system change. Feature components in `apps/web/src/components/events/` (`TicketPicker` with the Stepper of COMPONENT 3.7 and TicketTypeRow 6.11, `OrderStatus` with the HoldTimer of 6.20, `ClaimGuestOrders`); `Notice` (a message on a status fill with `fg` text) and button class strings live in `components/events/ui.tsx` and follow the existing web buttons. New strings under `events.checkout.*`, `events.claim.*`, `events.order.*` (Amharic for native review).
