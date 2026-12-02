@@ -230,12 +230,16 @@ class TicketCredentialService implements TicketCredentials {
 
     @Override
     public List<Ticket> ofBoxOfficeOrder(UUID orgId, UUID orderId, boolean withSecret) {
-        return system.resultQuery(
-                        COLUMNS + " WHERE t.org_id = ? AND t.order_id = ? AND o.channel = 'BOX_OFFICE'"
-                                + " ORDER BY t.unit_index, t.admission_index, t.order_line_id",
-                        orgId,
-                        orderId)
-                .fetch(r -> view(r, withSecret));
+        // No signed-in viewer: a box-office ticket has no holder account, so nothing is offered or moved to anyone.
+        return views(
+                system.resultQuery(
+                                COLUMNS + " WHERE t.org_id = ? AND t.order_id = ? AND o.channel = 'BOX_OFFICE'"
+                                        + " ORDER BY t.unit_index, t.admission_index, t.order_line_id",
+                                orgId,
+                                orderId)
+                        .fetch(),
+                withSecret,
+                null);
     }
 
     @Override
