@@ -1329,7 +1329,108 @@ Ticket:
       $ref: ../common/schemas.yaml#/Instant
     qrSecret:
       type: string
-      description: The text the QR code carries (`BV1.` and 43 characters). Only in the answer for one ticket or a guest's order, and only while the ticket is `VALID`.
+      description: The text the QR code carries (`BV1.` and 43 characters). Only in the answer for one ticket or a guest's order, only while the ticket is `VALID`, and never for a ticket the person gave away.
+    used:
+      type: boolean
+      description: The person came in with this ticket (the door recorded an admission).
+    transferBlocked:
+      type: string
+      description: >-
+        Why the ticket cannot be given to someone else now; absent when it can. `NOT_VALID` (taken back, or given away),
+        `USED`, `STARTED` (the date began), `TRANSFERS_OFF` (the event does not allow it), `TYPE_NOT_TRANSFERABLE`, `LIMIT`
+        (given on as often as allowed).
+      enum: [NOT_VALID, USED, STARTED, TRANSFERS_OFF, TYPE_NOT_TRANSFERABLE, LIMIT]
+    transfer:
+      $ref: '#/TicketPendingTransfer'
+    transferredAway:
+      $ref: '#/TicketMoved'
+TicketPendingTransfer:
+  type: object
+  description: An offer of this ticket that nobody has answered yet.
+  required: [id, to, expiresAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    to:
+      type: string
+      description: Where it was sent, with the middle hidden.
+    expiresAt:
+      $ref: ../common/schemas.yaml#/Instant
+TicketMoved:
+  type: object
+  description: The ticket was given to someone else; this person no longer holds it and has no QR for it.
+  required: [at]
+  properties:
+    at:
+      $ref: ../common/schemas.yaml#/Instant
+    toName:
+      type: string
+      description: The new holder's given name.
+TicketTransferOffer:
+  type: object
+  description: Whom to give the ticket to, exactly one of `phone` and `email`.
+  properties:
+    phone:
+      type: string
+      maxLength: 40
+      description: With the country code, `+251911234567`.
+    email:
+      type: string
+      maxLength: 254
+    language:
+      type: string
+      enum: [am, en]
+      description: The language of the message the person gets.
+TicketTransferAnswer:
+  type: object
+  properties:
+    code:
+      type: string
+      maxLength: 100
+      description: The code in the link the person was sent; not needed when the offer names their account.
+TicketTransfer:
+  type: object
+  description: An offer of a ticket to another person.
+  required: [id, ticketId, status, role, to, expiresAt, createdAt, ticketType, event]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    ticketId:
+      $ref: ../common/schemas.yaml#/Uuid
+    status:
+      type: string
+      enum: [PENDING, ACCEPTED, DECLINED, CANCELLED, EXPIRED]
+    role:
+      type: string
+      enum: [SENDER, RECIPIENT]
+      description: Who is looking.
+    to:
+      type: string
+      description: The phone or email the offer went to, with the middle hidden.
+    fromName:
+      type: string
+      description: The sender's given name.
+    toName:
+      type: string
+      description: The recipient's given name, once they accepted.
+    expiresAt:
+      $ref: ../common/schemas.yaml#/Instant
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+    completedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    ticketType:
+      $ref: '#/TicketTypeRef'
+    event:
+      $ref: '#/EventOrderEvent'
+TicketTransferList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/TicketTransfer'
 TicketTypeRef:
   type: object
   required: [id, name]

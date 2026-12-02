@@ -3240,6 +3240,163 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/tickets/{ticketId}/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Offer a ticket to someone else
+         * @description The holder offers one ticket to a phone number (`+251911234567`) or an email address. The person is sent a message with a link; they accept with an account (the one the offer names, or any signed-in person with the link). The ticket keeps working for the sender until it is accepted; then it gets a **new QR text** (the old one stops working at once) and the holder changes. Asking again for the same person answers the offer already waiting (`200`); an offer to someone else while one is waiting is `409`. `422` when the ticket cannot be given away (used, taken back, the date started, transfers off for the event or the kind of ticket, the limit reached, or to oneself), `404` for a ticket the person does not hold, `429` when asked too often. The code of the link is never in the answer.
+         */
+        post: operations["offerMyTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/ticket-transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tickets offered to the signed-in person
+         * @description Offers waiting for an answer that name the person's account, or a phone number or email address they have verified. Newest first. Not cached.
+         */
+        get: operations["listMyIncomingTicketTransfers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/ticket-transfers/{transferId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One offer of a ticket
+         * @description For the sender, for the account the offer names, and for anyone who knows its code (`X-Transfer-Code`, from the link). `404` for anyone else. An offer past its time reads `EXPIRED`. Names the event, the kind of ticket and the sender's given name; never the serial or the QR text.
+         */
+        get: operations["getMyTicketTransfer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/ticket-transfers/{transferId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept a ticket
+         * @description The ticket becomes the person's, with a new QR text that only they are shown (the sender's stops working in the same moment, and the door's list changes with it). The person is the one the offer names, or holds the link's code. Accepting again as the same person answers the same ticket. `409` for an offer that was cancelled, declined, ran out, was accepted by someone else, or whose ticket can no longer be given away.
+         */
+        post: operations["acceptTicketTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/ticket-transfers/{transferId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn down a ticket
+         * @description The ticket stays with the sender. Declining twice answers the same. `409` once it was accepted.
+         */
+        post: operations["declineTicketTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/ticket-transfers/{transferId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take back an offer
+         * @description The sender only. Cancelling twice answers the same. `409` once it was accepted.
+         */
+        post: operations["cancelMyTicketTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/event-orders/{orderId}/tickets/{ticketId}/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Offer a ticket of a guest's order to someone else
+         * @description The same as offering a signed-in person's ticket, for a guest: the key given when the order was placed is the proof (`404` for a wrong key, an order that was claimed and a ticket of another order).
+         */
+        post: operations["offerGuestOrderTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/event-orders/{orderId}/ticket-transfers/{transferId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take back an offer made from a guest's order */
+        post: operations["cancelGuestOrderTicketTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/event-orders/claim": {
         parameters: {
             query?: never;
@@ -9235,6 +9392,19 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** @description An offer of this ticket that nobody has answered yet. */
+        TicketPendingTransfer: {
+            id: components["schemas"]["Uuid"];
+            /** @description Where it was sent, with the middle hidden. */
+            to: string;
+            expiresAt: components["schemas"]["Instant"];
+        };
+        /** @description The ticket was given to someone else; this person no longer holds it and has no QR for it. */
+        TicketMoved: {
+            at: components["schemas"]["Instant"];
+            /** @description The new holder's given name. */
+            toName?: string;
+        };
         /** @description One admission (docs/09-ticket-credential-contract.md). */
         Ticket: {
             id: components["schemas"]["Uuid"];
@@ -9253,14 +9423,64 @@ export interface components {
             holderName?: string;
             issuedAt: components["schemas"]["Instant"];
             voidedAt?: components["schemas"]["Instant"];
-            /** @description The text the QR code carries (`BV1.` and 43 characters). Only in the answer for one ticket or a guest's order, and only while the ticket is `VALID`. */
+            /** @description The text the QR code carries (`BV1.` and 43 characters). Only in the answer for one ticket or a guest's order, only while the ticket is `VALID`, and never for a ticket the person gave away. */
             qrSecret?: string;
+            /** @description The person came in with this ticket (the door recorded an admission). */
+            used?: boolean;
+            /**
+             * @description Why the ticket cannot be given to someone else now; absent when it can. `NOT_VALID` (taken back, or given away), `USED`, `STARTED` (the date began), `TRANSFERS_OFF` (the event does not allow it), `TYPE_NOT_TRANSFERABLE`, `LIMIT` (given on as often as allowed).
+             * @enum {string}
+             */
+            transferBlocked?: "NOT_VALID" | "USED" | "STARTED" | "TRANSFERS_OFF" | "TYPE_NOT_TRANSFERABLE" | "LIMIT";
+            transfer?: components["schemas"]["TicketPendingTransfer"];
+            transferredAway?: components["schemas"]["TicketMoved"];
         };
         TicketList: {
             items: components["schemas"]["Ticket"][];
         };
         TicketCheck: {
             valid: boolean;
+        };
+        /** @description Whom to give the ticket to, exactly one of `phone` and `email`. */
+        TicketTransferOffer: {
+            /** @description With the country code, `+251911234567`. */
+            phone?: string;
+            email?: string;
+            /**
+             * @description The language of the message the person gets.
+             * @enum {string}
+             */
+            language?: "am" | "en";
+        };
+        /** @description An offer of a ticket to another person. */
+        TicketTransfer: {
+            id: components["schemas"]["Uuid"];
+            ticketId: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            status: "PENDING" | "ACCEPTED" | "DECLINED" | "CANCELLED" | "EXPIRED";
+            /**
+             * @description Who is looking.
+             * @enum {string}
+             */
+            role: "SENDER" | "RECIPIENT";
+            /** @description The phone or email the offer went to, with the middle hidden. */
+            to: string;
+            /** @description The sender's given name. */
+            fromName?: string;
+            /** @description The recipient's given name, once they accepted. */
+            toName?: string;
+            expiresAt: components["schemas"]["Instant"];
+            createdAt: components["schemas"]["Instant"];
+            completedAt?: components["schemas"]["Instant"];
+            ticketType: components["schemas"]["TicketTypeRef"];
+            event: components["schemas"]["EventOrderEvent"];
+        };
+        TicketTransferList: {
+            items: components["schemas"]["TicketTransfer"][];
+        };
+        TicketTransferAnswer: {
+            /** @description The code in the link the person was sent; not needed when the offer names their account. */
+            code?: string;
         };
         EventClaimRequest: {
             /** @description The code sent with `POST /v1/auth/otp/request`, purpose `CLAIM_GUEST_ORDERS`, to the number the orders were bought with. */
@@ -17327,6 +17547,253 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    offerMyTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketTransferOffer"];
+            };
+        };
+        responses: {
+            /** @description The offer already waiting for this person. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTransfer"];
+                };
+            };
+            /** @description Offered. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTransfer"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listMyIncomingTicketTransfers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTransferList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getMyTicketTransfer: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Transfer-Code"?: string;
+            };
+            path: {
+                transferId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTransfer"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    acceptTicketTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transferId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TicketTransferAnswer"];
+            };
+        };
+        responses: {
+            /** @description The ticket, with its new QR text. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ticket"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    declineTicketTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transferId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TicketTransferAnswer"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTransfer"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    cancelMyTicketTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transferId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTransfer"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    offerGuestOrderTicket: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Order-Key": string;
+            };
+            path: {
+                orderId: components["schemas"]["Uuid"];
+                ticketId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketTransferOffer"];
+            };
+        };
+        responses: {
+            /** @description The offer already waiting for this person. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTransfer"];
+                };
+            };
+            /** @description Offered. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTransfer"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    cancelGuestOrderTicketTransfer: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Order-Key": string;
+            };
+            path: {
+                orderId: components["schemas"]["Uuid"];
+                transferId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK; cancelling twice answers the same. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTransfer"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     claimGuestEventOrders: {

@@ -414,6 +414,22 @@ paths:
     $ref: ./events/paths.yaml#/myTickets
   /v1/me/tickets/{ticketId}:
     $ref: ./events/paths.yaml#/myTicket
+  /v1/me/tickets/{ticketId}/transfers:
+    $ref: ./events/paths.yaml#/myTicketTransfers
+  /v1/me/ticket-transfers:
+    $ref: ./events/paths.yaml#/myTicketTransferList
+  /v1/me/ticket-transfers/{transferId}:
+    $ref: ./events/paths.yaml#/myTicketTransfer
+  /v1/me/ticket-transfers/{transferId}/accept:
+    $ref: ./events/paths.yaml#/myTicketTransferAccept
+  /v1/me/ticket-transfers/{transferId}/decline:
+    $ref: ./events/paths.yaml#/myTicketTransferDecline
+  /v1/me/ticket-transfers/{transferId}/cancel:
+    $ref: ./events/paths.yaml#/myTicketTransferCancel
+  /v1/public/event-orders/{orderId}/tickets/{ticketId}/transfers:
+    $ref: ./events/paths.yaml#/guestEventOrderTicketTransfers
+  /v1/public/event-orders/{orderId}/ticket-transfers/{transferId}/cancel:
+    $ref: ./events/paths.yaml#/guestEventOrderTicketTransferCancel
   /v1/me/event-orders/claim:
     $ref: ./events/paths.yaml#/myEventOrdersClaim
   /v1/me/event-orders:

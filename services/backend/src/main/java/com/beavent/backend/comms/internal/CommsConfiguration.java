@@ -16,6 +16,7 @@ class CommsConfiguration {
     static final String WAITLIST_QUEUE = "beavent.comms.waitlist";
     static final String PAYOUTS_QUEUE = "beavent.comms.payouts";
     static final String EVENTS_QUEUE = "beavent.comms.events";
+    static final String TICKETS_QUEUE = "beavent.comms.tickets";
 
     /** A payout account was added or changed: the people who manage payouts are told (plan 3.4). */
     @Bean
@@ -142,5 +143,27 @@ class CommsConfiguration {
         return BindingBuilder.bind(commsEventsQueue)
                 .to(new TopicExchange(Outbox.EXCHANGE))
                 .with("event.postponed");
+    }
+
+    /** Tickets were issued for an order, or one was offered to someone: the buyer and the person offered are told (plan 6.5). */
+    @Bean
+    Queue commsTicketsQueue() {
+        return QueueBuilder.durable(TICKETS_QUEUE)
+                .deadLetterExchange(Outbox.DEAD_LETTER_EXCHANGE)
+                .build();
+    }
+
+    @Bean
+    Binding commsTicketIssuedBinding(Queue commsTicketsQueue) {
+        return BindingBuilder.bind(commsTicketsQueue)
+                .to(new TopicExchange(Outbox.EXCHANGE))
+                .with("ticket.issued");
+    }
+
+    @Bean
+    Binding commsTicketOfferedBinding(Queue commsTicketsQueue) {
+        return BindingBuilder.bind(commsTicketsQueue)
+                .to(new TopicExchange(Outbox.EXCHANGE))
+                .with("ticket.transfer_offered");
     }
 }
