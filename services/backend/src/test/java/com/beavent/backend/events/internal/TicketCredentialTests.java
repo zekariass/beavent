@@ -328,7 +328,10 @@ class TicketCredentialTests extends EventSalesTestSupport {
         // The business gives one unit back: nothing changes until the taking back runs (the announcement does it at
         // once; the sweep makes sure), then the last unit's ticket is void and says why.
         refundUnits(live, orderId, 1, "refund-one-ticket-1");
-        assertThat(triggers.sweep(Instant.now())).isEqualTo(1);
+        triggers.sweep(
+                Instant.now()); // the background sweep or the announcement may have done the work first: assert the
+        // state, not
+        // who did it
         assertThat(tickets(orderId, "VALID")).isEqualTo(2);
         assertThat(tickets(orderId, "REFUNDED")).isEqualTo(1);
         assertThat(count(
@@ -361,7 +364,10 @@ class TicketCredentialTests extends EventSalesTestSupport {
 
         // The other two go back too.
         refundUnits(live, orderId, 2, "refund-two-tickets-1");
-        assertThat(triggers.sweep(Instant.now())).isEqualTo(2);
+        triggers.sweep(
+                Instant.now()); // the background sweep or the announcement may have done the work first: assert the
+        // state, not
+        // who did it
         assertThat(tickets(orderId, "VALID")).isZero();
         assertThat(tickets(orderId, "REFUNDED")).isEqualTo(3);
         assertThat(announced("ticket.voided", orderId)).isEqualTo(3);
@@ -379,7 +385,10 @@ class TicketCredentialTests extends EventSalesTestSupport {
 
         system.execute(
                 "UPDATE commerce.orders SET status = 'CANCELLED', updated_at = now() WHERE id = ?::uuid", orderId);
-        assertThat(triggers.sweep(Instant.now())).isEqualTo(2);
+        triggers.sweep(
+                Instant.now()); // the background sweep or the announcement may have done the work first: assert the
+        // state, not
+        // who did it
         assertThat(tickets(orderId, "CANCELLED")).isEqualTo(2);
         assertThat(announced("ticket.voided", orderId)).isEqualTo(2);
         assertThat(myTickets(buyer.token(), "?validOnly=true")).isEmpty();
