@@ -466,6 +466,16 @@ paths:
     $ref: ./marketing/paths.yaml#/publicStop
   /v1/me/notification-settings:
     $ref: ./comms/paths.yaml#/notificationSettings
+  /v1/me/inbox:
+    $ref: ./comms/paths.yaml#/inbox
+  /v1/me/inbox/unread:
+    $ref: ./comms/paths.yaml#/inboxUnread
+  /v1/me/inbox/read-all:
+    $ref: ./comms/paths.yaml#/inboxReadAll
+  /v1/me/inbox/{itemId}:
+    $ref: ./comms/paths.yaml#/inboxItem
+  /v1/me/inbox/{itemId}/read:
+    $ref: ./comms/paths.yaml#/inboxItemRead
   /v1/me/reviews:
     $ref: ./discovery/paths.yaml#/myReviews
   /v1/me/reviews/{reviewId}:

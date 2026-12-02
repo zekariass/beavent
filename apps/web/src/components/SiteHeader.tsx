@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Language } from "@beavent/i18n";
+import { InboxBell } from "@/components/customer/InboxBell";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { translator } from "@/lib/i18n";
 
@@ -27,6 +28,7 @@ export function SiteHeader({ language, path }: { language: Language; path: strin
         >
           {t("nav.bookings")}
         </Link>
+        <InboxBell language={language} />
       </nav>
       <div className="flex w-full justify-end whitespace-nowrap sm:w-auto">
         <LanguageSwitch current={language} path={path} label={t("language.label")} />
