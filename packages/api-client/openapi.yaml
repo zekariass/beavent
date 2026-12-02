@@ -8115,6 +8115,402 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/events/{eventId}/pause:
+    post:
+      tags:
+        - Events
+      operationId: pauseEventSales
+      summary: Pause ticket sales
+      description: Needs `events.publish`. Buyers cannot start an order while paused; orders already waiting for payment can still be paid. Repeating it changes nothing (`repeated`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LifecycleReasonRequest'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleAction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/resume:
+    post:
+      tags:
+        - Events
+      operationId: resumeEventSales
+      summary: Resume ticket sales
+      description: Needs `events.publish`. `409` when sales are not paused.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleAction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/postpone:
+    post:
+      tags:
+        - Events
+      operationId: postponeEvent
+      summary: Postpone a date to a new time
+      description: Needs `events.publish`. Tickets stay valid and their holders are told. Holders who cannot come may ask for their money back (`POST /v1/me/event-orders/{orderId}/postponement-refund`) until `refundWindowEndsAt` (14 days by default, never after the new start). `occurrenceId` is needed when the event has several dates still to come.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventPostponeRequest'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleAction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/cancel:
+    post:
+      tags:
+        - Events
+      operationId: cancelEvent
+      summary: Cancel an event, or one date of it
+      description: Needs `events.publish`. Takes every ticket of the event (or the date) back at once, stops orders waiting for payment, tells the holders and gives everyone who paid their money back through the refund machinery of Stage 5 (fees included, the business's doing). When Beavent would have to front money it does not hold for the organizer the refunds wait (`AWAITING_PREFUND`) until the shortfall is paid in advance. Repeating it changes nothing (`repeated`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventCancelRequest'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleAction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/lifecycle:
+    get:
+      tags:
+        - Events
+      operationId: listEventLifecycle
+      summary: What was done to an event on sale, newest first
+      description: Needs `events.manage` for the event. Up to 100 actions, with where the refunds of a cancellation stand.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleActionList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/events/{eventId}/tickets/{ticketId}/void:
+    post:
+      tags:
+        - Events
+      operationId: voidTicket
+      summary: Take one ticket back by hand (a comp, a fraud)
+      description: Needs `events.manage` for the event. The ticket is no longer admitted and the door sees it as void; nothing is refunded here. `409` when it was taken back already (repeating the same void is fine).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketVoidRequest'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LifecycleAction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/attendees:
+    get:
+      tags:
+        - Events
+      operationId: listEventAttendees
+      summary: 'Who is coming: the tickets of an event or a date'
+      description: Needs `events.attendees` for the organization, for this event, or for some of its dates through an assignment (a person assigned to dates sees those dates only). In ticket order; `matching` counts every page. Phone and email only for those who may see customers' contact details. Not cached.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - name: occurrenceId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: ticketTypeId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: q
+          in: query
+          required: false
+          description: A part of the holder's name, a serial, an order number, or the end of a phone number (4 digits or more).
+          schema:
+            type: string
+            maxLength: 100
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - VALID
+              - REFUNDED
+              - CANCELLED
+              - VOID
+        - name: checkedIn
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendeePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/events/{eventId}/attendees/export:
+    get:
+      tags:
+        - Events
+      operationId: exportEventAttendees
+      summary: The attendee list as a spreadsheet
+      description: 'Needs `events.attendees` as the list does, and a fresh one-time code (step-up: `STEP_UP_REQUIRED` otherwise). CSV `serial,name,phone,email,order,ticket,date,time,status,checked_in,entries,first_entry_date,first_entry_time`, up to 50,000 tickets, local time of the date, cells that could be read as formulas neutralised. Audited as `event.attendees_exported`.'
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - name: occurrenceId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: ticketTypeId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: q
+          in: query
+          required: false
+          description: A part of the holder's name, a serial, an order number, or the end of a phone number (4 digits or more).
+          schema:
+            type: string
+            maxLength: 100
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - VALID
+              - REFUNDED
+              - CANCELLED
+              - VOID
+        - name: checkedIn
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: The CSV.
+          content:
+            text/csv:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/events/{eventId}/sales:
+    get:
+      tags:
+        - Events
+      operationId: getEventSales
+      summary: 'How the event is selling: tickets and money per date and ticket type'
+      description: Needs `events.manage` or `reports.view`. Tickets sold, taken back, waiting for payment and kept back, and what remains; money in minor units from the orders (see `SalesMoney`). Not cached.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesReport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/me/event-orders/{orderId}/postponement-refund:
+    post:
+      tags:
+        - Events
+      operationId: askPostponementRefund
+      summary: Ask for the money back because the date was postponed
+      description: The signed-in buyer of the order, inside the time the organizer gave (`refundWindowEndsAt` of the postponement). The whole order is refunded the way a cancellation is (fees included) and its tickets are taken back. Repeating it changes nothing. `409` when the date was not postponed, the time has passed, or the order does not stand.
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostponementRefund'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/public/event-orders/{orderId}/postponement-refund:
+    post:
+      tags:
+        - Events
+      operationId: askGuestPostponementRefund
+      summary: A guest asks for the money back because the date was postponed
+      description: As for a signed-in buyer, with the key of the order in `X-Order-Key`. A wrong key and a claimed order are `404`.
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: X-Order-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostponementRefund'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/orgs/{orgId}/marketing/audience:
     get:
       tags:
@@ -10098,6 +10494,43 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /v1/admin/orgs/{orgId}/prefunds:
+    post:
+      tags:
+        - Admin
+      operationId: recordPrefund
+      summary: Record money a business paid in advance for the refunds of a cancelled event (step-up, audited)
+      description: |
+        Needs `admin.payments.refund` and a fresh code. What the business owes for refunds is paid back first, then fees;
+        the rest is held for the business and pays the refunds of its cancelled events, which then start by themselves.
+        Repeating the same `reference` records nothing more.
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecoveryTransfer'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receivable'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/admin/fee-refund-policies:
     get:
       tags:
@@ -20021,6 +20454,356 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DoorConflict'
+    LifecycleReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+    LifecycleAction:
+      type: object
+      description: 'One thing done to an event on sale. For a cancellation, `state` says where the refunds are: `REFUNDING`, `AWAITING_PREFUND` (the organizer must pay `shortfallMinor` in advance before they start) or `DONE`.'
+      required:
+        - id
+        - kind
+        - at
+        - eventStatus
+        - state
+        - ticketsVoided
+        - ordersToRefund
+        - ordersRefunded
+        - refundNeededMinor
+        - refundedMinor
+        - shortfallMinor
+        - repeated
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        kind:
+          type: string
+          enum:
+            - PAUSE
+            - RESUME
+            - POSTPONE
+            - CANCEL
+            - VOID_TICKET
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        ticketId:
+          $ref: '#/components/schemas/Uuid'
+        reason:
+          type: string
+        at:
+          $ref: '#/components/schemas/Instant'
+        eventStatus:
+          type: string
+        oldStartsAt:
+          $ref: '#/components/schemas/Instant'
+        oldEndsAt:
+          $ref: '#/components/schemas/Instant'
+        newStartsAt:
+          $ref: '#/components/schemas/Instant'
+        newEndsAt:
+          $ref: '#/components/schemas/Instant'
+        refundWindowEndsAt:
+          $ref: '#/components/schemas/Instant'
+        state:
+          type: string
+          enum:
+            - DONE
+            - REFUNDING
+            - AWAITING_PREFUND
+        currency:
+          type: string
+        ticketsVoided:
+          type: integer
+        ordersToRefund:
+          type: integer
+        ordersRefunded:
+          type: integer
+        refundNeededMinor:
+          type: integer
+          format: int64
+        refundedMinor:
+          type: integer
+          format: int64
+        shortfallMinor:
+          type: integer
+          format: int64
+        repeated:
+          type: boolean
+          description: True when this is the answer to a request made before.
+    EventPostponeRequest:
+      type: object
+      required:
+        - startsAt
+        - endsAt
+      properties:
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        doorsOpenAt:
+          $ref: '#/components/schemas/Instant'
+        refundWindowDays:
+          type: integer
+          minimum: 0
+          maximum: 60
+          description: How long holders who cannot come may ask for their money back; 14 when absent, 0 for no refund window.
+        reason:
+          type: string
+          maxLength: 500
+    EventCancelRequest:
+      type: object
+      properties:
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        reason:
+          type: string
+          maxLength: 500
+    LifecycleActionList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleAction'
+    TicketVoidRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    Attendee:
+      type: object
+      required:
+        - ticketId
+        - serial
+        - orderId
+        - orderNumber
+        - ticketTypeId
+        - ticketType
+        - status
+        - checkIn
+        - entryCount
+        - issuedAt
+      properties:
+        ticketId:
+          $ref: '#/components/schemas/Uuid'
+        serial:
+          type: string
+        holderName:
+          type: string
+        phone:
+          type: string
+          description: Only for those who may see customers' contact details.
+        email:
+          type: string
+          description: Only for those who may see customers' contact details.
+        orderId:
+          $ref: '#/components/schemas/Uuid'
+        orderNumber:
+          type: string
+        ticketTypeId:
+          $ref: '#/components/schemas/Uuid'
+        ticketType:
+          type: object
+          additionalProperties:
+            type: string
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+        slotLabel:
+          type: string
+        status:
+          type: string
+          enum:
+            - VALID
+            - REFUNDED
+            - CANCELLED
+            - VOID
+        voidReason:
+          type: string
+        checkIn:
+          type: string
+          enum:
+            - NOT_ARRIVED
+            - INSIDE
+            - LEFT
+        entryCount:
+          type: integer
+        firstAdmittedAt:
+          $ref: '#/components/schemas/Instant'
+        issuedAt:
+          $ref: '#/components/schemas/Instant'
+    AttendeePage:
+      type: object
+      required:
+        - items
+        - matching
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attendee'
+        nextCursor:
+          type: string
+        matching:
+          type: integer
+          description: How many tickets match the filter, over every page.
+    SalesMoney:
+      type: object
+      description: Minor units. `grossMinor` is what buyers paid (tax and a buyer's fee included), `refundedMinor` what has been given back or is on its way; tax, fees and net are of what was kept after refunds, so `netMinor = grossMinor - refundedMinor - taxMinor - buyerFeesMinor - sellerFeesMinor`.
+      required:
+        - grossMinor
+        - refundedMinor
+        - taxMinor
+        - buyerFeesMinor
+        - sellerFeesMinor
+        - netMinor
+      properties:
+        grossMinor:
+          type: integer
+          format: int64
+        refundedMinor:
+          type: integer
+          format: int64
+        taxMinor:
+          type: integer
+          format: int64
+        buyerFeesMinor:
+          type: integer
+          format: int64
+        sellerFeesMinor:
+          type: integer
+          format: int64
+        netMinor:
+          type: integer
+          format: int64
+    TypeSales:
+      type: object
+      required:
+        - ticketTypeId
+        - name
+        - sold
+        - takenBack
+        - reserved
+        - held
+        - grossMinor
+      properties:
+        ticketTypeId:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          type: object
+          additionalProperties:
+            type: string
+        quantity:
+          type: integer
+          description: How many may be sold on the date; absent when the type has no limit of its own.
+        sold:
+          type: integer
+        takenBack:
+          type: integer
+        reserved:
+          type: integer
+        held:
+          type: integer
+        remaining:
+          type: integer
+          description: Absent when nothing limits it.
+        grossMinor:
+          type: integer
+          format: int64
+    DateSales:
+      type: object
+      required:
+        - occurrenceId
+        - startsAt
+        - timezone
+        - status
+        - sold
+        - reserved
+        - held
+        - checkedIn
+        - money
+        - types
+      properties:
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+        slotLabel:
+          type: string
+        status:
+          type: string
+        capacity:
+          type: integer
+        sold:
+          type: integer
+        reserved:
+          type: integer
+        held:
+          type: integer
+        remaining:
+          type: integer
+        checkedIn:
+          type: integer
+        money:
+          $ref: '#/components/schemas/SalesMoney'
+        types:
+          type: array
+          items:
+            $ref: '#/components/schemas/TypeSales'
+    SalesReport:
+      type: object
+      required:
+        - currency
+        - orders
+        - ticketsSold
+        - checkedIn
+        - money
+        - dates
+      properties:
+        currency:
+          type: string
+        orders:
+          type: integer
+        ticketsSold:
+          type: integer
+        checkedIn:
+          type: integer
+        money:
+          $ref: '#/components/schemas/SalesMoney'
+        dates:
+          type: array
+          items:
+            $ref: '#/components/schemas/DateSales'
+    PostponementRefund:
+      type: object
+      required:
+        - orderId
+        - refundedMinor
+        - currency
+      properties:
+        orderId:
+          $ref: '#/components/schemas/Uuid'
+        refundedMinor:
+          type: integer
+          format: int64
+        currency:
+          type: string
     Audience:
       type: string
       enum:

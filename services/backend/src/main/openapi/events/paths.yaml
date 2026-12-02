@@ -1764,6 +1764,402 @@ orgEventDoorConflicts:
         $ref: ../common/responses.yaml#/Forbidden
       '404':
         $ref: ../common/responses.yaml#/NotFound
+orgEventPause:
+  post:
+    tags: [Events]
+    operationId: pauseEventSales
+    summary: "Pause ticket sales"
+    description: >-
+      Needs `events.publish`. Buyers cannot start an order while paused; orders already waiting for payment can still be paid. Repeating it changes nothing (`repeated`).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/LifecycleReasonRequest
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/LifecycleAction
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventResume:
+  post:
+    tags: [Events]
+    operationId: resumeEventSales
+    summary: "Resume ticket sales"
+    description: >-
+      Needs `events.publish`. `409` when sales are not paused.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/LifecycleAction
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventPostpone:
+  post:
+    tags: [Events]
+    operationId: postponeEvent
+    summary: "Postpone a date to a new time"
+    description: >-
+      Needs `events.publish`. Tickets stay valid and their holders are told. Holders who cannot come may ask for their money back (`POST /v1/me/event-orders/{orderId}/postponement-refund`) until `refundWindowEndsAt` (14 days by default, never after the new start). `occurrenceId` is needed when the event has several dates still to come.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventPostponeRequest
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/LifecycleAction
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventCancel:
+  post:
+    tags: [Events]
+    operationId: cancelEvent
+    summary: "Cancel an event, or one date of it"
+    description: >-
+      Needs `events.publish`. Takes every ticket of the event (or the date) back at once, stops orders waiting for payment, tells the holders and gives everyone who paid their money back through the refund machinery of Stage 5 (fees included, the business's doing). When Beavent would have to front money it does not hold for the organizer the refunds wait (`AWAITING_PREFUND`) until the shortfall is paid in advance. Repeating it changes nothing (`repeated`).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventCancelRequest
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/LifecycleAction
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventLifecycle:
+  get:
+    tags: [Events]
+    operationId: listEventLifecycle
+    summary: "What was done to an event on sale, newest first"
+    description: >-
+      Needs `events.manage` for the event. Up to 100 actions, with where the refunds of a cancellation stand.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/LifecycleActionList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+orgEventTicketVoid:
+  post:
+    tags: [Events]
+    operationId: voidTicket
+    summary: "Take one ticket back by hand (a comp, a fraud)"
+    description: >-
+      Needs `events.manage` for the event. The ticket is no longer admitted and the door sees it as void; nothing is refunded here. `409` when it was taken back already (repeating the same void is fine).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+      - name: ticketId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/TicketVoidRequest
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/LifecycleAction
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventAttendees:
+  get:
+    tags: [Events]
+    operationId: listEventAttendees
+    summary: "Who is coming: the tickets of an event or a date"
+    description: >-
+      Needs `events.attendees` for the organization, for this event, or for some of its dates through an assignment (a person
+      assigned to dates sees those dates only). In ticket order; `matching` counts every page. Phone and email only for
+      those who may see customers' contact details. Not cached.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+      - name: occurrenceId
+        in: query
+        required: false
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: ticketTypeId
+        in: query
+        required: false
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: q
+        in: query
+        required: false
+        description: A part of the holder's name, a serial, an order number, or the end of a phone number (4 digits or more).
+        schema:
+          type: string
+          maxLength: 100
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [VALID, REFUNDED, CANCELLED, VOID]
+      - name: checkedIn
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/AttendeePage
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+orgEventAttendeesExport:
+  get:
+    tags: [Events]
+    operationId: exportEventAttendees
+    summary: "The attendee list as a spreadsheet"
+    description: >-
+      Needs `events.attendees` as the list does, and a fresh one-time code (step-up: `STEP_UP_REQUIRED` otherwise). CSV
+      `serial,name,phone,email,order,ticket,date,time,status,checked_in,entries,first_entry_date,first_entry_time`, up to
+      50,000 tickets, local time of the date, cells that could be read as formulas neutralised. Audited as
+      `event.attendees_exported`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+      - name: occurrenceId
+        in: query
+        required: false
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: ticketTypeId
+        in: query
+        required: false
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: q
+        in: query
+        required: false
+        description: A part of the holder's name, a serial, an order number, or the end of a phone number (4 digits or more).
+        schema:
+          type: string
+          maxLength: 100
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [VALID, REFUNDED, CANCELLED, VOID]
+      - name: checkedIn
+        in: query
+        required: false
+        schema:
+          type: boolean
+    responses:
+      '200':
+        description: The CSV.
+        content:
+          text/csv:
+            schema:
+              type: string
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+orgEventSales:
+  get:
+    tags: [Events]
+    operationId: getEventSales
+    summary: "How the event is selling: tickets and money per date and ticket type"
+    description: >-
+      Needs `events.manage` or `reports.view`. Tickets sold, taken back, waiting for payment and kept back, and what
+      remains; money in minor units from the orders (see `SalesMoney`). Not cached.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/SalesReport
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+myEventOrderPostponementRefund:
+  post:
+    tags: [Events]
+    operationId: askPostponementRefund
+    summary: "Ask for the money back because the date was postponed"
+    description: >-
+      The signed-in buyer of the order, inside the time the organizer gave (`refundWindowEndsAt` of the postponement). The
+      whole order is refunded the way a cancellation is (fees included) and its tickets are taken back. Repeating it
+      changes nothing. `409` when the date was not postponed, the time has passed, or the order does not stand.
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/PostponementRefund
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+guestEventOrderPostponementRefund:
+  post:
+    tags: [Events]
+    operationId: askGuestPostponementRefund
+    summary: "A guest asks for the money back because the date was postponed"
+    description: >-
+      As for a signed-in buyer, with the key of the order in `X-Order-Key`. A wrong key and a claimed order are `404`.
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: X-Order-Key
+        in: header
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/PostponementRefund
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
 parameters:
   EventId:
     name: eventId

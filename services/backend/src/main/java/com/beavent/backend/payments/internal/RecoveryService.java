@@ -381,6 +381,55 @@ class RecoveryService implements Recoveries {
         });
     }
 
+    @Override
+    public Cover cover(UUID orgId, String currency, long neededMinor) {
+        boolean split = providers.collectionMode().equals("PROVIDER_SPLIT");
+        long available;
+        if (split) {
+            available = refundFloat().stream()
+                    .filter(f -> f.currency().equals(currency))
+                    .mapToLong(FloatStatus::availableMinor)
+                    .max()
+                    .orElse(0);
+        } else {
+            var held = ledger.sellerBalance(orgId, currency);
+            available = held.pendingMinor() + held.availableMinor();
+        }
+        available = Math.max(0, available);
+        return new Cover(
+                split ? "PROVIDER_SPLIT" : "PLATFORM_COLLECTS", available, Math.max(0, neededMinor - available));
+    }
+
+    @Override
+    public void prefund(UUID orgId, String currency, long amountMinor, String reference, UUID byUserId, Instant now) {
+        if (amountMinor <= 0) throw new ApiException(ProblemCode.VALIDATION_FAILED, "The amount must be above zero.");
+        UUID account = accounts.platformAccount(providers.code())
+                .orElseThrow(() -> new ApiException(ProblemCode.PAYMENT_UNAVAILABLE));
+        transactions.executeWithoutResult(status -> {
+            system.execute("select pg_advisory_xact_lock(hashtextextended(?, 0))", "recovery:" + orgId);
+            String key = "prefund:" + orgId + ":" + reference;
+            if (system.fetchExists(TRANSACTIONS, TRANSACTIONS.IDEMPOTENCY_KEY.eq(key))) return; // recorded already
+            pay(
+                    orgId,
+                    currency,
+                    Account.clearing(account),
+                    amountMinor,
+                    key,
+                    "Paid in advance for refunds: " + reference,
+                    Links.NONE);
+            audit.record(new Audit.Entry(
+                    Audit.Actor.PLATFORM_STAFF,
+                    byUserId,
+                    orgId,
+                    "recovery.prefunded",
+                    "ledger.transaction",
+                    key,
+                    null,
+                    Map.of("receivedMinor", amountMinor),
+                    reference));
+        });
+    }
+
     // --- the refund float ------------------------------------------------------------------------------------------
 
     @Override

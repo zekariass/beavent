@@ -288,6 +288,11 @@ class AdminController {
         return receivablesDesk.transfer(StaffAccess.current(), orgId, body);
     }
 
+    @PostMapping("/v1/admin/orgs/{orgId}/prefunds")
+    AdminBodies.Receivable prefund(@PathVariable UUID orgId, @Valid @RequestBody AdminBodies.RecoveryTransfer body) {
+        return receivablesDesk.prefund(StaffAccess.current(), orgId, body);
+    }
+
     @GetMapping("/v1/admin/fee-refund-policies")
     AdminBodies.Items<AdminBodies.FeePolicy> feePolicies() {
         return new AdminBodies.Items<>(feePolicyDesk.list(StaffAccess.current()));

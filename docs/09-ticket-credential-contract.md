@@ -53,8 +53,8 @@ The baseline vocabulary is kept (the door's `scans.result` already uses `VOID`):
 |---|---|---|
 | `VALID` | Issued and good | issuing |
 | `REFUNDED` | The unit it belongs to was refunded (`order_lines.refunded_quantity`; the highest units go first), or the order was refunded for its whole price | taking back |
-| `CANCELLED` | The order was cancelled or expired, or (6.6) the date was cancelled | taking back |
-| `VOID` | The organizer took it back by hand | left (organizer operations, 6.6) |
+| `CANCELLED` | The order was cancelled or expired, or the organizer cancelled the event or its date (6.6, `Lifecycle.cancel`: every valid ticket of the dates at once, reason "The event was cancelled" or "The date was cancelled") | taking back, organizer cancellation |
+| `VOID` | The organizer took it back by hand (6.6, `POST /v1/orgs/{orgId}/events/{eventId}/tickets/{ticketId}/void`, a reason is required, nothing is refunded) | organizer operations |
 
 Anything but `VALID` is **not admitted**; a scan of it returns `VOID`. There is no `USED` status: whether a ticket was used is `events.admissions`. A ticket is never deleted and never goes back to `VALID`.
 
@@ -97,4 +97,4 @@ Claiming a guest order moves its tickets to the account (`holder_user_id`); the 
 
 ## 9. Left (not in slice 1)
 
-Transfers with QR rotation and `ticket.transferred`; delivery of tickets by SMS and email (the serial and the link to the order); attendee details collected per ticket and the form that sets `holder_name`/`holder_email` per admission; the offline wallet screens and the pass screen; `VOID` by the organizer and the attendee list (6.6); reserved seating; the online access link revealed to holders.
+Transfers with QR rotation and `ticket.transferred`; delivery of tickets by SMS and email (the serial and the link to the order); attendee details collected per ticket and the form that sets `holder_name`/`holder_email` per admission; the offline wallet screens and the pass screen; reserved seating; the online access link revealed to holders.

@@ -157,8 +157,29 @@ class EventFulfilment implements PaymentFulfilment {
         return switch (order.get("status", String.class)) {
             case "EXPIRED" -> new Settlement(0, "ORDER_ADJUSTMENT", "SYSTEM", "ORIGINAL");
             case "CANCELLED" -> new Settlement(0, "ORDER_ADJUSTMENT", "CUSTOMER", "ORIGINAL");
+            case "CONFIRMED", "COMPLETED" -> standingOrder(orderId);
             default -> null;
         };
+    }
+
+    /**
+     * A sale that stands is settled only when the organizer cancelled its date (everything goes back, the fees too) or
+     * the holder asked for the money back after a postponement (plan 6.6); otherwise it is not up for settlement.
+     */
+    private Settlement standingOrder(UUID orderId) {
+        boolean cancelled = system.resultQuery(
+                        "SELECT EXISTS (SELECT 1 FROM commerce.order_lines l JOIN events.occurrences occ"
+                                + " ON occ.id = l.occurrence_id WHERE l.order_id = ? AND l.line_type = 'TICKET'"
+                                + " AND occ.status = 'CANCELLED')",
+                        orderId)
+                .fetchOne(0, Boolean.class);
+        if (cancelled) {
+            return new Settlement(0, "EVENT_CANCELLED", "ORGANIZATION", "ORIGINAL");
+        }
+        boolean claimed = system.resultQuery(
+                        "SELECT EXISTS (SELECT 1 FROM events.postponement_refund_claims WHERE order_id = ?)", orderId)
+                .fetchOne(0, Boolean.class);
+        return claimed ? new Settlement(0, "EVENT_POSTPONED", "CUSTOMER", "ORIGINAL") : null;
     }
 
     @Override
