@@ -1344,3 +1344,289 @@ TicketCheck:
   properties:
     valid:
       type: boolean
+DoorManifestKey:
+  type: object
+  required: [keyId, algorithm, publicKey]
+  properties:
+    keyId:
+      type: string
+      description: The first 8 bytes of the SHA-256 of the public key, hex.
+    algorithm:
+      type: string
+      enum: [Ed25519]
+    publicKey:
+      type: string
+      description: The 32 raw bytes of the public key, base64.
+DoorManifestEntry:
+  type: object
+  required: [ticketId, hash, serial, status, credentialVersion, seq]
+  properties:
+    ticketId:
+      $ref: ../common/schemas.yaml#/Uuid
+    hash:
+      type: string
+      description: SHA-256 (lowercase hex) of the whole QR text, what a scanner compares.
+    serial:
+      type: string
+    status:
+      type: string
+      enum: [VALID, REFUNDED, CANCELLED, VOID]
+      description: Anything but `VALID` is refused as taken back. A later entry for the same ticket replaces an earlier one.
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: The one date the ticket admits to; absent = every date.
+    credentialVersion:
+      type: integer
+    seq:
+      type: integer
+      format: int64
+      description: The number the ticket was given when it was issued or last changed.
+DoorManifestOccurrence:
+  type: object
+  required: [id, startsAt, endsAt, allowReentry, status]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    doorsOpenAt:
+      $ref: ../common/schemas.yaml#/Instant
+    allowReentry:
+      type: boolean
+    status:
+      type: string
+DoorManifest:
+  type: object
+  required: [format, keyId, deviceId, eventId, since, version, full, hasMore, generatedAt, occurrences, entries, digest, signature]
+  properties:
+    format:
+      type: string
+      enum: [BVM1]
+    keyId:
+      type: string
+    deviceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    eventId:
+      $ref: ../common/schemas.yaml#/Uuid
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: The date the device works; absent = every date of the event.
+    since:
+      type: integer
+      format: int64
+      description: The version this slice starts after (0 for a whole manifest).
+    version:
+      type: integer
+      format: int64
+      description: The version the device holds once it applied this slice; ask `since=version` next.
+    full:
+      type: boolean
+      description: These entries are the whole manifest; drop what was held before.
+    hasMore:
+      type: boolean
+      description: Cut at the limit; ask again from `version`.
+    generatedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    occurrences:
+      type: array
+      items:
+        $ref: '#/DoorManifestOccurrence'
+    entries:
+      type: array
+      items:
+        $ref: '#/DoorManifestEntry'
+    digest:
+      type: string
+      description: SHA-256 (hex) of the occurrence and entry lines, see docs/10-door-manifest-and-scan-sync.md.
+    signature:
+      type: string
+      description: Base64 Ed25519 signature over the header text, which names `digest`.
+DoorScan:
+  type: object
+  required: [clientScanId, scannedAt]
+  properties:
+    clientScanId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: Made on the device; sending the same scan again returns the first answer.
+    credentialHash:
+      type: string
+      pattern: ^[0-9a-f]{64}$
+      description: SHA-256 (lowercase hex) of the QR text.
+    qr:
+      type: string
+      maxLength: 100
+      description: The QR text, from a device that is online. Never kept.
+    serial:
+      type: string
+      maxLength: 40
+      description: Typed by hand, in any spelling.
+    scannedAt:
+      $ref: ../common/schemas.yaml#/Instant
+      description: The device's clock. Not more than a day ahead of the server.
+    direction:
+      type: string
+      enum: [IN, OUT]
+      default: IN
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: The date being worked, for a device that works every date of the event.
+    gate:
+      type: string
+      maxLength: 40
+    offline:
+      type: boolean
+      default: false
+      description: The device had no connection when it scanned; the scan is judged at `scannedAt`.
+    deviceResult:
+      type: string
+      enum: [ADMITTED, READMITTED, EXITED, ALREADY_INSIDE, NOT_FOUND, WRONG_OCCURRENCE, VOID, NOT_YET_OPEN]
+      description: What the device decided itself. Two offline devices that both said `ADMITTED` is a conflict.
+DoorScanBatch:
+  type: object
+  required: [scans]
+  properties:
+    scans:
+      type: array
+      minItems: 1
+      maxItems: 500
+      items:
+        $ref: '#/DoorScan'
+DoorScannedTicket:
+  type: object
+  required: [id, serial, status, ticketType, admissionIndex]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    serial:
+      type: string
+    status:
+      type: string
+    holderName:
+      type: string
+    ticketType:
+      type: object
+      description: The name in each language written.
+      additionalProperties:
+        type: string
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    admissionIndex:
+      type: integer
+DoorScanResult:
+  type: object
+  required: [clientScanId, replay, entryCount]
+  properties:
+    clientScanId:
+      $ref: ../common/schemas.yaml#/Uuid
+    scanId:
+      $ref: ../common/schemas.yaml#/Uuid
+    result:
+      type: string
+      enum: [ADMITTED, READMITTED, EXITED, ALREADY_INSIDE, NOT_FOUND, WRONG_OCCURRENCE, VOID, NOT_YET_OPEN, CONFLICT]
+    detail:
+      type: string
+      description: >-
+        Why, when the result alone does not say: `REENTRY_NOT_ALLOWED`, `DATE_OVER`, `DATE_CANCELLED`,
+        `OFFLINE_DOUBLE_ADMISSION`, `EXIT_WITHOUT_ENTRY`, `ALREADY_OUTSIDE`, or the status of a taken-back ticket.
+    replay:
+      type: boolean
+    error:
+      type: string
+      enum: [OCCURRENCE_UNKNOWN]
+    ticket:
+      $ref: '#/DoorScannedTicket'
+    firstAdmittedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    entryCount:
+      type: integer
+DoorScanReport:
+  type: object
+  required: [results, serverTime]
+  properties:
+    results:
+      type: array
+      items:
+        $ref: '#/DoorScanResult'
+    serverTime:
+      $ref: ../common/schemas.yaml#/Instant
+DoorTicketHit:
+  type: object
+  required: [ticketId, serial, status, ticketType, admission, entryCount]
+  properties:
+    ticketId:
+      $ref: ../common/schemas.yaml#/Uuid
+    serial:
+      type: string
+    status:
+      type: string
+      enum: [VALID, REFUNDED, CANCELLED, VOID]
+    holderName:
+      type: string
+    phoneHint:
+      type: string
+      description: The last three digits only.
+    ticketType:
+      type: object
+      additionalProperties:
+        type: string
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    admission:
+      type: string
+      enum: [NONE, INSIDE, OUTSIDE]
+    entryCount:
+      type: integer
+    firstAdmittedAt:
+      $ref: ../common/schemas.yaml#/Instant
+DoorTicketHitList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/DoorTicketHit'
+DoorConflictScan:
+  type: object
+  required: [scanId, deviceId, deviceName, scannedAt, receivedAt]
+  properties:
+    scanId:
+      $ref: ../common/schemas.yaml#/Uuid
+    deviceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    deviceName:
+      type: string
+    scannedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    receivedAt:
+      $ref: ../common/schemas.yaml#/Instant
+DoorConflict:
+  type: object
+  required: [id, ticketId, serial, occurrenceId, detectedAt, first, second]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    ticketId:
+      $ref: ../common/schemas.yaml#/Uuid
+    serial:
+      type: string
+    holderName:
+      type: string
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    detectedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    first:
+      $ref: '#/DoorConflictScan'
+    second:
+      $ref: '#/DoorConflictScan'
+DoorConflictList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/DoorConflict'
