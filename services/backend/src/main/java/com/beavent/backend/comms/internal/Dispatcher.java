@@ -119,6 +119,7 @@ class Dispatcher {
                                 .or(NOTIFICATIONS.TEMPLATE_CODE.like("REVIEW_%"))
                                 .or(NOTIFICATIONS.TEMPLATE_CODE.like("MARKETPLACE_%"))
                                 .or(NOTIFICATIONS.TEMPLATE_CODE.like("BOOKING_%"))
+                                .or(NOTIFICATIONS.TEMPLATE_CODE.like("EVENT_%"))
                                 .or(NOTIFICATIONS.TEMPLATE_CODE.like("MARKETING_%")),
                         DSL.notExists(DSL.selectOne()
                                 .from(DELIVERIES)
@@ -252,6 +253,7 @@ class Dispatcher {
                 || code.startsWith("RECEIPT_")
                 || code.startsWith("REVIEW_")
                 || code.startsWith("MARKETPLACE_")
+                || code.startsWith("EVENT_")
                 || code.startsWith("BOOKING_")) {
             return null;
         }

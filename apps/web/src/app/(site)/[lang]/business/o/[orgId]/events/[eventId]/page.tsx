@@ -9,6 +9,9 @@ import { whenText } from "../when";
 import { formatPrice, toBirr, buttonClass, listClass } from "@/components/business/ui";
 import { pick } from "@beavent/venue";
 import { ConfirmButton } from "./DeleteDraft";
+import { AttendeeList } from "./AttendeeList";
+import { ManagePanel } from "./ManagePanel";
+import { SalesPanel } from "./SalesPanel";
 import { PatternForm } from "./PatternForm";
 import { CapacityForm, HoldForm, TicketTypeForm, type TicketTypeInitial } from "./TicketForms";
 import {
@@ -21,7 +24,19 @@ import {
 } from "./Steps";
 
 const STEPS = ["details", "schedule", "venue", "tickets", "content", "settings", "review"] as const;
-type Step = (typeof STEPS)[number];
+/** What an organizer does once the event is on sale (plan 6.6): the numbers, who is coming, and pause/postpone/cancel. */
+const RUNNING_STEPS = ["sales", "attendees", "manage"] as const;
+type Step = (typeof STEPS)[number] | (typeof RUNNING_STEPS)[number];
+const RUNNING_STATUSES = [
+  "PUBLISHED",
+  "SALES_PAUSED",
+  "POSTPONED",
+  "CANCELLED",
+  "COMPLETED",
+  "ARCHIVED",
+];
+
+const isUpcoming = (instant: string) => Date.parse(instant) > Date.now();
 
 const hhmm = (instant: string, zone: string) => {
   const z = zoned(instant, zone);
@@ -34,15 +49,29 @@ export default async function EventPage({
   searchParams,
 }: PageProps<"/[lang]/business/o/[orgId]/events/[eventId]">) {
   const { lang, orgId, eventId } = await params;
-  const { step: rawStep, q: rawQuery, type: rawType } = await searchParams;
+  const {
+    step: rawStep,
+    q: rawQuery,
+    type: rawType,
+    find: rawFind,
+    date: rawDate,
+    ticket: rawTicket,
+    status: rawStatus,
+    in: rawIn,
+    cursor: rawCursor,
+  } = await searchParams;
   const language = routeLanguage(lang);
   const t = translator(language);
-  const step: Step = STEPS.find((s) => s === rawStep) ?? "details";
   const query = typeof rawQuery === "string" ? rawQuery : "";
   const api = await portalApi(language);
   const event = unwrap(
     await api.GET("/v1/orgs/{orgId}/events/{eventId}", { params: { path: { orgId, eventId } } }),
   );
+  const running = RUNNING_STATUSES.includes(event.status);
+  const step: Step =
+    STEPS.find((s) => s === rawStep) ??
+    (running ? RUNNING_STEPS.find((s) => s === rawStep) : undefined) ??
+    (running && rawStep === undefined ? "sales" : "details");
   const base = `/${language}/business/o/${orgId}/events/${eventId}`;
   const draft = event.status === "DRAFT";
   const title =
@@ -428,6 +457,93 @@ export default async function EventPage({
         </section>
       </div>
     );
+  } else if (step === "sales") {
+    const sales = unwrap(
+      await api.GET("/v1/orgs/{orgId}/events/{eventId}/sales", {
+        params: { path: { orgId, eventId } },
+      }),
+    );
+    body = <SalesPanel sales={sales} language={language} zone={zone} />;
+  } else if (step === "attendees") {
+    const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
+    const filters = {
+      q: one(rawFind),
+      date: one(rawDate),
+      ticket: one(rawTicket),
+      status: one(rawStatus),
+      checkedIn: one(rawIn) === "true" || one(rawIn) === "false" ? one(rawIn) : "",
+    };
+    const cursor = one(rawCursor);
+    const [attendeePage, typeList] = await Promise.all([
+      api
+        .GET("/v1/orgs/{orgId}/events/{eventId}/attendees", {
+          params: {
+            path: { orgId, eventId },
+            query: {
+              q: filters.q || undefined,
+              occurrenceId: filters.date || undefined,
+              ticketTypeId: filters.ticket || undefined,
+              status: (filters.status || undefined) as "VALID" | undefined,
+              checkedIn: filters.checkedIn ? filters.checkedIn === "true" : undefined,
+              cursor: cursor || undefined,
+            },
+          },
+        })
+        .then(unwrap),
+      api
+        .GET("/v1/orgs/{orgId}/events/{eventId}/ticket-types", {
+          params: { path: { orgId, eventId } },
+        })
+        .then(unwrap),
+    ]);
+    body = (
+      <AttendeeList
+        page={attendeePage}
+        filters={filters}
+        cursor={cursor}
+        base={base}
+        language={language}
+        zone={zone}
+        orgId={orgId}
+        eventId={eventId}
+        dates={event.occurrences.map((o) => ({
+          id: o.id,
+          label: `${whenText(o.startsAt, zone, language)}${o.slotLabel ? ` · ${o.slotLabel}` : ""}`,
+        }))}
+        types={typeList.items.map((x) => ({ id: x.id, label: pick(x.name, language) || "—" }))}
+        anyTickets={attendeePage.matching > 0 || Boolean(filters.q || filters.status)}
+      />
+    );
+  } else if (step === "manage") {
+    const [sales, lifecycle] = await Promise.all([
+      api
+        .GET("/v1/orgs/{orgId}/events/{eventId}/sales", { params: { path: { orgId, eventId } } })
+        .then(unwrap),
+      api
+        .GET("/v1/orgs/{orgId}/events/{eventId}/lifecycle", {
+          params: { path: { orgId, eventId } },
+        })
+        .then(unwrap),
+    ]);
+    body = (
+      <ManagePanel
+        language={language}
+        orgId={orgId}
+        eventId={eventId}
+        status={event.status}
+        zone={zone}
+        dates={event.occurrences
+          .filter((o) => isUpcoming(o.endsAt))
+          .map((o) => ({
+            id: o.id,
+            label: `${whenText(o.startsAt, zone, language)}${o.slotLabel ? ` · ${o.slotLabel}` : ""}`,
+          }))}
+        tickets={sales.ticketsSold}
+        refundMinor={Math.max(0, sales.money.grossMinor - sales.money.refundedMinor)}
+        currency={sales.currency}
+        history={lifecycle.items}
+      />
+    );
   } else if (step === "content") {
     const c = event.content;
     const pair = (field: string, texts?: Record<string, string>) => ({
@@ -552,7 +668,7 @@ export default async function EventPage({
       </div>
 
       <nav aria-label={title} className="flex gap-1 overflow-x-auto border-b border-border">
-        {STEPS.map((s) => (
+        {[...(running ? RUNNING_STEPS : []), ...STEPS].map((s) => (
           <Link
             key={s}
             href={`${base}?step=${s}`}
@@ -563,7 +679,9 @@ export default async function EventPage({
                 : "border-transparent text-fg-muted hover:text-fg"
             }`}
           >
-            {t(`portal.events.step.${s}`)}
+            {s === "sales" || s === "attendees" || s === "manage"
+              ? t(`events.ops.step.${s}`)
+              : t(`portal.events.step.${s}`)}
           </Link>
         ))}
       </nav>

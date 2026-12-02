@@ -272,6 +272,49 @@ class TicketIssuance {
     }
 
     /**
+     * Takes back the valid tickets chosen by {@code condition} (SQL over the table alias {@code t}) with {@code newStatus}
+     * ({@code CANCELLED} for a date that was cancelled, {@code VOID} for an organizer's decision) and announces each as
+     * {@code ticket.voided}. Joins the caller's transaction; a ticket already taken back is left alone, so repeating
+     * changes nothing.
+     *
+     * @return the tickets taken back now
+     */
+    int takeBack(String condition, List<Object> binds, String newStatus, String reason, Instant now) {
+        // The placeholders run in the order of the text: the condition's, then the three values of the update.
+        List<Object> all = new java.util.ArrayList<>(binds);
+        all.add(newStatus);
+        all.add(now.atOffset(java.time.ZoneOffset.UTC).toString());
+        all.add(reason);
+        List<Record> done =
+                system.resultQuery("""
+                        WITH due AS (
+                          SELECT t.id FROM events.tickets t WHERE t.status = 'VALID' AND (%s) ORDER BY t.id FOR UPDATE OF t
+                        )
+                        UPDATE events.tickets t
+                           SET status = ?, voided_at = ?::timestamptz, void_reason = ?, updated_at = now()
+                          FROM due WHERE t.id = due.id
+                        RETURNING t.id, t.org_id, t.order_id, t.event_id, t.occurrence_id, t.ticket_type_id, t.serial,
+                                  t.status, t.holder_user_id
+                        """.formatted(condition), all.toArray()).fetch();
+        for (Record t : done) {
+            UUID ticketId = t.get("id", UUID.class);
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("ticketId", ticketId);
+            payload.put("orderId", t.get("order_id", UUID.class));
+            payload.put("eventId", t.get("event_id", UUID.class));
+            payload.put("occurrenceId", t.get("occurrence_id", UUID.class));
+            payload.put("ticketTypeId", t.get("ticket_type_id", UUID.class));
+            payload.put("serial", t.get("serial", String.class));
+            payload.put("status", t.get("status", String.class));
+            UUID holder = t.get("holder_user_id", UUID.class);
+            if (holder != null) payload.put("holderUserId", holder);
+            outbox.publish(new DomainEvent(
+                    "events.ticket", ticketId, "ticket.voided", 1, t.get("org_id", UUID.class), payload));
+        }
+        return done.size();
+    }
+
+    /**
      * The orders whose tickets may need taking back: a refund touched them lately, or they were cancelled lately.
      * Announcements are the quick way; this is what makes sure none is missed.
      */

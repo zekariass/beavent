@@ -92,6 +92,15 @@ public class ReceivablesDesk {
         return body(recoveries.standing(orgId, in.currency()));
     }
 
+    /** Money a business paid in advance for the refunds of an event it cancelled (plan 6.6); step-up, audited. */
+    public AdminBodies.Receivable prefund(StaffAccess staff, UUID orgId, AdminBodies.RecoveryTransfer in) {
+        Assurance.requireStepUp();
+        visible(staff, orgId);
+        recoveries.prefund(
+                orgId, in.currency(), in.amountMinor(), in.reference().strip(), staff.userId(), Instant.now());
+        return body(recoveries.standing(orgId, in.currency()));
+    }
+
     private void visible(StaffAccess staff, UUID orgId) {
         staff.require(ACT);
         boolean ok = system.fetchExists(
