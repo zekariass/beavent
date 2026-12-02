@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * What a captured payment means for an order of tickets (plan 6.4): the reserved tickets are taken (confirmed), and the
- * order is announced for the tickets to be issued (6.5). A payment that arrives after the reservation ran out takes
+ * order's tickets are issued (6.5) and the order is announced. A payment that arrives after the reservation ran out takes
  * the tickets again if they are still there, and goes back to the buyer if they are not (docs/04 §5).
  */
 @Component
@@ -32,10 +32,12 @@ class EventFulfilment implements PaymentFulfilment {
 
     private final DSLContext system;
     private final Outbox outbox;
+    private final TicketIssuance issuance;
 
-    EventFulfilment(@SystemDb DSLContext system, Outbox outbox) {
+    EventFulfilment(@SystemDb DSLContext system, Outbox outbox, TicketIssuance issuance) {
         this.system = system;
         this.outbox = outbox;
+        this.issuance = issuance;
     }
 
     @Override
@@ -89,7 +91,9 @@ class EventFulfilment implements PaymentFulfilment {
         });
     }
 
+    /** The tickets are issued in the transaction that confirms the order, then the order is announced (6.5). */
     private void announce(UUID orgId, UUID orderId) {
+        issuance.issue(system, orderId);
         Record where = system.resultQuery(
                         "SELECT occ.event_id, occ.id AS occurrence_id FROM commerce.order_lines l"
                                 + " JOIN events.occurrences occ ON occ.id = l.occurrence_id"

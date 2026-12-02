@@ -66,6 +66,7 @@ class CheckoutService implements Checkout {
     private final int guestPendingPerPhone;
     private final TransactionTemplate systemTransactions;
     private final Outbox outbox;
+    private final TicketIssuance issuance;
     private final String webUrl;
     private final Duration window;
 
@@ -82,6 +83,7 @@ class CheckoutService implements Checkout {
             RateLimiter rateLimiter,
             @SystemDb TransactionTemplate systemTransactions,
             Outbox outbox,
+            TicketIssuance issuance,
             @Value("${beavent.web.public-url}") String webUrl,
             @Value("${beavent.events.reservation-window:15m}") Duration window,
             @Value("${beavent.events.guest-pending-per-phone:3}") int guestPendingPerPhone) {
@@ -98,6 +100,7 @@ class CheckoutService implements Checkout {
         this.guestPendingPerPhone = guestPendingPerPhone;
         this.systemTransactions = systemTransactions;
         this.outbox = outbox;
+        this.issuance = issuance;
         this.webUrl = webUrl;
         this.window = window;
     }
@@ -333,6 +336,7 @@ class CheckoutService implements Checkout {
             // The tickets are kept for the buyer: reserved for the payment window, or taken at once when it is free.
             if (free) {
                 OrderInventory.sell(dsl, orgId, placed.orderId(), userId);
+                issuance.issue(dsl, placed.orderId()); // its tickets, in the same transaction
             } else {
                 OrderInventory.reserve(dsl, orgId, placed.orderId(), userId);
                 payments.plan(
@@ -360,7 +364,7 @@ class CheckoutService implements Checkout {
     private UUID customer(UUID orgId, People.Person person) {
         UUID existing = dsl.select(CUSTOMERS.ID)
                 .from(CUSTOMERS)
-                .where(CUSTOMERS.USER_ID.eq(person.userId()), CUSTOMERS.STATUS.eq("ACTIVE"))
+                .where(CUSTOMERS.ORG_ID.eq(orgId), CUSTOMERS.USER_ID.eq(person.userId()), CUSTOMERS.STATUS.eq("ACTIVE"))
                 .fetchOne(CUSTOMERS.ID);
         if (existing != null) {
             return notBlocked(existing);
@@ -369,6 +373,7 @@ class CheckoutService implements Checkout {
             UUID walkIn = dsl.select(CUSTOMERS.ID)
                     .from(CUSTOMERS)
                     .where(
+                            CUSTOMERS.ORG_ID.eq(orgId),
                             CUSTOMERS.PHONE_E164.eq(person.phone()),
                             CUSTOMERS.USER_ID.isNull(),
                             CUSTOMERS.STATUS.eq("ACTIVE"))
@@ -661,7 +666,7 @@ class CheckoutService implements Checkout {
     private UUID guestCustomer(UUID orgId, String phone, String name) {
         UUID existing = dsl.select(CUSTOMERS.ID)
                 .from(CUSTOMERS)
-                .where(CUSTOMERS.PHONE_E164.eq(phone), CUSTOMERS.STATUS.eq("ACTIVE"))
+                .where(CUSTOMERS.ORG_ID.eq(orgId), CUSTOMERS.PHONE_E164.eq(phone), CUSTOMERS.STATUS.eq("ACTIVE"))
                 .orderBy(org.jooq.impl.DSL.field(CUSTOMERS.USER_ID.isNull()), CUSTOMERS.FIRST_SEEN_AT)
                 .limit(1)
                 .fetchOne(CUSTOMERS.ID);
@@ -773,6 +778,12 @@ class CheckoutService implements Checkout {
                 system.execute(
                         "UPDATE commerce.orders SET buyer_user_id = ?, version = version + 1, updated_at = now()"
                                 + " WHERE id = ? AND buyer_user_id IS NULL",
+                        userId,
+                        orderId);
+                // The tickets go with the order: the person holds them now, and the order's key no longer opens them.
+                system.execute(
+                        "UPDATE events.tickets SET holder_user_id = ?, updated_at = now()"
+                                + " WHERE order_id = ? AND holder_user_id IS NULL",
                         userId,
                         orderId);
                 orgs.add(orgId);

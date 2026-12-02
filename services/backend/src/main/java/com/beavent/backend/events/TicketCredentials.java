@@ -1,0 +1,81 @@
+package com.beavent.backend.events;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * The ticket credential (plan step 6.5): one ticket for each person a paid, free or guest order admits, each with an
+ * opaque QR text only its holder is shown, and a short serial. The contract the door (Stage 7) and the wallet screens
+ * build on is {@code docs/09-ticket-credential-contract.md}.
+ *
+ * <p>Tickets are issued when an order of tickets is confirmed ({@code event_order.confirmed}) and voided when the
+ * order is refunded line by line or cancelled; both are idempotent and announce {@code ticket.issued} and
+ * {@code ticket.voided}. Reading runs on the system role and checks ownership in code, like the orders it belongs to.
+ */
+public interface TicketCredentials {
+
+    /** The kind of ticket, by its name in each language. */
+    record Type(UUID id, Map<String, String> name) {}
+
+    /**
+     * One admission.
+     *
+     * @param status {@code VALID}, or taken back: {@code REFUNDED} (its unit was refunded), {@code CANCELLED} (the order
+     *     was cancelled) or {@code VOID} (the organizer took it back). Whether the person came in is Stage 7's
+     *     {@code events.admissions}, not a status here.
+     * @param unitIndex which of the order line's tickets this is (1 up to the quantity bought)
+     * @param admissionIndex which person of a ticket that admits several (a table for 8: 1 to 8)
+     * @param holderName the name on the ticket: the buyer's until attendee details are collected
+     * @param qrSecret the text the QR code carries; only in an answer for one ticket or for a guest's order, never in a
+     *     list of a signed-in person's tickets, and never in an announcement or a log
+     */
+    record Ticket(
+            UUID id,
+            String serial,
+            String status,
+            UUID orderId,
+            String orderNumber,
+            int unitIndex,
+            int admissionIndex,
+            Type ticketType,
+            Checkout.EventRef event,
+            String holderName,
+            Instant issuedAt,
+            Instant voidedAt,
+            String qrSecret) {}
+
+    /**
+     * What anyone can learn from a serial: whether it names a ticket that is good now (issued, not taken back, for a date
+     * that was not cancelled). An unknown serial and a ticket that is not good answer the same way, and nothing about the
+     * ticket, its holder or its event is given.
+     */
+    record Check(boolean valid) {}
+
+    /**
+     * The signed-in person's tickets (those they hold), soonest event first, without secrets.
+     *
+     * @param orderId only the tickets of this order, when given
+     * @param validOnly only tickets that are good
+     */
+    List<Ticket> mine(UUID userId, UUID orderId, boolean validOnly);
+
+    /**
+     * One of the person's tickets, with its QR text.
+     *
+     * @throws com.beavent.backend.platform.ApiException {@code NOT_FOUND} for a ticket the person does not hold
+     */
+    Ticket mineOne(UUID userId, UUID ticketId);
+
+    /**
+     * The tickets of a guest's order, with their QR texts; the key given when the order was placed opens them (until
+     * the order is claimed by an account).
+     *
+     * @throws com.beavent.backend.platform.ApiException {@code NOT_FOUND} when the key does not open the order
+     */
+    List<Ticket> ofGuestOrder(UUID orderId, String accessKey);
+
+    /** Whether the serial names a good ticket (see {@link Check}). Any spelling of the serial is accepted. */
+    Check check(String serial);
+}

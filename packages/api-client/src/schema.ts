@@ -3160,6 +3160,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/event-orders/{orderId}/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The tickets of a guest's order
+         * @description Public; the key given when the order was placed opens it, and the answer carries each ticket's QR text. `404` for a wrong key and for an order that was claimed (its tickets are then the account's). Not cached.
+         */
+        get: operations["listGuestEventOrderTickets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/tickets/{serial}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether a serial names a good ticket
+         * @description Public, for a person with a serial from an SMS. Answers only `valid`: an unknown serial, a ticket taken back and a ticket for a cancelled date all answer `false`, and nothing about the ticket, its holder or its event is given. Any spelling is accepted (`k7q3 9mxa`). Limited per address.
+         */
+        get: operations["checkTicketSerial"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in person's tickets
+         * @description The tickets the person holds, upcoming first, up to 200. A list never carries a QR text; open one ticket for it. `status` is `VALID` or taken back (`REFUNDED`, `CANCELLED`, `VOID`). Not cached.
+         */
+        get: operations["listMyTickets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/tickets/{ticketId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One of the person's tickets, with its QR text
+         * @description `qrSecret` is the text the QR code carries and is what the door scans; it is shown to the holder only, never cached, and absent once the ticket was taken back. `404` for a ticket the person does not hold.
+         */
+        get: operations["getMyTicket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/event-orders/claim": {
         parameters: {
             query?: never;
@@ -8373,6 +8453,40 @@ export interface components {
             /** @description Given once. Send it as `X-Order-Key` to see, pay or cancel the order. It stops working when the order is claimed by an account. */
             accessKey: string;
             order: components["schemas"]["EventOrder"];
+        };
+        TicketTypeRef: {
+            id: components["schemas"]["Uuid"];
+            /** @description The name in each language written. */
+            name: {
+                [key: string]: string;
+            };
+        };
+        /** @description One admission (docs/09-ticket-credential-contract.md). */
+        Ticket: {
+            id: components["schemas"]["Uuid"];
+            /** @description Short code for SMS and manual lookup, `XXXX-XXXX`. Not a credential. */
+            serial: string;
+            /** @enum {string} */
+            status: "VALID" | "VOID" | "REFUNDED" | "CANCELLED";
+            orderId: components["schemas"]["Uuid"];
+            orderNumber: string;
+            /** @description Which of the order line's tickets this is, from 1. */
+            unitIndex: number;
+            /** @description Which person a ticket that admits several is for (a table for 8 gives 1 to 8). */
+            admissionIndex: number;
+            ticketType: components["schemas"]["TicketTypeRef"];
+            event: components["schemas"]["EventOrderEvent"];
+            holderName?: string;
+            issuedAt: components["schemas"]["Instant"];
+            voidedAt?: components["schemas"]["Instant"];
+            /** @description The text the QR code carries (`BV1.` and 43 characters). Only in the answer for one ticket or a guest's order, and only while the ticket is `VALID`. */
+            qrSecret?: string;
+        };
+        TicketList: {
+            items: components["schemas"]["Ticket"][];
+        };
+        TicketCheck: {
+            valid: boolean;
         };
         EventClaimRequest: {
             /** @description The code sent with `POST /v1/auth/otp/request`, purpose `CLAIM_GUEST_ORDERS`, to the number the orders were bought with. */
@@ -15747,6 +15861,105 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listGuestEventOrderTickets: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Order-Key": string;
+            };
+            path: {
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketList"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    checkTicketSerial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serial: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketCheck"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listMyTickets: {
+        parameters: {
+            query?: {
+                /** @description Only the tickets of this order. */
+                orderId?: components["schemas"]["Uuid"];
+                /** @description Leave out tickets that were taken back. */
+                validOnly?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getMyTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ticket"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
     claimGuestEventOrders: {

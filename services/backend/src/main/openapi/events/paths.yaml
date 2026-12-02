@@ -1235,3 +1235,117 @@ myEventOrderCancel:
       '409':
         $ref: ../common/responses.yaml#/Conflict
 
+
+myTickets:
+  get:
+    tags: [Events]
+    operationId: listMyTickets
+    summary: "The signed-in person's tickets"
+    description: >-
+      The tickets the person holds, upcoming first, up to 200. A list never carries a QR text; open one ticket for it.
+      `status` is `VALID` or taken back (`REFUNDED`, `CANCELLED`, `VOID`). Not cached.
+    parameters:
+      - name: orderId
+        in: query
+        required: false
+        description: Only the tickets of this order.
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: validOnly
+        in: query
+        required: false
+        description: Leave out tickets that were taken back.
+        schema:
+          type: boolean
+          default: false
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+myTicket:
+  get:
+    tags: [Events]
+    operationId: getMyTicket
+    summary: "One of the person's tickets, with its QR text"
+    description: >-
+      `qrSecret` is the text the QR code carries and is what the door scans; it is shown to the holder only, never
+      cached, and absent once the ticket was taken back. `404` for a ticket the person does not hold.
+    parameters:
+      - name: ticketId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/Ticket
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+guestEventOrderTickets:
+  get:
+    tags: [Events]
+    operationId: listGuestEventOrderTickets
+    summary: "The tickets of a guest's order"
+    description: >-
+      Public; the key given when the order was placed opens it, and the answer carries each ticket's QR text. `404` for a
+      wrong key and for an order that was claimed (its tickets are then the account's). Not cached.
+    security: []
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: X-Order-Key
+        in: header
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketList
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+publicTicketCheck:
+  get:
+    tags: [Events]
+    operationId: checkTicketSerial
+    summary: "Whether a serial names a good ticket"
+    description: >-
+      Public, for a person with a serial from an SMS. Answers only `valid`: an unknown serial, a ticket taken back and a
+      ticket for a cancelled date all answer `false`, and nothing about the ticket, its holder or its event is given. Any
+      spelling is accepted (`k7q3 9mxa`). Limited per address.
+    security: []
+    parameters:
+      - name: serial
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 40
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketCheck
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests

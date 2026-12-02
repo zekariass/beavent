@@ -128,14 +128,19 @@ SELECT test.expect_error($$
 SELECT test.expect_error($$ UPDATE events.inventory_movements SET quantity = 1 $$, '23001', 'inventory movements are append-only');
 
 -- Tickets: a paid line can be issued only once per unit/admission.
-INSERT INTO events.tickets (org_id, order_id, order_line_id, unit_index, event_id, occurrence_id, ticket_type_id, serial, credential_hash) VALUES
+INSERT INTO events.tickets (org_id, order_id, order_line_id, unit_index, event_id, occurrence_id, ticket_type_id, serial, credential_hash, credential_secret_ref) VALUES
   ('b0000000-0000-0000-0000-000000000000','b0000000-0000-0000-0000-0000000000f1','b0000000-0000-0000-0000-0000000000a1',1,
-   'b0000000-0000-0000-0000-000000000009','b0000000-0000-0000-0000-00000000000a','b0000000-0000-0000-0000-00000000000b','BV-AAAA','h1');
+   'b0000000-0000-0000-0000-000000000009','b0000000-0000-0000-0000-00000000000a','b0000000-0000-0000-0000-00000000000b','AAAA-AAAA',repeat('a',64),'box:v1:x');
 SELECT test.expect_error($$
-  INSERT INTO events.tickets (org_id, order_id, order_line_id, unit_index, event_id, occurrence_id, ticket_type_id, serial, credential_hash) VALUES
+  INSERT INTO events.tickets (org_id, order_id, order_line_id, unit_index, event_id, occurrence_id, ticket_type_id, serial, credential_hash, credential_secret_ref) VALUES
   ('b0000000-0000-0000-0000-000000000000','b0000000-0000-0000-0000-0000000000f1','b0000000-0000-0000-0000-0000000000a1',1,
-   'b0000000-0000-0000-0000-000000000009','b0000000-0000-0000-0000-00000000000a','b0000000-0000-0000-0000-00000000000b','BV-BBBB','h2')$$,
+   'b0000000-0000-0000-0000-000000000009','b0000000-0000-0000-0000-00000000000a','b0000000-0000-0000-0000-00000000000b','BBBB-BBBB',repeat('b',64),'box:v1:y')$$,
   '23505', 'duplicate ticket issuance is impossible');
+SELECT test.expect_error($$
+  INSERT INTO events.tickets (org_id, order_id, order_line_id, unit_index, admission_index, event_id, occurrence_id, ticket_type_id, serial, credential_hash, credential_secret_ref) VALUES
+  ('b0000000-0000-0000-0000-000000000000','b0000000-0000-0000-0000-0000000000f1','b0000000-0000-0000-0000-0000000000a1',1,2,
+   'b0000000-0000-0000-0000-000000000009','b0000000-0000-0000-0000-00000000000a','b0000000-0000-0000-0000-00000000000b','BV-AAAA','h1','box:v1:z')$$,
+  '23514', 'a ticket serial and credential hash have their fixed shapes');
 
 -- ---------------------------------------------------------------------------
 -- Order arithmetic

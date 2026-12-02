@@ -404,6 +404,14 @@ paths:
     $ref: ./events/paths.yaml#/guestEventOrderPaymentCheck
   /v1/public/event-orders/{orderId}/cancel:
     $ref: ./events/paths.yaml#/guestEventOrderCancel
+  /v1/public/event-orders/{orderId}/tickets:
+    $ref: ./events/paths.yaml#/guestEventOrderTickets
+  /v1/public/tickets/{serial}:
+    $ref: ./events/paths.yaml#/publicTicketCheck
+  /v1/me/tickets:
+    $ref: ./events/paths.yaml#/myTickets
+  /v1/me/tickets/{ticketId}:
+    $ref: ./events/paths.yaml#/myTicket
   /v1/me/event-orders/claim:
     $ref: ./events/paths.yaml#/myEventOrdersClaim
   /v1/me/event-orders:
