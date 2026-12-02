@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -11,6 +12,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.JsonNode;
 
@@ -29,6 +32,20 @@ class GuestCheckoutTests extends EventSalesTestSupport {
             r.setRemoteAddr(address);
             return r;
         });
+    }
+
+    @Autowired
+    StringRedisTemplate redis;
+
+    /**
+     * Sets the counter of a per-minute limit ({@code RedisRateLimiter}: {@code ratelimit:<key>:<minute index>}) for
+     * this minute and the next, so a minute boundary between here and the requests does not matter.
+     */
+    void setMinuteCounter(String key, long count) {
+        long minute = System.currentTimeMillis() / 1000 / 60;
+        for (long index = minute; index <= minute + 1; index++) {
+            redis.opsForValue().set("ratelimit:" + key + ":" + index, String.valueOf(count), Duration.ofMinutes(3));
+        }
     }
 
     String guestCode(String phone) throws Exception {
@@ -468,21 +485,22 @@ class GuestCheckoutTests extends EventSalesTestSupport {
         }
         assertThat(refused).as("tries beyond 20 an hour are refused").isGreaterThanOrEqualTo(1);
 
-        // Reading an order with guessed keys is limited per address too.
+        // Reading an order with guessed keys is limited per address too: 120 a minute. The window is a fixed
+        // clock minute, so the counter is set to just under the limit instead of racing it with 120 real requests
+        // (on a slow machine those would be spread over several windows and never trip it).
         String reader = "203.0.113." + ThreadLocalRandom.current().nextInt(1, 250);
+        setMinuteCounter("guest-order-key:ip:" + reader, 118);
         UUID nothing = UUID.randomUUID();
-        int notFound = 0;
-        int limited = 0;
-        for (int i = 0; i < 250; i++) {
-            int status = call(
+        List<Integer> statuses = new java.util.ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            statuses.add(call(
                             from(get("/v1/public/event-orders/" + nothing).header("X-Order-Key", "guess" + i), reader),
                             null,
                             null)
-                    .status();
-            if (status == 404) notFound++;
-            else if (status == 429) limited++;
+                    .status());
         }
-        assertThat(limited).as("more than 120 a minute is refused").isGreaterThanOrEqualTo(1);
-        assertThat(notFound).isGreaterThanOrEqualTo(120);
+        assertThat(statuses)
+                .as("the 119th and 120th are answered, the 121st on is refused")
+                .containsExactly(404, 404, 429, 429);
     }
 }
