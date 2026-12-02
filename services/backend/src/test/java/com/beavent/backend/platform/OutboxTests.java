@@ -22,10 +22,12 @@ import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** A change and its event commit together; the relay publishes it; a consumer applies it exactly once. */
 @IntegrationTest
+@AutoConfigureMockMvc
 class OutboxTests {
 
     static final String EVENT_TYPE = "test.tag_created";
