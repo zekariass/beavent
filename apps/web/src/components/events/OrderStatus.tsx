@@ -344,9 +344,21 @@ export function OrderStatus({
           </>
         ) : eventHref ? (
           confirmed ? (
-            <Link href={eventHref} className={`${secondaryClass} self-start`}>
-              {t("events.order.seeEvent")}
-            </Link>
+            <>
+              <Link
+                href={
+                  mode === "guest"
+                    ? `/${language}/tickets/order/${order.id}/tickets`
+                    : `/${language}/account/tickets`
+                }
+                className={`${primaryClass} self-start`}
+              >
+                {t("events.order.viewTickets")}
+              </Link>
+              <Link href={eventHref} className={`${secondaryClass} self-start`}>
+                {t("events.order.seeEvent")}
+              </Link>
+            </>
           ) : (
             <Link href={eventHref} className={`${primaryClass} self-start`}>
               {t("events.order.chooseAgain")}

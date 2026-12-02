@@ -65,6 +65,12 @@ export default async function BookingsPage({
           <h1 className="bv-type-title1 text-fg">{t("nav.bookings")}</h1>
           <nav className="flex flex-wrap gap-x-4">
             <Link
+              href={`/${language}/account/tickets`}
+              className="bv-type-label inline-flex min-h-12 items-center text-primary hover:text-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
+            >
+              {t("events.tickets.title")}
+            </Link>
+            <Link
               href={`/${language}/account/notifications`}
               className="bv-type-label inline-flex min-h-12 items-center text-primary hover:text-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
             >

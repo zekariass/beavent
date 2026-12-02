@@ -206,4 +206,62 @@ class TextsTest {
         }
         assertThat(Texts.render(EventNotifier.POSTPONED, "en", data).text()).contains("money back until");
     }
+
+    @Test
+    void ticketMessagesNameTheSerialsAndTheLinkInBothLanguages() {
+        Map<String, Object> issued = new java.util.HashMap<>();
+        issued.put("business", "Fendika");
+        issued.put("titles", Map.of("en", "Jazz Night", "am", "የጃዝ ምሽት"));
+        issued.put("sourceLanguage", "en");
+        issued.put("startsAt", "2026-12-12T16:00:00Z");
+        issued.put("timezone", "Africa/Addis_Ababa");
+        issued.put("web", "https://beavent.example");
+        issued.put("link", "https://beavent.example/{lang}/account/tickets");
+        issued.put("serials", java.util.List.of("7KQ2-9MXA"));
+        for (String language : new String[] {"am", "en"}) {
+            Texts.Message one = Texts.render(TicketNotifier.ISSUED, language, issued);
+            assertThat(one.text())
+                    .as(language)
+                    .contains("7KQ2-9MXA")
+                    .contains("https://beavent.example/" + language + "/account/tickets");
+            assertThat(one.text().length()).as("fits two SMS").isLessThan(320);
+        }
+        assertThat(Texts.render(TicketNotifier.ISSUED, "en", issued).text())
+                .contains("Jazz Night")
+                .contains("ticket")
+                .contains("is ready");
+        assertThat(Texts.render(TicketNotifier.ISSUED, "am", issued).text())
+                .contains("የጃዝ ምሽት")
+                .contains("ትኬቶችዎ");
+
+        // Many tickets: three serials and a count, not twenty codes in a text message.
+        issued.put("serials", java.util.List.of("AAAA-0001", "AAAA-0002", "AAAA-0003", "AAAA-0004", "AAAA-0005"));
+        String many = Texts.render(TicketNotifier.ISSUED, "en", issued).text();
+        assertThat(many).contains("AAAA-0003").contains("and 2 more").doesNotContain("AAAA-0004");
+        assertThat(Texts.render(TicketNotifier.ISSUED, "am", issued).text()).contains("እና ሌሎች 2");
+
+        Map<String, Object> offer = new java.util.HashMap<>(issued);
+        offer.put("fromName", "Selam");
+        offer.put("expiresAt", "2026-12-05T10:00:00Z");
+        offer.put("transferId", "11111111-1111-1111-1111-111111111111");
+        offer.put("link", "https://beavent.example/{lang}/tickets/transfer/11111111-1111-1111-1111-111111111111#c=abc");
+        for (String language : new String[] {"am", "en"}) {
+            Texts.Message m = Texts.render(TicketNotifier.TRANSFER_OFFER, language, offer);
+            assertThat(m.text())
+                    .as(language)
+                    .contains("Selam")
+                    .contains("#c=abc")
+                    .contains("/" + language + "/tickets/transfer/");
+            assertThat(m.subject()).contains("Selam");
+        }
+        // Read in the inbox, where the sealed link was never opened: a link without the code, to the offer itself.
+        offer.remove("link");
+        assertThat(Texts.render(TicketNotifier.TRANSFER_OFFER, "en", offer).text())
+                .contains("https://beavent.example/en/tickets/transfer/11111111-1111-1111-1111-111111111111")
+                .doesNotContain("#c=");
+        // Nobody named: still a sentence.
+        offer.remove("fromName");
+        assertThat(Texts.render(TicketNotifier.TRANSFER_OFFER, "en", offer).text())
+                .contains("Someone sent you a ticket");
+    }
 }
