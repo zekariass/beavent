@@ -700,15 +700,16 @@ class CheckoutService implements Checkout {
         }
     }
 
-    /** The guest order the key opens (until it is claimed). */
+    /** The guest order the key opens (until it is claimed): the key given at checkout, or the one sent with the tickets. */
     private Record guestOwn(UUID orderId, String key) {
         Record o = key == null || key.isBlank()
                 ? null
                 : system.resultQuery(
                                 ORDER_COLUMNS
                                         + " FROM commerce.orders o JOIN events.guest_orders g ON g.order_id = o.id"
-                                        + " WHERE o.id = ? AND g.access_hash = ? AND g.claimed_at IS NULL",
+                                        + " WHERE o.id = ? AND (g.access_hash = ? OR g.link_hash = ?) AND g.claimed_at IS NULL",
                                 orderId,
+                                hash(key),
                                 hash(key))
                         .fetchOne();
         if (o == null) {
@@ -771,7 +772,7 @@ class CheckoutService implements Checkout {
                 UUID orgId = r.get("org_id", UUID.class);
                 system.execute(
                         "UPDATE events.guest_orders SET claimed_by_user_id = ?, claimed_at = ?::timestamptz,"
-                                + " access_hash = NULL WHERE order_id = ?",
+                                + " access_hash = NULL, link_hash = NULL WHERE order_id = ?",
                         userId,
                         now.atOffset(java.time.ZoneOffset.UTC).toString(),
                         orderId);

@@ -29,7 +29,12 @@ public interface TicketCredentials {
      * @param admissionIndex which person of a ticket that admits several (a table for 8: 1 to 8)
      * @param holderName the name on the ticket: the buyer's until attendee details are collected
      * @param qrSecret the text the QR code carries; only in an answer for one ticket or for a guest's order, never in a
-     *     list of a signed-in person's tickets, and never in an announcement or a log
+     *     list of a signed-in person's tickets, and never in an announcement or a log; and never for a ticket given away
+     * @param used the person came in with this ticket (an admission exists)
+     * @param transferBlocked why the ticket cannot be given to someone else now ({@code NOT_VALID}, {@code USED},
+     *     {@code STARTED}, {@code TRANSFERS_OFF}, {@code TYPE_NOT_TRANSFERABLE}, {@code LIMIT}), or {@code null} when it can
+     * @param transfer the offer waiting for an answer, when the holder has made one
+     * @param transferredAway set when the ticket was given to someone else: this person no longer holds it and has no QR
      */
     record Ticket(
             UUID id,
@@ -44,7 +49,17 @@ public interface TicketCredentials {
             String holderName,
             Instant issuedAt,
             Instant voidedAt,
-            String qrSecret) {}
+            String qrSecret,
+            boolean used,
+            String transferBlocked,
+            PendingTransfer transfer,
+            Moved transferredAway) {}
+
+    /** An offer of a ticket that nobody has answered yet; {@code to} is the address with its middle hidden. */
+    record PendingTransfer(UUID id, String to, Instant expiresAt) {}
+
+    /** A ticket the person gave away, and when; {@code toName} is the recipient's given name. */
+    record Moved(Instant at, String toName) {}
 
     /**
      * What anyone can learn from a serial: whether it names a ticket that is good now (issued, not taken back, for a date
@@ -64,7 +79,8 @@ public interface TicketCredentials {
     /**
      * One of the person's tickets, with its QR text.
      *
-     * @throws com.beavent.backend.platform.ApiException {@code NOT_FOUND} for a ticket the person does not hold
+     * @throws com.beavent.backend.platform.ApiException {@code NOT_FOUND} for a ticket the person never held (one they
+     *     gave away is answered without its QR text)
      */
     Ticket mineOne(UUID userId, UUID ticketId);
 
