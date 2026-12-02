@@ -1140,6 +1140,9 @@ DoorDevice:
       $ref: ../common/schemas.yaml#/Uuid
     createdAt:
       $ref: ../common/schemas.yaml#/Instant
+    gateName:
+      type: string
+      description: The gate the device works ("North gate"); devices with the same name count together on the door counters.
 DoorDeviceList:
   type: object
   required: [items]
@@ -1162,6 +1165,10 @@ DoorDeviceRequest:
     offlineEnabled:
       type: boolean
       description: May the device work from a downloaded manifest without internet? Default true.
+    gateName:
+      type: string
+      maxLength: 40
+      description: The gate the device works, for the door counters. The phone can also say it when it pairs.
 DoorDeviceRegistration:
   type: object
   required: [device, pairingCode, pairingExpiresAt]
@@ -1206,6 +1213,10 @@ DoorPairRequest:
     appVersion:
       type: string
       maxLength: 40
+    gateName:
+      type: string
+      maxLength: 40
+      description: The gate the person at the door says this phone is at; kept only when registering did not name one.
 DoorPaired:
   type: object
   required: [device, credential, credentialExpiresAt, event]
@@ -1910,3 +1921,326 @@ SalesReport:
       type: array
       items:
         $ref: '#/DateSales'
+DoorCounts:
+  type: object
+  description: What is happening at the door, for a date, a ticket type or the whole event.
+  required: [sold, admitted, inside, remaining]
+  properties:
+    sold:
+      type: integer
+      description: Tickets that are good now (issued and not taken back).
+    admitted:
+      type: integer
+      description: People who came in at least once.
+    inside:
+      type: integer
+      description: People in the venue now (came in and did not leave).
+    remaining:
+      type: integer
+      description: Good tickets that have not come in yet.
+DoorTypeCounts:
+  type: object
+  required: [ticketTypeId, name, counts]
+  properties:
+    ticketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      $ref: '#/LocalizedTexts'
+    counts:
+      $ref: '#/DoorCounts'
+DoorGateCounts:
+  type: object
+  description: The entries and exits scanned at one gate of a date.
+  required: [admitted, readmitted, exited]
+  properties:
+    gate:
+      type: string
+      description: The gate's name; absent for scans made before gates had names.
+    admitted:
+      type: integer
+      description: First entries of a ticket made at this gate.
+    readmitted:
+      type: integer
+      description: Entries again after leaving (dates that allow re-entry).
+    exited:
+      type: integer
+    lastScanAt:
+      $ref: ../common/schemas.yaml#/Instant
+DoorDateCounts:
+  type: object
+  required: [occurrenceId, startsAt, endsAt, status, totals, types, gates]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    status:
+      type: string
+    slotLabel:
+      type: string
+    totals:
+      $ref: '#/DoorCounts'
+    types:
+      type: array
+      items:
+        $ref: '#/DoorTypeCounts'
+    gates:
+      type: array
+      items:
+        $ref: '#/DoorGateCounts'
+DoorCountersSnapshot:
+  type: object
+  required: [eventId, generatedAt, totals, dates]
+  properties:
+    eventId:
+      $ref: ../common/schemas.yaml#/Uuid
+    generatedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    totals:
+      $ref: '#/DoorCounts'
+    dates:
+      type: array
+      items:
+        $ref: '#/DoorDateCounts'
+BoxOfficeDrawerSession:
+  type: object
+  description: A session of the box office drawer of one date (the cash drawer of Stage 4, tied to the date, not to a location).
+  required:
+    [id, occurrenceId, drawerName, currency, status, openedAt, openedBy, openingFloatMinor, salesMinor, payInMinor,
+     payOutMinor, expectedMinor, movements]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    drawerName:
+      type: string
+    currency:
+      type: string
+    status:
+      type: string
+      enum: [OPEN, CLOSED, RECONCILED]
+    openedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    openedBy:
+      $ref: ../common/schemas.yaml#/Uuid
+    openingFloatMinor:
+      type: integer
+      format: int64
+    salesMinor:
+      type: integer
+      format: int64
+      description: Cash taken for tickets, less cash given back.
+    payInMinor:
+      type: integer
+      format: int64
+    payOutMinor:
+      type: integer
+      format: int64
+    expectedMinor:
+      type: integer
+      format: int64
+    countedMinor:
+      type: integer
+      format: int64
+    varianceMinor:
+      type: integer
+      format: int64
+      description: Counted less expected; negative when cash is missing.
+    closedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    movements:
+      type: array
+      items:
+        $ref: ../commerce/schemas.yaml#/CashDrawerMovement
+BoxOfficeMenu:
+  type: object
+  description: What the door can sell on a date, and whether its drawer is open.
+  required: [eventId, title, occurrenceId, startsAt, timezone, currency, tickets]
+  properties:
+    eventId:
+      $ref: ../common/schemas.yaml#/Uuid
+    title:
+      type: string
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+    currency:
+      type: string
+    tickets:
+      type: array
+      items:
+        $ref: '#/TicketOption'
+    drawer:
+      $ref: '#/BoxOfficeDrawerSession'
+BoxOfficeSaleRequest:
+  type: object
+  required: [items]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: The date; the one under way or next when absent.
+    items:
+      type: array
+      minItems: 1
+      maxItems: 20
+      items:
+        $ref: '#/CheckoutItem'
+    cashTenderedMinor:
+      type: integer
+      format: int64
+      minimum: 0
+      description: The cash handed over; the total when absent. Ignored for a free order.
+    buyerName:
+      type: string
+      maxLength: 120
+    buyerPhone:
+      type: string
+      maxLength: 30
+      description: "`+2519…` or `09…`. The codes of the tickets are sent there by text."
+    language:
+      type: string
+      enum: [am, en]
+BoxOfficeSold:
+  type: object
+  description: >-
+    A sale at the door. `tickets` carry their QR texts here, to print or show: a retry with the same key returns them
+    again, and no other answer for the seller does.
+  required: [orderId, orderNumber, replayed, occurrenceId, currency, totalMinor, cashTenderedMinor, changeMinor, tickets, sms, soldAt]
+  properties:
+    orderId:
+      $ref: ../common/schemas.yaml#/Uuid
+    orderNumber:
+      type: string
+    replayed:
+      type: boolean
+      description: The same sale was made before with this key; nothing was sold again.
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    currency:
+      type: string
+    totalMinor:
+      type: integer
+      format: int64
+    cashTenderedMinor:
+      type: integer
+      format: int64
+    changeMinor:
+      type: integer
+      format: int64
+    receiptNumber:
+      type: string
+      description: Absent for a free order.
+    tickets:
+      type: array
+      items:
+        $ref: '#/Ticket'
+    sms:
+      type: string
+      enum: [NOT_ASKED, SENT, FAILED]
+    soldAt:
+      $ref: ../common/schemas.yaml#/Instant
+BoxOfficeSaleRow:
+  type: object
+  required: [orderId, orderNumber, status, currency, totalMinor, refundedMinor, tickets, ticketsValid, soldBy, soldAt]
+  properties:
+    orderId:
+      $ref: ../common/schemas.yaml#/Uuid
+    orderNumber:
+      type: string
+    status:
+      type: string
+    currency:
+      type: string
+    totalMinor:
+      type: integer
+      format: int64
+    refundedMinor:
+      type: integer
+      format: int64
+    tickets:
+      type: integer
+    ticketsValid:
+      type: integer
+    buyerName:
+      type: string
+    soldBy:
+      $ref: ../common/schemas.yaml#/Uuid
+    soldAt:
+      $ref: ../common/schemas.yaml#/Instant
+BoxOfficeSaleList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/BoxOfficeSaleRow'
+BoxOfficeDrawerState:
+  type: object
+  required: [history]
+  properties:
+    current:
+      $ref: '#/BoxOfficeDrawerSession'
+    history:
+      type: array
+      items:
+        $ref: '#/BoxOfficeDrawerSession'
+BoxOfficeDrawerOpenRequest:
+  type: object
+  required: [occurrenceId, openingFloatMinor]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    openingFloatMinor:
+      type: integer
+      format: int64
+      minimum: 0
+BoxOfficeRefundRequest:
+  type: object
+  required: [reason, note]
+  properties:
+    lines:
+      type: array
+      maxItems: 20
+      description: Which ticket lines of the sale to give back, and how many units of each; all that is left when absent.
+      items:
+        type: object
+        required: [orderLineId, quantity]
+        properties:
+          orderLineId:
+            $ref: ../common/schemas.yaml#/Uuid
+          quantity:
+            type: integer
+            minimum: 1
+    reason:
+      type: string
+      enum: [CUSTOMER_REQUEST, GOODWILL, ORDER_ADJUSTMENT]
+    note:
+      type: string
+      minLength: 3
+      maxLength: 300
+BoxOfficeRefunded:
+  type: object
+  required: [orderId, refundedMinor, cashBackMinor, ticketsTakenBack, repeated]
+  properties:
+    orderId:
+      $ref: ../common/schemas.yaml#/Uuid
+    refundedMinor:
+      type: integer
+      format: int64
+    cashBackMinor:
+      type: integer
+      format: int64
+      description: The cash taken out of the date's drawer.
+    ticketsTakenBack:
+      type: integer
+      description: Tickets that stopped being valid; the door refuses them.
+    repeated:
+      type: boolean
+      description: The same request (same key) was made before; nothing more was given back.

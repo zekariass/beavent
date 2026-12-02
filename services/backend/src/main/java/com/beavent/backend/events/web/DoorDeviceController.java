@@ -1,5 +1,6 @@
 package com.beavent.backend.events.web;
 
+import com.beavent.backend.events.DoorCounters;
 import com.beavent.backend.events.Doors;
 import com.beavent.backend.events.Scanning;
 import com.beavent.backend.platform.ApiException;
@@ -42,7 +43,8 @@ class DoorDeviceController {
             @NotBlank @Size(max = 20) String code,
             @NotBlank @Size(min = 8, max = 100) String installationId,
             @NotBlank @Pattern(regexp = "IOS|ANDROID|WEB") String platform,
-            @Size(max = 40) String appVersion) {}
+            @Size(max = 40) String appVersion,
+            @Size(max = 40) String gateName) {}
 
     record ScanBody(
             @NotNull UUID clientScanId,
@@ -62,16 +64,19 @@ class DoorDeviceController {
 
     private final Doors doors;
     private final Scanning scanning;
+    private final DoorCounters counters;
     private final RateLimiter rateLimiter;
     private final int pairAttemptsPerIp;
 
     DoorDeviceController(
             Doors doors,
             Scanning scanning,
+            DoorCounters counters,
             RateLimiter rateLimiter,
             @Value("${beavent.events.device-pair-attempts-per-ip-per-10-minutes:20}") int pairAttemptsPerIp) {
         this.doors = doors;
         this.scanning = scanning;
+        this.counters = counters;
         this.rateLimiter = rateLimiter;
         this.pairAttemptsPerIp = pairAttemptsPerIp;
     }
@@ -87,7 +92,8 @@ class DoorDeviceController {
     @PostMapping("/v1/door/pair")
     Doors.Paired pair(@Valid @RequestBody PairBody body, HttpServletRequest request) {
         rateLimiter.hit("door-pair:ip:" + request.getRemoteAddr(), pairAttemptsPerIp, Duration.ofMinutes(10));
-        return doors.pair(new Doors.Pairing(body.code(), body.installationId(), body.platform(), body.appVersion()));
+        return doors.pair(new Doors.Pairing(
+                body.code(), body.installationId(), body.platform(), body.appVersion(), body.gateName()));
     }
 
     @GetMapping("/v1/door/device")
@@ -133,6 +139,24 @@ class DoorDeviceController {
                                 Boolean.TRUE.equals(s.offline()),
                                 s.deviceResult()))
                         .toList()));
+    }
+
+    /**
+     * The door counters of the device's own event, or of its date (plan 7.4), for the phone that is the device: it asks
+     * again every few seconds while it is online. The same numbers as the people's endpoint, for the device's scope only.
+     */
+    @GetMapping("/v1/door/counters")
+    ResponseEntity<DoorCounters.Snapshot> counters(
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        Doors.DeviceSession session = session(authorization);
+        if (session.eventId() == null) {
+            throw new ApiException(ProblemCode.FORBIDDEN, "This device is not set up for an event.");
+        }
+        return noStore(counters.snapshot(
+                session.orgId(),
+                session.eventId(),
+                session.occurrenceId(),
+                session.occurrenceId() == null ? null : java.util.Set.of(session.occurrenceId())));
     }
 
     private static <T> ResponseEntity<T> noStore(T body) {

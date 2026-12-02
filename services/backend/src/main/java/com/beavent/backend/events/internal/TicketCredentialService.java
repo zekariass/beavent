@@ -131,6 +131,16 @@ class TicketCredentialService implements TicketCredentials {
     }
 
     @Override
+    public List<Ticket> ofBoxOfficeOrder(UUID orgId, UUID orderId, boolean withSecret) {
+        return system.resultQuery(
+                        COLUMNS + " WHERE t.org_id = ? AND t.order_id = ? AND o.channel = 'BOX_OFFICE'"
+                                + " ORDER BY t.unit_index, t.admission_index, t.order_line_id",
+                        orgId,
+                        orderId)
+                .fetch(r -> view(r, withSecret));
+    }
+
+    @Override
     public Check check(String serial) {
         String canonical = TicketIssuance.normalizeSerial(serial);
         if (canonical == null) {

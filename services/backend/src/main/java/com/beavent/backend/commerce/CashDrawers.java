@@ -21,6 +21,7 @@ public interface CashDrawers {
      * @param countedMinor what was counted when it closed; null while open
      * @param varianceMinor counted less expected; null while open
      * @param movements newest first; empty in a history listing
+     * @param occurrenceId the date of an event a box office drawer is for (plan 7.5); {@code null} for a location's drawer
      */
     record Session(
             UUID id,
@@ -38,7 +39,8 @@ public interface CashDrawers {
             Long countedMinor,
             Long varianceMinor,
             Instant closedAt,
-            List<Movement> movements) {}
+            List<Movement> movements,
+            UUID occurrenceId) {}
 
     /** One session of any status, without its movements for a closed one; {@code NOT_FOUND} for one that is not the business's. */
     Session find(UUID orgId, UUID sessionId);
@@ -61,6 +63,19 @@ public interface CashDrawers {
 
     /** Counts and closes the drawer; the answer holds what was expected and the variance. */
     Session close(UUID orgId, UUID sessionId, long countedMinor, UUID userId);
+
+    /** The open session of the box office drawer of a date of an event; null when it is closed or was never opened. */
+    Session currentForOccurrence(UUID orgId, UUID occurrenceId);
+
+    /**
+     * Opens the box office drawer of a date (made on first use, in {@code currency}) with the cash put in it.
+     *
+     * @throws com.beavent.backend.platform.ApiException {@code CONFLICT} when it is open already
+     */
+    Session openForOccurrence(UUID orgId, UUID occurrenceId, String currency, long openingFloatMinor, UUID userId);
+
+    /** Closed sessions of the box office drawer of a date, newest first. */
+    List<Session> historyForOccurrence(UUID orgId, UUID occurrenceId, int limit);
 
     /** Closed sessions of the location, newest first. */
     List<Session> history(UUID orgId, UUID locationId, int limit);

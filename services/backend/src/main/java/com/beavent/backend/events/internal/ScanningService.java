@@ -3,6 +3,8 @@ package com.beavent.backend.events.internal;
 import com.beavent.backend.events.Doors;
 import com.beavent.backend.events.Scanning;
 import com.beavent.backend.platform.ApiException;
+import com.beavent.backend.platform.DomainEvent;
+import com.beavent.backend.platform.Outbox;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.SystemDb;
 import java.time.Duration;
@@ -11,6 +13,7 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -56,6 +59,7 @@ class ScanningService implements Scanning {
     private final DSLContext system;
     private final TransactionTemplate transactions;
     private final ManifestSigner signer;
+    private final Outbox outbox;
     private final JsonMapper json;
     private final Duration opensBeforeStart;
     private final Duration closesAfterEnd;
@@ -64,12 +68,14 @@ class ScanningService implements Scanning {
             @SystemDb DSLContext system,
             @SystemDb TransactionTemplate transactions,
             ManifestSigner signer,
+            Outbox outbox,
             JsonMapper json,
             @Value("${beavent.events.door-opens-before-start:2h}") Duration opensBeforeStart,
             @Value("${beavent.events.door-closes-after-end:6h}") Duration closesAfterEnd) {
         this.system = system;
         this.transactions = transactions;
         this.signer = signer;
+        this.outbox = outbox;
         this.json = json;
         this.opensBeforeStart = opensBeforeStart;
         this.closesAfterEnd = closesAfterEnd;
@@ -313,15 +319,37 @@ class ScanningService implements Scanning {
         for (int i = 0; i < scans.size(); i++) order.add(i);
         order.sort(Comparator.comparing((Integer i) -> scans.get(i).scannedAt()).thenComparing(i -> i));
         ScanResult[] results = new ScanResult[scans.size()];
+        // The gate every scan of this device is counted at (plan 7.4): the name given to the gate, else the device's
+        // own.
+        String deviceGate = system.resultQuery(
+                        "SELECT coalesce(gate_name, name) FROM events.checkin_devices WHERE id = ?", session.deviceId())
+                .fetchOne(0, String.class);
+        Set<UUID> changed = new LinkedHashSet<>();
         for (int i : order) {
             ScanInput in = scans.get(i);
-            results[i] = transactions.execute(status -> judge(session, eventId, occurrences, in));
+            results[i] = transactions.execute(status -> judge(session, eventId, occurrences, in, deviceGate, changed));
         }
         system.execute("UPDATE events.checkin_devices SET last_sync_at = now() WHERE id = ?", session.deviceId());
+        if (!changed.isEmpty()) {
+            // Screens showing the counters are told that something moved (they ask for the numbers themselves).
+            transactions.executeWithoutResult(status -> outbox.publish(new DomainEvent(
+                    "events.door",
+                    eventId,
+                    "door.counters_changed",
+                    1,
+                    session.orgId(),
+                    Map.of("eventId", eventId, "occurrenceIds", List.copyOf(changed)))));
+        }
         return new ScanReport(List.of(results), Instant.now());
     }
 
-    private ScanResult judge(Doors.DeviceSession session, UUID eventId, Map<UUID, Occ> occurrences, ScanInput in) {
+    private ScanResult judge(
+            Doors.DeviceSession session,
+            UUID eventId,
+            Map<UUID, Occ> occurrences,
+            ScanInput in,
+            String deviceGate,
+            Set<UUID> changed) {
         UUID orgId = session.orgId();
         ScanResult earlier = stored(session, in.clientScanId());
         if (earlier != null) {
@@ -427,7 +455,9 @@ class ScanningService implements Scanning {
                         occ.id(),
                         ticketId,
                         direction,
-                        in.gate(),
+                        in.gate() == null || in.gate().isBlank()
+                                ? deviceGate
+                                : in.gate().strip(),
                         in.scannedAt().atOffset(java.time.ZoneOffset.UTC),
                         received.atOffset(java.time.ZoneOffset.UTC),
                         in.offline(),
@@ -442,6 +472,9 @@ class ScanningService implements Scanning {
             return first;
         }
 
+        if (Set.of("ADMITTED", "READMITTED", "EXITED").contains(result) && !"ALREADY_OUTSIDE".equals(detail)) {
+            changed.add(occ.id());
+        }
         int entries = admission == null ? 0 : admission.get("entry_count", Integer.class);
         Instant firstAdmitted = admission == null ? null : instant(admission, "first_admitted_at");
         switch (result) {

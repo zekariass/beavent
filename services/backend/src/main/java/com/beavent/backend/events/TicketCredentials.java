@@ -76,6 +76,13 @@ public interface TicketCredentials {
      */
     List<Ticket> ofGuestOrder(UUID orderId, String accessKey);
 
+    /**
+     * The tickets of an order sold at the door (plan 7.5), for the person who sold it, with the QR texts when asked: the
+     * sale shows them once, to print or to show the buyer, and a retry of the same sale shows them again. The caller
+     * checked the person may sell there.
+     */
+    List<Ticket> ofBoxOfficeOrder(UUID orgId, UUID orderId, boolean withSecret);
+
     /** Whether the serial names a good ticket (see {@link Check}). Any spelling of the serial is accepted. */
     Check check(String serial);
 }
