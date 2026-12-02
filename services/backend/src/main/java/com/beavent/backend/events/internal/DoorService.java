@@ -17,6 +17,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.EnumSet;
@@ -610,7 +611,10 @@ class DoorService implements Doors {
         if (!ASSIGNABLE.contains(role)) {
             throw invalid("The role must be EVENT_MANAGER, CHECK_IN or BOX_OFFICE.");
         }
-        Instant now = Instant.now();
+        // PostgreSQL keeps microseconds; a start taken from a finer clock would be stored a hair later than "now" and
+        // the
+        // answer would call a new assignment not yet active.
+        Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
         Instant from = input.validFrom() == null ? now : input.validFrom();
         if (input.validUntil() != null && !input.validUntil().isAfter(from)) {
             throw invalid("The assignment has to end after it starts.");
