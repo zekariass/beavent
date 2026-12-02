@@ -14,6 +14,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
@@ -409,6 +410,58 @@ class BoxOfficeTests extends DoorTestSupport {
         assertThat(refund(live, owner, sale2.text("orderId"), idem(), because("Closed drawer"))
                         .status())
                 .isEqualTo(409);
+    }
+
+    @Test
+    void aCashRefundAboveBr5000AtTheDoorNeedsAFreshCodeAndOneAtTheLimitDoesNot() throws Exception {
+        // Eight tickets of Br 2,500: two come to exactly Br 5,000, three to Br 7,500.
+        Live live = live("Big Door Refunds", true, List.of(type("Gold", "PAID", 250_000, 20)));
+        Person desk = staff(live, "BOX_OFFICE", null);
+        String owner = owner(live);
+        openDrawer(live, desk.token(), 50_000);
+        Call made = sell(live, desk.token(), idem(), sale(live, "Gold", 8));
+        assertThat(made.status()).as(made.raw()).isEqualTo(201);
+        String orderId = made.text("orderId");
+        String lineId = system.resultQuery(
+                        "SELECT id FROM commerce.order_lines WHERE order_id = ?::uuid AND line_type = 'TICKET'",
+                        orderId)
+                .fetchOne(0, String.class);
+        long afterSale = expected(live, desk.token());
+        Function<Integer, Map<String, Object>> tickets = quantity -> {
+            Map<String, Object> body = new HashMap<>(because("Cannot come"));
+            body.put("lines", List.of(Map.of("orderLineId", lineId, "quantity", quantity)));
+            return body;
+        };
+
+        // Exactly at the threshold: no code.
+        Call atLimit = refund(live, owner, orderId, idem(), tickets.apply(2));
+        assertThat(atLimit.status()).as(atLimit.raw()).isEqualTo(200);
+        assertThat(atLimit.body().get("cashBackMinor").asLong()).isEqualTo(500_000);
+
+        // Above it: the answer tells the client to ask for a code, and no cash leaves the drawer.
+        String key = idem();
+        Call over = refund(live, owner, orderId, key, tickets.apply(3));
+        assertThat(over.status()).isEqualTo(403);
+        assertThat(over.text("code")).isEqualTo("STEP_UP_REQUIRED");
+        assertThat(expected(live, desk.token())).isEqualTo(afterSale - 500_000);
+        assertThat(sold(live, "Gold")).isEqualTo(6);
+        // Too old a code is refused; a code of someone who may not refund does not help (the door role cannot refund).
+        assertThat(refund(live, staleStepUp(live.salon().owner()), orderId, key, tickets.apply(3))
+                        .status())
+                .isEqualTo(401);
+        assertThat(refund(live, stepUp(desk), orderId, key, tickets.apply(3)).status())
+                .isEqualTo(403);
+        assertThat(sold(live, "Gold")).isEqualTo(6);
+
+        // With a fresh code it goes through; the same request again gives back nothing more and needs no new code.
+        Call given = refund(live, stepUp(live.salon().owner()), orderId, key, tickets.apply(3));
+        assertThat(given.status()).as(given.raw()).isEqualTo(200);
+        assertThat(given.body().get("cashBackMinor").asLong()).isEqualTo(750_000);
+        Call again = refund(live, owner, orderId, key, tickets.apply(3));
+        assertThat(again.status()).as(again.raw()).isEqualTo(200);
+        assertThat(again.body().get("repeated").asBoolean()).isTrue();
+        assertThat(expected(live, desk.token())).isEqualTo(afterSale - 1_250_000);
+        assertThat(sold(live, "Gold")).isEqualTo(3);
     }
 
     Ticket ticket(JsonNode sale, String id) throws Exception {

@@ -99,4 +99,15 @@ public interface Refunds {
             String feeCause,
             String key,
             Instant now);
+
+    /**
+     * Asks for a fresh one-time code (step-up) when the refund the business is about to make is large: more than {@code
+     * beavent.refunds.step-up-threshold-minor} of ETB in this one action (the amount of the refund, not the order's
+     * total), or any amount in another currency. Nothing is asked when a refund was already made with {@code key}: a
+     * repeated request gives back nothing more. Call it before any money moves; the caller has checked who may refund.
+     *
+     * @param key the key the refund is made under (the one given to {@link #refundTender})
+     * @throws com.beavent.backend.platform.ApiException {@code STEP_UP_REQUIRED} (403) without a fresh code
+     */
+    void requireStepUpIfLarge(String currency, long amountMinor, String key);
 }

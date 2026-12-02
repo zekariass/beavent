@@ -785,7 +785,8 @@ class BoxOfficeService implements BoxOffice {
             UUID customerId,
             UUID occurrenceId,
             UUID sessionId,
-            List<Refunds.Tender> tenders) {}
+            List<Refunds.Tender> tenders,
+            String currency) {}
 
     @Override
     public Refunded refund(
@@ -801,6 +802,9 @@ class BoxOfficeService implements BoxOffice {
         }
         String refundKey = "box-office:" + orderId + ":" + key.strip();
         Plan plan = transactions.execute(s -> plan(orgId, eventId, orderId, request));
+        // Cash back over the counter follows the same rule as any refund the business starts: above the threshold it
+        // needs a fresh code (SEC-06, plan 9.2); a repeated request (same key) needs none.
+        refunds.requireStepUpIfLarge(plan.currency(), plan.total(), refundKey);
 
         // The money, one payment at a time, newest first; each is idempotent per key (and so is a repeated request).
         List<Refunds.Given> done = new ArrayList<>();
@@ -902,7 +906,9 @@ class BoxOfficeService implements BoxOffice {
     private Plan plan(UUID orgId, UUID eventId, UUID orderId, RefundRequest request) {
         UUID occurrenceId = saleOccurrence(orgId, eventId, orderId);
         Record order = system.resultQuery(
-                        "SELECT status, customer_id FROM commerce.orders WHERE org_id = ? AND id = ?", orgId, orderId)
+                        "SELECT status, customer_id, currency_code FROM commerce.orders WHERE org_id = ? AND id = ?",
+                        orgId,
+                        orderId)
                 .fetchOne();
         if (order == null || !List.of("CONFIRMED", "COMPLETED").contains(order.get("status", String.class))) {
             throw conflict("This sale cannot be given back.");
@@ -965,7 +971,14 @@ class BoxOfficeService implements BoxOffice {
         if (total > session.expectedMinor()) {
             throw new ApiException(ProblemCode.CONSTRAINT_VIOLATION, "There is not that much cash in the drawer.");
         }
-        return new Plan(parts, total, order.get("customer_id", UUID.class), occurrenceId, session.id(), tenders);
+        return new Plan(
+                parts,
+                total,
+                order.get("customer_id", UUID.class),
+                occurrenceId,
+                session.id(),
+                tenders,
+                order.get("currency_code", String.class).trim());
     }
 
     /** The places of the tickets given back go on sale again (a return movement against every bucket they used). */

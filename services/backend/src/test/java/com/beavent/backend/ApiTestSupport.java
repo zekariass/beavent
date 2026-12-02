@@ -52,6 +52,9 @@ public abstract class ApiTestSupport {
     @SystemDb
     protected DSLContext system;
 
+    @Autowired
+    protected org.springframework.context.ApplicationContext springContext;
+
     /** {@code raw} is the response text; {@code body} is its JSON, or null for an empty or non-JSON answer. */
     public record Call(int status, JsonNode body, String etag, String raw) {
 
@@ -178,6 +181,12 @@ public abstract class ApiTestSupport {
                 person.token());
         assertThat(stepUp.status()).isEqualTo(200);
         return stepUp.text("accessToken");
+    }
+
+    /** A step-up token whose five minutes ended: what a code used too late looks like. */
+    protected String staleStepUp(Person person) throws Exception {
+        return com.beavent.backend.identity.internal.StaleTokens.stepUpIssuedAgo(
+                springContext, person.token(), java.time.Duration.ofMinutes(10));
     }
 
     protected static JsonNode claims(JsonMapper json, String jwt) {

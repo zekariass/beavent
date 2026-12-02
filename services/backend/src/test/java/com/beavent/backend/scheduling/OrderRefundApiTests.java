@@ -582,4 +582,101 @@ class OrderRefundApiTests extends PayoutTestSupport {
                         .status())
                 .isEqualTo(400);
     }
+
+    /** A walk-in cash sale of one jar at {@code priceMinor} from the open drawer; answers the order. */
+    private String bigSale(Shop shop, long priceMinor) throws Exception {
+        String token = shop.salon().owner().token();
+        String variant = oil(shop, priceMinor).get("variants").get(0).get("id").asString();
+        Call started = call(
+                post(shop.salon().path("/sales")),
+                Map.of(
+                        "locationId", shop.salon().location1().toString(),
+                        "items", List.of(Map.of("variantId", variant, "quantity", 1))),
+                token);
+        assertThat(started.status()).as(String.valueOf(started.body())).isEqualTo(201);
+        String order = started.text("orderId");
+        assertThat(call(
+                                post(shop.salon().path("/sales/" + order + "/payment")),
+                                Map.of("cashTenderedMinor", priceMinor),
+                                token)
+                        .status())
+                .isEqualTo(200);
+        return order;
+    }
+
+    private Map<String, Object> amount(long amountMinor, String key) {
+        return Map.of("amountMinor", amountMinor, "reason", "GOODWILL", "note", "For the record", "key", key);
+    }
+
+    @Test
+    void aRefundAboveBr5000NeedsAFreshCodeAndOneAtOrBelowDoesNot() throws Exception {
+        Shop shop = shop(true);
+        String plain = shop.salon().owner().token();
+        open(shop);
+        String order = bigSale(shop, 2_000_000);
+        long threshold = 500_000;
+
+        // At the threshold: no code. The amount of the one refund counts, not the order's total (Br 20,000).
+        Call at = refund(shop, order, amount(threshold, "step-up-at-0001"), plain);
+        assertThat(at.status()).as(String.valueOf(at.body())).isEqualTo(201);
+
+        // One unit above: a code, whoever asks. Nothing moves without it.
+        long before = refundable(shop, order, plain).get("refundedMinor").asLong();
+        long drawerBefore = expected(shop);
+        Call over = call(
+                post(shop.salon().path("/orders/" + order + "/refunds")),
+                amount(threshold + 1, "step-up-over-01"),
+                plain);
+        assertThat(over.status()).isEqualTo(403);
+        assertThat(over.text("code")).isEqualTo("STEP_UP_REQUIRED");
+        assertThat(refundable(shop, order, plain).get("refundedMinor").asLong()).isEqualTo(before);
+        assertThat(expected(shop)).isEqualTo(drawerBefore);
+
+        // A code that is too old, and a code of someone who is not in this business, are refused.
+        assertThat(call(
+                                post(shop.salon().path("/orders/" + order + "/refunds")),
+                                amount(threshold + 1, "step-up-over-01"),
+                                staleStepUp(shop.salon().owner()))
+                        .status())
+                .as("a code older than five minutes")
+                .isEqualTo(401);
+        Shop other = shop();
+        assertThat(call(
+                                post(shop.salon().path("/orders/" + order + "/refunds")),
+                                amount(threshold + 1, "step-up-over-01"),
+                                stepUp(other.salon().owner()))
+                        .status())
+                .as("someone else's code")
+                .isEqualTo(404);
+        // A colleague who may not refund stays refused even with a code of their own.
+        Person cashier = newMember(shop.salon(), "CASHIER");
+        assertThat(call(
+                                post(shop.salon().path("/orders/" + order + "/refunds")),
+                                amount(threshold + 1, "step-up-over-01"),
+                                stepUp(cashier))
+                        .status())
+                .isEqualTo(403);
+        assertThat(refundable(shop, order, plain).get("refundedMinor").asLong()).isEqualTo(before);
+
+        // With a fresh code it goes through; repeating the same request needs no new code and gives back nothing more.
+        String fresh = stepUp(shop.salon().owner());
+        Call done = call(
+                post(shop.salon().path("/orders/" + order + "/refunds")),
+                amount(threshold + 1, "step-up-over-01"),
+                fresh);
+        assertThat(done.status()).as(String.valueOf(done.body())).isEqualTo(201);
+        long after = refundable(shop, order, plain).get("refundedMinor").asLong();
+        assertThat(after).isEqualTo(before + threshold + 1);
+        Call repeated = call(
+                post(shop.salon().path("/orders/" + order + "/refunds")),
+                amount(threshold + 1, "step-up-over-01"),
+                plain);
+        assertThat(repeated.status()).as(String.valueOf(repeated.body())).isEqualTo(201);
+        assertThat(refundable(shop, order, plain).get("refundedMinor").asLong()).isEqualTo(after);
+
+        // A small refund afterwards needs none, and neither does what is asked in lines once it is below the threshold.
+        assertThat(refund(shop, order, amount(10_000, "step-up-small-1"), plain).status())
+                .isEqualTo(201);
+        assertThat(ledgerSum()).isZero();
+    }
 }
