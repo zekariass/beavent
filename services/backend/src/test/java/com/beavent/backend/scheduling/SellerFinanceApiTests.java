@@ -81,8 +81,16 @@ class SellerFinanceApiTests extends PayoutTestSupport {
                 .as("someone who is not in the business")
                 .isIn(403, 404);
 
-        // The spreadsheet lists each movement, money in positive and out negative, in whole birr.
-        Call csv = call(get(shop.salon().path("/finance/export?" + period)), null, token);
+        // The spreadsheet holds the business's whole money trail: it needs a fresh code first (docs/07 9.2).
+        Call noCode = call(get(shop.salon().path("/finance/export?" + period)), null, token);
+        assertThat(noCode.status()).isEqualTo(403);
+        assertThat(noCode.text("code")).isEqualTo("STEP_UP_REQUIRED");
+
+        // It lists each movement, money in positive and out negative, in whole birr.
+        Call csv = call(
+                get(shop.salon().path("/finance/export?" + period)),
+                null,
+                stepUp(shop.salon().owner()));
         assertThat(csv.status()).isEqualTo(200);
         String[] lines = csv.raw().strip().split("\r\n");
         assertThat(lines[0]).isEqualTo("date,time,type,sale,method,amount,note");

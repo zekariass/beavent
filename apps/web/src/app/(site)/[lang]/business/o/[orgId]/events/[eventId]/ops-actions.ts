@@ -1,17 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
-import { createApiClient } from "@beavent/api-client";
 import { localToInstant } from "@beavent/venue";
 import { routeLanguage, translator } from "@/lib/i18n";
-import {
-  API_URL,
-  REFRESH_COOKIE,
-  cookieOptions,
-  portalApi,
-  problemText,
-} from "@/lib/business/session";
+import { portalApi, problemText } from "@/lib/business/session";
+import { sendStepUpCode, stepUpClient } from "@/lib/business/step-up";
 
 // What an organizer does while an event runs (plan 6.6): pause, postpone, cancel, take one ticket back, and the
 // attendee spreadsheet (which needs a fresh code).
@@ -150,36 +143,6 @@ export interface ExportState {
   filename?: string;
 }
 
-/** Sends a fresh code to the signed-in person's verified phone (or, without one, their verified email). */
-async function sendCode(language: string) {
-  const t = translator(routeLanguage(language));
-  const api = await portalApi(language);
-  const { data: me } = await api.GET("/v1/me");
-  if (!me) return { error: t("events.ops.export.error.session") };
-  const body =
-    me.phone && me.phoneVerified
-      ? {
-          phone: me.phone,
-          purpose: "STEP_UP" as const,
-          channel: "SMS" as const,
-          clientApp: "PARTNER_PORTAL" as const,
-          language,
-        }
-      : me.email && me.emailVerified
-        ? {
-            email: me.email,
-            purpose: "STEP_UP" as const,
-            channel: "EMAIL" as const,
-            clientApp: "PARTNER_PORTAL" as const,
-            language,
-          }
-        : null;
-  if (!body) return { error: t("events.ops.export.error.noContact") };
-  const { data, error } = await api.POST("/v1/auth/otp/request", { body });
-  if (!data) return { error: problemText(error, t("events.ops.export.error.sendCode")) };
-  return { challengeId: data.challengeId, sentTo: "phone" in body ? body.phone : body.email };
-}
-
 /** Sends a code first; with the code, makes the file with the filters it was asked for (a query string). */
 export async function exportAttendees(
   language: string,
@@ -191,24 +154,12 @@ export async function exportAttendees(
 ): Promise<ExportState> {
   const t = translator(routeLanguage(language));
   if (!state.challengeId) {
-    const sent = await sendCode(language);
-    return "error" in sent && sent.error ? { error: sent.error } : sent;
+    const sent = await sendStepUpCode(language);
+    return "error" in sent ? { error: sent.error } : sent;
   }
-  const { data: stepped, error: stepError } = await (
-    await portalApi(language)
-  ).POST("/v1/auth/step-up", {
-    body: { challengeId: state.challengeId, code: text(form, "code") },
-  });
-  if (!stepped) {
-    return { ...state, error: problemText(stepError, t("events.ops.export.error.code")) };
-  }
-  // Step-up rotates the session: keep the new refresh token, or the next refresh would look like token reuse.
-  (await cookies()).set(REFRESH_COOKIE, stepped.refreshToken, cookieOptions(60 * 60 * 24 * 30));
-  const fresh = createApiClient({
-    baseUrl: API_URL,
-    getAccessToken: () => stepped.accessToken,
-    getLanguage: () => language,
-  });
+  const stepped = await stepUpClient(language, state.challengeId, text(form, "code"));
+  if ("error" in stepped) return { ...state, error: stepped.error };
+  const fresh = stepped.api;
   const query = new URLSearchParams(filters);
   const { data, response } = await fresh.GET("/v1/orgs/{orgId}/events/{eventId}/attendees/export", {
     params: {

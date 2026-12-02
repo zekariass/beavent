@@ -881,8 +881,9 @@ export interface paths {
         };
         /**
          * Everything that moved in a period, as a spreadsheet
-         * @description Needs `payouts.view`. CSV with `date,time,type,sale,method,amount,note`, oldest first; money in is positive, money
-         *     out negative, amounts in whole currency units. Types: `PAYMENT`, `REFUND`, `FEE`, `FEE_RETURNED`, `PAYOUT`, `PAID_BACK`.
+         * @description Needs `payouts.view` and a fresh one-time code (step-up; `403 STEP_UP_REQUIRED` without one). CSV with
+         *     `date,time,type,sale,method,amount,note`, oldest first; money in is positive, money out negative, amounts in whole
+         *     currency units. Types: `PAYMENT`, `REFUND`, `FEE`, `FEE_RETURNED`, `PAYOUT`, `PAID_BACK`.
          */
         get: operations["exportFinance"];
         put?: never;

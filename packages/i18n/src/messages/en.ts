@@ -874,6 +874,9 @@ export const en = {
   "finance.owed.how":
     "It is taken from the split of your next online payments, or from your next payout.",
   "finance.export": "Download as a spreadsheet",
+  "finance.export.help":
+    "A spreadsheet of every movement in the period. It holds your business's money, so we ask for a fresh code first.",
+  "finance.export.error.file": "The spreadsheet could not be made.",
   "finance.empty": "Nothing happened in this period.",
   "refund.title": "Give money back",
   "refund.intro":
