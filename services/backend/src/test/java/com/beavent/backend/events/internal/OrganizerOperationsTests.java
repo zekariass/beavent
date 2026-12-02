@@ -227,6 +227,29 @@ class OrganizerOperationsTests extends EventSalesTestSupport {
 
     // --- the attendee list ------------------------------------------------------------------------------------
 
+    /**
+     * An order number is seven digits with leading zeros ({@code 0000002}); typed into the search it must find that
+     * order and nothing else, even when another buyer's phone number happens to end in the digits that are left once
+     * the zeros are taken off. The phones are fixed here, so this does not depend on luck.
+     */
+    @Test
+    void anOrderNumberFindsOnlyThatOrderEvenWhenAPhoneEndsInItsLastDigits() throws Exception {
+        Live live = live("Number Search", false, List.of(type("General", "FREE", 0, 50)));
+        String general = typeId(live, "General");
+        // The first order of a new organizer is number 0000001, the second 0000002; the first buyer's phone ends in 2.
+        String endsInTwo = newPhone().substring(0, 12) + "2";
+        String first = guest(live, endsInTwo, "Hana Girma", general, 2, new String[1]);
+        String second = guest(live, newPhone(), "Sara Tadesse", general, 1, new String[1]);
+        String number = system.resultQuery("SELECT number FROM commerce.orders WHERE id = ?::uuid", second)
+                .fetchOne(0, String.class);
+        assertThat(number).isEqualTo("0000002");
+        assertThat(first).isNotEqualTo(second);
+
+        JsonNode byOrder = attendees(live, "?q=" + number, owner(live));
+        assertThat(byOrder.get("matching").asInt()).as(byOrder.toString()).isEqualTo(1);
+        assertThat(byOrder.get("items").get(0).get("holderName").asString()).isEqualTo("Sara Tadesse");
+    }
+
     @Test
     void theAttendeeListSearchesPagesFiltersAndKeepsContactDetailsToThoseWhoMaySeeThem() throws Exception {
         Live live = live("Who Comes", true, List.of(type("General", "FREE", 0, 50), type("VIP", "PAID", 200_000, 10)));

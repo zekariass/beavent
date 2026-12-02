@@ -104,22 +104,37 @@ class AttendeeService implements Attendees {
         String q = f.q() == null ? "" : f.q().strip();
         if (!q.isEmpty()) {
             List<String> any = new ArrayList<>();
+            List<Object> anyBinds = new ArrayList<>();
             any.add("lower(t.holder_name) LIKE ? ESCAPE '\\'");
-            binds.add(like(q));
+            anyBinds.add(like(q));
             any.add("lower(o.number) LIKE ? ESCAPE '\\'");
-            binds.add(like(q));
+            anyBinds.add(like(q));
             String serial = TicketIssuance.normalizeSerial(q);
             if (serial != null) {
                 any.add("t.serial = ?");
-                binds.add(serial);
+                anyBinds.add(serial);
             }
             String digits = q.replaceAll("\\D", "");
             if (q.matches("[+()\\d\\s-]+") && digits.length() >= 4) {
                 String tail = digits.replaceFirst("^0+", "");
                 any.add("t.holder_phone_e164 LIKE ?");
-                binds.add("%" + (tail.isEmpty() ? digits : tail));
+                anyBinds.add("%" + (tail.isEmpty() ? digits : tail));
             }
-            sql.append(" AND (").append(String.join(" OR ", any)).append(")");
+            // An order number typed in full finds that order and nothing else: its digits would otherwise also be read
+            // as
+            // the end of a phone number (the zeros are taken off) and every buyer whose phone ends in them would match
+            // too.
+            String exact = q.toLowerCase();
+            sql.append(" AND (lower(o.number) = ? OR (NOT EXISTS (SELECT 1 FROM events.tickets x"
+                            + " JOIN commerce.orders xo ON xo.id = x.order_id"
+                            + " WHERE x.org_id = ? AND x.event_id = ? AND lower(xo.number) = ?) AND (")
+                    .append(String.join(" OR ", any))
+                    .append(")))");
+            binds.add(exact);
+            binds.add(orgId);
+            binds.add(eventId);
+            binds.add(exact);
+            binds.addAll(anyBinds);
         }
         return sql.toString();
     }
