@@ -1016,6 +1016,7 @@ Built in slices, in this order (re-cut 26 Nov 2026 so that each ends with someth
 - OWASP ASVS L2 checklist; dependency and secrets scanning.
 - Penetration test of auth, tenancy/RLS, payments and file access.
 - Step-up codes enforced for every sensitive action (payouts, refunds, member access, exports, KYB, flags); admin sessions at most 12 hours.
+- **Reviewed (2 Dec 2026, lane F, `chore/security-review`)**: a code review against ASVS 4.0 level 2 with a numbered list of findings, in [`docs/security/asvs-l2-review.md`](security/asvs-l2-review.md). Fixed with regression tests: admin sessions now end 12 hours after sign-in (SEC-01), a locked account cannot refresh (SEC-02), the finance spreadsheet needs a fresh code (SEC-03), request bodies are size-limited (SEC-04), the web app sends security headers (SEC-05). `.github/workflows/security.yml` runs gitleaks (blocking) and dependency scans (report only until the existing findings are cleared) on every pull request and weekly. **Open, need decisions:** step-up for refunds and event cancellation, which has no "large" threshold yet (SEC-06); the client address behind the edge proxy (SEC-07, with hosting D5/D6). **Re-run** over the features that land later (lane F rule).
 
 **9.3 Operations.**
 - Dashboards: payment success rate, webhook lag, polling backlog, refund float, receivables, reconciliation exceptions, hold-expiry lag, SMS delivery.

@@ -1,5 +1,6 @@
 package com.beavent.backend.payments.web;
 
+import com.beavent.backend.identity.Assurance;
 import com.beavent.backend.payments.SellerFinance;
 import com.beavent.backend.tenancy.OrgAccess;
 import java.math.BigDecimal;
@@ -43,6 +44,9 @@ class SellerFinanceController {
     @GetMapping("/v1/orgs/{orgId}/finance/export")
     ResponseEntity<String> export(@PathVariable UUID orgId, @RequestParam LocalDate from, @RequestParam LocalDate to) {
         UUID org = OrgAccess.current().require("payouts.view").orgId();
+        // An export of the business's whole money trail (docs/03 §2.6, docs/07 9.2): a fresh code first, like the
+        // attendee list.
+        Assurance.requireStepUp();
         StringBuilder csv = new StringBuilder("date,time,type,sale,method,amount,note\r\n");
         for (SellerFinance.Line line : finance.lines(org, from, to)) {
             var local = line.at().atZone(ZONE);

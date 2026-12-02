@@ -1,0 +1,174 @@
+# Security review: OWASP ASVS 4.0 level 2 (plan step 9.2)
+
+Reviewed on 2 December 2026 (lane F, branch `chore/security-review`) against the code in this repository at `9596375`.
+It is a code review of our own repository, not a penetration test of a running environment. Every status below was set
+after reading the code or a test named in the evidence column; nothing is marked met on trust. Paths are under
+`services/backend/src/main/java/com/beavent/backend/` unless they start with `apps/`, `db/` or `.github/`.
+
+Status: **met**, **partly** (works, with a gap named in the finding), **not met**, **n/a**.
+
+## 1. Findings
+
+Severity is the review's own judgement (impact times how easy it is to reach). Fixed findings have a regression test
+that failed before the fix and passes after it (`services/backend/src/test/java/com/beavent/backend/security/` unless
+named).
+
+| Id | Severity | Finding | State |
+| --- | --- | --- | --- |
+| SEC-01 | Medium | **Admin sessions did not end after 12 hours.** `Sessions.rotate` gave every refreshed admin-console token a new 12-hour life, so a session lasted as long as someone kept refreshing it (the web proxy refreshes about every ten minutes while the console is in use). Plan 9.2 and doc 03 §1 say at most 12 hours. | **Fixed** (e384184): the family's first row caps refresh, access and step-up tokens (`Sessions.absoluteLimit`). `SessionLifetimeTests` |
+| SEC-02 | Medium | **A locked, suspended or closed account kept its sessions.** Refresh checked the token, not the account, so `users.status <> 'ACTIVE'` only stopped new sign-ins. | **Fixed** (e384184): refresh revokes the family and answers 401. `SessionLifetimeTests` |
+| SEC-03 | Medium | **The business finance spreadsheet (`GET /v1/orgs/{orgId}/finance/export`) needed no fresh code.** Plan 9.2 and doc 03 §2.6 list exports among the step-up actions; only the attendee list and the admin payout batch had it. | **Fixed** (d25c246): `Assurance.requireStepUp()`; the business console asks for the code (shared helper `lib/business/step-up.ts`, the attendee export uses it too). `SellerFinanceApiTests` |
+| SEC-04 | Medium | **No limit on request body size.** Every JSON body is read into memory, and the unauthenticated webhook endpoints (`/v1/hooks/*`) store what they receive, so anyone could grow `payments.webhook_events` or exhaust memory. | **Fixed** (6ee7b3d): `RequestSizeLimitFilter`, 128 KB for webhooks, 10 MB elsewhere (`beavent.web.max-webhook-bytes`, `beavent.web.max-request-bytes`), 413 problem answer; chunked bodies are cut at the limit. `RequestSizeLimitTests`, `RequestSizeLimitFilterTest` |
+| SEC-05 | Medium | **The web platform sent no security headers** (no framing protection, nosniff, referrer policy, HSTS, permissions policy). | **Fixed** (8daa00c): `apps/web/src/lib/security-headers.ts` through `next.config.ts`. `apps/web/test/security-headers.test.ts`. A script CSP is not part of this (SEC-12). |
+| SEC-06 | Medium | **Refunds and event cancellation need no fresh code.** Plan 9.2 and doc 04 §8 say "large refunds". The organizer-side endpoints that move money back (`POST .../box-office/sales/{orderId}/refunds`, `POST .../orders/{orderId}/refunds`, `POST .../refund-requests/{id}/decision`, `POST .../events/{eventId}/cancel`, `.../postpone`, `.../tickets/{ticketId}/void`) check the role only. `design/beavent/EVENTS_MARKETPLACE_DESIGN.md` P-22 also asks for a code on cancel. | **Open: needs an owner decision.** No "large" threshold exists anywhere, and each endpoint needs a code sheet in the console and in the business app (the box office refund is made at a door, with a cashier). Recommendation: step-up on event cancel and on any refund above a per-market amount, set in the fee policy desk. |
+| SEC-07 | Medium | **Per-IP limits trust a header any client can set.** `server.forward-headers-strategy=framework` (`application.properties`) makes `getRemoteAddr()` the first value of `X-Forwarded-For` (checked with `ForwardedHeaderFilter` from Spring 7.1: `X-Forwarded-For: 1.2.3.4, 9.9.9.9` gives `1.2.3.4`). Reached directly, or through an edge that appends instead of replacing, a client picks a new address on every request and avoids every per-IP limit (sign-in codes, holds, guest orders, door pairing, ticket serial check). | **Open: needs the hosting decision (D5/D6).** Either the edge must overwrite `X-Forwarded-For` and the API must be reachable only from it, or switch to `server.forward-headers-strategy=native` with `server.tomcat.remoteip.internal-proxies` set to the edge's addresses (Tomcat then ignores the header from anyone else and uses the right-most untrusted entry). Add to the runbook for the edge. |
+| SEC-08 | Low | Dependency findings that were already there (`.github/workflows/security.yml`): npm `cross-spawn` 7.0.6 (critical, command injection when spawning batch files on Windows; a transitive of the Expo CLI, a development tool), `minimatch` 10.2.6 (2 moderate), `terser` 5.51.2 (moderate), `node-forge` 1.4.3 (low); Gradle `guava` 32.1.3-android (high, GHSA-xxph-c9ww-hj94) on the **test** classpath only (the OpenAPI validator). Nothing in the shipped API image. | **Open, reported by CI** (non-blocking until cleared). `npm audit fix` or an Expo update clears the npm ones; a newer `swagger-request-validator-mockmvc` (`build.gradle`, test scope) clears guava. |
+| SEC-09 | Low | Taking away a sensitive permission from a custom role needs no code (`Roles.update` guards only the added permissions; docs/03 §2.6 says "granting or taking away"). | Open, small: step-up when `current - new` holds a sensitive permission. |
+| SEC-10 | Low | Provider sign-in: the nonce is chosen by the client in the same request (`NimbusIdTokenVerifier`), so a stolen Google or Apple ID token can be replayed until it expires (about an hour) from another device. | Open: issue the nonce from the API (`POST /v1/auth/oauth/nonce`, single use) when provider sign-in is switched on (it is off until client ids are configured). |
+| SEC-11 | Low | Access tokens are not revocable before they expire (10 minutes; 5 for step-up): logout, session revoke, SEC-02 and role removal take effect on refresh. Staff roles and organization membership are re-read on every request, so those end at once. | Accepted by design (stateless JWT); noted for ASVS V3.3. |
+| SEC-12 | Low | The web app has no script policy (CSP with nonces); XSS is prevented by React escaping, the two `dangerouslySetInnerHTML` uses are our own generated QR SVG and JSON-LD with `<` escaped. | Open: add a nonce-based CSP in a separate step (Next.js nonces need dynamic rendering). |
+| SEC-13 | Low | The door manifest (names, phone numbers) is kept in plain files in the app's private folder (`apps/business-mobile/src/door/storage.ts`); the credential is in the keystore. | Accepted for the pilot: relies on the phone's own encryption. Revisit with a device-bound key. |
+| SEC-14 | Low | Sign-in code abuse is bounded but real: 5 codes an hour per phone lets anyone lock a known person out of code sign-in for an hour; SMS cost is bounded per phone and per IP (SEC-07 applies), with no per-country or global ceiling. | Accepted for the pilot; add a global SMS budget alert with the SMS provider (D4). |
+
+## 2. ASVS chapters
+
+### V2 Authentication
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Sign-in by one-time code or provider; no passwords, no stored credentials to leak (V2.1, V2.5, V2.6) | met | `identity/internal/SignIn.java`; password and authenticator tables dropped (`db/migration/V2_03`). |
+| Codes: random, hashed with a keyed HMAC, 5-minute life, 5 attempts, single use, constant-time compare (V2.7) | met | `Otps.java` (`otpCodeHash`, `constantTimeEquals` l.146, attempts committed before failing); `IdentityProperties.Otp`; `IdentityApiTests.wrongCodesUseUpAttemptsAndTheCodeIsSingleUse`. |
+| Rate limits and no account enumeration (V2.2) | partly | 5 codes an hour per destination and 30 per IP, 30 s between codes (`Otps.java` l.87-89); the answer is the same for known and unknown numbers; per-IP limits depend on SEC-07; lock-out of a number is SEC-14. |
+| Step-up for sensitive actions (V2.8, plan 9.2) | partly | Enforced: payout accounts (`SellerPaymentsController`), role and member changes (`Members`, `Roles.guardGrant`), attendee export, finance export (SEC-03), and in the admin console KYB, payout review and desk, refund desk, receivables, fee policy, reconciliation go-live and suspension, flags (`Assurance.requireStepUp` in `admin/internal/*`). Not enforced: SEC-06, SEC-09. |
+| Provider ID tokens verified (signature, issuer, audience, expiry, nonce) (V2.9) | partly | `NimbusIdTokenVerifier.verify`; nonce replay SEC-10. |
+| Admin console tokens only for staff (V2.10) | met | `SignIn.complete` (staff role check), `StaffInterceptor` (audience `ADMIN_CONSOLE` and a live staff role on every request). |
+
+### V3 Session management
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Opaque refresh tokens: 256-bit random, only a keyed hash stored, rotated on every use, reuse revokes the family (V3.2, V3.3) | met | `Sessions.rotate` (l.84 `REUSE_DETECTED`), `Crypto.tokenHash`; `IdentityApiTests.refreshRotatesAndReusingAnOldRefreshTokenRevokesTheWholeSession`. |
+| Access tokens: ES256, issuer, audience and claims checked, 10 minutes | met | `JwtKeys.jwtDecoder` (algorithm fixed to ES256, no `alg` negotiation), `validateAudienceAndClaims`; `IdentityApiTests.forgedOrMissingTokensAreRejectedAndJwksIsPublic`. |
+| Absolute session lifetime; admin at most 12 hours (V3.3.2) | met (after SEC-01) | `Sessions.absoluteLimit`; `SessionLifetimeTests`. Other clients slide for 30 days by design. |
+| Account state honoured (V3.3) | met (after SEC-02) | `Sessions.rotate`. |
+| Logout and revoke; tokens revocable (V3.3.1, V3.3.4) | partly | `/v1/auth/logout`, `/v1/me/sessions/{id}`; access tokens live out their minutes (SEC-11). |
+| Cookies of the web platform: httpOnly, Secure in production, SameSite (V3.4) | met | `apps/web/src/proxy.ts` `writeCookies`; `lib/*/session.ts`; guest order key `lib/events/orders.ts` (httpOnly, lax, 30 days, one per order, never in a URL); admin cookies `strict`. |
+| CSRF (V4.2.2 / V3.5) | met | API is bearer-only (`SecurityConfiguration` l.35, no cookies, no sessions); the web's cookies are `lax` or `strict` and only server code reads them; Next.js server actions check the origin. |
+| Device credential of a door scanner (V3.5) | met | `DoorService`: 256-bit random, only a SHA-256 stored, expiry, revocation, one credential per installation; pairing code 8 of 31 characters, 15 minutes, single use, 20 tries per IP per 10 minutes (`DoorDeviceController` l.94; SEC-07). `DoorDevicesApiTests`. |
+
+### V4 Access control
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Deny by default; public endpoints are declared per module (V4.1.1) | met | `SecurityConfiguration` (`anyRequest().authenticated()`; public list from `PublicEndpoints` beans, 15 modules, all reviewed). |
+| Organization isolation: membership check on every `/v1/orgs/{orgId}/**`, 404 for non-members, then the database context narrowed to the organization (V4.1.3, V4.2.1) | met | `OrgContextInterceptor`; `RequestContextTransactionManager` sets `platform.set_request_context` on every transaction; row-level security on every table with `org_id` (`db/migration/V1_90__security.sql`, `FORCE ROW LEVEL SECURITY`); `db/tests/03_tenant_isolation.sql`, `04_schema_lint.sql` (fails the build for a table without it); `RequestContextIsolationTests`. |
+| IDOR on endpoints that take ids in the path: events, ticket types, holds, attendees, exports, box office, door devices, files, orders | met | Services reached through `/v1/orgs/...` that use the RLS-free system role (`system.`) filter by `org_id` or first prove that the parent belongs to the organization. Read for this review: `AttendeeService`, `TicketsService`, `BoxOfficeService.plan`, `DoorService`, `ScanningService`, `Files`, `EventsService.saveCover`, `Organizations.requireImage`, `Verification`, `Extras`, `TeamProfiles` (a file id must belong to the organization); `/v1/me/**` filters by the caller (`CheckoutService.own`, `TicketCredentialService`); cross-organization tests in `EventsApiTests`, `BoxOfficeTests`, `DoorDevicesApiTests`, `DoorScanningTests`, `OrganizerOperationsTests`, `FilesApiTests`, `TenancyApiTests`. A scan listed every plain-SQL query without `org_id`; those of events, marketing and scheduling were read and are keyed by an id already proven to belong to the organization, or by a secret. The background jobs and projections of discovery, comms and payments were not read one by one. This is a reading, not a proof: the suite has no generic "every route, another organization's ids" sweep (worth adding). |
+| Guest orders and ticket lookup | met | Guest key: 256 bits, only a hash stored (`CheckoutService.newKey`, l.688), must match the order id, cleared when claimed; 120 tries a minute per IP; serial check answers yes or no only, 30 a minute per IP (`TicketCredentialController` l.69). |
+| Permissions inside an organization; no privilege escalation (V4.1.5, V4.2.1) | met | `OrgAccess.require`, `holdsAll`; `Roles.guardGrant`; `Members.update` (cannot grant what you do not hold, cannot make an owner); invitations are accepted only by the verified phone or email they were sent to (`Invitations.accept`). A scan of the mutating endpoints under `/v1/orgs` for a permission call in the controller left about a hundred that check inside the service; a sample was read (marketing, refunds, sales, checkout, event lifecycle, files, team, invitations) and checks its permission. The rest were not read one by one. |
+| Staff: roles per market, re-read on every request, market filters | met | `StaffInterceptor`, `StaffAccess.requireInMarket`, `marketFilter`; `AdminApiTests`. |
+| Step-up on sensitive actions | partly | see V2 and SEC-06. |
+
+### V5 Validation, sanitization and encoding
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Parameterised queries (V5.3.4, V5.3.5) | met | About 450 uses of jOOQ plain SQL were searched for user input reaching SQL text; the dynamic ones (attendees, listing search, merge, lifecycle, notifier) were read. Dynamic SQL is built only from constants and placeholders: the attendee search (`AttendeeService.where`: every value, including the `LIKE` text with `%` and `_` escaped, is a bind), the listing search (`ListingSearch`: sort and direction come from enums), `ClientMerge` (table and column names from a constant list), `LifecycleService`/`TicketCredentialService` (`?` lists). No finding. |
+| Output encoding, XSS in the web app (V5.3.3) | met | React escaping throughout; `dangerouslySetInnerHTML` only for our own QR SVG (`TicketScreen.tsx`, `share/page.tsx`) and JSON-LD with `<` escaped (`e/[organizer]/[event]/page.tsx` l.157); no markdown or HTML from users is rendered. Script policy: SEC-12. |
+| CSV and formula injection (V5.2.x) | met | Cells starting with `= + - @ TAB CR` are prefixed with `'`: `AttendeeService.cell`, `SellerFinanceController.cell`, `PayoutService.cell` (payout batch, always quoted). The client import reads CSV but never writes user text into a spreadsheet. Tested in `OrganizerOperationsTests` (`AttendeeService.cell`). |
+| Open redirects (V5.1.5) | met | No redirect takes its target from a parameter: `l/[code]/route.ts` redirects to a path under the language prefix; provider return URLs are built from `beavent.web.public-url` and a server-held token; the payment page address comes from the provider's answer. |
+| SSRF (V12.6) | met | The API fetches only configured hosts (payment providers, Expo push, Google and Apple key sets, S3); no user-supplied URL is ever requested. |
+| Input validation (V5.1) | met | Bean validation on request bodies with the OpenAPI contract validated against every test response (`ApiTestSupport`); sizes and patterns on text. |
+
+### V6 Stored cryptography (applies because of keys and secrets)
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Approved algorithms, keys from the environment, derived per purpose | met | `Crypto` (HMAC-SHA-256 sub-keys, AES-256-GCM), `SecretBox` (payout account numbers sealed, only masked forms shown, revealing is step-up and audited), `JwtKeys` (ES256 key from the secret manager, rotation by `previous-public-jwks`). The `local` profile has fixed development keys, allowed in `.gitleaks.toml` and never used elsewhere (required variables have no defaults in `application.properties`). |
+
+### V7 Error handling and logging
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| No stack traces or internals to the client (V7.4) | met | `ProblemHandler`: every error is `problem+json` with a stable code and request id; database errors map to codes without the SQL (`SqlStateProblems`); unhandled errors answer a fixed text. |
+| Nothing sensitive in logs (V7.1) | partly | No log statement writes tokens, codes, keys or numbers in the production path (searched). The development providers (`LoggingSmsGateway`, `LoggingEmailGateway`, `LoggingPushGateway`) write codes and messages: `beavent.sms.provider=log` is for local use; the property has no default, so production must choose a provider, but nothing stops `log` being chosen there (add a startup refusal when the profile is not `local` once a real provider exists, plan D4). Metric labels never carry a person (`OperationalMetricsTests`). Webhook headers are stored with signatures replaced by "present" (`WebhookInbox.redact`). |
+| Security events audited (V7.2) | met | `Audit` records sign-in, session start and reuse, step-up, member and role changes, file access, exports, every admin action with before and after. |
+
+### V8 Data protection
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Sensitive data classified; secrets and tokens hashed or sealed at rest | met | Refresh tokens, guest keys, device credentials, payment-link and invitation tokens: hash only. Codes: HMAC. Payout numbers: AES-GCM. KYB documents: private bucket, 60-second signed URL, audited (`Files.accessUrl`, `Kyb.documentUrl`). |
+| Responses with personal data are not cached (V8.2) | met | Spring Security's default `Cache-Control: no-store` on API answers; explicit `noStore` on tickets, door data and exports. |
+| Personal data on devices | partly | SEC-13. |
+| Contact details only for roles allowed to see them | met | `customers.contact_details` decides whether attendee lists carry phones and emails (`OrgOperationsController`). |
+
+### V9 Communications
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| TLS, HSTS | partly | TLS ends at the edge (hosting not decided, D5/D6). The web app now sends HSTS (SEC-05); the API sends it on requests it sees as secure, which depends on the forwarded protocol (SEC-07). |
+| CORS limited to listed origins, no credentials | met | `SecurityConfiguration.corsConfigurationSource` (none allowed by default, `allowCredentials(false)`). |
+| Calls to providers | met | Configured base URLs; ArifPay and Chapa keys from the environment. |
+
+### V10 Malicious code
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| No dynamic code execution, no backdoors | met | No `eval`, reflection on input, or deserialization of untrusted objects found; JSON only. |
+| Dependencies and secrets scanned | partly (after this change) | `.github/workflows/security.yml`: gitleaks on the whole history (blocking; clean after the allow-list), OSV for Gradle, `npm audit` (report only because of SEC-08); Dependabot weekly (`.github/dependabot.yml`). |
+
+### V11 Business logic
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| No overselling under concurrent sales | met | Counters move only through `events.inventory_movements` (trigger) and `CHECK (sold + reserved + held <= capacity)` is the last guard (`V1_07__events.sql` l.252); concurrent sales are tested in `BoxOfficeTests` (parallel sellers against one capacity). |
+| No double refund or payment | met | Provider amount, currency and reference must match the attempt (`PaymentProcessor.apply`, `AMOUNT_MISMATCH`); second payment becomes a duplicate refund request; refunds, ledger and box-office movements have unique idempotency keys (`V1_12`, `V1_13`, `V7_04`); `Idempotency-Key` is a required header on box-office sales and refunds (`OrgBoxOfficeController`). |
+| Promo codes counted atomically | met | `OrdersService.claimRedemption` (conditional `UPDATE ... WHERE count < max`). Per-person limits are per client record, so a new phone number is a new person (accepted). |
+| Transfers | met | One pending transfer per ticket (partial unique index), 10 offers an hour per sender, 5 a day per recipient, answers and views limited (`TicketTransferService`). |
+| Holds and reservation by bots | partly | Booking holds 30 an hour per IP, guest orders 20 an hour per IP and 10 per verified phone, unpaid orders per phone capped, holds expire; the per-IP limits depend on SEC-07. |
+| Webhooks: signature, replay, idempotency | met | Chapa: HMAC compared in constant time, refused when wrong (`ChapaAdapter.verifySignature`, `WebhookInbox` l.81); ArifPay: unsigned, so stored as a hint and confirmed by a lookup of the attempt; exact replays deduplicated by body hash; size bounded (SEC-04). `PaymentProviderApiTests`. |
+
+### V12 Files and resources
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Type, size, content checks; malware scan; no path traversal | met | Per-purpose type and size policy (`Purposes`); the object's stored size and type must match what was declared (`Files.complete`); magic bytes checked (`Purposes.contentMatches`); ClamAV scan; public images re-encoded (drops EXIF and payloads) with a pixel limit against decompression bombs (`ImageVariants`, 40 MP); storage keys are generated from ids, the client's name is kept only for display after control characters and paths are removed. `FilesApiTests`. |
+| Public and private separation | met | Private bucket by default; public bucket only for processed public images; KYC and documents served through short signed URLs after a permission check; files visible only inside their organization or to their owner (`platform.files` policy). |
+
+### V13 API and web service
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Contract-driven API, content types enforced, no mass assignment | met | OpenAPI contract validated in every API test; request records, not entities. |
+| Request size limits (V13.1.x) | met (after SEC-04) | `RequestSizeLimitFilter`. |
+| Rate limits on unauthenticated endpoints | partly | Sign-in codes, holds, availability, search, event pages, quotes, guest orders, key lookups, serial check, door pairing, links are limited per IP; payment links, receipts and gift-card tender are protected by 256-bit tokens or 80-bit codes instead of a limit; `/v1/auth/refresh` and `/v1/auth/oauth/*` have none (random tokens; cost only). SEC-07 weakens all per-IP limits. |
+| Metrics endpoint | met | `/actuator/prometheus` answers only to a bearer token compared in constant time, 404 when `METRICS_TOKEN` is not set (`MetricsSecurityConfiguration`); `OperationalMetricsTests`. Health shows no details. |
+
+### V14 Configuration
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| No secrets in the repository; secrets from the environment | met | gitleaks over 126 commits: 4 hits, all fixed development keys of the `local` profile and published Ed25519 test vectors, allow-listed in `.gitleaks.toml`. Required secrets have no default (`application.properties`). |
+| Least-privilege database roles | met | `beavent_app` (RLS), `beavent_identity`, `beavent_system`, `beavent_readonly` (`V1_90__security.sql`); the schema owner is used only by Flyway. |
+| Containers do not run as root | met | `USER app` (`services/backend/Dockerfile`), `USER node` (`docker/next-app.Dockerfile`). |
+| Security headers | met for the web app (SEC-05); the API sends Spring Security's defaults (nosniff, frame deny, no-cache). |
+| Unneeded features off | met | No basic auth, form login or sessions (`SecurityConfiguration`); no generated user; only `health`, `info`, `prometheus` exposed. |
+| Dependency scanning | partly | see V10 and SEC-08. |
+
+## 3. What the scanners found today
+
+| Scanner | Result |
+| --- | --- |
+| gitleaks 8.30.1, 126 commits | 4 findings, all allow-listed false positives (local development keys; Ed25519 test vectors). Clean with `.gitleaks.toml`. |
+| OSV scanner 2.7.1 on `package-lock.json` (1,049 packages) | 5 findings: `cross-spawn` 7.0.6 (critical), `minimatch` 10.2.6 (2, medium), `terser` 5.51.2 (medium), `node-forge` 1.4.3 (low). All fixable by updating. |
+| OSV scanner on the resolved Gradle dependencies (312 packages) | 1 finding: `guava` 32.1.3-android (high), test classpath only. |
+| `npm audit --omit=dev --audit-level=high` | exits non-zero because of the critical `cross-spawn` entry; the same findings as above (6 vulnerabilities: 1 critical, 4 moderate, 1 low). |
+
+CI runs gitleaks as a blocking job and the other two as report-only jobs until SEC-08 is cleared.
+
+## 4. Not verified here
+
+- Anything about the running deployment: the edge, TLS, headers added by a proxy, network exposure of `/actuator/*`, the API being reachable other than through the edge (SEC-07).
+- A practical penetration test (the task was a code review; nothing was run against any environment).
+- The mobile apps beyond token and door-credential storage; the real SMS, email and push providers (do not exist yet); ArifPay and Chapa production behaviour (stubs and fakes only).
+- A generic cross-organization sweep over every route (recommended as a test, see V4).

@@ -2,6 +2,7 @@ package com.beavent.backend.identity.internal;
 
 import static com.beavent.db.iam.Tables.DEVICES;
 import static com.beavent.db.iam.Tables.SESSIONS;
+import static com.beavent.db.iam.Tables.USERS;
 
 import com.beavent.backend.identity.Assurance;
 import com.beavent.backend.platform.ApiException;
@@ -55,7 +56,7 @@ public class Sessions {
         UUID deviceId = upsertDevice(userId, client.device());
         UUID familyId = UUID.randomUUID();
         TokenPair tokens =
-                insert(userId, familyId, client.clientApp(), deviceId, assurance, client, accessTtl(assurance));
+                insert(userId, familyId, client.clientApp(), deviceId, assurance, client, accessTtl(assurance), null);
         audit.record(new Audit.Entry(
                 Audit.Actor.USER,
                 userId,
@@ -98,17 +99,41 @@ public class Sessions {
         if (current.getExpiresAt().toInstant().isBefore(Instant.now())) {
             return RotationResult.rejected();
         }
+        // A locked, suspended or closed account keeps no session: its refresh tokens stop working at once (the access
+        // token in hand lives out its few minutes).
+        String accountStatus = dsl.select(USERS.STATUS)
+                .from(USERS)
+                .where(USERS.ID.eq(current.getUserId()))
+                .fetchOne(USERS.STATUS);
+        if (!"ACTIVE".equals(accountStatus)) {
+            revokeFamily(
+                    current.getFamilyId(),
+                    "CLOSED".equals(accountStatus) || "MERGED".equals(accountStatus) ? "ACCOUNT_CLOSED" : "ADMIN");
+            return RotationResult.rejected();
+        }
+        Instant limit = absoluteLimit(current);
+        if (limit != null && !limit.isAfter(Instant.now())) {
+            revokeFamily(current.getFamilyId(), "EXPIRED");
+            return RotationResult.rejected();
+        }
         Assurance assurance = Assurance.valueOf(current.getAssuranceLevel());
-        return RotationResult.ok(replace(current, client, assurance, accessTtl(assurance)));
+        return RotationResult.ok(replace(current, client, assurance, accessTtl(assurance), limit));
     }
 
     /** Re-issues the caller's session with a short-lived STEP_UP access token. */
     public TokenPair stepUp(UUID userId, UUID familyId, ClientContext client) {
         SessionsRecord current = active(userId, familyId);
-        TokenPair base =
-                replace(current, client, Assurance.valueOf(current.getAssuranceLevel()), properties.stepUpTokenTtl());
+        Instant limit = absoluteLimit(current);
+        if (limit != null && !limit.isAfter(Instant.now())) {
+            throw new ApiException(ProblemCode.UNAUTHENTICATED, "This session has ended. Please sign in again.");
+        }
+        TokenPair base = replace(
+                current, client, Assurance.valueOf(current.getAssuranceLevel()), properties.stepUpTokenTtl(), limit);
         Instant now = Instant.now();
         Instant expires = now.plus(properties.stepUpTokenTtl());
+        if (limit != null && limit.isBefore(expires)) {
+            expires = limit;
+        }
         String stepUpAccess = keys.sign(userId, familyId, current.getClientApp(), Assurance.STEP_UP, now, expires);
         audit.userAction(userId, "session.step_up", "iam.session", familyId.toString());
         return new TokenPair(
@@ -245,8 +270,28 @@ public class Sessions {
         return row;
     }
 
+    /**
+     * When a session family must end whatever its refreshing: admin-console sessions last at most
+     * {@code adminRefreshTokenTtl} (12 hours) from the sign-in, however often they are refreshed (docs/07 9.2). Other
+     * clients slide, so this is {@code null} for them.
+     */
+    private Instant absoluteLimit(SessionsRecord current) {
+        if (!"ADMIN_CONSOLE".equals(current.getClientApp())) {
+            return null;
+        }
+        OffsetDateTime started = dsl.select(DSL.min(SESSIONS.CREATED_AT))
+                .from(SESSIONS)
+                .where(SESSIONS.FAMILY_ID.eq(current.getFamilyId()))
+                .fetchOne(0, OffsetDateTime.class);
+        return started == null ? null : started.toInstant().plus(properties.adminRefreshTokenTtl());
+    }
+
     private TokenPair replace(
-            SessionsRecord current, ClientContext client, Assurance assurance, java.time.Duration accessTtl) {
+            SessionsRecord current,
+            ClientContext client,
+            Assurance assurance,
+            java.time.Duration accessTtl,
+            Instant notAfter) {
         current.setRevokedAt(OffsetDateTime.now());
         current.setRevokeReason("ROTATED");
         current.setRotatedAt(OffsetDateTime.now());
@@ -263,7 +308,8 @@ public class Sessions {
                 current.getDeviceId(),
                 assurance,
                 merged,
-                accessTtl);
+                accessTtl,
+                notAfter);
     }
 
     private TokenPair insert(
@@ -273,11 +319,15 @@ public class Sessions {
             UUID deviceId,
             Assurance assurance,
             ClientContext client,
-            java.time.Duration accessTtl) {
+            java.time.Duration accessTtl,
+            Instant notAfter) {
         String refreshToken = Crypto.randomToken();
         Instant now = Instant.now();
         Instant refreshExpires = now.plus(
                 "ADMIN_CONSOLE".equals(clientApp) ? properties.adminRefreshTokenTtl() : properties.refreshTokenTtl());
+        if (notAfter != null && notAfter.isBefore(refreshExpires)) {
+            refreshExpires = notAfter;
+        }
         dsl.insertInto(SESSIONS)
                 .set(SESSIONS.USER_ID, userId)
                 .set(SESSIONS.CLIENT_APP, clientApp)
@@ -293,6 +343,9 @@ public class Sessions {
                 .set(SESSIONS.EXPIRES_AT, OffsetDateTime.ofInstant(refreshExpires, ZoneOffset.UTC))
                 .execute();
         Instant accessExpires = now.plus(accessTtl);
+        if (notAfter != null && notAfter.isBefore(accessExpires)) {
+            accessExpires = notAfter;
+        }
         String access = keys.sign(userId, familyId, clientApp, assurance, now, accessExpires);
         return new TokenPair(userId, familyId, access, accessExpires, refreshToken, refreshExpires);
     }

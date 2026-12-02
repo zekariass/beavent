@@ -847,6 +847,9 @@ export const am: Catalogue = {
   "finance.owed.paidBack": "በዚህ ጊዜ የተመለሰ",
   "finance.owed.how": "ከሚቀጥሉት የበይነመረብ ክፍያዎችዎ ወይም ከሚቀጥለው ክፍያዎ ይወሰዳል።",
   "finance.export": "እንደ ሰንጠረዥ አውርድ",
+  "finance.export.help":
+    "በወቅቱ የተንቀሳቀሰውን ገንዘብ ሁሉ የያዘ ሰንጠረዥ። የንግድዎን ገንዘብ ስለሚይዝ መጀመሪያ አዲስ ኮድ እንጠይቃለን።",
+  "finance.export.error.file": "ሰንጠረዡን ማዘጋጀት አልተቻለም።",
   "finance.empty": "በዚህ ጊዜ ምንም አልተከሰተም።",
   "refund.title": "ገንዘብ መመለስ",
   "refund.intro":

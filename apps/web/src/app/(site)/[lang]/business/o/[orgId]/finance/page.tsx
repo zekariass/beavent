@@ -11,6 +11,7 @@ import {
   inputBaseClass,
   listClass,
 } from "@/components/business/ui";
+import { ExportForm } from "./ExportForm";
 
 const PRESETS = ["month", "last", "days30", "year"] as const;
 type Preset = (typeof PRESETS)[number];
@@ -196,12 +197,7 @@ export default async function FinancePage({
         </>
       )}
 
-      <a
-        className="bv-type-label self-start underline"
-        href={`${base}/export?from=${chosen.from}&to=${chosen.to}`}
-      >
-        {t("finance.export")}
-      </a>
+      <ExportForm language={language} orgId={orgId} from={chosen.from} to={chosen.to} />
     </>
   );
 }
