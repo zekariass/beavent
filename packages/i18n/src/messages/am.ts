@@ -2115,6 +2115,7 @@ export const am: Catalogue = {
     "ቤቬንት ገንዘቡን መመለስ ከመጀመሩ በፊት ከእርስዎ {amount} ያስፈልገዋል፤ ከዚያ ያነሰ ገንዘብ ስለያዘ ነው። ለቤቬንት ይክፈሉ፤ ሲመዘገብ ገንዘቡ በራሱ መመለስ ይጀምራል።",
   "events.ops.error": "አልተሳካም። እባክዎ እንደገና ይሞክሩ።",
   "portal.events.kind.CLASS_SERIES": "ትምህርት (ይደገማል፣ አሠልጣኝና ክፍል አለው)",
+  "portal.events.kind.other": "ዝግጅት",
   "portal.events.check.CLASS": "አሠልጣኝና ክፍል",
   "events.class.step": "ትምህርት",
   "events.class.intro":

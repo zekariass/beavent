@@ -3,6 +3,7 @@ import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
 import { buttonClass, listClass } from "@/components/business/ui";
 import { whenText } from "./when";
+import { eventKindKey } from "@/lib/event-text";
 
 const TABS = ["UPCOMING", "DRAFTS", "PAST"] as const;
 type Tab = (typeof TABS)[number];
@@ -75,7 +76,7 @@ export default async function EventsPage({
                     ? whenText(e.nextStartsAt, e.timezone, language)
                     : t("portal.events.noDate")}
                   {" · "}
-                  {t(`portal.events.kind.${e.kind}`)}
+                  {t(eventKindKey(e.kind))}
                   {" · "}
                   {t(`portal.events.format.${e.format as "IN_PERSON"}`)}
                 </span>

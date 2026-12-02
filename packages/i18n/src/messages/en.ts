@@ -2197,6 +2197,7 @@ export const en = {
     "Beavent needs {amount} from you before it can start the refunds, because it holds less than that for you. Pay it to Beavent and the refunds start by themselves once it is recorded.",
   "events.ops.error": "That did not work. Please try again.",
   "portal.events.kind.CLASS_SERIES": "Class (repeats, with an instructor and a room)",
+  "portal.events.kind.other": "Event",
   "portal.events.check.CLASS": "Instructor and room",
   "events.class.step": "Class",
   "events.class.intro":

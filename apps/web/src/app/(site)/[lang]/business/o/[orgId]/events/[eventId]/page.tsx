@@ -16,6 +16,7 @@ import { PatternForm } from "./PatternForm";
 import { ClassForm } from "./ClassForm";
 import { ClassDates } from "./ClassDates";
 import { CapacityForm, HoldForm, TicketTypeForm, type TicketTypeInitial } from "./TicketForms";
+import { eventKindKey } from "@/lib/event-text";
 import {
   ContentForm,
   DetailsForm,
@@ -746,7 +747,7 @@ export default async function EventPage({
         </Link>
         <h1 className="bv-type-title1">{title}</h1>
         <p className="bv-type-label text-fg-muted">
-          {t(`portal.events.status.${event.status}`)} · {t(`portal.events.kind.${event.kind}`)}
+          {t(`portal.events.status.${event.status}`)} · {t(eventKindKey(event.kind))}
         </p>
       </div>
 
