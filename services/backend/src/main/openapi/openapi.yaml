@@ -24,6 +24,8 @@ security:
 tags:
   - name: Events
     description: Writing, dating, placing and publishing events
+  - name: Door
+    description: Scanner devices and the people who work an event's door
   - name: Marketing
     description: SMS campaigns, counted links, and stopping from a message
   - name: Notifications
@@ -452,6 +454,20 @@ paths:
     $ref: ./events/paths.yaml#/orgEventSubmit
   /v1/orgs/{orgId}/events/{eventId}/withdraw:
     $ref: ./events/paths.yaml#/orgEventWithdraw
+  /v1/orgs/{orgId}/events/{eventId}/devices:
+    $ref: ./events/paths.yaml#/orgEventDevices
+  /v1/orgs/{orgId}/events/{eventId}/devices/{deviceId}/pairing-code:
+    $ref: ./events/paths.yaml#/orgEventDevicePairingCode
+  /v1/orgs/{orgId}/events/{eventId}/devices/{deviceId}/revoke:
+    $ref: ./events/paths.yaml#/orgEventDeviceRevoke
+  /v1/orgs/{orgId}/events/{eventId}/staff:
+    $ref: ./events/paths.yaml#/orgEventStaff
+  /v1/orgs/{orgId}/events/{eventId}/staff/{assignmentId}:
+    $ref: ./events/paths.yaml#/orgEventStaffMember
+  /v1/door/pair:
+    $ref: ./events/paths.yaml#/doorPair
+  /v1/door/device:
+    $ref: ./events/paths.yaml#/doorDevice
   /v1/orgs/{orgId}/marketing/audience:
     $ref: ./marketing/paths.yaml#/marketingAudience
   /v1/orgs/{orgId}/marketing/campaigns:
@@ -616,3 +632,10 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: Short-lived access token from /v1/auth/* (ES256, 10 minutes).
+    deviceAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: >-
+        A scanner device's credential from `POST /v1/door/pair`, sent as `Authorization: Device <credential>`
+        (not a person's token).

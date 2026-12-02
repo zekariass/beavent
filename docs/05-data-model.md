@@ -171,9 +171,9 @@ Migration order follows dependencies: `00 foundation · 01 ref · 02 iam · 03 t
 | `inventory_movements` | Append-only RESERVE/RELEASE/CONFIRM/SELL/RETURN/HOLD/UNHOLD/HOLD_SELL; trigger maintains buckets and enforces lifecycle |
 | `inventory_holds` | Organizer holds |
 | `seat_maps`, `seat_map_versions`, `seats`, `occurrence_seats` | Versioned layouts; per-occurrence seat state (unique per seat) |
-| `staff_assignments` | Event-scoped staff (check-in, box office) |
+| `staff_assignments` | Event-scoped staff (check-in, box office, event manager) for one event or one date, optionally for a time; permissions granted for that event only (7.1) |
 | `tickets`, `ticket_transfers` | One credential per admission (hash only; rotated on transfer); unique per line/unit/admission |
-| `checkin_devices`, `scans`, `admissions` | Scoped devices with offline manifests; idempotent scan log; authoritative admission state |
+| `checkin_devices`, `scans`, `admissions` | Scoped devices (registered, paired by a one-time code, credential kept as a hash, expiring and revocable; 7.1) with offline manifests; idempotent scan log; authoritative admission state |
 
 ### commerce (19)
 | Table | Purpose |

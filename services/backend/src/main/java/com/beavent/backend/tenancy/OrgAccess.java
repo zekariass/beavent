@@ -2,8 +2,10 @@ package com.beavent.backend.tenancy;
 
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.ProblemCode;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * The caller's verified membership in the organization named by the request path ({@code /v1/orgs/{orgId}/...}).
@@ -12,6 +14,7 @@ import java.util.UUID;
  *
  * @param permissions organization permission codes of the member's role (owners hold every permission)
  * @param locationIds the locations the member may work in; ignored when {@code allLocations}
+ * @param eventGrants what the member may do at one event (or one date) only, from their event assignments
  */
 public record OrgAccess(
         UUID orgId,
@@ -21,13 +24,26 @@ public record OrgAccess(
         boolean isOwner,
         Set<String> permissions,
         boolean allLocations,
-        Set<UUID> locationIds) {
+        Set<UUID> locationIds,
+        List<EventGrant> eventGrants) {
+
+    /**
+     * Permissions held for one event, or for one date of it when {@code occurrenceId} is set.
+     *
+     * @param permissions the permission codes of the assignment's {@link EventRole}
+     */
+    public record EventGrant(UUID eventId, UUID occurrenceId, Set<String> permissions) {
+        public EventGrant {
+            permissions = Set.copyOf(permissions);
+        }
+    }
 
     private static final ThreadLocal<OrgAccess> CURRENT = new ThreadLocal<>();
 
     public OrgAccess {
         permissions = Set.copyOf(permissions);
         locationIds = Set.copyOf(locationIds);
+        eventGrants = List.copyOf(eventGrants);
     }
 
     /**
@@ -48,6 +64,42 @@ public record OrgAccess(
     /** @throws ApiException {@link ProblemCode#FORBIDDEN} unless the member holds {@code permission} */
     public OrgAccess require(String permission) {
         if (!can(permission)) {
+            throw new ApiException(ProblemCode.FORBIDDEN, "Your role does not allow this (" + permission + ").");
+        }
+        return this;
+    }
+
+    /** The permission for the whole event: from the organization role or from an assignment to the event. */
+    public boolean canForEvent(String permission, UUID eventId) {
+        return can(permission)
+                || eventGrants.stream()
+                        .anyMatch(g -> g.occurrenceId() == null
+                                && g.eventId().equals(eventId)
+                                && g.permissions().contains(permission));
+    }
+
+    /** The permission for one date of an event: held for the organization, the whole event, or that date. */
+    public boolean canForOccurrence(String permission, UUID eventId, UUID occurrenceId) {
+        return canForEvent(permission, eventId)
+                || eventGrants.stream()
+                        .anyMatch(g -> occurrenceId.equals(g.occurrenceId())
+                                && g.eventId().equals(eventId)
+                                && g.permissions().contains(permission));
+    }
+
+    /** The dates of {@code eventId} for which the member holds {@code permission} through an assignment to one date. */
+    public Set<UUID> occurrencesWith(String permission, UUID eventId) {
+        return eventGrants.stream()
+                .filter(g -> g.occurrenceId() != null
+                        && g.eventId().equals(eventId)
+                        && g.permissions().contains(permission))
+                .map(EventGrant::occurrenceId)
+                .collect(Collectors.toSet());
+    }
+
+    /** @throws ApiException {@link ProblemCode#FORBIDDEN} unless the member holds {@code permission} for the event */
+    public OrgAccess requireForEvent(String permission, UUID eventId) {
+        if (!canForEvent(permission, eventId)) {
             throw new ApiException(ProblemCode.FORBIDDEN, "Your role does not allow this (" + permission + ").");
         }
         return this;

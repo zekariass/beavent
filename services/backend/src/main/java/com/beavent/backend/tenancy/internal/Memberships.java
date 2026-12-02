@@ -10,7 +10,9 @@ import static com.beavent.db.tenant.Tables.ROLE_PERMISSIONS;
 
 import com.beavent.backend.identity.MembershipDirectory;
 import com.beavent.backend.platform.SystemDb;
+import com.beavent.backend.tenancy.EventRole;
 import com.beavent.backend.tenancy.OrgAccess;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -83,8 +85,29 @@ public class Memberships implements MembershipDirectory {
                         owner,
                         permissions,
                         allLocations,
-                        locations),
+                        locations,
+                        eventGrants(orgId, row.get(MEMBERS.ID))),
                 row.get(ORGANIZATIONS.STATUS));
+    }
+
+    /** The member's current assignments to single events and dates (events.staff_assignments). */
+    private List<OrgAccess.EventGrant> eventGrants(UUID orgId, UUID memberId) {
+        List<OrgAccess.EventGrant> grants = new ArrayList<>();
+        for (var row : system.resultQuery(
+                        "SELECT event_id, occurrence_id, role FROM events.staff_assignments"
+                                + " WHERE org_id = ? AND member_id = ? AND (valid_during IS NULL OR valid_during @> now())",
+                        orgId,
+                        memberId)
+                .fetch()) {
+            try {
+                EventRole role = EventRole.valueOf(row.get("role", String.class));
+                grants.add(new OrgAccess.EventGrant(
+                        row.get("event_id", UUID.class), row.get("occurrence_id", UUID.class), role.permissions()));
+            } catch (IllegalArgumentException unknownRole) {
+                // A role this version does not know grants nothing.
+            }
+        }
+        return grants;
     }
 
     @Override

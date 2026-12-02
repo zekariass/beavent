@@ -24,6 +24,8 @@ security:
 tags:
   - name: Events
     description: Writing, dating, placing and publishing events
+  - name: Door
+    description: Scanner devices and the people who work an event's door
   - name: Marketing
     description: SMS campaigns, counted links, and stopping from a message
   - name: Notifications
@@ -7615,6 +7617,249 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/devices:
+    get:
+      tags:
+        - Door
+      operationId: listDoorDevices
+      summary: The scanner devices of an event
+      description: Needs `events.checkin` or `events.manage`, for the organization or for this event through an assignment. A person assigned to some dates only sees those dates' devices. Neither the pairing code nor the credential is ever in it.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoorDeviceList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Door
+      operationId: registerDoorDevice
+      summary: Register a scanner device
+      description: Needs `events.manage` for the event (or, for a device of one date, for that date). The answer carries a one-time pairing code, shown once and valid for a few minutes, that the device exchanges for its credential (`POST /v1/door/pair`). An event can have 50 devices that are not revoked. `409` when the event is over.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoorDeviceRequest'
+      responses:
+        '201':
+          description: Registered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoorDeviceRegistration'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/events/{eventId}/devices/{deviceId}/pairing-code:
+    post:
+      tags:
+        - Door
+      operationId: newDoorDevicePairingCode
+      summary: A new pairing code for a device that is not paired yet
+      description: Needs `events.manage` for the device's scope. The old code stops working. `409` once the device is paired or was revoked (register it again).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/DeviceId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoorDeviceRegistration'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/devices/{deviceId}/revoke:
+    post:
+      tags:
+        - Door
+      operationId: revokeDoorDevice
+      summary: Take a scanner device out of use
+      description: Needs `events.manage` for the device's scope. The device's credential and pairing code stop working at once. Revoking a revoked device is not an error.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/DeviceId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoorDeviceRevokeRequest'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoorDevice'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/events/{eventId}/staff:
+    get:
+      tags:
+        - Door
+      operationId: listEventStaff
+      summary: People assigned to work one event
+      description: Needs `events.manage` for the organization or for this event.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoorAssignmentList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Door
+      operationId: assignEventStaff
+      summary: Assign a team member to one event (or one date)
+      description: 'Needs `events.manage` for the whole organization, and the permissions of the role (a person cannot give what they do not hold). The member works that event only, on top of their organization role: give a door-only person the organization role `EVENT_STAFF`, which has no permissions of its own. `CHECK_IN` scans, `BOX_OFFICE` scans and sells, `EVENT_MANAGER` runs the door of the event (devices, staff). `409` for a duplicate or an inactive member.'
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoorAssignmentRequest'
+      responses:
+        '201':
+          description: Assigned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoorAssignment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/events/{eventId}/staff/{assignmentId}:
+    delete:
+      tags:
+        - Door
+      operationId: unassignEventStaff
+      summary: Take an assignment away
+      description: Needs `events.manage` for the whole organization.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - name: assignmentId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/door/pair:
+    post:
+      tags:
+        - Door
+      operationId: pairDoorDevice
+      summary: Exchange a pairing code for a device credential
+      description: 'Public: the code is the proof. It works once, within a few minutes of being shown. The answer carries the credential, shown once (only its hash is kept), valid until a day after the last date ends and never longer than 90 days. `404` for a code that is wrong, used or expired; `429` after too many tries from one address. A phone that already holds a credential of the same organization gets this one instead.'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoorPairRequest'
+      responses:
+        '200':
+          description: Paired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoorPaired'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/door/device:
+    get:
+      tags:
+        - Door
+      operationId: getDoorDevice
+      summary: The device itself
+      description: 'Authenticated by the device credential (`Authorization: Device <credential>`). Says where the device works and carries the server''s clock. `401` when the credential is unknown, revoked or expired: the device must be paired again.'
+      security:
+        - deviceAuth: []
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoorDeviceSelf'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /v1/orgs/{orgId}/marketing/audience:
     get:
       tags:
@@ -10078,6 +10323,11 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: Short-lived access token from /v1/auth/* (ES256, 10 minutes).
+    deviceAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: 'A scanner device''s credential from `POST /v1/door/pair`, sent as `Authorization: Device <credential>` (not a person''s token).'
   schemas:
     HookReceipt:
       type: object
@@ -18824,6 +19074,241 @@ components:
         publishAt:
           $ref: '#/components/schemas/Instant'
           description: When to publish after any review; now when absent.
+    DoorDevice:
+      type: object
+      required:
+        - id
+        - name
+        - eventId
+        - status
+        - offlineEnabled
+        - registeredBy
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          type: string
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+          description: The one date the device works; absent = every date of the event.
+        status:
+          type: string
+          enum:
+            - PENDING
+            - PAIRING_EXPIRED
+            - ACTIVE
+            - EXPIRED
+            - REVOKED
+          description: '`PENDING` a pairing code is waiting; `PAIRING_EXPIRED` the code ran out (ask for another); `ACTIVE`; `EXPIRED` the credential ran out; `REVOKED`.'
+        offlineEnabled:
+          type: boolean
+        platform:
+          type: string
+          enum:
+            - IOS
+            - ANDROID
+            - WEB
+        appVersion:
+          type: string
+        pairingExpiresAt:
+          $ref: '#/components/schemas/Instant'
+        pairedAt:
+          $ref: '#/components/schemas/Instant'
+        credentialExpiresAt:
+          $ref: '#/components/schemas/Instant'
+        lastSeenAt:
+          $ref: '#/components/schemas/Instant'
+        revokedAt:
+          $ref: '#/components/schemas/Instant'
+        revokeReason:
+          type: string
+        registeredBy:
+          $ref: '#/components/schemas/Uuid'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+    DoorDeviceList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DoorDevice'
+    DoorDeviceRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+          description: Limit the device to one date of the event (absent = every date).
+        offlineEnabled:
+          type: boolean
+          description: May the device work from a downloaded manifest without internet? Default true.
+    DoorDeviceRegistration:
+      type: object
+      required:
+        - device
+        - pairingCode
+        - pairingExpiresAt
+      properties:
+        device:
+          $ref: '#/components/schemas/DoorDevice'
+        pairingCode:
+          type: string
+          description: Eight characters shown as `XXXX-XXXX`, in this answer only; only its hash is kept.
+        pairingExpiresAt:
+          $ref: '#/components/schemas/Instant'
+    DoorDeviceRevokeRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 200
+    DoorAssignment:
+      type: object
+      required:
+        - id
+        - memberId
+        - userId
+        - name
+        - role
+        - eventId
+        - active
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        memberId:
+          $ref: '#/components/schemas/Uuid'
+        userId:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          type: string
+        role:
+          type: string
+          enum:
+            - EVENT_MANAGER
+            - CHECK_IN
+            - BOX_OFFICE
+            - SUPPORT
+            - HOST
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        validFrom:
+          $ref: '#/components/schemas/Instant'
+        validUntil:
+          $ref: '#/components/schemas/Instant'
+        active:
+          type: boolean
+          description: Holds right now.
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+    DoorAssignmentList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DoorAssignment'
+    DoorAssignmentRequest:
+      type: object
+      required:
+        - memberId
+        - role
+      properties:
+        memberId:
+          $ref: '#/components/schemas/Uuid'
+        role:
+          type: string
+          enum:
+            - EVENT_MANAGER
+            - CHECK_IN
+            - BOX_OFFICE
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+          description: One date of the event; absent = the whole event.
+        validFrom:
+          $ref: '#/components/schemas/Instant'
+        validUntil:
+          $ref: '#/components/schemas/Instant'
+    DoorPairRequest:
+      type: object
+      required:
+        - code
+        - installationId
+        - platform
+      properties:
+        code:
+          type: string
+          maxLength: 20
+          description: The pairing code as shown, with or without the dash, in any case.
+        installationId:
+          type: string
+          minLength: 8
+          maxLength: 100
+          description: Generated by the app on first launch.
+        platform:
+          type: string
+          enum:
+            - IOS
+            - ANDROID
+            - WEB
+        appVersion:
+          type: string
+          maxLength: 40
+    DoorEventSummary:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        title:
+          type: string
+    DoorPaired:
+      type: object
+      required:
+        - device
+        - credential
+        - credentialExpiresAt
+        - event
+      properties:
+        device:
+          $ref: '#/components/schemas/DoorDevice'
+        credential:
+          type: string
+          description: 'Send as `Authorization: Device <credential>`. Shown once; only its hash is kept.'
+        credentialExpiresAt:
+          $ref: '#/components/schemas/Instant'
+        event:
+          $ref: '#/components/schemas/DoorEventSummary'
+    DoorDeviceSelf:
+      type: object
+      required:
+        - device
+        - event
+        - serverTime
+      properties:
+        device:
+          $ref: '#/components/schemas/DoorDevice'
+        event:
+          $ref: '#/components/schemas/DoorEventSummary'
+        serverTime:
+          $ref: '#/components/schemas/Instant'
+          description: The server's clock, for noticing a wrong clock on the device.
     Audience:
       type: string
       enum:
@@ -21439,3 +21924,15 @@ components:
       description: Only these places, as a comma-separated list of location ids (at most 20), for the places a person booked before.
       schema:
         type: string
+    EventId:
+      name: eventId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Uuid'
+    DeviceId:
+      name: deviceId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Uuid'

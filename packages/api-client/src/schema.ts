@@ -3665,6 +3665,154 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{orgId}/events/{eventId}/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The scanner devices of an event
+         * @description Needs `events.checkin` or `events.manage`, for the organization or for this event through an assignment. A person assigned to some dates only sees those dates' devices. Neither the pairing code nor the credential is ever in it.
+         */
+        get: operations["listDoorDevices"];
+        put?: never;
+        /**
+         * Register a scanner device
+         * @description Needs `events.manage` for the event (or, for a device of one date, for that date). The answer carries a one-time pairing code, shown once and valid for a few minutes, that the device exchanges for its credential (`POST /v1/door/pair`). An event can have 50 devices that are not revoked. `409` when the event is over.
+         */
+        post: operations["registerDoorDevice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/devices/{deviceId}/pairing-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A new pairing code for a device that is not paired yet
+         * @description Needs `events.manage` for the device's scope. The old code stops working. `409` once the device is paired or was revoked (register it again).
+         */
+        post: operations["newDoorDevicePairingCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/devices/{deviceId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a scanner device out of use
+         * @description Needs `events.manage` for the device's scope. The device's credential and pairing code stop working at once. Revoking a revoked device is not an error.
+         */
+        post: operations["revokeDoorDevice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * People assigned to work one event
+         * @description Needs `events.manage` for the organization or for this event.
+         */
+        get: operations["listEventStaff"];
+        put?: never;
+        /**
+         * Assign a team member to one event (or one date)
+         * @description Needs `events.manage` for the whole organization, and the permissions of the role (a person cannot give what they do not hold). The member works that event only, on top of their organization role: give a door-only person the organization role `EVENT_STAFF`, which has no permissions of its own. `CHECK_IN` scans, `BOX_OFFICE` scans and sells, `EVENT_MANAGER` runs the door of the event (devices, staff). `409` for a duplicate or an inactive member.
+         */
+        post: operations["assignEventStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/staff/{assignmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take an assignment away
+         * @description Needs `events.manage` for the whole organization.
+         */
+        delete: operations["unassignEventStaff"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/door/pair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange a pairing code for a device credential
+         * @description Public: the code is the proof. It works once, within a few minutes of being shown. The answer carries the credential, shown once (only its hash is kept), valid until a day after the last date ends and never longer than 90 days. `404` for a code that is wrong, used or expired; `429` after too many tries from one address. A phone that already holds a credential of the same organization gets this one instead.
+         */
+        post: operations["pairDoorDevice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/door/device": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The device itself
+         * @description Authenticated by the device credential (`Authorization: Device <credential>`). Says where the device works and carries the server's clock. `401` when the credential is unknown, revoked or expired: the device must be paired again.
+         */
+        get: operations["getDoorDevice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/marketing/audience": {
         parameters: {
             query?: never;
@@ -8692,6 +8840,102 @@ export interface components {
             /** @description When to publish after any review; now when absent. */
             publishAt?: components["schemas"]["Instant"];
         };
+        DoorDevice: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            eventId: components["schemas"]["Uuid"];
+            /** @description The one date the device works; absent = every date of the event. */
+            occurrenceId?: components["schemas"]["Uuid"];
+            /**
+             * @description `PENDING` a pairing code is waiting; `PAIRING_EXPIRED` the code ran out (ask for another); `ACTIVE`; `EXPIRED` the credential ran out; `REVOKED`.
+             * @enum {string}
+             */
+            status: "PENDING" | "PAIRING_EXPIRED" | "ACTIVE" | "EXPIRED" | "REVOKED";
+            offlineEnabled: boolean;
+            /** @enum {string} */
+            platform?: "IOS" | "ANDROID" | "WEB";
+            appVersion?: string;
+            pairingExpiresAt?: components["schemas"]["Instant"];
+            pairedAt?: components["schemas"]["Instant"];
+            credentialExpiresAt?: components["schemas"]["Instant"];
+            lastSeenAt?: components["schemas"]["Instant"];
+            revokedAt?: components["schemas"]["Instant"];
+            revokeReason?: string;
+            registeredBy: components["schemas"]["Uuid"];
+            createdAt: components["schemas"]["Instant"];
+        };
+        DoorDeviceList: {
+            items: components["schemas"]["DoorDevice"][];
+        };
+        DoorDeviceRequest: {
+            name: string;
+            /** @description Limit the device to one date of the event (absent = every date). */
+            occurrenceId?: components["schemas"]["Uuid"];
+            /** @description May the device work from a downloaded manifest without internet? Default true. */
+            offlineEnabled?: boolean;
+        };
+        DoorDeviceRegistration: {
+            device: components["schemas"]["DoorDevice"];
+            /** @description Eight characters shown as `XXXX-XXXX`, in this answer only; only its hash is kept. */
+            pairingCode: string;
+            pairingExpiresAt: components["schemas"]["Instant"];
+        };
+        DoorDeviceRevokeRequest: {
+            reason?: string;
+        };
+        DoorAssignment: {
+            id: components["schemas"]["Uuid"];
+            memberId: components["schemas"]["Uuid"];
+            userId: components["schemas"]["Uuid"];
+            name: string;
+            /** @enum {string} */
+            role: "EVENT_MANAGER" | "CHECK_IN" | "BOX_OFFICE" | "SUPPORT" | "HOST";
+            eventId: components["schemas"]["Uuid"];
+            occurrenceId?: components["schemas"]["Uuid"];
+            validFrom?: components["schemas"]["Instant"];
+            validUntil?: components["schemas"]["Instant"];
+            /** @description Holds right now. */
+            active: boolean;
+            createdAt: components["schemas"]["Instant"];
+        };
+        DoorAssignmentList: {
+            items: components["schemas"]["DoorAssignment"][];
+        };
+        DoorAssignmentRequest: {
+            memberId: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            role: "EVENT_MANAGER" | "CHECK_IN" | "BOX_OFFICE";
+            /** @description One date of the event; absent = the whole event. */
+            occurrenceId?: components["schemas"]["Uuid"];
+            validFrom?: components["schemas"]["Instant"];
+            validUntil?: components["schemas"]["Instant"];
+        };
+        DoorPairRequest: {
+            /** @description The pairing code as shown, with or without the dash, in any case. */
+            code: string;
+            /** @description Generated by the app on first launch. */
+            installationId: string;
+            /** @enum {string} */
+            platform: "IOS" | "ANDROID" | "WEB";
+            appVersion?: string;
+        };
+        DoorEventSummary: {
+            id: components["schemas"]["Uuid"];
+            title?: string;
+        };
+        DoorPaired: {
+            device: components["schemas"]["DoorDevice"];
+            /** @description Send as `Authorization: Device <credential>`. Shown once; only its hash is kept. */
+            credential: string;
+            credentialExpiresAt: components["schemas"]["Instant"];
+            event: components["schemas"]["DoorEventSummary"];
+        };
+        DoorDeviceSelf: {
+            device: components["schemas"]["DoorDevice"];
+            event: components["schemas"]["DoorEventSummary"];
+            /** @description The server's clock, for noticing a wrong clock on the device. */
+            serverTime: components["schemas"]["Instant"];
+        };
         /**
          * @description `FOLLOWERS`: people who follow the business and keep "news and offers" on. `CLIENTS`: clients with a phone number
          *     and a recorded agreement to hear from the business. `PAST_CLIENTS`: those clients who came within `days` (default
@@ -9735,6 +9979,8 @@ export interface components {
         Business: string;
         /** @description Only these places, as a comma-separated list of location ids (at most 20), for the places a person booked before. */
         Location: string;
+        EventId: components["schemas"]["Uuid"];
+        DeviceId: components["schemas"]["Uuid"];
     };
     requestBodies: never;
     headers: never;
@@ -16639,6 +16885,252 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listDoorDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorDeviceList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    registerDoorDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoorDeviceRequest"];
+            };
+        };
+        responses: {
+            /** @description Registered. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorDeviceRegistration"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    newDoorDevicePairingCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+                deviceId: components["parameters"]["DeviceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorDeviceRegistration"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    revokeDoorDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+                deviceId: components["parameters"]["DeviceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DoorDeviceRevokeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorDevice"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listEventStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorAssignmentList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    assignEventStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoorAssignmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Assigned. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorAssignment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    unassignEventStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+                assignmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: components["responses"]["NoContent"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    pairDoorDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoorPairRequest"];
+            };
+        };
+        responses: {
+            /** @description Paired. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorPaired"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getDoorDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorDeviceSelf"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
         };
     };
     getMarketingAudience: {
