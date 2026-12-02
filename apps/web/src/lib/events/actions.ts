@@ -1,0 +1,256 @@
+"use server";
+
+import type { Schemas } from "@beavent/api-client";
+import { revalidatePath } from "next/cache";
+import type { Result } from "@/lib/customer/actions";
+import {
+  customerApi,
+  normalizePhone,
+  problemCode,
+  problemText,
+  publicApi,
+} from "@/lib/customer/session";
+import { forgetGuestKeys, guestKeyOf, guestOrderIds, rememberGuestKey } from "@/lib/events/orders";
+
+export type EventQuote = Schemas["EventQuote"];
+export type EventOrder = Schemas["EventOrder"];
+/** Whose order it is: the signed-in person's, or a guest's (opened with the key kept on this browser). */
+export type OrderMode = "me" | "guest";
+export interface TicketChoice {
+  ticketTypeId: string;
+  quantity: number;
+  amountMinor?: number;
+}
+
+const fail = (error: unknown): { ok: false; code?: string; message: string } => ({
+  ok: false,
+  code: problemCode(error),
+  message: problemText(error, ""),
+});
+
+/** The all-in price of the tickets chosen. Public; nothing is reserved. */
+export async function quoteTickets(
+  language: string,
+  organizer: string,
+  event: string,
+  input: { occurrenceId: string; items: TicketChoice[]; promoCode?: string },
+): Promise<Result<EventQuote>> {
+  const { data, error } = await publicApi(language).POST(
+    "/v1/public/events/{organizerSlug}/{eventSlug}/quote",
+    {
+      params: { path: { organizerSlug: organizer, eventSlug: event } },
+      body: {
+        occurrenceId: input.occurrenceId,
+        items: input.items,
+        ...(input.promoCode?.trim() ? { promoCode: input.promoCode.trim() } : {}),
+      },
+    },
+  );
+  if (!data) return fail(error);
+  return { ok: true, value: data };
+}
+
+/** A signed-in person's order. A free order comes back confirmed; any other waits for payment. */
+export async function placeMemberOrder(
+  language: string,
+  organizer: string,
+  event: string,
+  input: { occurrenceId: string; items: TicketChoice[]; promoCode?: string },
+): Promise<Result<EventOrder>> {
+  const api = await customerApi(language);
+  if (!api) return { ok: false, code: "UNAUTHENTICATED", message: "" };
+  const { data, error } = await api.POST("/v1/me/event-orders", {
+    body: {
+      organizerSlug: organizer,
+      eventSlug: event,
+      occurrenceId: input.occurrenceId,
+      items: input.items,
+      ...(input.promoCode?.trim() ? { promoCode: input.promoCode.trim() } : {}),
+    },
+  });
+  if (!data) return fail(error);
+  return { ok: true, value: data };
+}
+
+/** Step 1 of buying without an account: a code to the phone (purpose GUEST_CHECKOUT). */
+export async function sendGuestCode(
+  language: string,
+  rawPhone: string,
+): Promise<Result<{ challengeId: string; phone: string }>> {
+  const phone = normalizePhone(rawPhone);
+  const { data, error } = await publicApi(language).POST("/v1/auth/otp/request", {
+    body: {
+      phone,
+      purpose: "GUEST_CHECKOUT",
+      channel: "SMS",
+      clientApp: "WEB_MARKETPLACE",
+      language,
+    },
+  });
+  if (!data) return fail(error);
+  return { ok: true, value: { challengeId: data.challengeId, phone } };
+}
+
+/** Step 2: the order, with the code; its key goes into an httpOnly cookie, never into the URL or the page. */
+export async function placeGuestOrder(
+  language: string,
+  organizer: string,
+  event: string,
+  input: {
+    occurrenceId: string;
+    items: TicketChoice[];
+    promoCode?: string;
+    name: string;
+    challengeId: string;
+    code: string;
+  },
+): Promise<Result<EventOrder>> {
+  const { data, error } = await publicApi(language).POST(
+    "/v1/public/events/{organizerSlug}/{eventSlug}/guest-orders",
+    {
+      params: { path: { organizerSlug: organizer, eventSlug: event } },
+      body: {
+        name: input.name.trim(),
+        challengeId: input.challengeId,
+        code: input.code.trim(),
+        occurrenceId: input.occurrenceId,
+        items: input.items,
+        ...(input.promoCode?.trim() ? { promoCode: input.promoCode.trim() } : {}),
+      },
+    },
+  );
+  if (!data) return fail(error);
+  await rememberGuestKey(data.order.id, data.accessKey);
+  return { ok: true, value: data.order };
+}
+
+/** A client for the order, by whose it is. Guests need the key kept on this browser. */
+async function orderApi(language: string, mode: OrderMode, orderId: string) {
+  if (mode === "me") {
+    const api = await customerApi(language);
+    return api ? ({ mode, api } as const) : null;
+  }
+  const key = await guestKeyOf(orderId);
+  return key ? ({ mode, api: publicApi(language), key } as const) : null;
+}
+
+/** The order as it stands now. */
+export async function loadOrder(
+  language: string,
+  mode: OrderMode,
+  orderId: string,
+): Promise<Result<EventOrder>> {
+  const who = await orderApi(language, mode, orderId);
+  if (!who) return { ok: false, code: "UNAUTHENTICATED", message: "" };
+  const { data, error } =
+    who.mode === "me"
+      ? await who.api.GET("/v1/me/event-orders/{orderId}", { params: { path: { orderId } } })
+      : await who.api.GET("/v1/public/event-orders/{orderId}", {
+          params: { path: { orderId }, header: { "X-Order-Key": who.key } },
+        });
+  if (!data) return fail(error);
+  return { ok: true, value: data };
+}
+
+/** Starts (or resumes) the online payment: the provider's page to send the person to. */
+export async function startOrderPayment(
+  language: string,
+  mode: OrderMode,
+  orderId: string,
+): Promise<Result<Schemas["PaymentStart"]>> {
+  const who = await orderApi(language, mode, orderId);
+  if (!who) return { ok: false, code: "UNAUTHENTICATED", message: "" };
+  const { data, error } =
+    who.mode === "me"
+      ? await who.api.POST("/v1/me/event-orders/{orderId}/payment", {
+          params: { path: { orderId } },
+          body: { language },
+        })
+      : await who.api.POST("/v1/public/event-orders/{orderId}/payment", {
+          params: { path: { orderId }, header: { "X-Order-Key": who.key } },
+          body: { language },
+        });
+  if (!data) return fail(error);
+  return { ok: true, value: data };
+}
+
+/** Asks the provider where the payment stands (the person came back, or is waiting), then returns the order. */
+export async function checkOrderPayment(
+  language: string,
+  mode: OrderMode,
+  orderId: string,
+): Promise<Result<EventOrder>> {
+  const who = await orderApi(language, mode, orderId);
+  if (!who) return { ok: false, code: "UNAUTHENTICATED", message: "" };
+  const { data, error } =
+    who.mode === "me"
+      ? await who.api.POST("/v1/me/event-orders/{orderId}/payment/check", {
+          params: { path: { orderId } },
+        })
+      : await who.api.POST("/v1/public/event-orders/{orderId}/payment/check", {
+          params: { path: { orderId }, header: { "X-Order-Key": who.key } },
+        });
+  if (!data) return fail(error);
+  return { ok: true, value: data };
+}
+
+/** Lets go of an order that is not paid: the tickets go back on sale. */
+export async function cancelOrder(
+  language: string,
+  mode: OrderMode,
+  orderId: string,
+): Promise<Result<EventOrder>> {
+  const who = await orderApi(language, mode, orderId);
+  if (!who) return { ok: false, code: "UNAUTHENTICATED", message: "" };
+  const { data, error } =
+    who.mode === "me"
+      ? await who.api.POST("/v1/me/event-orders/{orderId}/cancel", {
+          params: { path: { orderId } },
+        })
+      : await who.api.POST("/v1/public/event-orders/{orderId}/cancel", {
+          params: { path: { orderId }, header: { "X-Order-Key": who.key } },
+        });
+  if (!data) return fail(error);
+  return { ok: true, value: data };
+}
+
+/** After signing in: a code to the phone the guest orders were bought with (purpose CLAIM_GUEST_ORDERS). */
+export async function sendClaimCode(
+  language: string,
+  rawPhone: string,
+): Promise<Result<{ challengeId: string; phone: string }>> {
+  const api = await customerApi(language);
+  if (!api) return { ok: false, code: "UNAUTHENTICATED", message: "" };
+  const phone = normalizePhone(rawPhone);
+  const { data, error } = await api.POST("/v1/auth/otp/request", {
+    body: {
+      phone,
+      purpose: "CLAIM_GUEST_ORDERS",
+      channel: "SMS",
+      clientApp: "WEB_MARKETPLACE",
+      language,
+    },
+  });
+  if (!data) return fail(error);
+  return { ok: true, value: { challengeId: data.challengeId, phone } };
+}
+
+/** Moves every guest order of the number into the account; the keys on this browser are then no longer needed. */
+export async function claimGuestOrders(
+  language: string,
+  challengeId: string,
+  code: string,
+): Promise<Result<{ claimed: number; orderIds: string[] }>> {
+  const api = await customerApi(language);
+  if (!api) return { ok: false, code: "UNAUTHENTICATED", message: "" };
+  const { data, error } = await api.POST("/v1/me/event-orders/claim", {
+    body: { challengeId, code: code.trim() },
+  });
+  if (!data) return fail(error);
+  const orderIds = data.orders.map((o) => o.id);
+  // The keys of every order this browser holds stop working once claimed: forget the ones that were.
+  const held = new Set(await guestOrderIds());
+  await forgetGuestKeys(orderIds.filter((id) => held.has(id)));
+  revalidatePath(`/${language}/tickets`, "layout");
+  return { ok: true, value: { claimed: data.claimed, orderIds } };
+}
