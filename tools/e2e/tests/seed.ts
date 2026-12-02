@@ -285,12 +285,14 @@ export function laterToday(): string {
 // --- Stage 3.5: a paid sale and a finance reviewer ----------------------------------------------------------------------
 
 const POSTGRES = process.env.POSTGRES_CONTAINER ?? "beavent-postgres-1";
+/** The database of the stack under test (a second stack on the same server uses its own name). */
+const DATABASE = process.env.POSTGRES_DB ?? "beavent";
 const LOCAL_SECRETS_KEY = process.env.SECRETS_KEY ?? "YmVhdmVudC1sb2NhbC1zZWNyZXRzLWtleS1kZXYtMzI=";
 
 /** Runs SQL against the local database (a dev stack only). */
 export function sql(query: string): void {
   execSync(
-    `docker exec ${POSTGRES} psql -U beavent -d beavent -v ON_ERROR_STOP=1 -c "${query.replace(/"/g, '\\"')}"`,
+    `docker exec ${POSTGRES} psql -U beavent -d ${DATABASE} -v ON_ERROR_STOP=1 -c "${query.replace(/"/g, '\\"')}"`,
     { stdio: "ignore" },
   );
 }
@@ -298,7 +300,7 @@ export function sql(query: string): void {
 /** Runs SQL against the local database and answers the first column of every row (a dev stack only). */
 export function query(statement: string): string[] {
   return execSync(
-    `docker exec ${POSTGRES} psql -U beavent -d beavent -v ON_ERROR_STOP=1 -t -A -c "${statement.replace(/"/g, '\\"')}"`,
+    `docker exec ${POSTGRES} psql -U beavent -d ${DATABASE} -v ON_ERROR_STOP=1 -t -A -c "${statement.replace(/"/g, '\\"')}"`,
     { encoding: "utf8" },
   )
     .split("\n")
@@ -415,7 +417,7 @@ export async function seedFinanceStaff(): Promise<string> {
       PGHOST: "localhost",
       PGPORT: "5433",
       PGUSER: "beavent",
-      PGDATABASE: "beavent",
+      PGDATABASE: DATABASE,
       PGPASSWORD: "beavent",
     },
   });

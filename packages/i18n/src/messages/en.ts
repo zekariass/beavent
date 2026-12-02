@@ -1728,6 +1728,25 @@ export const en = {
   "landing.more": "More in {city}",
   "landing.empty.title": "Nothing is listed here yet",
   "landing.empty.body": "Try another category, or see all places in {city}.",
+  "inbox.title": "Inbox",
+  "inbox.nav": "Inbox",
+  "inbox.navUnread": "Inbox, {count} unread",
+  "inbox.intro": "Everything we sent you about your bookings, in one place.",
+  "inbox.settings": "Choose how you are reminded",
+  "inbox.markAllRead": "Mark all as read",
+  "inbox.markRead": "Mark as read",
+  "inbox.dismiss": "Remove",
+  "inbox.dismissLabel": "Remove this message from your inbox",
+  "inbox.unread": "Unread",
+  "inbox.open": "Open",
+  "inbox.loadMore": "Show older messages",
+  "inbox.empty.title": "No messages yet",
+  "inbox.empty.body":
+    "Booking confirmations, reminders and other news about your bookings appear here.",
+  "inbox.error.title": "Your messages did not load",
+  "inbox.error.body": "Check your connection and try again.",
+  "inbox.actionError": "That did not work. Please try again.",
+  "inbox.signedOut": "Sign in to read your messages.",
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -7956,6 +7956,118 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /v1/me/inbox:
+    get:
+      tags:
+        - Notifications
+      operationId: listInbox
+      summary: The person's inbox, newest first
+      description: |
+        Every message the person was sent by any channel (booking changes, reminders, review requests, refunds, and, for
+        people who run a business, what the business hears), kept as items they can read in the app. Reminders appear when
+        they are due. Marketing campaigns and messages that no longer applied are not in the inbox. `title` and `body`
+        are written in `language`, or in the language on the person's account.
+      parameters:
+        - name: language
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - am
+              - en
+        - name: unreadOnly
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - $ref: '#/components/parameters/Cursor'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/me/inbox/unread:
+    get:
+      tags:
+        - Notifications
+      operationId: getInboxUnread
+      summary: How many inbox items are not read yet
+      description: For the badge on the bell; cheap to call.
+      responses:
+        '200':
+          description: The count.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxUnread'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/me/inbox/read-all:
+    post:
+      tags:
+        - Notifications
+      operationId: markInboxRead
+      summary: Mark every inbox item read
+      responses:
+        '204':
+          description: Done.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/me/inbox/{itemId}:
+    delete:
+      tags:
+        - Notifications
+      operationId: dismissInboxItem
+      summary: Remove an item from the inbox
+      description: The message itself stays on record; the person no longer sees it. `NOT_FOUND` for an item that is not theirs or was already removed.
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Removed.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/me/inbox/{itemId}/read:
+    post:
+      tags:
+        - Notifications
+      operationId: markInboxItemRead
+      summary: Mark one inbox item read (marking it again changes nothing)
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Read.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/me/reviews:
     get:
       tags:
@@ -18729,6 +18841,77 @@ components:
           type: string
           pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
           description: End of quiet hours, `HH:mm`; the next morning when earlier than `quietFrom`.
+    InboxTarget:
+      type: object
+      description: Where an inbox item leads, from what the message already knows.
+      required:
+        - type
+      properties:
+        type:
+          type: string
+          enum:
+            - APPOINTMENT
+            - WAITLIST
+            - REVIEWS
+            - BUSINESS_APPOINTMENT
+            - BUSINESS_REVIEWS
+            - BUSINESS_PAYOUTS
+          description: |
+            `APPOINTMENT` a booking of the person's (`id`); `WAITLIST` a waitlist offer (`id` is the waitlist entry);
+            `REVIEWS` the person's reviews; `BUSINESS_APPOINTMENT` a booking in a business's calendar (`orgId`, `id`);
+            `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`).
+        id:
+          $ref: '#/components/schemas/Uuid'
+        orgId:
+          $ref: '#/components/schemas/Uuid'
+    InboxItem:
+      type: object
+      required:
+        - id
+        - code
+        - title
+        - body
+        - receivedAt
+        - read
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        code:
+          type: string
+          description: The kind of message, e.g. `APPOINTMENT_CONFIRMED`.
+        title:
+          type: string
+        body:
+          type: string
+        receivedAt:
+          $ref: '#/components/schemas/Instant'
+        read:
+          type: boolean
+        target:
+          $ref: '#/components/schemas/InboxTarget'
+    InboxPage:
+      type: object
+      required:
+        - items
+        - unread
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboxItem'
+        nextCursor:
+          type: string
+          description: Pass as `cursor` for the next, older page; absent at the end.
+        unread:
+          type: integer
+          description: All unread items of the person, not only those on this page.
+    InboxUnread:
+      type: object
+      required:
+        - unread
+      properties:
+        unread:
+          type: integer
     PendingReview:
       type: object
       description: A completed visit that has no review yet and can still get one.

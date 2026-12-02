@@ -5,6 +5,7 @@ import type { Schemas } from "@beavent/api-client";
 import {
   defaultDisplayPreferences,
   formatDualDate,
+  formatDualTime,
   formatClock,
   formatEthiopianTime,
   gregorianToJdn,
@@ -608,6 +609,63 @@ export function quietHoursText(
   return {
     primary: t("notifications.quiet.range", { from: a.primary, to: b.primary }),
     secondary: t("notifications.quiet.range", { from: a.secondary, to: b.secondary }),
+  };
+}
+
+// --- in-app inbox (plan 8.4) ---------------------------------------------------------------------------------------
+
+export type InboxItem = Schemas["InboxItem"];
+export type InboxPage = Schemas["InboxPage"];
+export type InboxTarget = Schemas["InboxTarget"];
+
+/** Where an inbox item leads on the web (the path starts with the language), or `null` when it leads nowhere. */
+export function inboxWebPath(target: InboxTarget | undefined, language: Language): string | null {
+  if (!target) return null;
+  const base = `/${language}`;
+  switch (target.type) {
+    case "APPOINTMENT":
+      return target.id ? `${base}/account/bookings/${target.id}` : null;
+    case "WAITLIST":
+      return target.id ? `${base}/account/waitlist/${target.id}` : null;
+    case "REVIEWS":
+      return `${base}/account/reviews`;
+    case "BUSINESS_APPOINTMENT":
+      return target.orgId ? `${base}/business/o/${target.orgId}/calendar` : null;
+    case "BUSINESS_REVIEWS":
+      return target.orgId ? `${base}/business/o/${target.orgId}/reviews` : null;
+    case "BUSINESS_PAYOUTS":
+      return target.orgId ? `${base}/business/o/${target.orgId}/get-paid` : null;
+    default:
+      return null;
+  }
+}
+
+/** Where an inbox item leads in the consumer app, or `null` (business items are for the business app and the web). */
+export function inboxAppRoute(target: InboxTarget | undefined): string | null {
+  if (!target) return null;
+  switch (target.type) {
+    case "APPOINTMENT":
+      return target.id ? `/appointment/${target.id}` : null;
+    case "WAITLIST":
+      return target.id ? `/waitlist/${target.id}` : null;
+    case "REVIEWS":
+      return "/reviews";
+    default:
+      return null;
+  }
+}
+
+/** When an item arrived, as "Nov 26 · 3:30 PM" in the reader's first convention and the same in the other (DD7). */
+export function inboxTime(
+  receivedAt: string,
+  language: Language,
+): { primary: string; secondary: string } {
+  const prefs = defaultDisplayPreferences(calendarLanguage(language));
+  const date = formatDualDate(receivedAt, prefs, { year: false });
+  const time = formatDualTime(receivedAt, prefs);
+  return {
+    primary: `${date.primary} · ${time.primary}`,
+    secondary: `${date.secondary} · ${time.secondary}`,
   };
 }
 

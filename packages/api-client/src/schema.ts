@@ -3837,6 +3837,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The person's inbox, newest first
+         * @description Every message the person was sent by any channel (booking changes, reminders, review requests, refunds, and, for
+         *     people who run a business, what the business hears), kept as items they can read in the app. Reminders appear when
+         *     they are due. Marketing campaigns and messages that no longer applied are not in the inbox. `title` and `body`
+         *     are written in `language`, or in the language on the person's account.
+         */
+        get: operations["listInbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/inbox/unread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many inbox items are not read yet
+         * @description For the badge on the bell; cheap to call.
+         */
+        get: operations["getInboxUnread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/inbox/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark every inbox item read */
+        post: operations["markInboxRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/inbox/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove an item from the inbox
+         * @description The message itself stays on record; the person no longer sees it. `NOT_FOUND` for an item that is not theirs or was already removed.
+         */
+        delete: operations["dismissInboxItem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/inbox/{itemId}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark one inbox item read (marking it again changes nothing) */
+        post: operations["markInboxItemRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/reviews": {
         parameters: {
             query?: never;
@@ -8579,6 +8676,38 @@ export interface components {
             quietFrom: string;
             /** @description End of quiet hours, `HH:mm`; the next morning when earlier than `quietFrom`. */
             quietTo: string;
+        };
+        /** @description Where an inbox item leads, from what the message already knows. */
+        InboxTarget: {
+            /**
+             * @description `APPOINTMENT` a booking of the person's (`id`); `WAITLIST` a waitlist offer (`id` is the waitlist entry);
+             *     `REVIEWS` the person's reviews; `BUSINESS_APPOINTMENT` a booking in a business's calendar (`orgId`, `id`);
+             *     `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`).
+             * @enum {string}
+             */
+            type: "APPOINTMENT" | "WAITLIST" | "REVIEWS" | "BUSINESS_APPOINTMENT" | "BUSINESS_REVIEWS" | "BUSINESS_PAYOUTS";
+            id?: components["schemas"]["Uuid"];
+            orgId?: components["schemas"]["Uuid"];
+        };
+        InboxItem: {
+            id: components["schemas"]["Uuid"];
+            /** @description The kind of message, e.g. `APPOINTMENT_CONFIRMED`. */
+            code: string;
+            title: string;
+            body: string;
+            receivedAt: components["schemas"]["Instant"];
+            read: boolean;
+            target?: components["schemas"]["InboxTarget"];
+        };
+        InboxPage: {
+            items: components["schemas"]["InboxItem"][];
+            /** @description Pass as `cursor` for the next, older page; absent at the end. */
+            nextCursor?: string;
+            /** @description All unread items of the person, not only those on this page. */
+            unread: number;
+        };
+        InboxUnread: {
+            unread: number;
         };
         /** @description A completed visit that has no review yet and can still get one. */
         PendingReview: {
@@ -16725,6 +16854,117 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    listInbox: {
+        parameters: {
+            query?: {
+                language?: "am" | "en";
+                unreadOnly?: boolean;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getInboxUnread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The count. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxUnread"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    markInboxRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    dismissInboxItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    markInboxItemRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
     listMyReviews: {

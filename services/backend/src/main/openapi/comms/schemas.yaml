@@ -27,3 +27,58 @@ NotificationSettings:
       type: string
       pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
       description: End of quiet hours, `HH:mm`; the next morning when earlier than `quietFrom`.
+InboxTarget:
+  type: object
+  description: Where an inbox item leads, from what the message already knows.
+  required: [type]
+  properties:
+    type:
+      type: string
+      enum: [APPOINTMENT, WAITLIST, REVIEWS, BUSINESS_APPOINTMENT, BUSINESS_REVIEWS, BUSINESS_PAYOUTS]
+      description: |
+        `APPOINTMENT` a booking of the person's (`id`); `WAITLIST` a waitlist offer (`id` is the waitlist entry);
+        `REVIEWS` the person's reviews; `BUSINESS_APPOINTMENT` a booking in a business's calendar (`orgId`, `id`);
+        `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`).
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    orgId:
+      $ref: ../common/schemas.yaml#/Uuid
+InboxItem:
+  type: object
+  required: [id, code, title, body, receivedAt, read]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    code:
+      type: string
+      description: The kind of message, e.g. `APPOINTMENT_CONFIRMED`.
+    title:
+      type: string
+    body:
+      type: string
+    receivedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    read:
+      type: boolean
+    target:
+      $ref: '#/InboxTarget'
+InboxPage:
+  type: object
+  required: [items, unread]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/InboxItem'
+    nextCursor:
+      type: string
+      description: Pass as `cursor` for the next, older page; absent at the end.
+    unread:
+      type: integer
+      description: All unread items of the person, not only those on this page.
+InboxUnread:
+  type: object
+  required: [unread]
+  properties:
+    unread:
+      type: integer
