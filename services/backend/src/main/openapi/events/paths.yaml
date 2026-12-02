@@ -1542,6 +1542,295 @@ myTicket:
         $ref: ../common/responses.yaml#/Unauthorized
       '404':
         $ref: ../common/responses.yaml#/NotFound
+myTicketTransfers:
+  post:
+    tags: [Events]
+    operationId: offerMyTicket
+    summary: "Offer a ticket to someone else"
+    description: >-
+      The holder offers one ticket to a phone number (`+251911234567`) or an email address. The person is sent a message
+      with a link; they accept with an account (the one the offer names, or any signed-in person with the link). The
+      ticket keeps working for the sender until it is accepted; then it gets a **new QR text** (the old one stops working
+      at once) and the holder changes. Asking again for the same person answers the offer already waiting (`200`); an offer
+      to someone else while one is waiting is `409`. `422` when the ticket cannot be given away (used, taken back, the date
+      started, transfers off for the event or the kind of ticket, the limit reached, or to oneself), `404` for a ticket the
+      person does not hold, `429` when asked too often. The code of the link is never in the answer.
+    parameters:
+      - name: ticketId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/TicketTransferOffer
+    responses:
+      '200':
+        description: The offer already waiting for this person.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketTransfer
+      '201':
+        description: Offered.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketTransfer
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+guestEventOrderTicketTransfers:
+  post:
+    tags: [Events]
+    operationId: offerGuestOrderTicket
+    summary: "Offer a ticket of a guest's order to someone else"
+    description: >-
+      The same as offering a signed-in person's ticket, for a guest: the key given when the order was placed is the proof
+      (`404` for a wrong key, an order that was claimed and a ticket of another order).
+    security: []
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: ticketId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: X-Order-Key
+        in: header
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/TicketTransferOffer
+    responses:
+      '200':
+        description: The offer already waiting for this person.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketTransfer
+      '201':
+        description: Offered.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketTransfer
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+guestEventOrderTicketTransferCancel:
+  post:
+    tags: [Events]
+    operationId: cancelGuestOrderTicketTransfer
+    summary: "Take back an offer made from a guest's order"
+    security: []
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: transferId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: X-Order-Key
+        in: header
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: OK; cancelling twice answers the same.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketTransfer
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+myTicketTransferList:
+  get:
+    tags: [Events]
+    operationId: listMyIncomingTicketTransfers
+    summary: "Tickets offered to the signed-in person"
+    description: >-
+      Offers waiting for an answer that name the person's account, or a phone number or email address they have verified.
+      Newest first. Not cached.
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketTransferList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+myTicketTransfer:
+  get:
+    tags: [Events]
+    operationId: getMyTicketTransfer
+    summary: "One offer of a ticket"
+    description: >-
+      For the sender, for the account the offer names, and for anyone who knows its code (`X-Transfer-Code`, from the
+      link). `404` for anyone else. An offer past its time reads `EXPIRED`. Names the event, the kind of ticket and the
+      sender's given name; never the serial or the QR text.
+    parameters:
+      - name: transferId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: X-Transfer-Code
+        in: header
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketTransfer
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+myTicketTransferAccept:
+  post:
+    tags: [Events]
+    operationId: acceptTicketTransfer
+    summary: "Accept a ticket"
+    description: >-
+      The ticket becomes the person's, with a new QR text that only they are shown (the sender's stops working in the
+      same moment, and the door's list changes with it). The person is the one the offer names, or holds the link's code.
+      Accepting again as the same person answers the same ticket. `409` for an offer that was cancelled, declined, ran
+      out, was accepted by someone else, or whose ticket can no longer be given away.
+    parameters:
+      - name: transferId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/TicketTransferAnswer
+    responses:
+      '200':
+        description: The ticket, with its new QR text.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/Ticket
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+myTicketTransferDecline:
+  post:
+    tags: [Events]
+    operationId: declineTicketTransfer
+    summary: "Turn down a ticket"
+    description: The ticket stays with the sender. Declining twice answers the same. `409` once it was accepted.
+    parameters:
+      - name: transferId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/TicketTransferAnswer
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketTransfer
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+myTicketTransferCancel:
+  post:
+    tags: [Events]
+    operationId: cancelMyTicketTransfer
+    summary: "Take back an offer"
+    description: The sender only. Cancelling twice answers the same. `409` once it was accepted.
+    parameters:
+      - name: transferId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketTransfer
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
 guestEventOrderTickets:
   get:
     tags: [Events]
