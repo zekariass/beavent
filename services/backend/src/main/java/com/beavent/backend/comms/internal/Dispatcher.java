@@ -204,6 +204,14 @@ class Dispatcher {
                 }
             }
             if (channels.isEmpty()) {
+                // A message that no longer applies is not shown in the inbox either (a person who turned off every
+                // channel, or has none, still finds it there).
+                if (stale != null && !"turned off by the person".equals(stale)) {
+                    system.update(NOTIFICATIONS)
+                            .set(NOTIFICATIONS.SHOW_IN_APP, false)
+                            .where(NOTIFICATIONS.ID.eq(n.getId()))
+                            .execute();
+                }
                 UUID suppressedId = Ids.newId();
                 system.insertInto(DELIVERIES)
                         .set(DELIVERIES.ID, suppressedId)

@@ -38,3 +38,108 @@ notificationSettings:
         $ref: ../common/responses.yaml#/BadRequest
       '401':
         $ref: ../common/responses.yaml#/Unauthorized
+inbox:
+  get:
+    tags: [Notifications]
+    operationId: listInbox
+    summary: The person's inbox, newest first
+    description: |
+      Every message the person was sent by any channel (booking changes, reminders, review requests, refunds, and, for
+      people who run a business, what the business hears), kept as items they can read in the app. Reminders appear when
+      they are due. Marketing campaigns and messages that no longer applied are not in the inbox. `title` and `body`
+      are written in `language`, or in the language on the person's account.
+    parameters:
+      - name: language
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [am, en]
+      - name: unreadOnly
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - $ref: ../common/parameters.yaml#/Cursor
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+    responses:
+      '200':
+        description: One page.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/InboxPage
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+inboxUnread:
+  get:
+    tags: [Notifications]
+    operationId: getInboxUnread
+    summary: How many inbox items are not read yet
+    description: For the badge on the bell; cheap to call.
+    responses:
+      '200':
+        description: The count.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/InboxUnread
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+inboxReadAll:
+  post:
+    tags: [Notifications]
+    operationId: markInboxRead
+    summary: Mark every inbox item read
+    responses:
+      '204':
+        description: Done.
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+inboxItem:
+  delete:
+    tags: [Notifications]
+    operationId: dismissInboxItem
+    summary: Remove an item from the inbox
+    description: The message itself stays on record; the person no longer sees it. `NOT_FOUND` for an item that is not theirs or was already removed.
+    parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '204':
+        description: Removed.
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+inboxItemRead:
+  post:
+    tags: [Notifications]
+    operationId: markInboxItemRead
+    summary: Mark one inbox item read (marking it again changes nothing)
+    parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '204':
+        description: Read.
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound

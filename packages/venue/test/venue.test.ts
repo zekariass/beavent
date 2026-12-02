@@ -16,6 +16,9 @@ import {
   QUIET_PRESETS,
   smsSegments,
   quietChoice,
+  inboxAppRoute,
+  inboxTime,
+  inboxWebPath,
   quietHoursText,
   ratingLine,
   ratingShares,
@@ -526,4 +529,39 @@ test("a pattern reads as a sentence in words", () => {
     en,
   );
   assert.match(slots, /Open 10:00 AM .* to 6:00 PM .*, in slots of 30 minutes/);
+});
+
+test("an inbox item leads to the page of what it is about", () => {
+  const id = "0190a1b2-0000-7000-8000-000000000001";
+  const orgId = "0190a1b2-0000-7000-8000-000000000002";
+  assert.equal(inboxWebPath({ type: "APPOINTMENT", id }, "en"), `/en/account/bookings/${id}`);
+  assert.equal(inboxWebPath({ type: "WAITLIST", id }, "am"), `/am/account/waitlist/${id}`);
+  assert.equal(inboxWebPath({ type: "REVIEWS" }, "en"), "/en/account/reviews");
+  assert.equal(
+    inboxWebPath({ type: "BUSINESS_APPOINTMENT", id, orgId }, "en"),
+    `/en/business/o/${orgId}/calendar`,
+  );
+  assert.equal(
+    inboxWebPath({ type: "BUSINESS_REVIEWS", orgId }, "en"),
+    `/en/business/o/${orgId}/reviews`,
+  );
+  assert.equal(inboxWebPath({ type: "APPOINTMENT" }, "en"), null);
+  assert.equal(inboxWebPath(undefined, "en"), null);
+  // The consumer app has the person's own pages only.
+  assert.equal(inboxAppRoute({ type: "APPOINTMENT", id }), `/appointment/${id}`);
+  assert.equal(inboxAppRoute({ type: "WAITLIST", id }), `/waitlist/${id}`);
+  assert.equal(inboxAppRoute({ type: "REVIEWS" }), "/reviews");
+  assert.equal(inboxAppRoute({ type: "BUSINESS_APPOINTMENT", id, orgId }), null);
+  assert.equal(inboxAppRoute(undefined), null);
+});
+
+test("an inbox time reads in both calendars and clocks, the reader's first", () => {
+  // 2026-11-26 12:30 UTC is 15:30 in Addis Ababa.
+  const at = "2026-11-26T12:30:00Z";
+  const en = inboxTime(at, "en");
+  assert.match(en.primary, /November 26 · 3:30 PM/);
+  assert.ok(en.secondary.length > 0 && en.secondary !== en.primary);
+  const am = inboxTime(at, "am");
+  assert.notEqual(am.primary, en.primary);
+  assert.match(am.secondary, /3:30/);
 });
