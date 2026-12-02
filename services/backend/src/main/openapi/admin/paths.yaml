@@ -744,6 +744,43 @@ adminRecoveryTransfer:
       '409':
         $ref: ../common/responses.yaml#/Conflict
 
+adminPrefund:
+  post:
+    tags: [Admin]
+    operationId: recordPrefund
+    summary: Record money a business paid in advance for the refunds of a cancelled event (step-up, audited)
+    description: |
+      Needs `admin.payments.refund` and a fresh code. What the business owes for refunds is paid back first, then fees;
+      the rest is held for the business and pays the refunds of its cancelled events, which then start by themselves.
+      Repeating the same `reference` records nothing more.
+    parameters:
+      - name: orgId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/RecoveryTransfer
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/Receivable
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+
 adminFeeRefundPolicies:
   get:
     tags: [Admin]

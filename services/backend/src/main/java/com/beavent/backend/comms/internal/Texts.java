@@ -29,6 +29,9 @@ final class Texts {
         if (code.equals(Notifier.PAYOUT_CHANGED)) {
             return payoutChanged(lang, data);
         }
+        if (code.equals(EventNotifier.CANCELLED) || code.equals(EventNotifier.POSTPONED)) {
+            return eventNotice(code, lang, data);
+        }
         if (code.equals(Notifier.GIFT_CARD_RECEIVED)) {
             return giftCardReceived(lang, data);
         }
@@ -357,6 +360,61 @@ final class Texts {
     }
 
     /** The receipt of a sale, with the link that opens it (plan 4.3). */
+    /** An event or one of its dates was cancelled, or a date moved (plan 6.6): what it means for the tickets and the money. */
+    @SuppressWarnings("unchecked")
+    private static Message eventNotice(String code, String lang, Map<String, Object> data) {
+        boolean am = lang.equals("am");
+        String business = String.valueOf(data.get("business"));
+        Map<String, Object> titles = (Map<String, Object>) data.get("titles");
+        Object title = titles.get(lang);
+        if (title == null) title = titles.get(String.valueOf(data.get("sourceLanguage")));
+        if (title == null) title = titles.values().iterator().next();
+        ZonedDateTime start = Instant.parse(String.valueOf(data.get("startsAt")))
+                .atZone(ZoneId.of(String.valueOf(data.get("timezone"))));
+        String when = date(start, lang) + (am ? "፣ " : ", ") + time(start.toLocalTime(), lang);
+        boolean paid = Long.parseLong(String.valueOf(data.get("paidMinor"))) > 0;
+        String amount = birr(Long.parseLong(String.valueOf(data.get("paidMinor"))), am);
+        String order = String.valueOf(data.get("orderNumber"));
+        String link = String.valueOf(data.get("eventUrl")).replace("{lang}", lang);
+        if (code.equals(EventNotifier.CANCELLED)) {
+            return am
+                    ? new Message(
+                            business + " · ተሰርዟል",
+                            business + "፦ «" + title + "» (" + when + ") ተሰርዟል። ትኬቶችዎ (ትዕዛዝ " + order
+                                    + ") ከዚህ በኋላ አያገለግሉም።" + (paid ? " " + amount + " ወደ እርስዎ ይመለሳል።" : ""))
+                    : new Message(
+                            business + " · cancelled",
+                            business + ": \"" + title + "\" (" + when + ") is cancelled. Your tickets (order " + order
+                                    + ") are no longer valid."
+                                    + (paid ? " " + amount + " is being refunded to you." : ""));
+        }
+        ZonedDateTime before =
+                Instant.parse(String.valueOf(data.get("oldStartsAt"))).atZone(start.getZone());
+        String was = date(before, lang) + (am ? "፣ " : ", ") + time(before.toLocalTime(), lang);
+        String until = null;
+        if (data.get("refundUntil") != null) {
+            ZonedDateTime end =
+                    Instant.parse(String.valueOf(data.get("refundUntil"))).atZone(start.getZone());
+            until = date(end, lang);
+        }
+        return am
+                ? new Message(
+                        business + " · ተዛውሯል",
+                        business + "፦ «" + title + "» ከ" + was + " ወደ " + when + " ተዛውሯል። ትኬቶችዎ (ትዕዛዝ " + order
+                                + ") አሁንም ያገለግላሉ።"
+                                + (until == null ? "" : " መገኘት ካልቻሉ እስከ " + until + " ድረስ ገንዘብዎን መመለስ ይችላሉ።")
+                                + " " + link)
+                : new Message(
+                        business + " · moved",
+                        business + ": \"" + title + "\" has moved from " + was + " to " + when
+                                + ". Your tickets (order "
+                                + order + ") stay valid."
+                                + (until == null
+                                        ? ""
+                                        : " Cannot come? You can ask for your money back until " + until + ".")
+                                + " " + link);
+    }
+
     private static Message receiptSent(String lang, Map<String, Object> data) {
         boolean am = lang.equals("am");
         String business = String.valueOf(data.get("business"));

@@ -15,6 +15,7 @@ class CommsConfiguration {
     static final String APPOINTMENTS_QUEUE = "beavent.comms.appointments";
     static final String WAITLIST_QUEUE = "beavent.comms.waitlist";
     static final String PAYOUTS_QUEUE = "beavent.comms.payouts";
+    static final String EVENTS_QUEUE = "beavent.comms.events";
 
     /** A payout account was added or changed: the people who manage payouts are told (plan 3.4). */
     @Bean
@@ -112,5 +113,34 @@ class CommsConfiguration {
         return BindingBuilder.bind(commsAppointmentsQueue)
                 .to(new TopicExchange(Outbox.EXCHANGE))
                 .with("refund_request.decided");
+    }
+
+    /** An event or a date was cancelled, or a date moved: the people holding tickets are told (plan 6.6). */
+    @Bean
+    Queue commsEventsQueue() {
+        return QueueBuilder.durable(EVENTS_QUEUE)
+                .deadLetterExchange(Outbox.DEAD_LETTER_EXCHANGE)
+                .build();
+    }
+
+    @Bean
+    Binding commsEventCancelledBinding(Queue commsEventsQueue) {
+        return BindingBuilder.bind(commsEventsQueue)
+                .to(new TopicExchange(Outbox.EXCHANGE))
+                .with("event.cancelled");
+    }
+
+    @Bean
+    Binding commsEventDateCancelledBinding(Queue commsEventsQueue) {
+        return BindingBuilder.bind(commsEventsQueue)
+                .to(new TopicExchange(Outbox.EXCHANGE))
+                .with("event.date_cancelled");
+    }
+
+    @Bean
+    Binding commsEventPostponedBinding(Queue commsEventsQueue) {
+        return BindingBuilder.bind(commsEventsQueue)
+                .to(new TopicExchange(Outbox.EXCHANGE))
+                .with("event.postponed");
     }
 }

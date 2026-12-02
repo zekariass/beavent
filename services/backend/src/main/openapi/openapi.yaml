@@ -486,6 +486,28 @@ paths:
     $ref: ./events/paths.yaml#/orgEventDoorTickets
   /v1/orgs/{orgId}/events/{eventId}/door/conflicts:
     $ref: ./events/paths.yaml#/orgEventDoorConflicts
+  /v1/orgs/{orgId}/events/{eventId}/pause:
+    $ref: ./events/paths.yaml#/orgEventPause
+  /v1/orgs/{orgId}/events/{eventId}/resume:
+    $ref: ./events/paths.yaml#/orgEventResume
+  /v1/orgs/{orgId}/events/{eventId}/postpone:
+    $ref: ./events/paths.yaml#/orgEventPostpone
+  /v1/orgs/{orgId}/events/{eventId}/cancel:
+    $ref: ./events/paths.yaml#/orgEventCancel
+  /v1/orgs/{orgId}/events/{eventId}/lifecycle:
+    $ref: ./events/paths.yaml#/orgEventLifecycle
+  /v1/orgs/{orgId}/events/{eventId}/tickets/{ticketId}/void:
+    $ref: ./events/paths.yaml#/orgEventTicketVoid
+  /v1/orgs/{orgId}/events/{eventId}/attendees:
+    $ref: ./events/paths.yaml#/orgEventAttendees
+  /v1/orgs/{orgId}/events/{eventId}/attendees/export:
+    $ref: ./events/paths.yaml#/orgEventAttendeesExport
+  /v1/orgs/{orgId}/events/{eventId}/sales:
+    $ref: ./events/paths.yaml#/orgEventSales
+  /v1/me/event-orders/{orderId}/postponement-refund:
+    $ref: ./events/paths.yaml#/myEventOrderPostponementRefund
+  /v1/public/event-orders/{orderId}/postponement-refund:
+    $ref: ./events/paths.yaml#/guestEventOrderPostponementRefund
   /v1/orgs/{orgId}/marketing/audience:
     $ref: ./marketing/paths.yaml#/marketingAudience
   /v1/orgs/{orgId}/marketing/campaigns:
@@ -606,6 +628,8 @@ paths:
     $ref: ./admin/paths.yaml#/adminRecoveryTerms
   /v1/admin/orgs/{orgId}/recoveries:
     $ref: ./admin/paths.yaml#/adminRecoveryTransfer
+  /v1/admin/orgs/{orgId}/prefunds:
+    $ref: ./admin/paths.yaml#/adminPrefund
   /v1/admin/fee-refund-policies:
     $ref: ./admin/paths.yaml#/adminFeeRefundPolicies
   /v1/admin/fee-refund-policies/{marketCode}/{cause}:

@@ -135,6 +135,9 @@ class RefundService implements Refunds {
                 .limit(1)
                 .fetchOne();
         if (attempt == null) return;
+        // Cash taken at an event's box office is given back at the counter from an open drawer (plan 5.1), never by a
+        // cancellation's settlement.
+        if (attempt.getMethodCode().equals("CASH") && terms.reason().startsWith("EVENT_")) return;
         // The cap trigger runs before a conflict is noticed, so a repeat is recognised here, and so is a payment that
         // was already refunded another way (a duplicate or late payment).
         if (system.fetchExists(REFUNDS, REFUNDS.IDEMPOTENCY_KEY.eq("cancel:" + intent.getId()))) return;
@@ -221,8 +224,11 @@ class RefundService implements Refunds {
 
     private static Cause cause(
             PaymentFulfilment.Settlement terms, com.beavent.db.payments.tables.records.PaymentIntentsRecord intent) {
-        String feeCause = terms.reason().equals("APPOINTMENT_CANCELLED")
-                ? switch (terms.requestedBy()) {
+        // An event the organizer cancelled or moved is the business's doing, whoever asks for the money.
+        boolean eventChange =
+                terms.reason().equals("EVENT_CANCELLED") || terms.reason().equals("EVENT_POSTPONED");
+        String feeCause = terms.reason().equals("APPOINTMENT_CANCELLED") || eventChange
+                ? switch (eventChange ? "ORGANIZATION" : terms.requestedBy()) {
                     case "CUSTOMER" -> FeeReturns.CUSTOMER_CANCELLED;
                     case "ORGANIZATION", "PLATFORM" -> FeeReturns.BUSINESS_CANCELLED;
                     default -> FeeReturns.CORRECTION;
@@ -231,7 +237,7 @@ class RefundService implements Refunds {
         return new Cause(
                 terms.reason(),
                 terms.requestedBy(),
-                "Under the booking's cancellation terms",
+                eventChange ? "The event was cancelled or moved" : "Under the booking's cancellation terms",
                 "cancel:" + intent.getId(),
                 null,
                 feeCause,

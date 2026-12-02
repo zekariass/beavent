@@ -3993,6 +3993,226 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{orgId}/events/{eventId}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pause ticket sales
+         * @description Needs `events.publish`. Buyers cannot start an order while paused; orders already waiting for payment can still be paid. Repeating it changes nothing (`repeated`).
+         */
+        post: operations["pauseEventSales"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume ticket sales
+         * @description Needs `events.publish`. `409` when sales are not paused.
+         */
+        post: operations["resumeEventSales"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/postpone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Postpone a date to a new time
+         * @description Needs `events.publish`. Tickets stay valid and their holders are told. Holders who cannot come may ask for their money back (`POST /v1/me/event-orders/{orderId}/postponement-refund`) until `refundWindowEndsAt` (14 days by default, never after the new start). `occurrenceId` is needed when the event has several dates still to come.
+         */
+        post: operations["postponeEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an event, or one date of it
+         * @description Needs `events.publish`. Takes every ticket of the event (or the date) back at once, stops orders waiting for payment, tells the holders and gives everyone who paid their money back through the refund machinery of Stage 5 (fees included, the business's doing). When Beavent would have to front money it does not hold for the organizer the refunds wait (`AWAITING_PREFUND`) until the shortfall is paid in advance. Repeating it changes nothing (`repeated`).
+         */
+        post: operations["cancelEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/lifecycle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What was done to an event on sale, newest first
+         * @description Needs `events.manage` for the event. Up to 100 actions, with where the refunds of a cancellation stand.
+         */
+        get: operations["listEventLifecycle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/tickets/{ticketId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take one ticket back by hand (a comp, a fraud)
+         * @description Needs `events.manage` for the event. The ticket is no longer admitted and the door sees it as void; nothing is refunded here. `409` when it was taken back already (repeating the same void is fine).
+         */
+        post: operations["voidTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/attendees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who is coming: the tickets of an event or a date
+         * @description Needs `events.attendees` for the organization, for this event, or for some of its dates through an assignment (a person assigned to dates sees those dates only). In ticket order; `matching` counts every page. Phone and email only for those who may see customers' contact details. Not cached.
+         */
+        get: operations["listEventAttendees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/attendees/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The attendee list as a spreadsheet
+         * @description Needs `events.attendees` as the list does, and a fresh one-time code (step-up: `STEP_UP_REQUIRED` otherwise). CSV `serial,name,phone,email,order,ticket,date,time,status,checked_in,entries,first_entry_date,first_entry_time`, up to 50,000 tickets, local time of the date, cells that could be read as formulas neutralised. Audited as `event.attendees_exported`.
+         */
+        get: operations["exportEventAttendees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the event is selling: tickets and money per date and ticket type
+         * @description Needs `events.manage` or `reports.view`. Tickets sold, taken back, waiting for payment and kept back, and what remains; money in minor units from the orders (see `SalesMoney`). Not cached.
+         */
+        get: operations["getEventSales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/event-orders/{orderId}/postponement-refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for the money back because the date was postponed
+         * @description The signed-in buyer of the order, inside the time the organizer gave (`refundWindowEndsAt` of the postponement). The whole order is refunded the way a cancellation is (fees included) and its tickets are taken back. Repeating it changes nothing. `409` when the date was not postponed, the time has passed, or the order does not stand.
+         */
+        post: operations["askPostponementRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/event-orders/{orderId}/postponement-refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A guest asks for the money back because the date was postponed
+         * @description As for a signed-in buyer, with the key of the order in `X-Order-Key`. A wrong key and a claimed order are `404`.
+         */
+        post: operations["askGuestPostponementRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/marketing/audience": {
         parameters: {
             query?: never;
@@ -5173,6 +5393,28 @@ export interface paths {
          *     (`CONFLICT`). Repeating the same `reference` records nothing more.
          */
         post: operations["recordRecoveryTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/orgs/{orgId}/prefunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record money a business paid in advance for the refunds of a cancelled event (step-up, audited)
+         * @description Needs `admin.payments.refund` and a fresh code. What the business owes for refunds is paid back first, then fees;
+         *     the rest is held for the business and pays the refunds of its cancelled events, which then start by themselves.
+         *     Repeating the same `reference` records nothing more.
+         */
+        post: operations["recordPrefund"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9317,6 +9559,151 @@ export interface components {
         };
         DoorConflictList: {
             items: components["schemas"]["DoorConflict"][];
+        };
+        LifecycleReasonRequest: {
+            reason?: string;
+        };
+        /** @description One thing done to an event on sale. For a cancellation, `state` says where the refunds are: `REFUNDING`, `AWAITING_PREFUND` (the organizer must pay `shortfallMinor` in advance before they start) or `DONE`. */
+        LifecycleAction: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            kind: "PAUSE" | "RESUME" | "POSTPONE" | "CANCEL" | "VOID_TICKET";
+            occurrenceId?: components["schemas"]["Uuid"];
+            ticketId?: components["schemas"]["Uuid"];
+            reason?: string;
+            at: components["schemas"]["Instant"];
+            eventStatus: string;
+            oldStartsAt?: components["schemas"]["Instant"];
+            oldEndsAt?: components["schemas"]["Instant"];
+            newStartsAt?: components["schemas"]["Instant"];
+            newEndsAt?: components["schemas"]["Instant"];
+            refundWindowEndsAt?: components["schemas"]["Instant"];
+            /** @enum {string} */
+            state: "DONE" | "REFUNDING" | "AWAITING_PREFUND";
+            currency?: string;
+            ticketsVoided: number;
+            ordersToRefund: number;
+            ordersRefunded: number;
+            /** Format: int64 */
+            refundNeededMinor: number;
+            /** Format: int64 */
+            refundedMinor: number;
+            /** Format: int64 */
+            shortfallMinor: number;
+            /** @description True when this is the answer to a request made before. */
+            repeated: boolean;
+        };
+        EventPostponeRequest: {
+            occurrenceId?: components["schemas"]["Uuid"];
+            startsAt: components["schemas"]["Instant"];
+            endsAt: components["schemas"]["Instant"];
+            doorsOpenAt?: components["schemas"]["Instant"];
+            /** @description How long holders who cannot come may ask for their money back; 14 when absent, 0 for no refund window. */
+            refundWindowDays?: number;
+            reason?: string;
+        };
+        EventCancelRequest: {
+            occurrenceId?: components["schemas"]["Uuid"];
+            reason?: string;
+        };
+        LifecycleActionList: {
+            items: components["schemas"]["LifecycleAction"][];
+        };
+        TicketVoidRequest: {
+            reason: string;
+        };
+        Attendee: {
+            ticketId: components["schemas"]["Uuid"];
+            serial: string;
+            holderName?: string;
+            /** @description Only for those who may see customers' contact details. */
+            phone?: string;
+            /** @description Only for those who may see customers' contact details. */
+            email?: string;
+            orderId: components["schemas"]["Uuid"];
+            orderNumber: string;
+            ticketTypeId: components["schemas"]["Uuid"];
+            ticketType: {
+                [key: string]: string;
+            };
+            occurrenceId?: components["schemas"]["Uuid"];
+            startsAt?: components["schemas"]["Instant"];
+            timezone?: string;
+            slotLabel?: string;
+            /** @enum {string} */
+            status: "VALID" | "REFUNDED" | "CANCELLED" | "VOID";
+            voidReason?: string;
+            /** @enum {string} */
+            checkIn: "NOT_ARRIVED" | "INSIDE" | "LEFT";
+            entryCount: number;
+            firstAdmittedAt?: components["schemas"]["Instant"];
+            issuedAt: components["schemas"]["Instant"];
+        };
+        AttendeePage: {
+            items: components["schemas"]["Attendee"][];
+            nextCursor?: string;
+            /** @description How many tickets match the filter, over every page. */
+            matching: number;
+        };
+        /** @description Minor units. `grossMinor` is what buyers paid (tax and a buyer's fee included), `refundedMinor` what has been given back or is on its way; tax, fees and net are of what was kept after refunds, so `netMinor = grossMinor - refundedMinor - taxMinor - buyerFeesMinor - sellerFeesMinor`. */
+        SalesMoney: {
+            /** Format: int64 */
+            grossMinor: number;
+            /** Format: int64 */
+            refundedMinor: number;
+            /** Format: int64 */
+            taxMinor: number;
+            /** Format: int64 */
+            buyerFeesMinor: number;
+            /** Format: int64 */
+            sellerFeesMinor: number;
+            /** Format: int64 */
+            netMinor: number;
+        };
+        TypeSales: {
+            ticketTypeId: components["schemas"]["Uuid"];
+            name: {
+                [key: string]: string;
+            };
+            /** @description How many may be sold on the date; absent when the type has no limit of its own. */
+            quantity?: number;
+            sold: number;
+            takenBack: number;
+            reserved: number;
+            held: number;
+            /** @description Absent when nothing limits it. */
+            remaining?: number;
+            /** Format: int64 */
+            grossMinor: number;
+        };
+        DateSales: {
+            occurrenceId: components["schemas"]["Uuid"];
+            startsAt: components["schemas"]["Instant"];
+            timezone: string;
+            slotLabel?: string;
+            status: string;
+            capacity?: number;
+            sold: number;
+            reserved: number;
+            held: number;
+            remaining?: number;
+            checkedIn: number;
+            money: components["schemas"]["SalesMoney"];
+            types: components["schemas"]["TypeSales"][];
+        };
+        SalesReport: {
+            currency: string;
+            orders: number;
+            ticketsSold: number;
+            checkedIn: number;
+            money: components["schemas"]["SalesMoney"];
+            dates: components["schemas"]["DateSales"][];
+        };
+        PostponementRefund: {
+            orderId: components["schemas"]["Uuid"];
+            /** Format: int64 */
+            refundedMinor: number;
+            currency: string;
         };
         /**
          * @description `FOLLOWERS`: people who follow the business and keep "news and offers" on. `CLIENTS`: clients with a phone number
@@ -17745,6 +18132,338 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    pauseEventSales: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LifecycleReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleAction"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    resumeEventSales: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleAction"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    postponeEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventPostponeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleAction"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    cancelEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EventCancelRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleAction"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listEventLifecycle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleActionList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    voidTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+                ticketId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketVoidRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleAction"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listEventAttendees: {
+        parameters: {
+            query?: {
+                occurrenceId?: components["schemas"]["Uuid"];
+                ticketTypeId?: components["schemas"]["Uuid"];
+                /** @description A part of the holder's name, a serial, an order number, or the end of a phone number (4 digits or more). */
+                q?: string;
+                status?: "VALID" | "REFUNDED" | "CANCELLED" | "VOID";
+                checkedIn?: boolean;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendeePage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    exportEventAttendees: {
+        parameters: {
+            query?: {
+                occurrenceId?: components["schemas"]["Uuid"];
+                ticketTypeId?: components["schemas"]["Uuid"];
+                /** @description A part of the holder's name, a serial, an order number, or the end of a phone number (4 digits or more). */
+                q?: string;
+                status?: "VALID" | "REFUNDED" | "CANCELLED" | "VOID";
+                checkedIn?: boolean;
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The CSV. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getEventSales: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReport"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    askPostponementRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostponementRefund"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    askGuestPostponementRefund: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Order-Key": string;
+            };
+            path: {
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostponementRefund"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     getMarketingAudience: {
         parameters: {
             query: {
@@ -19584,6 +20303,36 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    recordPrefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecoveryTransfer"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Receivable"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     listFeeRefundPolicies: {

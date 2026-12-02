@@ -160,4 +160,50 @@ class TextsTest {
                         "Abeba Beauty: new booking K7M2QX from Meron T.: Box braids on Fri 27 Nov, 10:00 AM (4:00 in the"
                                 + " morning) with Abebe. https://beavent.example/en/business/o/org-1/calendar");
     }
+
+    @Test
+    void anEventCancelledOrMovedIsToldToHoldersInBothLanguagesWithTheirMoneyAndTheirRights() {
+        Map<String, Object> data = new java.util.HashMap<>();
+        data.put("business", "Abeba Events");
+        data.put("titles", Map.of("en", "Courtyard Jazz", "am", "የግቢ ጃዝ"));
+        data.put("sourceLanguage", "en");
+        data.put("startsAt", "2026-12-20T15:00:00Z");
+        data.put("oldStartsAt", "2026-12-12T15:00:00Z");
+        data.put("timezone", "Africa/Addis_Ababa");
+        data.put("orderNumber", "0000042");
+        data.put("paidMinor", 120_000L);
+        data.put("eventUrl", "https://beavent.example/{lang}/e/abeba/jazz");
+
+        Texts.Message cancelledEn = Texts.render(EventNotifier.CANCELLED, "en", data);
+        assertThat(cancelledEn.text())
+                .contains("Courtyard Jazz")
+                .contains("0000042")
+                .contains("cancelled")
+                .contains("Br 1,200 is being refunded");
+        Texts.Message cancelledAm = Texts.render(EventNotifier.CANCELLED, "am", data);
+        assertThat(cancelledAm.text())
+                .contains("የግቢ ጃዝ")
+                .contains("0000042")
+                .contains("ተሰርዟል")
+                .contains("ብር 1,200");
+        assertThat(cancelledAm.subject()).isNotBlank();
+
+        // A free order has nothing to refund and says nothing about money.
+        data.put("paidMinor", 0L);
+        assertThat(Texts.render(EventNotifier.CANCELLED, "en", data).text()).doesNotContain("refunded");
+
+        // Moved: from when to when, the tickets stay valid, and the time to ask for the money back when there is one.
+        Texts.Message movedEn = Texts.render(EventNotifier.POSTPONED, "en", data);
+        assertThat(movedEn.text()).contains("moved from").contains("stay valid").doesNotContain("money back");
+        data.put("paidMinor", 120_000L);
+        data.put("refundUntil", "2026-12-16T15:00:00Z");
+        for (String language : new String[] {"am", "en"}) {
+            Texts.Message moved = Texts.render(EventNotifier.POSTPONED, language, data);
+            assertThat(moved.text())
+                    .contains("0000042")
+                    .contains("https://beavent.example/" + language + "/e/abeba/jazz");
+            assertThat(moved.text().length()).as("fits three SMS").isLessThan(500);
+        }
+        assertThat(Texts.render(EventNotifier.POSTPONED, "en", data).text()).contains("money back until");
+    }
 }

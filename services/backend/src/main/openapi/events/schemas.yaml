@@ -1630,3 +1630,283 @@ DoorConflictList:
       type: array
       items:
         $ref: '#/DoorConflict'
+LifecycleAction:
+  type: object
+  description: >-
+    One thing done to an event on sale. For a cancellation, `state` says where the refunds are: `REFUNDING`, `AWAITING_PREFUND`
+    (the organizer must pay `shortfallMinor` in advance before they start) or `DONE`.
+  required: [id, kind, at, eventStatus, state, ticketsVoided, ordersToRefund, ordersRefunded, refundNeededMinor, refundedMinor, shortfallMinor, repeated]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    kind:
+      type: string
+      enum: [PAUSE, RESUME, POSTPONE, CANCEL, VOID_TICKET]
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    ticketId:
+      $ref: ../common/schemas.yaml#/Uuid
+    reason:
+      type: string
+    at:
+      $ref: ../common/schemas.yaml#/Instant
+    eventStatus:
+      type: string
+    oldStartsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    oldEndsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    newStartsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    newEndsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    refundWindowEndsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    state:
+      type: string
+      enum: [DONE, REFUNDING, AWAITING_PREFUND]
+    currency:
+      type: string
+    ticketsVoided:
+      type: integer
+    ordersToRefund:
+      type: integer
+    ordersRefunded:
+      type: integer
+    refundNeededMinor:
+      type: integer
+      format: int64
+    refundedMinor:
+      type: integer
+      format: int64
+    shortfallMinor:
+      type: integer
+      format: int64
+    repeated:
+      type: boolean
+      description: True when this is the answer to a request made before.
+LifecycleActionList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/LifecycleAction'
+LifecycleReasonRequest:
+  type: object
+  properties:
+    reason:
+      type: string
+      maxLength: 500
+EventPostponeRequest:
+  type: object
+  required: [startsAt, endsAt]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    doorsOpenAt:
+      $ref: ../common/schemas.yaml#/Instant
+    refundWindowDays:
+      type: integer
+      minimum: 0
+      maximum: 60
+      description: How long holders who cannot come may ask for their money back; 14 when absent, 0 for no refund window.
+    reason:
+      type: string
+      maxLength: 500
+EventCancelRequest:
+  type: object
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    reason:
+      type: string
+      maxLength: 500
+TicketVoidRequest:
+  type: object
+  required: [reason]
+  properties:
+    reason:
+      type: string
+      minLength: 1
+      maxLength: 500
+PostponementRefund:
+  type: object
+  required: [orderId, refundedMinor, currency]
+  properties:
+    orderId:
+      $ref: ../common/schemas.yaml#/Uuid
+    refundedMinor:
+      type: integer
+      format: int64
+    currency:
+      type: string
+Attendee:
+  type: object
+  required: [ticketId, serial, orderId, orderNumber, ticketTypeId, ticketType, status, checkIn, entryCount, issuedAt]
+  properties:
+    ticketId:
+      $ref: ../common/schemas.yaml#/Uuid
+    serial:
+      type: string
+    holderName:
+      type: string
+    phone:
+      type: string
+      description: Only for those who may see customers' contact details.
+    email:
+      type: string
+      description: Only for those who may see customers' contact details.
+    orderId:
+      $ref: ../common/schemas.yaml#/Uuid
+    orderNumber:
+      type: string
+    ticketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    ticketType:
+      type: object
+      additionalProperties:
+        type: string
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+    slotLabel:
+      type: string
+    status:
+      type: string
+      enum: [VALID, REFUNDED, CANCELLED, VOID]
+    voidReason:
+      type: string
+    checkIn:
+      type: string
+      enum: [NOT_ARRIVED, INSIDE, LEFT]
+    entryCount:
+      type: integer
+    firstAdmittedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    issuedAt:
+      $ref: ../common/schemas.yaml#/Instant
+AttendeePage:
+  type: object
+  required: [items, matching]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/Attendee'
+    nextCursor:
+      type: string
+    matching:
+      type: integer
+      description: How many tickets match the filter, over every page.
+SalesMoney:
+  type: object
+  description: >-
+    Minor units. `grossMinor` is what buyers paid (tax and a buyer's fee included), `refundedMinor` what has been given
+    back or is on its way; tax, fees and net are of what was kept after refunds, so
+    `netMinor = grossMinor - refundedMinor - taxMinor - buyerFeesMinor - sellerFeesMinor`.
+  required: [grossMinor, refundedMinor, taxMinor, buyerFeesMinor, sellerFeesMinor, netMinor]
+  properties:
+    grossMinor:
+      type: integer
+      format: int64
+    refundedMinor:
+      type: integer
+      format: int64
+    taxMinor:
+      type: integer
+      format: int64
+    buyerFeesMinor:
+      type: integer
+      format: int64
+    sellerFeesMinor:
+      type: integer
+      format: int64
+    netMinor:
+      type: integer
+      format: int64
+TypeSales:
+  type: object
+  required: [ticketTypeId, name, sold, takenBack, reserved, held, grossMinor]
+  properties:
+    ticketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      type: object
+      additionalProperties:
+        type: string
+    quantity:
+      type: integer
+      description: How many may be sold on the date; absent when the type has no limit of its own.
+    sold:
+      type: integer
+    takenBack:
+      type: integer
+    reserved:
+      type: integer
+    held:
+      type: integer
+    remaining:
+      type: integer
+      description: Absent when nothing limits it.
+    grossMinor:
+      type: integer
+      format: int64
+DateSales:
+  type: object
+  required: [occurrenceId, startsAt, timezone, status, sold, reserved, held, checkedIn, money, types]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+    slotLabel:
+      type: string
+    status:
+      type: string
+    capacity:
+      type: integer
+    sold:
+      type: integer
+    reserved:
+      type: integer
+    held:
+      type: integer
+    remaining:
+      type: integer
+    checkedIn:
+      type: integer
+    money:
+      $ref: '#/SalesMoney'
+    types:
+      type: array
+      items:
+        $ref: '#/TypeSales'
+SalesReport:
+  type: object
+  required: [currency, orders, ticketsSold, checkedIn, money, dates]
+  properties:
+    currency:
+      type: string
+    orders:
+      type: integer
+    ticketsSold:
+      type: integer
+    checkedIn:
+      type: integer
+    money:
+      $ref: '#/SalesMoney'
+    dates:
+      type: array
+      items:
+        $ref: '#/DateSales'

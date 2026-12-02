@@ -82,6 +82,27 @@ public interface Recoveries {
 
     List<FloatStatus> refundFloat();
 
+    /**
+     * Whether Beavent can pay refunds of {@code neededMinor} for a seller out of money it holds for them (plan 6.6, the
+     * cancellation of an event). With Beavent collecting that is what it holds for the seller (waiting for release and
+     * ready to pay out); with a split at source it is the refund float at the provider. What is missing must be paid in
+     * advance by the seller (see {@link #prefund}) before the refunds start.
+     *
+     * @param collection {@code PLATFORM_COLLECTS} or {@code PROVIDER_SPLIT}
+     * @param availableMinor what can pay refunds now
+     * @param shortfallMinor how much of {@code neededMinor} it cannot pay; zero when it can
+     */
+    record Cover(String collection, long availableMinor, long shortfallMinor) {}
+
+    Cover cover(UUID orgId, String currency, long neededMinor);
+
+    /**
+     * Finance records money the seller paid to Beavent in advance for refunds still to come (a cancelled event). It pays
+     * back what they owe first, as {@link #record} does; the rest is held for the seller and pays the refunds. Safe to
+     * repeat with the same {@code reference}.
+     */
+    void prefund(UUID orgId, String currency, long amountMinor, String reference, UUID byUserId, Instant now);
+
     /** Looks at the float of every provider account and says so, once, when one falls below its minimum. */
     int checkFloat(Instant now);
 }
