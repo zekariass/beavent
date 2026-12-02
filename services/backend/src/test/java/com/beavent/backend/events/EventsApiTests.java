@@ -10,6 +10,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.beavent.backend.ApiTestSupport;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
@@ -44,8 +46,14 @@ class EventsApiTests extends ApiTestSupport {
         return c.text("id");
     }
 
+    /**
+     * A fixed local time ({@code 10:00} in Addis Ababa) the given number of days ahead. Keeping the time of day of
+     * "now" made tests that add a few hours fail when the run happened late in the evening there (UTC 19:00 to 21:00),
+     * because the event then ran past local midnight and counted as two days.
+     */
     Instant soon(int days) {
-        return Instant.now().plus(days, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES);
+        ZoneId addis = ZoneId.of("Africa/Addis_Ababa");
+        return LocalDate.now(addis).plusDays(days).atTime(10, 0).atZone(addis).toInstant();
     }
 
     Call schedule(Salon salon, String id, Instant start, Instant end) throws Exception {
