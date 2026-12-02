@@ -1,0 +1,103 @@
+# Run: docker run --rm -v "$PWD:/p:ro" --entrypoint promtool prom/prometheus:v3.5.0 test rules /p/tests/payments.test.yml
+rule_files:
+  - ../rules/payments.yml
+evaluation_interval: 1m
+
+tests:
+  - name: a provider that errors on most calls pages, a healthy one does not
+    interval: 1m
+    input_series:
+      - series: 'beavent_payment_provider_call_seconds_count{provider="ARIFPAY", operation="createCollection", outcome="error"}'
+        values: "0+6x30"
+      - series: 'beavent_payment_provider_call_seconds_count{provider="ARIFPAY", operation="createCollection", outcome="ok"}'
+        values: "0+2x30"
+      - series: 'beavent_payment_provider_call_seconds_count{provider="CHAPA", operation="createCollection", outcome="ok"}'
+        values: "0+6x30"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: PaymentProviderCallsFailing
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: PaymentProviderCallsFailing
+        exp_alerts:
+          - exp_labels: { severity: sev1, area: payments, provider: ARIFPAY }
+            exp_annotations:
+              summary: "More than half of the calls to ARIFPAY are failing"
+              description: "Customers cannot pay (or cannot be looked up) while the provider's API answers with errors or not at all."
+              runbook: docs/ops/runbooks/payment-provider-outage.md
+              dashboard: beavent-payments
+
+  - name: the success rate alert needs enough payments and counts only failures that are not the customer's
+    interval: 1m
+    input_series:
+      # ARIFPAY: 4 of 12 ended in a platform failure (33%), 6 succeeded, 2 were declined; two API instances report the same gauge.
+      - series: 'beavent_payment_attempts_recent{provider="ARIFPAY", outcome="SUCCEEDED", instance="a"}'
+        values: "6+0x40"
+      - series: 'beavent_payment_attempts_recent{provider="ARIFPAY", outcome="SUCCEEDED", instance="b"}'
+        values: "6+0x40"
+      - series: 'beavent_payment_attempts_recent{provider="ARIFPAY", outcome="FAILED_PLATFORM", instance="a"}'
+        values: "4+0x40"
+      - series: 'beavent_payment_attempts_recent{provider="ARIFPAY", outcome="FAILED_PLATFORM", instance="b"}'
+        values: "4+0x40"
+      - series: 'beavent_payment_attempts_recent{provider="ARIFPAY", outcome="FAILED_CUSTOMER", instance="a"}'
+        values: "2+0x40"
+      - series: 'beavent_payment_attempts_recent{provider="ARIFPAY", outcome="EXPIRED", instance="a"}'
+        values: "50+0x40"
+      # CHAPA: 3 of 4 failed on our side, but only 4 payments: below the minimum of 10.
+      - series: 'beavent_payment_attempts_recent{provider="CHAPA", outcome="FAILED_PLATFORM", instance="a"}'
+        values: "3+0x40"
+      - series: 'beavent_payment_attempts_recent{provider="CHAPA", outcome="SUCCEEDED", instance="a"}'
+        values: "1+0x40"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: PaymentSuccessRateLow
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: PaymentSuccessRateLow
+        exp_alerts:
+          - exp_labels: { severity: sev2, area: payments, provider: ARIFPAY }
+            exp_annotations:
+              summary: "Over a quarter of ARIFPAY payments of the last hour failed on our or the provider's side"
+              description: "Failures that are not the customer's doing (provider unavailable, unknown error, bad request). Customers who walk away or are declined are not counted."
+              runbook: docs/ops/runbooks/payment-provider-outage.md
+              dashboard: beavent-payments
+
+  - name: a payment lookup that waits more than two minutes alerts after five
+    interval: 1m
+    input_series:
+      - series: 'beavent_payment_poll_overdue_age_seconds{instance="a"}'
+        values: "5 5 5 200 200 200 200 200 200 200 5"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PaymentLookupsLate
+        exp_alerts: []
+      - eval_time: 9m
+        alertname: PaymentLookupsLate
+        exp_alerts:
+          - exp_labels: { severity: sev2, area: payments }
+            exp_annotations:
+              summary: "Open payments have waited over two minutes for their next lookup at the provider"
+              description: "The payment worker is behind or stopped. Paid customers are not confirmed until it catches up."
+              runbook: docs/ops/runbooks/webhook-lag.md
+              dashboard: beavent-payments
+      - eval_time: 11m
+        alertname: PaymentLookupsLate
+        exp_alerts: []
+
+  - name: forged or misconfigured notifications alert, a few stray rejections do not
+    interval: 1m
+    input_series:
+      - series: 'beavent_webhook_received_total{provider="CHAPA", outcome="REJECTED"}'
+        values: "0+2x30"
+      - series: 'beavent_webhook_received_total{provider="ARIFPAY", outcome="REJECTED"}'
+        values: "0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: WebhookSignaturesRejected
+        exp_alerts:
+          - exp_labels: { severity: sev2, area: payments, provider: CHAPA }
+            exp_annotations:
+              summary: "CHAPA notifications are being rejected for a wrong signature"
+              description: "Either the webhook secret changed at the provider, or someone is sending forged notifications."
+              runbook: docs/ops/runbooks/webhook-lag.md#rejected-signatures
+              dashboard: beavent-webhooks

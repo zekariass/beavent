@@ -1,0 +1,59 @@
+# Alert routing by severity (docs/ops/on-call.md). Vendor-neutral: every receiver is a generic webhook, so any paging
+# or chat tool that accepts webhooks works. The URLs are placeholders; the real ones come from the paging provider
+# (external, not chosen yet) and live in the deployment's secrets, never in this file.
+#
+#   sev1  page the on-call person at any hour (quiet hours do not apply)
+#   sev2  page between 07:00 and 22:00 Addis Ababa time; at night post to the on-call channel and page at 07:00 if
+#         still firing
+#   sev3  open a ticket; nobody is woken
+route:
+  receiver: ticket
+  group_by: [alertname, area]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers: [severity="sev1"]
+      receiver: page
+      group_wait: 10s
+      repeat_interval: 30m
+    - matchers: [severity="sev2"]
+      receiver: chat
+      continue: true
+    - matchers: [severity="sev2"]
+      receiver: page
+      mute_time_intervals: [addis-night]
+      repeat_interval: 2h
+    - matchers: [severity="sev3"]
+      receiver: ticket
+      repeat_interval: 24h
+
+time_intervals:
+  # 22:00 to 07:00 in Addis Ababa, written as two ranges because a range cannot cross midnight.
+  - name: addis-night
+    time_intervals:
+      - times:
+          - start_time: "22:00"
+            end_time: "24:00"
+          - start_time: "00:00"
+            end_time: "07:00"
+        location: Africa/Addis_Ababa
+
+inhibit_rules:
+  # While the API itself is down, its consequences are not separate pages.
+  - source_matchers: [alertname="ApiDown"]
+    target_matchers: [area=~"payments|messaging|door|money"]
+
+receivers:
+  - name: page
+    webhook_configs:
+      - url: http://localhost:9099/page # placeholder: the paging provider's webhook
+        send_resolved: true
+  - name: chat
+    webhook_configs:
+      - url: http://localhost:9099/chat # placeholder: the on-call channel's webhook
+        send_resolved: true
+  - name: ticket
+    webhook_configs:
+      - url: http://localhost:9099/ticket # placeholder: the ticket tracker's webhook
+        send_resolved: true

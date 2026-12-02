@@ -35,16 +35,19 @@ class PaymentWorker {
     private final TransactionTemplate transactions;
     private final ActiveProvider providers;
     private final PaymentProcessor processor;
+    private final PaymentMetrics metrics;
 
     PaymentWorker(
             @SystemDb DSLContext system,
             @SystemDb TransactionTemplate transactions,
             ActiveProvider providers,
-            PaymentProcessor processor) {
+            PaymentProcessor processor,
+            PaymentMetrics metrics) {
         this.system = system;
         this.transactions = transactions;
         this.providers = providers;
         this.processor = processor;
+        this.metrics = metrics;
     }
 
     @Scheduled(fixedDelayString = "${beavent.payments.worker-interval-ms:2000}")
@@ -126,21 +129,28 @@ class PaymentWorker {
     }
 
     private void done(UUID id, String status, String note) {
-        system.update(WEBHOOK_EVENTS)
+        Instant now = Instant.now();
+        var row = system.update(WEBHOOK_EVENTS)
                 .set(WEBHOOK_EVENTS.STATUS, status)
-                .set(WEBHOOK_EVENTS.PROCESSED_AT, Instant.now().atOffset(ZoneOffset.UTC))
+                .set(WEBHOOK_EVENTS.PROCESSED_AT, now.atOffset(ZoneOffset.UTC))
                 .set(WEBHOOK_EVENTS.LAST_ERROR, note)
                 .set(WEBHOOK_EVENTS.ATTEMPTS, WEBHOOK_EVENTS.ATTEMPTS.plus(1))
                 .where(WEBHOOK_EVENTS.ID.eq(id))
-                .execute();
+                .returning(WEBHOOK_EVENTS.PROVIDER_CODE, WEBHOOK_EVENTS.RECEIVED_AT)
+                .fetchOne();
+        if (row != null)
+            metrics.webhookProcessed(
+                    row.getProviderCode(), status, row.getReceivedAt().toInstant(), now);
     }
 
     private void failed(UUID id, RuntimeException e) {
-        Short attempts = system.select(WEBHOOK_EVENTS.ATTEMPTS)
+        var stored = system.select(WEBHOOK_EVENTS.ATTEMPTS, WEBHOOK_EVENTS.PROVIDER_CODE)
                 .from(WEBHOOK_EVENTS)
                 .where(WEBHOOK_EVENTS.ID.eq(id))
-                .fetchOne(WEBHOOK_EVENTS.ATTEMPTS);
+                .fetchOne();
+        Short attempts = stored == null ? null : stored.value1();
         boolean dead = attempts != null && attempts + 1 >= GIVE_UP_AFTER;
+        if (stored != null) metrics.webhookFailed(stored.value2(), dead);
         system.update(WEBHOOK_EVENTS)
                 .set(WEBHOOK_EVENTS.STATUS, dead ? "DEAD" : "FAILED")
                 .set(WEBHOOK_EVENTS.ATTEMPTS, WEBHOOK_EVENTS.ATTEMPTS.plus(1))

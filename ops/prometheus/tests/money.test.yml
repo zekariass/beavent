@@ -1,0 +1,108 @@
+# Run: docker run --rm -v "$PWD:/p:ro" --entrypoint promtool prom/prometheus:v3.5.0 test rules /p/tests/money.test.yml
+rule_files:
+  - ../rules/money.yml
+evaluation_interval: 1m
+
+tests:
+  - name: an empty refund float pages, a low one only warns
+    interval: 1m
+    input_series:
+      - series: 'beavent_refund_float_available{provider="CHAPA", market="ET", currency="ETB"}'
+        values: "5000 5000 0 0 0 0 0 0 0 0 0 0 0 0 0"
+      - series: 'beavent_refund_float_low{provider="CHAPA", market="ET", currency="ETB"}'
+        values: "0 1 1 1 1 1 1 1 1 1 1 1 1 1 1"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: RefundFloatExhausted
+        exp_alerts: []
+      - eval_time: 9m
+        alertname: RefundFloatExhausted
+        exp_alerts:
+          - exp_labels: { severity: sev1, area: money, provider: CHAPA, market: ET, currency: ETB }
+            exp_annotations:
+              summary: "The CHAPA refund float (ET, ETB) is empty"
+              description: "Refunds that need the float cannot be paid. Customers of cancelled events are waiting."
+              runbook: docs/ops/runbooks/refund-float-low.md#exhausted
+              dashboard: beavent-money
+      - eval_time: 13m
+        alertname: RefundFloatLow
+        exp_alerts:
+          - exp_labels: { severity: sev2, area: money, provider: CHAPA, market: ET, currency: ETB }
+            exp_annotations:
+              summary: "The CHAPA refund float (ET, ETB) is below its minimum"
+              description: "Refunds are paid from Beavent's balance at the provider. Put money into that balance before it runs out."
+              runbook: docs/ops/runbooks/refund-float-low.md
+              dashboard: beavent-money
+
+  - name: with ArifPay there is no float series and nothing fires
+    interval: 1m
+    input_series:
+      - series: 'beavent_payment_poll_open{instance="a"}'
+        values: "0+0x20"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: RefundFloatLow
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: RefundFloatExhausted
+        exp_alerts: []
+
+  - name: a cancelled event waiting for the organizer's advance becomes urgent after two days
+    interval: 1m
+    input_series:
+      - series: 'beavent_event_cancellations_open{state="AWAITING_PREFUND", currency="ETB"}'
+        values: "1+0x3500"
+      - series: 'beavent_event_cancellations_oldest_age_seconds{state="AWAITING_PREFUND"}'
+        values: "0+60x3500"
+    alert_rule_test:
+      - eval_time: 3h
+        alertname: CancellationAwaitingPrefund
+        exp_alerts:
+          - exp_labels: { severity: sev3, area: money, currency: ETB }
+            exp_annotations:
+              summary: "A cancelled event waits for the organizer to pay the refund shortfall in advance"
+              description: "Beavent would have to front money it does not hold for the organizer. Refunds start once the organizer's advance is recorded."
+              runbook: docs/ops/runbooks/refund-float-low.md#pre-funding
+              dashboard: beavent-money
+      - eval_time: 1d
+        alertname: CancellationAwaitingPrefundTooLong
+        exp_alerts: []
+      - eval_time: 50h
+        alertname: CancellationAwaitingPrefundTooLong
+        exp_alerts:
+          - exp_labels: { severity: sev2, area: money }
+            exp_annotations:
+              summary: "Ticket holders of a cancelled event have waited over two days for refunds that wait for the organizer's advance"
+              description: "Contact the organizer; consider the exposure rules for what Beavent may front."
+              runbook: docs/ops/runbooks/refund-float-low.md#pre-funding
+              dashboard: beavent-money
+
+  - name: old reconciliation exceptions escalate, a fresh one only becomes a ticket after six hours
+    interval: 1m
+    input_series:
+      - series: 'beavent_reconciliation_exceptions{type="UNMATCHED"}'
+        values: "3+0x4600"
+      - series: 'beavent_reconciliation_exceptions_oldest_age_seconds{type="UNMATCHED"}'
+        values: "0+60x4600"
+    alert_rule_test:
+      - eval_time: 5h
+        alertname: ReconciliationExceptionsOpen
+        exp_alerts: []
+      - eval_time: 8h
+        alertname: ReconciliationExceptionsOpen
+        exp_alerts:
+          - exp_labels: { severity: sev3, area: money }
+            exp_annotations:
+              summary: "Statement lines or balances nobody has explained yet"
+              description: "Open exceptions in the admin console under Reconciliation."
+              runbook: docs/ops/runbooks/reconciliation-exceptions.md
+              dashboard: beavent-money
+      - eval_time: 74h
+        alertname: ReconciliationExceptionOld
+        exp_alerts:
+          - exp_labels: { severity: sev2, area: money, type: UNMATCHED }
+            exp_annotations:
+              summary: "A reconciliation exception (UNMATCHED) has been open over three days"
+              description: "Money the provider shows and our ledger does not agree on."
+              runbook: docs/ops/runbooks/reconciliation-exceptions.md
+              dashboard: beavent-money

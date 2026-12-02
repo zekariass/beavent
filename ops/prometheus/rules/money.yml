@@ -1,0 +1,147 @@
+# Money: refund float, refunds waiting, receivables, reconciliation. Amounts are minor units of the currency label.
+# The float exists only when the active provider pays refunds from Beavent's own balance (Chapa); with ArifPay these
+# series are absent and the float alerts stay quiet.
+groups:
+  - name: beavent-refunds
+    rules:
+      - alert: RefundFloatLow
+        expr: max by (provider, market, currency) (beavent_refund_float_low) == 1
+        for: 10m
+        labels: { severity: sev2, area: money }
+        annotations:
+          summary: "The {{ $labels.provider }} refund float ({{ $labels.market }}, {{ $labels.currency }}) is below its minimum"
+          description: "Refunds are paid from Beavent's balance at the provider. Put money into that balance before it runs out."
+          runbook: docs/ops/runbooks/refund-float-low.md
+          dashboard: beavent-money
+
+      - alert: RefundFloatExhausted
+        expr: max by (provider, market, currency) (beavent_refund_float_available) <= 0
+        for: 5m
+        labels: { severity: sev1, area: money }
+        annotations:
+          summary: "The {{ $labels.provider }} refund float ({{ $labels.market }}, {{ $labels.currency }}) is empty"
+          description: "Refunds that need the float cannot be paid. Customers of cancelled events are waiting."
+          runbook: docs/ops/runbooks/refund-float-low.md#exhausted
+          dashboard: beavent-money
+
+      - alert: RefundFloatNotChecked
+        expr: max by (provider, market, currency) (beavent_refund_float_checked_age_seconds) > 1200
+        for: 10m
+        labels: { severity: sev3, area: money }
+        annotations:
+          summary: "The refund float has not been worked out for over 20 minutes"
+          description: "The payout worker does it every 5 minutes. If it stopped, the float numbers are stale."
+          runbook: docs/ops/runbooks/background-jobs-stuck.md
+          dashboard: beavent-money
+
+      - alert: RefundFailed
+        expr: max by (method) (beavent_refunds_open{status="FAILED"}) > 0
+        for: 15m
+        labels: { severity: sev2, area: money }
+        annotations:
+          summary: "A refund failed at the provider and waits to be paid by hand"
+          description: "The provider could not make the refund. It sits under 'To pay' in the admin console."
+          runbook: docs/ops/runbooks/refund-reversed.md
+          dashboard: beavent-money
+
+      - alert: RefundWaitingOverADay
+        expr: max by (status, method) (beavent_refunds_open_oldest_age_seconds) > 86400
+        for: 15m
+        labels: { severity: sev3, area: money }
+        annotations:
+          summary: "A refund ({{ $labels.status }}, {{ $labels.method }}) has waited over a day"
+          description: "A customer is waiting for money. Refunds paid by hand are worked from the admin console."
+          runbook: docs/ops/runbooks/refund-reversed.md#waiting-refunds
+          dashboard: beavent-money
+
+      - alert: RefundWaitingOverThreeDays
+        expr: max by (status, method) (beavent_refunds_open_oldest_age_seconds) > 259200
+        for: 15m
+        labels: { severity: sev2, area: money }
+        annotations:
+          summary: "A refund ({{ $labels.status }}, {{ $labels.method }}) has waited over three days"
+          description: "Escalate to the finance lead."
+          runbook: docs/ops/runbooks/refund-reversed.md#waiting-refunds
+          dashboard: beavent-money
+
+      - alert: CancellationAwaitingPrefund
+        expr: max by (currency) (beavent_event_cancellations_open{state="AWAITING_PREFUND"}) > 0
+        for: 1h
+        labels: { severity: sev3, area: money }
+        annotations:
+          summary: "A cancelled event waits for the organizer to pay the refund shortfall in advance"
+          description: "Beavent would have to front money it does not hold for the organizer. Refunds start once the organizer's advance is recorded."
+          runbook: docs/ops/runbooks/refund-float-low.md#pre-funding
+          dashboard: beavent-money
+
+      - alert: CancellationAwaitingPrefundTooLong
+        expr: max(beavent_event_cancellations_oldest_age_seconds{state="AWAITING_PREFUND"}) > 172800
+        for: 15m
+        labels: { severity: sev2, area: money }
+        annotations:
+          summary: "Ticket holders of a cancelled event have waited over two days for refunds that wait for the organizer's advance"
+          description: "Contact the organizer; consider the exposure rules for what Beavent may front."
+          runbook: docs/ops/runbooks/refund-float-low.md#pre-funding
+          dashboard: beavent-money
+
+      - alert: CancellationRefundsSlow
+        expr: max(beavent_event_cancellations_oldest_age_seconds{state="REFUNDING"}) > 86400
+        for: 15m
+        labels: { severity: sev2, area: money }
+        annotations:
+          summary: "The refunds of a cancelled event have been running for over a day"
+          description: "The sweep refunds a batch every 30 seconds. Something is stuck, or refunds wait for finance to pay them by hand."
+          runbook: docs/ops/runbooks/refund-reversed.md#waiting-refunds
+          dashboard: beavent-money
+
+  - name: beavent-ledger-and-reconciliation
+    rules:
+      - alert: ReceivablesNotMoving
+        expr: max by (kind, currency) (beavent_receivables_amount{age="90d+"}) > 0
+        for: 1h
+        labels: { severity: sev3, area: money }
+        annotations:
+          summary: "Sellers owe Beavent money ({{ $labels.kind }}, {{ $labels.currency }}) that has not moved for 90 days"
+          description: "Recovery through payment splits has stalled for these balances. Finance decides: invoice, transfer or write off."
+          runbook: docs/ops/runbooks/refund-float-low.md#what-sellers-owe
+          dashboard: beavent-money
+
+      - alert: ReconciliationExceptionsOpen
+        expr: sum(max by (type) (beavent_reconciliation_exceptions)) > 0
+        for: 6h
+        labels: { severity: sev3, area: money }
+        annotations:
+          summary: "Statement lines or balances nobody has explained yet"
+          description: "Open exceptions in the admin console under Reconciliation."
+          runbook: docs/ops/runbooks/reconciliation-exceptions.md
+          dashboard: beavent-money
+
+      - alert: ReconciliationExceptionOld
+        expr: max by (type) (beavent_reconciliation_exceptions_oldest_age_seconds) > 259200
+        for: 15m
+        labels: { severity: sev2, area: money }
+        annotations:
+          summary: "A reconciliation exception ({{ $labels.type }}) has been open over three days"
+          description: "Money the provider shows and our ledger does not agree on."
+          runbook: docs/ops/runbooks/reconciliation-exceptions.md
+          dashboard: beavent-money
+
+      - alert: ReconciliationBalanceDifference
+        expr: max(beavent_reconciliation_exceptions{type="BALANCE_DIFFERENCE"}) > 0
+        for: 1h
+        labels: { severity: sev2, area: money }
+        annotations:
+          summary: "A provider statement's closing balance differs from our ledger and nobody explained why"
+          description: "The ledger and the provider disagree on how much money the provider holds."
+          runbook: docs/ops/runbooks/reconciliation-exceptions.md#balance-difference
+          dashboard: beavent-money
+
+      - alert: StatementNotImported
+        expr: max by (provider) (beavent_reconciliation_statement_age_seconds) > 691200
+        for: 1h
+        labels: { severity: sev3, area: money }
+        annotations:
+          summary: "No {{ $labels.provider }} statement imported for over 8 days"
+          description: "Finance reviews reconciliation weekly (plan 10.2)."
+          runbook: docs/ops/runbooks/reconciliation-exceptions.md#import
+          dashboard: beavent-money
