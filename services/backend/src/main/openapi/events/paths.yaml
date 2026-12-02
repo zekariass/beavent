@@ -1907,6 +1907,27 @@ doorManifestKey:
               $ref: ./schemas.yaml#/DoorManifestKey
       '401':
         $ref: ../common/responses.yaml#/Unauthorized
+doorCounters:
+  get:
+    tags: [Door]
+    operationId: getDeviceDoorCounters
+    summary: "The door counters of the device's event or date"
+    description: >-
+      Authenticated by the device credential. The same numbers as `GET /v1/orgs/{orgId}/events/{eventId}/door/counters`,
+      for the device's own event (or its date). The phone asks again every few seconds while it is online. Not cached.
+    security:
+      - deviceAuth: []
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/DoorCountersSnapshot
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
 doorManifest:
   get:
     tags: [Door]
@@ -2462,3 +2483,498 @@ parameters:
     required: true
     schema:
       $ref: ../common/schemas.yaml#/Uuid
+orgEventDoorCounters:
+  get:
+    tags: [Door]
+    operationId: getDoorCounters
+    summary: "Live counters of the door"
+    description: >-
+      Needs `events.checkin` or `events.manage` for the organization, the event, or some of its dates through an assignment (a person assigned to dates sees those dates only).
+      Per date, per ticket type and per gate: `sold` (good tickets), `admitted` (came in at least once), `inside` (in now) and `remaining` (good tickets not in yet).
+      Ask for it when a screen opens, again whenever the stream says something changed, and on a timer when the stream is not available. Not cached.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+      - name: occurrenceId
+        in: query
+        required: false
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/DoorCountersSnapshot
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+orgEventDoorCountersStream:
+  get:
+    tags: [Door]
+    operationId: streamDoorCounters
+    summary: "Live updates for the door counters"
+    description: >-
+      Server-sent events (`text/event-stream`), for the same people as the counters. `ready` when it opens, then `changed`
+      (`eventId`, `what`, `at`) whenever scans were synced or tickets were issued or taken back for the event; ask for the
+      counters again on each. A message never carries a count or a name. At most one `changed` every 300 ms; a heartbeat
+      comment every 25 seconds; the stream closes after 30 minutes and the client reconnects.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+    responses:
+      '200':
+        description: An event stream.
+        content:
+          text/event-stream:
+            schema:
+              type: string
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+
+orgEventBoxOffice:
+  get:
+    tags: [Door]
+    operationId: getBoxOffice
+    summary: "What the box office can sell"
+    description: >-
+      Needs `pos.sell` for the event or the date (the `BOX_OFFICE` door role holds it for its event). The ticket types of a date as the door can sell them: the public ones, the hidden and door-only ones, until the date is over, with the price now and how many are left. `drawer` is the date's open cash drawer; paid tickets cannot be sold while it is closed. `409` when the event is not on sale. Not cached.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+      - name: occurrenceId
+        in: query
+        required: false
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/BoxOfficeMenu
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+
+orgEventBoxOfficeQuote:
+  post:
+    tags: [Door]
+    operationId: quoteBoxOfficeSale
+    summary: "What a sale would cost"
+    description: >-
+      Needs `pos.sell` for the date. The all-in price of the tickets, nothing is taken.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/BoxOfficeSaleRequest
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventQuote
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+
+orgEventBoxOfficeSales:
+  post:
+    tags: [Door]
+    operationId: sellBoxOfficeTickets
+    summary: "Sell tickets at the door"
+    description: >-
+      Needs `pos.sell` for the date. Makes an order of the channel `BOX_OFFICE`, takes the cash into the date's open drawer
+      (`409` when it is closed), takes the places from the same stock as online orders (`409` `SOLD_OUT` when someone took the
+      last ones: no ticket is sold twice), issues the tickets and returns them with their QR texts, and the receipt number.
+      With a phone, the tickets' codes are sent by text (`sms`; a failure leaves the sale standing). Free tickets need no drawer.
+      The same `Idempotency-Key` with the same sale returns the first sale (`200`, `replayed`); with another sale it is `409`.
+      Audited. Not cached.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/BoxOfficeSaleRequest
+    responses:
+      '200':
+        description: The same sale was made before with this key.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/BoxOfficeSold
+      '201':
+        description: Sold.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/BoxOfficeSold
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+  get:
+    tags: [Door]
+    operationId: listBoxOfficeSales
+    summary: "Sales of a date"
+    description: >-
+      Needs `pos.sell` for the date. Newest first, up to 100. Not cached.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+      - name: occurrenceId
+        in: query
+        required: false
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/BoxOfficeSaleList
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+
+orgEventBoxOfficeSale:
+  get:
+    tags: [Door]
+    operationId: getBoxOfficeSale
+    summary: "One sale at the door"
+    description: >-
+      Needs `pos.sell` for the date of the sale. The tickets without their QR texts.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/BoxOfficeSold
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+
+orgEventBoxOfficeReceipt:
+  get:
+    tags: [Door]
+    operationId: getBoxOfficeReceipt
+    summary: "The receipt of a sale at the door"
+    description: >-
+      Needs `pos.sell` for the date of the sale. The receipt of Stage 4 (4.3): the seller, the lines, the tax and how it was paid. A free sale has none (`404`).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ../commerce/schemas.yaml#/ReceiptView
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+
+orgEventBoxOfficeReceiptSend:
+  post:
+    tags: [Door]
+    operationId: sendBoxOfficeReceipt
+    summary: "Send the receipt of a sale at the door"
+    description: >-
+      Needs `pos.sell` for the date of the sale. By text message to the buyer's phone (a link to the receipt). `422` when the buyer left no contact.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ../commerce/schemas.yaml#/ReceiptSent
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+
+orgEventBoxOfficeRefund:
+  post:
+    tags: [Door]
+    operationId: refundBoxOfficeSale
+    summary: "Give the cash back for a sale at the door"
+    description: >-
+      Needs `refunds.create` for the organization (the `BOX_OFFICE` door role does not hold it). Gives the cash back out of the date's open drawer (`409` when it is closed, `422` when there is not that much in it), through the same refund machinery as any other refund (fees given back as the market's policy says), takes the tickets back (the door refuses them) and puts their places on sale again. All that is left of the sale, or the lines given. The same `Idempotency-Key` repeats nothing (`repeated`). Audited.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/BoxOfficeRefundRequest
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/BoxOfficeRefunded
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+
+orgEventBoxOfficeDrawer:
+  get:
+    tags: [Door]
+    operationId: getBoxOfficeDrawer
+    summary: "The box office drawer of a date"
+    description: >-
+      Needs `pos.cash_drawer` for the date. The open session with its movements, and the closed ones. Not cached.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+      - name: occurrenceId
+        in: query
+        required: false
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/BoxOfficeDrawerState
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+
+orgEventBoxOfficeDrawerOpen:
+  post:
+    tags: [Door]
+    operationId: openBoxOfficeDrawer
+    summary: "Open the box office drawer of a date"
+    description: >-
+      Needs `pos.cash_drawer` for the date. One drawer per date, one open session at a time (`409` when it is open).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/BoxOfficeDrawerOpenRequest
+    responses:
+      '201':
+        description: Opened.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/BoxOfficeDrawerSession
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+
+orgEventBoxOfficeDrawerMovement:
+  post:
+    tags: [Door]
+    operationId: moveBoxOfficeDrawerCash
+    summary: "Cash in or out of the box office drawer"
+    description: >-
+      Needs `pos.cash_drawer` for the date. Cash put in, paid out or taken to the safe; never more than the drawer holds (`422`).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../commerce/schemas.yaml#/CashDrawerMovementInput
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/BoxOfficeDrawerSession
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+
+orgEventBoxOfficeDrawerClose:
+  post:
+    tags: [Door]
+    operationId: closeBoxOfficeDrawer
+    summary: "Count and close the box office drawer"
+    description: >-
+      Needs `pos.cash_drawer` for the date. The answer holds what was expected and the variance.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../commerce/schemas.yaml#/CashDrawerClose
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/BoxOfficeDrawerSession
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+

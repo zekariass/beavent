@@ -61,7 +61,7 @@ A device that fails either check discards the slice, keeps what it had and repor
 
 `POST /v1/door/scans` with the device credential: `{ "scans": [ … up to 500 … ] }`. Never cached. The answer lists one result per scan **in the order sent**; the server judges them **in the order they happened** (`scannedAt`), so a device that was offline for an hour may send its batch in any order.
 
-A scan: `clientScanId` (uuid made on the device), exactly one of `credentialHash` (what an offline device keeps), `qr` (the QR text, from an online device; hashed on arrival and never stored or logged) and `serial` (typed in any spelling: manual lookup), `scannedAt` (device clock; not more than a day ahead), `direction` `IN` (default) or `OUT`, `occurrenceId` (see §3.2), `gate`, `offline`, `deviceResult`.
+A scan: `clientScanId` (uuid made on the device), exactly one of `credentialHash` (what an offline device keeps), `qr` (the QR text, from an online device; hashed on arrival and never stored or logged) and `serial` (typed in any spelling: manual lookup), `scannedAt` (device clock; not more than a day ahead), `direction` `IN` (default) or `OUT`, `occurrenceId` (see §3.2), `gate`, `offline`, `deviceResult`. The scan is stored with the gate it was made at: the `gate` the device sent, else the device's gate name (set when the device is registered, or by the phone when it pairs with `gateName`), else the device's name; the live counters (plan 7.4) group by it.
 
 ### 3.1 Results (the existing `events.scans.result` values)
 

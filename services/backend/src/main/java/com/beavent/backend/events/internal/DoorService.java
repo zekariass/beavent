@@ -59,7 +59,7 @@ class DoorService implements Doors {
     private static final String DEVICE_COLUMNS = """
             d.id, d.name, d.event_id, d.occurrence_id, d.status, d.offline_enabled, d.platform, d.app_version,
             d.pairing_code_hash, d.pairing_expires_at, d.paired_at, d.credential_expires_at, d.last_seen_at,
-            d.revoked_at, d.revoke_reason, d.registered_by, d.created_at
+            d.revoked_at, d.revoke_reason, d.registered_by, d.created_at, d.gate_name
             """;
 
     private final DSLContext system;
@@ -219,7 +219,18 @@ class DoorService implements Doors {
                 instant(r, "revoked_at"),
                 r.get("revoke_reason", String.class),
                 r.get("registered_by", UUID.class),
-                instant(r, "created_at"));
+                instant(r, "created_at"),
+                r.get("gate_name", String.class));
+    }
+
+    /** A gate name as typed, or {@code null} when none was given. */
+    private static String gate(String typed) {
+        if (typed == null || typed.isBlank()) return null;
+        String gate = typed.strip();
+        if (gate.length() > 40) {
+            throw invalid("A gate name has up to 40 characters.");
+        }
+        return gate;
     }
 
     private Record row(UUID orgId, UUID eventId, UUID deviceId, boolean lock) {
@@ -287,8 +298,8 @@ class DoorService implements Doors {
             Instant expires = now.plus(pairingWindow);
             UUID id = system.resultQuery(
                             "INSERT INTO events.checkin_devices (org_id, name, event_id, occurrence_id, registered_by,"
-                                    + " offline_enabled, pairing_code_hash, pairing_expires_at)"
-                                    + " VALUES (?, ?, ?, ?, ?, ?, ?, ?::timestamptz) RETURNING id",
+                                    + " offline_enabled, pairing_code_hash, pairing_expires_at, gate_name)"
+                                    + " VALUES (?, ?, ?, ?, ?, ?, ?, ?::timestamptz, ?) RETURNING id",
                             orgId,
                             name,
                             eventId,
@@ -296,7 +307,8 @@ class DoorService implements Doors {
                             userId,
                             input.offlineEnabled() == null || input.offlineEnabled(),
                             hash(normalized(code)),
-                            stamp(expires))
+                            stamp(expires),
+                            gate(input.gateName()))
                     .fetchOne(0, UUID.class);
             audited(
                     Audit.Actor.USER,
@@ -463,12 +475,14 @@ class DoorService implements Doors {
                     "UPDATE events.checkin_devices SET status = 'ACTIVE', installation_id = ?, platform = ?,"
                             + " app_version = ?, credential_hash = ?, credential_expires_at = ?::timestamptz,"
                             + " paired_at = now(), last_seen_at = now(), pairing_code_hash = NULL,"
-                            + " pairing_expires_at = NULL, updated_at = now() WHERE id = ?",
+                            + " pairing_expires_at = NULL, gate_name = coalesce(gate_name, ?), updated_at = now()"
+                            + " WHERE id = ?",
                     pairing.installationId(),
                     pairing.platform(),
                     pairing.appVersion(),
                     hash(credential),
                     stamp(expires),
+                    gate(pairing.gateName()),
                     id);
             Map<String, Object> after = new LinkedHashMap<>();
             after.put("eventId", eventId);

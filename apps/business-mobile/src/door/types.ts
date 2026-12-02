@@ -12,6 +12,7 @@ export type DoorScanInput = Schemas["DoorScan"];
 export type DoorScanResult = Schemas["DoorScanResult"];
 export type DoorScanReport = Schemas["DoorScanReport"];
 export type DoorTicketHit = Schemas["DoorTicketHit"];
+export type DoorCountersSnapshot = Schemas["DoorCountersSnapshot"];
 
 /** What a scan can end as, on the phone or at the server (docs/10 §3.1). */
 export type ScanResultCode = NonNullable<DoorScanResult["result"]>;

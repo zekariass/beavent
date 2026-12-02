@@ -20,6 +20,7 @@ public interface Doors {
      * @param status {@code PENDING} (a pairing code is waiting), {@code PAIRING_EXPIRED} (the code ran out; ask for
      *     another), {@code ACTIVE}, {@code EXPIRED} (the credential ran out) or {@code REVOKED}
      * @param occurrenceId the one date the device works; {@code null} = every date of the event
+     * @param gateName the gate it works ("North gate"), if one was given; devices with the same gate count together
      */
     record Device(
             UUID id,
@@ -37,15 +38,21 @@ public interface Doors {
             Instant revokedAt,
             String revokeReason,
             UUID registeredBy,
-            Instant createdAt) {}
+            Instant createdAt,
+            String gateName) {}
 
-    record NewDevice(String name, UUID occurrenceId, Boolean offlineEnabled) {}
+    record NewDevice(String name, UUID occurrenceId, Boolean offlineEnabled, String gateName) {}
 
     /** A device just registered, or given a new code: the code is in no other answer. */
     record Registration(Device device, String pairingCode, Instant pairingExpiresAt) {}
 
-    /** What the device sends to exchange its code. */
-    record Pairing(String code, String installationId, String platform, String appVersion) {}
+    /**
+     * What the device sends to exchange its code.
+     *
+     * @param gateName the gate the person at the door says this phone is at; kept only when the registration did not
+     *     name one
+     */
+    record Pairing(String code, String installationId, String platform, String appVersion, String gateName) {}
 
     /** What the device gets: the credential is shown once. */
     record Paired(Device device, String credential, Instant credentialExpiresAt, EventSummary event) {}
