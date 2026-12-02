@@ -154,6 +154,10 @@ tasks.named('jar') {
 tasks.named('test') {
 	useJUnitPlatform()
 
+	// The test JVM keeps several Spring contexts (and their pools) alive at once; Gradle's default heap was exhausted
+	// in CI (OutOfMemoryError after about 8 minutes, in scheduling.*).
+	maxHeapSize = '3g'
+
 	// CI prints only what the log shows. Without this the log is silent until the first failure, so a stuck or
 	// slow class cannot be told apart from a healthy run. Per-test timeouts live in src/test/resources/junit-platform.properties.
 	testLogging {
