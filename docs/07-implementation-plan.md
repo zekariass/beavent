@@ -1,7 +1,7 @@
 # 07 — Implementation plan
 
 **Status:** v3 of the plan (reviewed 24 Nov 2026). **Scope:** from an empty repository to a pilot in Addis Ababa, then what follows.
-**How to use it:** work through the stages **in order**. A stage starts when the previous stage's "done when" checks pass. Steps inside a stage are listed in a sensible order but can overlap if more people are available. There are no dates: move on when ready.
+**How to use it:** work through the stages **in order** for dependent work; independent work runs in parallel **lanes**, each in its own git worktree (§0.4). A stage starts when the previous stage's "done when" checks pass, unless §0.4 says its lane can start now. Steps inside a stage are listed in a sensible order but can overlap if more people are available. There are no dates: move on when ready.
 **Read with:** [03 architecture](03-system-architecture.md), [04 payments](04-payments-and-money.md), [05 data model](05-data-model.md), [06 markets](06-markets-and-localization.md), [08 availability engine](08-availability-engine.md), and for every screen the design set in [`design/beavent/`](design/beavent/) (benchmarks: Fresha for services, Eventbrite for events).
 
 ## 0. Where we are, and what the v3 review changed
@@ -22,7 +22,7 @@
 | 4 POS and in-person sales | **In progress** | Cut into slices 4.1–4.6 (below). 4.1 (the cash drawer and checking a visit out in cash) 4.2 (gift cards, balance, split tender, discounts) and 4.3 (receipts) and 4.4 (platform fees on sales paid at the venue) and 4.5 (products, stock, retail at the counter) and 4.6 (the counter in the business app) done. Left in Stage 4: the owner-side items listed under each slice; next Stage 5 (refunds and seller recovery) |
 | 5 Refunds and seller recovery | **In progress** | Re-cut 1 Dec 2026 into 5.1–5.5 (below). 5.1 (refunds the business starts: items, an amount, cash, credit, online), 5.2 (the customer asks, the business answers) 5.3 (funding and recovery: what the seller owes, split top-up, exposure cap, refund float) 5.4 (fee rules per market: which fees go back, following the line) and 5.5 (the partner's money report and spreadsheet) done in the API and the web; Stage 5 is complete except proving it in Chapa's test mode (D1) |
 | 6.1 Event authoring | **In progress** (28 Nov 2026), built beside Stage 4 | Slices 1 (backend: drafts, languages, content, dates, places, review and publishing), 2 (the console wizard) and 3 (the public page, events in search, the organizer's page) written. 6.2 (patterns and timed entry) written. Next: tickets and capacity (6.3) |
-| 6 (from 6.2), 7, 9–10 | Not started | Unchanged except where noted in §0.2 (8.1–8.5 are under way or done, above) |
+| 6 (from 6.4 rest), 7, 9–10 | Not started; **runnable in parallel lanes (§0.4)** | Unchanged except where noted in §0.2 (8.1–8.5 are under way or done, above) |
 
 ### 0.2 Review findings (what was wrong or missing in v2, and what v3 does)
 
@@ -52,6 +52,38 @@ Approved (2026-11-19). Installed only in the step that builds the screen, with `
 | `expo-maps` (mobile), MapLibre GL JS (web) | ✅ installed in 8.1 | Search map (venue map preview later); tile provider and keys still to choose for production (G8) |
 
 Anything else needs approval first. No new backend dependency is planned for Stage 2.
+
+### 0.4 Running the remaining work in parallel (lanes and worktrees)
+
+Added 1 Dec 2026. "Work through the stages in order" still holds for **dependent** work. Work that does not depend on another lane's unfinished output is cut into **lanes**; each lane lives in its own git worktree and branch and is merged to `main` on its own. Several sessions or people can then work at once.
+
+**The lanes.** *Starts when* names what must be merged first; "now" means nothing blocks it.
+
+| Lane | Steps | Starts when | Needs from other lanes | Branch / worktree |
+|---|---|---|---|---|
+| **A. Events sales spine** (serial inside the lane) | 6.4 rest (guest checkout, promo and access codes, merchandise, pre-event caps) → 6.5 tickets and wallet → 6.6 organizer operations | now | Stage 5 refunds (done) for bulk cancel in 6.6 | `feat/events-sales`, `../beavent-events-sales` |
+| **B. The door** | 7.5 box office (POS with channel `BOX_OFFICE`) and 7.1 devices | now (uses Stage 4 and the 6.3 ticket types) | 7.2, 7.3 and 7.4 wait for **A's 6.5 credential schema** (tickets, QR secret, serial) to be merged | `feat/door`, `../beavent-door` |
+| **C. Classes** | 6.7 `CLASS_SERIES` | now | Uses the Stage 2 reservation ledger and 6.1; touches no ticket tables | `feat/classes`, `../beavent-classes` |
+| **D. Events in the apps** | 6.8 web checkout and event pages in the consumer app; 8.1 events in Explore and the map | now for checkout against the existing 6.4 slice 1 endpoints | The ticket **wallet** screens wait for A's 6.5 | `feat/events-ui`, `../beavent-events-ui` |
+| **E. Messaging and marketing** | 8.4 rest (in-app inbox, WhatsApp and Telegram), 8.5 rest (email and push campaigns, automations, consent checkbox), 8.6 booking widget | now | The ticket widget (8.6) waits for A's 6.4 | `feat/messaging`, `../beavent-messaging` |
+| **F. Platform hardening** | 9.2 security review and scanning, 9.3 dashboards and alerts, 9.4 backup and restore drill, 9.1 load-test harness (booking and search first), 9.6 build and release pipelines | now; each is **re-run at the end** over the features that landed later | 9.1 ticket on-sale burst and check-in sync wait for A and B; 9.5 gates are partly external (D3, D6, D7, D8, D11) | `chore/hardening`, `../beavent-hardening` |
+| **G. Waiting on others** | 3.9 certification in the providers' sandboxes (D1, D2), SMS provider (D4), production map provider (G8), the Stage 2 rehearsal with real phones | when the outside item arrives | A small branch each; no other lane waits for it | `chore/<item>` |
+| **H. Owner-side tails** | The "left" items under Stage 4 slices, 5, 6.1 (cover upload, shared-venue admin screen, co-hosts) | now | None | one short-lived branch per item |
+
+**Order that cannot be parallel.** Inside lane A, 6.4 → 6.5 → 6.6 is a chain (a ticket is issued from a confirmed order; the attendee list and the refunds of a cancelled event need tickets). Lane B's scanning (7.2–7.4) needs 6.5. Stage 9.5 gates and Stage 10 need everything. Everything else above is independent.
+
+**Contract first.** The two joins are written down before the lanes split, so nobody waits for a merge to start:
+1. **Ticket credential** (A → B, D): a short note in `docs/` giving the `tickets` table columns, the QR secret and its hash, the serial, and the event `ticket.issued` / `ticket.transferred` / `ticket.voided` announcements. Lane A merges the migration and the note as its **first** 6.5 slice; B and D build on it.
+2. **Order channel** (A → B): `BOX_OFFICE` is an order channel value that lane B adds in its own migration; lane A does not touch it.
+
+**Rules for working in several worktrees at once** (they add to the rule in `AGENTS.md` about never touching changes you did not make):
+- **One worktree per lane**, made from an up-to-date `main`: `git worktree add ../beavent-<lane> -b <branch> main` (as `../beavent-fix` already is). One session per worktree; never edit another lane's worktree.
+- **Migrations.** Files are `V<stage>_<nn>__name.sql`, so lanes in different stages never collide. Lanes in the **same** stage take reserved ranges: Stage 6 is **A: V6_05–V6_19**, **C: V6_20–V6_29**, **D (if it needs one): V6_30–V6_39**; Stage 7 is lane B alone; Stage 8 is lane E alone (the number after the last one on `main`). A lane never renumbers another lane's file. A local database that already ran a higher number than one that lands later is reset (`docker compose down -v`), never patched by hand.
+- **Local stack.** Lanes need their own database name and their own web and API ports, because two stacks on `:5433`, `:3000` and the API port clash. Give each worktree a distinct database in the existing environment settings; if a port cannot be set, making it settable is the first small task of the first lane that needs it, merged on its own.
+- **Shared files that conflict.** `packages/i18n/src/messages/{am,en,om}.ts`, `packages/api-client` (generated), the OpenAPI file and this plan. Keep i18n additions under a key prefix of your lane (`events.*`, `door.*`, `messaging.*`), add to the end of a block, and **regenerate** the API client after a rebase instead of merging it by hand. Only the lane that finished a step edits that step's status in §0.1 and the stage text, in the same PR, so the table is not a merge-conflict magnet; if two lanes both change it, whoever merges second rebases and keeps both lines.
+- **Merge small and often.** Rebase on `main` at least daily, merge each slice when its checks pass (a slice is a pull request, doc 07 §2). A lane that is blocked on another lane's slice says so in its PR and starts something else in the same lane.
+- **Shared design-system changes** (`@beavent/ui`, `@beavent/native`) are their own small PR merged first (agent instructions §10), never carried inside a feature lane.
+- **Stage "done when" checks run on `main`** after the lanes merge, not inside a lane: the oversell race, the offline door session and the cancel-refunds-everyone test are run once everything they depend on is merged.
 
 ---
 
