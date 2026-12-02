@@ -1,0 +1,62 @@
+"use client";
+
+import { useSyncExternalStore, type ReactNode } from "react";
+
+/** One primary action per screen: filled emerald. */
+export const primaryClass =
+  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-surface disabled:text-fg-subtle";
+export const secondaryClass =
+  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg border border-border-strong px-5 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:text-fg-subtle";
+/** A text action: the colour is the label, the underline is the affordance (never colour alone). */
+export const quietClass =
+  "bv-type-label inline-flex min-h-12 items-center self-start text-primary underline underline-offset-4 hover:text-primary-pressed focus-visible:outline-2 focus-visible:outline-focus disabled:text-fg-subtle";
+export const quietDangerClass =
+  "bv-type-label inline-flex min-h-12 items-center self-start text-danger underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus disabled:text-fg-subtle";
+export const inputClass =
+  "bv-type-body min-h-12 w-full rounded-lg border border-border-strong bg-background px-3 text-fg focus-visible:outline-2 focus-visible:outline-focus";
+
+/** Whether the browser says it is online (server and first render say yes, so nothing differs on hydration). */
+export function useOnline(): boolean {
+  return useSyncExternalStore(
+    (notify) => {
+      window.addEventListener("online", notify);
+      window.addEventListener("offline", notify);
+      return () => {
+        window.removeEventListener("online", notify);
+        window.removeEventListener("offline", notify);
+      };
+    },
+    () => navigator.onLine,
+    () => true,
+  );
+}
+
+const tones = {
+  danger: "bg-danger-subtle",
+  info: "bg-info-subtle",
+  success: "bg-success-subtle",
+  warning: "bg-warning-subtle",
+} as const;
+
+/** A message with its own words; colour is only the fill (text stays `fg`, the status is in the words). */
+export function Notice({
+  tone,
+  alert,
+  children,
+}: {
+  tone: keyof typeof tones;
+  /** Errors interrupt (`role="alert"`); everything else is a polite status. */
+  alert?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      role={alert ? "alert" : "status"}
+      className={`bv-type-body flex flex-col items-start gap-2 rounded-lg px-4 py-3 text-fg ${tones[tone]}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+export const bar = "rounded-lg bg-surface motion-safe:animate-pulse";
