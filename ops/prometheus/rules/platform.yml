@@ -1,0 +1,113 @@
+# The platform itself: is the API up, are background jobs running, are time-outs carried out, is the outbox draining.
+groups:
+  - name: beavent-api
+    rules:
+      - alert: ApiDown
+        expr: up{job="beavent-api"} == 0
+        for: 2m
+        labels: { severity: sev1, area: platform }
+        annotations:
+          summary: "The API instance {{ $labels.instance }} cannot be scraped"
+          description: "Either it is down or the scrape token is wrong. Check the health endpoint first."
+          runbook: docs/ops/runbooks/api-down.md
+          dashboard: beavent-overview
+
+      - alert: ApiErrorRateHigh
+        expr: |
+          sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+            / sum(rate(http_server_requests_seconds_count[5m])) > 0.05
+          and sum(rate(http_server_requests_seconds_count[5m])) > 0.1
+        for: 5m
+        labels: { severity: sev1, area: platform }
+        annotations:
+          summary: "More than 5 in 100 API requests fail with a server error"
+          description: "Look at which endpoints fail first (dashboard), then at the logs by request id."
+          runbook: docs/ops/runbooks/api-down.md#errors
+          dashboard: beavent-overview
+
+      - alert: ApiSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[5m]))) > 2.5
+        for: 10m
+        labels: { severity: sev2, area: platform }
+        annotations:
+          summary: "The 95th percentile of API request time is over 2.5 seconds"
+          description: "Usually the database or a provider call. Check the pool and the slow endpoints."
+          runbook: docs/ops/runbooks/api-down.md#slow
+          dashboard: beavent-overview
+
+      - alert: DatabasePoolWaiting
+        expr: max by (pool) (hikaricp_connections_pending) > 0
+        for: 5m
+        labels: { severity: sev2, area: platform }
+        annotations:
+          summary: "Requests wait for a database connection in pool {{ $labels.pool }}"
+          description: "The pool is used up. A slow query or a lock is holding connections."
+          runbook: docs/ops/runbooks/api-down.md#slow
+          dashboard: beavent-overview
+
+      - alert: HeapAlmostFull
+        expr: |
+          max by (instance) (jvm_memory_used_bytes{area="heap"}) / max by (instance) (jvm_memory_max_bytes{area="heap"}) > 0.9
+        for: 10m
+        labels: { severity: sev2, area: platform }
+        annotations:
+          summary: "{{ $labels.instance }} uses over 90% of its heap"
+          description: "Restart it if it keeps climbing, then look for what grows."
+          runbook: docs/ops/runbooks/api-down.md#slow
+          dashboard: beavent-overview
+
+  - name: beavent-background-jobs
+    rules:
+      - alert: BackgroundJobStalled
+        # The fast jobs run every 0.5 to 30 seconds on the application's one scheduler thread. Ten minutes without a
+        # single run means that thread is stuck or the job stopped.
+        expr: |
+          sum by (code_namespace) (increase(tasks_scheduled_execution_seconds_count{code_function="run", code_namespace=~".*\\.(BookingSweeps|CheckoutSweeps|PaymentWorker|Dispatcher|LifecycleService)"}[10m])) == 0
+          or sum by (code_namespace) (increase(tasks_scheduled_execution_seconds_count{code_function="relay"}[10m])) == 0
+        for: 5m
+        labels: { severity: sev2, area: platform }
+        annotations:
+          summary: "The background job {{ $labels.code_namespace }} has not run for 10 minutes"
+          description: "All of them share one scheduler thread, so one job that never returns stops the rest."
+          runbook: docs/ops/runbooks/background-jobs-stuck.md
+          dashboard: beavent-jobs
+
+      - alert: ExpiryLagging
+        expr: max by (kind) (beavent_expiry_overdue_oldest_age_seconds) > 180
+        for: 5m
+        labels: { severity: sev2, area: platform }
+        annotations:
+          summary: "A {{ $labels.kind }} is over three minutes past its time and still not released"
+          description: "Holds and unpaid orders keep time slots and tickets from other customers until the sweep releases them."
+          runbook: docs/ops/runbooks/background-jobs-stuck.md#holds-and-unpaid-orders
+          dashboard: beavent-jobs
+
+      - alert: OutboxBacklogOld
+        expr: max(beavent_outbox_oldest_age_seconds) > 300
+        for: 5m
+        labels: { severity: sev2, area: platform }
+        annotations:
+          summary: "A domain event has waited over 5 minutes to be published"
+          description: "Tickets, messages and calendar updates ride on these events. RabbitMQ or the relay is the usual cause."
+          runbook: docs/ops/runbooks/background-jobs-stuck.md#outbox
+          dashboard: beavent-jobs
+
+      - alert: OutboxPublishFailing
+        expr: max(beavent_outbox_failing) > 0
+        for: 10m
+        labels: { severity: sev2, area: platform }
+        annotations:
+          summary: "Publishing a domain event has failed and is being retried"
+          description: "The relay keeps order, so one failing event holds back the ones behind it."
+          runbook: docs/ops/runbooks/background-jobs-stuck.md#outbox
+          dashboard: beavent-jobs
+
+      - alert: MetricsSourceStale
+        expr: max by (source) (beavent_metrics_refresh_age_seconds) > 300
+        for: 5m
+        labels: { severity: sev3, area: platform }
+        annotations:
+          summary: "The {{ $labels.source }} numbers have not been read from the database for 5 minutes"
+          description: "Gauges from this source are stale, so alerts that use them may be wrong in either direction."
+          runbook: docs/ops/runbooks/background-jobs-stuck.md#metrics-sources
+          dashboard: beavent-overview

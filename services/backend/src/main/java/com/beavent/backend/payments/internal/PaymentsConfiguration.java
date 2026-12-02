@@ -25,7 +25,7 @@ class PaymentsConfiguration {
      * is unknown or not configured, so a deployment never runs without a way to take payments it advertises.
      */
     @Bean
-    ActiveProvider activePaymentProvider(PaymentsProperties props, JsonMapper json) {
+    ActiveProvider activePaymentProvider(PaymentsProperties props, JsonMapper json, PaymentMetrics metrics) {
         String active = props.provider().strip().toUpperCase(Locale.ROOT);
         if (!active.equals("ARIFPAY") && !active.equals("CHAPA")) {
             throw new IllegalStateException(
@@ -43,18 +43,21 @@ class PaymentsConfiguration {
         if (present(a.baseUrl()) && present(a.apiKey())) {
             adapters.put(
                     "ARIFPAY",
-                    new ArifPayAdapter(
+                    metrics.instrument(new ArifPayAdapter(
                             client(props),
                             a.baseUrl(),
                             a.apiKey(),
                             new ArifPayAdapter.Paths(a.createPath(), a.sessionPath(), a.noncePath(), a.cancelPath()),
                             a.paymentMethods(),
                             a.expireZone(),
-                            json));
+                            json)));
         }
         PaymentsProperties.Chapa c = props.chapa();
         if (present(c.baseUrl()) && present(c.secretKey())) {
-            adapters.put("CHAPA", new ChapaAdapter(client(props), c.baseUrl(), c.secretKey(), c.webhookSecret(), json));
+            adapters.put(
+                    "CHAPA",
+                    metrics.instrument(
+                            new ChapaAdapter(client(props), c.baseUrl(), c.secretKey(), c.webhookSecret(), json)));
         }
         PaymentProviderAdapter chosen = adapters.get(active);
         if (chosen == null) {

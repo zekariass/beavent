@@ -1,0 +1,126 @@
+# Run: docker run --rm -v "$PWD:/p:ro" --entrypoint promtool prom/prometheus:v3.5.0 test rules /p/tests/platform.test.yml
+rule_files:
+  - ../rules/platform.yml
+  - ../rules/messaging.yml
+  - ../rules/door.yml
+evaluation_interval: 1m
+
+tests:
+  - name: a scrape that fails for two minutes pages
+    interval: 1m
+    input_series:
+      - series: 'up{job="beavent-api", instance="api-1"}'
+        values: "1 1 1 0 0 0 0 0"
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: ApiDown
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: ApiDown
+        exp_alerts:
+          - exp_labels: { severity: sev1, area: platform, job: beavent-api, instance: api-1 }
+            exp_annotations:
+              summary: "The API instance api-1 cannot be scraped"
+              description: "Either it is down or the scrape token is wrong. Check the health endpoint first."
+              runbook: docs/ops/runbooks/api-down.md
+              dashboard: beavent-overview
+
+  - name: a scheduled job that stops running is found; one that keeps running is not
+    interval: 1m
+    input_series:
+      - series: 'tasks_scheduled_execution_seconds_count{code_function="run", code_namespace="com.beavent.backend.scheduling.internal.BookingSweeps", outcome="SUCCESS"}'
+        values: "0+2x10 20x30"
+      - series: 'tasks_scheduled_execution_seconds_count{code_function="run", code_namespace="com.beavent.backend.comms.internal.Dispatcher", outcome="SUCCESS"}'
+        values: "0+12x40"
+      - series: 'tasks_scheduled_execution_seconds_count{code_function="relay", code_namespace="com.beavent.backend.platform.messaging.OutboxRelay", outcome="SUCCESS"}'
+        values: "0+100x40"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: BackgroundJobStalled
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: BackgroundJobStalled
+        exp_alerts:
+          - exp_labels:
+              {
+                severity: sev2,
+                area: platform,
+                code_namespace: com.beavent.backend.scheduling.internal.BookingSweeps,
+              }
+            exp_annotations:
+              summary: "The background job com.beavent.backend.scheduling.internal.BookingSweeps has not run for 10 minutes"
+              description: "All of them share one scheduler thread, so one job that never returns stops the rest."
+              runbook: docs/ops/runbooks/background-jobs-stuck.md
+              dashboard: beavent-jobs
+
+  - name: a hold that stays unreleased for over three minutes alerts
+    interval: 1m
+    input_series:
+      - series: 'beavent_expiry_overdue_oldest_age_seconds{kind="hold", instance="a"}'
+        values: "0 0 0 70 130 190 250 310 370 430 490"
+      - series: 'beavent_expiry_overdue_oldest_age_seconds{kind="unpaid_order", instance="a"}'
+        values: "0+0x10"
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: ExpiryLagging
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: ExpiryLagging
+        exp_alerts:
+          - exp_labels: { severity: sev2, area: platform, kind: hold }
+            exp_annotations:
+              summary: "A hold is over three minutes past its time and still not released"
+              description: "Holds and unpaid orders keep time slots and tickets from other customers until the sweep releases them."
+              runbook: docs/ops/runbooks/background-jobs-stuck.md#holds-and-unpaid-orders
+              dashboard: beavent-jobs
+
+  - name: SMS fails only when enough were sent and a good share failed; suppressed messages do not count
+    interval: 1m
+    input_series:
+      - series: 'beavent_deliveries_recent{channel="SMS", status="FAILED"}'
+        values: "8+0x40"
+      - series: 'beavent_deliveries_recent{channel="SMS", status="SENT"}'
+        values: "10+0x40"
+      - series: 'beavent_deliveries_recent{channel="SMS", status="SUPPRESSED"}'
+        values: "500+0x40"
+      - series: 'beavent_deliveries_recent{channel="EMAIL", status="FAILED"}'
+        values: "1+0x40"
+      - series: 'beavent_deliveries_recent{channel="EMAIL", status="SENT"}'
+        values: "30+0x40"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: SmsDeliveriesFailing
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: SmsDeliveriesFailing
+        exp_alerts:
+          - exp_labels: { severity: sev2, area: messaging }
+            exp_annotations:
+              summary: "Over 30% of text messages of the last hour failed"
+              description: "A delivery is marked failed after five attempts spread over about 30 minutes, so this lags the real start of a problem. Check the queue age as well."
+              runbook: docs/ops/runbooks/sms-provider-failure.md
+              dashboard: beavent-messaging
+      - eval_time: 40m
+        alertname: EmailOrPushDeliveriesFailing
+        exp_alerts: []
+
+  - name: a silent scanner at a live door alerts after ten minutes
+    interval: 1m
+    input_series:
+      - series: 'beavent_door_devices{state="silent"}'
+        values: "0 0 1 1 1 1 1 1 1 1 1 1 1 1"
+      - series: 'beavent_door_devices{state="live"}'
+        values: "3+0x14"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: DoorScannersSilent
+        exp_alerts: []
+      - eval_time: 13m
+        alertname: DoorScannersSilent
+        exp_alerts:
+          - exp_labels: { severity: sev2, area: door }
+            exp_annotations:
+              summary: "A scanner at a live door has not been heard from for 15 minutes"
+              description: "It may be offline (it still scans from its manifest), switched off or out of battery."
+              runbook: docs/ops/runbooks/scanner-offline-at-the-door.md
+              dashboard: beavent-door

@@ -1,0 +1,134 @@
+# Payments: can customers pay, and do we hear back from the provider? Thresholds suit the pilot's volume (tens of
+# payments an hour); raise the minimum counts as traffic grows. DB-derived gauges are the same on every API instance,
+# so they are read with max(); counters add up with sum().
+groups:
+  - name: beavent-payments
+    rules:
+      - alert: PaymentProviderCallsFailing
+        expr: |
+          sum by (provider) (rate(beavent_payment_provider_call_seconds_count{outcome="error"}[5m]))
+            / sum by (provider) (rate(beavent_payment_provider_call_seconds_count[5m])) > 0.5
+          and sum by (provider) (rate(beavent_payment_provider_call_seconds_count[5m])) > 0.02
+        for: 5m
+        labels: { severity: sev1, area: payments }
+        annotations:
+          summary: "More than half of the calls to {{ $labels.provider }} are failing"
+          description: "Customers cannot pay (or cannot be looked up) while the provider's API answers with errors or not at all."
+          runbook: docs/ops/runbooks/payment-provider-outage.md
+          dashboard: beavent-payments
+
+      - alert: PaymentProviderSlow
+        expr: |
+          histogram_quantile(0.95, sum by (le, provider) (rate(beavent_payment_provider_call_seconds_bucket{outcome="ok"}[10m]))) > 5
+        for: 10m
+        labels: { severity: sev3, area: payments }
+        annotations:
+          summary: "{{ $labels.provider }} answers slowly (95th percentile above 5 seconds)"
+          description: "Checkouts and lookups are slow. This often comes before an outage."
+          runbook: docs/ops/runbooks/payment-provider-outage.md
+          dashboard: beavent-payments
+
+      - alert: PaymentSuccessRateLow
+        expr: |
+          sum by (provider) (max by (provider, outcome) (beavent_payment_attempts_recent{outcome="FAILED_PLATFORM"}))
+            / sum by (provider) (max by (provider, outcome) (beavent_payment_attempts_recent{outcome=~"SUCCEEDED|FAILED_PLATFORM|FAILED_CUSTOMER"})) > 0.25
+          and sum by (provider) (max by (provider, outcome) (beavent_payment_attempts_recent{outcome=~"SUCCEEDED|FAILED_PLATFORM|FAILED_CUSTOMER"})) >= 10
+        for: 15m
+        labels: { severity: sev2, area: payments }
+        annotations:
+          summary: "Over a quarter of {{ $labels.provider }} payments of the last hour failed on our or the provider's side"
+          description: "Failures that are not the customer's doing (provider unavailable, unknown error, bad request). Customers who walk away or are declined are not counted."
+          runbook: docs/ops/runbooks/payment-provider-outage.md
+          dashboard: beavent-payments
+
+      - alert: PaymentLookupsLate
+        expr: max(beavent_payment_poll_overdue_age_seconds) > 120
+        for: 5m
+        labels: { severity: sev2, area: payments }
+        annotations:
+          summary: "Open payments have waited over two minutes for their next lookup at the provider"
+          description: "The payment worker is behind or stopped. Paid customers are not confirmed until it catches up."
+          runbook: docs/ops/runbooks/webhook-lag.md
+          dashboard: beavent-payments
+
+      - alert: PaymentPollingBacklog
+        expr: max(beavent_payment_poll_due) > 100
+        for: 10m
+        labels: { severity: sev3, area: payments }
+        annotations:
+          summary: "Over 100 open payments are due for a lookup"
+          description: "A normal day has a handful. A large backlog means the provider is slow or the worker is behind."
+          runbook: docs/ops/runbooks/webhook-lag.md
+          dashboard: beavent-payments
+
+      - alert: PaymentNeedsReview
+        expr: max(beavent_payment_attempts_needs_review) > 0
+        for: 30m
+        labels: { severity: sev2, area: payments }
+        annotations:
+          summary: "A payment's amount or reference did not match what we asked for"
+          description: "The system never acts on such an answer; a person decides. The customer may have paid and not been confirmed."
+          runbook: docs/ops/runbooks/duplicate-payment.md#a-payment-that-did-not-match
+          dashboard: beavent-payments
+
+      - alert: DuplicatePaymentReceived
+        expr: max by (provider) (beavent_payment_attempts_recent{outcome="DUPLICATE"}) > 0
+        for: 1m
+        labels: { severity: sev3, area: payments }
+        annotations:
+          summary: "A customer paid twice with {{ $labels.provider }} in the last hour"
+          description: "The second payment is queued for refund under 'To approve' in the admin console."
+          runbook: docs/ops/runbooks/duplicate-payment.md
+          dashboard: beavent-payments
+
+  - name: beavent-webhooks
+    rules:
+      - alert: WebhookBacklogOld
+        expr: max(beavent_webhook_pending_oldest_age_seconds) > 300
+        for: 5m
+        labels: { severity: sev2, area: payments }
+        annotations:
+          summary: "A provider notification has waited over 5 minutes to be dealt with"
+          description: "Notifications are stored first and processed by the payment worker. Payments are still found by polling, so customers are confirmed late, not lost."
+          runbook: docs/ops/runbooks/webhook-lag.md
+          dashboard: beavent-webhooks
+
+      - alert: WebhookProcessingSlow
+        expr: |
+          histogram_quantile(0.95, sum by (le, provider) (rate(beavent_webhook_processing_lag_seconds_bucket[10m]))) > 60
+        for: 10m
+        labels: { severity: sev2, area: payments }
+        annotations:
+          summary: "The 95th percentile of {{ $labels.provider }} notification processing is over a minute"
+          description: "Time from receiving a provider notification to dealing with it."
+          runbook: docs/ops/runbooks/webhook-lag.md
+          dashboard: beavent-webhooks
+
+      - alert: WebhookStorm
+        expr: sum(rate(beavent_webhook_received_total[5m])) > 5
+        for: 5m
+        labels: { severity: sev2, area: payments }
+        annotations:
+          summary: "Provider notifications arrive faster than 5 a second"
+          description: "The worker deals with about 10 a second at most. Expect a backlog, or a replay or an attack."
+          runbook: docs/ops/runbooks/webhook-lag.md#storm
+          dashboard: beavent-webhooks
+
+      - alert: WebhookSignaturesRejected
+        expr: sum by (provider) (increase(beavent_webhook_received_total{outcome="REJECTED"}[10m])) > 5
+        for: 5m
+        labels: { severity: sev2, area: payments }
+        annotations:
+          summary: "{{ $labels.provider }} notifications are being rejected for a wrong signature"
+          description: "Either the webhook secret changed at the provider, or someone is sending forged notifications."
+          runbook: docs/ops/runbooks/webhook-lag.md#rejected-signatures
+          dashboard: beavent-webhooks
+
+      - alert: WebhookGivenUp
+        expr: sum by (provider) (increase(beavent_webhook_failures_total{result="dead"}[1h])) > 0
+        labels: { severity: sev3, area: payments }
+        annotations:
+          summary: "A {{ $labels.provider }} notification failed eight times and was given up on"
+          description: "Its payment is still found by polling. Look at payments.webhook_events with status DEAD for the error."
+          runbook: docs/ops/runbooks/webhook-lag.md#dead-notifications
+          dashboard: beavent-webhooks

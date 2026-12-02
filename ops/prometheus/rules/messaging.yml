@@ -1,0 +1,40 @@
+# Messages: SMS, email and push. Sign-in codes by SMS are not counted here (they are sent straight to the provider, not
+# through the delivery queue); a sign-in problem shows in the 4xx and 5xx rates of the API instead.
+groups:
+  - name: beavent-messaging
+    rules:
+      - alert: SmsDeliveriesFailing
+        expr: |
+          sum(max by (status) (beavent_deliveries_recent{channel="SMS", status=~"FAILED|BOUNCED"}))
+            / sum(max by (status) (beavent_deliveries_recent{channel="SMS", status!="SUPPRESSED"})) > 0.3
+          and sum(max by (status) (beavent_deliveries_recent{channel="SMS", status!="SUPPRESSED"})) >= 10
+        for: 15m
+        labels: { severity: sev2, area: messaging }
+        annotations:
+          summary: "Over 30% of text messages of the last hour failed"
+          description: "A delivery is marked failed after five attempts spread over about 30 minutes, so this lags the real start of a problem. Check the queue age as well."
+          runbook: docs/ops/runbooks/sms-provider-failure.md
+          dashboard: beavent-messaging
+
+      - alert: DeliveryQueueLate
+        expr: max by (channel) (beavent_deliveries_queue_age_seconds) > 600
+        for: 5m
+        labels: { severity: sev2, area: messaging }
+        annotations:
+          summary: "{{ $labels.channel }} messages have waited over 10 minutes to be sent"
+          description: "Reminders and confirmations are late. Either the provider is failing and retries are backing off, or the dispatcher stopped."
+          runbook: docs/ops/runbooks/sms-provider-failure.md#queue
+          dashboard: beavent-messaging
+
+      - alert: EmailOrPushDeliveriesFailing
+        expr: |
+          sum by (channel) (max by (channel, status) (beavent_deliveries_recent{channel=~"EMAIL|PUSH", status=~"FAILED|BOUNCED"}))
+            / sum by (channel) (max by (channel, status) (beavent_deliveries_recent{channel=~"EMAIL|PUSH", status!="SUPPRESSED"})) > 0.3
+          and sum by (channel) (max by (channel, status) (beavent_deliveries_recent{channel=~"EMAIL|PUSH", status!="SUPPRESSED"})) >= 10
+        for: 30m
+        labels: { severity: sev3, area: messaging }
+        annotations:
+          summary: "Over 30% of {{ $labels.channel }} messages of the last hour failed"
+          description: "Check the email or push provider's status page and the credentials."
+          runbook: docs/ops/runbooks/sms-provider-failure.md#email-and-push
+          dashboard: beavent-messaging

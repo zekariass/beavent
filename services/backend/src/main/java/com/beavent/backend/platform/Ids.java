@@ -22,4 +22,13 @@ public final class Ids {
         long leastSignificant = (randomB & 0x3FFF_FFFF_FFFF_FFFFL) | 0x8000_0000_0000_0000L;
         return new UUID(mostSignificant, leastSignificant);
     }
+
+    /**
+     * The smallest id a row created at {@code at} or later can have. Ids are time-ordered, so {@code id >= lowestAt(t)}
+     * finds the rows created since {@code t} through the primary key index, for tables that have no index on their
+     * creation time (gauge queries over "the last hour").
+     */
+    public static UUID lowestAt(java.time.Instant at) {
+        return new UUID(at.toEpochMilli() << 16, 0L);
+    }
 }

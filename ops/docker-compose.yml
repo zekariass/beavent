@@ -1,0 +1,56 @@
+# Prometheus + Grafana (+ Alertmanager) against the backend you run on the host, for local development and for trying
+# the dashboards and alerts. It is a separate compose project: it does not touch the root docker-compose.yml, its
+# services or its ports. Nothing in ops/ depends on this file in a deployment; Prometheus, Grafana and Alertmanager are
+# plain open-source images, and the same rule files, dashboards and routing apply wherever they run.
+#
+#   docker compose -f ops/docker-compose.yml up -d                       # Prometheus :19090, Grafana :13300
+#   docker compose -f ops/docker-compose.yml --profile alerting up -d    # adds Alertmanager :19093
+#   docker compose -f ops/docker-compose.yml down
+#
+# Start the backend first with the local profile (./gradlew bootRun): it scrapes http://localhost:8080/actuator/prometheus
+# with the local token in prometheus/local-metrics-token. Ports are bound to localhost and can be changed with
+# OPS_PROMETHEUS_PORT, OPS_GRAFANA_PORT and OPS_ALERTMANAGER_PORT.
+name: beavent-ops
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-lifecycle
+    ports: ["127.0.0.1:${OPS_PROMETHEUS_PORT:-19090}:9090"]
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/rules:/etc/prometheus/rules:ro
+      - ./prometheus/local-metrics-token:/etc/prometheus/secrets/metrics-token:ro
+      - prometheus-data:/prometheus
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+  grafana:
+    image: grafana/grafana:12.1.1
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: beavent # local development only
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    ports: ["127.0.0.1:${OPS_GRAFANA_PORT:-13300}:3000"]
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on: [prometheus]
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    profiles: [alerting]
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+    ports: ["127.0.0.1:${OPS_ALERTMANAGER_PORT:-19093}:9093"]
+    volumes:
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+
+volumes:
+  prometheus-data:
+  grafana-data:
