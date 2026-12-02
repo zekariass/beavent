@@ -4,7 +4,7 @@
  * organizer's first event is reviewed by platform staff before it goes live. Tickets and capacity (6.3), recurring
  * schedules (6.2), checkout (6.4) and the rest of Stage 6 build on this.
  *
- * <p>Public API: {@link com.beavent.backend.events.Events} (authoring), {@link com.beavent.backend.events.EventPages} (the event page), {@link com.beavent.backend.events.Tickets} (ticket types, capacity, holds), {@link com.beavent.backend.events.Checkout} (buying).
+ * <p>Public API: {@link com.beavent.backend.events.Events} (authoring), {@link com.beavent.backend.events.EventPages} (the event page), {@link com.beavent.backend.events.Tickets} (ticket types, capacity, holds), {@link com.beavent.backend.events.Checkout} (buying), {@link com.beavent.backend.events.TicketCredentials} (the tickets an order makes: QR text, serial, voiding).
  */
 @org.springframework.modulith.ApplicationModule(displayName = "Events")
 package com.beavent.backend.events;
