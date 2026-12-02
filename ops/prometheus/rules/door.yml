@@ -1,0 +1,56 @@
+# The door: scanner devices at a live event (from an hour before the doors open until the date ends).
+groups:
+  - name: beavent-door
+    rules:
+      - alert: DoorScannersSilent
+        expr: max(beavent_door_devices{state="silent"}) > 0
+        for: 10m
+        labels: { severity: sev2, area: door }
+        annotations:
+          summary: "A scanner at a live door has not been heard from for 15 minutes"
+          description: "It may be offline (it still scans from its manifest), switched off or out of battery."
+          runbook: docs/ops/runbooks/scanner-offline-at-the-door.md
+          dashboard: beavent-door
+
+      - alert: DoorManifestOld
+        expr: max(beavent_door_devices{state="manifest_old"}) > 0
+        for: 15m
+        labels: { severity: sev3, area: door }
+        annotations:
+          summary: "A scanner's ticket list at a live door is over 30 minutes old"
+          description: "A ticket voided or transferred since then can still be accepted at that scanner."
+          runbook: docs/ops/runbooks/scanner-offline-at-the-door.md#old-list
+          dashboard: beavent-door
+
+      - alert: DoorScansArriveLate
+        expr: max(beavent_door_scan_sync_lag_seconds) > 1800
+        for: 1m
+        labels: { severity: sev3, area: door }
+        annotations:
+          summary: "Scans reached the server over 30 minutes after they were made"
+          description: "A scanner worked offline for a long time. Double admissions are possible and are listed as conflicts."
+          runbook: docs/ops/runbooks/scanner-offline-at-the-door.md#conflicts
+          dashboard: beavent-door
+
+      - alert: DoorDoubleAdmissions
+        expr: max(beavent_door_conflicts_recent) > 0
+        for: 1m
+        labels: { severity: sev3, area: door }
+        annotations:
+          summary: "Two scanners let the same ticket in"
+          description: "Listed for the door manager under the event's conflicts. The person stays inside once."
+          runbook: docs/ops/runbooks/scanner-offline-at-the-door.md#conflicts
+          dashboard: beavent-door
+
+      - alert: DoorRejectingMany
+        expr: |
+          sum(max by (result, mode) (beavent_door_scans_recent{result="NOT_FOUND"}))
+            / sum(max by (result, mode) (beavent_door_scans_recent)) > 0.3
+          and sum(max by (result, mode) (beavent_door_scans_recent)) >= 20
+        for: 10m
+        labels: { severity: sev2, area: door }
+        annotations:
+          summary: "Over 30% of the scans of the last 15 minutes found no such ticket"
+          description: "A scanner paired to the wrong event, tickets of another event, or the ticket list is missing tickets."
+          runbook: docs/ops/runbooks/scanner-offline-at-the-door.md#many-rejections
+          dashboard: beavent-door

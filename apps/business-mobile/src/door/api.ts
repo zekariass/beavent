@@ -52,6 +52,7 @@ export function createDoorApi(baseUrl: string, getLanguage?: () => string): Door
           params: { query: { since, limit } },
         }),
       ),
+    counters: (credential) => call(client(credential, 8_000).GET("/v1/door/counters")),
     scans: (credential, scans, timeoutMs = 30_000) =>
       call(client(credential, timeoutMs).POST("/v1/door/scans", { body: { scans } })),
   };

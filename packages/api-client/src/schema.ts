@@ -3240,6 +3240,163 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/tickets/{ticketId}/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Offer a ticket to someone else
+         * @description The holder offers one ticket to a phone number (`+251911234567`) or an email address. The person is sent a message with a link; they accept with an account (the one the offer names, or any signed-in person with the link). The ticket keeps working for the sender until it is accepted; then it gets a **new QR text** (the old one stops working at once) and the holder changes. Asking again for the same person answers the offer already waiting (`200`); an offer to someone else while one is waiting is `409`. `422` when the ticket cannot be given away (used, taken back, the date started, transfers off for the event or the kind of ticket, the limit reached, or to oneself), `404` for a ticket the person does not hold, `429` when asked too often. The code of the link is never in the answer.
+         */
+        post: operations["offerMyTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/ticket-transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tickets offered to the signed-in person
+         * @description Offers waiting for an answer that name the person's account, or a phone number or email address they have verified. Newest first. Not cached.
+         */
+        get: operations["listMyIncomingTicketTransfers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/ticket-transfers/{transferId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One offer of a ticket
+         * @description For the sender, for the account the offer names, and for anyone who knows its code (`X-Transfer-Code`, from the link). `404` for anyone else. An offer past its time reads `EXPIRED`. Names the event, the kind of ticket and the sender's given name; never the serial or the QR text.
+         */
+        get: operations["getMyTicketTransfer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/ticket-transfers/{transferId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept a ticket
+         * @description The ticket becomes the person's, with a new QR text that only they are shown (the sender's stops working in the same moment, and the door's list changes with it). The person is the one the offer names, or holds the link's code. Accepting again as the same person answers the same ticket. `409` for an offer that was cancelled, declined, ran out, was accepted by someone else, or whose ticket can no longer be given away.
+         */
+        post: operations["acceptTicketTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/ticket-transfers/{transferId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn down a ticket
+         * @description The ticket stays with the sender. Declining twice answers the same. `409` once it was accepted.
+         */
+        post: operations["declineTicketTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/ticket-transfers/{transferId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take back an offer
+         * @description The sender only. Cancelling twice answers the same. `409` once it was accepted.
+         */
+        post: operations["cancelMyTicketTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/event-orders/{orderId}/tickets/{ticketId}/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Offer a ticket of a guest's order to someone else
+         * @description The same as offering a signed-in person's ticket, for a guest: the key given when the order was placed is the proof (`404` for a wrong key, an order that was claimed and a ticket of another order).
+         */
+        post: operations["offerGuestOrderTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/event-orders/{orderId}/ticket-transfers/{transferId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take back an offer made from a guest's order */
+        post: operations["cancelGuestOrderTicketTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/event-orders/claim": {
         parameters: {
             query?: never;
@@ -3953,6 +4110,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/door/counters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The door counters of the device's event or date
+         * @description Authenticated by the device credential. The same numbers as `GET /v1/orgs/{orgId}/events/{eventId}/door/counters`, for the device's own event (or its date). The phone asks again every few seconds while it is online. Not cached.
+         */
+        get: operations["getDeviceDoorCounters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/events/{eventId}/door/tickets": {
         parameters: {
             query?: never;
@@ -3987,6 +4164,270 @@ export interface paths {
         get: operations["listDoorConflicts"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/door/counters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Live counters of the door
+         * @description Needs `events.checkin` or `events.manage` for the organization, the event, or some of its dates through an assignment (a person assigned to dates sees those dates only). Per date, per ticket type and per gate: `sold` (good tickets), `admitted` (came in at least once), `inside` (in now) and `remaining` (good tickets not in yet). Ask for it when a screen opens, again whenever the stream says something changed, and on a timer when the stream is not available. Not cached.
+         */
+        get: operations["getDoorCounters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/door/counters/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Live updates for the door counters
+         * @description Server-sent events (`text/event-stream`), for the same people as the counters. `ready` when it opens, then `changed` (`eventId`, `what`, `at`) whenever scans were synced or tickets were issued or taken back for the event; ask for the counters again on each. A message never carries a count or a name. At most one `changed` every 300 ms; a heartbeat comment every 25 seconds; the stream closes after 30 minutes and the client reconnects.
+         */
+        get: operations["streamDoorCounters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/box-office": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the box office can sell
+         * @description Needs `pos.sell` for the event or the date (the `BOX_OFFICE` door role holds it for its event). The ticket types of a date as the door can sell them: the public ones, the hidden and door-only ones, until the date is over, with the price now and how many are left. `drawer` is the date's open cash drawer; paid tickets cannot be sold while it is closed. `409` when the event is not on sale. Not cached.
+         */
+        get: operations["getBoxOffice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/box-office/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a sale would cost
+         * @description Needs `pos.sell` for the date. The all-in price of the tickets, nothing is taken.
+         */
+        post: operations["quoteBoxOfficeSale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/box-office/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sales of a date
+         * @description Needs `pos.sell` for the date. Newest first, up to 100. Not cached.
+         */
+        get: operations["listBoxOfficeSales"];
+        put?: never;
+        /**
+         * Sell tickets at the door
+         * @description Needs `pos.sell` for the date. Makes an order of the channel `BOX_OFFICE`, takes the cash into the date's open drawer (`409` when it is closed), takes the places from the same stock as online orders (`409` `SOLD_OUT` when someone took the last ones: no ticket is sold twice), issues the tickets and returns them with their QR texts, and the receipt number. With a phone, the tickets' codes are sent by text (`sms`; a failure leaves the sale standing). Free tickets need no drawer. The same `Idempotency-Key` with the same sale returns the first sale (`200`, `replayed`); with another sale it is `409`. Audited. Not cached.
+         */
+        post: operations["sellBoxOfficeTickets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/box-office/sales/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One sale at the door
+         * @description Needs `pos.sell` for the date of the sale. The tickets without their QR texts.
+         */
+        get: operations["getBoxOfficeSale"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/box-office/sales/{orderId}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The receipt of a sale at the door
+         * @description Needs `pos.sell` for the date of the sale. The receipt of Stage 4 (4.3): the seller, the lines, the tax and how it was paid. A free sale has none (`404`).
+         */
+        get: operations["getBoxOfficeReceipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/box-office/sales/{orderId}/receipt/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the receipt of a sale at the door
+         * @description Needs `pos.sell` for the date of the sale. By text message to the buyer's phone (a link to the receipt). `422` when the buyer left no contact.
+         */
+        post: operations["sendBoxOfficeReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/box-office/sales/{orderId}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give the cash back for a sale at the door
+         * @description Needs `refunds.create` for the organization (the `BOX_OFFICE` door role does not hold it). Gives the cash back out of the date's open drawer (`409` when it is closed, `422` when there is not that much in it), through the same refund machinery as any other refund (fees given back as the market's policy says), takes the tickets back (the door refuses them) and puts their places on sale again. All that is left of the sale, or the lines given. The same `Idempotency-Key` repeats nothing (`repeated`). Audited.
+         */
+        post: operations["refundBoxOfficeSale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/box-office/drawer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The box office drawer of a date
+         * @description Needs `pos.cash_drawer` for the date. The open session with its movements, and the closed ones. Not cached.
+         */
+        get: operations["getBoxOfficeDrawer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/box-office/drawer/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open the box office drawer of a date
+         * @description Needs `pos.cash_drawer` for the date. One drawer per date, one open session at a time (`409` when it is open).
+         */
+        post: operations["openBoxOfficeDrawer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/box-office/drawer/{sessionId}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cash in or out of the box office drawer
+         * @description Needs `pos.cash_drawer` for the date. Cash put in, paid out or taken to the safe; never more than the drawer holds (`422`).
+         */
+        post: operations["moveBoxOfficeDrawerCash"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/box-office/drawer/{sessionId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count and close the box office drawer
+         * @description Needs `pos.cash_drawer` for the date. The answer holds what was expected and the variance.
+         */
+        post: operations["closeBoxOfficeDrawer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8783,11 +9224,8 @@ export interface components {
         };
         /** @enum {string} */
         EventStatus: "DRAFT" | "PENDING_REVIEW" | "SCHEDULED" | "PUBLISHED" | "SALES_PAUSED" | "POSTPONED" | "CANCELLED" | "COMPLETED" | "ARCHIVED";
-        /**
-         * @description `SINGLE`: one date and time (up to 24 hours). `MULTI_DAY`: one run over several days (up to 14). `RECURRING`: a pattern of dates (up to 200). `TIMED_ENTRY`: a pattern of days cut into slots people book (up to 2,000 slots). `CLASS_SERIES`: a recurring class at the organization's own place with an instructor and a room held in the booking ledger (see `PUT …/class`). `RECURRING`, `TIMED_ENTRY` and `CLASS_SERIES` are dated with `PUT …/pattern`, the others with `PUT …/schedule`.
-         * @enum {string}
-         */
-        EventKind: "SINGLE" | "MULTI_DAY" | "RECURRING" | "TIMED_ENTRY" | "CLASS_SERIES";
+        /** @description The kind of an event in an answer (the values of `EventKind`). New kinds can appear over time: a client must show an unknown kind as a plain event, not fail. */
+        EventKindOpen: string;
         EventTranslationView: {
             title: string;
             summary?: string;
@@ -8921,7 +9359,7 @@ export interface components {
             id: components["schemas"]["Uuid"];
             slug: string;
             status: components["schemas"]["EventStatus"];
-            kind: components["schemas"]["EventKind"];
+            kind: components["schemas"]["EventKindOpen"];
             /** @enum {string} */
             format: "IN_PERSON" | "ONLINE" | "HYBRID";
             sourceLanguage: string;
@@ -9060,6 +9498,19 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** @description An offer of this ticket that nobody has answered yet. */
+        TicketPendingTransfer: {
+            id: components["schemas"]["Uuid"];
+            /** @description Where it was sent, with the middle hidden. */
+            to: string;
+            expiresAt: components["schemas"]["Instant"];
+        };
+        /** @description The ticket was given to someone else; this person no longer holds it and has no QR for it. */
+        TicketMoved: {
+            at: components["schemas"]["Instant"];
+            /** @description The new holder's given name. */
+            toName?: string;
+        };
         /** @description One admission (docs/09-ticket-credential-contract.md). */
         Ticket: {
             id: components["schemas"]["Uuid"];
@@ -9078,14 +9529,64 @@ export interface components {
             holderName?: string;
             issuedAt: components["schemas"]["Instant"];
             voidedAt?: components["schemas"]["Instant"];
-            /** @description The text the QR code carries (`BV1.` and 43 characters). Only in the answer for one ticket or a guest's order, and only while the ticket is `VALID`. */
+            /** @description The text the QR code carries (`BV1.` and 43 characters). Only in the answer for one ticket or a guest's order, only while the ticket is `VALID`, and never for a ticket the person gave away. */
             qrSecret?: string;
+            /** @description The person came in with this ticket (the door recorded an admission). */
+            used?: boolean;
+            /**
+             * @description Why the ticket cannot be given to someone else now; absent when it can. `NOT_VALID` (taken back, or given away), `USED`, `STARTED` (the date began), `TRANSFERS_OFF` (the event does not allow it), `TYPE_NOT_TRANSFERABLE`, `LIMIT` (given on as often as allowed).
+             * @enum {string}
+             */
+            transferBlocked?: "NOT_VALID" | "USED" | "STARTED" | "TRANSFERS_OFF" | "TYPE_NOT_TRANSFERABLE" | "LIMIT";
+            transfer?: components["schemas"]["TicketPendingTransfer"];
+            transferredAway?: components["schemas"]["TicketMoved"];
         };
         TicketList: {
             items: components["schemas"]["Ticket"][];
         };
         TicketCheck: {
             valid: boolean;
+        };
+        /** @description Whom to give the ticket to, exactly one of `phone` and `email`. */
+        TicketTransferOffer: {
+            /** @description With the country code, `+251911234567`. */
+            phone?: string;
+            email?: string;
+            /**
+             * @description The language of the message the person gets.
+             * @enum {string}
+             */
+            language?: "am" | "en";
+        };
+        /** @description An offer of a ticket to another person. */
+        TicketTransfer: {
+            id: components["schemas"]["Uuid"];
+            ticketId: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            status: "PENDING" | "ACCEPTED" | "DECLINED" | "CANCELLED" | "EXPIRED";
+            /**
+             * @description Who is looking.
+             * @enum {string}
+             */
+            role: "SENDER" | "RECIPIENT";
+            /** @description The phone or email the offer went to, with the middle hidden. */
+            to: string;
+            /** @description The sender's given name. */
+            fromName?: string;
+            /** @description The recipient's given name, once they accepted. */
+            toName?: string;
+            expiresAt: components["schemas"]["Instant"];
+            createdAt: components["schemas"]["Instant"];
+            completedAt?: components["schemas"]["Instant"];
+            ticketType: components["schemas"]["TicketTypeRef"];
+            event: components["schemas"]["EventOrderEvent"];
+        };
+        TicketTransferList: {
+            items: components["schemas"]["TicketTransfer"][];
+        };
+        TicketTransferAnswer: {
+            /** @description The code in the link the person was sent; not needed when the offer names their account. */
+            code?: string;
         };
         EventClaimRequest: {
             /** @description The code sent with `POST /v1/auth/otp/request`, purpose `CLAIM_GUEST_ORDERS`, to the number the orders were bought with. */
@@ -9131,7 +9632,7 @@ export interface components {
             slug: string;
             title: string;
             status: components["schemas"]["EventStatus"];
-            kind: components["schemas"]["EventKind"];
+            kind: components["schemas"]["EventKindOpen"];
             format: string;
             nextStartsAt?: components["schemas"]["Instant"];
             timezone?: string;
@@ -9142,6 +9643,11 @@ export interface components {
             items: components["schemas"]["EventRow"][];
             nextCursor?: string;
         };
+        /**
+         * @description `SINGLE`: one date and time (up to 24 hours). `MULTI_DAY`: one run over several days (up to 14). `RECURRING`: a pattern of dates (up to 200). `TIMED_ENTRY`: a pattern of days cut into slots people book (up to 2,000 slots). `CLASS_SERIES`: a recurring class at the organization's own place with an instructor and a room held in the booking ledger (see `PUT …/class`). `RECURRING`, `TIMED_ENTRY` and `CLASS_SERIES` are dated with `PUT …/pattern`, the others with `PUT …/schedule`.
+         * @enum {string}
+         */
+        EventKind: "SINGLE" | "MULTI_DAY" | "RECURRING" | "TIMED_ENTRY" | "CLASS_SERIES";
         NewEvent: {
             title: string;
             /** @description An event category code (`MUSIC`) or its id. */
@@ -9182,7 +9688,7 @@ export interface components {
             id: components["schemas"]["Uuid"];
             slug: string;
             status: components["schemas"]["EventStatus"];
-            kind: components["schemas"]["EventKind"];
+            kind: components["schemas"]["EventKindOpen"];
             /** @enum {string} */
             format: "IN_PERSON" | "ONLINE" | "HYBRID";
             sourceLanguage: string;
@@ -9428,6 +9934,8 @@ export interface components {
             revokeReason?: string;
             registeredBy: components["schemas"]["Uuid"];
             createdAt: components["schemas"]["Instant"];
+            /** @description The gate the device works ("North gate"); devices with the same name count together on the door counters. */
+            gateName?: string;
         };
         DoorDeviceList: {
             items: components["schemas"]["DoorDevice"][];
@@ -9438,6 +9946,8 @@ export interface components {
             occurrenceId?: components["schemas"]["Uuid"];
             /** @description May the device work from a downloaded manifest without internet? Default true. */
             offlineEnabled?: boolean;
+            /** @description The gate the device works, for the door counters. The phone can also say it when it pairs. */
+            gateName?: string;
         };
         DoorDeviceRegistration: {
             device: components["schemas"]["DoorDevice"];
@@ -9483,6 +9993,8 @@ export interface components {
             /** @enum {string} */
             platform: "IOS" | "ANDROID" | "WEB";
             appVersion?: string;
+            /** @description The gate the person at the door says this phone is at; kept only when registering did not name one. */
+            gateName?: string;
         };
         DoorEventSummary: {
             id: components["schemas"]["Uuid"];
@@ -9629,6 +10141,49 @@ export interface components {
             results: components["schemas"]["DoorScanResult"][];
             serverTime: components["schemas"]["Instant"];
         };
+        /** @description What is happening at the door, for a date, a ticket type or the whole event. */
+        DoorCounts: {
+            /** @description Tickets that are good now (issued and not taken back). */
+            sold: number;
+            /** @description People who came in at least once. */
+            admitted: number;
+            /** @description People in the venue now (came in and did not leave). */
+            inside: number;
+            /** @description Good tickets that have not come in yet. */
+            remaining: number;
+        };
+        DoorTypeCounts: {
+            ticketTypeId: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedTexts"];
+            counts: components["schemas"]["DoorCounts"];
+        };
+        /** @description The entries and exits scanned at one gate of a date. */
+        DoorGateCounts: {
+            /** @description The gate's name; absent for scans made before gates had names. */
+            gate?: string;
+            /** @description First entries of a ticket made at this gate. */
+            admitted: number;
+            /** @description Entries again after leaving (dates that allow re-entry). */
+            readmitted: number;
+            exited: number;
+            lastScanAt?: components["schemas"]["Instant"];
+        };
+        DoorDateCounts: {
+            occurrenceId: components["schemas"]["Uuid"];
+            startsAt: components["schemas"]["Instant"];
+            endsAt: components["schemas"]["Instant"];
+            status: string;
+            slotLabel?: string;
+            totals: components["schemas"]["DoorCounts"];
+            types: components["schemas"]["DoorTypeCounts"][];
+            gates: components["schemas"]["DoorGateCounts"][];
+        };
+        DoorCountersSnapshot: {
+            eventId: components["schemas"]["Uuid"];
+            generatedAt: components["schemas"]["Instant"];
+            totals: components["schemas"]["DoorCounts"];
+            dates: components["schemas"]["DoorDateCounts"][];
+        };
         DoorTicketHit: {
             ticketId: components["schemas"]["Uuid"];
             serial: string;
@@ -9668,6 +10223,137 @@ export interface components {
         };
         DoorConflictList: {
             items: components["schemas"]["DoorConflict"][];
+        };
+        /** @description A session of the box office drawer of one date (the cash drawer of Stage 4, tied to the date, not to a location). */
+        BoxOfficeDrawerSession: {
+            id: components["schemas"]["Uuid"];
+            occurrenceId: components["schemas"]["Uuid"];
+            drawerName: string;
+            currency: string;
+            /** @enum {string} */
+            status: "OPEN" | "CLOSED" | "RECONCILED";
+            openedAt: components["schemas"]["Instant"];
+            openedBy: components["schemas"]["Uuid"];
+            /** Format: int64 */
+            openingFloatMinor: number;
+            /**
+             * Format: int64
+             * @description Cash taken for tickets, less cash given back.
+             */
+            salesMinor: number;
+            /** Format: int64 */
+            payInMinor: number;
+            /** Format: int64 */
+            payOutMinor: number;
+            /** Format: int64 */
+            expectedMinor: number;
+            /** Format: int64 */
+            countedMinor?: number;
+            /**
+             * Format: int64
+             * @description Counted less expected; negative when cash is missing.
+             */
+            varianceMinor?: number;
+            closedAt?: components["schemas"]["Instant"];
+            movements: components["schemas"]["CashDrawerMovement"][];
+        };
+        /** @description What the door can sell on a date, and whether its drawer is open. */
+        BoxOfficeMenu: {
+            eventId: components["schemas"]["Uuid"];
+            title: string;
+            occurrenceId: components["schemas"]["Uuid"];
+            startsAt: components["schemas"]["Instant"];
+            timezone: string;
+            currency: string;
+            tickets: components["schemas"]["TicketOption"][];
+            drawer?: components["schemas"]["BoxOfficeDrawerSession"];
+        };
+        BoxOfficeSaleRequest: {
+            /** @description The date; the one under way or next when absent. */
+            occurrenceId?: components["schemas"]["Uuid"];
+            items: components["schemas"]["CheckoutItem"][];
+            /**
+             * Format: int64
+             * @description The cash handed over; the total when absent. Ignored for a free order.
+             */
+            cashTenderedMinor?: number;
+            buyerName?: string;
+            /** @description `+2519…` or `09…`. The codes of the tickets are sent there by text. */
+            buyerPhone?: string;
+            /** @enum {string} */
+            language?: "am" | "en";
+        };
+        BoxOfficeSaleRow: {
+            orderId: components["schemas"]["Uuid"];
+            orderNumber: string;
+            status: string;
+            currency: string;
+            /** Format: int64 */
+            totalMinor: number;
+            /** Format: int64 */
+            refundedMinor: number;
+            tickets: number;
+            ticketsValid: number;
+            buyerName?: string;
+            soldBy: components["schemas"]["Uuid"];
+            soldAt: components["schemas"]["Instant"];
+        };
+        BoxOfficeSaleList: {
+            items: components["schemas"]["BoxOfficeSaleRow"][];
+        };
+        /** @description A sale at the door. `tickets` carry their QR texts here, to print or show: a retry with the same key returns them again, and no other answer for the seller does. */
+        BoxOfficeSold: {
+            orderId: components["schemas"]["Uuid"];
+            orderNumber: string;
+            /** @description The same sale was made before with this key; nothing was sold again. */
+            replayed: boolean;
+            occurrenceId: components["schemas"]["Uuid"];
+            currency: string;
+            /** Format: int64 */
+            totalMinor: number;
+            /** Format: int64 */
+            cashTenderedMinor: number;
+            /** Format: int64 */
+            changeMinor: number;
+            /** @description Absent for a free order. */
+            receiptNumber?: string;
+            tickets: components["schemas"]["Ticket"][];
+            /** @enum {string} */
+            sms: "NOT_ASKED" | "SENT" | "FAILED";
+            soldAt: components["schemas"]["Instant"];
+        };
+        BoxOfficeRefundRequest: {
+            /** @description Which ticket lines of the sale to give back, and how many units of each; all that is left when absent. */
+            lines?: {
+                orderLineId: components["schemas"]["Uuid"];
+                quantity: number;
+            }[];
+            /** @enum {string} */
+            reason: "CUSTOMER_REQUEST" | "GOODWILL" | "ORDER_ADJUSTMENT";
+            note: string;
+        };
+        BoxOfficeRefunded: {
+            orderId: components["schemas"]["Uuid"];
+            /** Format: int64 */
+            refundedMinor: number;
+            /**
+             * Format: int64
+             * @description The cash taken out of the date's drawer.
+             */
+            cashBackMinor: number;
+            /** @description Tickets that stopped being valid; the door refuses them. */
+            ticketsTakenBack: number;
+            /** @description The same request (same key) was made before; nothing more was given back. */
+            repeated: boolean;
+        };
+        BoxOfficeDrawerState: {
+            current?: components["schemas"]["BoxOfficeDrawerSession"];
+            history: components["schemas"]["BoxOfficeDrawerSession"][];
+        };
+        BoxOfficeDrawerOpenRequest: {
+            occurrenceId: components["schemas"]["Uuid"];
+            /** Format: int64 */
+            openingFloatMinor: number;
         };
         LifecycleReasonRequest: {
             reason?: string;
@@ -10336,8 +11022,7 @@ export interface components {
             organizer: string;
             title?: string;
             status: string;
-            /** @enum {string} */
-            kind: "SINGLE" | "MULTI_DAY" | "RECURRING" | "TIMED_ENTRY" | "CLASS_SERIES";
+            kind: string;
             startsAt?: components["schemas"]["Instant"];
             timezone?: string;
             categoryCode?: string;
@@ -10919,6 +11604,8 @@ export interface components {
         Location: string;
         EventId: components["schemas"]["Uuid"];
         DeviceId: components["schemas"]["Uuid"];
+        /** @description Unique per logical request (8-200 characters). Retries must reuse it with the same body. */
+        IdempotencyKey: string;
     };
     requestBodies: never;
     headers: never;
@@ -17032,6 +17719,253 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    offerMyTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketTransferOffer"];
+            };
+        };
+        responses: {
+            /** @description The offer already waiting for this person. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTransfer"];
+                };
+            };
+            /** @description Offered. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTransfer"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listMyIncomingTicketTransfers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTransferList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getMyTicketTransfer: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Transfer-Code"?: string;
+            };
+            path: {
+                transferId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTransfer"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    acceptTicketTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transferId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TicketTransferAnswer"];
+            };
+        };
+        responses: {
+            /** @description The ticket, with its new QR text. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ticket"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    declineTicketTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transferId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TicketTransferAnswer"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTransfer"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    cancelMyTicketTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transferId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTransfer"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    offerGuestOrderTicket: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Order-Key": string;
+            };
+            path: {
+                orderId: components["schemas"]["Uuid"];
+                ticketId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketTransferOffer"];
+            };
+        };
+        responses: {
+            /** @description The offer already waiting for this person. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTransfer"];
+                };
+            };
+            /** @description Offered. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTransfer"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    cancelGuestOrderTicketTransfer: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Order-Key": string;
+            };
+            path: {
+                orderId: components["schemas"]["Uuid"];
+                transferId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK; cancelling twice answers the same. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketTransfer"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     claimGuestEventOrders: {
         parameters: {
             query?: never;
@@ -18245,6 +19179,28 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    getDeviceDoorCounters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorCountersSnapshot"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     searchDoorTickets: {
         parameters: {
             query: {
@@ -18299,6 +19255,452 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getDoorCounters: {
+        parameters: {
+            query?: {
+                occurrenceId?: components["schemas"]["Uuid"];
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorCountersSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    streamDoorCounters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description An event stream. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getBoxOffice: {
+        parameters: {
+            query?: {
+                occurrenceId?: components["schemas"]["Uuid"];
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoxOfficeMenu"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    quoteBoxOfficeSale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoxOfficeSaleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventQuote"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    listBoxOfficeSales: {
+        parameters: {
+            query?: {
+                occurrenceId?: components["schemas"]["Uuid"];
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoxOfficeSaleList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    sellBoxOfficeTickets: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per logical request (8-200 characters). Retries must reuse it with the same body. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoxOfficeSaleRequest"];
+            };
+        };
+        responses: {
+            /** @description The same sale was made before with this key. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoxOfficeSold"];
+                };
+            };
+            /** @description Sold. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoxOfficeSold"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    getBoxOfficeSale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoxOfficeSold"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getBoxOfficeReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptView"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    sendBoxOfficeReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptSent"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    refundBoxOfficeSale: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique per logical request (8-200 characters). Retries must reuse it with the same body. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+                orderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoxOfficeRefundRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoxOfficeRefunded"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    getBoxOfficeDrawer: {
+        parameters: {
+            query?: {
+                occurrenceId?: components["schemas"]["Uuid"];
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoxOfficeDrawerState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    openBoxOfficeDrawer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoxOfficeDrawerOpenRequest"];
+            };
+        };
+        responses: {
+            /** @description Opened. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoxOfficeDrawerSession"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    moveBoxOfficeDrawerCash: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+                sessionId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashDrawerMovementInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoxOfficeDrawerSession"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    closeBoxOfficeDrawer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+                sessionId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashDrawerClose"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoxOfficeDrawerSession"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     pauseEventSales: {

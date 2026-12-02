@@ -46,15 +46,28 @@ public class WebhookInbox {
     private final ActiveProvider providers;
     private final ProviderAccounts accounts;
     private final JsonMapper json;
+    private final PaymentMetrics metrics;
 
-    WebhookInbox(@SystemDb DSLContext system, ActiveProvider providers, ProviderAccounts accounts, JsonMapper json) {
+    WebhookInbox(
+            @SystemDb DSLContext system,
+            ActiveProvider providers,
+            ProviderAccounts accounts,
+            JsonMapper json,
+            PaymentMetrics metrics) {
         this.system = system;
         this.providers = providers;
         this.accounts = accounts;
         this.json = json;
+        this.metrics = metrics;
     }
 
     public Outcome receive(String providerCode, byte[] rawBody, Map<String, String> headers) {
+        Outcome outcome = store(providerCode, rawBody, headers);
+        metrics.webhookReceived(providerCode, outcome != Outcome.UNKNOWN_PROVIDER, outcome);
+        return outcome;
+    }
+
+    private Outcome store(String providerCode, byte[] rawBody, Map<String, String> headers) {
         PaymentProviderAdapter adapter = providers.byCode(providerCode).orElse(null);
         if (adapter == null) return Outcome.UNKNOWN_PROVIDER;
         JsonNode payload;

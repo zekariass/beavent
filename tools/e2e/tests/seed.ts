@@ -4,10 +4,17 @@ import { codeFor, newPhone } from "./support.ts";
 
 const API = process.env.API_URL ?? "http://localhost:8080";
 
-export async function api(method: string, path: string, body?: unknown, token?: string) {
+export async function api(
+  method: string,
+  path: string,
+  body?: unknown,
+  token?: string,
+  headers: Record<string, string> = {},
+) {
   const response = await fetch(`${API}${path}`, {
     method,
     headers: {
+      ...headers,
       "Content-Type": method === "PATCH" ? "application/merge-patch+json" : "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
@@ -415,7 +422,7 @@ export async function seedFinanceStaff(): Promise<string> {
     env: {
       ...process.env,
       PGHOST: "localhost",
-      PGPORT: "5433",
+      PGPORT: process.env.PGPORT ?? "5433",
       PGUSER: "beavent",
       PGDATABASE: DATABASE,
       PGPASSWORD: "beavent",

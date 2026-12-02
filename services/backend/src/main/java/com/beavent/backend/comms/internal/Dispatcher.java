@@ -11,6 +11,7 @@ import com.beavent.backend.comms.NotificationSettings;
 import com.beavent.backend.platform.EmailGateway;
 import com.beavent.backend.platform.Ids;
 import com.beavent.backend.platform.PushGateway;
+import com.beavent.backend.platform.SecretBox;
 import com.beavent.backend.platform.SmsGateway;
 import com.beavent.backend.platform.SystemDb;
 import java.time.Duration;
@@ -59,6 +60,7 @@ class Dispatcher {
     private final JsonMapper json;
     private final NotificationSettings settings;
     private final PushGateway push;
+    private final SecretBox secrets;
     /** Marketing is not sent between these times (the place's time), whatever the person chose: 20:00 to 08:00. */
     private final NotificationSettings.Settings marketingHours;
 
@@ -70,6 +72,7 @@ class Dispatcher {
             JsonMapper json,
             NotificationSettings settings,
             PushGateway push,
+            SecretBox secrets,
             @org.springframework.beans.factory.annotation.Value("${beavent.marketing.quiet-from:20:00}")
                     String quietFrom,
             @org.springframework.beans.factory.annotation.Value("${beavent.marketing.quiet-to:08:00}") String quietTo) {
@@ -80,6 +83,7 @@ class Dispatcher {
         this.json = json;
         this.settings = settings;
         this.push = push;
+        this.secrets = secrets;
         this.marketingHours = new NotificationSettings.Settings(false, false, false, true, quietFrom, quietTo);
     }
 
@@ -138,13 +142,22 @@ class Dispatcher {
                             .from(CUSTOMERS)
                             .where(CUSTOMERS.ID.eq(n.getRecipientCustomerId()))
                             .fetchOne()
-                    : system.select(
-                                    DSL.when(USERS.PHONE_VERIFIED_AT.isNotNull(), USERS.PHONE_E164),
-                                    DSL.when(USERS.EMAIL_VERIFIED_AT.isNotNull(), USERS.EMAIL.cast(String.class)),
-                                    USERS.ID)
-                            .from(USERS)
-                            .where(USERS.ID.eq(n.getRecipientUserId()))
-                            .fetchOne();
+                    : n.getRecipientUserId() == null
+                            // An address with no person behind it (a ticket offered to a number with no account).
+                            ? system.newRecord(
+                                            DSL.field("p", String.class),
+                                            DSL.field("e", String.class),
+                                            DSL.field("u", UUID.class))
+                                    .values(n.getRecipientPhoneE164(), n.getRecipientEmail(), null)
+                            : system.select(
+                                            DSL.when(USERS.PHONE_VERIFIED_AT.isNotNull(), USERS.PHONE_E164),
+                                            DSL.when(
+                                                    USERS.EMAIL_VERIFIED_AT.isNotNull(),
+                                                    USERS.EMAIL.cast(String.class)),
+                                            USERS.ID)
+                                    .from(USERS)
+                                    .where(USERS.ID.eq(n.getRecipientUserId()))
+                                    .fetchOne();
             // What the person chose about reminders and review requests (transactional messages ignore it).
             NotificationSettings.Settings prefs = null;
             UUID person = customer == null ? null : customer.value3();
@@ -352,11 +365,16 @@ class Dispatcher {
                             DELIVERIES.ATTEMPTS,
                             NOTIFICATIONS.TEMPLATE_CODE,
                             NOTIFICATIONS.DATA,
-                            DSL.coalesce(CUSTOMERS.PHONE_E164, USERS.PHONE_E164),
-                            DSL.coalesce(CUSTOMERS.EMAIL.cast(String.class), USERS.EMAIL.cast(String.class)),
+                            DSL.coalesce(NOTIFICATIONS.RECIPIENT_PHONE_E164, CUSTOMERS.PHONE_E164, USERS.PHONE_E164),
+                            DSL.coalesce(
+                                    NOTIFICATIONS.RECIPIENT_EMAIL.cast(String.class),
+                                    CUSTOMERS.EMAIL.cast(String.class),
+                                    USERS.EMAIL.cast(String.class)),
+                            // The person's own language; for an address with no account, the one the sender chose.
                             DSL.coalesce(
                                     CUSTOMERS.PREFERRED_LANGUAGE,
                                     USERS.PREFERRED_LANGUAGE,
+                                    DSL.field("{0} ->> 'language'", String.class, NOTIFICATIONS.DATA),
                                     ORGANIZATIONS.DEFAULT_LANGUAGE),
                             DSL.coalesce(CUSTOMERS.USER_ID, NOTIFICATIONS.RECIPIENT_USER_ID))
                     .from(DELIVERIES)
@@ -397,6 +415,24 @@ class Dispatcher {
             }
             return claimed;
         });
+    }
+
+    /**
+     * What a message holds that must not sit in the clear (a link with a code in it) is stored sealed under a key ending
+     * in {@code Sealed}; here, at the moment of sending, it is opened into the key without the ending.
+     */
+    private Map<String, Object> unsealed(Map<String, Object> data) {
+        if (data.keySet().stream().noneMatch(k -> k.endsWith("Sealed"))) return data;
+        Map<String, Object> open = new java.util.LinkedHashMap<>(data);
+        for (var entry : data.entrySet()) {
+            if (entry.getKey().endsWith("Sealed")) {
+                open.put(
+                        entry.getKey().substring(0, entry.getKey().length() - "Sealed".length()),
+                        secrets.open(String.valueOf(entry.getValue())));
+                open.remove(entry.getKey());
+            }
+        }
+        return open;
     }
 
     /** Where tapping a push notification leads in the app, or nothing. */
@@ -457,7 +493,7 @@ class Dispatcher {
 
     private boolean send(Claimed c) {
         try {
-            Texts.Message message = Texts.render(c.code(), c.language(), c.data());
+            Texts.Message message = Texts.render(c.code(), c.language(), unsealed(c.data()));
             if ("PUSH".equals(c.channel())) {
                 return sendPush(c, message);
             } else if ("SMS".equals(c.channel())) {

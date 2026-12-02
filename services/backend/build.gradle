@@ -41,6 +41,8 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
 	implementation 'org.springframework.boot:spring-boot-starter-opentelemetry'
+	// Prometheus scrape endpoint (/actuator/prometheus, guarded by a token; docs/ops/README.md). OTLP export stays opt-in.
+	implementation 'io.micrometer:micrometer-registry-prometheus'
 
 	// Data: PostgreSQL + PostGIS, schema owned by db/migration (Flyway), typed SQL via jOOQ
 	implementation 'org.springframework.boot:spring-boot-starter-jooq'

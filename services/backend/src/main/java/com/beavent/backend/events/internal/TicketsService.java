@@ -1024,6 +1024,36 @@ class TicketsService implements Tickets {
         if (occurrence == null) {
             return Optional.empty();
         }
+        return Optional.of(build(e, eventId, occurrence, now, false));
+    }
+
+    /**
+     * What the box office can sell on a date (plan 7.5): the types of the event on that date as the public sees them,
+     * plus the ones that are hidden or for the door only, and a type is sellable until the date ends whatever its own end
+     * of sales or its place in a release order. The caller checked the person may sell there.
+     *
+     * @return empty when the event is not on sale (not published, or paused) or the date is not the event's
+     */
+    Optional<TicketOptions> boxOfficeOptions(UUID orgId, UUID eventId, UUID occurrenceId, Instant now) {
+        Record e = system.resultQuery(
+                        "SELECT e.id, e.status, e.currency_code FROM events.events e WHERE e.org_id = ? AND e.id = ?",
+                        orgId,
+                        eventId)
+                .fetchOne();
+        if (e == null || !e.get("status", String.class).equals("PUBLISHED")) {
+            return Optional.empty();
+        }
+        Record occurrence = system.resultQuery(
+                        "SELECT id, starts_at, ends_at, sales_start_at, sales_end_at FROM events.occurrences"
+                                + " WHERE org_id = ? AND event_id = ? AND id = ?",
+                        orgId,
+                        eventId,
+                        occurrenceId)
+                .fetchOne();
+        return occurrence == null ? Optional.empty() : Optional.of(build(e, eventId, occurrence, now, true));
+    }
+
+    private TicketOptions build(Record e, UUID eventId, Record occurrence, Instant now, boolean boxOffice) {
         UUID occ = occurrence.get("id", UUID.class);
         boolean eventPaused = !e.get("status", String.class).equals("PUBLISHED");
 
@@ -1139,6 +1169,7 @@ class TicketsService implements Tickets {
             return TicketRules.least(lefts);
         };
         java.util.function.Function<Type, Instant> endOf = t -> {
+            if (boxOffice) return occEnd; // at the door, sales go on until the date is over
             Instant end = occSalesEnd != null && occSalesEnd.isBefore(occEnd) ? occSalesEnd : occEnd;
             return t.salesEnd() != null && t.salesEnd().isBefore(end) ? t.salesEnd() : end;
         };
@@ -1156,15 +1187,19 @@ class TicketsService implements Tickets {
         }
         List<TicketOption> items = new ArrayList<>();
         for (Type t : types.values()) {
-            boolean parentDone = t.parent() == null
+            boolean parentDone = boxOffice
+                    || t.parent() == null
                     || parentStates.get(t.parent()) == TicketRules.State.SOLD_OUT
                     || parentStates.get(t.parent()) == TicketRules.State.ENDED
                     || !types.containsKey(t.parent()); // a parent that was archived no longer holds it back
             Integer left = leftOf.apply(t);
             TicketRules.State state = TicketRules.state(
                     now, t.paused() || eventPaused, startOf.apply(t), endOf.apply(t), left, parentDone);
-            if (t.visibility().equals("HIDDEN")
-                    || (t.visibility().equals("HIDDEN_WHEN_UNAVAILABLE") && state != TicketRules.State.ON_SALE)) {
+            if (boxOffice
+                    ? t.visibility().equals("INVITE_ONLY")
+                    : t.visibility().equals("HIDDEN")
+                            || (t.visibility().equals("HIDDEN_WHEN_UNAVAILABLE")
+                                    && state != TicketRules.State.ON_SALE)) {
                 continue;
             }
             PhaseInput phase = TicketRules.currentPhase(
@@ -1188,6 +1223,6 @@ class TicketsService implements Tickets {
                     t.transferable(),
                     t.fees()));
         }
-        return Optional.of(new TicketOptions(occ, instant(occurrence, "starts_at"), items));
+        return new TicketOptions(occ, instant(occurrence, "starts_at"), items);
     }
 }

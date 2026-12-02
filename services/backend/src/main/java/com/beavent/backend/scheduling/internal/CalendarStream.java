@@ -74,6 +74,11 @@ public class CalendarStream {
         return byLocation.getOrDefault(locationId, Set.of()).size();
     }
 
+    /** How many calendar streams this instance holds open (a gauge of long-lived connections). */
+    int connections() {
+        return byLocation.values().stream().mapToInt(Set::size).sum();
+    }
+
     @RabbitListener(queues = "#{calendarStreamQueue.name}")
     void onEvent(Message message) {
         try {

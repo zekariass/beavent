@@ -6739,6 +6739,285 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/me/tickets/{ticketId}/transfers:
+    post:
+      tags:
+        - Events
+      operationId: offerMyTicket
+      summary: Offer a ticket to someone else
+      description: The holder offers one ticket to a phone number (`+251911234567`) or an email address. The person is sent a message with a link; they accept with an account (the one the offer names, or any signed-in person with the link). The ticket keeps working for the sender until it is accepted; then it gets a **new QR text** (the old one stops working at once) and the holder changes. Asking again for the same person answers the offer already waiting (`200`); an offer to someone else while one is waiting is `409`. `422` when the ticket cannot be given away (used, taken back, the date started, transfers off for the event or the kind of ticket, the limit reached, or to oneself), `404` for a ticket the person does not hold, `429` when asked too often. The code of the link is never in the answer.
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketTransferOffer'
+      responses:
+        '200':
+          description: The offer already waiting for this person.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketTransfer'
+        '201':
+          description: Offered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketTransfer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/me/ticket-transfers:
+    get:
+      tags:
+        - Events
+      operationId: listMyIncomingTicketTransfers
+      summary: Tickets offered to the signed-in person
+      description: Offers waiting for an answer that name the person's account, or a phone number or email address they have verified. Newest first. Not cached.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketTransferList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/me/ticket-transfers/{transferId}:
+    get:
+      tags:
+        - Events
+      operationId: getMyTicketTransfer
+      summary: One offer of a ticket
+      description: For the sender, for the account the offer names, and for anyone who knows its code (`X-Transfer-Code`, from the link). `404` for anyone else. An offer past its time reads `EXPIRED`. Names the event, the kind of ticket and the sender's given name; never the serial or the QR text.
+      parameters:
+        - name: transferId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: X-Transfer-Code
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketTransfer'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/me/ticket-transfers/{transferId}/accept:
+    post:
+      tags:
+        - Events
+      operationId: acceptTicketTransfer
+      summary: Accept a ticket
+      description: The ticket becomes the person's, with a new QR text that only they are shown (the sender's stops working in the same moment, and the door's list changes with it). The person is the one the offer names, or holds the link's code. Accepting again as the same person answers the same ticket. `409` for an offer that was cancelled, declined, ran out, was accepted by someone else, or whose ticket can no longer be given away.
+      parameters:
+        - name: transferId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketTransferAnswer'
+      responses:
+        '200':
+          description: The ticket, with its new QR text.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/me/ticket-transfers/{transferId}/decline:
+    post:
+      tags:
+        - Events
+      operationId: declineTicketTransfer
+      summary: Turn down a ticket
+      description: The ticket stays with the sender. Declining twice answers the same. `409` once it was accepted.
+      parameters:
+        - name: transferId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketTransferAnswer'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketTransfer'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/me/ticket-transfers/{transferId}/cancel:
+    post:
+      tags:
+        - Events
+      operationId: cancelMyTicketTransfer
+      summary: Take back an offer
+      description: The sender only. Cancelling twice answers the same. `409` once it was accepted.
+      parameters:
+        - name: transferId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketTransfer'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/public/event-orders/{orderId}/tickets/{ticketId}/transfers:
+    post:
+      tags:
+        - Events
+      operationId: offerGuestOrderTicket
+      summary: Offer a ticket of a guest's order to someone else
+      description: 'The same as offering a signed-in person''s ticket, for a guest: the key given when the order was placed is the proof (`404` for a wrong key, an order that was claimed and a ticket of another order).'
+      security: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: X-Order-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketTransferOffer'
+      responses:
+        '200':
+          description: The offer already waiting for this person.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketTransfer'
+        '201':
+          description: Offered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketTransfer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/public/event-orders/{orderId}/ticket-transfers/{transferId}/cancel:
+    post:
+      tags:
+        - Events
+      operationId: cancelGuestOrderTicketTransfer
+      summary: Take back an offer made from a guest's order
+      security: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: transferId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: X-Order-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK; cancelling twice answers the same.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketTransfer'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/me/event-orders/claim:
     post:
       tags:
@@ -8055,6 +8334,26 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/door/counters:
+    get:
+      tags:
+        - Door
+      operationId: getDeviceDoorCounters
+      summary: The door counters of the device's event or date
+      description: Authenticated by the device credential. The same numbers as `GET /v1/orgs/{orgId}/events/{eventId}/door/counters`, for the device's own event (or its date). The phone asks again every few seconds while it is online. Not cached.
+      security:
+        - deviceAuth: []
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoorCountersSnapshot'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/orgs/{orgId}/events/{eventId}/door/tickets:
     get:
       tags:
@@ -8117,6 +8416,479 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/events/{eventId}/door/counters:
+    get:
+      tags:
+        - Door
+      operationId: getDoorCounters
+      summary: Live counters of the door
+      description: 'Needs `events.checkin` or `events.manage` for the organization, the event, or some of its dates through an assignment (a person assigned to dates sees those dates only). Per date, per ticket type and per gate: `sold` (good tickets), `admitted` (came in at least once), `inside` (in now) and `remaining` (good tickets not in yet). Ask for it when a screen opens, again whenever the stream says something changed, and on a timer when the stream is not available. Not cached.'
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - name: occurrenceId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoorCountersSnapshot'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/events/{eventId}/door/counters/stream:
+    get:
+      tags:
+        - Door
+      operationId: streamDoorCounters
+      summary: Live updates for the door counters
+      description: Server-sent events (`text/event-stream`), for the same people as the counters. `ready` when it opens, then `changed` (`eventId`, `what`, `at`) whenever scans were synced or tickets were issued or taken back for the event; ask for the counters again on each. A message never carries a count or a name. At most one `changed` every 300 ms; a heartbeat comment every 25 seconds; the stream closes after 30 minutes and the client reconnects.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: An event stream.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/events/{eventId}/box-office:
+    get:
+      tags:
+        - Door
+      operationId: getBoxOffice
+      summary: What the box office can sell
+      description: 'Needs `pos.sell` for the event or the date (the `BOX_OFFICE` door role holds it for its event). The ticket types of a date as the door can sell them: the public ones, the hidden and door-only ones, until the date is over, with the price now and how many are left. `drawer` is the date''s open cash drawer; paid tickets cannot be sold while it is closed. `409` when the event is not on sale. Not cached.'
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - name: occurrenceId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoxOfficeMenu'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/box-office/quote:
+    post:
+      tags:
+        - Door
+      operationId: quoteBoxOfficeSale
+      summary: What a sale would cost
+      description: Needs `pos.sell` for the date. The all-in price of the tickets, nothing is taken.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BoxOfficeSaleRequest'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventQuote'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/events/{eventId}/box-office/sales:
+    post:
+      tags:
+        - Door
+      operationId: sellBoxOfficeTickets
+      summary: Sell tickets at the door
+      description: 'Needs `pos.sell` for the date. Makes an order of the channel `BOX_OFFICE`, takes the cash into the date''s open drawer (`409` when it is closed), takes the places from the same stock as online orders (`409` `SOLD_OUT` when someone took the last ones: no ticket is sold twice), issues the tickets and returns them with their QR texts, and the receipt number. With a phone, the tickets'' codes are sent by text (`sms`; a failure leaves the sale standing). Free tickets need no drawer. The same `Idempotency-Key` with the same sale returns the first sale (`200`, `replayed`); with another sale it is `409`. Audited. Not cached.'
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BoxOfficeSaleRequest'
+      responses:
+        '200':
+          description: The same sale was made before with this key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoxOfficeSold'
+        '201':
+          description: Sold.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoxOfficeSold'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+    get:
+      tags:
+        - Door
+      operationId: listBoxOfficeSales
+      summary: Sales of a date
+      description: Needs `pos.sell` for the date. Newest first, up to 100. Not cached.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - name: occurrenceId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoxOfficeSaleList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/events/{eventId}/box-office/sales/{orderId}:
+    get:
+      tags:
+        - Door
+      operationId: getBoxOfficeSale
+      summary: One sale at the door
+      description: Needs `pos.sell` for the date of the sale. The tickets without their QR texts.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoxOfficeSold'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/events/{eventId}/box-office/sales/{orderId}/receipt:
+    get:
+      tags:
+        - Door
+      operationId: getBoxOfficeReceipt
+      summary: The receipt of a sale at the door
+      description: 'Needs `pos.sell` for the date of the sale. The receipt of Stage 4 (4.3): the seller, the lines, the tax and how it was paid. A free sale has none (`404`).'
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceiptView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/events/{eventId}/box-office/sales/{orderId}/receipt/send:
+    post:
+      tags:
+        - Door
+      operationId: sendBoxOfficeReceipt
+      summary: Send the receipt of a sale at the door
+      description: Needs `pos.sell` for the date of the sale. By text message to the buyer's phone (a link to the receipt). `422` when the buyer left no contact.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceiptSent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/events/{eventId}/box-office/sales/{orderId}/refunds:
+    post:
+      tags:
+        - Door
+      operationId: refundBoxOfficeSale
+      summary: Give the cash back for a sale at the door
+      description: Needs `refunds.create` for the organization (the `BOX_OFFICE` door role does not hold it). Gives the cash back out of the date's open drawer (`409` when it is closed, `422` when there is not that much in it), through the same refund machinery as any other refund (fees given back as the market's policy says), takes the tickets back (the door refuses them) and puts their places on sale again. All that is left of the sale, or the lines given. The same `Idempotency-Key` repeats nothing (`repeated`). Audited.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BoxOfficeRefundRequest'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoxOfficeRefunded'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/events/{eventId}/box-office/drawer:
+    get:
+      tags:
+        - Door
+      operationId: getBoxOfficeDrawer
+      summary: The box office drawer of a date
+      description: Needs `pos.cash_drawer` for the date. The open session with its movements, and the closed ones. Not cached.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - name: occurrenceId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoxOfficeDrawerState'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/events/{eventId}/box-office/drawer/open:
+    post:
+      tags:
+        - Door
+      operationId: openBoxOfficeDrawer
+      summary: Open the box office drawer of a date
+      description: Needs `pos.cash_drawer` for the date. One drawer per date, one open session at a time (`409` when it is open).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BoxOfficeDrawerOpenRequest'
+      responses:
+        '201':
+          description: Opened.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoxOfficeDrawerSession'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/box-office/drawer/{sessionId}/movements:
+    post:
+      tags:
+        - Door
+      operationId: moveBoxOfficeDrawerCash
+      summary: Cash in or out of the box office drawer
+      description: Needs `pos.cash_drawer` for the date. Cash put in, paid out or taken to the safe; never more than the drawer holds (`422`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CashDrawerMovementInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoxOfficeDrawerSession'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/events/{eventId}/box-office/drawer/{sessionId}/close:
+    post:
+      tags:
+        - Door
+      operationId: closeBoxOfficeDrawer
+      summary: Count and close the box office drawer
+      description: Needs `pos.cash_drawer` for the date. The answer holds what was expected and the variance.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CashDrawerClose'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoxOfficeDrawerSession'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /v1/orgs/{orgId}/events/{eventId}/pause:
     post:
       tags:
@@ -18570,15 +19342,15 @@ components:
         - CANCELLED
         - COMPLETED
         - ARCHIVED
-    EventKind:
+    EventKindOpen:
       type: string
-      enum:
+      x-extensible-enum:
         - SINGLE
         - MULTI_DAY
         - RECURRING
         - TIMED_ENTRY
         - CLASS_SERIES
-      description: '`SINGLE`: one date and time (up to 24 hours). `MULTI_DAY`: one run over several days (up to 14). `RECURRING`: a pattern of dates (up to 200). `TIMED_ENTRY`: a pattern of days cut into slots people book (up to 2,000 slots). `CLASS_SERIES`: a recurring class at the organization''s own place with an instructor and a room held in the booking ledger (see `PUT …/class`). `RECURRING`, `TIMED_ENTRY` and `CLASS_SERIES` are dated with `PUT …/pattern`, the others with `PUT …/schedule`.'
+      description: 'The kind of an event in an answer (the values of `EventKind`). New kinds can appear over time: a client must show an unknown kind as a plain event, not fail.'
     EventTranslationView:
       type: object
       required:
@@ -18907,7 +19679,7 @@ components:
         status:
           $ref: '#/components/schemas/EventStatus'
         kind:
-          $ref: '#/components/schemas/EventKind'
+          $ref: '#/components/schemas/EventKindOpen'
         format:
           type: string
           enum:
@@ -19229,6 +20001,32 @@ components:
           description: The name in each language written.
           additionalProperties:
             type: string
+    TicketPendingTransfer:
+      type: object
+      description: An offer of this ticket that nobody has answered yet.
+      required:
+        - id
+        - to
+        - expiresAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        to:
+          type: string
+          description: Where it was sent, with the middle hidden.
+        expiresAt:
+          $ref: '#/components/schemas/Instant'
+    TicketMoved:
+      type: object
+      description: The ticket was given to someone else; this person no longer holds it and has no QR for it.
+      required:
+        - at
+      properties:
+        at:
+          $ref: '#/components/schemas/Instant'
+        toName:
+          type: string
+          description: The new holder's given name.
     Ticket:
       type: object
       description: One admission (docs/09-ticket-credential-contract.md).
@@ -19279,7 +20077,24 @@ components:
           $ref: '#/components/schemas/Instant'
         qrSecret:
           type: string
-          description: The text the QR code carries (`BV1.` and 43 characters). Only in the answer for one ticket or a guest's order, and only while the ticket is `VALID`.
+          description: The text the QR code carries (`BV1.` and 43 characters). Only in the answer for one ticket or a guest's order, only while the ticket is `VALID`, and never for a ticket the person gave away.
+        used:
+          type: boolean
+          description: The person came in with this ticket (the door recorded an admission).
+        transferBlocked:
+          type: string
+          description: Why the ticket cannot be given to someone else now; absent when it can. `NOT_VALID` (taken back, or given away), `USED`, `STARTED` (the date began), `TRANSFERS_OFF` (the event does not allow it), `TYPE_NOT_TRANSFERABLE`, `LIMIT` (given on as often as allowed).
+          enum:
+            - NOT_VALID
+            - USED
+            - STARTED
+            - TRANSFERS_OFF
+            - TYPE_NOT_TRANSFERABLE
+            - LIMIT
+        transfer:
+          $ref: '#/components/schemas/TicketPendingTransfer'
+        transferredAway:
+          $ref: '#/components/schemas/TicketMoved'
     TicketList:
       type: object
       required:
@@ -19296,6 +20111,90 @@ components:
       properties:
         valid:
           type: boolean
+    TicketTransferOffer:
+      type: object
+      description: Whom to give the ticket to, exactly one of `phone` and `email`.
+      properties:
+        phone:
+          type: string
+          maxLength: 40
+          description: With the country code, `+251911234567`.
+        email:
+          type: string
+          maxLength: 254
+        language:
+          type: string
+          enum:
+            - am
+            - en
+          description: The language of the message the person gets.
+    TicketTransfer:
+      type: object
+      description: An offer of a ticket to another person.
+      required:
+        - id
+        - ticketId
+        - status
+        - role
+        - to
+        - expiresAt
+        - createdAt
+        - ticketType
+        - event
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        ticketId:
+          $ref: '#/components/schemas/Uuid'
+        status:
+          type: string
+          enum:
+            - PENDING
+            - ACCEPTED
+            - DECLINED
+            - CANCELLED
+            - EXPIRED
+        role:
+          type: string
+          enum:
+            - SENDER
+            - RECIPIENT
+          description: Who is looking.
+        to:
+          type: string
+          description: The phone or email the offer went to, with the middle hidden.
+        fromName:
+          type: string
+          description: The sender's given name.
+        toName:
+          type: string
+          description: The recipient's given name, once they accepted.
+        expiresAt:
+          $ref: '#/components/schemas/Instant'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        completedAt:
+          $ref: '#/components/schemas/Instant'
+        ticketType:
+          $ref: '#/components/schemas/TicketTypeRef'
+        event:
+          $ref: '#/components/schemas/EventOrderEvent'
+    TicketTransferList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketTransfer'
+    TicketTransferAnswer:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 100
+          description: The code in the link the person was sent; not needed when the offer names their account.
     EventClaimRequest:
       type: object
       required:
@@ -19422,7 +20321,7 @@ components:
         status:
           $ref: '#/components/schemas/EventStatus'
         kind:
-          $ref: '#/components/schemas/EventKind'
+          $ref: '#/components/schemas/EventKindOpen'
         format:
           type: string
         nextStartsAt:
@@ -19444,6 +20343,15 @@ components:
             $ref: '#/components/schemas/EventRow'
         nextCursor:
           type: string
+    EventKind:
+      type: string
+      enum:
+        - SINGLE
+        - MULTI_DAY
+        - RECURRING
+        - TIMED_ENTRY
+        - CLASS_SERIES
+      description: '`SINGLE`: one date and time (up to 24 hours). `MULTI_DAY`: one run over several days (up to 14). `RECURRING`: a pattern of dates (up to 200). `TIMED_ENTRY`: a pattern of days cut into slots people book (up to 2,000 slots). `CLASS_SERIES`: a recurring class at the organization''s own place with an instructor and a room held in the booking ledger (see `PUT …/class`). `RECURRING`, `TIMED_ENTRY` and `CLASS_SERIES` are dated with `PUT …/pattern`, the others with `PUT …/schedule`.'
     NewEvent:
       type: object
       required:
@@ -19570,7 +20478,7 @@ components:
         status:
           $ref: '#/components/schemas/EventStatus'
         kind:
-          $ref: '#/components/schemas/EventKind'
+          $ref: '#/components/schemas/EventKindOpen'
         format:
           type: string
           enum:
@@ -20144,6 +21052,9 @@ components:
           $ref: '#/components/schemas/Uuid'
         createdAt:
           $ref: '#/components/schemas/Instant'
+        gateName:
+          type: string
+          description: The gate the device works ("North gate"); devices with the same name count together on the door counters.
     DoorDeviceList:
       type: object
       required:
@@ -20168,6 +21079,10 @@ components:
         offlineEnabled:
           type: boolean
           description: May the device work from a downloaded manifest without internet? Default true.
+        gateName:
+          type: string
+          maxLength: 40
+          description: The gate the device works, for the door counters. The phone can also say it when it pairs.
     DoorDeviceRegistration:
       type: object
       required:
@@ -20284,6 +21199,10 @@ components:
         appVersion:
           type: string
           maxLength: 40
+        gateName:
+          type: string
+          maxLength: 40
+          description: The gate the person at the door says this phone is at; kept only when registering did not name one.
     DoorEventSummary:
       type: object
       required:
@@ -20595,6 +21514,110 @@ components:
             $ref: '#/components/schemas/DoorScanResult'
         serverTime:
           $ref: '#/components/schemas/Instant'
+    DoorCounts:
+      type: object
+      description: What is happening at the door, for a date, a ticket type or the whole event.
+      required:
+        - sold
+        - admitted
+        - inside
+        - remaining
+      properties:
+        sold:
+          type: integer
+          description: Tickets that are good now (issued and not taken back).
+        admitted:
+          type: integer
+          description: People who came in at least once.
+        inside:
+          type: integer
+          description: People in the venue now (came in and did not leave).
+        remaining:
+          type: integer
+          description: Good tickets that have not come in yet.
+    DoorTypeCounts:
+      type: object
+      required:
+        - ticketTypeId
+        - name
+        - counts
+      properties:
+        ticketTypeId:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        counts:
+          $ref: '#/components/schemas/DoorCounts'
+    DoorGateCounts:
+      type: object
+      description: The entries and exits scanned at one gate of a date.
+      required:
+        - admitted
+        - readmitted
+        - exited
+      properties:
+        gate:
+          type: string
+          description: The gate's name; absent for scans made before gates had names.
+        admitted:
+          type: integer
+          description: First entries of a ticket made at this gate.
+        readmitted:
+          type: integer
+          description: Entries again after leaving (dates that allow re-entry).
+        exited:
+          type: integer
+        lastScanAt:
+          $ref: '#/components/schemas/Instant'
+    DoorDateCounts:
+      type: object
+      required:
+        - occurrenceId
+        - startsAt
+        - endsAt
+        - status
+        - totals
+        - types
+        - gates
+      properties:
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        status:
+          type: string
+        slotLabel:
+          type: string
+        totals:
+          $ref: '#/components/schemas/DoorCounts'
+        types:
+          type: array
+          items:
+            $ref: '#/components/schemas/DoorTypeCounts'
+        gates:
+          type: array
+          items:
+            $ref: '#/components/schemas/DoorGateCounts'
+    DoorCountersSnapshot:
+      type: object
+      required:
+        - eventId
+        - generatedAt
+        - totals
+        - dates
+      properties:
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        generatedAt:
+          $ref: '#/components/schemas/Instant'
+        totals:
+          $ref: '#/components/schemas/DoorCounts'
+        dates:
+          type: array
+          items:
+            $ref: '#/components/schemas/DoorDateCounts'
     DoorTicketHit:
       type: object
       required:
@@ -20701,6 +21724,308 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DoorConflict'
+    BoxOfficeDrawerSession:
+      type: object
+      description: A session of the box office drawer of one date (the cash drawer of Stage 4, tied to the date, not to a location).
+      required:
+        - id
+        - occurrenceId
+        - drawerName
+        - currency
+        - status
+        - openedAt
+        - openedBy
+        - openingFloatMinor
+        - salesMinor
+        - payInMinor
+        - payOutMinor
+        - expectedMinor
+        - movements
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        drawerName:
+          type: string
+        currency:
+          type: string
+        status:
+          type: string
+          enum:
+            - OPEN
+            - CLOSED
+            - RECONCILED
+        openedAt:
+          $ref: '#/components/schemas/Instant'
+        openedBy:
+          $ref: '#/components/schemas/Uuid'
+        openingFloatMinor:
+          type: integer
+          format: int64
+        salesMinor:
+          type: integer
+          format: int64
+          description: Cash taken for tickets, less cash given back.
+        payInMinor:
+          type: integer
+          format: int64
+        payOutMinor:
+          type: integer
+          format: int64
+        expectedMinor:
+          type: integer
+          format: int64
+        countedMinor:
+          type: integer
+          format: int64
+        varianceMinor:
+          type: integer
+          format: int64
+          description: Counted less expected; negative when cash is missing.
+        closedAt:
+          $ref: '#/components/schemas/Instant'
+        movements:
+          type: array
+          items:
+            $ref: '#/components/schemas/CashDrawerMovement'
+    BoxOfficeMenu:
+      type: object
+      description: What the door can sell on a date, and whether its drawer is open.
+      required:
+        - eventId
+        - title
+        - occurrenceId
+        - startsAt
+        - timezone
+        - currency
+        - tickets
+      properties:
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        title:
+          type: string
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+        currency:
+          type: string
+        tickets:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketOption'
+        drawer:
+          $ref: '#/components/schemas/BoxOfficeDrawerSession'
+    BoxOfficeSaleRequest:
+      type: object
+      required:
+        - items
+      properties:
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+          description: The date; the one under way or next when absent.
+        items:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/CheckoutItem'
+        cashTenderedMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The cash handed over; the total when absent. Ignored for a free order.
+        buyerName:
+          type: string
+          maxLength: 120
+        buyerPhone:
+          type: string
+          maxLength: 30
+          description: '`+2519…` or `09…`. The codes of the tickets are sent there by text.'
+        language:
+          type: string
+          enum:
+            - am
+            - en
+    BoxOfficeSaleRow:
+      type: object
+      required:
+        - orderId
+        - orderNumber
+        - status
+        - currency
+        - totalMinor
+        - refundedMinor
+        - tickets
+        - ticketsValid
+        - soldBy
+        - soldAt
+      properties:
+        orderId:
+          $ref: '#/components/schemas/Uuid'
+        orderNumber:
+          type: string
+        status:
+          type: string
+        currency:
+          type: string
+        totalMinor:
+          type: integer
+          format: int64
+        refundedMinor:
+          type: integer
+          format: int64
+        tickets:
+          type: integer
+        ticketsValid:
+          type: integer
+        buyerName:
+          type: string
+        soldBy:
+          $ref: '#/components/schemas/Uuid'
+        soldAt:
+          $ref: '#/components/schemas/Instant'
+    BoxOfficeSaleList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BoxOfficeSaleRow'
+    BoxOfficeSold:
+      type: object
+      description: 'A sale at the door. `tickets` carry their QR texts here, to print or show: a retry with the same key returns them again, and no other answer for the seller does.'
+      required:
+        - orderId
+        - orderNumber
+        - replayed
+        - occurrenceId
+        - currency
+        - totalMinor
+        - cashTenderedMinor
+        - changeMinor
+        - tickets
+        - sms
+        - soldAt
+      properties:
+        orderId:
+          $ref: '#/components/schemas/Uuid'
+        orderNumber:
+          type: string
+        replayed:
+          type: boolean
+          description: The same sale was made before with this key; nothing was sold again.
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        currency:
+          type: string
+        totalMinor:
+          type: integer
+          format: int64
+        cashTenderedMinor:
+          type: integer
+          format: int64
+        changeMinor:
+          type: integer
+          format: int64
+        receiptNumber:
+          type: string
+          description: Absent for a free order.
+        tickets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ticket'
+        sms:
+          type: string
+          enum:
+            - NOT_ASKED
+            - SENT
+            - FAILED
+        soldAt:
+          $ref: '#/components/schemas/Instant'
+    BoxOfficeRefundRequest:
+      type: object
+      required:
+        - reason
+        - note
+      properties:
+        lines:
+          type: array
+          maxItems: 20
+          description: Which ticket lines of the sale to give back, and how many units of each; all that is left when absent.
+          items:
+            type: object
+            required:
+              - orderLineId
+              - quantity
+            properties:
+              orderLineId:
+                $ref: '#/components/schemas/Uuid'
+              quantity:
+                type: integer
+                minimum: 1
+        reason:
+          type: string
+          enum:
+            - CUSTOMER_REQUEST
+            - GOODWILL
+            - ORDER_ADJUSTMENT
+        note:
+          type: string
+          minLength: 3
+          maxLength: 300
+    BoxOfficeRefunded:
+      type: object
+      required:
+        - orderId
+        - refundedMinor
+        - cashBackMinor
+        - ticketsTakenBack
+        - repeated
+      properties:
+        orderId:
+          $ref: '#/components/schemas/Uuid'
+        refundedMinor:
+          type: integer
+          format: int64
+        cashBackMinor:
+          type: integer
+          format: int64
+          description: The cash taken out of the date's drawer.
+        ticketsTakenBack:
+          type: integer
+          description: Tickets that stopped being valid; the door refuses them.
+        repeated:
+          type: boolean
+          description: The same request (same key) was made before; nothing more was given back.
+    BoxOfficeDrawerState:
+      type: object
+      required:
+        - history
+      properties:
+        current:
+          $ref: '#/components/schemas/BoxOfficeDrawerSession'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/BoxOfficeDrawerSession'
+    BoxOfficeDrawerOpenRequest:
+      type: object
+      required:
+        - occurrenceId
+        - openingFloatMinor
+      properties:
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        openingFloatMinor:
+          type: integer
+          format: int64
+          minimum: 0
     LifecycleReasonRequest:
       type: object
       properties:
@@ -22342,7 +23667,7 @@ components:
           type: string
         kind:
           type: string
-          enum:
+          x-extensible-enum:
             - SINGLE
             - MULTI_DAY
             - RECURRING
@@ -23832,3 +25157,11 @@ components:
       required: true
       schema:
         $ref: '#/components/schemas/Uuid'
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Unique per logical request (8-200 characters). Retries must reuse it with the same body.
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9_.:-]{8,200}$

@@ -37,7 +37,11 @@ class OrgDoorController {
     static final String MANAGE = "events.manage";
     static final String CHECK_IN = "events.checkin";
 
-    record DeviceBody(@NotBlank @Size(max = 80) String name, UUID occurrenceId, Boolean offlineEnabled) {}
+    record DeviceBody(
+            @NotBlank @Size(max = 80) String name,
+            UUID occurrenceId,
+            Boolean offlineEnabled,
+            @Size(max = 40) String gateName) {}
 
     record RevokeBody(@Size(max = 200) String reason) {}
 
@@ -101,7 +105,7 @@ class OrgDoorController {
                 access.orgId(),
                 access.userId(),
                 eventId,
-                new Doors.NewDevice(body.name(), body.occurrenceId(), body.offlineEnabled()));
+                new Doors.NewDevice(body.name(), body.occurrenceId(), body.offlineEnabled(), body.gateName()));
     }
 
     @PostMapping("/v1/orgs/{orgId}/events/{eventId}/devices/{deviceId}/pairing-code")

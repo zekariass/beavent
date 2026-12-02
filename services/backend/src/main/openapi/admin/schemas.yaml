@@ -985,7 +985,7 @@ EventReview:
       type: string
     kind:
       type: string
-      enum: [SINGLE, MULTI_DAY, RECURRING, TIMED_ENTRY, CLASS_SERIES]
+      x-extensible-enum: [SINGLE, MULTI_DAY, RECURRING, TIMED_ENTRY, CLASS_SERIES]
     startsAt:
       $ref: ../common/schemas.yaml#/Instant
     timezone:

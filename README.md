@@ -14,6 +14,7 @@ One platform for booking services (salons, spas, barbers, freelancers; Fresha-li
 | `tools/arifpay-stub/`   | Local stand-in for the ArifPay checkout API (port 8091) — development and CI only; see its README                                                      | Node 26 (TypeScript)                   |
 | `tools/chapa-stub/`     | Local stand-in for the Chapa API (port 8090) — development and CI only; see its README                                                                 | Node 26 (TypeScript)                   |
 | `docker/`               | Container image definition shared by the Next.js apps                                                                                                  | Docker                                 |
+| `ops/`                  | Dashboards, alert rules and alert routing as code, with a local Prometheus + Grafana stack; runbooks are in `docs/ops/`                                | Prometheus, Grafana, Alertmanager      |
 | `db/`                   | Database baseline (Flyway migrations), invariant tests, validation scripts — the single source of the schema                                           | PostgreSQL 17 + PostGIS                |
 | `docs/`                 | Design and plan                                                                                                                                        | Markdown                               |
 
