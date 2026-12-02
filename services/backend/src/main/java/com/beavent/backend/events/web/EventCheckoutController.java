@@ -14,6 +14,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Duration;
 import java.time.Instant;
@@ -29,11 +30,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Buying tickets (plan 6.4): anyone can ask what tickets cost; a signed-in person places an order, pays it, and sees
- * their orders.
+ * their orders. A person who is not signed in buys with a phone number proved by a one-time code and reaches the order
+ * again with the key they were given; after signing in they claim the orders of that number with a second code.
  */
 @RestController
 class EventCheckoutController {
@@ -65,6 +68,20 @@ class EventCheckoutController {
             @NotEmpty @Size(max = 30) List<@Valid ItemBody> items,
             @Size(max = 40) String promoCode) {}
 
+    static final String ORDER_KEY_HEADER = "X-Order-Key";
+
+    record GuestPlaceBody(
+            @NotBlank @Size(max = 120) String name,
+            @NotNull UUID challengeId,
+            @NotNull @Pattern(regexp = "^[0-9]{4,8}$") String code,
+            UUID occurrenceId,
+            @NotEmpty @Size(max = 30) List<@Valid ItemBody> items,
+            @Size(max = 40) String promoCode) {}
+
+    record ClaimBody(
+            @NotNull UUID challengeId,
+            @NotNull @Pattern(regexp = "^[0-9]{4,8}$") String code) {}
+
     record StartPaymentBody(@Size(max = 5) String language) {}
 
     /** The provider's page to send the person to, and when it stops accepting payment. */
@@ -74,10 +91,16 @@ class EventCheckoutController {
 
     private final Checkout checkout;
     private final RateLimiter rateLimiter;
+    private final int guestOrdersPerIpPerHour;
 
-    EventCheckoutController(Checkout checkout, RateLimiter rateLimiter) {
+    EventCheckoutController(
+            Checkout checkout,
+            RateLimiter rateLimiter,
+            @org.springframework.beans.factory.annotation.Value("${beavent.events.guest-orders-per-ip-per-hour:20}")
+                    int guestOrdersPerIpPerHour) {
         this.checkout = checkout;
         this.rateLimiter = rateLimiter;
+        this.guestOrdersPerIpPerHour = guestOrdersPerIpPerHour;
     }
 
     private UUID orgOfOrder(UUID userId, UUID orderId) {
@@ -161,12 +184,89 @@ class EventCheckoutController {
                 .call(() -> checkout.cancel(userId, orderId, Instant.now()));
     }
 
+    // --- guests: no account ---------------------------------------------------------------------------------------
+
+    @PostMapping("/v1/public/events/{organizerSlug}/{eventSlug}/guest-orders")
+    ResponseEntity<Checkout.GuestOrder> placeAsGuest(
+            @PathVariable String organizerSlug,
+            @PathVariable String eventSlug,
+            @Valid @RequestBody GuestPlaceBody body,
+            HttpServletRequest request) {
+        rateLimiter.hit("guest-order:ip:" + request.getRemoteAddr(), guestOrdersPerIpPerHour, Duration.ofHours(1));
+        UUID orgId = checkout.organizationOfEvent(organizerSlug, eventSlug)
+                .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "There is no such event."));
+        Checkout.GuestOrder placed = RequestContext.forOrganization(null, orgId)
+                .call(() -> checkout.placeAsGuest(
+                        organizerSlug,
+                        eventSlug,
+                        new QuoteBody(body.occurrenceId(), body.items(), body.promoCode()).toRequest(),
+                        new Checkout.Guest(body.name(), body.challengeId(), body.code()),
+                        Instant.now()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(placed);
+    }
+
+    private UUID orgOfGuestOrder(UUID orderId, String key, HttpServletRequest request) {
+        rateLimiter.hit("guest-order-key:ip:" + request.getRemoteAddr(), 120, Duration.ofMinutes(1));
+        return checkout.organizationOfGuestOrder(orderId, key)
+                .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "There is no such order."));
+    }
+
+    @GetMapping("/v1/public/event-orders/{orderId}")
+    Checkout.Order guestOrder(
+            @PathVariable UUID orderId, @RequestHeader(ORDER_KEY_HEADER) String key, HttpServletRequest request) {
+        UUID orgId = orgOfGuestOrder(orderId, key, request);
+        return RequestContext.forOrganization(null, orgId).call(() -> checkout.guestOrder(orderId, key, Instant.now()));
+    }
+
+    @PostMapping("/v1/public/event-orders/{orderId}/payment")
+    PaymentStartBody startGuestPayment(
+            @PathVariable UUID orderId,
+            @RequestHeader(ORDER_KEY_HEADER) String key,
+            @Valid @RequestBody(required = false) StartPaymentBody body,
+            HttpServletRequest request) {
+        UUID orgId = orgOfGuestOrder(orderId, key, request);
+        Payments.Started started = RequestContext.forOrganization(null, orgId)
+                .call(() ->
+                        checkout.startGuestPayment(orderId, key, body == null ? null : body.language(), Instant.now()));
+        return new PaymentStartBody(
+                started.attemptId(),
+                started.redirectUrl() == null ? null : started.redirectUrl().toString(),
+                started.expiresAt(),
+                started.amountMinor(),
+                started.currency());
+    }
+
+    @PostMapping("/v1/public/event-orders/{orderId}/payment/check")
+    Checkout.Order checkGuestPayment(
+            @PathVariable UUID orderId, @RequestHeader(ORDER_KEY_HEADER) String key, HttpServletRequest request) {
+        UUID orgId = orgOfGuestOrder(orderId, key, request);
+        return RequestContext.forOrganization(null, orgId)
+                .call(() -> checkout.checkGuestPayment(orderId, key, Instant.now()));
+    }
+
+    @PostMapping("/v1/public/event-orders/{orderId}/cancel")
+    Checkout.Order cancelGuestOrder(
+            @PathVariable UUID orderId, @RequestHeader(ORDER_KEY_HEADER) String key, HttpServletRequest request) {
+        UUID orgId = orgOfGuestOrder(orderId, key, request);
+        return RequestContext.forOrganization(null, orgId)
+                .call(() -> checkout.cancelGuestOrder(orderId, key, Instant.now()));
+    }
+
+    /** After sign-in: the guest orders of the number the code (purpose CLAIM_GUEST_ORDERS) went to become the person's. */
+    @PostMapping("/v1/me/event-orders/claim")
+    Checkout.Claimed claim(@Valid @RequestBody ClaimBody body, @AuthenticationPrincipal Jwt jwt) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        rateLimiter.hit("claim:user:" + userId, 10, Duration.ofHours(1));
+        return checkout.claimGuestOrders(userId, body.challengeId(), body.code(), Instant.now());
+    }
+
     @Configuration(proxyBeanMethods = false)
     static class Endpoints {
 
         @Bean
         PublicEndpoints checkoutPublicEndpoints() {
-            return () -> List.of("/v1/public/events/*/*/quote");
+            return () -> List.of(
+                    "/v1/public/events/*/*/quote", "/v1/public/events/*/*/guest-orders", "/v1/public/event-orders/**");
         }
     }
 }
