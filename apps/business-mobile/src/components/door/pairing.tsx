@@ -20,6 +20,7 @@ export function Pairing() {
   const engine = useDoorEngine();
   const door = useDoor();
   const [code, setCode] = useState("");
+  const [gate, setGate] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -30,7 +31,7 @@ export function Pairing() {
     }
     setBusy(true);
     setError(null);
-    const result = await engine.pair(code);
+    const result = await engine.pair(code, gate);
     setBusy(false);
     if (!result.ok)
       setError(
@@ -76,6 +77,15 @@ export function Pairing() {
           autoCorrect={false}
           autoComplete="off"
           maxLength={9}
+          returnKeyType="go"
+          onSubmitEditing={() => void pair()}
+        />
+        <TextField
+          label={t("door.pair.gate")}
+          helper={t("door.pair.gateHelp")}
+          value={gate}
+          onChangeText={setGate}
+          maxLength={40}
           returnKeyType="go"
           onSubmitEditing={() => void pair()}
         />

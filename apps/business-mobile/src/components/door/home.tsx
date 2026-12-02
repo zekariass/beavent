@@ -19,6 +19,7 @@ import { View } from "react-native";
 import { useDoor, useDoorEngine } from "@/door/provider";
 import { useNow } from "@/door/use-now";
 
+import { LiveCounters } from "./live-counters";
 import { ageText, ConnectionLine, DoorNotices } from "./status";
 
 /** The paired phone's door screen: what it works on, its connection, its counters and the two ways to check people in. */
@@ -89,7 +90,16 @@ export function DoorHome() {
           block
           onPress={() => router.push("/door/lookup")}
         />
+        <Button
+          label={t("door.home.sell")}
+          variant="secondary"
+          size="lg"
+          block
+          onPress={() => router.push("/door/sell")}
+        />
       </View>
+
+      <LiveCounters />
 
       <Section title={t("door.home.thisPhone")}>
         <Group>

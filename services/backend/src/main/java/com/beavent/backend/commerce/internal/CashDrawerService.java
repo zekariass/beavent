@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 class CashDrawerService implements CashDrawers {
 
     private static final String NAME = "Front desk";
+    private static final String BOX_OFFICE_NAME = "Box office";
     private static final Set<String> MOVEMENTS = Set.of("PAY_IN", "PAY_OUT", "DROP");
     private static final String UNIQUE_VIOLATION = "23505";
 
@@ -43,6 +44,65 @@ class CashDrawerService implements CashDrawers {
                         .where(CASH_DRAWERS.ORG_ID.eq(orgId), CASH_DRAWERS.LOCATION_ID.eq(locationId))))
                 .fetchOne();
         return open == null ? null : session(open, true);
+    }
+
+    @Override
+    public Session currentForOccurrence(UUID orgId, UUID occurrenceId) {
+        var open = dsl.selectFrom(CASH_DRAWER_SESSIONS)
+                .where(CASH_DRAWER_SESSIONS.ORG_ID.eq(orgId))
+                .and(CASH_DRAWER_SESSIONS.STATUS.eq("OPEN"))
+                .and(CASH_DRAWER_SESSIONS.DRAWER_ID.in(dsl.select(CASH_DRAWERS.ID)
+                        .from(CASH_DRAWERS)
+                        .where(CASH_DRAWERS.ORG_ID.eq(orgId), CASH_DRAWERS.OCCURRENCE_ID.eq(occurrenceId))))
+                .fetchOne();
+        return open == null ? null : session(open, true);
+    }
+
+    @Override
+    public Session openForOccurrence(
+            UUID orgId, UUID occurrenceId, String currency, long openingFloatMinor, UUID userId) {
+        if (openingFloatMinor < 0) {
+            throw new ApiException(ProblemCode.VALIDATION_FAILED, "The float cannot be negative.");
+        }
+        dsl.insertInto(CASH_DRAWERS)
+                .set(CASH_DRAWERS.ORG_ID, orgId)
+                .set(CASH_DRAWERS.OCCURRENCE_ID, occurrenceId)
+                .set(CASH_DRAWERS.NAME, BOX_OFFICE_NAME)
+                .set(CASH_DRAWERS.CURRENCY_CODE, currency)
+                .onConflictDoNothing()
+                .execute();
+        UUID drawerId = dsl.select(CASH_DRAWERS.ID)
+                .from(CASH_DRAWERS)
+                .where(CASH_DRAWERS.ORG_ID.eq(orgId), CASH_DRAWERS.OCCURRENCE_ID.eq(occurrenceId))
+                .fetchSingle(CASH_DRAWERS.ID);
+        UUID id = Ids.newId();
+        try {
+            dsl.insertInto(CASH_DRAWER_SESSIONS)
+                    .set(CASH_DRAWER_SESSIONS.ID, id)
+                    .set(CASH_DRAWER_SESSIONS.ORG_ID, orgId)
+                    .set(CASH_DRAWER_SESSIONS.DRAWER_ID, drawerId)
+                    .set(CASH_DRAWER_SESSIONS.OCCURRENCE_ID, occurrenceId)
+                    .set(CASH_DRAWER_SESSIONS.OPENED_BY, userId)
+                    .set(CASH_DRAWER_SESSIONS.OPENING_FLOAT_MINOR, openingFloatMinor)
+                    .execute();
+        } catch (DataAccessException e) {
+            if (UNIQUE_VIOLATION.equals(e.sqlState())) {
+                throw new ApiException(ProblemCode.CONFLICT, "The drawer is open already.");
+            }
+            throw e;
+        }
+        return session(sessionRow(orgId, id), true);
+    }
+
+    @Override
+    public List<Session> historyForOccurrence(UUID orgId, UUID occurrenceId, int limit) {
+        return dsl.selectFrom(CASH_DRAWER_SESSIONS)
+                .where(CASH_DRAWER_SESSIONS.ORG_ID.eq(orgId))
+                .and(CASH_DRAWER_SESSIONS.STATUS.ne("OPEN"))
+                .and(CASH_DRAWER_SESSIONS.OCCURRENCE_ID.eq(occurrenceId))
+                .orderBy(CASH_DRAWER_SESSIONS.OPENED_AT.desc())
+                .limit(limit)
+                .fetch(s -> session(s, false));
     }
 
     @Override
@@ -255,6 +315,7 @@ class CashDrawerService implements CashDrawers {
                 counted,
                 counted == null ? null : counted - s.getExpectedMinor(),
                 s.getClosedAt() == null ? null : s.getClosedAt().toInstant(),
-                withMovements ? movements : List.of());
+                withMovements ? movements : List.of(),
+                drawer.getOccurrenceId());
     }
 }

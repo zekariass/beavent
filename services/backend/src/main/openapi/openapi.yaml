@@ -498,10 +498,38 @@ paths:
     $ref: ./events/paths.yaml#/doorManifest
   /v1/door/scans:
     $ref: ./events/paths.yaml#/doorScans
+  /v1/door/counters:
+    $ref: ./events/paths.yaml#/doorCounters
   /v1/orgs/{orgId}/events/{eventId}/door/tickets:
     $ref: ./events/paths.yaml#/orgEventDoorTickets
   /v1/orgs/{orgId}/events/{eventId}/door/conflicts:
     $ref: ./events/paths.yaml#/orgEventDoorConflicts
+  /v1/orgs/{orgId}/events/{eventId}/door/counters:
+    $ref: ./events/paths.yaml#/orgEventDoorCounters
+  /v1/orgs/{orgId}/events/{eventId}/door/counters/stream:
+    $ref: ./events/paths.yaml#/orgEventDoorCountersStream
+  /v1/orgs/{orgId}/events/{eventId}/box-office:
+    $ref: ./events/paths.yaml#/orgEventBoxOffice
+  /v1/orgs/{orgId}/events/{eventId}/box-office/quote:
+    $ref: ./events/paths.yaml#/orgEventBoxOfficeQuote
+  /v1/orgs/{orgId}/events/{eventId}/box-office/sales:
+    $ref: ./events/paths.yaml#/orgEventBoxOfficeSales
+  /v1/orgs/{orgId}/events/{eventId}/box-office/sales/{orderId}:
+    $ref: ./events/paths.yaml#/orgEventBoxOfficeSale
+  /v1/orgs/{orgId}/events/{eventId}/box-office/sales/{orderId}/receipt:
+    $ref: ./events/paths.yaml#/orgEventBoxOfficeReceipt
+  /v1/orgs/{orgId}/events/{eventId}/box-office/sales/{orderId}/receipt/send:
+    $ref: ./events/paths.yaml#/orgEventBoxOfficeReceiptSend
+  /v1/orgs/{orgId}/events/{eventId}/box-office/sales/{orderId}/refunds:
+    $ref: ./events/paths.yaml#/orgEventBoxOfficeRefund
+  /v1/orgs/{orgId}/events/{eventId}/box-office/drawer:
+    $ref: ./events/paths.yaml#/orgEventBoxOfficeDrawer
+  /v1/orgs/{orgId}/events/{eventId}/box-office/drawer/open:
+    $ref: ./events/paths.yaml#/orgEventBoxOfficeDrawerOpen
+  /v1/orgs/{orgId}/events/{eventId}/box-office/drawer/{sessionId}/movements:
+    $ref: ./events/paths.yaml#/orgEventBoxOfficeDrawerMovement
+  /v1/orgs/{orgId}/events/{eventId}/box-office/drawer/{sessionId}/close:
+    $ref: ./events/paths.yaml#/orgEventBoxOfficeDrawerClose
   /v1/orgs/{orgId}/events/{eventId}/pause:
     $ref: ./events/paths.yaml#/orgEventPause
   /v1/orgs/{orgId}/events/{eventId}/resume:

@@ -18,6 +18,7 @@ import {
 import { sha256Hex } from "./sha2.ts";
 import type {
   DoorCounters,
+  DoorCountersSnapshot,
   DoorDevice,
   DoorDeviceSelf,
   DoorManifestKey,
@@ -53,11 +54,14 @@ export interface DoorApi {
     installationId: string;
     platform: "IOS" | "ANDROID" | "WEB";
     appVersion?: string;
+    gateName?: string;
   }): Promise<DoorPaired>;
   device(credential: string): Promise<DoorDeviceSelf>;
   key(credential: string): Promise<DoorManifestKey>;
   manifest(credential: string, since: number, limit: number): Promise<DoorManifestSlice>;
   scans(credential: string, scans: DoorScanInput[], timeoutMs?: number): Promise<DoorScanReport>;
+  /** The live door counters of the device's event or date (plan 7.4); absent in test doubles that do not need them. */
+  counters?(credential: string): Promise<DoorCountersSnapshot>;
 }
 
 /** Where the phone keeps things: small secrets in the keystore, larger data (manifest, scans) in files. */
@@ -281,6 +285,7 @@ export class DoorEngine {
    */
   async pair(
     code: string,
+    gateName?: string,
   ): Promise<
     { ok: true } | { ok: false; error: "invalid" | "rateLimited" | "network" | "server" }
   > {
@@ -291,6 +296,7 @@ export class DoorEngine {
         installationId: await this.installationId(),
         platform,
         appVersion,
+        ...(gateName?.trim() ? { gateName: gateName.trim() } : {}),
       });
       this.session = {
         credential: paired.credential,
@@ -696,6 +702,23 @@ export class DoorEngine {
         }
       }
     });
+  }
+
+  /**
+   * The door counters of this phone's event or date, from the server (online only). A refused credential ends the
+   * pairing like any other call; no answer is an `Error` the screen shows as "offline".
+   */
+  async liveCounters(): Promise<DoorCountersSnapshot> {
+    const session = this.session;
+    const counters = this.env.api.counters;
+    if (!session || !counters) throw new DoorApiError("invalid");
+    try {
+      return await counters.call(this.env.api, session.credential);
+    } catch (error) {
+      if (error instanceof DoorApiError && error.kind === "unauthorized")
+        await this.credentialRefused();
+      throw error;
+    }
   }
 
   /** Asks the server who we are: tells online from offline, finds the clock error, notices a revoked device. */
