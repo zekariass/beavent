@@ -1599,6 +1599,171 @@ publicTicketCheck:
               $ref: ./schemas.yaml#/TicketCheck
       '429':
         $ref: ../common/responses.yaml#/TooManyRequests
+doorManifestKey:
+  get:
+    tags: [Door]
+    operationId: getDoorManifestKey
+    summary: "The public key manifests are signed with"
+    description: >-
+      Authenticated by the device credential. A device keeps the key from pairing and checks every manifest with it; the
+      `keyId` of a manifest says which key signed it. Ed25519, the 32 raw bytes in base64.
+    security:
+      - deviceAuth: []
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/DoorManifestKey
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+doorManifest:
+  get:
+    tags: [Door]
+    operationId: getDoorManifest
+    summary: "The offline manifest: the device's tickets, whole or the changes since a version"
+    description: >-
+      Authenticated by the device credential; for a device set up for offline use (`403` otherwise). Lists the tickets of
+      the device's event, or of its date and the tickets valid on every date, as hashes and serials only (never a QR text
+      or a name), including tickets taken back so that they are refused offline as taken back. `since=0` (or a version
+      the server has not reached) gives the whole manifest with `full: true`; `since=<version>` gives the tickets that
+      were issued or changed after it. An answer cut at `limit` has `hasMore: true`: ask again from its `version`. Signed
+      with Ed25519, see docs/10-door-manifest-and-scan-sync.md. Not cached.
+    security:
+      - deviceAuth: []
+    parameters:
+      - name: since
+        in: query
+        required: false
+        description: The version the device holds; 0 or absent = nothing.
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+          default: 0
+      - name: limit
+        in: query
+        required: false
+        description: Most entries in one answer (100 to 20000).
+        schema:
+          type: integer
+          minimum: 100
+          maximum: 20000
+          default: 5000
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/DoorManifest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+doorScans:
+  post:
+    tags: [Door]
+    operationId: submitDoorScans
+    summary: "Submit scans, made online or offline"
+    description: >-
+      Authenticated by the device credential. The server judges each scan (it is authoritative), records it and answers
+      in the order sent; a batch is judged in the order the scans happened. `clientScanId` makes sending harmless: a scan
+      received before returns its first answer with `replay: true`. A scan names its ticket by exactly one of
+      `credentialHash` (what an offline device keeps), `qr` (the QR text, online) and `serial` (typed by hand). Results:
+      `ADMITTED`, `READMITTED`, `EXITED`, `ALREADY_INSIDE` (a duplicate), `NOT_FOUND`, `WRONG_OCCURRENCE` (wrong date),
+      `VOID` (taken back), `NOT_YET_OPEN`, `CONFLICT` (two offline devices admitted the same ticket, or an exit with no
+      entry). A scan that cannot be judged (a date that is not the event's) has `error` and is not recorded. Not cached.
+    security:
+      - deviceAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/DoorScanBatch
+    responses:
+      '200':
+        description: Judged.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/DoorScanReport
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+orgEventDoorTickets:
+  get:
+    tags: [Door]
+    operationId: searchDoorTickets
+    summary: "Find a ticket by hand: name, phone or serial"
+    description: >-
+      Needs `events.checkin` or `events.manage`, for the organization or for this event through an assignment; a person
+      assigned to some dates sees those dates' tickets only. `q` is a part of the holder's name (2 letters or more), the
+      end of the phone number (4 digits or more, local or international spelling) or a serial in any spelling. Gives the
+      name and only the last digits of the phone. Admit a ticket found this way by submitting its serial as a scan. Up to
+      60 searches a minute per person. Not cached.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/DoorTicketHitList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+orgEventDoorConflicts:
+  get:
+    tags: [Door]
+    operationId: listDoorConflicts
+    summary: "Tickets two devices both admitted"
+    description: >-
+      Needs `events.checkin` or `events.manage` (the same rights as the ticket search). Each entry is a ticket that two
+      devices let in without knowing of each other (offline); the person stays inside, both scans are kept. Newest first,
+      up to 200. Not cached.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/DoorConflictList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
 parameters:
   EventId:
     name: eventId

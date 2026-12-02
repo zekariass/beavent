@@ -23,6 +23,7 @@ One platform for **booking services** (salons, barbers, spas, clinics, gyms, fre
 | 07 | [Implementation plan](07-implementation-plan.md) | Step-by-step plan to the Addis Ababa pilot (Chapa-only, Chapa holds the money, hosting TBD), dependencies, risks |
 | 08 | [Availability engine](08-availability-engine.md) | Spec for plan step 2.1: which times can be booked and with whom (inputs, rules, algorithm, edge cases, tests) |
 | 09 | [Ticket credential contract](09-ticket-credential-contract.md) | Plan step 6.5: the `tickets` table, QR text and hash, serial, statuses, announcements and endpoints the door (Stage 7) and the wallet build on |
+| 10 | [Door manifest and scan sync](10-door-manifest-and-scan-sync.md) | Plan steps 7.2 and 7.3: the signed offline manifest (versions, signature, key management), scan results, idempotent sync, double-admission conflicts and manual lookup |
 
 The database baseline is in [`../db/migration`](../db/migration) (Flyway order). Validate it with:
 

@@ -3893,6 +3893,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/door/manifest/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The public key manifests are signed with
+         * @description Authenticated by the device credential. A device keeps the key from pairing and checks every manifest with it; the `keyId` of a manifest says which key signed it. Ed25519, the 32 raw bytes in base64.
+         */
+        get: operations["getDoorManifestKey"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/door/manifest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The offline manifest: the device's tickets, whole or the changes since a version
+         * @description Authenticated by the device credential; for a device set up for offline use (`403` otherwise). Lists the tickets of the device's event, or of its date and the tickets valid on every date, as hashes and serials only (never a QR text or a name), including tickets taken back so that they are refused offline as taken back. `since=0` (or a version the server has not reached) gives the whole manifest with `full: true`; `since=<version>` gives the tickets that were issued or changed after it. An answer cut at `limit` has `hasMore: true`: ask again from its `version`. Signed with Ed25519, see docs/10-door-manifest-and-scan-sync.md. Not cached.
+         */
+        get: operations["getDoorManifest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/door/scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit scans, made online or offline
+         * @description Authenticated by the device credential. The server judges each scan (it is authoritative), records it and answers in the order sent; a batch is judged in the order the scans happened. `clientScanId` makes sending harmless: a scan received before returns its first answer with `replay: true`. A scan names its ticket by exactly one of `credentialHash` (what an offline device keeps), `qr` (the QR text, online) and `serial` (typed by hand). Results: `ADMITTED`, `READMITTED`, `EXITED`, `ALREADY_INSIDE` (a duplicate), `NOT_FOUND`, `WRONG_OCCURRENCE` (wrong date), `VOID` (taken back), `NOT_YET_OPEN`, `CONFLICT` (two offline devices admitted the same ticket, or an exit with no entry). A scan that cannot be judged (a date that is not the event's) has `error` and is not recorded. Not cached.
+         */
+        post: operations["submitDoorScans"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/door/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find a ticket by hand: name, phone or serial
+         * @description Needs `events.checkin` or `events.manage`, for the organization or for this event through an assignment; a person assigned to some dates sees those dates' tickets only. `q` is a part of the holder's name (2 letters or more), the end of the phone number (4 digits or more, local or international spelling) or a serial in any spelling. Gives the name and only the last digits of the phone. Admit a ticket found this way by submitting its serial as a scan. Up to 60 searches a minute per person. Not cached.
+         */
+        get: operations["searchDoorTickets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/door/conflicts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tickets two devices both admitted
+         * @description Needs `events.checkin` or `events.manage` (the same rights as the ticket search). Each entry is a ticket that two devices let in without knowing of each other (offline); the person stays inside, both scans are kept. Newest first, up to 200. Not cached.
+         */
+        get: operations["listDoorConflicts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/marketing/audience": {
         parameters: {
             query?: never;
@@ -9049,6 +9149,174 @@ export interface components {
             event: components["schemas"]["DoorEventSummary"];
             /** @description The server's clock, for noticing a wrong clock on the device. */
             serverTime: components["schemas"]["Instant"];
+        };
+        DoorManifestKey: {
+            /** @description The first 8 bytes of the SHA-256 of the public key, hex. */
+            keyId: string;
+            /** @enum {string} */
+            algorithm: "Ed25519";
+            /** @description The 32 raw bytes of the public key, base64. */
+            publicKey: string;
+        };
+        DoorManifestOccurrence: {
+            id: components["schemas"]["Uuid"];
+            startsAt: components["schemas"]["Instant"];
+            endsAt: components["schemas"]["Instant"];
+            doorsOpenAt?: components["schemas"]["Instant"];
+            allowReentry: boolean;
+            status: string;
+        };
+        DoorManifestEntry: {
+            ticketId: components["schemas"]["Uuid"];
+            /** @description SHA-256 (lowercase hex) of the whole QR text, what a scanner compares. */
+            hash: string;
+            serial: string;
+            /**
+             * @description Anything but `VALID` is refused as taken back. A later entry for the same ticket replaces an earlier one.
+             * @enum {string}
+             */
+            status: "VALID" | "REFUNDED" | "CANCELLED" | "VOID";
+            /** @description The one date the ticket admits to; absent = every date. */
+            occurrenceId?: components["schemas"]["Uuid"];
+            credentialVersion: number;
+            /**
+             * Format: int64
+             * @description The number the ticket was given when it was issued or last changed.
+             */
+            seq: number;
+        };
+        DoorManifest: {
+            /** @enum {string} */
+            format: "BVM1";
+            keyId: string;
+            deviceId: components["schemas"]["Uuid"];
+            eventId: components["schemas"]["Uuid"];
+            /** @description The date the device works; absent = every date of the event. */
+            occurrenceId?: components["schemas"]["Uuid"];
+            /**
+             * Format: int64
+             * @description The version this slice starts after (0 for a whole manifest).
+             */
+            since: number;
+            /**
+             * Format: int64
+             * @description The version the device holds once it applied this slice; ask `since=version` next.
+             */
+            version: number;
+            /** @description These entries are the whole manifest; drop what was held before. */
+            full: boolean;
+            /** @description Cut at the limit; ask again from `version`. */
+            hasMore: boolean;
+            generatedAt: components["schemas"]["Instant"];
+            occurrences: components["schemas"]["DoorManifestOccurrence"][];
+            entries: components["schemas"]["DoorManifestEntry"][];
+            /** @description SHA-256 (hex) of the occurrence and entry lines, see docs/10-door-manifest-and-scan-sync.md. */
+            digest: string;
+            /** @description Base64 Ed25519 signature over the header text, which names `digest`. */
+            signature: string;
+        };
+        DoorScan: {
+            /** @description Made on the device; sending the same scan again returns the first answer. */
+            clientScanId: components["schemas"]["Uuid"];
+            /** @description SHA-256 (lowercase hex) of the QR text. */
+            credentialHash?: string;
+            /** @description The QR text, from a device that is online. Never kept. */
+            qr?: string;
+            /** @description Typed by hand, in any spelling. */
+            serial?: string;
+            /** @description The device's clock. Not more than a day ahead of the server. */
+            scannedAt: components["schemas"]["Instant"];
+            /**
+             * @default IN
+             * @enum {string}
+             */
+            direction: "IN" | "OUT";
+            /** @description The date being worked, for a device that works every date of the event. */
+            occurrenceId?: components["schemas"]["Uuid"];
+            gate?: string;
+            /**
+             * @description The device had no connection when it scanned; the scan is judged at `scannedAt`.
+             * @default false
+             */
+            offline: boolean;
+            /**
+             * @description What the device decided itself. Two offline devices that both said `ADMITTED` is a conflict.
+             * @enum {string}
+             */
+            deviceResult?: "ADMITTED" | "READMITTED" | "EXITED" | "ALREADY_INSIDE" | "NOT_FOUND" | "WRONG_OCCURRENCE" | "VOID" | "NOT_YET_OPEN";
+        };
+        DoorScanBatch: {
+            scans: components["schemas"]["DoorScan"][];
+        };
+        DoorScannedTicket: {
+            id: components["schemas"]["Uuid"];
+            serial: string;
+            status: string;
+            holderName?: string;
+            /** @description The name in each language written. */
+            ticketType: {
+                [key: string]: string;
+            };
+            occurrenceId?: components["schemas"]["Uuid"];
+            admissionIndex: number;
+        };
+        DoorScanResult: {
+            clientScanId: components["schemas"]["Uuid"];
+            scanId?: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            result?: "ADMITTED" | "READMITTED" | "EXITED" | "ALREADY_INSIDE" | "NOT_FOUND" | "WRONG_OCCURRENCE" | "VOID" | "NOT_YET_OPEN" | "CONFLICT";
+            /** @description Why, when the result alone does not say: `REENTRY_NOT_ALLOWED`, `DATE_OVER`, `DATE_CANCELLED`, `OFFLINE_DOUBLE_ADMISSION`, `EXIT_WITHOUT_ENTRY`, `ALREADY_OUTSIDE`, or the status of a taken-back ticket. */
+            detail?: string;
+            replay: boolean;
+            /** @enum {string} */
+            error?: "OCCURRENCE_UNKNOWN";
+            ticket?: components["schemas"]["DoorScannedTicket"];
+            firstAdmittedAt?: components["schemas"]["Instant"];
+            entryCount: number;
+        };
+        DoorScanReport: {
+            results: components["schemas"]["DoorScanResult"][];
+            serverTime: components["schemas"]["Instant"];
+        };
+        DoorTicketHit: {
+            ticketId: components["schemas"]["Uuid"];
+            serial: string;
+            /** @enum {string} */
+            status: "VALID" | "REFUNDED" | "CANCELLED" | "VOID";
+            holderName?: string;
+            /** @description The last three digits only. */
+            phoneHint?: string;
+            ticketType: {
+                [key: string]: string;
+            };
+            occurrenceId?: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            admission: "NONE" | "INSIDE" | "OUTSIDE";
+            entryCount: number;
+            firstAdmittedAt?: components["schemas"]["Instant"];
+        };
+        DoorTicketHitList: {
+            items: components["schemas"]["DoorTicketHit"][];
+        };
+        DoorConflictScan: {
+            scanId: components["schemas"]["Uuid"];
+            deviceId: components["schemas"]["Uuid"];
+            deviceName: string;
+            scannedAt: components["schemas"]["Instant"];
+            receivedAt: components["schemas"]["Instant"];
+        };
+        DoorConflict: {
+            id: components["schemas"]["Uuid"];
+            ticketId: components["schemas"]["Uuid"];
+            serial: string;
+            holderName?: string;
+            occurrenceId: components["schemas"]["Uuid"];
+            detectedAt: components["schemas"]["Instant"];
+            first: components["schemas"]["DoorConflictScan"];
+            second: components["schemas"]["DoorConflictScan"];
+        };
+        DoorConflictList: {
+            items: components["schemas"]["DoorConflict"][];
         };
         /**
          * @description `FOLLOWERS`: people who follow the business and keep "news and offers" on. `CLIENTS`: clients with a phone number
@@ -17344,6 +17612,137 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    getDoorManifestKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorManifestKey"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getDoorManifest: {
+        parameters: {
+            query?: {
+                /** @description The version the device holds; 0 or absent = nothing. */
+                since?: number;
+                /** @description Most entries in one answer (100 to 20000). */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorManifest"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    submitDoorScans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoorScanBatch"];
+            };
+        };
+        responses: {
+            /** @description Judged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorScanReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    searchDoorTickets: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorTicketHitList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listDoorConflicts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorConflictList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getMarketingAudience: {

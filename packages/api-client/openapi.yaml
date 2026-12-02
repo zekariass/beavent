@@ -7968,6 +7968,153 @@ paths:
                 $ref: '#/components/schemas/DoorDeviceSelf'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /v1/door/manifest/key:
+    get:
+      tags:
+        - Door
+      operationId: getDoorManifestKey
+      summary: The public key manifests are signed with
+      description: Authenticated by the device credential. A device keeps the key from pairing and checks every manifest with it; the `keyId` of a manifest says which key signed it. Ed25519, the 32 raw bytes in base64.
+      security:
+        - deviceAuth: []
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoorManifestKey'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/door/manifest:
+    get:
+      tags:
+        - Door
+      operationId: getDoorManifest
+      summary: 'The offline manifest: the device''s tickets, whole or the changes since a version'
+      description: 'Authenticated by the device credential; for a device set up for offline use (`403` otherwise). Lists the tickets of the device''s event, or of its date and the tickets valid on every date, as hashes and serials only (never a QR text or a name), including tickets taken back so that they are refused offline as taken back. `since=0` (or a version the server has not reached) gives the whole manifest with `full: true`; `since=<version>` gives the tickets that were issued or changed after it. An answer cut at `limit` has `hasMore: true`: ask again from its `version`. Signed with Ed25519, see docs/10-door-manifest-and-scan-sync.md. Not cached.'
+      security:
+        - deviceAuth: []
+      parameters:
+        - name: since
+          in: query
+          required: false
+          description: The version the device holds; 0 or absent = nothing.
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          required: false
+          description: Most entries in one answer (100 to 20000).
+          schema:
+            type: integer
+            minimum: 100
+            maximum: 20000
+            default: 5000
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoorManifest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/door/scans:
+    post:
+      tags:
+        - Door
+      operationId: submitDoorScans
+      summary: Submit scans, made online or offline
+      description: 'Authenticated by the device credential. The server judges each scan (it is authoritative), records it and answers in the order sent; a batch is judged in the order the scans happened. `clientScanId` makes sending harmless: a scan received before returns its first answer with `replay: true`. A scan names its ticket by exactly one of `credentialHash` (what an offline device keeps), `qr` (the QR text, online) and `serial` (typed by hand). Results: `ADMITTED`, `READMITTED`, `EXITED`, `ALREADY_INSIDE` (a duplicate), `NOT_FOUND`, `WRONG_OCCURRENCE` (wrong date), `VOID` (taken back), `NOT_YET_OPEN`, `CONFLICT` (two offline devices admitted the same ticket, or an exit with no entry). A scan that cannot be judged (a date that is not the event''s) has `error` and is not recorded. Not cached.'
+      security:
+        - deviceAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoorScanBatch'
+      responses:
+        '200':
+          description: Judged.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoorScanReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/orgs/{orgId}/events/{eventId}/door/tickets:
+    get:
+      tags:
+        - Door
+      operationId: searchDoorTickets
+      summary: 'Find a ticket by hand: name, phone or serial'
+      description: Needs `events.checkin` or `events.manage`, for the organization or for this event through an assignment; a person assigned to some dates sees those dates' tickets only. `q` is a part of the holder's name (2 letters or more), the end of the phone number (4 digits or more, local or international spelling) or a serial in any spelling. Gives the name and only the last digits of the phone. Admit a ticket found this way by submitting its serial as a scan. Up to 60 searches a minute per person. Not cached.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 100
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoorTicketHitList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/orgs/{orgId}/events/{eventId}/door/conflicts:
+    get:
+      tags:
+        - Door
+      operationId: listDoorConflicts
+      summary: Tickets two devices both admitted
+      description: Needs `events.checkin` or `events.manage` (the same rights as the ticket search). Each entry is a ticket that two devices let in without knowing of each other (offline); the person stays inside, both scans are kept. Newest first, up to 200. Not cached.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoorConflictList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/orgs/{orgId}/marketing/audience:
     get:
       tags:
@@ -19497,6 +19644,383 @@ components:
         serverTime:
           $ref: '#/components/schemas/Instant'
           description: The server's clock, for noticing a wrong clock on the device.
+    DoorManifestKey:
+      type: object
+      required:
+        - keyId
+        - algorithm
+        - publicKey
+      properties:
+        keyId:
+          type: string
+          description: The first 8 bytes of the SHA-256 of the public key, hex.
+        algorithm:
+          type: string
+          enum:
+            - Ed25519
+        publicKey:
+          type: string
+          description: The 32 raw bytes of the public key, base64.
+    DoorManifestOccurrence:
+      type: object
+      required:
+        - id
+        - startsAt
+        - endsAt
+        - allowReentry
+        - status
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        doorsOpenAt:
+          $ref: '#/components/schemas/Instant'
+        allowReentry:
+          type: boolean
+        status:
+          type: string
+    DoorManifestEntry:
+      type: object
+      required:
+        - ticketId
+        - hash
+        - serial
+        - status
+        - credentialVersion
+        - seq
+      properties:
+        ticketId:
+          $ref: '#/components/schemas/Uuid'
+        hash:
+          type: string
+          description: SHA-256 (lowercase hex) of the whole QR text, what a scanner compares.
+        serial:
+          type: string
+        status:
+          type: string
+          enum:
+            - VALID
+            - REFUNDED
+            - CANCELLED
+            - VOID
+          description: Anything but `VALID` is refused as taken back. A later entry for the same ticket replaces an earlier one.
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+          description: The one date the ticket admits to; absent = every date.
+        credentialVersion:
+          type: integer
+        seq:
+          type: integer
+          format: int64
+          description: The number the ticket was given when it was issued or last changed.
+    DoorManifest:
+      type: object
+      required:
+        - format
+        - keyId
+        - deviceId
+        - eventId
+        - since
+        - version
+        - full
+        - hasMore
+        - generatedAt
+        - occurrences
+        - entries
+        - digest
+        - signature
+      properties:
+        format:
+          type: string
+          enum:
+            - BVM1
+        keyId:
+          type: string
+        deviceId:
+          $ref: '#/components/schemas/Uuid'
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+          description: The date the device works; absent = every date of the event.
+        since:
+          type: integer
+          format: int64
+          description: The version this slice starts after (0 for a whole manifest).
+        version:
+          type: integer
+          format: int64
+          description: The version the device holds once it applied this slice; ask `since=version` next.
+        full:
+          type: boolean
+          description: These entries are the whole manifest; drop what was held before.
+        hasMore:
+          type: boolean
+          description: Cut at the limit; ask again from `version`.
+        generatedAt:
+          $ref: '#/components/schemas/Instant'
+        occurrences:
+          type: array
+          items:
+            $ref: '#/components/schemas/DoorManifestOccurrence'
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/DoorManifestEntry'
+        digest:
+          type: string
+          description: SHA-256 (hex) of the occurrence and entry lines, see docs/10-door-manifest-and-scan-sync.md.
+        signature:
+          type: string
+          description: Base64 Ed25519 signature over the header text, which names `digest`.
+    DoorScan:
+      type: object
+      required:
+        - clientScanId
+        - scannedAt
+      properties:
+        clientScanId:
+          $ref: '#/components/schemas/Uuid'
+          description: Made on the device; sending the same scan again returns the first answer.
+        credentialHash:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          description: SHA-256 (lowercase hex) of the QR text.
+        qr:
+          type: string
+          maxLength: 100
+          description: The QR text, from a device that is online. Never kept.
+        serial:
+          type: string
+          maxLength: 40
+          description: Typed by hand, in any spelling.
+        scannedAt:
+          $ref: '#/components/schemas/Instant'
+          description: The device's clock. Not more than a day ahead of the server.
+        direction:
+          type: string
+          enum:
+            - IN
+            - OUT
+          default: IN
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+          description: The date being worked, for a device that works every date of the event.
+        gate:
+          type: string
+          maxLength: 40
+        offline:
+          type: boolean
+          default: false
+          description: The device had no connection when it scanned; the scan is judged at `scannedAt`.
+        deviceResult:
+          type: string
+          enum:
+            - ADMITTED
+            - READMITTED
+            - EXITED
+            - ALREADY_INSIDE
+            - NOT_FOUND
+            - WRONG_OCCURRENCE
+            - VOID
+            - NOT_YET_OPEN
+          description: What the device decided itself. Two offline devices that both said `ADMITTED` is a conflict.
+    DoorScanBatch:
+      type: object
+      required:
+        - scans
+      properties:
+        scans:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/DoorScan'
+    DoorScannedTicket:
+      type: object
+      required:
+        - id
+        - serial
+        - status
+        - ticketType
+        - admissionIndex
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        serial:
+          type: string
+        status:
+          type: string
+        holderName:
+          type: string
+        ticketType:
+          type: object
+          description: The name in each language written.
+          additionalProperties:
+            type: string
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        admissionIndex:
+          type: integer
+    DoorScanResult:
+      type: object
+      required:
+        - clientScanId
+        - replay
+        - entryCount
+      properties:
+        clientScanId:
+          $ref: '#/components/schemas/Uuid'
+        scanId:
+          $ref: '#/components/schemas/Uuid'
+        result:
+          type: string
+          enum:
+            - ADMITTED
+            - READMITTED
+            - EXITED
+            - ALREADY_INSIDE
+            - NOT_FOUND
+            - WRONG_OCCURRENCE
+            - VOID
+            - NOT_YET_OPEN
+            - CONFLICT
+        detail:
+          type: string
+          description: 'Why, when the result alone does not say: `REENTRY_NOT_ALLOWED`, `DATE_OVER`, `DATE_CANCELLED`, `OFFLINE_DOUBLE_ADMISSION`, `EXIT_WITHOUT_ENTRY`, `ALREADY_OUTSIDE`, or the status of a taken-back ticket.'
+        replay:
+          type: boolean
+        error:
+          type: string
+          enum:
+            - OCCURRENCE_UNKNOWN
+        ticket:
+          $ref: '#/components/schemas/DoorScannedTicket'
+        firstAdmittedAt:
+          $ref: '#/components/schemas/Instant'
+        entryCount:
+          type: integer
+    DoorScanReport:
+      type: object
+      required:
+        - results
+        - serverTime
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DoorScanResult'
+        serverTime:
+          $ref: '#/components/schemas/Instant'
+    DoorTicketHit:
+      type: object
+      required:
+        - ticketId
+        - serial
+        - status
+        - ticketType
+        - admission
+        - entryCount
+      properties:
+        ticketId:
+          $ref: '#/components/schemas/Uuid'
+        serial:
+          type: string
+        status:
+          type: string
+          enum:
+            - VALID
+            - REFUNDED
+            - CANCELLED
+            - VOID
+        holderName:
+          type: string
+        phoneHint:
+          type: string
+          description: The last three digits only.
+        ticketType:
+          type: object
+          additionalProperties:
+            type: string
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        admission:
+          type: string
+          enum:
+            - NONE
+            - INSIDE
+            - OUTSIDE
+        entryCount:
+          type: integer
+        firstAdmittedAt:
+          $ref: '#/components/schemas/Instant'
+    DoorTicketHitList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DoorTicketHit'
+    DoorConflictScan:
+      type: object
+      required:
+        - scanId
+        - deviceId
+        - deviceName
+        - scannedAt
+        - receivedAt
+      properties:
+        scanId:
+          $ref: '#/components/schemas/Uuid'
+        deviceId:
+          $ref: '#/components/schemas/Uuid'
+        deviceName:
+          type: string
+        scannedAt:
+          $ref: '#/components/schemas/Instant'
+        receivedAt:
+          $ref: '#/components/schemas/Instant'
+    DoorConflict:
+      type: object
+      required:
+        - id
+        - ticketId
+        - serial
+        - occurrenceId
+        - detectedAt
+        - first
+        - second
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        ticketId:
+          $ref: '#/components/schemas/Uuid'
+        serial:
+          type: string
+        holderName:
+          type: string
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        detectedAt:
+          $ref: '#/components/schemas/Instant'
+        first:
+          $ref: '#/components/schemas/DoorConflictScan'
+        second:
+          $ref: '#/components/schemas/DoorConflictScan'
+    DoorConflictList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DoorConflict'
     Audience:
       type: string
       enum:

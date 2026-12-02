@@ -476,6 +476,16 @@ paths:
     $ref: ./events/paths.yaml#/doorPair
   /v1/door/device:
     $ref: ./events/paths.yaml#/doorDevice
+  /v1/door/manifest/key:
+    $ref: ./events/paths.yaml#/doorManifestKey
+  /v1/door/manifest:
+    $ref: ./events/paths.yaml#/doorManifest
+  /v1/door/scans:
+    $ref: ./events/paths.yaml#/doorScans
+  /v1/orgs/{orgId}/events/{eventId}/door/tickets:
+    $ref: ./events/paths.yaml#/orgEventDoorTickets
+  /v1/orgs/{orgId}/events/{eventId}/door/conflicts:
+    $ref: ./events/paths.yaml#/orgEventDoorConflicts
   /v1/orgs/{orgId}/marketing/audience:
     $ref: ./marketing/paths.yaml#/marketingAudience
   /v1/orgs/{orgId}/marketing/campaigns:
