@@ -2389,6 +2389,28 @@ export const en = {
   "events.open.error.body":
     "It may be incomplete, or the order may have moved into an account. Sign in to find your tickets.",
   "events.order.viewTickets": "Show my tickets",
+  // 6.5: the ticket wallet and pass screens in the consumer app
+  "wallet.pass.title": "Ticket",
+  "wallet.pass.qr": "Ticket QR code for {event}",
+  "wallet.pass.where": "Where",
+  "wallet.pass.hint":
+    "Show this code at the door. The screen is brightened while the ticket is open.",
+  "wallet.pass.availableOffline": "Saved on this phone. It works without internet.",
+  "wallet.pass.updated": "Last updated {time}",
+  "wallet.pass.over.title": "This event is over",
+  "wallet.pass.over.body": "This ticket can't be used to get in any more.",
+  "wallet.pass.notSaved.title": "This ticket isn't saved on this phone yet",
+  "wallet.pass.notSaved.body":
+    "Connect to the internet once to save it. Your ticket code is also in the text message we sent.",
+  "wallet.pass.unavailable":
+    "The code isn't available right now. Connect to the internet to load it.",
+  "wallet.status.over": "Event over",
+  "wallet.stale.failed":
+    "We couldn't refresh your tickets. Showing what is saved on this phone, last updated {time}.",
+  "wallet.stale.old":
+    "This may be out of date. A ticket given away or taken back since then is corrected when you're back online.",
+  "wallet.offer.title": "Ticket offer",
+  "wallet.give.title": "Give a ticket",
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -4,6 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { listenForPushes, syncPush } from "../lib/push";
+import { walletStore } from "../wallet/kv.ts";
 
 export default function RootLayout() {
   return (
@@ -13,7 +14,7 @@ export default function RootLayout() {
   );
 }
 
-/** Root stack: the consumer tabs, plus the sign-in modal (DD3). */
+/** Root stack: the consumer tabs, plus the sign-in modal (DD3). Ticket passes push over the tabs like every detail. */
 function Shell() {
   const { t, api, language, signedIn } = useApp();
   const router = useRouter();
@@ -34,6 +35,10 @@ function Shell() {
   useEffect(() => {
     if (signedIn) void syncPush(api, language);
   }, [api, language, signedIn]);
+  // Signing out (or a session that ended) empties the ticket wallet on this phone: the saved QR texts are credentials.
+  useEffect(() => {
+    if (signedIn === false) void walletStore.clear().catch(() => undefined);
+  }, [signedIn]);
   if (!ready) return null;
   return (
     <ThemeProvider value={theme}>
