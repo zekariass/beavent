@@ -6,6 +6,7 @@
 export * from "./ui";
 export { AppProvider, useApp, type Appearance, type ClientApp } from "./app-context";
 export { SignInPanel } from "./sign-in-panel";
+export { StepUpSheet, stepUpRequired } from "./step-up-sheet";
 export { selectionFeedback } from "./haptics";
 export { ETHIOPIC_FAMILY, ETHIOPIC_FONT_FILES } from "./constants/fonts";
 export { TAB_BAR_INSET } from "./constants/layout";

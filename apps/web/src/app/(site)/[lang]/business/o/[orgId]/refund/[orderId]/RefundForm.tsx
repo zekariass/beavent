@@ -4,6 +4,7 @@ import type { Schemas } from "@beavent/api-client";
 import { createTranslator, type Language, type MessageKey } from "@beavent/i18n";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
+import { StepUpFields, type Proof } from "@/components/business/StepUpFields";
 import { formatPrice, inputClass } from "@/components/business/ui";
 import { refundOrder } from "../actions";
 
@@ -46,6 +47,9 @@ export function RefundForm({
   const [note, setNote] = useState("");
   const [destination, setDestination] = useState<"ORIGINAL" | "CREDIT">("ORIGINAL");
   const [error, setError] = useState<string | null>(null);
+  // A large refund asks for a fresh code: the same request (same key) is sent again with it.
+  const [needsCode, setNeedsCode] = useState(false);
+  const [proof, setProof] = useState<Proof | null>(null);
   const [result, setResult] = useState<Schemas["RefundResult"] | null>(null);
   const [pending, start] = useTransition();
   const key = useMemo(() => crypto.randomUUID(), []);
@@ -61,30 +65,42 @@ export function RefundForm({
           return sum + (q === leftQ ? leftM : Math.floor((leftM * q) / leftQ));
         }, 0);
   const cashDue = refundable.drawerOpen || destination === "CREDIT";
-  const ready = total > 0 && note.trim().length >= 3 && !pending;
+  const ready = total > 0 && note.trim().length >= 3 && !pending && (!needsCode || proof !== null);
 
   const give = () =>
     start(async () => {
       setError(null);
-      const r = await refundOrder(language, orgId, refundable.orderId, {
-        lines:
-          mode === "lines"
-            ? chosen.map((l) => ({
-                lineId: l.id,
-                quantity: quantities[l.id] ?? 0,
-                restock: !!restock[l.id],
-              }))
-            : null,
-        amountMinor: mode === "amount" ? minor(amount) : null,
-        reason,
-        note: note.trim(),
-        destination,
-        key,
-      });
+      const r = await refundOrder(
+        language,
+        orgId,
+        refundable.orderId,
+        {
+          lines:
+            mode === "lines"
+              ? chosen.map((l) => ({
+                  lineId: l.id,
+                  quantity: quantities[l.id] ?? 0,
+                  restock: !!restock[l.id],
+                }))
+              : null,
+          amountMinor: mode === "amount" ? minor(amount) : null,
+          reason,
+          note: note.trim(),
+          destination,
+          key,
+        },
+        needsCode && proof ? proof : undefined,
+      );
       if (r.ok) {
         setResult(r.result);
         router.refresh();
-      } else setError(r.message || t("refund.error"));
+      } else if (r.stepUp) {
+        setNeedsCode(true);
+        setError(r.message || null);
+      } else {
+        setNeedsCode(false);
+        setError(r.message || t("refund.error"));
+      }
     });
 
   if (result)
@@ -258,6 +274,20 @@ export function RefundForm({
           {t("refund.drawerClosed")}
         </p>
       ) : null}
+      {needsCode ? (
+        <div className="flex flex-col gap-3 border-s-4 border-primary ps-4">
+          <StepUpFields
+            language={language}
+            why={t("refund.stepUp.why")}
+            onProof={setProof}
+            onCancel={() => {
+              setNeedsCode(false);
+              setProof(null);
+              setError(null);
+            }}
+          />
+        </div>
+      ) : null}
       {error ? (
         <p role="alert" className="bv-type-body rounded-lg bg-danger-subtle px-4 py-3 text-fg">
           {error}
@@ -270,7 +300,9 @@ export function RefundForm({
         onClick={give}
         className="bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-surface disabled:text-fg-subtle"
       >
-        {t("refund.give", { amount: money(total) })}
+        {needsCode
+          ? t("refund.stepUp.give", { amount: money(total) })
+          : t("refund.give", { amount: money(total) })}
       </button>
     </div>
   );

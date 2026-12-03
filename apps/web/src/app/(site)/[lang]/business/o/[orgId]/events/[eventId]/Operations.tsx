@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useTransition, type FormEvent } from "react";
 import type { Language } from "@beavent/i18n";
 import {
   Field,
@@ -10,6 +10,7 @@ import {
   secondaryButtonClass,
   secondaryButtonLargeClass,
 } from "@/components/business/ui";
+import { StepUpFields } from "@/components/business/StepUpFields";
 import { translator } from "@/lib/i18n";
 import {
   cancelEvent,
@@ -23,6 +24,22 @@ import {
 } from "./ops-actions";
 
 const idle: OpsState = {};
+
+/**
+ * Submits a form to an action by hand, so what was typed stays when the answer is "a fresh code first" (a form action
+ * clears its fields after every answer). The code the person types joins the form's own fields.
+ */
+function useGuarded(run: (form: FormData) => Promise<OpsState>) {
+  const [state, setState] = useState<OpsState>(idle);
+  const [pending, start] = useTransition();
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    start(async () => setState(await run(form)));
+  };
+  const dismiss = () => setState(idle);
+  return { state, pending, submit, dismiss };
+}
 
 export interface DateChoice {
   id: string;
@@ -89,15 +106,18 @@ export function PostponeForm({
   dates: DateChoice[];
 }) {
   const t = translator(language);
-  const [state, action, pending] = useActionState(
-    postponeDate.bind(null, language, orgId, eventId),
-    idle,
+  const { state, pending, submit, dismiss } = useGuarded((form) =>
+    postponeDate(language, orgId, eventId, idle, form),
   );
   return (
     <form
-      action={action}
       onSubmit={(e) => {
-        if (!window.confirm(t("events.ops.postpone.confirm"))) e.preventDefault();
+        // Asked once; with the code on screen the person has already said yes.
+        if (!state.stepUp && !window.confirm(t("events.ops.postpone.confirm"))) {
+          e.preventDefault();
+          return;
+        }
+        submit(e);
       }}
       className="flex max-w-2xl flex-col gap-5"
     >
@@ -145,6 +165,9 @@ export function PostponeForm({
       <Field label={t("events.ops.postpone.reason")}>
         <input name="reason" maxLength={500} className={inputClass} />
       </Field>
+      {state.stepUp ? (
+        <StepUpFields language={language} why={t("events.ops.stepUp.why")} onCancel={dismiss} />
+      ) : null}
       <FormMessage error={state.error} done={state.done} />
       <button disabled={pending} className={`self-start ${secondaryButtonLargeClass}`}>
         {t("events.ops.postpone.action")}
@@ -175,12 +198,11 @@ export function CancelForm({
 }) {
   const t = translator(language);
   const [asking, setAsking] = useState(false);
-  const [state, action, pending] = useActionState(
-    cancelEvent.bind(null, language, orgId, eventId),
-    idle,
+  const { state, pending, submit, dismiss } = useGuarded((form) =>
+    cancelEvent(language, orgId, eventId, idle, form),
   );
   return (
-    <form action={action} className="flex max-w-2xl flex-col gap-4">
+    <form onSubmit={submit} className="flex max-w-2xl flex-col gap-4">
       <p className="bv-type-body text-fg-muted">{t("events.ops.cancel.body")}</p>
       {dates.length > 1 ? (
         <Field label={t("events.ops.cancel.scope")}>
@@ -206,6 +228,16 @@ export function CancelForm({
           <p className="bv-type-body font-semibold">
             {t("events.ops.cancel.summary", { tickets, amount: refundText })}
           </p>
+          {state.stepUp ? (
+            <StepUpFields
+              language={language}
+              why={t("events.ops.stepUp.why")}
+              onCancel={() => {
+                dismiss();
+                setAsking(false);
+              }}
+            />
+          ) : null}
           <div className="flex flex-wrap gap-3">
             <button disabled={pending} className={`${buttonClass} !bg-danger !text-on-danger`}>
               {t("events.ops.cancel.confirm")}
@@ -247,20 +279,22 @@ export function VoidTicketForm({
   ticketId: string;
 }) {
   const t = translator(language);
-  const [state, action, pending] = useActionState(
-    voidTicket.bind(null, language, orgId, eventId, ticketId),
-    idle,
+  const { state, pending, submit, dismiss } = useGuarded((form) =>
+    voidTicket(language, orgId, eventId, ticketId, idle, form),
   );
   return (
     <details className="group">
       <summary className="bv-type-label inline-flex min-h-11 cursor-pointer list-none items-center text-primary hover:underline">
         {t("events.ops.void.open")}
       </summary>
-      <form action={action} className="mt-3 flex max-w-md flex-col gap-3">
+      <form onSubmit={submit} className="mt-3 flex max-w-md flex-col gap-3">
         <p className="bv-type-caption text-fg-muted">{t("events.ops.void.help")}</p>
         <Field label={t("events.ops.void.reason")}>
           <input name="reason" required maxLength={500} className={inputClass} />
         </Field>
+        {state.stepUp ? (
+          <StepUpFields language={language} why={t("events.ops.stepUp.why")} onCancel={dismiss} />
+        ) : null}
         <FormMessage error={state.error} done={state.done} />
         <button disabled={pending} className={`self-start ${secondaryButtonLargeClass}`}>
           {t("events.ops.void.confirm")}

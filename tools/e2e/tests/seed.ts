@@ -1,6 +1,6 @@
 import { execSync } from "node:child_process";
 import { createCipheriv, randomBytes } from "node:crypto";
-import { codeFor, newPhone } from "./support.ts";
+import { codeCount, codeFor, newPhone } from "./support.ts";
 
 const API = process.env.API_URL ?? "http://localhost:8080";
 
@@ -23,6 +23,35 @@ export async function api(
   if (!response.ok)
     throw new Error(`${method} ${path}: ${response.status} ${await response.text()}`);
   return response.status === 204 ? null : response.json();
+}
+
+/**
+ * A short-lived step-up token for a signed-in person (a fresh one-time code, docs/03 §2.6): cancelling or postponing an
+ * event and taking a ticket back ask for one. Codes for one number need 30 seconds between them, so a request that is
+ * too soon is tried again.
+ */
+export async function stepUpToken(phone: string, token: string): Promise<string> {
+  for (let attempt = 0; ; attempt += 1) {
+    const seen = codeCount(phone);
+    try {
+      const challenge = await api(
+        "POST",
+        "/v1/auth/otp/request",
+        { phone, purpose: "STEP_UP", clientApp: "MOBILE_APP", channel: "SMS" },
+        token,
+      );
+      const stepped = await api(
+        "POST",
+        "/v1/auth/step-up",
+        { challengeId: challenge.challengeId, code: await codeFor(phone, seen) },
+        token,
+      );
+      return stepped.accessToken as string;
+    } catch (error) {
+      if (attempt >= 8 || !String(error).includes(": 429")) throw error;
+      await new Promise((r) => setTimeout(r, 5_000));
+    }
+  }
 }
 
 export interface SeededSalon {

@@ -10,8 +10,10 @@ import {
   Screen,
   Section,
   SkeletonRows,
+  StepUpSheet,
   Text,
   TextField,
+  stepUpRequired,
   useApp,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
@@ -45,6 +47,8 @@ export default function RefundScreen() {
   const [destination, setDestination] = useState<"ORIGINAL" | "CREDIT">("ORIGINAL");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // A large refund asks for a fresh code (docs/03 §2.6): the same request, with the same key, is sent again after it.
+  const [needsCode, setNeedsCode] = useState(false);
   const [result, setResult] = useState<Schemas["RefundResult"] | null>(null);
   // One key per screen, made on the first press: pressing twice, or trying again after a lost answer, gives back nothing
   // more.
@@ -131,6 +135,7 @@ export default function RefundScreen() {
     );
     setBusy(false);
     if (made) setResult(made);
+    else if (stepUpRequired(problem)) setNeedsCode(true);
     else setError(problemText(problem, t("refund.error")));
   }
 
@@ -320,6 +325,15 @@ export default function RefundScreen() {
             disabled={!ready}
             label={t("refund.give", { amount: money(total) })}
             onPress={() => void give()}
+          />
+          <StepUpSheet
+            visible={needsCode}
+            why={t("refund.stepUp.why")}
+            onClose={() => setNeedsCode(false)}
+            onConfirmed={() => {
+              setNeedsCode(false);
+              void give();
+            }}
           />
         </>
       )}

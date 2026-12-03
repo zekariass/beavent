@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect as baseExpect, test, type Page } from "@playwright/test";
-import { api, sql } from "../tests/seed.ts";
+import { api, sql, stepUpToken } from "../tests/seed.ts";
 import {
   guestOrderViaApi,
   seedPublishedEvent,
@@ -123,7 +123,7 @@ test("tickets wallet · web, both languages, both themes", async ({ browser }) =
     "POST",
     `/v1/orgs/${main.salon.orgId}/events/${main.eventId}/tickets/${taken.id}/void`,
     { reason: "Duplicate" },
-    main.salon.token,
+    await stepUpToken(main.salon.phone, main.salon.token),
   );
   // Offered to Hana by Selam (an account Hana's verified number names), then one that ran out and one taken back.
   await place(selam.token, "General", 3);

@@ -1,10 +1,12 @@
 "use server";
 
 import type { Schemas } from "@beavent/api-client";
-import { portalApi, problemText } from "@/lib/business/session";
+import { problemText } from "@/lib/business/session";
+import { actingClient, stepUpNeeded, type StepUpProof } from "@/lib/business/step-up";
 
+/** `stepUp`: the API wants a fresh one-time code before it gives this much back (or the code just typed was refused). */
 export type RefundOutcome =
-  { ok: true; result: Schemas["RefundResult"] } | { ok: false; message: string };
+  { ok: true; result: Schemas["RefundResult"] } | { ok: false; message: string; stepUp?: boolean };
 
 export interface RefundInput {
   lines: { lineId: string; quantity: number; restock: boolean }[] | null;
@@ -15,16 +17,20 @@ export interface RefundInput {
   key: string;
 }
 
-/** Gives money back for a sale: chosen items or an amount; each payment gives back its part. */
+/**
+ * Gives money back for a sale: chosen items or an amount; each payment gives back its part. A large refund needs a fresh
+ * one-time code: the first try answers `stepUp`, and the same request (same key) is sent again with the code.
+ */
 export async function refundOrder(
   language: string,
   orgId: string,
   orderId: string,
   input: RefundInput,
+  proof?: StepUpProof,
 ): Promise<RefundOutcome> {
-  const { data, error } = await (
-    await portalApi(language)
-  ).POST("/v1/orgs/{orgId}/orders/{orderId}/refunds", {
+  const acting = await actingClient(language, proof);
+  if ("error" in acting) return { ok: false, message: acting.error, stepUp: true };
+  const { data, error } = await acting.api.POST("/v1/orgs/{orgId}/orders/{orderId}/refunds", {
     params: { path: { orgId, orderId } },
     body: {
       ...(input.lines ? { lines: input.lines } : {}),
@@ -35,6 +41,9 @@ export async function refundOrder(
       key: input.key,
     },
   });
-  if (!data) return { ok: false, message: problemText(error) };
+  if (!data) {
+    if (stepUpNeeded(error)) return { ok: false, message: "", stepUp: true };
+    return { ok: false, message: problemText(error) };
+  }
   return { ok: true, result: data };
 }
