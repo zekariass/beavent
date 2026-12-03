@@ -224,6 +224,24 @@ class RefundFlowApiTests extends PayoutTestSupport {
         assertThat(ledgerSum()).isZero();
     }
 
+    /**
+     * Every row of an admin refund queue. The queue is paged, oldest first, and the tests share one database, so a refund
+     * a test has just made is on a later page once earlier tests have left enough unpaid ones: follow the cursor.
+     */
+    java.util.List<JsonNode> refundQueue(String queue, String token) throws Exception {
+        java.util.List<JsonNode> all = new java.util.ArrayList<>();
+        String cursor = null;
+        do {
+            Call page = call(
+                    get("/v1/admin/refunds?queue=" + queue + (cursor == null ? "" : "&cursor=" + cursor)), null, token);
+            assertThat(page.status()).isEqualTo(200);
+            for (JsonNode r : page.body().get("items")) all.add(r);
+            JsonNode next = page.body().get("page").get("nextCursor");
+            cursor = next == null || next.isNull() ? null : next.asString();
+        } while (cursor != null);
+        return all;
+    }
+
     @Test
     void financePaysRefundsFromAQueueBehindAFreshCodeAndApprovesDuplicates() throws Exception {
         Shop shop = shopWithTerms(60, 0, 0);
@@ -233,11 +251,9 @@ class RefundFlowApiTests extends PayoutTestSupport {
         String id = refundId(paid.appointmentId()).toString();
 
         Person finance = financeStaff();
-        JsonNode queue = call(get("/v1/admin/refunds?queue=PAY"), null, finance.token())
-                .body()
-                .get("items");
         JsonNode row = null;
-        for (JsonNode r : queue) if (r.get("id").asString().equals(id)) row = r;
+        for (JsonNode r : refundQueue("PAY", finance.token()))
+            if (r.get("id").asString().equals(id)) row = r;
         assertThat(row).isNotNull();
         assertThat(row.get("amountMinor").asLong()).isEqualTo(10_000);
         assertThat(row.get("customerPhone").asString()).isEqualTo(paid.phone());
@@ -274,10 +290,7 @@ class RefundFlowApiTests extends PayoutTestSupport {
                                 .eq("refund.paid")
                                 .and(com.beavent.db.platform.Tables.AUDIT_LOG.TARGET_ID.eq(id))))
                 .isEqualTo(1);
-        JsonNode paidQueue = call(get("/v1/admin/refunds?queue=PAID"), null, finance.token())
-                .body()
-                .get("items");
-        assertThat(paidQueue.toString()).contains(id);
+        assertThat(refundQueue("PAID", finance.token()).toString()).contains(id);
 
         // A duplicate payment waits for a decision first.
         Paid other = payDeposit(shop, 4);
@@ -289,10 +302,7 @@ class RefundFlowApiTests extends PayoutTestSupport {
                         + "where i.order_id = (select order_id from scheduling.appointments where id = ?::uuid)",
                 UUID.fromString(other.appointmentId()));
         String dup = refundId(other.appointmentId()).toString();
-        JsonNode approval = call(get("/v1/admin/refunds?queue=APPROVAL"), null, finance.token())
-                .body()
-                .get("items");
-        assertThat(approval.toString()).contains(dup);
+        assertThat(refundQueue("APPROVAL", finance.token()).toString()).contains(dup);
         JsonNode approved = call(
                         post("/v1/admin/refunds/" + dup + "/approval"), Map.of("note", "Same payer twice"), step)
                 .body();
