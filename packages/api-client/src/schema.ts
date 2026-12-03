@@ -18,7 +18,11 @@ export interface paths {
          * @description Called by the payment provider, not by apps. The raw body is stored and deduplicated before anything acts on it
          *     (docs/04 §7). Chapa notifications must carry a valid `x-chapa-signature` (HMAC-SHA256 of the raw body) or
          *     `chapa-signature`; ArifPay notifications are not signed, so they only prompt a lookup of the session with
-         *     Beavent's key. A replayed delivery is acknowledged and stored once.
+         *     Beavent's key. A replayed delivery is acknowledged and stored once. An unsigned notification that names none of
+         *     Beavent's payments is acknowledged with the same answer and not stored, so the answer says nothing about which
+         *     payments exist. Requests are limited per address and overall (`429`), and while too many stored notifications
+         *     are waiting for the worker new ones are refused (`503`); a provider that retries should do so after `Retry-After`,
+         *     and payments are looked up by polling whether or not a notification arrived.
          */
         post: operations["receiveProviderNotification"];
         delete?: never;
@@ -11631,7 +11635,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Received (stored, or a replay of a delivery already stored). */
+            /** @description Received (stored, a replay of a delivery already stored, or not about any payment of ours). */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -11664,6 +11668,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Too many requests from this address, or too many overall. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before sending again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HookReceipt"];
+                };
+            };
+            /** @description Too many notifications are waiting to be dealt with; nothing was stored. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before sending again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HookReceipt"];
+                };
             };
         };
     };
