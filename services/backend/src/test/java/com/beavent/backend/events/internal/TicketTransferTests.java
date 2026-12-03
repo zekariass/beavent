@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import com.beavent.backend.TestAddresses;
 import com.beavent.backend.platform.messaging.LoggingEmailGateway;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -18,7 +19,6 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
@@ -40,7 +40,7 @@ class TicketTransferTests extends EventSalesTestSupport {
     LoggingEmailGateway email;
 
     /** Each test comes from its own address, so the per-address limits of one do not reach another. */
-    final String ip = "192.0.2." + ThreadLocalRandom.current().nextInt(1, 250);
+    final String ip = TestAddresses.next();
 
     static final Pattern LINK = Pattern.compile("/tickets/transfer/([0-9a-f-]{36})#c=([A-Za-z0-9_-]+)");
 

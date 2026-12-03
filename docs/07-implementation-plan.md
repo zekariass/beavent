@@ -1044,6 +1044,7 @@ Built in slices, in this order (re-cut 26 Nov 2026 so that each ends with someth
 - Translations reviewed.
 - Risk defaults and fee/plan prices configured.
 - Reconciliation dry run complete.
+- **Client address at the edge (SEC-07, a manual check, not in the market-readiness view):** the API takes the client address for its per-address rate limits from the first `X-Forwarded-For` value (`server.forward-headers-strategy=framework`), which any client can set. Before real users: the proxy or load balancer in front of the API must **overwrite** `X-Forwarded-For` with the address it saw (not append to what the client sent), and the API must trust only that proxy (switch to the Tomcat `native` strategy with the proxy's addresses as trusted proxies). Then try it: send a request with a made-up `X-Forwarded-For` and confirm the rate limit still counts it against the real address. Details: `docs/security/asvs-l2-review.md` (SEC-07) and `docs/ops/load-test-report.md` (F3).
 
 **9.6 Store releases.**
 - App Store / Play Store builds; production web deployments.
@@ -1090,8 +1091,8 @@ Built in slices, in this order (re-cut 26 Nov 2026 so that each ends with someth
 | D2 | Provider terms in writing. ArifPay: status values, notification signing and retries, settlement timing, fees and who pays them, session limits, refunds (none by API), split support, wallet-to-bank payout access. Chapa: fee payer, subaccount settlement timing, refunds on split transactions, chargebacks, float requirement | Finance + provider | Stage 3 go-live certification (3.9) |
 | D3 | Legal confirmation for the money model: **ArifPay mode has Beavent collect customer money and pay sellers (`PLATFORM_COLLECTS`), which NBE rules may treat as a licensed activity**; Chapa mode's split; consumer and partner terms (am/en) | Counsel | **Before ArifPay mode takes real money** (Stage 3 certification); terms by Stage 9 |
 | D4 | SMS gateway for OTP and notifications; sender ID registration | Ops | Only the `log` provider exists today. Needed before Stage 2 acceptance with real phones (2.3 sends confirmations and reminders), and before any pilot |
-| D5 | Hosting provider and region for **staging** | Founders + engineering | Stage 3 (public webhook URL) |
-| D6 | Production hosting, backups/DR, data-protection review | Founders + counsel | Stage 9 |
+| D5 | Hosting provider and region for **staging** (the same edge rule applies: overwrite `X-Forwarded-For`, SEC-07) | Founders + engineering | Stage 3 (public webhook URL) |
+| D6 | Production hosting, backups/DR, data-protection review. **The edge must overwrite `X-Forwarded-For`** (SEC-07, see 9.5) | Founders + counsel | Stage 9 |
 | D7 | Tax rates and regimes verified (VAT/TOT); receipt rules; whether pilot sellers need MoR e-invoicing | Tax adviser | Stage 9 |
 | D8 | Fee rates and plan prices for Ethiopia | Commercial | Stage 3 (configuration), final before Stage 9 |
 | D9 | Wireframes and visual design for the pilot journeys | Designer | Stage 0, step 0.11, then ahead of each stage's UI. Until a designer is engaged the screen specs in `design/beavent/` (Fresha- and Eventbrite-benchmarked) are the reference; each UI slice is reviewed on rendered screenshots |
