@@ -85,7 +85,8 @@ is non-zero when a k6 threshold is missed or an invariant is broken.
 
 Also useful by hand: `JUNK_NOTIFICATIONS=300 node tools/loadtest/run.mjs webhooks` first sends 300 different junk
 notifications (an attacker, or a provider replaying old events) and shows how long real confirmations then wait (report,
-findings F1 and F4); `SPREAD_IPS=0` sends every virtual user from one address so the limits answer 429 (a check that the
+findings F1 and F4; since F4 was fixed the API answers them 200 and stores none, so the number of notifications stored in
+the verification output stays the real ones and the lag does not grow; before it, 300 junk rows added about 45 s); `SPREAD_IPS=0` sends every virtual user from one address so the limits answer 429 (a check that the
 limiter works in the environment).
 
 Run steps separately when needed: `node tools/loadtest/prepare.mjs catalog --businesses 50`, then
@@ -136,15 +137,18 @@ the left-most `X-Forwarded-For` address. Production defaults are **not changed b
 **Configurable** (Spring properties; pass as `--beavent...=...` arguments or `SPRING_APPLICATION_JSON` on a test
 deployment; as environment variables the dashes are dropped, e.g. `BEAVENT_AUTH_OTP_PERIPPERHOUR`):
 
-| Property                                                    | Production default | Limits                                                    |
-| ----------------------------------------------------------- | ------------------ | --------------------------------------------------------- |
-| `beavent.auth.otp.per-ip-per-hour`                          | 30                 | sign-in code requests per address (local profile: 100000) |
-| `beavent.auth.otp.per-phone-per-hour`, `...resend-after`    | 5, 30 s            | per phone (the kit uses new numbers, so these never bind) |
-| `beavent.booking.holds-per-ip-per-hour`                     | 30                 | slot holds per address (local profile: 100000)            |
-| `beavent.events.guest-orders-per-ip-per-hour`               | 20                 | guest orders per address (the kit uses signed-in buyers)  |
-| `beavent.events.guest-pending-per-phone`                    | 3                  | unpaid guest orders per phone                             |
-| `beavent.events.device-pair-attempts-per-ip-per-10-minutes` | 20                 | door device pairing per address                           |
-| `beavent.auth.access-token-ttl`                             | 10 m               | not a limit, but buyers are signed in once: use `2h`      |
+| Property                                                    | Production default | Limits                                                          |
+| ----------------------------------------------------------- | ------------------ | --------------------------------------------------------------- |
+| `beavent.auth.otp.per-ip-per-hour`                          | 30                 | sign-in code requests per address (local profile: 100000)       |
+| `beavent.auth.otp.per-phone-per-hour`, `...resend-after`    | 5, 30 s            | per phone (the kit uses new numbers, so these never bind)       |
+| `beavent.booking.holds-per-ip-per-hour`                     | 30                 | slot holds per address (local profile: 100000)                  |
+| `beavent.events.guest-orders-per-ip-per-hour`               | 20                 | guest orders per address (the kit uses signed-in buyers)        |
+| `beavent.events.guest-pending-per-phone`                    | 3                  | unpaid guest orders per phone                                   |
+| `beavent.events.device-pair-attempts-per-ip-per-10-minutes` | 20                 | door device pairing per address                                 |
+| `beavent.auth.access-token-ttl`                             | 10 m               | not a limit, but buyers are signed in once: use `2h`            |
+| `beavent.payments.hooks.per-address-per-minute`             | 12000              | provider notifications per address (the stub notifies from one) |
+| `beavent.payments.hooks.global-per-minute`                  | 30000              | provider notifications overall (answers 429 above it)           |
+| `beavent.payments.hooks.max-waiting`                        | 10000              | stored notifications waiting; above it new ones get 503         |
 
 **Not configurable** (constants in the controllers): search and map pins 120 per minute, suggestions 300, availability
 120, venue page 240, event page 240, event quote 120, order key lookups 120, ticket serial lookups 30, door person search

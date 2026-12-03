@@ -400,7 +400,7 @@
       "id": 8,
       "type": "timeseries",
       "title": "Waiting notifications",
-      "description": "RECEIVED waits for its first try, FAILED waits for a retry.",
+      "description": "RECEIVED waits for its first try, FAILED waits for a retry (2 seconds after the first failure, doubling up to 5 minutes).",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -470,7 +470,7 @@
       "id": 10,
       "type": "timeseries",
       "title": "Notifications per second",
-      "description": "STORED is new, DUPLICATE is a replay, REJECTED has a wrong signature, UNKNOWN_PROVIDER is a path nobody configured.",
+      "description": "STORED is new, DUPLICATE is a replay (or a second hint for a payment that already has one waiting), REJECTED has a wrong signature, UNKNOWN_PROVIDER is a path nobody configured, UNKNOWN_PAYMENT names none of our payments (answered, not stored), RATE_LIMITED is over the request limits (429), BACKLOG_FULL means too many are waiting (503).",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"

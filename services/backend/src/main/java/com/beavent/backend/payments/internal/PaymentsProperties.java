@@ -26,7 +26,37 @@ public record PaymentsProperties(
         @DefaultValue("5s") Duration connectTimeout,
         @DefaultValue("20s") Duration readTimeout,
         @DefaultValue ArifPay arifpay,
-        @DefaultValue Chapa chapa) {
+        @DefaultValue Chapa chapa,
+        @DefaultValue Worker worker,
+        @DefaultValue Hooks hooks) {
+
+    /**
+     * The notification and polling worker (docs/04 §7, load-test finding F1). The idle polling interval is
+     * {@code beavent.payments.worker-interval-ms} (default 1 s); a stored notification wakes the worker at once.
+     *
+     * @param batchSize rows claimed per round, for notifications and for open payments to look up
+     * @param parallelism provider lookups in flight at once (the provider's own limits are not known: D1/D2)
+     * @param lease how long a claimed row is left alone; a crashed instance's rows are taken again after it
+     */
+    public record Worker(
+            @DefaultValue("50") int batchSize,
+            @DefaultValue("4") int parallelism,
+            @DefaultValue("2m") Duration lease) {}
+
+    /**
+     * What protects {@code POST /v1/hooks/*} (load-test finding F4). The address is the one the API sees, which is only
+     * as good as the edge's {@code X-Forwarded-For} handling (SEC-07), so the global cap and the backlog guard are the
+     * limits that do not depend on it. A test environment can raise any of them.
+     *
+     * @param perAddressPerMinute requests from one address in a minute
+     * @param globalPerMinute requests from everywhere in a minute
+     * @param maxWaiting stored notifications not yet dealt with; above it new ones are refused with 503 until the
+     *     worker catches up (a signed provider retries, and open payments are polled anyway)
+     */
+    public record Hooks(
+            @DefaultValue("12000") int perAddressPerMinute,
+            @DefaultValue("30000") int globalPerMinute,
+            @DefaultValue("10000") int maxWaiting) {}
 
     /**
      * ArifPay's gateway. Paths default to the official production collection; the sandbox uses

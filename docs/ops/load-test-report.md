@@ -73,10 +73,10 @@ tickets with their credentials and writes the outbox in one transaction.
 
 | #      | Finding                                                                                                                                                                                                              | Severity | Status                          |
 | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------- |
-| **F1** | Payment notifications are processed at most **20 per 2-second tick (about 10 a second)**, each with its own provider lookup; a backlog delays every payment confirmation behind it                                       | High     | Open, for the owner             |
+| **F1** | Payment notifications are processed at most **20 per 2-second tick (about 10 a second)**, each with its own provider lookup; a backlog delays every payment confirmation behind it                                       | High     | **Fixed** for the worker (section 6); the confirmation transaction itself is the next limit |
 | **F2** | A buyer's first two simultaneous orders for one organizer raced to create their client record; one answered **409** "conflicts with existing data"                                                                       | Medium   | **Fixed** (commit `18b1acc`, test) |
 | **F3** | Per-address rate limits key on the **left-most `X-Forwarded-For`**, which a client can choose: behind any proxy that appends to the header every limit can be bypassed                                                   | High     | Partly fixed (size cap); rate limit open |
-| **F4** | `POST /v1/hooks/arifpay` is unauthenticated, has **no rate limit** (a body-size cap of 128 KB was added by the security review, SEC-04, after this run), and stores every distinct body                                                                                                  | Medium   | Open, for the owner (security)  |
+| **F4** | `POST /v1/hooks/arifpay` is unauthenticated, has **no rate limit** (a body-size cap of 128 KB was added by the security review, SEC-04, after this run), and stores every distinct body                                                                                                  | Medium   | **Fixed** (section 6): unknown payments are not stored, limits and a waiting cap added; the address limit still trusts `X-Forwarded-For` (F3, SEC-07) |
 | F5     | Event suggestions cost two searches and a category scan per keystroke                                                                                                                                                    | Low      | Open, measure on staging        |
 | F6     | Not findings: no 5xx, no oversell, no lost or duplicate payment in any run                                                                                                                                                | n/a      |                                 |
 
@@ -144,3 +144,70 @@ For the first staging run (`--profile staging`, sizes in the README):
 4. Quiet hardware, so numbers can be compared with doc 03 §6; record the instance sizes next to the results.
 5. A first pass at the `local` sizes to warm the instances, then the staging sizes; Grafana (`ops/`) open beside it so the
    webhook-lag, outbox and door panels are watched while the scenarios run.
+
+## 6. After the fixes for F1 and F4 (3 Dec 2026, branch `perf/payment-worker`)
+
+Same machine, same harness (`node tools/loadtest/run.mjs webhooks --orders 120`: 120 paid orders for one on-sale, 20 virtual users,
+exact duplicates, an early hint, a forged success, 12 unknown sessions, 6 payments with no notification). Each pair was run back to
+back, each run on a freshly created database with a freshly started API (the old jar and the new jar, `-Xmx1g`, one instance), the
+stub provider on its own port. **The host was shared with other work (load average 13 to 73 during these runs), so the absolute
+numbers move by a factor of three or more from run to run; read each pair, not the columns.** Two earlier single runs of the old jar
+on a quieter host gave a median lag of 8.7 s and a confirmation p95 of 10.9 s (and 50.9 s and 36.5 s with 300 junk notifications),
+which is why the "before" column is the same-condition run and not a single best number.
+
+| Condition (pair run back to back)           | Jar    | Lag receive to processed, median / p95 / max | Confirmed after the notification, p50 / p95 (k6) | Notifications stored |
+| ------------------------------------------- | ------ | -------------------------------------------- | ------------------------------------------------ | -------------------- |
+| Stub answers at once (about 10 ms)          | before | 56.0 s / 81.3 s / 94.8 s                     | 17.4 s / 55.9 s                                  | 276                  |
+|                                             | after  | 9.8 s / 26.8 s / 28.8 s                      | 7.4 s / 22.1 s                                   | 189                  |
+| Provider lookup takes 300 ms (delay proxy)  | before | 79.5 s / 106.3 s / 110.6 s                   | 23.4 s / 57.2 s                                  | 276                  |
+|                                             | after  | 9.0 s / 14.4 s / 15.8 s                      | 7.9 s / 13.1 s                                   | 174                  |
+| 300 junk notifications sent first (F4)      | before | 55.3 s / 116.8 s / 123.7 s                   | 20.5 s / 50.3 s                                  | 576 (312 junk)       |
+|                                             | after  | 6.3 s / 12.2 s / 14.9 s                      | 5.9 s / 12.6 s                                   | 181 (0 junk)         |
+
+Every invariant held in all six runs (duplicates stored once; none failed or dead; our payments agree with the stub's session by
+session, the forged success never confirmed an order; no payment twice; balanced ledger). The 5 s confirmation target was
+**still missed** on this host, for the reason below.
+
+**What limited the old worker, by measurement.**
+
+- The provider call itself was cheap at the stub: 471 lookups took 1.1 s in total (2.4 ms each, `beavent_payment_provider_call_seconds`).
+  The limit was the pacing: 20 rows, one at a time, then a fixed 2-second wait, so about 10 a second at best (3 to 6 a second measured:
+  ticks of 20 rows 3 to 7 s apart on the loaded host), whatever the provider's speed, and with a real provider's 300 ms a tick of 20 took 6 s of lookups
+  (79.5 s median lag above, because the pacing also made every junk or duplicate row cost a lookup). Each row was handled in a
+  transaction that held a database connection (the system pool has 5) and a row lock while the provider was being called.
+- EXPLAIN on a copy of the tables with 400,000 notifications (2,000 waiting) and 300,000 attempts (3,000 open): the claim query
+  (`webhook_events_pending_idx`) is an index scan of 3 buffers, 1 ms: no index was missing there. Two other queries of the same path
+  were: the polling query listed `CREATED` attempts, which the partial index did not cover, so it scanned the whole attempts table
+  every tick (**220 ms** at 300,000 attempts), and finding an attempt by the provider's session id alone scanned it too
+  (**215 ms**; the unique key starts with the account). Both have indexes now (`V9_01`).
+- Once the pacing was gone a second limit showed: the confirmation of a paid ticket order is one database transaction (inventory,
+  tickets, ledger, outbox) that took 300 ms to 1 s here, and all 96 confirmations of this run are for **one ticket type**, so they
+  queue on that inventory row (`pg_stat_activity` showed the other transactions waiting on `Lock: transactionid` inside
+  `INSERT INTO events.inventory_movements`, and the apply times climbed in a staircase: 309, 498, 675, 1,065, 1,558, 2,093 ms
+  for six lookups started together). Running four lookups at once therefore overlaps the provider's time but cannot overlap those
+  confirmations. That transaction belongs to the events module's fulfilment, not to the worker; shortening what it does while the
+  inventory row is locked is the next step if a single on-sale must confirm faster than one payment per 0.3 s on staging hardware.
+
+**What changed (F1).** `PaymentWorker` claims a batch of 50 notifications in one statement (`FOR UPDATE SKIP LOCKED`, a lease in
+`locked_until`), no transaction or connection is held while the provider is asked, notifications are grouped by payment and each
+payment is looked up once (not at all when it is already paid), four lookups run at a time on the worker's own threads, rounds repeat
+while a batch is full, a stored notification wakes the worker at once (a heartbeat every second finds the rest, including those
+stored by other instances), failed lookups wait 2 s doubling to 5 min before the next try, and open payments are polled by a loop of
+their own with the same claim. The lookup uses our stored session id, never an id taken from the notification (before, a notification
+that carried a real nonce and another payment's session id could mark the payment `UNKNOWN`). The system connection pool grew from
+5 to 8. Not changed: `PaymentProcessor.apply` (the transition function), what a notification may confirm (nothing by itself).
+
+**What changed (F4).** An unsigned notification is stored only if it names one of our attempts (its `nonce` is an attempt id, or
+its session id is on an attempt); anything else is answered `200 {"received": true}` and not stored (counted as `UNKNOWN_PAYMENT`),
+so 300 junk bodies cost no rows and no lookups. One hint waits per payment (`DUPLICATE` for a second while the first is unclaimed).
+Requests are limited per address (12,000 a minute) and overall (30,000 a minute): `429`; more than 10,000 notifications waiting:
+`503`; both with `Retry-After: 30` (properties `beavent.payments.hooks.*`). Chapa's signature check and the ArifPay
+"hint only" rule are unchanged. **What this does not stop:** someone who knows a real payment's id (the payer, or anyone the payer
+shows it to) can still make the worker look that payment up once; a sender who keeps under the limits; the global limit can be used
+to push real notifications out (then polling, which does not depend on notifications, confirms the payments within seconds, so this
+is a delay, not a loss); the address limit keys on the left-most `X-Forwarded-For` like every other limit (F3, SEC-07, until the edge
+overwrites it), so only the global limit and the waiting cap hold against someone who sets that header.
+
+**Before and after on the same code path, in numbers.** 1 lookup for 5 notifications of a payment (tests); notifications stored for
+the same run 276 → 174 to 189 (a second hint for a payment that already has one waiting is not stored); junk 312 stored → 0.
+

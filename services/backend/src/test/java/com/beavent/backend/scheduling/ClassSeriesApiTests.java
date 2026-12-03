@@ -608,7 +608,12 @@ class ClassSeriesApiTests extends SchedulingTestSupport {
             for (Future<Call> f : answers) {
                 Call c = f.get();
                 statuses.add(c.status());
-                if (c.status() == 409) assertThat(c.text("code")).isEqualTo("SLOT_TAKEN");
+                // The loser of a real race is refused cleanly: the clash check names it SLOT_TAKEN, or the database
+                // settles
+                // it first with a deadlock/serialization failure (CONCURRENT_UPDATE, "please retry"); which comes first
+                // is
+                // the database's timing, so both are accepted. What must hold is one winner, one 409 and one holder.
+                if (c.status() == 409) assertThat(c.text("code")).isIn("SLOT_TAKEN", "CONCURRENT_UPDATE");
             }
             assertThat(statuses).containsExactlyInAnyOrder(200, 409);
         } finally {

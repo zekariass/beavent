@@ -159,7 +159,7 @@ class DatabaseConfiguration {
             ObjectProvider<JdbcConnectionDetails> details,
             DataSourceProperties dataSourceProperties,
             DatabaseProperties properties) {
-        return rolePool("system", properties.system(), owner(details, dataSourceProperties), properties, 5);
+        return rolePool("system", properties.system(), owner(details, dataSourceProperties), properties, 8);
     }
 
     @Bean
