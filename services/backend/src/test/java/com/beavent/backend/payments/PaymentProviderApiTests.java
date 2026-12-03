@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.beavent.backend.ApiTestSupport;
+import com.beavent.backend.TestAddresses;
 import java.nio.charset.StandardCharsets;
 import java.util.HexFormat;
 import java.util.UUID;
@@ -16,7 +17,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Slice 3.1: ArifPay is the active provider by default (docs/07 L1); its platform account and online routes exist at
- * startup; provider notifications are stored once, signed ones only with a valid signature.
+ * startup; provider notifications are stored once, signed ones only with a valid signature, and unsigned ones only when
+ * they name one of our payments.
  */
 class PaymentProviderApiTests extends ApiTestSupport {
 
@@ -52,23 +54,23 @@ class PaymentProviderApiTests extends ApiTestSupport {
     }
 
     @Test
-    void anArifPayNotificationIsStoredOnceAsAnUnsignedHint() throws Exception {
+    void anArifPayNotificationForAPaymentWeNeverMadeIsAcknowledgedAndNotStored() throws Exception {
         String nonce = UUID.randomUUID().toString();
         String body =
                 "{\"sessionId\":\"S-" + nonce + "\",\"nonce\":\"" + nonce + "\",\"transactionStatus\":\"SUCCESS\"}";
-        assertThat(call(post("/v1/hooks/arifpay"), body, null).status()).isEqualTo(200);
-        // ArifPay does not retry, but a replay (or our own test) must not be stored twice.
-        assertThat(call(post("/v1/hooks/arifpay"), body, null).status()).isEqualTo(200);
-        var stored = system.selectFrom(WEBHOOK_EVENTS)
-                .where(WEBHOOK_EVENTS.PROVIDER_CODE.eq("ARIFPAY"))
-                .and(WEBHOOK_EVENTS.PAYLOAD.cast(String.class).contains(nonce))
-                .fetch();
-        assertThat(stored).singleElement().satisfies(e -> {
-            assertThat(e.getSignatureValid()).isFalse();
-            // Stored as received; the payment worker may already have looked at it (nothing of ours matches it).
-            assertThat(e.getStatus()).isIn("RECEIVED", "IGNORED");
-            assertThat(e.getProviderAccountId()).isNotNull();
-        });
+        // Unsigned and naming no payment of ours: answered like any other (it tells a sender nothing), and not stored
+        // (plan 9.1 finding F4). Notifications for real payments are covered by PaymentNotificationTests.
+        assertThat(call(post("/v1/hooks/arifpay").header("X-Forwarded-For", TestAddresses.next()), body, null)
+                        .status())
+                .isEqualTo(200);
+        assertThat(call(post("/v1/hooks/arifpay").header("X-Forwarded-For", TestAddresses.next()), body, null)
+                        .status())
+                .isEqualTo(200);
+        assertThat(system.selectFrom(WEBHOOK_EVENTS)
+                        .where(WEBHOOK_EVENTS.PROVIDER_CODE.eq("ARIFPAY"))
+                        .and(WEBHOOK_EVENTS.PAYLOAD.cast(String.class).contains(nonce))
+                        .fetch())
+                .isEmpty();
     }
 
     @Test
