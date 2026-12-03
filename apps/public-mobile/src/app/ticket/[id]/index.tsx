@@ -128,7 +128,7 @@ export default function TicketPassScreen() {
   return (
     <Screen edges={[]}>
       {header}
-      {notice ? (
+      {pass.offline || notice ? (
         <Banner tone={notice === "old" ? "warning" : "info"}>
           {[
             pass.offline
@@ -211,6 +211,7 @@ export default function TicketPassScreen() {
               </Text>
               <Text role="caption" tone="muted" style={{ textAlign: "center" }}>
                 {t("wallet.pass.hint")}
+                {waiting || ticket.transferBlocked ? "" : ` ${t("wallet.pass.giveHint")}`}
               </Text>
               <View style={{ gap: space[1], alignItems: "center" }}>
                 <View style={{ flexDirection: "row", gap: space[1], alignItems: "center" }}>

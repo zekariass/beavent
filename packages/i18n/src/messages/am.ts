@@ -2295,6 +2295,7 @@ export const am: Catalogue = {
   "wallet.pass.qr": "የ{event} የትኬት QR ኮድ",
   "wallet.pass.where": "የት",
   "wallet.pass.hint": "በር ላይ ይህንን ኮድ ያሳዩ። ትኬቱ ክፍት ሆኖ ሳለ የስልኩ ብሩህነት ይጨምራል።",
+  "wallet.pass.giveHint": "ይህንን ትኬት ለሌላ ሰው ለመስጠት ከታች ያለውን «ለሌላ ሰው ይስጡ» ይጠቀሙ።",
   "wallet.pass.availableOffline": "በዚህ ስልክ ላይ ተቀምጧል። ያለ በይነመረብ ይሠራል።",
   "wallet.pass.updated": "መጨረሻ የታደሰው {time}",
   "wallet.pass.over.title": "ይህ ዝግጅት አብቅቷል",

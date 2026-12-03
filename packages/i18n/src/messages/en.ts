@@ -2395,6 +2395,7 @@ export const en = {
   "wallet.pass.where": "Where",
   "wallet.pass.hint":
     "Show this code at the door. The screen is brightened while the ticket is open.",
+  "wallet.pass.giveHint": 'To give this ticket to someone, use "Give to someone else" below.',
   "wallet.pass.availableOffline": "Saved on this phone. It works without internet.",
   "wallet.pass.updated": "Last updated {time}",
   "wallet.pass.over.title": "This event is over",

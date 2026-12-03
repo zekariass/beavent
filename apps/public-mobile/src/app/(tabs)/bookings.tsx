@@ -38,6 +38,8 @@ export default function BookingsScreen() {
   const router = useRouter();
   const [past, setPast] = useState(false);
   const [items, setItems] = useState<Schemas["MyAppointment"][] | null | "error">(null);
+  // The appointments request got no answer at all (no connection), as opposed to the server refusing.
+  const [unreachable, setUnreachable] = useState(false);
   const [waitlists, setWaitlists] = useState<Schemas["WaitlistEntry"][]>([]);
   // When the list was fetched: what counts as upcoming is decided then, not on every render.
   const [fetchedAt, setFetchedAt] = useState(0);
@@ -60,9 +62,14 @@ export default function BookingsScreen() {
         .then(({ data }) => {
           if (cancelled) return;
           setFetchedAt(Date.now());
+          setUnreachable(false);
           setItems(data?.items ?? "error");
         })
-        .catch(() => !cancelled && setItems("error"));
+        .catch(() => {
+          if (cancelled) return;
+          setUnreachable(true);
+          setItems("error");
+        });
       api
         .GET("/v1/me/waitlist")
         .then(({ data }) => !cancelled && setWaitlists(data?.items ?? []))
@@ -125,7 +132,9 @@ export default function BookingsScreen() {
           {items === "error" ? (
             // Tickets above still show from the phone; only the appointments could not be loaded.
             <View style={{ gap: space[3] }}>
-              <Banner tone="danger">{t("error.generic")}</Banner>
+              <Banner tone={unreachable ? "info" : "danger"}>
+                {unreachable ? t("error.offline") : t("error.generic")}
+              </Banner>
               <Button variant="secondary" label={t("action.retry")} onPress={reload} />
             </View>
           ) : items === null ? (
