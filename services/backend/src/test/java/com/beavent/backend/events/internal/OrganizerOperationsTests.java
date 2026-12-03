@@ -69,6 +69,24 @@ class OrganizerOperationsTests extends EventSalesTestSupport {
         return live.salon().owner().token();
     }
 
+    private final Map<UUID, String> freshOwners = new HashMap<>();
+    private final Map<UUID, Instant> freshAt = new HashMap<>();
+
+    /**
+     * The owner after a fresh one-time code: cancelling, postponing and voiding a ticket ask for one (SEC-06). A code
+     * is good for five minutes, so one serves the actions of a test (a phone number may ask for only a few codes an
+     * hour).
+     */
+    String fresh(Live live) throws Exception {
+        UUID org = org(live);
+        Instant at = freshAt.get(org);
+        if (at == null || at.isBefore(Instant.now().minus(2, ChronoUnit.MINUTES))) {
+            freshOwners.put(org, stepUp(live.salon().owner()));
+            freshAt.put(org, Instant.now());
+        }
+        return freshOwners.get(org);
+    }
+
     String url(Live live, String rest) {
         return path(live.salon(), "/" + live.eventId() + rest);
     }
@@ -346,7 +364,7 @@ class OrganizerOperationsTests extends EventSalesTestSupport {
                         live,
                         "/tickets/" + all.get("items").get(1).get("ticketId").asString() + "/void")),
                 Map.of("reason", "Comp ticket was a mistake"),
-                owner(live)));
+                fresh(live)));
         assertThat(attendees(live, "?status=VOID", owner(live)).get("matching").asInt())
                 .isEqualTo(1);
         assertThat(attendees(live, "?status=VALID", owner(live)).get("matching").asInt())
@@ -674,7 +692,7 @@ class OrganizerOperationsTests extends EventSalesTestSupport {
                         "SELECT starts_at FROM events.occurrences WHERE id = ?", live.occurrenceId())
                 .fetchOne(0, java.time.OffsetDateTime.class)
                 .toInstant();
-        Lifecycle.Action moved = action(call(post(url(live, "/postpone")), body, owner(live)));
+        Lifecycle.Action moved = action(call(post(url(live, "/postpone")), body, fresh(live)));
         assertThat(moved.kind()).isEqualTo("POSTPONE");
         assertThat(moved.oldStartsAt()).isEqualTo(before);
         assertThat(moved.newStartsAt()).isEqualTo(newStart);
@@ -826,7 +844,7 @@ class OrganizerOperationsTests extends EventSalesTestSupport {
                 .isEqualTo(403);
         assertThat(call(post(url(live, "/cancel")), Map.of(), null).status()).isEqualTo(401);
         Lifecycle.Action cancelled =
-                action(call(post(url(live, "/cancel")), Map.of("reason", "The artist is ill"), owner(live)));
+                action(call(post(url(live, "/cancel")), Map.of("reason", "The artist is ill"), fresh(live)));
         assertThat(cancelled.kind()).isEqualTo("CANCEL");
         assertThat(cancelled.eventStatus()).isEqualTo("CANCELLED");
         assertThat(cancelled.repeated()).isFalse();
@@ -1006,7 +1024,7 @@ class OrganizerOperationsTests extends EventSalesTestSupport {
         Lifecycle.Action cancelled = action(call(
                 post(url(live, "/cancel")),
                 Map.of("occurrenceId", live.occurrenceId().toString(), "reason", "The hall is double booked"),
-                owner(live)));
+                fresh(live)));
         assertThat(cancelled.occurrenceId()).isEqualTo(live.occurrenceId());
         assertThat(cancelled.eventStatus()).as("the other date still stands").isEqualTo("PUBLISHED");
         assertThat(cancelled.ticketsVoided()).isEqualTo(1);
@@ -1041,7 +1059,7 @@ class OrganizerOperationsTests extends EventSalesTestSupport {
                 .isPositive();
 
         // Then the whole event: what is left of it goes, and the second date's order is refunded too.
-        Lifecycle.Action all = action(call(post(url(live, "/cancel")), Map.of(), owner(live)));
+        Lifecycle.Action all = action(call(post(url(live, "/cancel")), Map.of(), fresh(live)));
         assertThat(all.occurrenceId()).isNull();
         assertThat(all.eventStatus()).isEqualTo("CANCELLED");
         assertThat(all.ordersToRefund()).isEqualTo(1);
@@ -1090,7 +1108,7 @@ class OrganizerOperationsTests extends EventSalesTestSupport {
         });
         assertThat(recoveries.cover(org(live), "ETB", 1_000).shortfallMinor()).isEqualTo(1_000);
 
-        Lifecycle.Action cancelled = action(call(post(url(live, "/cancel")), Map.of(), owner(live)));
+        Lifecycle.Action cancelled = action(call(post(url(live, "/cancel")), Map.of(), fresh(live)));
         // Everything that does not need money is done at once; the refunds wait, and say how much is missing.
         assertThat(cancelled.eventStatus()).isEqualTo("CANCELLED");
         assertThat(tickets(live, "CANCELLED")).isEqualTo(3);
@@ -1172,6 +1190,110 @@ class OrganizerOperationsTests extends EventSalesTestSupport {
                 .isIn(401, 403);
     }
 
+    // --- a fresh one-time code for the actions that cannot be undone (SEC-06, plan 9.2) --------------------------
+
+    @Test
+    void cancellingPostponingAndTakingATicketBackNeedAFreshCodeAndRepeatingNeedsNone() throws Exception {
+        Live live = live("Needs A Code", false, List.of(type("General", "FREE", 0, 20)));
+        Buyer buyer = buy(live, "General", 2, false);
+        String ticket = firstTicketOf(buyer.person(), buyer.orderId());
+        Instant start = Instant.now().plus(20, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES);
+        Map<String, Object> move = Map.of(
+                "startsAt", start.toString(),
+                "endsAt", start.plus(3, ChronoUnit.HOURS).toString(),
+                "reason", "The hall is busy");
+        Map<String, Object> why = Map.of("reason", "Paid by a stolen card");
+
+        // The owner's ordinary session is not enough: the answer tells the client to ask for a code, and nothing
+        // changed.
+        Call noPostpone = call(post(url(live, "/postpone")), move, owner(live));
+        assertThat(noPostpone.status()).isEqualTo(403);
+        assertThat(noPostpone.text("code")).isEqualTo("STEP_UP_REQUIRED");
+        Call noVoid = call(post(url(live, "/tickets/" + ticket + "/void")), why, owner(live));
+        assertThat(noVoid.status()).isEqualTo(403);
+        assertThat(noVoid.text("code")).isEqualTo("STEP_UP_REQUIRED");
+        Call noCancel = call(post(url(live, "/cancel")), Map.of("reason", "Sorry"), owner(live));
+        assertThat(noCancel.status()).isEqualTo(403);
+        assertThat(noCancel.text("code")).isEqualTo("STEP_UP_REQUIRED");
+        assertThat(tickets(live, "VALID")).isEqualTo(2);
+        assertThat(tickets(live, "CANCELLED")).isZero();
+        assertThat(count(
+                        "SELECT count(*) FROM events.lifecycle_actions WHERE event_id = ?::uuid AND kind <> 'PAUSE'",
+                        live.eventId()))
+                .isZero();
+
+        // A code that is too old, and the code of someone who is not in this business, change nothing either.
+        assertThat(call(
+                                post(url(live, "/cancel")),
+                                Map.of(),
+                                staleStepUp(live.salon().owner()))
+                        .status())
+                .isEqualTo(401);
+        Salon stranger = newSalon("Stranger " + UUID.randomUUID().toString().substring(0, 6));
+        assertThat(call(post(url(live, "/cancel")), Map.of(), stepUp(stranger.owner()))
+                        .status())
+                .isEqualTo(404);
+        // A colleague without the right is refused with a code too (rights are the same as before).
+        Person manager = newMember(live.salon(), "MANAGER");
+        Call asManager = call(post(url(live, "/cancel")), Map.of(), stepUp(manager));
+        assertThat(asManager.status()).isEqualTo(403);
+        assertThat(asManager.text("code")).isNotEqualTo("STEP_UP_REQUIRED");
+        Person door = newMember(live.salon(), "CHECK_IN_STAFF");
+        assertThat(call(post(url(live, "/tickets/" + ticket + "/void")), why, stepUp(door))
+                        .status())
+                .isEqualTo(403);
+        assertThat(tickets(live, "VALID")).isEqualTo(2);
+
+        // With a fresh code each works; asking again with the ordinary session is the same action and needs no code.
+        Lifecycle.Action voided = action(call(post(url(live, "/tickets/" + ticket + "/void")), why, fresh(live)));
+        assertThat(voided.repeated()).isFalse();
+        assertThat(action(call(post(url(live, "/tickets/" + ticket + "/void")), why, owner(live)))
+                        .repeated())
+                .isTrue();
+        Lifecycle.Action moved = action(call(post(url(live, "/postpone")), move, fresh(live)));
+        assertThat(moved.repeated()).isFalse();
+        assertThat(action(call(post(url(live, "/postpone")), move, owner(live))).repeated())
+                .isTrue();
+        Lifecycle.Action cancelled = action(call(post(url(live, "/cancel")), Map.of("reason", "Sorry"), fresh(live)));
+        assertThat(cancelled.repeated()).isFalse();
+        assertThat(action(call(post(url(live, "/cancel")), Map.of("reason", "Sorry"), owner(live)))
+                        .repeated())
+                .isTrue();
+        assertThat(audit("event.cancelled", org(live))).isEqualTo(1);
+    }
+
+    @Test
+    void oneCodeCoversACancellationAndEveryLargeRefundItStarts() throws Exception {
+        // Two orders of Br 7,000 each: every refund is above the Br 5,000 that asks for a code of its own.
+        Live live = live("Big Night", true, List.of(type("Gold", "PAID", 700_000, 20)));
+        Buyer first = buy(live, "Gold", 1, true);
+        Buyer second = buy(live, "Gold", 1, true);
+        long smallest = system.resultQuery(
+                        "SELECT min(total_minor) FROM commerce.orders WHERE id IN (?::uuid, ?::uuid)",
+                        first.orderId(),
+                        second.orderId())
+                .fetchOne(0, Long.class);
+        assertThat(smallest).isGreaterThan(500_000);
+
+        Call noCode = call(post(url(live, "/cancel")), Map.of("reason", "The artist is ill"), owner(live));
+        assertThat(noCode.status()).isEqualTo(403);
+        assertThat(noCode.text("code")).isEqualTo("STEP_UP_REQUIRED");
+        assertThat(count("SELECT count(*) FROM payments.refunds WHERE org_id = ?::uuid", org(live)))
+                .isZero();
+        assertThat(tickets(live, "VALID")).isEqualTo(2);
+
+        Lifecycle.Action cancelled =
+                action(call(post(url(live, "/cancel")), Map.of("reason", "The artist is ill"), fresh(live)));
+        assertThat(cancelled.state()).isEqualTo("DONE");
+        assertThat(cancelled.ordersRefunded()).isEqualTo(2);
+        assertThat(cancelled.refundedMinor()).isGreaterThan(2 * 500_000);
+        assertThat(count(
+                        "SELECT count(*) FROM payments.refunds WHERE org_id = ?::uuid AND amount_minor > 500000",
+                        org(live)))
+                .as("both refunds are above the threshold and were made on the one code")
+                .isEqualTo(2);
+    }
+
     // --- a ticket by hand -------------------------------------------------------------------------------------
 
     @Test
@@ -1216,7 +1338,7 @@ class OrganizerOperationsTests extends EventSalesTestSupport {
         Lifecycle.Action voided = action(call(
                 post(url(live, "/tickets/" + voidId + "/void")),
                 Map.of("reason", "Paid by a stolen card"),
-                owner(live)));
+                fresh(live)));
         assertThat(voided.kind()).isEqualTo("VOID_TICKET");
         assertThat(voided.ticketId()).isEqualTo(UUID.fromString(voidId));
         assertThat(voided.repeated()).isFalse();

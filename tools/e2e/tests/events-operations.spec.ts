@@ -77,6 +77,15 @@ test("an organizer sees sales and attendees, pauses, takes a ticket back and can
   await page.goto(`${base}?step=attendees`);
   await page.getByText("Take back").first().click();
   await page.getByLabel("Why (kept in the record)").first().fill("Comp ticket given twice");
+  // Taking a ticket back cannot be undone: the form asks for a fresh code first, then sends the same reason again.
+  await page.waitForTimeout(31_000);
+  let seen = codeCount(salon.phone);
+  await page.getByRole("button", { name: "Take this ticket back" }).first().click();
+  await expect(page.getByText(/We sent a code to/)).toBeVisible();
+  await page.getByLabel("Code", { exact: true }).fill("000000"); // a wrong code is said so and nothing is taken back
+  await page.getByRole("button", { name: "Take this ticket back" }).first().click();
+  await expect(page.getByRole("alert").first()).toBeVisible();
+  await page.getByLabel("Code", { exact: true }).fill(await codeFor(salon.phone, seen));
   await page.getByRole("button", { name: "Take this ticket back" }).first().click();
   // The row turns into "Taken back" with the reason.
   await expect(page.getByText("Comp ticket given twice")).toBeVisible();
@@ -99,6 +108,12 @@ test("an organizer sees sales and attendees, pauses, takes a ticket back and can
   await page.getByRole("button", { name: "Keep it" }).click();
   await expect(page.getByRole("button", { name: "Cancel…" })).toBeVisible();
   await page.getByRole("button", { name: "Cancel…" }).click();
+  // The cancellation asks for a fresh code (one covers the refunds it starts), then sends the same request again.
+  await page.waitForTimeout(31_000);
+  seen = codeCount(salon.phone);
+  await page.getByRole("button", { name: "Yes, cancel and refund" }).click();
+  await expect(page.getByText(/We sent a code to/)).toBeVisible();
+  await page.getByLabel("Code", { exact: true }).fill(await codeFor(salon.phone, seen));
   await page.getByRole("button", { name: "Yes, cancel and refund" }).click();
   await expect(page.getByText("This event is cancelled.")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("The band is ill")).toBeVisible();

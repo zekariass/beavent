@@ -1,5 +1,5 @@
 import { expect as baseExpect, test, type Page } from "@playwright/test";
-import { api, sql } from "../tests/seed.ts";
+import { api, sql, stepUpToken } from "../tests/seed.ts";
 import { seedPublishedEvent } from "../tests/events-support.ts";
 import { namedBuyer, payOrder, placeOrder } from "../tests/ops-support.ts";
 import { codeCount, codeFor } from "../tests/support.ts";
@@ -108,7 +108,7 @@ test("events operations · sales, attendees and manage, both languages, both the
     {
       reason: "The band is ill",
     },
-    cancelled.salon.token,
+    await stepUpToken(cancelled.salon.phone, cancelled.salon.token),
   );
 
   const waiting = await seedPublishedEvent("Advance Night", types);
@@ -121,7 +121,7 @@ test("events operations · sales, attendees and manage, both languages, both the
     {
       reason: "The hall is not safe",
     },
-    waiting.salon.token,
+    await stepUpToken(waiting.salon.phone, waiting.salon.token),
   );
   // The shot of a cancellation that waits for the organizer's advance (the state is made by hand here).
   sql(

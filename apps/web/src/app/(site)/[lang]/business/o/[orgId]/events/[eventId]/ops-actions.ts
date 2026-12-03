@@ -4,7 +4,13 @@ import { revalidatePath } from "next/cache";
 import { localToInstant } from "@beavent/venue";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, problemText } from "@/lib/business/session";
-import { sendStepUpCode, stepUpClient } from "@/lib/business/step-up";
+import {
+  actingClient,
+  proofFrom,
+  sendStepUpCode,
+  stepUpClient,
+  stepUpNeeded,
+} from "@/lib/business/step-up";
 
 // What an organizer does while an event runs (plan 6.6): pause, postpone, cancel, take one ticket back, and the
 // attendee spreadsheet (which needs a fresh code).
@@ -12,6 +18,8 @@ import { sendStepUpCode, stepUpClient } from "@/lib/business/step-up";
 export interface OpsState {
   error?: string;
   done?: string;
+  /** The API wants a fresh one-time code first (cancel, postpone, take a ticket back): ask for it and send again. */
+  stepUp?: boolean;
 }
 
 const page = (language: string, orgId: string, eventId: string) =>
@@ -68,9 +76,9 @@ export async function postponeDate(
   const doorsTime = text(form, "doorsTime");
   if (!startDate || !startTime || !endTime) return { error: t("events.ops.error") };
   const days = Number(text(form, "refundWindowDays"));
-  const { response, error } = await (
-    await portalApi(language)
-  ).POST("/v1/orgs/{orgId}/events/{eventId}/postpone", {
+  const acting = await actingClient(language, proofFrom(form));
+  if ("error" in acting) return { stepUp: true, error: acting.error };
+  const { response, error } = await acting.api.POST("/v1/orgs/{orgId}/events/{eventId}/postpone", {
     params: { path: { orgId, eventId } },
     body: {
       occurrenceId: text(form, "occurrenceId") || undefined,
@@ -81,7 +89,10 @@ export async function postponeDate(
       reason: text(form, "reason") || undefined,
     },
   });
-  if (!response.ok) return { error: problemText(error, t("events.ops.error")) };
+  if (!response.ok) {
+    if (stepUpNeeded(error)) return { stepUp: true };
+    return { error: problemText(error, t("events.ops.error")) };
+  }
   revalidatePath(page(language, orgId, eventId));
   return { done: t("events.ops.postpone.done") };
 }
@@ -95,16 +106,19 @@ export async function cancelEvent(
   form: FormData,
 ): Promise<OpsState> {
   const t = translator(routeLanguage(language));
-  const { response, error } = await (
-    await portalApi(language)
-  ).POST("/v1/orgs/{orgId}/events/{eventId}/cancel", {
+  const acting = await actingClient(language, proofFrom(form));
+  if ("error" in acting) return { stepUp: true, error: acting.error };
+  const { response, error } = await acting.api.POST("/v1/orgs/{orgId}/events/{eventId}/cancel", {
     params: { path: { orgId, eventId } },
     body: {
       occurrenceId: text(form, "occurrenceId") || undefined,
       reason: text(form, "reason") || undefined,
     },
   });
-  if (!response.ok) return { error: problemText(error, t("events.ops.error")) };
+  if (!response.ok) {
+    if (stepUpNeeded(error)) return { stepUp: true };
+    return { error: problemText(error, t("events.ops.error")) };
+  }
   revalidatePath(page(language, orgId, eventId));
   return { done: t("events.ops.cancel.done") };
 }
@@ -121,13 +135,19 @@ export async function voidTicket(
   const t = translator(routeLanguage(language));
   const reason = text(form, "reason");
   if (!reason) return { error: t("events.ops.error") };
-  const { response, error } = await (
-    await portalApi(language)
-  ).POST("/v1/orgs/{orgId}/events/{eventId}/tickets/{ticketId}/void", {
-    params: { path: { orgId, eventId, ticketId } },
-    body: { reason },
-  });
-  if (!response.ok) return { error: problemText(error, t("events.ops.error")) };
+  const acting = await actingClient(language, proofFrom(form));
+  if ("error" in acting) return { stepUp: true, error: acting.error };
+  const { response, error } = await acting.api.POST(
+    "/v1/orgs/{orgId}/events/{eventId}/tickets/{ticketId}/void",
+    {
+      params: { path: { orgId, eventId, ticketId } },
+      body: { reason },
+    },
+  );
+  if (!response.ok) {
+    if (stepUpNeeded(error)) return { stepUp: true };
+    return { error: problemText(error, t("events.ops.error")) };
+  }
   revalidatePath(page(language, orgId, eventId));
   return { done: t("events.ops.void.done") };
 }

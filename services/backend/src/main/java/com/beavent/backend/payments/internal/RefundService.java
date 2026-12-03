@@ -6,6 +6,7 @@ import static com.beavent.db.payments.Tables.PAYMENT_INTENTS;
 import static com.beavent.db.payments.Tables.PROVIDER_ACCOUNTS;
 import static com.beavent.db.payments.Tables.REFUNDS;
 
+import com.beavent.backend.identity.Assurance;
 import com.beavent.backend.ledger.Ledger;
 import com.beavent.backend.ledger.Ledger.Account;
 import com.beavent.backend.ledger.Ledger.Code;
@@ -64,6 +65,7 @@ class RefundService implements Refunds {
     private final List<StoredValue> storedValues;
     private final RecoveryService recoveries;
     private final FeeReturns feeReturns;
+    private final RefundProperties properties;
 
     RefundService(
             @SystemDb DSLContext system,
@@ -75,7 +77,8 @@ class RefundService implements Refunds {
             Outbox outbox,
             List<StoredValue> storedValues,
             RecoveryService recoveries,
-            FeeReturns feeReturns) {
+            FeeReturns feeReturns,
+            RefundProperties properties) {
         this.system = system;
         this.transactions = transactions;
         this.ledger = ledger;
@@ -86,6 +89,7 @@ class RefundService implements Refunds {
         this.storedValues = storedValues;
         this.recoveries = recoveries;
         this.feeReturns = feeReturns;
+        this.properties = properties;
     }
 
     // --- settling an order -----------------------------------------------------------------------------------------
@@ -757,6 +761,17 @@ class RefundService implements Refunds {
                 .where(REFUNDS.INTENT_ID.eq(intentId))
                 .and(REFUNDS.STATUS.in("APPROVED", "PROCESSING", "SUCCEEDED"))
                 .fetchSingle(0, Long.class);
+    }
+
+    @Override
+    public void requireStepUpIfLarge(String currency, long amountMinor, String key) {
+        boolean large = !"ETB".equals(currency == null ? null : currency.strip())
+                || amountMinor > properties.stepUpThresholdMinor();
+        if (!large || Assurance.current().orElse(null) == Assurance.STEP_UP) return;
+        // A repeated request (same key) gives back nothing more, so it needs no new code.
+        boolean repeated = transactions.execute(
+                status -> system.fetchExists(REFUNDS, REFUNDS.IDEMPOTENCY_KEY.startsWith("order:" + key + ":")));
+        if (!repeated) Assurance.requireStepUp();
     }
 
     @Override

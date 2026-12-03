@@ -1,5 +1,13 @@
 import type { Schemas } from "@beavent/api-client";
-import { Banner, Button, Text, TextField, useApp } from "@beavent/native";
+import {
+  Banner,
+  Button,
+  StepUpSheet,
+  Text,
+  TextField,
+  stepUpRequired,
+  useApp,
+} from "@beavent/native";
 import { space } from "@beavent/ui";
 import { price } from "@beavent/venue";
 import { useState } from "react";
@@ -27,6 +35,8 @@ export function RequestRow({
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"APPROVE" | "DECLINE" | null>(null);
+  // Approving a large amount asks for a fresh code (docs/03 §2.6); the same answer is sent again after it.
+  const [needsCode, setNeedsCode] = useState(false);
   const give = Math.min(parseBirr(amount), most);
 
   async function answer(decision: "APPROVE" | "DECLINE") {
@@ -50,6 +60,7 @@ export function RequestRow({
     setBusy(null);
     // The answer is 204 with no body: the status says whether it was saved.
     if (response.ok) onAnswered();
+    else if (stepUpRequired(problem)) setNeedsCode(true);
     else setError(problemText(problem, t("refundRequests.error")));
   }
 
@@ -103,6 +114,15 @@ export function RequestRow({
           onPress={() => void answer("DECLINE")}
         />
       </View>
+      <StepUpSheet
+        visible={needsCode}
+        why={t("refundRequests.stepUp.why")}
+        onClose={() => setNeedsCode(false)}
+        onConfirmed={() => {
+          setNeedsCode(false);
+          void answer("APPROVE");
+        }}
+      />
     </View>
   );
 }

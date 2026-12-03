@@ -621,7 +621,7 @@ orderRefunds:
     operationId: refundOrder
     summary: Give money back for a sale
     description: |
-      Needs `refunds.create`. Give back chosen lines (goods can go back on the shelf) or an amount, with a reason and a note.
+      Needs `refunds.create`, and a fresh one-time code (step-up; `403 STEP_UP_REQUIRED` without one) when the refund is above `beavent.refunds.step-up-threshold-minor` (Br 5,000 by default; the amount of this one refund, not the order's total; any amount in a currency other than ETB). Give back chosen lines (goods can go back on the shelf) or an amount, with a reason and a note.
       Each payment gives back its part, newest first: cash from the open drawer (`CONFLICT` when it is closed, 422 when it
       holds too little), value back on a gift card or the customer's balance, online payments through the provider or by
       hand from the finance queue; with `destination` `CREDIT` all of it stays with the business as credit for the client.
@@ -779,7 +779,7 @@ refundRequestDecision:
     summary: Approve or decline a customer's request
     description: |
       Needs `refunds.create`. Approving gives back `amountMinor` (the whole request by default, never more than was asked for)
-      of what was paid online; declining needs a note the customer is told. `CONFLICT` for a request already answered or
+      of what was paid online (the same rule as any refund the business starts: above `beavent.refunds.step-up-threshold-minor` it needs a fresh one-time code, `403 STEP_UP_REQUIRED` without one); declining needs a note the customer is told and no code. `CONFLICT` for a request already answered or
       more than is left to give back.
     parameters:
       - $ref: ../common/parameters.yaml#/OrgId

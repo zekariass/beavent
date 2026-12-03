@@ -112,7 +112,7 @@ class DoorCountersTests extends DoorTestSupport {
         assertThat(call(
                                 post(doorPath(live, "/tickets/" + general.get(3).id() + "/void")),
                                 Map.of("reason", "Wrong date"),
-                                manager.token())
+                                stepUp(manager))
                         .status())
                 .isEqualTo(200);
         JsonNode voided = counters(live, owner, "").get("totals");

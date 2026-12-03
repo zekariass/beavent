@@ -523,7 +523,7 @@ export interface paths {
         /**
          * Approve or decline a customer's request
          * @description Needs `refunds.create`. Approving gives back `amountMinor` (the whole request by default, never more than was asked for)
-         *     of what was paid online; declining needs a note the customer is told. `CONFLICT` for a request already answered or
+         *     of what was paid online (the same rule as any refund the business starts: above `beavent.refunds.step-up-threshold-minor` it needs a fresh one-time code, `403 STEP_UP_REQUIRED` without one); declining needs a note the customer is told and no code. `CONFLICT` for a request already answered or
          *     more than is left to give back.
          */
         post: operations["decideRefundRequest"];
@@ -566,7 +566,7 @@ export interface paths {
         put?: never;
         /**
          * Give money back for a sale
-         * @description Needs `refunds.create`. Give back chosen lines (goods can go back on the shelf) or an amount, with a reason and a note.
+         * @description Needs `refunds.create`, and a fresh one-time code (step-up; `403 STEP_UP_REQUIRED` without one) when the refund is above `beavent.refunds.step-up-threshold-minor` (Br 5,000 by default; the amount of this one refund, not the order's total; any amount in a currency other than ETB). Give back chosen lines (goods can go back on the shelf) or an amount, with a reason and a note.
          *     Each payment gives back its part, newest first: cash from the open drawer (`CONFLICT` when it is closed, 422 when it
          *     holds too little), value back on a gift card or the customer's balance, online payments through the provider or by
          *     hand from the finance queue; with `destination` `CREDIT` all of it stays with the business as credit for the client.
@@ -4346,7 +4346,7 @@ export interface paths {
         put?: never;
         /**
          * Give the cash back for a sale at the door
-         * @description Needs `refunds.create` for the organization (the `BOX_OFFICE` door role does not hold it). Gives the cash back out of the date's open drawer (`409` when it is closed, `422` when there is not that much in it), through the same refund machinery as any other refund (fees given back as the market's policy says), takes the tickets back (the door refuses them) and puts their places on sale again. All that is left of the sale, or the lines given. The same `Idempotency-Key` repeats nothing (`repeated`). Audited.
+         * @description Needs `refunds.create` for the organization (the `BOX_OFFICE` door role does not hold it), and a fresh one-time code (step-up; `403 STEP_UP_REQUIRED` without one) when the refund is above `beavent.refunds.step-up-threshold-minor` (Br 5,000 by default; the amount of this one refund). Gives the cash back out of the date's open drawer (`409` when it is closed, `422` when there is not that much in it), through the same refund machinery as any other refund (fees given back as the market's policy says), takes the tickets back (the door refuses them) and puts their places on sale again. All that is left of the sale, or the lines given. The same `Idempotency-Key` repeats nothing (`repeated`). Audited.
          */
         post: operations["refundBoxOfficeSale"];
         delete?: never;
@@ -4486,7 +4486,7 @@ export interface paths {
         put?: never;
         /**
          * Postpone a date to a new time
-         * @description Needs `events.publish`. Tickets stay valid and their holders are told. Holders who cannot come may ask for their money back (`POST /v1/me/event-orders/{orderId}/postponement-refund`) until `refundWindowEndsAt` (14 days by default, never after the new start). `occurrenceId` is needed when the event has several dates still to come.
+         * @description Needs `events.publish` and a fresh one-time code (step-up; `403 STEP_UP_REQUIRED` without one). Tickets stay valid and their holders are told. Holders who cannot come may ask for their money back (`POST /v1/me/event-orders/{orderId}/postponement-refund`) until `refundWindowEndsAt` (14 days by default, never after the new start). `occurrenceId` is needed when the event has several dates still to come.
          */
         post: operations["postponeEvent"];
         delete?: never;
@@ -4506,7 +4506,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel an event, or one date of it
-         * @description Needs `events.publish`. Takes every ticket of the event (or the date) back at once, stops orders waiting for payment, tells the holders and gives everyone who paid their money back through the refund machinery of Stage 5 (fees included, the business's doing). When Beavent would have to front money it does not hold for the organizer the refunds wait (`AWAITING_PREFUND`) until the shortfall is paid in advance. Repeating it changes nothing (`repeated`).
+         * @description Needs `events.publish` and a fresh one-time code (step-up; `403 STEP_UP_REQUIRED` without one); the one code covers the refunds the cancellation starts. Takes every ticket of the event (or the date) back at once, stops orders waiting for payment, tells the holders and gives everyone who paid their money back through the refund machinery of Stage 5 (fees included, the business's doing). When Beavent would have to front money it does not hold for the organizer the refunds wait (`AWAITING_PREFUND`) until the shortfall is paid in advance. Repeating it changes nothing and needs no code (`repeated`).
          */
         post: operations["cancelEvent"];
         delete?: never;
@@ -4546,7 +4546,7 @@ export interface paths {
         put?: never;
         /**
          * Take one ticket back by hand (a comp, a fraud)
-         * @description Needs `events.manage` for the event. The ticket is no longer admitted and the door sees it as void; nothing is refunded here. `409` when it was taken back already (repeating the same void is fine).
+         * @description Needs `events.manage` for the event and a fresh one-time code (step-up; `403 STEP_UP_REQUIRED` without one). The ticket is no longer admitted and the door sees it as void; nothing is refunded here. `409` when it was taken back already (repeating the same void is fine).
          */
         post: operations["voidTicket"];
         delete?: never;

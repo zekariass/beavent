@@ -511,7 +511,7 @@ class ClassSeriesApiTests extends SchedulingTestSupport {
         Call cancelled = call(
                 post(path(shop.salon(), "/" + id + "/cancel")),
                 Map.of("occurrenceId", firstDate, "reason", "The studio is being painted."),
-                shop.salon().owner().token());
+                stepUp(shop.salon().owner()));
         assertThat(cancelled.status()).as(String.valueOf(cancelled.body())).isEqualTo(200);
         assertThat(cancelled.text("kind")).isEqualTo("CANCEL");
         assertThat(held(id, "STAFF")).isEqualTo(2);
@@ -541,7 +541,7 @@ class ClassSeriesApiTests extends SchedulingTestSupport {
         assertThat(call(
                                 post(path(shop.salon(), "/" + id + "/cancel")),
                                 Map.of(),
-                                shop.salon().owner().token())
+                                stepUp(shop.salon().owner()))
                         .status())
                 .isEqualTo(200);
         assertThat(held(id, "STAFF")).isZero();
@@ -717,7 +717,7 @@ class ClassSeriesApiTests extends SchedulingTestSupport {
                         "occurrenceId", third,
                         "startsAt", at(date, "14:00").toInstant().toString(),
                         "endsAt", at(date, "15:00").toInstant().toString()),
-                owner);
+                stepUp(salon.owner()));
         clash(refused, "INSTRUCTOR", "APPOINTMENT");
         assertThat(system.resultQuery("SELECT starts_at FROM events.occurrences WHERE id = ?::uuid", third)
                         .fetchOne(0, java.time.OffsetDateTime.class)
@@ -731,7 +731,7 @@ class ClassSeriesApiTests extends SchedulingTestSupport {
                         "occurrenceId", third,
                         "startsAt", at(date, "16:00").toInstant().toString(),
                         "endsAt", at(date, "17:00").toInstant().toString()),
-                owner);
+                stepUp(salon.owner()));
         assertThat(moved.status()).as(String.valueOf(moved.body())).isEqualTo(200);
         assertThat(starts(search(shop, date, item(shop.variant(), shop.abebe()))))
                 .contains("10:00");

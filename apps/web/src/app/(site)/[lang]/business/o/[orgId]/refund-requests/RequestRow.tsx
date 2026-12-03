@@ -3,6 +3,7 @@
 import type { Schemas } from "@beavent/api-client";
 import { createTranslator, type Language, type MessageKey } from "@beavent/i18n";
 import { useState, useTransition } from "react";
+import { StepUpFields, type Proof } from "@/components/business/StepUpFields";
 import { formatPrice, inputClass, toBirr } from "@/components/business/ui";
 import { decideRefundRequest } from "./actions";
 
@@ -28,6 +29,9 @@ export function RequestRow({
   const [amount, setAmount] = useState(toBirr(most, item.currency));
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Approving a large amount asks for a fresh code: the same answer is sent again with it.
+  const [needsCode, setNeedsCode] = useState(false);
+  const [proof, setProof] = useState<Proof | null>(null);
   const [pending, start] = useTransition();
   const give = Math.min(minor(amount), most);
 
@@ -45,8 +49,16 @@ export function RequestRow({
         decision,
         decision === "APPROVE" ? give : null,
         note,
+        needsCode && proof ? proof : undefined,
       );
-      if (!r.ok) setError(r.message || t("refundRequests.error"));
+      if (r.ok) return;
+      if (r.stepUp) {
+        setNeedsCode(true);
+        setError(r.message || null);
+      } else {
+        setNeedsCode(false);
+        setError(r.message || t("refundRequests.error"));
+      }
     });
 
   return (
@@ -85,6 +97,20 @@ export function RequestRow({
           className={inputClass}
         />
       </label>
+      {needsCode ? (
+        <div className="flex max-w-xl flex-col gap-3 border-s-4 border-primary ps-4">
+          <StepUpFields
+            language={language}
+            why={t("refundRequests.stepUp.why")}
+            onProof={setProof}
+            onCancel={() => {
+              setNeedsCode(false);
+              setProof(null);
+              setError(null);
+            }}
+          />
+        </div>
+      ) : null}
       {error ? (
         <p role="alert" className="bv-type-body rounded-lg bg-danger-subtle px-4 py-3 text-fg">
           {error}
@@ -93,11 +119,13 @@ export function RequestRow({
       <div className="flex flex-wrap gap-3">
         <button
           type="button"
-          disabled={pending || give === 0}
+          disabled={pending || give === 0 || (needsCode && proof === null)}
           onClick={() => answer("APPROVE")}
           className="bv-type-label inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-focus disabled:bg-surface disabled:text-fg-subtle"
         >
-          {t("refundRequests.approve", { amount: money(give) })}
+          {needsCode
+            ? t("refundRequests.stepUp.approve", { amount: money(give) })
+            : t("refundRequests.approve", { amount: money(give) })}
         </button>
         <button
           type="button"

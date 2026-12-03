@@ -2,6 +2,7 @@ package com.beavent.backend.events.internal;
 
 import com.beavent.backend.discovery.Listings;
 import com.beavent.backend.events.Lifecycle;
+import com.beavent.backend.identity.Assurance;
 import com.beavent.backend.payments.Payments;
 import com.beavent.backend.payments.Recoveries;
 import com.beavent.backend.payments.Refunds;
@@ -362,6 +363,10 @@ class LifecycleService implements Lifecycle {
                 repeated[0] = true;
                 return;
             }
+            // Moving a date tells every holder and opens a refund window: a fresh one-time code first (SEC-06, plan
+            // 9.2).
+            // Repeating a request that was made before needs none, it changes nothing.
+            Assurance.requireStepUp();
             // A class holds its instructor and room at the new time, or the postponement is refused with what clashes.
             classLedger.move(orgId, occId, newStartsAt, newEndsAt, now);
             // Where the date was before the first postponement stays on record.
@@ -510,6 +515,10 @@ class LifecycleService implements Lifecycle {
                         .fetch(r -> r.get("id", UUID.class));
                 if (dates.isEmpty()) throw conflict("Every date of this event is over or cancelled.");
             }
+            // Cancelling takes every ticket back and refunds everyone who paid: one fresh one-time code covers all of
+            // it
+            // (the refunds this starts are not asked for again), SEC-06 and plan 9.2. A repeat changes nothing.
+            Assurance.requireStepUp();
             List<Object> binds = new ArrayList<>(dates);
             system.execute(
                     "UPDATE events.occurrences SET status = 'CANCELLED', updated_at = now() WHERE id IN " + in(dates),
@@ -807,6 +816,7 @@ class LifecycleService implements Lifecycle {
                 }
                 throw conflict("This ticket was already taken back (" + status.toLowerCase() + ").");
             }
+            Assurance.requireStepUp();
             issuance.takeBack("t.id = ?", List.of(ticketId), "VOID", why, now);
             id[0] = insertAction(orgId, userId, eventId, null, ticketId, "VOID_TICKET", why, "DONE", now);
             audited(orgId, userId, eventId, "ticket.voided_by_organizer", Map.of("ticketId", ticketId.toString()), why);

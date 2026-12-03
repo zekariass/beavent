@@ -463,7 +463,7 @@ class TicketTransferTests extends EventSalesTestSupport {
         Call voided = call(
                 post(path(live.salon(), "/" + live.eventId() + "/tickets/" + mine.id() + "/void")),
                 Map.of("reason", "Fraud"),
-                live.salon().owner().token());
+                stepUp(live.salon().owner()));
         assertThat(voided.status()).as(voided.raw()).isEqualTo(200);
         assertThat(accept(hana, offered.text("id")).status()).isEqualTo(409);
         assertThat(transferService.sweep(Instant.now())).isGreaterThanOrEqualTo(1);
@@ -582,7 +582,7 @@ class TicketTransferTests extends EventSalesTestSupport {
         assertThat(call(
                                 post(path(live.salon(), "/" + live.eventId() + "/tickets/" + x.id() + "/void")),
                                 Map.of("reason", "Fraud"),
-                                live.salon().owner().token())
+                                stepUp(live.salon().owner()))
                         .status())
                 .isEqualTo(200);
         assertThat(ticket(e, x.id()).get("transferBlocked").asString()).isEqualTo("NOT_VALID");

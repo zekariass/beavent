@@ -177,6 +177,12 @@ public class OrderRefunds {
         // 1. What is asked for, checked against what is left, and where each part of it comes from.
         Plan plan = transactions.execute(status -> plan(access, orderId, request, credit));
 
+        // A large refund in one action needs a fresh one-time code (SEC-06, plan 9.2); a small one does not, and
+        // neither
+        // does repeating a request that was made before. Customer requests are answered here too, so the same rule
+        // holds.
+        refunds.requireStepUpIfLarge(plan.currency(), plan.totalMinor(), key);
+
         // 2. The money: each payment gives its part back (idempotent per key), in a transaction of its own.
         List<Refunds.Given> done = new ArrayList<>();
         for (Portion p : plan.portions()) {
@@ -260,7 +266,8 @@ public class OrderRefunds {
             long totalMinor,
             UUID customerId,
             UUID locationId,
-            UUID sessionId) {}
+            UUID sessionId,
+            String currency) {}
 
     private Plan plan(OrgAccess access, UUID orderId, Request request, boolean credit) {
         UUID orgId = access.orgId();
@@ -369,7 +376,14 @@ public class OrderRefunds {
             }
             sessionId = session.id();
         }
-        return new Plan(portions, restocks, total, order.getCustomerId(), order.getLocationId(), sessionId);
+        return new Plan(
+                portions,
+                restocks,
+                total,
+                order.getCustomerId(),
+                order.getLocationId(),
+                sessionId,
+                order.getCurrencyCode().trim());
     }
 
     /** A payment taken online, through the provider (not at the counter, not a gift card or the customer's credit). */
