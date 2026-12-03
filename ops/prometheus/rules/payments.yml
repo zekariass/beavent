@@ -110,7 +110,7 @@ groups:
         labels: { severity: sev2, area: payments }
         annotations:
           summary: "Provider notifications arrive faster than 5 a second"
-          description: "The worker deals with about 10 a second at most. Expect a backlog, or a replay or an attack."
+          description: "The worker is limited by the provider's lookup time (4 at a time) and by the database. Expect a backlog, or a replay or an attack; the endpoint refuses new notifications with 503 above 10,000 waiting."
           runbook: docs/ops/runbooks/webhook-lag.md#storm
           dashboard: beavent-webhooks
 

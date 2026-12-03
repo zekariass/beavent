@@ -126,7 +126,7 @@ named).
 | Promo codes counted atomically | met | `OrdersService.claimRedemption` (conditional `UPDATE ... WHERE count < max`). Per-person limits are per client record, so a new phone number is a new person (accepted). |
 | Transfers | met | One pending transfer per ticket (partial unique index), 10 offers an hour per sender, 5 a day per recipient, answers and views limited (`TicketTransferService`). |
 | Holds and reservation by bots | partly | Booking holds 30 an hour per IP, guest orders 20 an hour per IP and 10 per verified phone, unpaid orders per phone capped, holds expire; the per-IP limits depend on SEC-07. |
-| Webhooks: signature, replay, idempotency | met | Chapa: HMAC compared in constant time, refused when wrong (`ChapaAdapter.verifySignature`, `WebhookInbox` l.81); ArifPay: unsigned, so stored as a hint and confirmed by a lookup of the attempt; exact replays deduplicated by body hash; size bounded (SEC-04). `PaymentProviderApiTests`. |
+| Webhooks: signature, replay, idempotency | met | Chapa: HMAC compared in constant time, refused when wrong (`ChapaAdapter.verifySignature`, `WebhookInbox` l.81); ArifPay: unsigned, so stored as a hint and confirmed by a lookup of the attempt; exact replays deduplicated by body hash; size bounded (SEC-04); an unsigned notification that names none of our payments is not stored, one hint waits per payment, and the endpoint has per-address and global request limits and a cap on waiting notifications (load-test finding F4; the address limit shares SEC-07's weakness, the global limit and the cap do not). `PaymentProviderApiTests`, `PaymentNotificationTests`. |
 
 ### V12 Files and resources
 
