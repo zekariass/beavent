@@ -13,6 +13,7 @@
     "@expo-google-fonts/noto-sans-ethiopic": "0.4.2",
     "@expo/ui": "~58.0.29",
     "expo": "~58.0.26",
+    "expo-brightness": "~58.0.3",
     "expo-constants": "~58.0.16",
     "expo-device": "~58.0.5",
     "expo-font": "~58.0.12",
@@ -29,6 +30,7 @@
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "expo-web-browser": "~58.1.0",
+    "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-native": "0.88.1",
@@ -50,8 +52,9 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "typecheck": "node -e \"require('fs').existsSync('expo-env.d.ts')||require('fs').writeFileSync('expo-env.d.ts','/// <reference types=\\\"expo/types\\\" />\\n\\n// NOTE: This file should not be edited and should be in your git ignore\\n')\" && tsc --noEmit",
-    "bundle:check": "node ../../scripts/check-bundle.mjs"
+    "typecheck": "node -e \"require('fs').existsSync('expo-env.d.ts')||require('fs').writeFileSync('expo-env.d.ts','/// <reference types=\\\"expo/types\\\" />\\n\\n// NOTE: This file should not be edited and should be in your git ignore\\n')\" && tsc --noEmit && tsc --noEmit -p test",
+    "bundle:check": "node ../../scripts/check-bundle.mjs",
+    "test": "node --test \"test/**/*.test.ts\""
   },
   "private": true
 }

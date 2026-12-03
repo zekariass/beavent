@@ -20,35 +20,56 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
+import { TicketsSection } from "@/components/wallet/tickets-section";
 import { useMenuNames } from "@/hooks/use-menu-names";
+import { splitTickets } from "@/wallet/model.ts";
+import { useWallet } from "@/wallet/use-wallet.ts";
 
 const UPCOMING = new Set(["REQUESTED", "PENDING_PAYMENT", "CONFIRMED", "ARRIVED", "IN_PROGRESS"]);
 
 /**
- * Bookings (C-4): upcoming and past appointments, grouped by day in the reader's calendar; a row opens the detail
- * (S-11). Signed out: the explanation and sign-in. Refreshes whenever the tab comes into view.
+ * Bookings (C-4): what the person has booked or bought. Upcoming and past, in two parts: tickets to events (offers sent
+ * to them first; kept on the phone so they open with no connection; a row opens the ticket pass) and appointments,
+ * grouped by day in the reader's calendar (a row opens the detail, S-11). Signed out: the explanation and sign-in.
+ * Refreshes whenever the tab comes into view.
  */
 export default function BookingsScreen() {
   const { t, signedIn, api, language } = useApp();
   const router = useRouter();
   const [past, setPast] = useState(false);
   const [items, setItems] = useState<Schemas["MyAppointment"][] | null | "error">(null);
+  // The appointments request got no answer at all (no connection), as opposed to the server refusing.
+  const [unreachable, setUnreachable] = useState(false);
   const [waitlists, setWaitlists] = useState<Schemas["WaitlistEntry"][]>([]);
   // When the list was fetched: what counts as upcoming is decided then, not on every render.
   const [fetchedAt, setFetchedAt] = useState(0);
+  const wallet = useWallet();
+  const { refresh: refreshWallet } = wallet;
+  const [attempt, setAttempt] = useState(0);
+  const reload = () => {
+    setItems(null);
+    setAttempt((n) => n + 1);
+  };
 
   useFocusEffect(
     useCallback(() => {
       if (!signedIn) return;
+      void attempt; // a retry asks again; the dependency is the point
+      refreshWallet();
       let cancelled = false;
       api
         .GET("/v1/me/appointments")
         .then(({ data }) => {
           if (cancelled) return;
           setFetchedAt(Date.now());
+          setUnreachable(false);
           setItems(data?.items ?? "error");
         })
-        .catch(() => !cancelled && setItems("error"));
+        .catch(() => {
+          if (cancelled) return;
+          setUnreachable(true);
+          setItems("error");
+        });
       api
         .GET("/v1/me/waitlist")
         .then(({ data }) => !cancelled && setWaitlists(data?.items ?? []))
@@ -56,13 +77,15 @@ export default function BookingsScreen() {
       return () => {
         cancelled = true;
       };
-    }, [api, signedIn]),
+    }, [api, signedIn, refreshWallet, attempt]),
   );
 
   const list = Array.isArray(items) ? items : [];
   const shown = list
     .filter((a) => (UPCOMING.has(a.status) && new Date(a.end).getTime() > fetchedAt) !== past)
     .sort((a, b) => (past ? b.start.localeCompare(a.start) : a.start.localeCompare(b.start)));
+  const tickets =
+    splitTickets(wallet.entries, past, wallet.now).length + (past ? 0 : wallet.offers.length);
   const names = useMenuNames(shown.flatMap((a) => (a.place ? [a.place] : [])));
   const days = new Map<string, Schemas["MyAppointment"][]>();
   for (const a of shown) {
@@ -91,11 +114,6 @@ export default function BookingsScreen() {
             onPress: () => router.push("/sign-in"),
           }}
         />
-      ) : items === "error" ? (
-        <View style={{ gap: space[3] }}>
-          <Banner tone="danger">{t("error.generic")}</Banner>
-          <Button variant="secondary" label={t("action.retry")} onPress={() => setItems(null)} />
-        </View>
       ) : (
         <>
           <View style={{ flexDirection: "row", gap: space[2] }}>
@@ -110,13 +128,24 @@ export default function BookingsScreen() {
               onPress={() => setPast(true)}
             />
           </View>
-          {items === null ? (
+          <TicketsSection wallet={wallet} past={past} />
+          {items === "error" ? (
+            // Tickets above still show from the phone; only the appointments could not be loaded.
+            <View style={{ gap: space[3] }}>
+              <Banner tone={unreachable ? "info" : "danger"}>
+                {unreachable ? t("error.offline") : t("error.generic")}
+              </Banner>
+              <Button variant="secondary" label={t("action.retry")} onPress={reload} />
+            </View>
+          ) : items === null ? (
             <SkeletonRows />
           ) : shown.length === 0 ? (
-            <EmptyState
-              title={past ? t("account.bookings.emptyPast") : t("bookings.empty.title")}
-              body={past ? undefined : t("bookings.empty.body")}
-            />
+            tickets > 0 || !wallet.settled ? null : (
+              <EmptyState
+                title={past ? t("account.bookings.emptyPast") : t("bookings.empty.title")}
+                body={past ? undefined : t("bookings.empty.body")}
+              />
+            )
           ) : (
             [...days.entries()].map(([day, group]) => (
               <View key={day} style={{ gap: space[1] }}>
