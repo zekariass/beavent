@@ -33,13 +33,12 @@ class PayoutDeskApiTests extends PayoutTestSupport {
         return new Waiting(shop, payoutOf(shop), when);
     }
 
-    private JsonNode queue(Person staff, String name) throws Exception {
-        return call(get("/v1/admin/payouts?queue=" + name), null, staff.token())
-                .body()
-                .get("items");
+    /** The whole queue: it is paged and the tests share one database. */
+    private List<JsonNode> queue(Person staff, String name) throws Exception {
+        return allItems("/v1/admin/payouts?queue=" + name, staff.token());
     }
 
-    private JsonNode find(JsonNode items, UUID id) {
+    private JsonNode find(Iterable<JsonNode> items, UUID id) {
         for (JsonNode item : items) if (item.get("id").asString().equals(id.toString())) return item;
         return null;
     }

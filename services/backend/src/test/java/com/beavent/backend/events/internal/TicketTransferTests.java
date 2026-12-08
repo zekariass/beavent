@@ -416,7 +416,8 @@ class TicketTransferTests extends EventSalesTestSupport {
                         .body()
                         .get("items"))
                 .isEmpty();
-        assertThat(transferService.sweep(Instant.now())).isGreaterThanOrEqualTo(1);
+        // Not the count: the sweep that runs in the background may have marked it first. The state is what matters.
+        transferService.sweep(Instant.now());
         assertThat(status(c)).isEqualTo("EXPIRED");
         assertThat(accept(hana, c).status()).isEqualTo(409);
         assertThat(ticket(from, mine.id()).has("transfer")).isFalse();
@@ -466,7 +467,7 @@ class TicketTransferTests extends EventSalesTestSupport {
                 stepUp(live.salon().owner()));
         assertThat(voided.status()).as(voided.raw()).isEqualTo(200);
         assertThat(accept(hana, offered.text("id")).status()).isEqualTo(409);
-        assertThat(transferService.sweep(Instant.now())).isGreaterThanOrEqualTo(1);
+        transferService.sweep(Instant.now());
         assertThat(status(offered.text("id"))).isEqualTo("CANCELLED");
     }
 

@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.beavent.backend.ApiTestSupport;
 import com.beavent.backend.TestAddresses;
+import com.beavent.backend.TestTimes;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
@@ -46,7 +47,7 @@ class DoorDevicesApiTests extends ApiTestSupport {
                                 token)
                         .status())
                 .isEqualTo(200);
-        Instant start = Instant.now().plus(10, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES);
+        Instant start = TestTimes.addisMorning(10);
         Instant end = start.plus(3, ChronoUnit.HOURS);
         Call scheduled = call(
                 put(path(salon, id, "/schedule")),
@@ -366,6 +367,45 @@ class DoorDevicesApiTests extends ApiTestSupport {
         assertThat(call(get(salon.path("/events/" + UUID.randomUUID() + "/devices")), null, token)
                         .status())
                 .isEqualTo(404);
+    }
+
+    /**
+     * Access is checked against the database's now(). An assignment that starts "now" must start at the database's now()
+     * too (the start of its own transaction, which is also its created_at), not at this machine's clock: a database
+     * clock a few milliseconds behind would answer 403 to a person who has just been added.
+     */
+    @Test
+    void aStaffAssignmentThatStartsNowStartsAtTheDatabasesNowSoAccessIsImmediate() throws Exception {
+        Salon salon = salon("Door clock");
+        Event event = event(salon, "Clock Night");
+        Person door = newMember(salon, "EVENT_STAFF");
+        for (int i = 0; i < 5; i++) {
+            Call assigned = assign(
+                    salon,
+                    event,
+                    memberId(salon, door),
+                    "CHECK_IN",
+                    null,
+                    salon.owner().token());
+            assertThat(assigned.status()).as(assigned.raw()).isEqualTo(201);
+            UUID assignment = UUID.fromString(assigned.text("id"));
+            assertThat(system.resultQuery(
+                                    "SELECT lower(valid_during) = created_at FROM events.staff_assignments WHERE id = ?",
+                                    assignment)
+                            .fetchOne(0, Boolean.class))
+                    .as("starts at the database's now()")
+                    .isTrue();
+            assertThat(assigned.body().get("active").asBoolean()).isTrue();
+            assertThat(devices(salon, event, door.token()).status())
+                    .as("access the moment the assignment is made")
+                    .isEqualTo(200);
+            assertThat(call(
+                                    delete(path(salon, event.id(), "/staff/" + assignment)),
+                                    null,
+                                    salon.owner().token())
+                            .status())
+                    .isEqualTo(204);
+        }
     }
 
     @Test

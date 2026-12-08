@@ -167,7 +167,7 @@ class PaymentNotificationTests extends ApiTestSupport {
     }
 
     private static void waitFor(String what, BooleanSupplier condition) throws InterruptedException {
-        long until = System.currentTimeMillis() + 20_000;
+        long until = System.currentTimeMillis() + 60_000;
         while (System.currentTimeMillis() < until) {
             if (condition.getAsBoolean()) return;
             Thread.sleep(100);

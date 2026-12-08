@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.beavent.backend.TestAddresses;
+import com.beavent.backend.TestTimes;
 import com.beavent.backend.events.Lifecycle;
 import com.beavent.backend.ledger.Ledger;
 import com.beavent.backend.ledger.Ledger.Links;
@@ -665,7 +666,7 @@ class OrganizerOperationsTests extends EventSalesTestSupport {
         String[] key = new String[1];
         String guestOrder = guest(live, newPhone(), "Hana Tesfaye", typeId(live, "Regular"), 1, key);
         // The guest order is waiting for payment: it is told nothing and has nothing to get back.
-        Instant newStart = Instant.now().plus(20, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES);
+        Instant newStart = TestTimes.addisMorning(20);
         Map<String, Object> body = new HashMap<>();
         body.put("startsAt", newStart.toString());
         body.put("endsAt", newStart.plus(3, ChronoUnit.HOURS).toString());
@@ -1197,7 +1198,7 @@ class OrganizerOperationsTests extends EventSalesTestSupport {
         Live live = live("Needs A Code", false, List.of(type("General", "FREE", 0, 20)));
         Buyer buyer = buy(live, "General", 2, false);
         String ticket = firstTicketOf(buyer.person(), buyer.orderId());
-        Instant start = Instant.now().plus(20, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES);
+        Instant start = TestTimes.addisMorning(20);
         Map<String, Object> move = Map.of(
                 "startsAt", start.toString(),
                 "endsAt", start.plus(3, ChronoUnit.HOURS).toString(),

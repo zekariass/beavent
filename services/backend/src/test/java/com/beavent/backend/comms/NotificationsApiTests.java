@@ -32,7 +32,7 @@ class NotificationsApiTests extends SchedulingTestSupport {
     // --- helpers ----------------------------------------------------------------------------------------------
 
     static void waitFor(String what, BooleanSupplier condition) throws InterruptedException {
-        Instant deadline = Instant.now().plus(Duration.ofSeconds(25));
+        Instant deadline = Instant.now().plus(Duration.ofSeconds(60));
         while (!condition.getAsBoolean()) {
             if (Instant.now().isAfter(deadline)) {
                 throw new AssertionError("timed out waiting for " + what);

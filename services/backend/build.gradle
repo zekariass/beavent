@@ -160,6 +160,12 @@ tasks.named('test') {
 	// in CI (OutOfMemoryError after about 8 minutes, in scheduling.*).
 	maxHeapSize = '3g'
 
+	// ./gradlew test -Pbeavent.test.tz=Pacific/Kiritimati runs the suite with another default time zone (docs/testing.md):
+	// a test that depends on the zone or the time of day of the machine it runs on fails there. Default: the JVM's own.
+	if (project.hasProperty('beavent.test.tz')) {
+		systemProperty 'user.timezone', project.property('beavent.test.tz')
+	}
+
 	// CI prints only what the log shows. Without this the log is silent until the first failure, so a stuck or
 	// slow class cannot be told apart from a healthy run. Per-test timeouts live in src/test/resources/junit-platform.properties.
 	testLogging {

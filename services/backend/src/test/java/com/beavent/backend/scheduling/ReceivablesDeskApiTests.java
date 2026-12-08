@@ -55,8 +55,7 @@ class ReceivablesDeskApiTests extends PayoutTestSupport {
     }
 
     private JsonNode row(Person who, UUID org) throws Exception {
-        for (JsonNode r :
-                call(get("/v1/admin/receivables"), null, who.token()).body().get("items")) {
+        for (JsonNode r : allItems("/v1/admin/receivables", who.token())) {
             if (r.get("orgId").asString().equals(org.toString())) return r;
         }
         return null;
