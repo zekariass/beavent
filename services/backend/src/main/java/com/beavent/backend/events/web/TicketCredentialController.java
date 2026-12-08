@@ -53,6 +53,18 @@ class TicketCredentialController {
         return noStore(tickets.mineOne(userId, ticketId));
     }
 
+    /**
+     * How the holder joins an online or hybrid event: the join link, revealed to the holder of a good ticket only (and
+     * not before the organizer's reveal time). Never cached, never logged, limited per person.
+     */
+    @GetMapping("/v1/me/tickets/{ticketId}/online")
+    ResponseEntity<TicketCredentials.OnlineAccess> online(
+            @PathVariable UUID ticketId, @AuthenticationPrincipal Jwt jwt) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        rateLimiter.hit("ticket-online:user:" + userId, 30, Duration.ofMinutes(1));
+        return noStore(tickets.online(userId, ticketId));
+    }
+
     /** The tickets of a guest's order, with their QR texts; the order's key is the proof. */
     @GetMapping("/v1/public/event-orders/{orderId}/tickets")
     ResponseEntity<TicketList> guestTickets(

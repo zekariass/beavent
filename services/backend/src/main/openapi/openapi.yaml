@@ -420,6 +420,8 @@ paths:
     $ref: ./events/paths.yaml#/myTickets
   /v1/me/tickets/{ticketId}:
     $ref: ./events/paths.yaml#/myTicket
+  /v1/me/tickets/{ticketId}/online:
+    $ref: ./events/paths.yaml#/myTicketOnline
   /v1/me/tickets/{ticketId}/transfers:
     $ref: ./events/paths.yaml#/myTicketTransfers
   /v1/me/ticket-transfers:

@@ -2,7 +2,6 @@
 // no answer at all (no connection) is "offline"; the app never treats any other failure as offline.
 import type { ApiClient } from "@beavent/api-client";
 
-import type { Place } from "./model.ts";
 import type { Outcome, WalletApi } from "./sync.ts";
 
 /** Runs a request and sorts what came back. */
@@ -28,24 +27,5 @@ export function walletApi(api: ApiClient): WalletApi {
     },
     detail: (id) =>
       outcome(() => api.GET("/v1/me/tickets/{ticketId}", { params: { path: { ticketId: id } } })),
-    async place(organizerSlug, eventSlug) {
-      const r = await outcome(() =>
-        api.GET("/v1/public/events/{organizerSlug}/{eventSlug}", {
-          params: { path: { organizerSlug, eventSlug } },
-        }),
-      );
-      if (!r.ok) return r.kind === "notFound" ? { ok: true, value: null } : r;
-      const p = r.value.place;
-      const place: Place | null = p
-        ? {
-            name: p.name,
-            ...(p.landmark ? { landmark: p.landmark } : {}),
-            ...(p.addressLine ? { addressLine: p.addressLine } : {}),
-            ...(p.city ? { city: p.city } : {}),
-            ...(Object.keys(p.area ?? {}).length > 0 ? { area: { ...p.area } } : {}),
-          }
-        : null;
-      return { ok: true, value: place };
-    },
   };
 }
