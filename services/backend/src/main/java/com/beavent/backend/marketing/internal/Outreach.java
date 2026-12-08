@@ -144,12 +144,28 @@ class Outreach {
                 + " AND s.destination_hash = encode(sha256(convert_to(" + destinationSql + ", 'UTF8')), 'hex'))";
     }
 
+    /** The most clients one audience query reads; a business with more is cut here, never left unbounded. */
+    static final int MAX_CLIENT_ROWS = 20_000;
+
+    List<Person> people(UUID orgId, Audience audience, Integer days, Instant now, String channel, UUID onlyCustomer) {
+        return people(orgId, audience, days, now, channel, onlyCustomer, null);
+    }
+
     /**
      * The people an audience reaches on a channel: followers who keep news and offers on, or clients with a recorded
      * agreement on that channel; phone numbers, addresses and phones must exist and be confirmed (people) or recorded
-     * (clients). {@code onlyCustomer} narrows to one client (automations).
+     * (clients). {@code onlyCustomer} narrows to one client (automations). {@code segment} narrows clients further to
+     * those matching a saved segment's rules: it is added to a query that already requires the agreement, so it can
+     * only remove people.
      */
-    List<Person> people(UUID orgId, Audience audience, Integer days, Instant now, String channel, UUID onlyCustomer) {
+    List<Person> people(
+            UUID orgId,
+            Audience audience,
+            Integer days,
+            Instant now,
+            String channel,
+            UUID onlyCustomer,
+            SegmentSql.Fragment segment) {
         List<Record> rows;
         if (audience == Audience.FOLLOWERS) {
             String user = switch (channel) {
@@ -179,8 +195,19 @@ class Outreach {
             };
             // Push is addressed to the person's account: the identity in the destination is the user.
             String dest = "PUSH".equals(channel) ? "'user:' || c.user_id::text" : destination(channel, "c");
-            rows = system.resultQuery(
-                            """
+            List<Object> binds = new ArrayList<>();
+            binds.add(orgId);
+            binds.add(orgId);
+            binds.add(onlyCustomer);
+            binds.add(onlyCustomer);
+            binds.add("MARKETING_" + channel);
+            String narrow = "";
+            if (segment != null) {
+                narrow = " AND (" + segment.sql() + ")";
+                binds.addAll(segment.params());
+            }
+            binds.add(MAX_CLIENT_ROWS);
+            rows = system.resultQuery("""
                             SELECT c.user_id, c.id AS customer_id, %s AS destination,
                                    -- A client the desk typed in by one name has no given name: the first word of it, unless it is a number.
                                    CASE WHEN c.first_name IS NOT NULL THEN c.first_name
@@ -195,12 +222,9 @@ class Outreach {
                                AND coalesce((SELECT k.granted FROM crm.customer_consents k
                                               WHERE k.org_id = c.org_id AND k.customer_id = c.id AND k.purpose = ?
                                               ORDER BY k.captured_at DESC, k.id DESC LIMIT 1), false)
-                            """.formatted(dest, suppressed(channel, dest), client),
-                            orgId,
-                            orgId,
-                            onlyCustomer,
-                            onlyCustomer,
-                            "MARKETING_" + channel)
+                               %s
+                             ORDER BY c.id LIMIT ?
+                            """.formatted(dest, suppressed(channel, dest), client, narrow), binds.toArray())
                     .fetch();
         }
         int window =

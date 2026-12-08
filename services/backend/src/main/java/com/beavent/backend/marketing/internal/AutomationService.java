@@ -41,18 +41,24 @@ class AutomationService implements MarketingAutomations {
     private final JsonMapper json;
     private final Audit audit;
     private final Outreach outreach;
+    private final SegmentService segments;
+    private final MarketingService marketing;
 
     AutomationService(
             @SystemDb DSLContext system,
             @SystemDb TransactionTemplate transactions,
             JsonMapper json,
             Audit audit,
-            Outreach outreach) {
+            Outreach outreach,
+            SegmentService segments,
+            MarketingService marketing) {
         this.system = system;
         this.transactions = transactions;
         this.json = json;
         this.audit = audit;
         this.outreach = outreach;
+        this.segments = segments;
+        this.marketing = marketing;
     }
 
     private static String trigger(String name) {
@@ -69,7 +75,7 @@ class AutomationService implements MarketingAutomations {
 
     // --- reading and changing ---------------------------------------------------------------------------------
 
-    private Report report(UUID automationId) {
+    private Report report(UUID orgId, UUID automationId) {
         Record r = system.resultQuery("""
                         SELECT count(*) AS n,
                                count(*) FILTER (WHERE status IN ('SENT','DELIVERED')) AS sent,
@@ -79,6 +85,16 @@ class AutomationService implements MarketingAutomations {
                                coalesce(sum(cost_minor) FILTER (WHERE status IN ('SENT','DELIVERED')), 0) AS cost
                           FROM marketing.campaign_recipients WHERE automation_id = ?
                         """, automationId).fetchSingle();
+        String currency = currencyOf(orgId);
+        int conversions = 0, received = 0;
+        long revenue = 0, receivedRevenue = 0;
+        for (MarketingService.Conv c :
+                marketing.conversionsOf("automation_id", automationId, currency).values()) {
+            conversions += c.clicked();
+            revenue += c.clickedMinor();
+            received += c.received();
+            receivedRevenue += c.receivedMinor();
+        }
         return new Report(
                 r.get("n", Integer.class),
                 r.get("sent", Integer.class),
@@ -86,10 +102,23 @@ class AutomationService implements MarketingAutomations {
                 r.get("suppressed", Integer.class),
                 r.get("clicks", Integer.class),
                 r.get("cost", Long.class),
-                outreach.costCurrency());
+                outreach.costCurrency(),
+                conversions,
+                revenue,
+                currency,
+                received,
+                receivedRevenue);
     }
 
-    private Automation automation(String trigger, Record row) {
+    private String currencyOf(UUID orgId) {
+        return system.resultQuery(
+                        "SELECT m.default_currency FROM tenant.organizations o JOIN ref.markets m ON m.id = o.home_market_id"
+                                + " WHERE o.id = ?",
+                        orgId)
+                .fetchOne(0, String.class);
+    }
+
+    private Automation automation(UUID orgId, String trigger, Record row) {
         if (row == null) {
             return new Automation(
                     trigger,
@@ -99,7 +128,8 @@ class AutomationService implements MarketingAutomations {
                     AutomationDefaults.texts(trigger),
                     Map.of(),
                     false,
-                    new Report(0, 0, 0, 0, 0, 0, outreach.costCurrency()),
+                    new Report(0, 0, 0, 0, 0, 0, outreach.costCurrency(), 0, 0, currencyOf(orgId), 0, 0),
+                    null,
                     null);
         }
         Map<String, String> custom =
@@ -114,12 +144,13 @@ class AutomationService implements MarketingAutomations {
                 custom.isEmpty() ? AutomationDefaults.texts(trigger) : custom,
                 json.readValue(row.get("subjects", JSONB.class).data(), TEXTS),
                 !custom.isEmpty(),
-                report(row.get("id", UUID.class)),
-                Outreach.instant(row, "updated_at"));
+                report(orgId, row.get("id", UUID.class)),
+                Outreach.instant(row, "updated_at"),
+                row.get("segment_id", UUID.class));
     }
 
     private static final String ROW = """
-            SELECT id, status, days, array_to_string(channels, ',') AS channels, content, subjects, updated_at
+            SELECT id, status, days, array_to_string(channels, ',') AS channels, content, subjects, updated_at, segment_id
               FROM marketing.automations WHERE org_id = ? AND trigger = ?
             """;
 
@@ -127,7 +158,8 @@ class AutomationService implements MarketingAutomations {
     public List<Automation> automations(UUID orgId) {
         List<Automation> out = new ArrayList<>();
         for (String trigger : TRIGGERS) {
-            out.add(automation(trigger, system.resultQuery(ROW, orgId, trigger).fetchOne()));
+            out.add(automation(
+                    orgId, trigger, system.resultQuery(ROW, orgId, trigger).fetchOne()));
         }
         return out;
     }
@@ -183,14 +215,19 @@ class AutomationService implements MarketingAutomations {
             }
         }
         Integer chosenDays = days;
+        if (settings.segmentId() != null) {
+            segments.fragment(orgId, settings.segmentId(), Instant.now()); // REFERENCE_NOT_FOUND for another business's
+        }
         return transactions.execute(s -> {
             Record before = system.resultQuery(ROW, orgId, trigger).fetchOne();
             system.execute(
                     """
-                    INSERT INTO marketing.automations (id, org_id, name, trigger, status, channels, content, subjects, days)
-                    VALUES (?, ?, ?, ?, ?, string_to_array(?, ','), ?::jsonb, ?::jsonb, ?)
+                    INSERT INTO marketing.automations (id, org_id, name, trigger, status, channels, content, subjects, days,
+                                                       segment_id)
+                    VALUES (?, ?, ?, ?, ?, string_to_array(?, ','), ?::jsonb, ?::jsonb, ?, ?)
                     ON CONFLICT (org_id, trigger) DO UPDATE SET status = excluded.status, channels = excluded.channels,
-                      content = excluded.content, subjects = excluded.subjects, days = excluded.days, updated_at = now()
+                      content = excluded.content, subjects = excluded.subjects, days = excluded.days,
+                      segment_id = excluded.segment_id, updated_at = now()
                     """,
                     Ids.newId(),
                     orgId,
@@ -200,7 +237,8 @@ class AutomationService implements MarketingAutomations {
                     String.join(",", channels),
                     json.writeValueAsString(texts),
                     json.writeValueAsString(subjects),
-                    chosenDays);
+                    chosenDays,
+                    settings.segmentId());
             boolean wasOn = before != null && "ACTIVE".equals(before.get("status", String.class));
             audit.record(new Audit.Entry(
                     Audit.Actor.USER,
@@ -214,7 +252,8 @@ class AutomationService implements MarketingAutomations {
                     null,
                     Map.of("channels", String.join(",", channels)),
                     null));
-            return automation(trigger, system.resultQuery(ROW, orgId, trigger).fetchSingle());
+            return automation(
+                    orgId, trigger, system.resultQuery(ROW, orgId, trigger).fetchSingle());
         });
     }
 
@@ -248,7 +287,7 @@ class AutomationService implements MarketingAutomations {
         int queued = 0;
         for (Record a : system.resultQuery("""
                         SELECT a.id, a.org_id, a.trigger, a.days, a.location_id, array_to_string(a.channels, ',') AS channels,
-                               a.content, a.subjects
+                               a.content, a.subjects, a.segment_id
                           FROM marketing.automations a JOIN tenant.organizations o ON o.id = a.org_id
                          WHERE a.status = 'ACTIVE' ORDER BY a.org_id, a.trigger LIMIT 500
                         """).fetch()) {
@@ -279,6 +318,10 @@ class AutomationService implements MarketingAutomations {
         if (due.isEmpty()) {
             return 0;
         }
+        // A segment only narrows: the agreed client is still looked up per channel below.
+        SegmentSql.Fragment narrow = a.get("segment_id", UUID.class) == null
+                ? null
+                : segments.fragment(orgId, a.get("segment_id", UUID.class), now);
         Map<String, String> custom =
                 json.readValue(a.get("content", JSONB.class).data(), TEXTS);
         Map<String, String> texts = custom.isEmpty() ? AutomationDefaults.texts(trigger) : custom;
@@ -292,7 +335,7 @@ class AutomationService implements MarketingAutomations {
             // The first channel (in the business's order) the client agreed to and can be reached on; once per period.
             for (String channel : channelsOf(a.get("channels", String.class))) {
                 List<Outreach.Person> reach =
-                        outreach.people(orgId, Marketing.Audience.CLIENTS, null, now, channel, d.customerId());
+                        outreach.people(orgId, Marketing.Audience.CLIENTS, null, now, channel, d.customerId(), narrow);
                 if (reach.isEmpty() || reach.get(0).suppressed()) continue;
                 Outreach.Source source = new Outreach.Source(null, automationId, d.period(), trigger);
                 if (outreach.queue(orgId, source, reach.get(0), channel, texts, subjects, place, orgLanguage, now)) {

@@ -1020,7 +1020,7 @@ export interface paths {
         put?: never;
         /**
          * Re-confirm identity before a sensitive action
-         * @description Returns an access token with assurance STEP_UP valid for 5 minutes (payout account changes, large refunds, exports). Answers `403` for 24 hours after the person changed their phone number (`POST /v1/me/phone-change`).
+         * @description Returns an access token with assurance STEP_UP valid for 5 minutes (payout account changes, large refunds, exports). Answers `403` for 24 hours after the person changed their phone number or email (`POST /v1/me/phone-change`, `POST /v1/me/email-change`).
          */
         post: operations["stepUp"];
         delete?: never;
@@ -1132,6 +1132,46 @@ export interface paths {
          * @description Step 2 of 2, from the same session that asked. Changes the number, signs the person out of every OTHER session, tells the old number and the verified email what happened, and holds actions that need a fresh code for 24 hours. A code works once: sending it again answers `401` and changes nothing.
          */
         post: operations["confirmPhoneChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/email-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start adding or changing the email address that signs you in
+         * @description Step 1 of 2. Needs a step-up token (a fresh code on the phone or verified email you sign in with now: `403 STEP_UP_REQUIRED` otherwise). Sends a one-time code to the NEW address (10 minutes, 5 tries, counts towards the sign-in code limits and the per-person and per-address limits of this route). The address is trimmed and lower-cased; it must be plain ASCII, at most 254 characters, with a real domain and no `+tag` (`400`; a `+` is refused so one inbox cannot sit on two accounts). It must not be the verified address of another account (`409`; compared without any `+tag` the other address carries). An unverified copy typed into another profile does not block it. Staff accounts cannot use it (`403`). For 24 hours after a change of the phone number or the email the platform gives no step-up tokens (`403`), so a second change or any action that needs a fresh code waits.
+         */
+        post: operations["requestEmailChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/email-change/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish adding or changing the email address with the code sent to the new address
+         * @description Step 2 of 2, from the same session that asked. Sets the address (verified now), signs the person out of every OTHER session, tells the old verified email and the verified phone what happened, and holds actions that need a fresh code for 24 hours. A code works once: sending it again answers `401` and changes nothing.
+         */
+        post: operations["confirmEmailChange"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4236,6 +4276,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{orgId}/door-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The events of the organization the caller may run the door for
+         * @description For door staff whose role is the organization's (`CHECK_IN_STAFF`, `BOX_OFFICE`) or who are assigned to events, and who cannot list events (`GET /events` needs `events.manage`). Lists the organization's events that are `PUBLISHED` or `SALES_PAUSED` with a date not over (a day's grace), and `COMPLETED` events with a date within a day of now, for which the caller holds a door permission (`events.manage`, `events.checkin`, `pos.sell`, `pos.cash_drawer`) by role or by assignment (an assignment to some dates lists those dates only). Never drafts, cancelled events or another organization's. Soonest first; a member with no door right gets an empty list. Not cached.
+         */
+        get: operations["listDoorEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/events/{eventId}/devices": {
         parameters: {
             query?: never;
@@ -5224,6 +5284,84 @@ export interface paths {
          * @description Needs `marketing.manage`.
          */
         post: operations["cancelCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/marketing/segments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The business's saved segments
+         * @description Needs `marketing.manage`. By name.
+         */
+        get: operations["listSegments"];
+        put?: never;
+        /**
+         * Save an audience as rules over the business's clients
+         * @description Needs `marketing.manage`. All rules must hold; at least one is required. A segment only narrows a campaign's
+         *     or an automation's audience: people are still reached only with a recorded agreement on the channel.
+         *     `VALIDATION_FAILED` for no rule or a value out of range, `REFERENCE_NOT_FOUND` for a tag that is not the
+         *     business's, `CONFLICT` for a name already used, `CONSTRAINT_VIOLATION` past 100 segments.
+         */
+        post: operations["createSegment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/marketing/segments/{segmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One segment
+         * @description Needs `marketing.manage`.
+         */
+        get: operations["getSegment"];
+        /**
+         * Change a segment's name or rules
+         * @description Needs `marketing.manage`. Campaigns and automations that use it pick up the new rules when they next run.
+         */
+        put: operations["updateSegment"];
+        post?: never;
+        /**
+         * Delete a segment
+         * @description Needs `marketing.manage`. `CONFLICT` while a campaign that is not sent yet or an automation uses it (an
+         *     audience is never widened by a delete).
+         */
+        delete: operations["deleteSegment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/marketing/segments/{segmentId}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many clients a segment selects and who a message would reach, with a few masked samples
+         * @description Needs `marketing.manage`. `matching` counts clients who match the rules; `byChannel` how many of them a message
+         *     on each channel would reach (recorded agreement, an address, not stopped). Samples are masked (name and initial,
+         *     last digits of the phone), never full contact details. Keeps the count on the segment (`lastCount`).
+         */
+        get: operations["previewSegment"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8321,6 +8459,26 @@ export interface components {
             /** @description Until when actions that need a fresh code (step-up) are refused. Absent when no hold applies. */
             sensitiveActionsHeldUntil?: components["schemas"]["Instant"];
         };
+        EmailChangeRequest: {
+            /**
+             * Format: email
+             * @description The new address. Trimmed and lower-cased; no `+tag`, ASCII only.
+             */
+            email: string;
+            /** @description Language of the email with the code (`am` or `en`). */
+            language?: string;
+        };
+        EmailChangeConfirm: {
+            challengeId: components["schemas"]["Uuid"];
+            code: string;
+        };
+        EmailChangeResult: {
+            user: components["schemas"]["Me"];
+            /** @description Other devices signed out by the change. */
+            otherSessionsEnded: number;
+            /** @description Until when actions that need a fresh code (step-up) are refused. Absent when no hold applies. */
+            sensitiveActionsHeldUntil?: components["schemas"]["Instant"];
+        };
         DeviceRegistration: {
             installationId: string;
             /** @enum {string} */
@@ -11107,6 +11265,25 @@ export interface components {
             /** @description When to publish after any review; now when absent. */
             publishAt?: components["schemas"]["Instant"];
         };
+        DoorEvent: {
+            id: components["schemas"]["Uuid"];
+            title?: string;
+            /** @description The event's status (`PUBLISHED`, `SALES_PAUSED`, `COMPLETED`; may grow). */
+            status: string;
+            /** @description IANA time zone of the first date listed. */
+            timezone?: string;
+            /** @description How the door right is held (`ORGANIZATION`, `EVENT`, `DATES`; may grow). */
+            scope: string;
+            /** @description The door permissions held for the event (`events.manage`, `events.checkin`, `pos.sell`, `pos.cash_drawer`). */
+            permissions: string[];
+            /** @description The dates the person may work that are not over (a day's grace) or cancelled, soonest first, up to 14. */
+            dates: components["schemas"]["MyDoorDate"][];
+        };
+        DoorEventList: {
+            items: components["schemas"]["DoorEvent"][];
+            /** @description Pass as `cursor` to get the next page; null on the last page. */
+            nextCursor?: string | null;
+        };
         DoorDevice: {
             id: components["schemas"]["Uuid"];
             name: string;
@@ -11195,6 +11372,8 @@ export interface components {
         DoorEventSummary: {
             id: components["schemas"]["Uuid"];
             title?: string;
+            /** @description The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
         };
         DoorPaired: {
             device: components["schemas"]["DoorDevice"];
@@ -11224,6 +11403,8 @@ export interface components {
             doorsOpenAt?: components["schemas"]["Instant"];
             allowReentry: boolean;
             status: string;
+            /** @description The IANA time zone of the date's place; for showing times only, not part of the signed digest line (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
         };
         DoorManifestEntry: {
             ticketId: components["schemas"]["Uuid"];
@@ -11368,6 +11549,8 @@ export interface components {
             occurrenceId: components["schemas"]["Uuid"];
             startsAt: components["schemas"]["Instant"];
             endsAt: components["schemas"]["Instant"];
+            /** @description The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
             status: string;
             slotLabel?: string;
             totals: components["schemas"]["DoorCounts"];
@@ -11377,6 +11560,8 @@ export interface components {
         DoorCountersSnapshot: {
             eventId: components["schemas"]["Uuid"];
             generatedAt: components["schemas"]["Instant"];
+            /** @description The IANA time zone of the first date shown; each date also carries its own (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
             totals: components["schemas"]["DoorCounts"];
             dates: components["schemas"]["DoorDateCounts"][];
         };
@@ -11421,6 +11606,8 @@ export interface components {
             serial: string;
             holderName?: string;
             occurrenceId: components["schemas"]["Uuid"];
+            /** @description The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
             detectedAt: components["schemas"]["Instant"];
             first: components["schemas"]["DoorConflictScan"];
             second: components["schemas"]["DoorConflictScan"];
@@ -11508,9 +11695,28 @@ export interface components {
             buyerName?: string;
             soldBy: components["schemas"]["Uuid"];
             soldAt: components["schemas"]["Instant"];
+            /** @description The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
         };
         BoxOfficeSaleList: {
             items: components["schemas"]["BoxOfficeSaleRow"][];
+        };
+        BoxOfficeSaleLine: {
+            id: components["schemas"]["Uuid"];
+            ticketTypeId?: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedTexts"];
+            quantity: number;
+            /** Format: int64 */
+            unitPriceMinor: number;
+            /** Format: int64 */
+            totalMinor: number;
+            refundedQuantity: number;
+            /** Format: int64 */
+            refundedMinor: number;
+            /** @description Tickets of the line that can still be given back. */
+            refundableQuantity: number;
+            /** Format: int64 */
+            refundableMinor: number;
         };
         /** @description A sale at the door. `tickets` carry their QR texts here, to print or show: a retry with the same key returns them again, and no other answer for the seller does. */
         BoxOfficeSold: {
@@ -11532,6 +11738,10 @@ export interface components {
             /** @enum {string} */
             sms: "NOT_ASKED" | "SENT" | "FAILED";
             soldAt: components["schemas"]["Instant"];
+            /** @description The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
+            /** @description The ticket lines of the sale, to choose what to give back (`BoxOfficeRefundRequest.lines`). */
+            lines?: components["schemas"]["BoxOfficeSaleLine"][];
         };
         BoxOfficeRefundRequest: {
             /** @description Which ticket lines of the sale to give back, and how many units of each; all that is left when absent. */
@@ -11558,6 +11768,8 @@ export interface components {
             repeated: boolean;
         };
         BoxOfficeDrawerState: {
+            /** @description The IANA time zone of the date's place, to show the times of the movements (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
             current?: components["schemas"]["BoxOfficeDrawerSession"];
             history: components["schemas"]["BoxOfficeDrawerSession"][];
         };
@@ -11849,8 +12061,33 @@ export interface components {
              * @description Estimated cost of what was sent, in minor units of `costCurrency` (from the configured unit prices).
              */
             costMinor: number;
+            /** @description Bookings and ticket orders credited to this channel's messages by click (see `CampaignStats`). */
+            conversions: number;
+            /**
+             * Format: int64
+             * @description What those bookings and orders came to, in minor units of the business's currency.
+             */
+            revenueMinor: number;
         };
+        /**
+         * @description What became of a campaign's messages. **Conversions**: a booking made, or tickets bought, by a person within the
+         *     attribution window (7 days by default, `beavent.marketing.attribution-window-days`) after they last clicked the
+         *     link of one of this campaign's messages; when they clicked several campaigns' links, the latest click wins.
+         *     `revenueMinor` is what was booked or ordered (an order's total, a booking's quoted prices), added up in
+         *     `revenueCurrency`; refunds and later cancellations do not reduce it. `receivedConversions` and
+         *     `receivedRevenueMinor` count the same for people who were sent a message in the window whether or not they clicked
+         *     (wider, less certain).
+         */
         CampaignStats: {
+            /** @description Bookings and ticket orders credited to the campaign by click (the primary figure). */
+            conversions: number;
+            /** Format: int64 */
+            revenueMinor: number;
+            revenueCurrency: string;
+            /** @description Bookings and orders by people who were sent a message in the window, clicked or not. */
+            receivedConversions: number;
+            /** Format: int64 */
+            receivedRevenueMinor: number;
             /** @description People left out because the campaign's or the day's message limit was reached. */
             capped: number;
             /**
@@ -11883,6 +12120,8 @@ export interface components {
             sentAt?: components["schemas"]["Instant"];
             stats: components["schemas"]["CampaignStats"];
             createdAt: components["schemas"]["Instant"];
+            /** @description The segment that narrows the audience, when there is one. */
+            segmentId?: components["schemas"]["Uuid"];
         };
         CampaignList: {
             items: components["schemas"]["Campaign"][];
@@ -11897,6 +12136,12 @@ export interface components {
             /** @description The place the link in the message opens; the first active place when absent. */
             locationId?: components["schemas"]["Uuid"];
             texts: components["schemas"]["CampaignTexts"];
+            /**
+             * @description A saved segment that narrows a clients' audience (`CLIENTS`, `PAST_CLIENTS`, `LAPSED_CLIENTS`) to the clients
+             *     matching its rules. It never widens it: who may be messaged is still decided by the agreement recorded per
+             *     channel. Not allowed with `FOLLOWERS` (`VALIDATION_FAILED`); a segment of another business is `REFERENCE_NOT_FOUND`.
+             */
+            segmentId?: components["schemas"]["Uuid"];
         };
         /** @description A message as a person will read it, with the link and the stop line. */
         MessagePreview: {
@@ -11922,6 +12167,86 @@ export interface components {
             at?: components["schemas"]["Instant"];
         };
         /**
+         * @description Every rule that is present must hold (AND); at least one must be present. Clients are the business's own, active
+         *     and not blocked. A "visit" is a completed appointment.
+         */
+        SegmentRules: {
+            /** @description Last visit longer than this many days ago (a client who never came does not match). */
+            lastVisitOlderThanDays?: number;
+            /** @description Last visit within this many days. */
+            lastVisitWithinDays?: number;
+            visitsAtLeast?: number;
+            /** @description At most this many visits (0 = never came). */
+            visitsAtMost?: number;
+            /**
+             * Format: int64
+             * @description Paid so far, net of refunds, in the business's currency (minor units), at least.
+             */
+            totalSpendAtLeastMinor?: number;
+            /** @description `true`: has a requested or confirmed booking in the future; `false`: has none. */
+            hasUpcomingBooking?: boolean;
+            /** @description Has at least one of these tags (ids of the business's tags). */
+            tagsIn?: components["schemas"]["Uuid"][];
+            /** @description Has none of these tags. */
+            tagsNotIn?: components["schemas"]["Uuid"][];
+            /** @description The client record was created after this time. */
+            createdAfter?: components["schemas"]["Instant"];
+            /** @description The client record was created before this time. */
+            createdBefore?: components["schemas"]["Instant"];
+            /** @description The client's language is one of these (`am`, `en`). */
+            languages?: string[];
+            /** @description The client's latest recorded agreement is "yes" on each of these channels. */
+            agreedChannels?: components["schemas"]["MarketingChannel"][];
+        };
+        /**
+         * @description A saved audience: rules over the business's clients. A segment only narrows a campaign's or an automation's
+         *     audience; the agreement recorded per channel still decides who may be messaged.
+         */
+        Segment: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            rules: components["schemas"]["SegmentRules"];
+            /** @description Clients that matched when the segment was last previewed (absent before the first preview or after an edit). */
+            lastCount?: number;
+            countedAt?: components["schemas"]["Instant"];
+            createdAt: components["schemas"]["Instant"];
+            updatedAt: components["schemas"]["Instant"];
+        };
+        SegmentList: {
+            items: components["schemas"]["Segment"][];
+        };
+        SegmentInput: {
+            /** @description Unique in the business (case ignored). */
+            name: string;
+            rules: components["schemas"]["SegmentRules"];
+        };
+        SegmentReach: {
+            channel: components["schemas"]["MarketingChannel"];
+            /** @description Matching clients a message on this channel would reach (agreement recorded, address on file, not stopped). */
+            reachable: number;
+            /** @description Matching clients with an agreement who stopped. */
+            suppressed: number;
+        };
+        /** @description A client the segment selects, masked. */
+        SegmentSample: {
+            customerId: components["schemas"]["Uuid"];
+            /** @description Given name and the first letter of the last name. */
+            name?: string;
+            /** @description Country code and last four digits only. */
+            phone?: string;
+            /** @description First letter and the domain only. */
+            email?: string;
+            visits: number;
+            lastVisitAt?: components["schemas"]["Instant"];
+        };
+        SegmentPreview: {
+            /** @description Clients who match the rules, whether or not they agreed to hear from the business. */
+            matching: number;
+            byChannel: components["schemas"]["SegmentReach"][];
+            /** @description A few matching clients, masked; never full contact details. */
+            samples: components["schemas"]["SegmentSample"][];
+        };
+        /**
          * @description `REBOOK_DUE`: a message some days after a visit asking the client to book again. `LAPSED_CUSTOMER`: a win-back
          *     message to a client who has not come for some days. `BIRTHDAY`: a message on the client's recorded birthday.
          *     More can appear over time: a client must show an unknown one by its name, not fail.
@@ -11929,6 +12254,14 @@ export interface components {
         AutomationTrigger: string;
         /** @description What an automation sent, in total. The cost is an estimate from the configured unit prices. */
         AutomationReport: {
+            /** @description Bookings and ticket orders credited to the automation's messages by click (same model as a campaign's). */
+            conversions: number;
+            /** Format: int64 */
+            revenueMinor: number;
+            revenueCurrency: string;
+            receivedConversions: number;
+            /** Format: int64 */
+            receivedRevenueMinor: number;
             queued: number;
             sent: number;
             failed: number;
@@ -11953,6 +12286,8 @@ export interface components {
             customText: boolean;
             report: components["schemas"]["AutomationReport"];
             updatedAt?: components["schemas"]["Instant"];
+            /** @description When set, the automation only reaches clients matching this segment (and who agreed). */
+            segmentId?: components["schemas"]["Uuid"];
         };
         AutomationList: {
             items: components["schemas"]["Automation"][];
@@ -11964,6 +12299,8 @@ export interface components {
             /** @description The template per language; empty means the platform's default. */
             texts?: components["schemas"]["CampaignTexts"];
             subjects?: components["schemas"]["CampaignSubjects"];
+            /** @description Narrow the automation to the clients of a saved segment; absent clears it. */
+            segmentId?: components["schemas"]["Uuid"];
         };
         AutomationMessage: {
             customerId?: components["schemas"]["Uuid"];
@@ -12381,7 +12718,7 @@ export interface components {
             activeSessions: number;
             /** @description Organizations the person belongs to (up to 10), owners first. */
             organizations: components["schemas"]["UserOrganization"][];
-            /** @description When the person last changed their phone number, if ever (a change holds sensitive actions for 24 hours). */
+            /** @description When the person last changed their phone number or email, if ever (a change holds sensitive actions for 24 hours). */
             phoneChangedAt?: components["schemas"]["Instant"];
         };
         UserSummaryPage: {
@@ -14873,6 +15210,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PhoneChangeResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    requestEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Code sent to the new address. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtpChallenge"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    confirmEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChangeConfirm"];
+            };
+        };
+        responses: {
+            /** @description The address is set. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailChangeResult"];
                 };
             };
             400: components["responses"]["BadRequest"];
@@ -21070,6 +21465,35 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    listDoorEvents: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorEventList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     listDoorDevices: {
         parameters: {
             query?: never;
@@ -22418,6 +22842,8 @@ export interface operations {
                 days?: number;
                 /** @description `SMS` (default), `EMAIL` or `PUSH`: who can be reached on that channel. */
                 channel?: string;
+                /** @description Narrow a clients' audience to a saved segment (never with `FOLLOWERS`). */
+                segmentId?: components["schemas"]["Uuid"];
             };
             header?: never;
             path: {
@@ -22439,6 +22865,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     listCampaigns: {
@@ -22697,6 +23124,171 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    listSegments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createSegment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentInput"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Segment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    getSegment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                segmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Segment"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateSegment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                segmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Segment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    deleteSegment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                segmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    previewSegment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                segmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentPreview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     listAutomations: {
         parameters: {
             query?: never;
@@ -22749,6 +23341,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     listAutomationMessages: {

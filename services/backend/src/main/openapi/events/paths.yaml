@@ -1496,6 +1496,37 @@ doorDevice:
               $ref: ./schemas.yaml#/DoorDeviceSelf
       '401':
         $ref: ../common/responses.yaml#/Unauthorized
+orgDoorEvents:
+  get:
+    tags: [Door]
+    operationId: listDoorEvents
+    summary: "The events of the organization the caller may run the door for"
+    description: >-
+      For door staff whose role is the organization's (`CHECK_IN_STAFF`, `BOX_OFFICE`) or who are assigned to events, and
+      who cannot list events (`GET /events` needs `events.manage`). Lists the organization's events that are `PUBLISHED`
+      or `SALES_PAUSED` with a date not over (a day's grace), and `COMPLETED` events with a date within a day of now, for
+      which the caller holds a door permission (`events.manage`, `events.checkin`, `pos.sell`, `pos.cash_drawer`) by role
+      or by assignment (an assignment to some dates lists those dates only). Never drafts, cancelled events or another
+      organization's. Soonest first; a member with no door right gets an empty list. Not cached.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: ../common/parameters.yaml#/Cursor
+      - $ref: ../common/parameters.yaml#/Limit
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/DoorEventList
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
 myDoorAssignments:
   get:
     tags: [Door]

@@ -2,6 +2,7 @@ package com.beavent.backend.marketing.web;
 
 import com.beavent.backend.marketing.Marketing;
 import com.beavent.backend.marketing.MarketingAutomations;
+import com.beavent.backend.marketing.MarketingSegments;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.tenancy.OrgAccess;
@@ -38,7 +39,13 @@ class OrgMarketingController {
             UUID locationId,
             @NotNull Map<@Size(max = 2) String, @Size(max = Marketing.MAX_TEXT * 2) String> texts,
             List<@Size(max = 20) String> channels,
-            Map<@Size(max = 2) String, @Size(max = 200) String> subjects) {}
+            Map<@Size(max = 2) String, @Size(max = 200) String> subjects,
+            UUID segmentId) {}
+
+    record SegmentInput(
+            @NotBlank @Size(max = 80) String name, @NotNull MarketingSegments.Rules rules) {}
+
+    record Segments(List<MarketingSegments.Segment> items) {}
 
     record TestInput(@Size(max = 20) String channel) {}
 
@@ -58,7 +65,8 @@ class OrgMarketingController {
             Integer days,
             List<@Size(max = 20) String> channels,
             Map<@Size(max = 2) String, @Size(max = Marketing.MAX_TEXT * 2) String> texts,
-            Map<@Size(max = 2) String, @Size(max = 200) String> subjects) {}
+            Map<@Size(max = 2) String, @Size(max = 200) String> subjects,
+            UUID segmentId) {}
 
     record Automations(List<MarketingAutomations.Automation> items) {}
 
@@ -72,10 +80,12 @@ class OrgMarketingController {
 
     private final Marketing marketing;
     private final MarketingAutomations automations;
+    private final MarketingSegments segments;
 
-    OrgMarketingController(Marketing marketing, MarketingAutomations automations) {
+    OrgMarketingController(Marketing marketing, MarketingAutomations automations, MarketingSegments segments) {
         this.marketing = marketing;
         this.automations = automations;
+        this.segments = segments;
     }
 
     private static OrgAccess access() {
@@ -84,7 +94,14 @@ class OrgMarketingController {
 
     private static Marketing.Draft draft(CampaignInput in) {
         return new Marketing.Draft(
-                in.name(), in.audience(), in.days(), in.locationId(), in.texts(), in.channels(), in.subjects());
+                in.name(),
+                in.audience(),
+                in.days(),
+                in.locationId(),
+                in.texts(),
+                in.channels(),
+                in.subjects(),
+                in.segmentId());
     }
 
     // --- audiences and campaigns ------------------------------------------------------------------------------
@@ -94,8 +111,46 @@ class OrgMarketingController {
             @PathVariable UUID orgId,
             @RequestParam Marketing.Audience audience,
             @RequestParam(required = false) Integer days,
-            @RequestParam(required = false) String channel) {
-        return marketing.audience(access().orgId(), audience, days, channel);
+            @RequestParam(required = false) String channel,
+            @RequestParam(required = false) UUID segmentId) {
+        return marketing.audience(access().orgId(), audience, days, channel, segmentId);
+    }
+
+    // --- segments ---------------------------------------------------------------------------------------------
+
+    @GetMapping("/v1/orgs/{orgId}/marketing/segments")
+    Segments segments(@PathVariable UUID orgId) {
+        return new Segments(segments.segments(access().orgId()));
+    }
+
+    @PostMapping("/v1/orgs/{orgId}/marketing/segments")
+    @ResponseStatus(HttpStatus.CREATED)
+    MarketingSegments.Segment createSegment(@PathVariable UUID orgId, @Valid @RequestBody SegmentInput body) {
+        OrgAccess access = access();
+        return segments.create(access.orgId(), access.userId(), body.name(), body.rules());
+    }
+
+    @GetMapping("/v1/orgs/{orgId}/marketing/segments/{segmentId}")
+    MarketingSegments.Segment segment(@PathVariable UUID orgId, @PathVariable UUID segmentId) {
+        return segments.segment(access().orgId(), segmentId)
+                .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "There is no such segment."));
+    }
+
+    @PutMapping("/v1/orgs/{orgId}/marketing/segments/{segmentId}")
+    MarketingSegments.Segment updateSegment(
+            @PathVariable UUID orgId, @PathVariable UUID segmentId, @Valid @RequestBody SegmentInput body) {
+        return segments.update(access().orgId(), segmentId, body.name(), body.rules());
+    }
+
+    @DeleteMapping("/v1/orgs/{orgId}/marketing/segments/{segmentId}")
+    ResponseEntity<Void> deleteSegment(@PathVariable UUID orgId, @PathVariable UUID segmentId) {
+        segments.delete(access().orgId(), segmentId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/v1/orgs/{orgId}/marketing/segments/{segmentId}/preview")
+    MarketingSegments.Preview previewSegment(@PathVariable UUID orgId, @PathVariable UUID segmentId) {
+        return segments.preview(access().orgId(), segmentId);
     }
 
     @GetMapping("/v1/orgs/{orgId}/marketing/campaigns")
@@ -195,7 +250,7 @@ class OrgMarketingController {
                 access.userId(),
                 trigger,
                 new MarketingAutomations.Settings(
-                        body.enabled(), body.days(), body.channels(), body.texts(), body.subjects()));
+                        body.enabled(), body.days(), body.channels(), body.texts(), body.subjects(), body.segmentId()));
     }
 
     @GetMapping("/v1/orgs/{orgId}/marketing/automations/{trigger}/messages")

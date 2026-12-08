@@ -80,6 +80,16 @@ final class AuthDtos {
 
     record PhoneChangeResultBody(MeBody user, int otherSessionsEnded, Instant sensitiveActionsHeldUntil) {}
 
+    record EmailChangeRequestBody(
+            @NotNull @Email @Size(max = 254) String email,
+            @Pattern(regexp = "^[a-z]{2}$") String language) {}
+
+    record EmailChangeConfirmBody(
+            @NotNull UUID challengeId,
+            @NotNull @Pattern(regexp = "^[0-9]{4,8}$") String code) {}
+
+    record EmailChangeResultBody(MeBody user, int otherSessionsEnded, Instant sensitiveActionsHeldUntil) {}
+
     record MembershipBody(
             UUID orgId,
             String orgName,

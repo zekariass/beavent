@@ -84,7 +84,7 @@ class AuthController {
                     throw new ApiException(ProblemCode.UNAUTHENTICATED);
                 }
                 userId = UUID.fromString(jwt.getSubject());
-                // Right after a phone number change no fresh codes are given (and none are sent).
+                // Right after a phone number or email change no fresh codes are given (and none are sent).
                 identifierChanges.requireNoHold(userId);
                 var user = transactions.execute(s -> accounts.byId(UUID.fromString(jwt.getSubject()))
                         .orElseThrow(() -> new ApiException(ProblemCode.UNAUTHENTICATED)));

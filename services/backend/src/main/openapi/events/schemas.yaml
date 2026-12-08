@@ -1409,6 +1409,9 @@ DoorEventSummary:
       $ref: ../common/schemas.yaml#/Uuid
     title:
       type: string
+    timezone:
+      type: string
+      description: The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC.
 DoorPairRequest:
   type: object
   required: [code, installationId, platform]
@@ -1774,6 +1777,9 @@ DoorManifestOccurrence:
       type: boolean
     status:
       type: string
+    timezone:
+      type: string
+      description: The IANA time zone of the date's place; for showing times only, not part of the signed digest line (`Africa/Addis_Ababa`); times in the answer stay UTC.
 DoorManifest:
   type: object
   required: [format, keyId, deviceId, eventId, since, version, full, hasMore, generatedAt, occurrences, entries, digest, signature]
@@ -2023,6 +2029,44 @@ MyDoorAssignmentList:
       type: array
       items:
         $ref: '#/MyDoorAssignment'
+DoorEvent:
+  type: object
+  required: [id, status, scope, permissions, dates]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    title:
+      type: string
+    status:
+      type: string
+      description: The event's status (`PUBLISHED`, `SALES_PAUSED`, `COMPLETED`; may grow).
+    timezone:
+      type: string
+      description: IANA time zone of the first date listed.
+    scope:
+      type: string
+      description: How the door right is held (`ORGANIZATION`, `EVENT`, `DATES`; may grow).
+    permissions:
+      type: array
+      description: The door permissions held for the event (`events.manage`, `events.checkin`, `pos.sell`, `pos.cash_drawer`).
+      items:
+        type: string
+    dates:
+      type: array
+      description: The dates the person may work that are not over (a day's grace) or cancelled, soonest first, up to 14.
+      items:
+        $ref: '#/MyDoorDate'
+DoorEventList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/DoorEvent'
+    nextCursor:
+      type: [string, 'null']
+      description: Pass as `cursor` to get the next page; null on the last page.
 DoorConflictScan:
   type: object
   required: [scanId, deviceId, deviceName, scannedAt, receivedAt]
@@ -2079,6 +2123,9 @@ DoorConflict:
       type: string
     occurrenceId:
       $ref: ../common/schemas.yaml#/Uuid
+    timezone:
+      type: string
+      description: The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC.
     detectedAt:
       $ref: ../common/schemas.yaml#/Instant
     first:
@@ -2468,6 +2515,9 @@ DoorDateCounts:
       $ref: ../common/schemas.yaml#/Instant
     endsAt:
       $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+      description: The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC.
     status:
       type: string
     slotLabel:
@@ -2490,6 +2540,9 @@ DoorCountersSnapshot:
       $ref: ../common/schemas.yaml#/Uuid
     generatedAt:
       $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+      description: The IANA time zone of the first date shown; each date also carries its own (`Africa/Addis_Ababa`); times in the answer stay UTC.
     totals:
       $ref: '#/DoorCounts'
     dates:
@@ -2637,6 +2690,44 @@ BoxOfficeSold:
       enum: [NOT_ASKED, SENT, FAILED]
     soldAt:
       $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+      description: The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC.
+    lines:
+      type: array
+      description: The ticket lines of the sale, to choose what to give back (`BoxOfficeRefundRequest.lines`).
+      items:
+        $ref: '#/BoxOfficeSaleLine'
+BoxOfficeSaleLine:
+  type: object
+  required:
+    [id, name, quantity, unitPriceMinor, totalMinor, refundedQuantity, refundedMinor, refundableQuantity, refundableMinor]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    ticketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      $ref: '#/LocalizedTexts'
+    quantity:
+      type: integer
+    unitPriceMinor:
+      type: integer
+      format: int64
+    totalMinor:
+      type: integer
+      format: int64
+    refundedQuantity:
+      type: integer
+    refundedMinor:
+      type: integer
+      format: int64
+    refundableQuantity:
+      type: integer
+      description: Tickets of the line that can still be given back.
+    refundableMinor:
+      type: integer
+      format: int64
 BoxOfficeSaleRow:
   type: object
   required: [orderId, orderNumber, status, currency, totalMinor, refundedMinor, tickets, ticketsValid, soldBy, soldAt]
@@ -2665,6 +2756,9 @@ BoxOfficeSaleRow:
       $ref: ../common/schemas.yaml#/Uuid
     soldAt:
       $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+      description: The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC.
 BoxOfficeSaleList:
   type: object
   required: [items]
@@ -2677,6 +2771,9 @@ BoxOfficeDrawerState:
   type: object
   required: [history]
   properties:
+    timezone:
+      type: string
+      description: The IANA time zone of the date's place, to show the times of the movements (`Africa/Addis_Ababa`); times in the answer stay UTC.
     current:
       $ref: '#/BoxOfficeDrawerSession'
     history:

@@ -185,6 +185,10 @@ paths:
     $ref: ./identity/paths.yaml#/mePhoneChange
   /v1/me/phone-change/confirm:
     $ref: ./identity/paths.yaml#/mePhoneChangeConfirm
+  /v1/me/email-change:
+    $ref: ./identity/paths.yaml#/meEmailChange
+  /v1/me/email-change/confirm:
+    $ref: ./identity/paths.yaml#/meEmailChangeConfirm
   /v1/me/devices:
     $ref: ./identity/paths.yaml#/meDevices
   /v1/me/devices/{installationId}:
@@ -510,6 +514,8 @@ paths:
     $ref: ./events/paths.yaml#/orgEventSubmit
   /v1/orgs/{orgId}/events/{eventId}/withdraw:
     $ref: ./events/paths.yaml#/orgEventWithdraw
+  /v1/orgs/{orgId}/door-events:
+    $ref: ./events/paths.yaml#/orgDoorEvents
   /v1/orgs/{orgId}/events/{eventId}/devices:
     $ref: ./events/paths.yaml#/orgEventDevices
   /v1/orgs/{orgId}/events/{eventId}/devices/{deviceId}/pairing-code:
@@ -606,6 +612,12 @@ paths:
     $ref: ./marketing/paths.yaml#/marketingCampaignSchedule
   /v1/orgs/{orgId}/marketing/campaigns/{campaignId}/cancel:
     $ref: ./marketing/paths.yaml#/marketingCampaignCancel
+  /v1/orgs/{orgId}/marketing/segments:
+    $ref: ./marketing/paths.yaml#/marketingSegments
+  /v1/orgs/{orgId}/marketing/segments/{segmentId}:
+    $ref: ./marketing/paths.yaml#/marketingSegment
+  /v1/orgs/{orgId}/marketing/segments/{segmentId}/preview:
+    $ref: ./marketing/paths.yaml#/marketingSegmentPreview
   /v1/orgs/{orgId}/marketing/automations:
     $ref: ./marketing/paths.yaml#/marketingAutomations
   /v1/orgs/{orgId}/marketing/automations/{trigger}:
