@@ -19,9 +19,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * What a captured payment means for an order of tickets (plan 6.4): the reserved tickets are taken (confirmed), and the
- * order's tickets are issued (6.5) and the order is announced. A payment that arrives after the reservation ran out takes
- * the tickets again if they are still there, and goes back to the buyer if they are not (docs/04 §5).
+ * What a captured payment means for an order of tickets (plan 6.4): the order's tickets are issued (6.5), the order is
+ * announced and the reserved tickets are taken (confirmed, last: {@link #takeStock}). A payment that arrives after the
+ * reservation ran out takes the tickets again if they are still there, and goes back to the buyer if they are not
+ * (docs/04 §5).
  */
 @Component
 class EventFulfilment implements PaymentFulfilment {
@@ -54,9 +55,9 @@ class EventFulfilment implements PaymentFulfilment {
         if (OrderInventory.taken(system, orderId)) {
             return Outcome.CONFIRMED; // already taken (a repeated call)
         }
-        if (OrderInventory.holding(system, orderId)) {
-            // Paid in time: the reserved tickets become sold.
-            OrderInventory.confirm(system, orgId, orderId, null);
+        if (!OrderInventory.open(system, orderId).isEmpty()) {
+            // Paid in time: the tickets are issued and the order announced now; the reserved tickets become sold in
+            // takeStock, which the payment calls last, right before its ledger postings.
             announce(orgId, orderId);
             return Outcome.CONFIRMED;
         }
@@ -71,6 +72,22 @@ class EventFulfilment implements PaymentFulfilment {
         }
         log.info("Late payment for ticket order {}: the tickets are gone, refunding", orderId);
         return Outcome.REFUND;
+    }
+
+    /**
+     * The reserved tickets of an order paid in time become sold. The movement locks the date's stock rows (shared by every
+     * order of the on-sale) until the commit, so it is written last, after the tickets were issued (docs/ops/
+     * load-test-report.md §7). It moves nothing between "taken" and "free": reserved goes down by what sold goes up, so
+     * no other order can be refused or let in because of it. The order is locked by the payment, so nothing can release
+     * the reservation between {@code onPaid} and here. Nothing is left to convert after a late payment (its tickets were
+     * sold again in {@code onPaid}) or a repeated call.
+     */
+    @Override
+    public void takeStock(UUID orgId, UUID orderId) {
+        List<OrderInventory.Move> reserved = OrderInventory.open(system, orderId);
+        if (!reserved.isEmpty()) {
+            OrderInventory.confirm(system, orgId, orderId, null, reserved);
+        }
     }
 
     /**
