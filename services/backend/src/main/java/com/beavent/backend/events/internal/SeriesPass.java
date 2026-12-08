@@ -110,17 +110,18 @@ class SeriesPass {
     }
 
     /** Records the dates a pass line covers, in date order. Call before the line's places are reserved. */
-    static void record(DSLContext db, UUID orgId, UUID orderId, UUID lineId, List<UUID> dates) {
+    static void record(DSLContext db, UUID orgId, UUID orderId, UUID lineId, List<UUID> dates, String currency) {
         short index = 1;
         for (UUID date : dates) {
             db.execute(
-                    "INSERT INTO events.pass_dates (org_id, order_id, order_line_id, occurrence_id, date_index)"
-                            + " VALUES (?, ?, ?, ?, ?)",
+                    "INSERT INTO events.pass_dates (org_id, order_id, order_line_id, occurrence_id, date_index,"
+                            + " currency_code) VALUES (?, ?, ?, ?, ?, ?)",
                     orgId,
                     orderId,
                     lineId,
                     date,
-                    index++);
+                    index++,
+                    currency);
         }
     }
 

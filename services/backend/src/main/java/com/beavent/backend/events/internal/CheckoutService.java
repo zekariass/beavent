@@ -459,7 +459,8 @@ class CheckoutService implements Checkout {
                             .toList());
             // A series pass lists the dates it covers before its places are taken on every one of them (plan 6.7).
             if (cart.passDates() != null) {
-                SeriesPass.record(dsl, orgId, placed.orderId(), placed.lineIds().get(0), cart.passDates());
+                SeriesPass.record(
+                        dsl, orgId, placed.orderId(), placed.lineIds().get(0), cart.passDates(), basket.currency());
             }
             // The tickets are kept for the buyer: reserved for the payment window, or taken at once when it is free.
             if (free) {
