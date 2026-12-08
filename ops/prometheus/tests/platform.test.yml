@@ -140,7 +140,7 @@ tests:
           - exp_labels: { severity: sev3, area: messaging }
             exp_annotations:
               summary: "Sign-in codes sent in the last 24 hours passed 70% of the daily ceiling"
-              description: "The ceiling for all codes is beavent.auth.otp.total-per-day (default 5,000), published as beavent_otp_ceiling{limit=\"total_day\"}, so this alert follows the configuration. Look for one address, number or foreign prefix behind it (the refused counter by reason says which limit is working) and check the SMS provider's bill."
+              description: 'The ceiling for all codes is beavent.auth.otp.total-per-day (default 5,000), published as beavent_otp_ceiling{limit="total_day"}, so this alert follows the configuration. Look for one address, number or foreign prefix behind it (the refused counter by reason says which limit is working) and check the SMS provider''s bill.'
               runbook: docs/ops/runbooks/sms-provider-failure.md#sign-in-code-volume
               dashboard: beavent-messaging
 
