@@ -3,6 +3,7 @@ package com.beavent.backend.identity.web;
 import com.beavent.backend.identity.Assurance;
 import com.beavent.backend.identity.internal.Accounts;
 import com.beavent.backend.identity.internal.ClientContext;
+import com.beavent.backend.identity.internal.OAuthNonces;
 import com.beavent.backend.identity.internal.Otps;
 import com.beavent.backend.identity.internal.Profiles;
 import com.beavent.backend.identity.internal.Sessions;
@@ -39,6 +40,7 @@ class AuthController {
     private final Profiles profiles;
     private final TransactionTemplate transactions;
     private final RateLimiter rateLimiter;
+    private final OAuthNonces oauthNonces;
 
     AuthController(
             Otps otps,
@@ -47,7 +49,8 @@ class AuthController {
             Accounts accounts,
             Profiles profiles,
             @IdentityDb TransactionTemplate transactions,
-            RateLimiter rateLimiter) {
+            RateLimiter rateLimiter,
+            OAuthNonces oauthNonces) {
         this.otps = otps;
         this.signIn = signIn;
         this.sessions = sessions;
@@ -55,6 +58,7 @@ class AuthController {
         this.profiles = profiles;
         this.transactions = transactions;
         this.rateLimiter = rateLimiter;
+        this.oauthNonces = oauthNonces;
     }
 
     @PostMapping("/v1/auth/otp/request")
@@ -137,6 +141,15 @@ class AuthController {
                 request.getRemoteAddr(),
                 request.getHeader("User-Agent"));
         return result(outcome);
+    }
+
+    /** A single-use nonce for a Google or Apple sign-in (SEC-10); the app gives it to the provider and back to us. */
+    @PostMapping("/v1/auth/oauth/nonce")
+    ResponseEntity<OAuthNonceBody> issueOAuthNonce(
+            @Valid @RequestBody OAuthNonceRequestBody body, HttpServletRequest request) {
+        rateLimiter.hit("oauth:nonce:ip:" + request.getRemoteAddr(), 60, Duration.ofHours(1));
+        OAuthNonces.Issued issued = oauthNonces.issue(body.provider(), body.clientApp());
+        return ResponseEntity.status(HttpStatus.CREATED).body(new OAuthNonceBody(issued.nonce(), issued.expiresAt()));
     }
 
     @PostMapping("/v1/auth/oauth/{provider}")
