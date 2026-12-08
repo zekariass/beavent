@@ -267,6 +267,72 @@ meSession:
         $ref: ../common/responses.yaml#/Unauthorized
       '404':
         $ref: ../common/responses.yaml#/NotFound
+mePhoneChange:
+  post:
+    tags: [Me]
+    operationId: requestPhoneChange
+    summary: Start changing the phone number that signs you in
+    description: >-
+      Step 1 of 2. Needs a step-up token (a fresh code on the number or email you sign in with now: `403
+      STEP_UP_REQUIRED` otherwise). Sends a one-time code to the NEW number (10 minutes, 5 tries, counts towards the
+      sign-in code limits). The new number must not belong to another account (`409`). Staff accounts cannot use it.
+      For 24 hours after a change the platform gives no step-up tokens (`403`), so a second change or any action that
+      needs a fresh code waits.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/PhoneChangeRequest
+    responses:
+      '202':
+        description: Code sent to the new number.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/OtpChallenge
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+mePhoneChangeConfirm:
+  post:
+    tags: [Me]
+    operationId: confirmPhoneChange
+    summary: Finish changing the phone number with the code sent to the new number
+    description: >-
+      Step 2 of 2, from the same session that asked. Changes the number, signs the person out of every OTHER session,
+      tells the old number and the verified email what happened, and holds actions that need a fresh code for 24
+      hours. A code works once: sending it again answers `401` and changes nothing.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/PhoneChangeConfirm
+    responses:
+      '200':
+        description: The number is changed.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/PhoneChangeResult
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
 meDevices:
   post:
     tags: [Me]

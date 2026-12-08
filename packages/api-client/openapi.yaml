@@ -1810,6 +1810,66 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/me/phone-change:
+    post:
+      tags:
+        - Me
+      operationId: requestPhoneChange
+      summary: Start changing the phone number that signs you in
+      description: 'Step 1 of 2. Needs a step-up token (a fresh code on the number or email you sign in with now: `403 STEP_UP_REQUIRED` otherwise). Sends a one-time code to the NEW number (10 minutes, 5 tries, counts towards the sign-in code limits). The new number must not belong to another account (`409`). Staff accounts cannot use it. For 24 hours after a change the platform gives no step-up tokens (`403`), so a second change or any action that needs a fresh code waits.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhoneChangeRequest'
+      responses:
+        '202':
+          description: Code sent to the new number.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtpChallenge'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/me/phone-change/confirm:
+    post:
+      tags:
+        - Me
+      operationId: confirmPhoneChange
+      summary: Finish changing the phone number with the code sent to the new number
+      description: 'Step 2 of 2, from the same session that asked. Changes the number, signs the person out of every OTHER session, tells the old number and the verified email what happened, and holds actions that need a fresh code for 24 hours. A code works once: sending it again answers `401` and changes nothing.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhoneChangeConfirm'
+      responses:
+        '200':
+          description: The number is changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhoneChangeResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/me/devices:
     post:
       tags:
@@ -11339,7 +11399,8 @@ paths:
       tags:
         - Admin
       operationId: searchUsers
-      summary: Search people by phone, email, name or id
+      summary: Find a person for support (masked, audited, rate limited)
+      description: 'Needs `admin.users.manage` or `admin.support`; staff see people of their own markets. `q` is needed and has at least 4 characters (`400` otherwise): the end of a phone number, the start of an email, part of a name, or an id. Phone numbers and emails come back masked, never a code or a token. Every person shown is written to the audit log (`admin.user_viewed`; the search text is not kept). At most 25 per page; 60 searches per 10 minutes.'
       parameters:
         - name: q
           in: query
@@ -11361,6 +11422,119 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/admin/users/{userId}/sessions/revoke:
+    post:
+      tags:
+        - Admin
+      operationId: endUserSessions
+      summary: Sign a person out of every device (audited, step-up)
+      description: Needs `admin.users.manage` in the person's market and a fresh code. Every refresh token and access token of the person stops working at once. The person is told by text, push and inbox. Never for a staff account or your own.
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueReason'
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountAction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/admin/users/{userId}/suspension:
+    post:
+      tags:
+        - Admin
+      operationId: suspendUser
+      summary: Suspend an account and end its sessions (audited, step-up)
+      description: ACTIVE or LOCKED to SUSPENDED. The person cannot sign in or refresh until restored, and is told. Same rules as ending sessions. Repeating it changes nothing (`409` for a closed or merged account).
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueReason'
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountAction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags:
+        - Admin
+      operationId: restoreUser
+      summary: Restore a suspended account (audited, step-up)
+      description: SUSPENDED to ACTIVE; the person signs in again with a code and is told. Needs a reason in the body.
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueReason'
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountAction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/admin/verification-cases:
     get:
       tags:
@@ -15675,6 +15849,44 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Session'
+    PhoneChangeRequest:
+      type: object
+      required:
+        - phone
+      properties:
+        phone:
+          type: string
+          pattern: ^\+[1-9][0-9]{6,14}$
+          description: The new number, E.164.
+        language:
+          type: string
+          pattern: ^[a-z]{2}$
+          description: Language of the text message with the code (`am` or `en`).
+    PhoneChangeConfirm:
+      type: object
+      required:
+        - challengeId
+        - code
+      properties:
+        challengeId:
+          $ref: '#/components/schemas/Uuid'
+        code:
+          type: string
+          pattern: ^[0-9]{4,8}$
+    PhoneChangeResult:
+      type: object
+      required:
+        - user
+        - otherSessionsEnded
+      properties:
+        user:
+          $ref: '#/components/schemas/Me'
+        otherSessionsEnded:
+          type: integer
+          description: Other devices signed out by the change.
+        sensitiveActionsHeldUntil:
+          $ref: '#/components/schemas/Instant'
+          description: Until when actions that need a fresh code (step-up) are refused. Absent when no hold applies.
     DeviceRegistration:
       type: object
       required:
@@ -25493,6 +25705,19 @@ components:
           description: Empty without the audit permission.
           items:
             $ref: '#/components/schemas/AuditEntry'
+    UserOrganization:
+      type: object
+      required:
+        - orgId
+        - displayName
+        - isOwner
+      properties:
+        orgId:
+          $ref: '#/components/schemas/Uuid'
+        displayName:
+          type: string
+        isOwner:
+          type: boolean
     UserSummary:
       type: object
       required:
@@ -25501,13 +25726,17 @@ components:
         - createdAt
         - isStaff
         - membershipCount
+        - activeSessions
+        - organizations
       properties:
         id:
           $ref: '#/components/schemas/Uuid'
         phone:
           type: string
+          description: Masked, for example `+251•••••4567`.
         email:
           type: string
+          description: Masked, for example `a•••@example.com`.
         displayName:
           type: string
         status:
@@ -25522,6 +25751,17 @@ components:
           type: boolean
         membershipCount:
           type: integer
+        activeSessions:
+          type: integer
+          description: Sessions (devices) signed in now.
+        organizations:
+          type: array
+          description: Organizations the person belongs to (up to 10), owners first.
+          items:
+            $ref: '#/components/schemas/UserOrganization'
+        phoneChangedAt:
+          $ref: '#/components/schemas/Instant'
+          description: When the person last changed their phone number, if ever (a change holds sensitive actions for 24 hours).
     UserSummaryPage:
       type: object
       required:
@@ -25534,6 +25774,29 @@ components:
             $ref: '#/components/schemas/UserSummary'
         page:
           $ref: '#/components/schemas/PageInfo'
+    AdminVenueReason:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+    AccountAction:
+      type: object
+      required:
+        - userId
+        - status
+        - sessionsEnded
+      properties:
+        userId:
+          $ref: '#/components/schemas/Uuid'
+        status:
+          type: string
+          description: The account status afterwards (extensible).
+        sessionsEnded:
+          type: integer
     CaseSummaryPage:
       type: object
       required:
@@ -26426,15 +26689,6 @@ components:
         confirmLiveEvents:
           type: boolean
           description: Needed to change the name, place or coordinates while `liveEvents` is above zero.
-    AdminVenueReason:
-      type: object
-      required:
-        - reason
-      properties:
-        reason:
-          type: string
-          minLength: 5
-          maxLength: 500
     ReconciliationAccount:
       type: object
       required:

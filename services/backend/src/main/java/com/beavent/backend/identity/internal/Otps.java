@@ -83,13 +83,27 @@ public class Otps {
             String ipAddress,
             String language,
             Map<String, Object> extraContext) {
+        return request(phone, emailAddress, purpose, channel, userId, ipAddress, language, extraContext, config.ttl());
+    }
+
+    /** Like the plain request, with a life of its own for the code (a phone number change allows ten minutes). */
+    public Challenge request(
+            String phone,
+            String emailAddress,
+            String purpose,
+            String channel,
+            UUID userId,
+            String ipAddress,
+            String language,
+            Map<String, Object> extraContext,
+            java.time.Duration ttl) {
         String target = phone != null ? phone : emailAddress.strip().toLowerCase(java.util.Locale.ROOT);
         String destination = crypto.destinationHash(target);
         caps.check(destination, phone, ipAddress);
         String code = Crypto.randomDigits(config.codeLength());
         UUID id = UUID.randomUUID();
         Instant now = Instant.now();
-        Instant expires = now.plus(config.ttl());
+        Instant expires = now.plus(ttl);
         Map<String, Object> context = new java.util.HashMap<>(extraContext == null ? Map.of() : extraContext);
         context.put(phone != null ? "phone" : "email", target);
         transactions.executeWithoutResult(status -> {

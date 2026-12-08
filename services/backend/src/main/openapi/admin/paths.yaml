@@ -73,7 +73,12 @@ adminUsers:
   get:
     tags: [Admin]
     operationId: searchUsers
-    summary: Search people by phone, email, name or id
+    summary: Find a person for support (masked, audited, rate limited)
+    description: >-
+      Needs `admin.users.manage` or `admin.support`; staff see people of their own markets. `q` is needed and has at
+      least 4 characters (`400` otherwise): the end of a phone number, the start of an email, part of a name, or an
+      id. Phone numbers and emails come back masked, never a code or a token. Every person shown is written to the
+      audit log (`admin.user_viewed`; the search text is not kept). At most 25 per page; 60 searches per 10 minutes.
     parameters:
       - name: q
         in: query
@@ -95,6 +100,121 @@ adminUsers:
         $ref: ../common/responses.yaml#/Unauthorized
       '403':
         $ref: ../common/responses.yaml#/Forbidden
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+adminUserSessionsRevoke:
+  post:
+    tags: [Admin]
+    operationId: endUserSessions
+    summary: Sign a person out of every device (audited, step-up)
+    description: >-
+      Needs `admin.users.manage` in the person's market and a fresh code. Every refresh token and access token of the
+      person stops working at once. The person is told by text, push and inbox. Never for a staff account or your own.
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/AdminVenueReason
+    responses:
+      '200':
+        description: Done.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/AccountAction
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+adminUserSuspension:
+  post:
+    tags: [Admin]
+    operationId: suspendUser
+    summary: Suspend an account and end its sessions (audited, step-up)
+    description: >-
+      ACTIVE or LOCKED to SUSPENDED. The person cannot sign in or refresh until restored, and is told. Same rules as
+      ending sessions. Repeating it changes nothing (`409` for a closed or merged account).
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/AdminVenueReason
+    responses:
+      '200':
+        description: Done.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/AccountAction
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+  delete:
+    tags: [Admin]
+    operationId: restoreUser
+    summary: Restore a suspended account (audited, step-up)
+    description: >-
+      SUSPENDED to ACTIVE; the person signs in again with a code and is told. Needs a reason in the body.
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/AdminVenueReason
+    responses:
+      '200':
+        description: Done.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/AccountAction
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
 adminCases:
   get:
     tags: [Admin]

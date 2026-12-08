@@ -1098,6 +1098,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/phone-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start changing the phone number that signs you in
+         * @description Step 1 of 2. Needs a step-up token (a fresh code on the number or email you sign in with now: `403 STEP_UP_REQUIRED` otherwise). Sends a one-time code to the NEW number (10 minutes, 5 tries, counts towards the sign-in code limits). The new number must not belong to another account (`409`). Staff accounts cannot use it. For 24 hours after a change the platform gives no step-up tokens (`403`), so a second change or any action that needs a fresh code waits.
+         */
+        post: operations["requestPhoneChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/phone-change/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish changing the phone number with the code sent to the new number
+         * @description Step 2 of 2, from the same session that asked. Changes the number, signs the person out of every OTHER session, tells the old number and the verified email what happened, and holds actions that need a fresh code for 24 hours. A code works once: sending it again answers `401` and changes nothing.
+         */
+        post: operations["confirmPhoneChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/devices": {
         parameters: {
             query?: never;
@@ -5773,11 +5813,58 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search people by phone, email, name or id */
+        /**
+         * Find a person for support (masked, audited, rate limited)
+         * @description Needs `admin.users.manage` or `admin.support`; staff see people of their own markets. `q` is needed and has at least 4 characters (`400` otherwise): the end of a phone number, the start of an email, part of a name, or an id. Phone numbers and emails come back masked, never a code or a token. Every person shown is written to the audit log (`admin.user_viewed`; the search text is not kept). At most 25 per page; 60 searches per 10 minutes.
+         */
         get: operations["searchUsers"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{userId}/sessions/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign a person out of every device (audited, step-up)
+         * @description Needs `admin.users.manage` in the person's market and a fresh code. Every refresh token and access token of the person stops working at once. The person is told by text, push and inbox. Never for a staff account or your own.
+         */
+        post: operations["endUserSessions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{userId}/suspension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspend an account and end its sessions (audited, step-up)
+         * @description ACTIVE or LOCKED to SUSPENDED. The person cannot sign in or refresh until restored, and is told. Same rules as ending sessions. Repeating it changes nothing (`409` for a closed or merged account).
+         */
+        post: operations["suspendUser"];
+        /**
+         * Restore a suspended account (audited, step-up)
+         * @description SUSPENDED to ACTIVE; the person signs in again with a code and is told. Needs a reason in the body.
+         */
+        delete: operations["restoreUser"];
         options?: never;
         head?: never;
         patch?: never;
@@ -7921,6 +8008,23 @@ export interface components {
         };
         SessionList: {
             items: components["schemas"]["Session"][];
+        };
+        PhoneChangeRequest: {
+            /** @description The new number, E.164. */
+            phone: string;
+            /** @description Language of the text message with the code (`am` or `en`). */
+            language?: string;
+        };
+        PhoneChangeConfirm: {
+            challengeId: components["schemas"]["Uuid"];
+            code: string;
+        };
+        PhoneChangeResult: {
+            user: components["schemas"]["Me"];
+            /** @description Other devices signed out by the change. */
+            otherSessionsEnded: number;
+            /** @description Until when actions that need a fresh code (step-up) are refused. Absent when no hold applies. */
+            sensitiveActionsHeldUntil?: components["schemas"]["Instant"];
         };
         DeviceRegistration: {
             installationId: string;
@@ -11862,9 +11966,16 @@ export interface components {
             /** @description Empty without the audit permission. */
             recentAudit: components["schemas"]["AuditEntry"][];
         };
+        UserOrganization: {
+            orgId: components["schemas"]["Uuid"];
+            displayName: string;
+            isOwner: boolean;
+        };
         UserSummary: {
             id: components["schemas"]["Uuid"];
+            /** @description Masked, for example `+251•••••4567`. */
             phone?: string;
+            /** @description Masked, for example `a•••@example.com`. */
             email?: string;
             displayName?: string;
             status: string;
@@ -11873,10 +11984,25 @@ export interface components {
             lastLoginAt?: components["schemas"]["Instant"];
             isStaff: boolean;
             membershipCount: number;
+            /** @description Sessions (devices) signed in now. */
+            activeSessions: number;
+            /** @description Organizations the person belongs to (up to 10), owners first. */
+            organizations: components["schemas"]["UserOrganization"][];
+            /** @description When the person last changed their phone number, if ever (a change holds sensitive actions for 24 hours). */
+            phoneChangedAt?: components["schemas"]["Instant"];
         };
         UserSummaryPage: {
             items: components["schemas"]["UserSummary"][];
             page: components["schemas"]["PageInfo"];
+        };
+        AdminVenueReason: {
+            reason: string;
+        };
+        AccountAction: {
+            userId: components["schemas"]["Uuid"];
+            /** @description The account status afterwards (extensible). */
+            status: string;
+            sessionsEnded: number;
         };
         CaseSummaryPage: {
             items: components["schemas"]["CaseSummary"][];
@@ -12213,9 +12339,6 @@ export interface components {
             accessibility?: components["schemas"]["LocalizedText"];
             /** @description Needed to change the name, place or coordinates while `liveEvents` is above zero. */
             confirmLiveEvents?: boolean;
-        };
-        AdminVenueReason: {
-            reason: string;
         };
         ReconciliationAccount: {
             id: components["schemas"]["Uuid"];
@@ -14213,6 +14336,64 @@ export interface operations {
             204: components["responses"]["NoContent"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    requestPhoneChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Code sent to the new number. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtpChallenge"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    confirmPhoneChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneChangeConfirm"];
+            };
+        };
+        responses: {
+            /** @description The number is changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneChangeResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     registerDevice: {
@@ -22948,6 +23129,102 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    endUserSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVenueReason"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountAction"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    suspendUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVenueReason"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountAction"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    restoreUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVenueReason"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountAction"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     listVerificationQueue: {

@@ -63,6 +63,39 @@ OtpChallenge:
     codeLength:
       type: integer
       examples: [6]
+PhoneChangeRequest:
+  type: object
+  required: [phone]
+  properties:
+    phone:
+      type: string
+      pattern: ^\+[1-9][0-9]{6,14}$
+      description: The new number, E.164.
+    language:
+      type: string
+      pattern: ^[a-z]{2}$
+      description: Language of the text message with the code (`am` or `en`).
+PhoneChangeConfirm:
+  type: object
+  required: [challengeId, code]
+  properties:
+    challengeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    code:
+      type: string
+      pattern: ^[0-9]{4,8}$
+PhoneChangeResult:
+  type: object
+  required: [user, otherSessionsEnded]
+  properties:
+    user:
+      $ref: '#/Me'
+    otherSessionsEnded:
+      type: integer
+      description: Other devices signed out by the change.
+    sensitiveActionsHeldUntil:
+      $ref: ../common/schemas.yaml#/Instant
+      description: Until when actions that need a fresh code (step-up) are refused. Absent when no hold applies.
 OtpVerify:
   type: object
   required: [challengeId, code]

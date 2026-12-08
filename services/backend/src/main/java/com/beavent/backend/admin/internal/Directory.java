@@ -2,7 +2,6 @@ package com.beavent.backend.admin.internal;
 
 import static com.beavent.db.iam.Tables.USERS;
 import static com.beavent.db.iam.Tables.USER_PROFILES;
-import static com.beavent.db.iam.Tables.USER_STAFF_ROLES;
 import static com.beavent.db.ref.Tables.MARKETS;
 import static com.beavent.db.tenant.Tables.LEGAL_ENTITIES;
 import static com.beavent.db.tenant.Tables.LOCATIONS;
@@ -19,7 +18,6 @@ import java.util.UUID;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Record;
-import org.jooq.impl.DSL;
 import org.springframework.stereotype.Component;
 
 /** Organization and user search for support and operations, limited to the staff member's markets. */
@@ -128,75 +126,6 @@ public class Directory {
                 entities,
                 kyb.casesOf(orgId),
                 staff.can("admin.audit.view") ? auditTrail.recent(orgId, 20) : List.of());
-    }
-
-    public AdminBodies.Page<AdminBodies.UserSummary> searchUsers(
-            StaffAccess staff, String query, String cursor, int limit) {
-        if (!staff.can("admin.users.manage") && !staff.can("admin.support")) {
-            throw new ApiException(ProblemCode.FORBIDDEN, "Your staff role does not allow searching people.");
-        }
-        Condition condition = DSL.noCondition();
-        if (query != null && !query.isBlank()) {
-            String q = query.strip();
-            String digits = q.replaceAll("[^0-9]", "");
-            UUID id = parseUuid(q);
-            if (id != null) {
-                condition = USERS.ID.eq(id);
-            } else if (q.contains("@")) {
-                condition = USERS.EMAIL.eq(q);
-            } else if (digits.length() >= 6
-                    && digits.length() == q.replaceAll("[\\s+()-]", "").length()) {
-                // Phone numbers are matched on their last nine digits (local formats: 09..., +2519...).
-                condition = USERS.PHONE_E164.endsWith(digits.substring(Math.max(0, digits.length() - 9)));
-            } else {
-                String like = "%" + q.replace("%", "\\%").replace("_", "\\_") + "%";
-                condition = USER_PROFILES
-                        .DISPLAY_NAME
-                        .likeIgnoreCase(like)
-                        .or(DSL.concat(USER_PROFILES.FIRST_NAME, DSL.val(" "), USER_PROFILES.LAST_NAME)
-                                .likeIgnoreCase(like));
-            }
-        }
-        if (cursor != null) {
-            condition = condition.and(USERS.ID.lt(cursorId(cursor)));
-        }
-        var staffRoles = DSL.exists(DSL.selectOne()
-                .from(USER_STAFF_ROLES)
-                .where(USER_STAFF_ROLES.USER_ID.eq(USERS.ID), USER_STAFF_ROLES.REVOKED_AT.isNull()));
-        var memberships = DSL.selectCount()
-                .from(MEMBERS)
-                .where(MEMBERS.USER_ID.eq(USERS.ID), MEMBERS.STATUS.eq("ACTIVE"))
-                .asField("memberships");
-        List<AdminBodies.UserSummary> rows = system.select(
-                        USERS.asterisk(),
-                        USER_PROFILES.DISPLAY_NAME,
-                        USER_PROFILES.FIRST_NAME,
-                        USER_PROFILES.LAST_NAME,
-                        DSL.field(staffRoles).as("is_staff"),
-                        memberships)
-                .from(USERS)
-                .leftJoin(USER_PROFILES)
-                .on(USER_PROFILES.USER_ID.eq(USERS.ID))
-                .where(condition)
-                .orderBy(USERS.ID.desc())
-                .limit(limit + 1)
-                .fetch(r -> new AdminBodies.UserSummary(
-                        r.get(USERS.ID),
-                        r.get(USERS.PHONE_E164),
-                        r.get(USERS.EMAIL),
-                        name(
-                                r.get(USER_PROFILES.DISPLAY_NAME),
-                                r.get(USER_PROFILES.FIRST_NAME),
-                                r.get(USER_PROFILES.LAST_NAME)),
-                        r.get(USERS.STATUS),
-                        r.get(USERS.COUNTRY_CODE),
-                        r.get(USERS.CREATED_AT).toInstant(),
-                        r.get(USERS.LAST_LOGIN_AT) == null
-                                ? null
-                                : r.get(USERS.LAST_LOGIN_AT).toInstant(),
-                        r.get("is_staff", Boolean.class),
-                        r.get("memberships", Integer.class)));
-        return page(rows, limit, AdminBodies.UserSummary::id);
     }
 
     static AdminBodies.OrgSummary orgSummary(Record row) {
