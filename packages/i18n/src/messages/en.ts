@@ -2412,6 +2412,11 @@ export const en = {
     "This may be out of date. A ticket given away or taken back since then is corrected when you're back online.",
   "wallet.offer.title": "Ticket offer",
   "wallet.give.title": "Give a ticket",
+  "portal.calendar.class": "Class",
+  "portal.calendar.classSubstitute": "Substitute",
+  "portal.calendar.classOpen": "Open this class: {title}",
+  "events.class.checkOutsideHours":
+    "Nothing clashes, but the instructor is not working on {count} of these dates (see their working hours). You can still save.",
 } as const;
 
 export type MessageKey = keyof typeof en;

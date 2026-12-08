@@ -98,6 +98,7 @@ export default function CalendarScreen() {
     ? [
         ...calendar.staff.flatMap((s) => s.working.flatMap((w) => [w.start, w.end])),
         ...calendar.appointments.flatMap((a) => [a.start, a.end]),
+        ...(calendar.classes ?? []).flatMap((c) => [c.start, c.end]),
       ].map(minutesOf)
     : [];
   const first = Math.min(8 * 60, ...marks.map((x) => Math.floor(x / 60) * 60));
@@ -237,6 +238,42 @@ export default function CalendarScreen() {
                             </Text>
                           </View>
                         ))}
+                      {(calendar.classes ?? [])
+                        .filter((c) => c.staffId === person.staffId)
+                        .map((c) => {
+                          const title =
+                            c.title[language] ?? c.title.en ?? Object.values(c.title)[0] ?? "";
+                          return (
+                            <View
+                              key={c.occurrenceId}
+                              accessible
+                              accessibilityLabel={`${t("portal.calendar.class")}: ${title}, ${range(c.start, c.end).standard}`}
+                              style={{
+                                position: "absolute",
+                                start: 4,
+                                end: 4,
+                                top: top(c.start),
+                                height: span(c.start, c.end),
+                                borderRadius: radius.md,
+                                borderWidth: 1,
+                                borderStartWidth: 3,
+                                borderColor: colors.border,
+                                borderStartColor: colors.primary,
+                                backgroundColor: colors.surface,
+                                padding: space[1],
+                              }}
+                            >
+                              <Text role="label" lines={1}>
+                                {title}
+                              </Text>
+                              <Text role="caption" tone="muted" lines={1}>
+                                {[t("portal.calendar.class"), c.roomName]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </Text>
+                            </View>
+                          );
+                        })}
                       {calendar.appointments.flatMap((visit) =>
                         visit.items
                           .filter((i) => i.staffId === person.staffId)

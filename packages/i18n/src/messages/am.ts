@@ -2309,4 +2309,9 @@ export const am: Catalogue = {
   "wallet.stale.old": "ይህ መረጃ የቆየ ሊሆን ይችላል። ከዚያ በኋላ ለሌላ የተሰጠ ወይም የተመለሰ ትኬት ወደ መስመር ሲመለሱ ይስተካከላል።",
   "wallet.offer.title": "የትኬት ጥያቄ",
   "wallet.give.title": "ትኬት ይስጡ",
+  "portal.calendar.class": "ክፍል",
+  "portal.calendar.classSubstitute": "ምትክ",
+  "portal.calendar.classOpen": "ይህን ክፍል ይክፈቱ፦ {title}",
+  "events.class.checkOutsideHours":
+    "ምንም አይጋጭም፤ ነገር ግን አሠልጣኙ ከእነዚህ ቀኖች ውስጥ በ{count} ቀን አይሠሩም (የሥራ ሰዓታቸውን ይመልከቱ)። አሁንም ማስቀመጥ ይችላሉ።",
 };

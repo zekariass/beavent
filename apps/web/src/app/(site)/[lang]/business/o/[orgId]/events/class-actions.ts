@@ -53,7 +53,14 @@ export async function saveClass(
       body,
     });
     if (!data) return refusal(error, t("events.class.error"));
-    return data.ok ? { done: t("events.class.checkOk") } : { clashes: data.clashes };
+    if (!data.ok) return { clashes: data.clashes };
+    // A warning, not a refusal: the instructor's rota does not cover every date, and the class may still be saved.
+    const outside = data.outsideHours?.length ?? 0;
+    return {
+      done: outside
+        ? t("events.class.checkOutsideHours", { count: outside })
+        : t("events.class.checkOk"),
+    };
   }
   const { response, error } = await api.PUT("/v1/orgs/{orgId}/events/{eventId}/class", {
     params: { path: { orgId, eventId } },

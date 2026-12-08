@@ -482,37 +482,36 @@ class ClassService implements Classes {
                         }
                         UUID defaultStaff = series.get("instructor_staff_id", UUID.class);
                         UUID defaultRoom = series.get("room_resource_id", UUID.class);
+                        // Asking for who already holds the date changes nothing and tells nobody.
+                        ClassLedger.Holders current =
+                                ledger.holders(List.of(occurrenceId)).get(occurrenceId);
+                        UUID newStaff = change.instructorStaffId() != null
+                                        && (current == null
+                                                || !change.instructorStaffId().equals(current.staffId()))
+                                ? change.instructorStaffId()
+                                : null;
+                        UUID newRoom = change.roomResourceId() != null
+                                        && (current == null
+                                                || !change.roomResourceId().equals(current.resourceId()))
+                                ? change.roomResourceId()
+                                : null;
+                        if (newStaff == null && newRoom == null) {
+                            return;
+                        }
                         ClassLedger.Date d = new ClassLedger.Date(
                                 occurrenceId, instant(date, "starts_at"), instant(date, "ends_at"));
-                        if (change.instructorStaffId() != null) {
+                        if (newStaff != null) {
                             ledger.hold(
-                                    orgId,
-                                    location,
-                                    change.instructorStaffId(),
-                                    null,
-                                    List.of(d),
-                                    !change.instructorStaffId().equals(defaultStaff),
-                                    now);
+                                    orgId, location, newStaff, null, List.of(d), !newStaff.equals(defaultStaff), now);
                         }
-                        if (change.roomResourceId() != null) {
-                            ledger.hold(
-                                    orgId,
-                                    location,
-                                    null,
-                                    change.roomResourceId(),
-                                    List.of(d),
-                                    !change.roomResourceId().equals(defaultRoom),
-                                    now);
+                        if (newRoom != null) {
+                            ledger.hold(orgId, location, null, newRoom, List.of(d), !newRoom.equals(defaultRoom), now);
                         }
                         system.execute("UPDATE events.events SET updated_at = now() WHERE id = ?", eventId);
                         Map<String, Object> after = new LinkedHashMap<>();
                         after.put("occurrenceId", occurrenceId.toString());
-                        if (change.instructorStaffId() != null)
-                            after.put(
-                                    "instructorStaffId",
-                                    change.instructorStaffId().toString());
-                        if (change.roomResourceId() != null)
-                            after.put("roomResourceId", change.roomResourceId().toString());
+                        if (newStaff != null) after.put("instructorStaffId", newStaff.toString());
+                        if (newRoom != null) after.put("roomResourceId", newRoom.toString());
                         audit.record(new Audit.Entry(
                                 Audit.Actor.USER,
                                 userId,
@@ -523,8 +522,13 @@ class ClassService implements Classes {
                                 null,
                                 after,
                                 null));
-                        outbox.publish(new DomainEvent(
-                                "event", eventId, "event.class_date_changed", 1, orgId, Map.copyOf(after)));
+                        // The holders of tickets for this date are told (comms): one action for this change, so a
+                        // redelivered announcement adds nothing.
+                        Map<String, Object> announced = new LinkedHashMap<>(after);
+                        announced.put("eventId", eventId.toString());
+                        announced.put("actionId", UUID.randomUUID().toString());
+                        outbox.publish(
+                                new DomainEvent("event", eventId, "event.class_date_changed", 1, orgId, announced));
                     });
                     return null;
                 });

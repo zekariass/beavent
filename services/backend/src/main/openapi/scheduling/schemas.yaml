@@ -753,6 +753,48 @@ Calendar:
       type: array
       items:
         $ref: '#/CalendarBlock'
+    classes:
+      type: array
+      description: >-
+        Class dates (plan 6.7) in their instructor's column, read-only; each class date is one item, not one for
+        the instructor and one for the room. Optional: older servers do not send it.
+      items:
+        $ref: '#/CalendarClass'
+CalendarClass:
+  type: object
+  description: One date of a class in the calendar. Changing it is done on the event's Class step.
+  required: [kind, occurrenceId, eventId, eventStatus, title, staffId, start, end, substitute]
+  properties:
+    kind:
+      type: string
+      description: An open text; `CLASS` today. Clients show what they know and ignore the rest.
+      examples: [CLASS]
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    eventId:
+      $ref: ../common/schemas.yaml#/Uuid
+    eventStatus:
+      type: string
+      description: The class event's status (`DRAFT` also holds the time). An open text.
+    title:
+      type: object
+      description: The class's title per language.
+      additionalProperties:
+        type: string
+    staffId:
+      $ref: ../common/schemas.yaml#/Uuid
+    roomId:
+      type: [string, 'null']
+      format: uuid
+    roomName:
+      type: [string, 'null']
+    start:
+      $ref: ../common/schemas.yaml#/Instant
+    end:
+      $ref: ../common/schemas.yaml#/Instant
+    substitute:
+      type: boolean
+      description: This date's instructor or room differs from the series' own.
 DeskBookingInput:
   type: object
   required: [locationId, start, items, customer]

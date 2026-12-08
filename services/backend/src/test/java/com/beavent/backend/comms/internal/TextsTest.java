@@ -35,6 +35,39 @@ class TextsTest {
     }
 
     @Test
+    void aChangeOfInstructorOrRoomForOneClassDateIsToldInBothLanguages() {
+        Map<String, Object> data = Map.of(
+                "business", "Abeba Beauty",
+                "titles", Map.of("en", "Morning yoga", "am", "የጠዋት ዮጋ"),
+                "sourceLanguage", "en",
+                "startsAt", "2026-11-27T07:00:00Z",
+                "timezone", "Africa/Addis_Ababa",
+                "instructorName", "Sara",
+                "roomName", "Studio",
+                "eventUrl", "https://beavent.test/{lang}/e/abeba/yoga");
+        Texts.Message en = Texts.render(EventNotifier.CLASS_CHANGED, "en", data);
+        assertThat(en.text())
+                .contains("Morning yoga")
+                .contains("Sara")
+                .contains("Studio")
+                .contains("stays valid")
+                .contains("https://beavent.test/en/e/abeba/yoga");
+        Texts.Message am = Texts.render(EventNotifier.CLASS_CHANGED, "am", data);
+        assertThat(am.text())
+                .contains("የጠዋት ዮጋ")
+                .contains("Sara")
+                .contains("Studio")
+                .contains("https://beavent.test/am/e/abeba/yoga");
+        assertThat(am.text()).isNotEqualTo(en.text());
+        // Only the room changed: the instructor is not named.
+        Map<String, Object> roomOnly = new java.util.HashMap<>(data);
+        roomOnly.remove("instructorName");
+        assertThat(Texts.render(EventNotifier.CLASS_CHANGED, "en", roomOnly).text())
+                .contains("is in Studio")
+                .doesNotContain("Sara");
+    }
+
+    @Test
     void theAnswerToARefundRequestIsToldInBothLanguages() {
         Map<String, Object> approved = new java.util.HashMap<>(DATA);
         approved.putAll(Map.of("decision", "APPROVED", "refundMinor", 5_000L, "note", ""));

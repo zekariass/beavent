@@ -145,6 +145,14 @@ class CommsConfiguration {
                 .with("event.postponed");
     }
 
+    /** One date of a class got another instructor or room: the people holding tickets for it are told (plan 6.7). */
+    @Bean
+    Binding commsClassDateChangedBinding(Queue commsEventsQueue) {
+        return BindingBuilder.bind(commsEventsQueue)
+                .to(new TopicExchange(Outbox.EXCHANGE))
+                .with("event.class_date_changed");
+    }
+
     /** Tickets were issued for an order, or one was offered to someone: the buyer and the person offered are told (plan 6.5). */
     @Bean
     Queue commsTicketsQueue() {

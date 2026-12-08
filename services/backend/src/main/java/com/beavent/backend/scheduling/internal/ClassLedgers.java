@@ -1,7 +1,9 @@
 package com.beavent.backend.scheduling.internal;
 
 import com.beavent.backend.platform.ApiException;
+import com.beavent.backend.platform.DomainEvent;
 import com.beavent.backend.platform.Ids;
+import com.beavent.backend.platform.Outbox;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.SystemDb;
 import com.beavent.backend.scheduling.ClassLedger;
@@ -32,9 +34,22 @@ class ClassLedgers implements ClassLedger {
             + " AND (r.status <> 'HELD' OR r.hold_expires_at > ?::timestamptz)";
 
     private final DSLContext system;
+    private final Outbox outbox;
 
-    ClassLedgers(@SystemDb DSLContext system) {
+    ClassLedgers(@SystemDb DSLContext system, Outbox outbox) {
         this.system = system;
+        this.outbox = outbox;
+    }
+
+    /** Calendars showing the location reload (live updates, plan 6.7): a class date was held, moved or let go. */
+    private void calendarChanged(UUID orgId, UUID locationId) {
+        outbox.publish(new DomainEvent(
+                "scheduling.class_ledger",
+                locationId,
+                "calendar.class_changed",
+                1,
+                orgId,
+                Map.of("locationId", locationId)));
     }
 
     private static String at(Instant t) {
@@ -217,6 +232,7 @@ class ClassLedgers implements ClassLedger {
                 insert(orgId, locationId, dates, null, resourceId, unit, substitute);
             }
         }
+        calendarChanged(orgId, locationId);
     }
 
     private static String in(int n) {
@@ -284,6 +300,14 @@ class ClassLedgers implements ClassLedger {
         List<Object> binds = new ArrayList<>();
         binds.add(orgId);
         binds.addAll(occurrenceIds);
+        List<UUID> locations = system.resultQuery(
+                        "SELECT DISTINCT r.location_id FROM scheduling.schedule_reservations r"
+                                + " WHERE r.org_id = ? AND r.status <> 'RELEASED' AND r.occurrence_assignment_id IN"
+                                + " (SELECT id FROM scheduling.occurrence_assignments WHERE occurrence_id IN "
+                                + in(occurrenceIds.size()) + ")",
+                        binds.toArray())
+                .fetch(0, UUID.class);
+        locations.forEach(l -> calendarChanged(orgId, l));
         system.execute(
                 "UPDATE scheduling.schedule_reservations SET status = 'RELEASED', updated_at = now()"
                         + " WHERE org_id = ? AND status <> 'RELEASED' AND occurrence_assignment_id IN"
@@ -326,6 +350,7 @@ class ClassLedgers implements ClassLedger {
                 at(endsAt),
                 orgId,
                 occurrenceId);
+        calendarChanged(orgId, any.get("location_id", UUID.class));
     }
 
     // --- who holds a date ---------------------------------------------------------------------------------------
