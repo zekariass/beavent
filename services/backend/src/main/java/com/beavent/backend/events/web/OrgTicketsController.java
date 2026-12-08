@@ -61,7 +61,8 @@ class OrgTicketsController {
             String feeHandling,
             @Min(1) @Max(100) Integer admissionsPerUnit,
             String status,
-            @Size(max = 6) List<@Valid PhaseBody> phases) {
+            @Size(max = 6) List<@Valid PhaseBody> phases,
+            String validity) {
 
         Tickets.TicketTypeInput toInput() {
             return new Tickets.TicketTypeInput(
@@ -87,7 +88,8 @@ class OrgTicketsController {
                             : phases.stream()
                                     .map(p -> new Tickets.PhaseInput(
                                             p.name(), p.priceMinor(), p.startsAt(), p.endsAt(), p.quantityLimit()))
-                                    .toList());
+                                    .toList(),
+                    validity);
         }
     }
 

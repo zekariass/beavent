@@ -2239,7 +2239,7 @@ orgEventCancel:
     operationId: cancelEvent
     summary: "Cancel an event, or one date of it"
     description: >-
-      Needs `events.publish` and a fresh one-time code (step-up; `403 STEP_UP_REQUIRED` without one); the one code covers the refunds the cancellation starts. Takes every ticket of the event (or the date) back at once, stops orders waiting for payment, tells the holders and gives everyone who paid their money back through the refund machinery of Stage 5 (fees included, the business's doing). When Beavent would have to front money it does not hold for the organizer the refunds wait (`AWAITING_PREFUND`) until the shortfall is paid in advance. Repeating it changes nothing and needs no code (`repeated`).
+      Needs `events.publish` and a fresh one-time code (step-up; `403 STEP_UP_REQUIRED` without one); the one code covers the refunds the cancellation starts. Takes every ticket of the event (or the date) back at once, stops orders waiting for payment, tells the holders and gives everyone who paid their money back through the refund machinery of Stage 5 (fees included, the business's doing). When Beavent would have to front money it does not hold for the organizer the refunds wait (`AWAITING_PREFUND`) until the shortfall is paid in advance. A series pass (ticket type `validity: ALL_OCCURRENCES`) loses only its tickets for the cancelled dates and gets back each date's share of what it cost (equal shares, the remainder on the last date), once; its other dates stay valid and keep their places. Repeating it changes nothing and needs no code (`repeated`).
     parameters:
       - $ref: ../common/parameters.yaml#/OrgId
       - $ref: '#/parameters/EventId'
@@ -2482,8 +2482,10 @@ myEventOrderPostponementRefund:
     summary: "Ask for the money back because the date was postponed"
     description: >-
       The signed-in buyer of the order, inside the time the organizer gave (`refundWindowEndsAt` of the postponement). The
-      whole order is refunded the way a cancellation is (fees included) and its tickets are taken back. Repeating it
-      changes nothing. `409` when the date was not postponed, the time has passed, or the order does not stand.
+      whole order is refunded the way a cancellation is (fees included) and its tickets are taken back; for a series pass
+      only the moved dates whose time to ask is open are given up, each giving back its share of the pass, and the other
+      dates stay valid. Repeating it changes nothing. `409` when the date was not postponed, the time has passed, or the
+      order does not stand.
     parameters:
       - name: orderId
         in: path
