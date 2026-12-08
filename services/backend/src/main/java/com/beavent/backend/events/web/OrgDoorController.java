@@ -14,12 +14,15 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -78,6 +81,22 @@ class OrgDoorController {
         if (!allowed) {
             throw forbidden(MANAGE);
         }
+    }
+
+    /**
+     * The organization's events the caller may run the door for, by organization role or by assignment, for a door-only
+     * member who cannot list events ({@code GET /events} needs {@code events.manage}). Open to every member: what comes
+     * back is limited to what the member holds a door right on, and is empty for a member with none.
+     */
+    @GetMapping("/v1/orgs/{orgId}/door-events")
+    ResponseEntity<Doors.DoorEventPage> doorEvents(
+            @PathVariable UUID orgId,
+            @RequestParam(required = false, defaultValue = "25") int limit,
+            @RequestParam(required = false) String cursor) {
+        OrgAccess access = OrgAccess.current();
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(doors.doorEvents(access, Instant.now(), limit, cursor));
     }
 
     @GetMapping("/v1/orgs/{orgId}/events/{eventId}/devices")

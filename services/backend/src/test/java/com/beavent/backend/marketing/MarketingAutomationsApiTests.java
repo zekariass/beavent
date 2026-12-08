@@ -1,6 +1,7 @@
 package com.beavent.backend.marketing;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -159,6 +160,46 @@ class MarketingAutomationsApiTests extends MarketingTestSupport {
         assertThat(call(get(shop.salon().path("/marketing/automations")), null, cashier.token())
                         .status())
                 .isEqualTo(403);
+    }
+
+    @Test
+    void aSegmentNarrowsWhoAnAutomationReaches() throws Exception {
+        Shop shop = shop();
+        Client regular = visited(shop, "Selam", shop.abebe(), "09:00", 31, true);
+        Client other = visited(shop, "Dawit", shop.sara(), "09:00", 31, true);
+        java.util.UUID tag = java.util.UUID.randomUUID();
+        system.execute(
+                "INSERT INTO crm.tags (id, org_id, name) VALUES (?, ?, 'regular')",
+                tag,
+                shop.salon().id());
+        system.execute(
+                "INSERT INTO crm.customer_tags (org_id, customer_id, tag_id) VALUES (?, ?::uuid, ?)",
+                shop.salon().id(),
+                regular.id(),
+                tag);
+        Call segment = call(
+                post(shop.salon().path("/marketing/segments")),
+                Map.of("name", "Regulars", "rules", Map.of("tagsIn", List.of(tag.toString()))),
+                shop.salon().owner().token());
+        assertThat(segment.status()).as(String.valueOf(segment.body())).isEqualTo(201);
+
+        Call on = turnOn(shop, "REBOOK_DUE", true, Map.of("segmentId", segment.text("id")));
+        assertThat(on.status()).as(String.valueOf(on.body())).isEqualTo(200);
+        assertThat(on.body().get("segmentId").asString()).isEqualTo(segment.text("id"));
+        automations.sweep(Instant.now());
+        waitFor("the message to the tagged client", () -> texted(regular, "Ready to book again?"));
+        Thread.sleep(800);
+        assertThat(textsTo(other)).as("due and agreed, but not in the segment").isZero();
+        assertThat(automation(shop, "REBOOK_DUE").get("report").get("queued").asInt())
+                .isEqualTo(1);
+
+        // An automation that uses a segment keeps it from being deleted.
+        assertThat(call(
+                                delete(shop.salon().path("/marketing/segments/" + segment.text("id"))),
+                                null,
+                                shop.salon().owner().token())
+                        .status())
+                .isEqualTo(409);
     }
 
     @Test

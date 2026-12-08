@@ -139,7 +139,8 @@ class ScanningService implements Scanning {
                         o.endsAt().toString(),
                         o.doorsOpenAt() == null ? null : o.doorsOpenAt().toString(),
                         o.allowReentry(),
-                        o.status()))
+                        o.status(),
+                        o.timezone()))
                 .toList();
         List<Object> binds = new ArrayList<>(List.of(session.orgId(), eventId, from));
         String scope = "";
@@ -249,12 +250,18 @@ class ScanningService implements Scanning {
     // --- 7.3 scans ------------------------------------------------------------------------------------------------
 
     private record Occ(
-            UUID id, Instant startsAt, Instant endsAt, Instant doorsOpenAt, boolean allowReentry, String status) {}
+            UUID id,
+            Instant startsAt,
+            Instant endsAt,
+            Instant doorsOpenAt,
+            boolean allowReentry,
+            String status,
+            String timezone) {}
 
     private Map<UUID, Occ> occurrencesOf(UUID orgId, UUID eventId) {
         Map<UUID, Occ> found = new LinkedHashMap<>();
         for (Record r : system.resultQuery(
-                        "SELECT id, starts_at, ends_at, doors_open_at, allow_reentry, status FROM events.occurrences"
+                        "SELECT id, starts_at, ends_at, doors_open_at, allow_reentry, status, timezone FROM events.occurrences"
                                 + " WHERE org_id = ? AND event_id = ? ORDER BY starts_at, id",
                         orgId,
                         eventId)
@@ -265,7 +272,8 @@ class ScanningService implements Scanning {
                     instant(r, "ends_at"),
                     instant(r, "doors_open_at"),
                     r.get("allow_reentry", Boolean.class),
-                    r.get("status", String.class));
+                    r.get("status", String.class),
+                    r.get("timezone", String.class));
             found.put(o.id(), o);
         }
         return found;
@@ -683,6 +691,9 @@ class ScanningService implements Scanning {
 
     private static final String CONFLICT_SELECT = """
             SELECT c.id, c.ticket_id, c.occurrence_id, c.detected_at, t.serial, t.holder_name,
+                   coalesce((SELECT o.timezone FROM events.occurrences o WHERE o.id = c.occurrence_id),
+                            (SELECT o.timezone FROM events.occurrences o WHERE o.event_id = c.event_id
+                              ORDER BY o.starts_at LIMIT 1)) AS tz,
                    f.id AS f_id, f.device_id AS f_device, fd.name AS f_name, f.scanned_at AS f_at, f.received_at AS f_rec,
                    s.id AS s_id, s.device_id AS s_device, sd.name AS s_name, s.scanned_at AS s_at, s.received_at AS s_rec,
                    r.decision AS r_decision, r.note AS r_note, r.resolved_at AS r_at, r.resolved_by AS r_by
@@ -703,6 +714,7 @@ class ScanningService implements Scanning {
                 r.get("serial", String.class),
                 r.get("holder_name", String.class),
                 r.get("occurrence_id", UUID.class),
+                r.get("tz", String.class),
                 instant(r, "detected_at"),
                 new ConflictScan(
                         r.get("f_id", UUID.class),

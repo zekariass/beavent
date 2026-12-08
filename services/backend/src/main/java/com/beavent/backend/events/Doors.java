@@ -57,7 +57,11 @@ public interface Doors {
     /** What the device gets: the credential is shown once. */
     record Paired(Device device, String credential, Instant credentialExpiresAt, EventSummary event) {}
 
-    record EventSummary(UUID id, String title) {}
+    /**
+     * @param timezone the IANA zone of the event's place: the zone of the device's own date, else of the date under way
+     *     or next (an event of several dates has one zone in practice); times elsewhere in the answers stay UTC
+     */
+    record EventSummary(UUID id, String title, String timezone) {}
 
     /** An authenticated device: where it works. Outside this scope it may do nothing. */
     record DeviceSession(
@@ -160,6 +164,41 @@ public interface Doors {
      * to: only assignments that hold now, for an event that is not over, with at least one date left. Soonest first.
      */
     List<MyAssignment> myAssignments(UUID userId, Instant now);
+
+    /**
+     * An event of the organization the person may run the door for.
+     *
+     * @param status the event's status ({@code PUBLISHED}, {@code SALES_PAUSED}, {@code COMPLETED}; may grow)
+     * @param timezone the IANA zone of the first date listed
+     * @param scope how the right is held: {@code ORGANIZATION} (by the organization role), {@code EVENT} (assigned to
+     *     the whole event) or {@code DATES} (assigned to some dates only; may grow)
+     * @param permissions the door permissions held for it ({@code events.manage}, {@code events.checkin}, {@code
+     *     pos.sell}, {@code pos.cash_drawer}), sorted
+     * @param dates the dates the person may work that are not over (a day's grace after the end) or cancelled, soonest
+     *     first (up to 14)
+     */
+    record DoorEvent(
+            UUID id,
+            String title,
+            String status,
+            String timezone,
+            String scope,
+            List<String> permissions,
+            List<MyDate> dates) {}
+
+    record DoorEventPage(List<DoorEvent> items, String nextCursor) {}
+
+    /**
+     * The events of the organization the caller may run the door for, by organization role or by assignment: published
+     * (on sale or sales paused) with a date not over, or any event with a date within a day before to a day after
+     * {@code now}. Never drafts, cancelled events, other organizations' events or events the caller holds no door
+     * permission for. Soonest first.
+     *
+     * @param access the caller's verified access to the organization
+     * @param limit at most this many events (1 to 100)
+     * @param cursor from the previous page, or {@code null}
+     */
+    DoorEventPage doorEvents(com.beavent.backend.tenancy.OrgAccess access, Instant now, int limit, String cursor);
 
     Assignment assign(UUID orgId, UUID userId, UUID eventId, NewAssignment assignment);
 

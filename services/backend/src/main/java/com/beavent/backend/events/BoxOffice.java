@@ -3,6 +3,7 @@ package com.beavent.backend.events;
 import com.beavent.backend.commerce.CashDrawers;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -69,7 +70,30 @@ public interface BoxOffice {
             String receiptNumber,
             List<TicketCredentials.Ticket> tickets,
             String sms,
-            Instant soldAt) {}
+            Instant soldAt,
+            String timezone,
+            List<SaleLine> lines) {}
+
+    /**
+     * One ticket line of a sale, for the cash refund screen: how many of it can still be given back.
+     *
+     * @param name the ticket type's name per language ({@code am}, {@code en}); what was sold may have been renamed
+     *     since, this is the type's name now, else the description kept with the order
+     * @param refundedQuantity tickets of the line already given back
+     * @param refundableQuantity tickets still to give back ({@code quantity - refundedQuantity})
+     * @param refundableMinor what is left of the line's total to give back
+     */
+    record SaleLine(
+            UUID id,
+            UUID ticketTypeId,
+            Map<String, String> name,
+            int quantity,
+            long unitPriceMinor,
+            long totalMinor,
+            int refundedQuantity,
+            long refundedMinor,
+            int refundableQuantity,
+            long refundableMinor) {}
 
     /** One sale in the list of a date. */
     record SaleRow(
@@ -83,14 +107,20 @@ public interface BoxOffice {
             int ticketsValid,
             String buyerName,
             UUID soldBy,
-            Instant soldAt) {}
-
-    /** The seller's drawer for a date: the open session (with its movements) and the closed ones. */
-    record Drawer(CashDrawers.Session current, List<CashDrawers.Session> history) {}
+            Instant soldAt,
+            String timezone) {}
 
     /**
-     * @param lines which ticket lines of the order to give back and how many units of each; {@code null} = all that is
-     *     left of the order
+     * The seller's drawer for a date: the open session (with its movements) and the closed ones.
+     *
+     * @param timezone the IANA zone of the date's place, to show the times of the movements (they stay UTC here)
+     */
+    record Drawer(String timezone, CashDrawers.Session current, List<CashDrawers.Session> history) {}
+
+    /**
+     * @param lines which ticket lines of the order to give back and how many units of each (ticket lines are the {@code
+     *     lines} of the sale; tickets are given back whole, the highest unit first, never an arbitrary amount); {@code
+     *     null} = all that is left of the order
      * @param reason {@code CUSTOMER_REQUEST}, {@code GOODWILL} or {@code ORDER_ADJUSTMENT}
      */
     record RefundRequest(List<RefundLine> lines, String reason, String note) {}

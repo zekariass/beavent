@@ -44,6 +44,7 @@ class MarketingService implements Marketing {
     private final PushGateway push;
     private final RateLimiter rateLimiter;
     private final Outreach outreach;
+    private final SegmentService segments;
     private final String webUrl;
 
     MarketingService(
@@ -55,7 +56,8 @@ class MarketingService implements Marketing {
             EmailGateway email,
             PushGateway push,
             RateLimiter rateLimiter,
-            Outreach outreach) {
+            Outreach outreach,
+            SegmentService segments) {
         this.system = system;
         this.transactions = transactions;
         this.json = json;
@@ -65,6 +67,7 @@ class MarketingService implements Marketing {
         this.push = push;
         this.rateLimiter = rateLimiter;
         this.outreach = outreach;
+        this.segments = segments;
         this.webUrl = outreach.webUrl();
     }
 
@@ -90,24 +93,65 @@ class MarketingService implements Marketing {
 
     @Override
     public AudienceCount audience(UUID orgId, Audience audience, Integer days, String channel) {
+        return audience(orgId, audience, days, channel, null);
+    }
+
+    @Override
+    public AudienceCount audience(UUID orgId, Audience audience, Integer days, String channel, UUID segmentId) {
         String c = channelOf(channel);
-        List<Outreach.Person> all = outreach.people(orgId, audience, days, Instant.now(), c, null);
+        Instant now = Instant.now();
+        SegmentSql.Fragment segment = segment(orgId, audience, segmentId, now);
+        List<Outreach.Person> all = outreach.people(orgId, audience, days, now, c, null, segment);
         int suppressed = (int) all.stream().filter(Outreach.Person::suppressed).count();
         return new AudienceCount(audience, c, all.size() - suppressed, suppressed);
+    }
+
+    /**
+     * The condition a segment adds to a clients' audience, or {@code null} for none. A segment is about clients: a
+     * campaign to followers cannot carry one; a segment of another business is {@code REFERENCE_NOT_FOUND}.
+     */
+    private SegmentSql.Fragment segment(UUID orgId, Audience audience, UUID segmentId, Instant now) {
+        if (segmentId == null) {
+            return null;
+        }
+        if (audience == Audience.FOLLOWERS) {
+            throw new ApiException(
+                    ProblemCode.VALIDATION_FAILED,
+                    "A segment narrows a list of clients: choose clients, past clients or lapsed clients.");
+        }
+        return segments.fragment(orgId, segmentId, now);
     }
 
     // --- campaigns --------------------------------------------------------------------------------------------
 
     private static final String CAMPAIGN = """
-            SELECT id, name, audience, days, location_id, content, subjects, array_to_string(channels, ',') AS channels,
-                   status, scheduled_at, sent_at, created_at, stats
+            SELECT id, org_id, name, audience, days, location_id, content, subjects, array_to_string(channels, ',') AS channels,
+                   status, scheduled_at, sent_at, created_at, stats, segment_id
               FROM marketing.campaigns
             """;
 
-    private Stats stats(UUID campaignId, Record campaign) {
+    /** The business's own currency, in which conversions' revenue is added up. */
+    private String currencyOf(UUID orgId) {
+        return system.resultQuery(
+                        "SELECT m.default_currency FROM tenant.organizations o JOIN ref.markets m ON m.id = o.home_market_id"
+                                + " WHERE o.id = ?",
+                        orgId)
+                .fetchOne(0, String.class);
+    }
+
+    private Stats stats(UUID campaignId, Record campaign, String currency) {
         List<ChannelStats> byChannel = new ArrayList<>();
         int recipients = 0, sent = 0, failed = 0, suppressed = 0, clicks = 0;
         long cost = 0;
+        Map<String, Conv> conversions = conversionsOf("campaign_id", campaignId, currency);
+        int conversionCount = 0, receivedCount = 0;
+        long revenue = 0, receivedRevenue = 0;
+        for (Conv conv : conversions.values()) {
+            conversionCount += conv.clicked();
+            revenue += conv.clickedMinor();
+            receivedCount += conv.received();
+            receivedRevenue += conv.receivedMinor();
+        }
         for (Record r : system.resultQuery("""
                         SELECT channel, count(*) AS n,
                                count(*) FILTER (WHERE status IN ('SENT','DELIVERED')) AS sent,
@@ -117,14 +161,18 @@ class MarketingService implements Marketing {
                                coalesce(sum(cost_minor) FILTER (WHERE status IN ('SENT','DELIVERED')), 0) AS cost
                           FROM marketing.campaign_recipients WHERE campaign_id = ? GROUP BY channel ORDER BY channel
                         """, campaignId).fetch()) {
+            String channel = r.get("channel", String.class);
+            Conv conv = conversions.getOrDefault(channel, Conv.NONE);
             ChannelStats c = new ChannelStats(
-                    r.get("channel", String.class),
+                    channel,
                     r.get("n", Integer.class),
                     r.get("sent", Integer.class),
                     r.get("failed", Integer.class),
                     r.get("suppressed", Integer.class),
                     r.get("clicks", Integer.class),
-                    r.get("cost", Long.class));
+                    r.get("cost", Long.class),
+                    conv.clicked(),
+                    conv.clickedMinor());
             byChannel.add(c);
             recipients += c.recipients();
             sent += c.sent();
@@ -140,14 +188,57 @@ class MarketingService implements Marketing {
             capped = node.path("capped").asInt(0);
         }
         return new Stats(
-                recipients, sent, failed, suppressed, clicks, capped, cost, outreach.costCurrency(), byChannel);
+                recipients,
+                sent,
+                failed,
+                suppressed,
+                clicks,
+                capped,
+                cost,
+                outreach.costCurrency(),
+                byChannel,
+                conversionCount,
+                revenue,
+                currency,
+                receivedCount,
+                receivedRevenue);
+    }
+
+    /** Bookings and orders credited per channel, on both bases (see {@link com.beavent.backend.marketing.MarketingConversions}). */
+    record Conv(int clicked, long clickedMinor, int received, long receivedMinor) {
+        static final Conv NONE = new Conv(0, 0, 0, 0);
+    }
+
+    /** What a campaign or an automation ({@code column}) brought, by channel; revenue is added up in {@code currency} only. */
+    Map<String, Conv> conversionsOf(String column, UUID id, String currency) {
+        Map<String, Conv> out = new LinkedHashMap<>();
+        for (Record r : system.resultQuery(
+                        "SELECT channel,"
+                                + " count(*) FILTER (WHERE basis = 'CLICK') AS clicked,"
+                                + " coalesce(sum(amount_minor) FILTER (WHERE basis = 'CLICK' AND currency_code = ?), 0) AS clicked_minor,"
+                                + " count(*) FILTER (WHERE basis = 'RECEIVED') AS received,"
+                                + " coalesce(sum(amount_minor) FILTER (WHERE basis = 'RECEIVED' AND currency_code = ?), 0) AS received_minor"
+                                + " FROM marketing.conversions WHERE " + column + " = ? GROUP BY channel",
+                        currency,
+                        currency,
+                        id)
+                .fetch()) {
+            out.put(
+                    r.get("channel", String.class),
+                    new Conv(
+                            r.get("clicked", Integer.class),
+                            r.get("clicked_minor", Long.class),
+                            r.get("received", Integer.class),
+                            r.get("received_minor", Long.class)));
+        }
+        return out;
     }
 
     private static List<String> channelsOf(String joined) {
         return joined == null || joined.isBlank() ? List.of("SMS") : List.of(joined.split(","));
     }
 
-    private Campaign campaign(Record r) {
+    private Campaign campaign(Record r, String currency) {
         UUID id = r.get("id", UUID.class);
         return new Campaign(
                 id,
@@ -161,17 +252,19 @@ class MarketingService implements Marketing {
                 r.get("status", String.class),
                 instant(r, "scheduled_at"),
                 instant(r, "sent_at"),
-                stats(id, r),
-                instant(r, "created_at"));
+                stats(id, r, currency),
+                instant(r, "created_at"),
+                r.get("segment_id", UUID.class));
     }
 
     @Override
     public List<Campaign> campaigns(UUID orgId) {
         List<Campaign> out = new ArrayList<>();
+        String currency = currencyOf(orgId);
         for (Record r : system.resultQuery(
                         CAMPAIGN + " WHERE org_id = ? ORDER BY created_at DESC, id DESC LIMIT 100", orgId)
                 .fetch()) {
-            out.add(campaign(r));
+            out.add(campaign(r, currency));
         }
         return out;
     }
@@ -180,7 +273,7 @@ class MarketingService implements Marketing {
     public Optional<Campaign> campaign(UUID orgId, UUID campaignId) {
         Record r = system.resultQuery(CAMPAIGN + " WHERE org_id = ? AND id = ?", orgId, campaignId)
                 .fetchOne();
-        return r == null ? Optional.empty() : Optional.of(campaign(r));
+        return r == null ? Optional.empty() : Optional.of(campaign(r, currencyOf(orgId)));
     }
 
     private Campaign require(UUID orgId, UUID campaignId) {
@@ -258,12 +351,13 @@ class MarketingService implements Marketing {
     public Campaign create(UUID orgId, UUID userId, Draft draft) {
         Checked ok = checked(draft);
         checkPlace(orgId, draft.locationId());
+        segment(orgId, draft.audience(), draft.segmentId(), Instant.now());
         UUID id = Ids.newId();
         system.execute(
                 """
                 INSERT INTO marketing.campaigns (id, org_id, name, channel, channels, subjects, audience, content,
-                                                 location_id, days, created_by)
-                VALUES (?, ?, ?, ?, string_to_array(?, ','), ?::jsonb, ?, ?::jsonb, ?, ?, ?)
+                                                 location_id, days, created_by, segment_id)
+                VALUES (?, ?, ?, ?, string_to_array(?, ','), ?::jsonb, ?, ?::jsonb, ?, ?, ?, ?)
                 """,
                 id,
                 orgId,
@@ -275,7 +369,8 @@ class MarketingService implements Marketing {
                 json.writeValueAsString(ok.texts()),
                 draft.locationId(),
                 draft.days(),
-                userId);
+                userId,
+                draft.segmentId());
         return require(orgId, id);
     }
 
@@ -287,10 +382,12 @@ class MarketingService implements Marketing {
         }
         Checked ok = checked(draft);
         checkPlace(orgId, draft.locationId());
+        segment(orgId, draft.audience(), draft.segmentId(), Instant.now());
         system.execute(
                 """
                 UPDATE marketing.campaigns SET name = ?, audience = ?, content = ?::jsonb, location_id = ?, days = ?,
-                       channel = ?, channels = string_to_array(?, ','), subjects = ?::jsonb, updated_at = now()
+                       channel = ?, channels = string_to_array(?, ','), subjects = ?::jsonb, segment_id = ?,
+                       updated_at = now()
                  WHERE org_id = ? AND id = ?
                 """,
                 draft.name().strip(),
@@ -301,6 +398,7 @@ class MarketingService implements Marketing {
                 ok.channels().get(0),
                 String.join(",", ok.channels()),
                 json.writeValueAsString(ok.subjects()),
+                draft.segmentId(),
                 orgId,
                 campaignId);
         return require(orgId, campaignId);
@@ -437,7 +535,7 @@ class MarketingService implements Marketing {
         }
         transactions.executeWithoutResult(s -> {
             Record row = system.resultQuery(
-                            "SELECT status, audience, days, array_to_string(channels, ',') AS channels"
+                            "SELECT status, audience, days, segment_id, array_to_string(channels, ',') AS channels"
                                     + " FROM marketing.campaigns WHERE org_id = ? AND id = ? FOR UPDATE",
                             orgId,
                             campaignId)
@@ -470,7 +568,8 @@ class MarketingService implements Marketing {
                                 orgId,
                                 Audience.valueOf(row.get("audience", String.class)),
                                 row.get("days", Integer.class),
-                                channel)
+                                channel,
+                                row.get("segment_id", UUID.class))
                         .reachable();
             }
             if (reachable == 0) {
@@ -551,7 +650,7 @@ class MarketingService implements Marketing {
     /** Queues one campaign's messages, channel by channel. Runs in a system transaction. */
     private boolean start(UUID campaignId, Instant now) {
         Record c = system.resultQuery(
-                        "SELECT org_id, audience, days, location_id, content, subjects,"
+                        "SELECT org_id, audience, days, location_id, content, subjects, segment_id,"
                                 + " array_to_string(channels, ',') AS channels FROM marketing.campaigns"
                                 + " WHERE id = ? AND status = 'SCHEDULED' FOR UPDATE SKIP LOCKED",
                         campaignId)
@@ -575,14 +674,12 @@ class MarketingService implements Marketing {
         int suppressed = 0;
         int capped = 0;
         Outreach.Source source = new Outreach.Source(campaignId, null, null, null);
+        Audience audience = Audience.valueOf(c.get("audience", String.class));
+        // The segment's rules are read as they are now, and only ever remove people from the agreed clients.
+        SegmentSql.Fragment narrow = segment(orgId, audience, c.get("segment_id", UUID.class), now);
         for (String channel : channelsOf(c.get("channels", String.class))) {
-            List<Outreach.Person> all = outreach.people(
-                    orgId,
-                    Audience.valueOf(c.get("audience", String.class)),
-                    c.get("days", Integer.class),
-                    now,
-                    channel,
-                    null);
+            List<Outreach.Person> all =
+                    outreach.people(orgId, audience, c.get("days", Integer.class), now, channel, null, narrow);
             for (Outreach.Person person : all) {
                 if (person.suppressed()) {
                     suppressed++;
@@ -707,8 +804,12 @@ class MarketingService implements Marketing {
         if (r == null) {
             return Optional.empty();
         }
+        // The first click is kept, and the latest: a booking is credited to the message that was clicked last.
         system.execute(
-                "UPDATE marketing.campaign_recipients SET clicked_at = coalesce(clicked_at, now()) WHERE id = ?",
+                "UPDATE marketing.campaign_recipients SET clicked_at = coalesce(clicked_at, ?::timestamptz),"
+                        + " last_clicked_at = ?::timestamptz WHERE id = ?",
+                now.toString(),
+                now.toString(),
                 r.get("id", UUID.class));
         boolean automation = r.get("automation_id", UUID.class) != null;
         return Optional.of(target(
