@@ -634,14 +634,280 @@ class SeriesPassTests extends EventSalesTestSupport {
                 post(url(s.live(), "/cancel")),
                 Map.of("occurrenceId", s.dates().get(1).toString()),
                 fresh(s.live())));
-        assertThat(system.resultQuery(
-                                "SELECT settlement FROM events.pass_dates WHERE order_id = ?::uuid AND occurrence_id = ?",
-                                b.orderId(),
-                                s.dates().get(1))
-                        .fetchOne(0, String.class))
-                .isEqualTo("NOTHING_DUE");
+        assertThat(settlement(b.orderId(), s.dates().get(1)))
+                .as("that date was settled by the whole refund already")
+                .isEqualTo("REFUNDED/BUSINESS_REFUND");
         assertThat(count("SELECT count(*) FROM payments.refunds WHERE order_id = ?::uuid", b.orderId()))
                 .isEqualTo(2);
+    }
+
+    // --- a whole pass refunded by the business: only the dates still to come
+    // ------------------------------------------
+
+    /** A date that has started (three days ago): the holder keeps it whatever happens to the dates to come. */
+    void startedDaysAgo(UUID date) {
+        system.execute(
+                "UPDATE events.occurrences SET doors_open_at = NULL, starts_at = now() - interval '3 days',"
+                        + " ends_at = now() - interval '3 days' + interval '1 hour' WHERE id = ?",
+                date);
+    }
+
+    /** The lines the business gives back for the whole pass: the pass line and its fee line, each whole. */
+    List<Map<String, Object>> passLines(String orderId, boolean withFee) {
+        List<Map<String, Object>> lines = new ArrayList<>();
+        for (var r : system.fetch(
+                "SELECT id::text AS id, quantity - refunded_quantity AS left FROM commerce.order_lines"
+                        + " WHERE order_id = ?::uuid AND line_type IN ('TICKET'"
+                        + (withFee ? ",'BUYER_FEE'" : "") + ") ORDER BY seq",
+                orderId)) {
+            lines.add(Map.of("lineId", r.get("id"), "quantity", r.get("left"), "restock", false));
+        }
+        return lines;
+    }
+
+    Call refundPass(Series s, String orderId, Map<String, Object> body) throws Exception {
+        return call(post(s.live().salon().path("/orders/" + orderId + "/refunds")), body, fresh(s.live()));
+    }
+
+    Map<String, Object> wholePass(String orderId, String key, boolean withFee) {
+        return Map.of(
+                "lines",
+                passLines(orderId, withFee),
+                "reason",
+                "GOODWILL",
+                "note",
+                "The student moved away",
+                "key",
+                key);
+    }
+
+    JsonNode refundable(Series s, String orderId) throws Exception {
+        Call c = call(get(s.live().salon().path("/orders/" + orderId + "/refundable")), null, owner(s.live()));
+        assertThat(c.status()).as(c.raw()).isEqualTo(200);
+        return c.body();
+    }
+
+    String settlement(String orderId, UUID date) {
+        return system.resultQuery(
+                        "SELECT settlement || '/' || coalesce(settled_reason, '-') FROM events.pass_dates"
+                                + " WHERE order_id = ?::uuid AND occurrence_id = ?",
+                        orderId,
+                        date)
+                .fetchOne(0, String.class);
+    }
+
+    @Test
+    void aWholePassRefundGivesBackOnlyTheDatesToComeAndNothingForADateAlreadyAttended() throws Exception {
+        // Four dates, a price that does not divide: the last date carries the remainder of each line.
+        Series s = series("Whole pass future dates", 4, 100_003, 10);
+        Bought b = buyPass(s);
+        String qrFirst = qrOf(b.buyer(), ticketOn(b.orderId(), s.dates().getFirst()));
+        // The first date starts and the holder goes in.
+        system.execute(
+                "UPDATE events.occurrences SET doors_open_at = NULL, starts_at = now() - interval '30 minutes',"
+                        + " ends_at = now() + interval '2 hours' WHERE id = ?",
+                s.dates().getFirst());
+        assertThat(scan(gate(s.live()), qrFirst)).isEqualTo("ADMITTED");
+
+        long ticket = line(b.orderId(), "TICKET");
+        long fee = line(b.orderId(), "BUYER_FEE");
+        assertThat(ticket).isPositive();
+        long ticketBack =
+                SeriesPass.share(ticket, 2, 4) + SeriesPass.share(ticket, 3, 4) + SeriesPass.share(ticket, 4, 4);
+        long feeBack = SeriesPass.share(fee, 2, 4) + SeriesPass.share(fee, 3, 4) + SeriesPass.share(fee, 4, 4);
+        assertThat(SeriesPass.share(ticket, 4, 4))
+                .as("the remainder is on the last date")
+                .isGreaterThanOrEqualTo(SeriesPass.share(ticket, 2, 4));
+        assertThat(ticketBack).isEqualTo(ticket - SeriesPass.share(ticket, 1, 4));
+        long expected = ticketBack + feeBack;
+
+        // What the business is shown as "what is left" is the dates to come, and says why.
+        JsonNode quote = refundable(s, b.orderId());
+        assertThat(quote.get("refundableMinor").asLong()).isEqualTo(expected);
+        assertThat(quote.get("refundableMinor").asLong()).isLessThan(ticket + fee);
+        assertThat(quote.get("refundableNote").get("code").asString()).isEqualTo("PASS_FUTURE_DATES_ONLY");
+        assertThat(quote.get("refundableNote").get("itemsLeft").asInt()).isEqualTo(3);
+        assertThat(quote.get("refundableNote").get("itemsTotal").asInt()).isEqualTo(4);
+        long lineQuotes = 0;
+        for (JsonNode l : quote.get("lines"))
+            lineQuotes += l.get("refundableMinor").asLong();
+        assertThat(lineQuotes).isEqualTo(expected);
+
+        // The whole pass: three shares exactly.
+        Call back = refundPass(s, b.orderId(), wholePass(b.orderId(), "whole-pass-" + b.orderId(), true));
+        assertThat(back.status()).as(back.raw()).isEqualTo(201);
+        assertThat(back.body().get("refundedMinor").asLong()).isEqualTo(expected);
+        assertThat(count("SELECT count(*) FROM payments.refunds WHERE order_id = ?::uuid", b.orderId()))
+                .isEqualTo(1);
+        assertThat(system.resultQuery(
+                                "SELECT coalesce(sum(refunded_minor), 0) FROM commerce.order_lines WHERE order_id ="
+                                        + " ?::uuid AND line_type = 'TICKET'",
+                                b.orderId())
+                        .fetchOne(0, Long.class))
+                .isEqualTo(ticketBack);
+        assertThat(count(
+                        "SELECT coalesce(sum(refunded_quantity), 0) FROM commerce.order_lines WHERE order_id ="
+                                + " ?::uuid",
+                        b.orderId()))
+                .as("no whole unit of the pass went back")
+                .isZero();
+        long feeReturned = count(
+                "SELECT coalesce(sum(fee_minor + vat_minor), 0) FROM billing.fee_returns WHERE order_id = ?::uuid",
+                b.orderId());
+        assertThat(back.body().get("feeBackMinor").asLong()).isEqualTo(feeReturned);
+        assertThat(unbalancedTransactions(b.orderId())).isZero();
+
+        // The tickets of the dates to come are taken back; the date already attended keeps its ticket.
+        assertThat(ticketsOn(b.orderId(), s.dates().getFirst(), "VALID")).isEqualTo(1);
+        for (UUID date : s.dates().subList(1, 4)) {
+            assertThat(ticketsOn(b.orderId(), date, "REFUNDED")).isEqualTo(1);
+            assertThat(settlement(b.orderId(), date)).isEqualTo("REFUNDED/BUSINESS_REFUND");
+        }
+        assertThat(settlement(b.orderId(), s.dates().getFirst())).isEqualTo("NONE/-");
+
+        // A repeat with the same key gives back nothing more and answers the same; another key finds nothing left.
+        Call repeated = refundPass(s, b.orderId(), wholePass(b.orderId(), "whole-pass-" + b.orderId(), true));
+        assertThat(repeated.status()).as(repeated.raw()).isEqualTo(201);
+        assertThat(repeated.body().get("refundedMinor").asLong()).isEqualTo(expected);
+        Call other = refundPass(s, b.orderId(), wholePass(b.orderId(), "again-" + b.orderId(), true));
+        assertThat(other.status()).as(other.raw()).isEqualTo(409);
+        assertThat(count("SELECT count(*) FROM payments.refunds WHERE order_id = ?::uuid", b.orderId()))
+                .isEqualTo(1);
+        JsonNode after = refundable(s, b.orderId());
+        assertThat(after.get("refundableMinor").asLong()).isZero();
+        assertThat(after.get("refundableNote").get("itemsLeft").asInt()).isZero();
+
+        // Cancelling a date that was given back pays nothing again.
+        action(call(
+                post(url(s.live(), "/cancel")),
+                Map.of("occurrenceId", s.dates().get(2).toString()),
+                fresh(s.live())));
+        assertThat(count("SELECT count(*) FROM payments.refunds WHERE order_id = ?::uuid", b.orderId()))
+                .isEqualTo(1);
+        assertThat(ticketsOn(b.orderId(), s.dates().get(2), "REFUNDED")).isEqualTo(1);
+        assertThat(unbalancedTransactions(b.orderId())).isZero();
+    }
+
+    @Test
+    void aPassAlreadyPartlyRefundedByACancelledDateIsGivenBackForTheRestOfTheDatesToCome() throws Exception {
+        Series s = series("Whole pass after a cancelled date", 4, 100_001, 10);
+        Bought b = buyPass(s);
+        long ticket = line(b.orderId(), "TICKET");
+        long fee = line(b.orderId(), "BUYER_FEE");
+        // The last date is cancelled (its share goes back first), the first date has started.
+        action(call(
+                post(url(s.live(), "/cancel")),
+                Map.of("occurrenceId", s.dates().getLast().toString()),
+                fresh(s.live())));
+        startedDaysAgo(s.dates().getFirst());
+        long expected = SeriesPass.share(ticket, 2, 4)
+                + SeriesPass.share(ticket, 3, 4)
+                + SeriesPass.share(fee, 2, 4)
+                + SeriesPass.share(fee, 3, 4);
+
+        JsonNode quote = refundable(s, b.orderId());
+        assertThat(quote.get("refundableMinor").asLong()).isEqualTo(expected);
+        assertThat(quote.get("refundableNote").get("itemsLeft").asInt()).isEqualTo(2);
+
+        // "Give back what is left" as the amount that was shown is the same whole refund.
+        Call back = refundPass(
+                s,
+                b.orderId(),
+                Map.of(
+                        "amountMinor",
+                        expected,
+                        "reason",
+                        "GOODWILL",
+                        "note",
+                        "The student moved away",
+                        "key",
+                        "rest-" + b.orderId()));
+        assertThat(back.status()).as(back.raw()).isEqualTo(201);
+        assertThat(back.body().get("refundedMinor").asLong()).isEqualTo(expected);
+        assertThat(count("SELECT count(*) FROM payments.refunds WHERE order_id = ?::uuid", b.orderId()))
+                .as("the cancelled date's share and this")
+                .isEqualTo(2);
+        assertThat(ticketsOn(b.orderId(), s.dates().getFirst(), "VALID")).isEqualTo(1);
+        assertThat(ticketsOn(b.orderId(), s.dates().get(1), "REFUNDED")).isEqualTo(1);
+        assertThat(ticketsOn(b.orderId(), s.dates().get(2), "REFUNDED")).isEqualTo(1);
+        assertThat(ticketsOn(b.orderId(), s.dates().getLast(), "CANCELLED")).isEqualTo(1);
+        assertThat(settlement(b.orderId(), s.dates().getLast())).isEqualTo("REFUNDED/EVENT_CANCELLED");
+        assertThat(unbalancedTransactions(b.orderId())).isZero();
+        // Nothing of the line is given twice: what went back is every line less the started date's share.
+        assertThat(system.resultQuery(
+                                "SELECT coalesce(sum(refunded_minor), 0) FROM commerce.order_lines WHERE order_id ="
+                                        + " ?::uuid",
+                                b.orderId())
+                        .fetchOne(0, Long.class))
+                .isEqualTo(ticket + fee - SeriesPass.share(ticket, 1, 4) - SeriesPass.share(fee, 1, 4));
+        assertThat(refundPass(s, b.orderId(), wholePass(b.orderId(), "again-" + b.orderId(), true))
+                        .status())
+                .isEqualTo(409);
+    }
+
+    @Test
+    void whenNoDateIsLeftTheWholeRefundIsRefusedButAGoodwillAmountIsStillAllowed() throws Exception {
+        Series s = series("Whole pass no date left", 2, 80_000, 10);
+        Bought b = buyPass(s);
+        for (UUID date : s.dates()) startedDaysAgo(date);
+
+        JsonNode quote = refundable(s, b.orderId());
+        assertThat(quote.get("refundableMinor").asLong()).isZero();
+        assertThat(quote.get("refundableNote").get("itemsLeft").asInt()).isZero();
+        Call refused = refundPass(s, b.orderId(), wholePass(b.orderId(), "none-" + b.orderId(), true));
+        assertThat(refused.status()).as(refused.raw()).isEqualTo(409);
+        assertThat(count("SELECT count(*) FROM payments.refunds WHERE order_id = ?::uuid", b.orderId()))
+                .isZero();
+
+        // A goodwill amount is the business's choice: it moves money and settles no date.
+        Call goodwill = refundPass(
+                s,
+                b.orderId(),
+                Map.of(
+                        "amountMinor",
+                        1_000,
+                        "reason",
+                        "GOODWILL",
+                        "note",
+                        "A gesture",
+                        "key",
+                        "gesture-" + b.orderId()));
+        assertThat(goodwill.status()).as(goodwill.raw()).isEqualTo(201);
+        assertThat(goodwill.body().get("refundedMinor").asLong()).isEqualTo(1_000);
+        for (UUID date : s.dates()) {
+            assertThat(ticketsOn(b.orderId(), date, "VALID")).isEqualTo(1);
+            assertThat(settlement(b.orderId(), date)).isEqualTo("NONE/-");
+        }
+        assertThat(unbalancedTransactions(b.orderId())).isZero();
+    }
+
+    @Test
+    void aPassSoldAtNoPriceRefundsNothing() throws Exception {
+        Series s = series("Free pass refund", 2, 10_000, 10);
+        Map<String, Object> free = type("Free pass", "FREE", 0, 10);
+        free.put("validity", "ALL_OCCURRENCES");
+        Call created = call(post(url(s.live(), "/ticket-types")), free, owner(s.live()));
+        assertThat(created.status()).as(created.raw()).isEqualTo(201);
+        Person buyer = newPerson();
+        Call placed = call(
+                post("/v1/me/event-orders"),
+                Map.of(
+                        "organizerSlug", s.live().orgSlug(),
+                        "eventSlug", s.live().slug(),
+                        "occurrenceId", s.dates().getLast().toString(),
+                        "items", List.of(Map.of("ticketTypeId", created.text("id"), "quantity", 1))),
+                buyer.token());
+        assertThat(placed.status()).as(placed.raw()).isEqualTo(201);
+        String orderId = placed.text("id");
+        assertThat(count("SELECT count(*) FROM events.tickets WHERE order_id = ?::uuid", orderId))
+                .isEqualTo(2);
+        assertThat(refundable(s, orderId).get("refundableMinor").asLong()).isZero();
+        Call refused = refundPass(s, orderId, wholePass(orderId, "free-" + orderId, false));
+        assertThat(refused.status()).as(refused.raw()).isEqualTo(409);
+        for (UUID date : s.dates())
+            assertThat(ticketsOn(orderId, date, "VALID")).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM payments.refunds WHERE order_id = ?::uuid", orderId))
+                .isZero();
     }
 
     // --- a date that moves --------------------------------------------------------------------------------------
