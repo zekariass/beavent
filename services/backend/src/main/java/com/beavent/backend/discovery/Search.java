@@ -107,6 +107,7 @@ public interface Search {
     record Item(
             UUID id,
             UUID locationId,
+            UUID eventId,
             Kind kind,
             String title,
             Map<String, String> summary,

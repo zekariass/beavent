@@ -1,5 +1,6 @@
 package com.beavent.backend.events.internal;
 
+import com.beavent.backend.discovery.EventReviews;
 import com.beavent.backend.discovery.Listings;
 import com.beavent.backend.events.EventPages;
 import com.beavent.backend.events.Events;
@@ -61,6 +62,7 @@ class EventsService implements Events, EventPages {
     private final Listings listings;
     private final TicketsService tickets;
     private final ClassService classes;
+    private final EventReviews eventReviews;
 
     EventsService(
             @SystemDb DSLContext system,
@@ -72,7 +74,9 @@ class EventsService implements Events, EventPages {
             SecretBox secrets,
             Listings listings,
             TicketsService tickets,
-            ClassService classes) {
+            ClassService classes,
+            EventReviews eventReviews) {
+        this.eventReviews = eventReviews;
         this.system = system;
         this.transactions = transactions;
         this.json = json;
@@ -333,6 +337,7 @@ class EventsService implements Events, EventPages {
             }
         }
         Settings s = d.settings();
+        var reviews = eventReviews.summaryOf(d.id());
         return Optional.of(new PublicEvent(
                 d.id(),
                 d.slug(),
@@ -358,7 +363,9 @@ class EventsService implements Events, EventPages {
                 d.venue() == null ? null : d.venue().onlineProvider(),
                 new Organizer(org.get("slug", String.class), org.get("display_name", String.class)),
                 d.publishedAt(),
-                classes.publicView(d.id(), Instant.now())));
+                classes.publicView(d.id(), Instant.now()),
+                reviews.count() == 0 ? null : reviews.average(),
+                reviews.count() == 0 ? null : reviews.count()));
     }
 
     private Detail detail(Record e) {

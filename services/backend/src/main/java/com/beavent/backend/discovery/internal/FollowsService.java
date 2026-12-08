@@ -1,10 +1,12 @@
 package com.beavent.backend.discovery.internal;
 
 import com.beavent.backend.discovery.Follows;
+import com.beavent.backend.discovery.Search;
 import com.beavent.backend.files.FileAccess;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.SystemDb;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,11 +29,13 @@ class FollowsService implements Follows {
     private final DSLContext system;
     private final FileAccess files;
     private final JsonMapper json;
+    private final Search search;
 
-    FollowsService(@SystemDb DSLContext system, FileAccess files, JsonMapper json) {
+    FollowsService(@SystemDb DSLContext system, FileAccess files, JsonMapper json, Search search) {
         this.system = system;
         this.files = files;
         this.json = json;
+        this.search = search;
     }
 
     private static final String SELECT = """
@@ -96,5 +100,26 @@ class FollowsService implements Follows {
                         + " AND org_id = (SELECT id FROM tenant.organizations WHERE slug = ?)",
                 userId,
                 businessSlug.toLowerCase());
+    }
+
+    @Override
+    public List<Search.Item> upcomingEvents(UUID userId, Instant now, int limit) {
+        List<UUID> ids = system.resultQuery("""
+                        SELECT li.id FROM discovery.listings li
+                          JOIN discovery.follows f ON f.org_id = li.org_id AND f.user_id = ?
+                         WHERE li.kind = 'EVENT' AND li.is_listed
+                           AND (li.last_ends_at IS NULL OR li.last_ends_at > ?::timestamptz)
+                         ORDER BY li.next_starts_at NULLS LAST, li.id
+                         LIMIT ?
+                        """, userId, now.atOffset(java.time.ZoneOffset.UTC), limit)
+                .fetch(0, UUID.class);
+        return search.items(ids, now);
+    }
+
+    @Override
+    public List<UUID> followersToNotify(UUID orgId) {
+        return system.resultQuery(
+                        "SELECT user_id FROM discovery.follows WHERE org_id = ? AND notify ORDER BY user_id", orgId)
+                .fetch(0, UUID.class);
     }
 }

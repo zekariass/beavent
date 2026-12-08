@@ -388,6 +388,10 @@ paths:
     $ref: ./discovery/paths.yaml#/mySaved
   /v1/me/saved/locations/{locationId}:
     $ref: ./discovery/paths.yaml#/mySavedLocation
+  /v1/me/saved/events/{eventId}:
+    $ref: ./discovery/paths.yaml#/mySavedEvent
+  /v1/me/followed-events:
+    $ref: ./discovery/paths.yaml#/myFollowedEvents
   /v1/me/follows:
     $ref: ./discovery/paths.yaml#/myFollows
   /v1/me/follows/{businessSlug}:
@@ -640,6 +644,20 @@ paths:
     $ref: ./discovery/paths.yaml#/orgReviewResponse
   /v1/orgs/{orgId}/reviews/{reviewId}/report:
     $ref: ./discovery/paths.yaml#/orgReviewReport
+  /v1/public/events/{organizerSlug}/{eventSlug}/reviews:
+    $ref: ./discovery/paths.yaml#/eventReviews
+  /v1/me/event-reviews:
+    $ref: ./discovery/paths.yaml#/myEventReviews
+  /v1/me/event-reviews/{reviewId}:
+    $ref: ./discovery/paths.yaml#/myEventReviewById
+  /v1/me/events/{eventId}/review:
+    $ref: ./discovery/paths.yaml#/myEventReview
+  /v1/orgs/{orgId}/event-reviews:
+    $ref: ./discovery/paths.yaml#/orgEventReviews
+  /v1/orgs/{orgId}/event-reviews/{reviewId}/response:
+    $ref: ./discovery/paths.yaml#/orgEventReviewResponse
+  /v1/orgs/{orgId}/event-reviews/{reviewId}/report:
+    $ref: ./discovery/paths.yaml#/orgEventReviewReport
   # --- files ------------------------------------------------------------------------------------------------
   /v1/orgs/{orgId}/files:
     $ref: ./files/paths.yaml#/orgFiles

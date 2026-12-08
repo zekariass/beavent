@@ -250,6 +250,19 @@ final class Texts {
                                 business + ": a new " + rating + "-star review for " + place + ". Read and reply: "
                                         + link);
             }
+            case Notifier.REVIEW_EVENT_RECEIVED -> {
+                String link = data.get("web") + "/" + lang + "/business/o/" + data.get("orgId") + "/reviews";
+                String rating = String.valueOf(data.get("rating"));
+                yield am
+                        ? new Message(
+                                business + " · አዲስ የዝግጅት ግምገማ",
+                                business + "፦ ለዝግጅቱ «" + place + "» አዲስ የ" + rating + " ኮከብ ግምገማ ደርሷል። ያንብቡና ይመልሱ፦ "
+                                        + link)
+                        : new Message(
+                                business + " · new event review",
+                                business + ": a new " + rating + "-star review of the event \"" + place
+                                        + "\". Read and reply: " + link);
+            }
             case Notifier.REVIEW_REMOVED ->
                 am
                         ? new Message(

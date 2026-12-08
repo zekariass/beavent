@@ -245,6 +245,66 @@ mySavedLocation:
         description: Not saved (any more).
       '401':
         $ref: ../common/responses.yaml#/Unauthorized
+mySavedEvent:
+  put:
+    tags: [Discovery]
+    operationId: saveEvent
+    summary: Save an event (saving it again changes nothing)
+    description: The event must be listed on the marketplace (`NOT_FOUND` otherwise). The id is `eventId` of a search row.
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '204':
+        description: Saved.
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  delete:
+    tags: [Discovery]
+    operationId: unsaveEvent
+    summary: Take an event off the saved list
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '204':
+        description: Not saved (any more).
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+myFollowedEvents:
+  get:
+    tags: [Discovery]
+    operationId: listFollowedEvents
+    summary: What the organizers the person follows have coming up, soonest first
+    description: |
+      Public events that are on sale or to come, from organizers followed with `PUT /v1/me/follows/{businessSlug}`
+      (the same follow serves places and organizers). Search rows of kind `EVENT`.
+    parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+    responses:
+      '200':
+        description: Upcoming events.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/FollowedEventList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
 myFollows:
   get:
     tags: [Discovery]
@@ -587,6 +647,283 @@ orgReviewReport:
           application/json:
             schema:
               $ref: ./schemas.yaml#/BusinessReview
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+eventReviews:
+  get:
+    tags: [Discovery]
+    operationId: listEventReviews
+    summary: Published reviews of an event, newest first
+    description: Public. Reviews that Beavent took down are left out. `summary` counts all published reviews, not just this page.
+    security: []
+    parameters:
+      - name: organizerSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: ../common/parameters.yaml#/Cursor
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 10
+    responses:
+      '200':
+        description: The reviews.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/PublicEventReviewPage
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+myEventReviews:
+  get:
+    tags: [Discovery]
+    operationId: listMyEventReviews
+    summary: Events waiting for a review, and the event reviews the person wrote
+    description: |
+      An event can be reviewed by a person who was admitted at the door with a ticket they hold, once the date they came
+      to has ended and for 90 days after it.
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/MyEventReviews
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+myEventReview:
+  post:
+    tags: [Discovery]
+    operationId: writeEventReview
+    summary: Review an event the person was admitted to
+    description: |
+      One review per event. `NOT_FOUND` when there is no such public event; `CONFLICT` when it is already reviewed;
+      `CONSTRAINT_VIOLATION` when the person was not admitted, the date they came to has not ended, or it ended more
+      than 90 days ago. The event's rating in search and on its page changes at once. The ticket answer's `review.state`
+      says when to offer it.
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventReviewInput
+    responses:
+      '201':
+        description: Published.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/MyEventReview
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+myEventReviewById:
+  put:
+    tags: [Discovery]
+    operationId: editEventReview
+    summary: Change the rating or text of the person's own event review
+    description: The organizer's answer stays. A review that Beavent took down cannot be changed (`CONFLICT`).
+    parameters:
+      - name: reviewId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventReviewInput
+    responses:
+      '200':
+        description: Saved.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/MyEventReview
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+  delete:
+    tags: [Discovery]
+    operationId: deleteEventReview
+    summary: Delete the person's own event review
+    parameters:
+      - name: reviewId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '204':
+        description: Deleted.
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventReviews:
+  get:
+    tags: [Discovery]
+    operationId: listOrgEventReviews
+    summary: The reviews of the organization's events, newest first
+    description: Needs `reviews.respond`. `eventId` narrows to one event; `unanswered` keeps published reviews not yet answered.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: query
+        required: false
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: unanswered
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - $ref: ../common/parameters.yaml#/Cursor
+      - $ref: ../common/parameters.yaml#/Limit
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/OrganizerEventReviewPage
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+orgEventReviewResponse:
+  put:
+    tags: [Discovery]
+    operationId: answerEventReview
+    summary: Answer a published event review, or replace the answer
+    description: Needs `reviews.respond`. The answer shows under the review for everyone.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: reviewId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/ReviewAnswerInput
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/OrganizerEventReview
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+  delete:
+    tags: [Discovery]
+    operationId: removeEventReviewAnswer
+    summary: Take the answer back
+    description: Needs `reviews.respond`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: reviewId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/OrganizerEventReview
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+orgEventReviewReport:
+  post:
+    tags: [Discovery]
+    operationId: reportEventReview
+    summary: Ask platform staff to look at an event review
+    description: >-
+      Needs `reviews.respond`. Reporting a review that already has an open report changes nothing. Staff decide in the
+      same queue as place reviews (`GET /v1/admin/reviews`).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: reviewId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/ReviewReportInput
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/OrganizerEventReview
       '400':
         $ref: ../common/responses.yaml#/BadRequest
       '401':

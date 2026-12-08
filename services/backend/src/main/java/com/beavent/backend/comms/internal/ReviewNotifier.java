@@ -102,25 +102,20 @@ class ReviewNotifier {
         switch (type) {
             case "review.published" -> {
                 String reviewId = body.get("reviewId").asString();
-                Map<String, Object> data = base(orgId, body.get("locationId").asString());
+                Map<String, Object> data = base(orgId, body);
                 data.put("rating", body.get("rating").asInt());
                 data.put("web", webUrl);
                 data.put("orgId", orgId.toString());
+                // A review of an event has its own wording ("of the event", not "for the place").
+                String code = body.has("eventId") ? Notifier.REVIEW_EVENT_RECEIVED : Notifier.REVIEW_RECEIVED;
                 for (UUID user : people.with(orgId, "reviews.respond")) {
-                    add(
-                            orgId,
-                            user,
-                            Notifier.REVIEW_RECEIVED,
-                            "OPERATIONAL",
-                            data,
-                            Notifier.REVIEW_RECEIVED + ":" + reviewId + ":" + user,
-                            now);
+                    add(orgId, user, code, "OPERATIONAL", data, code + ":" + reviewId + ":" + user, now);
                 }
             }
             case "review.moderated" -> {
                 String reviewId = body.get("reviewId").asString();
                 String decision = body.get("decision").asString();
-                Map<String, Object> data = base(orgId, body.get("locationId").asString());
+                Map<String, Object> data = base(orgId, body);
                 data.put("decision", decision);
                 String reason = body.has("reason") ? body.get("reason").asString() : "";
                 String key = reviewId + ":" + decision + ":" + body.get("at").asString();
@@ -196,13 +191,27 @@ class ReviewNotifier {
                 .fetchOne(0, String.class);
     }
 
-    private Map<String, Object> base(UUID orgId, String locationId) {
+    /** The business, and "the place": the place of the review, or the title of the event it is about. */
+    private Map<String, Object> base(UUID orgId, JsonNode body) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("business", businessName(orgId));
-        data.put(
-                "place",
-                system.resultQuery("SELECT name FROM tenant.locations WHERE id = ?", UUID.fromString(locationId))
-                        .fetchOne(0, String.class));
+        if (body.has("eventId")) {
+            data.put(
+                    "place",
+                    system.resultQuery("""
+                                    SELECT (SELECT x.title FROM events.event_translations x WHERE x.event_id = e.id
+                                             ORDER BY (x.language_code = e.source_language) DESC, x.language_code LIMIT 1)
+                                      FROM events.events e WHERE e.id = ?
+                                    """, UUID.fromString(body.get("eventId").asString()))
+                            .fetchOne(0, String.class));
+        } else {
+            data.put(
+                    "place",
+                    system.resultQuery(
+                                    "SELECT name FROM tenant.locations WHERE id = ?",
+                                    UUID.fromString(body.get("locationId").asString()))
+                            .fetchOne(0, String.class));
+        }
         return data;
     }
 

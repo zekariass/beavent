@@ -556,6 +556,12 @@ PublicEvent:
       $ref: ../common/schemas.yaml#/Instant
     classInfo:
       $ref: ../classes/schemas.yaml#/PublicClass
+    rating:
+      type: number
+      description: The average of the event's published reviews, two decimals. Absent when it has none.
+    ratingCount:
+      type: integer
+      description: How many published reviews the event has. Absent when none.
 TicketPhase:
   type: object
   required: [name, priceMinor]
@@ -1569,6 +1575,22 @@ Ticket:
       description: >-
         Where the date is held, landmark first, with coordinates for directions. Absent for an online-only event. The
         join link of an online event is never here (see `getMyTicketOnline`).
+    review:
+      $ref: '#/TicketReviewPrompt'
+TicketReviewPrompt:
+  type: object
+  description: >-
+    Whether the holder can review the event, so the app can offer it. Absent for a guest's order, a box-office ticket
+    and a ticket given away.
+  required: [state]
+  properties:
+    state:
+      type: string
+      x-extensible-enum: [ELIGIBLE, DONE, NOT_YET, NOT_ELIGIBLE]
+      description: >-
+        `ELIGIBLE`: admitted, the date has ended, in time: `POST /v1/me/events/{eventId}/review`. `DONE`: already
+        reviewed. `NOT_YET`: a good ticket for a date that has not ended. `NOT_ELIGIBLE`: never admitted, the ticket was
+        taken back, or the time to review passed. Read it as an open list.
 TicketOnlineAccess:
   type: object
   description: How the holder of a good ticket joins an online or hybrid event.

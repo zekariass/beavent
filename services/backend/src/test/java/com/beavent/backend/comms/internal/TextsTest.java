@@ -144,6 +144,7 @@ class TextsTest {
                 "DELISTED");
         for (String code : new String[] {
             Notifier.REVIEW_RECEIVED,
+            Notifier.REVIEW_EVENT_RECEIVED,
             Notifier.REVIEW_REMOVED,
             Notifier.REVIEW_RESTORED,
             Notifier.REVIEW_REPORT_OUTCOME,
@@ -158,6 +159,9 @@ class TextsTest {
         }
         assertThat(Texts.render(Notifier.REVIEW_RECEIVED, "en", review).text())
                 .contains("2-star review for Bole")
+                .contains("https://beavent.example/en/business/o/org-1/reviews");
+        assertThat(Texts.render(Notifier.REVIEW_EVENT_RECEIVED, "en", review).text())
+                .contains("2-star review of the event \"Bole\"")
                 .contains("https://beavent.example/en/business/o/org-1/reviews");
         assertThat(Texts.render(Notifier.REVIEW_REMOVED, "en", review).text()).contains("Reason: Insults the staff.");
         for (String status : new String[] {"LISTED", "DELISTED", "HIDDEN"}) {

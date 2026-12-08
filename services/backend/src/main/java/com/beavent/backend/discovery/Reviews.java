@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Verified reviews of places (plan step 8.3): only a person with a completed appointment at the place can review it,
+ * Verified reviews of places (plan step 8.3; events are {@link EventReviews}, moderated through here too): only a person with a completed appointment at the place can review it,
  * once per visit and within {@link #WINDOW_DAYS} days of it. The business may answer a review once and report one that
  * breaks the rules; platform staff hide or restore reviews. A place's average and count in search follow its published
  * reviews at once.
@@ -91,7 +91,13 @@ public interface Reviews {
 
     record BusinessPage(Summary summary, List<ForBusiness> items, String nextCursor) {}
 
-    /** What staff see: a review, who wrote it for whom, and the reports against it. */
+    /**
+     * What staff see: a review, who wrote it for whom, and the reports against it.
+     *
+     * @param placeName the place, or for a review of an event the event's title
+     * @param subject {@code PLACE} or {@code EVENT} (an open list)
+     * @param eventId the event, for a review of an event
+     */
     record ForStaff(
             UUID id,
             UUID orgId,
@@ -103,7 +109,9 @@ public interface Reviews {
             String status,
             Instant createdAt,
             Response response,
-            List<Report> reports) {}
+            List<Report> reports,
+            String subject,
+            UUID eventId) {}
 
     record Report(UUID id, String reason, String details, String status, Instant at) {}
 

@@ -41,6 +41,8 @@ public interface TicketCredentials {
      *     treated as in person)
      * @param place where the date is held, landmark first; absent for an online-only event. The join link of an online
      *     event is never here: it is asked for with {@link #online}
+     * @param review where the holder stands with a review of the event (plan 8.3 for events); absent for a guest's order,
+     *     a box-office ticket and a ticket given away
      */
     record Ticket(
             UUID id,
@@ -63,7 +65,17 @@ public interface TicketCredentials {
             Instant endsAt,
             Instant doorsOpenAt,
             String format,
-            EventPages.Place place) {}
+            EventPages.Place place,
+            ReviewPrompt review) {}
+
+    /**
+     * Whether the holder can review the event, so the app can offer it.
+     *
+     * @param state {@code ELIGIBLE} (admitted, the date ended: write it now), {@code DONE} (already reviewed),
+     *     {@code NOT_YET} (a good ticket for a date that has not ended) or {@code NOT_ELIGIBLE} (never admitted, the
+     *     ticket was taken back, or the time to review passed). Read it as an open list.
+     */
+    record ReviewPrompt(String state) {}
 
     /**
      * How a holder joins an online or hybrid event. Only the holder of a good ticket gets the link, and not before the
