@@ -1,0 +1,64 @@
+# Starts a store build of one mobile app on EAS (docs/07 9.6; checklist: docs/release.md). Run by hand from the Actions
+# tab: it never runs on a push or a pull request. It queues the build and returns at once (--no-wait); follow it on
+# expo.dev. It does not submit to a store: submit is a separate, deliberate step (docs/release.md, "Submit").
+name: Mobile release
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App to build
+        type: choice
+        required: true
+        options: [public-mobile, business-mobile]
+      profile:
+        description: EAS build profile (eas.json)
+        type: choice
+        required: true
+        default: preview
+        options: [development, preview, production]
+      platform:
+        description: Platform
+        type: choice
+        required: true
+        default: all
+        options: [all, ios, android]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-release-${{ inputs.app }}-${{ inputs.profile }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ${{ inputs.app }} (${{ inputs.profile }}, ${{ inputs.platform }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - name: Check the Expo token
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error title=EXPO_TOKEN is missing::Add the repository secret EXPO_TOKEN (an Expo access token of the Beavent organisation, expo.dev > Account settings > Access tokens). See docs/release.md."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: expo/expo-github-action@9.0.2
+        with:
+          eas-version: latest
+          packager: npm
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci --no-fund --no-audit
+      - name: Queue the build
+        working-directory: apps/${{ inputs.app }}
+        env:
+          APP: ${{ inputs.app }}
+          PROFILE: ${{ inputs.profile }}
+          PLATFORM: ${{ inputs.platform }}
+        run: eas build --profile "$PROFILE" --platform "$PLATFORM" --non-interactive --no-wait
