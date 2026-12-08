@@ -57,6 +57,25 @@ A device that fails either check discards the slice, keeps what it had and repor
 - **Where the private key comes from.** Never the code or the repository. It is **per environment**, from the environment's own secret handling: `beavent.events.manifest-signing-seed` (env `DOOR_MANIFEST_SIGNING_SEED`, base64, 32 bytes, `openssl rand -base64 32`; a secret manager in production) names the Ed25519 seed directly. **When it is not set** the seed is derived with HMAC-SHA256 from `beavent.secrets.key` (`SECRETS_KEY`, the existing per-environment secret that already seals payout accounts) and the fixed label `beavent/door-manifest/ed25519/v1`. Every environment (local, staging, production) therefore has its own, stable key with no new secret to provision, and the derived key reveals nothing about the sealing key (HMAC output). Production should still set the dedicated seed so the manifest key can be rotated without re-sealing stored secrets.
 - **Rotation.** Change the seed. The `keyId` changes; devices refuse manifests of a key they do not hold, fetch `GET /v1/door/manifest/key`, and download a whole manifest (`since=0`). Manifests are short-lived by nature (a device's credential ends a day after the date), so no revocation list is needed.
 
+### 2.3 On the phone, at rest (security review SEC-13)
+
+What the business app keeps (`apps/business-mobile/src/door/storage.ts`, `engine.ts`):
+
+| What | Where | Holds | Removed |
+|---|---|---|---|
+| Device credential, device and event details, the manifest key, the installation id | Keystore (`expo-secure-store`), iOS "when unlocked, this device only" (never restored onto another phone), Android Keystore | the credential (secret), ids, the event title | credential and details on revoke, expiry and unpair |
+| Manifest | one file, the app's private document folder | ticket ids, QR hashes, serials, statuses, the dates | on revoke, expiry (a day after the last date) and unpair; a manifest found without a pairing when the app starts |
+| Scan records (the outbox) | one file per scan, same folder | hash or typed serial, times, gate, the phone's and the server's results; **never the QR text, never the holder's name** (shown once on screen, not written) | 36 hours after the server answered; queued ones when sent |
+
+The files are **not encrypted by the app**: there is no cipher in it without a new dependency, and none is written by
+hand. They rely on the phone's own storage encryption and the app sandbox. Android backup is off for the business app
+(`android.allowBackup: false`). What would add a layer, for the owner to approve: a cipher module (`expo-crypto` if its
+SDK 58 version has AES-GCM, else `react-native-quick-crypto`) sealing both files with a random per-install key kept in
+the keystore; excluding the folder from iCloud backup and from Android 12+ device-to-device transfer (a config plugin).
+
+A serial is not a secret (staff may type one to admit an unused ticket), so a leaked manifest is a list of the event's
+serials; the server judges every scan, a second use of a ticket is refused or recorded as a conflict (§3.3).
+
 ## 3. Scans (7.3)
 
 `POST /v1/door/scans` with the device credential: `{ "scans": [ … up to 500 … ] }`. Never cached. The answer lists one result per scan **in the order sent**; the server judges them **in the order they happened** (`scannedAt`), so a device that was offline for an hour may send its batch in any order.
