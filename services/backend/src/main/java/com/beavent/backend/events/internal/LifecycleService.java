@@ -972,17 +972,20 @@ class LifecycleService implements Lifecycle {
             throw conflict("This order stands no more.");
         }
         for (SeriesPass.Due due : moved) {
-            passes.settle(due, "EVENT_POSTPONED", now);
-            audit.record(new Audit.Entry(
-                    userId == null ? Audit.Actor.SYSTEM : Audit.Actor.USER,
-                    userId,
-                    orgId,
-                    "event.postponement_refund_claimed",
-                    "commerce.order",
-                    orderId.toString(),
-                    null,
-                    Map.of("occurrenceId", due.occurrenceId().toString()),
-                    null));
+            // The share goes back and the claim is audited in one transaction.
+            transactions.executeWithoutResult(tx -> {
+                passes.settle(due, "EVENT_POSTPONED", now);
+                audit.record(new Audit.Entry(
+                        userId == null ? Audit.Actor.SYSTEM : Audit.Actor.USER,
+                        userId,
+                        orgId,
+                        "event.postponement_refund_claimed",
+                        "commerce.order",
+                        orderId.toString(),
+                        null,
+                        Map.of("occurrenceId", due.occurrenceId().toString()),
+                        null));
+            });
         }
         Long sum = system.resultQuery(
                         "SELECT coalesce(sum(amount_minor), 0) FROM payments.refunds WHERE order_id = ? AND status IN "

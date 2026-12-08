@@ -281,7 +281,7 @@ class SeriesPassTests extends EventSalesTestSupport {
                 .isEqualTo(400);
         Map<String, Object> other = new HashMap<>(pass);
         other.put("validity", "SELECTED_OCCURRENCES");
-        assertThat(call(post(url(s.live(), "/ticket-types")), other, owner(s.live()))
+        assertThat(callInvalid(post(url(s.live(), "/ticket-types")), other, owner(s.live()))
                         .status())
                 .isEqualTo(400);
         // A pass is bought on its own.
@@ -452,6 +452,10 @@ class SeriesPassTests extends EventSalesTestSupport {
                 .isEqualTo(3);
         for (UUID date : s.dates()) assertThat(passBucket(s, date, "sold")).isEqualTo(1);
 
+        // The holder's QR texts, as their phone keeps them.
+        String qrFirst = qrOf(b.buyer(), ticketOn(b.orderId(), s.dates().getFirst()));
+        String qrSecond = qrOf(b.buyer(), ticketOn(b.orderId(), s.dates().get(1)));
+        String qrLast = qrOf(b.buyer(), ticketOn(b.orderId(), s.dates().getLast()));
         long pendingBefore = ledger.sellerBalance(org(s.live()), "ETB").pendingMinor();
         long feeReturnedBefore = count(
                 "SELECT coalesce(sum(returned_minor), 0) FROM billing.fee_assessments WHERE order_id = ?::uuid",
@@ -548,18 +552,9 @@ class SeriesPassTests extends EventSalesTestSupport {
                         + " ends_at = now() + interval '2 hours' WHERE id = ?",
                 s.dates().getFirst());
         String credential = gate(s.live());
-        assertThat(scan(
-                        credential,
-                        qrOf(b.buyer(), ticketOn(b.orderId(), s.dates().get(1)))))
-                .isEqualTo("VOID");
-        assertThat(scan(
-                        credential,
-                        qrOf(b.buyer(), ticketOn(b.orderId(), s.dates().getFirst()))))
-                .isEqualTo("ADMITTED");
-        assertThat(scan(
-                        credential,
-                        qrOf(b.buyer(), ticketOn(b.orderId(), s.dates().getLast()))))
-                .isEqualTo("WRONG_OCCURRENCE");
+        assertThat(scan(credential, qrSecond)).isEqualTo("VOID");
+        assertThat(scan(credential, qrFirst)).isEqualTo("ADMITTED");
+        assertThat(scan(credential, qrLast)).isEqualTo("WRONG_OCCURRENCE");
 
         // The holder hears about the date, with its share as what comes back.
         waitFor(
@@ -673,7 +668,7 @@ class SeriesPassTests extends EventSalesTestSupport {
         long share = shareOf(b.orderId(), 2, 3);
         Call claimed = call(
                 post("/v1/me/event-orders/" + b.orderId() + "/postponement-refund"),
-                Map.of(),
+                null,
                 b.buyer().token());
         assertThat(claimed.status()).as(claimed.raw()).isEqualTo(200);
         assertThat(claimed.body().get("refundedMinor").asLong()).isEqualTo(share);
@@ -684,7 +679,7 @@ class SeriesPassTests extends EventSalesTestSupport {
         // Asking again gives back nothing more.
         Call again = call(
                 post("/v1/me/event-orders/" + b.orderId() + "/postponement-refund"),
-                Map.of(),
+                null,
                 b.buyer().token());
         assertThat(again.status()).as(again.raw()).isEqualTo(200);
         assertThat(count("SELECT count(*) FROM payments.refunds WHERE order_id = ?::uuid", b.orderId()))
