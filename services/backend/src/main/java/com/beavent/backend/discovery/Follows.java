@@ -32,4 +32,16 @@ public interface Follows {
 
     /** Stops following; nothing happens when the business was not followed. */
     void unfollow(UUID userId, String businessSlug);
+
+    /**
+     * The upcoming public events of the organizers the person follows, soonest first ("from organizers you follow"):
+     * search rows of kind {@code EVENT}.
+     */
+    List<Search.Item> upcomingEvents(UUID userId, Instant now, int limit);
+
+    /**
+     * The people to tell when the organization announces a new event: the followers who kept notifications on. Nothing
+     * is sent from here; the message that uses it comes with notifications (plan 8.4).
+     */
+    List<UUID> followersToNotify(UUID orgId);
 }
