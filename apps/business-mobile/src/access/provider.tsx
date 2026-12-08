@@ -48,6 +48,12 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     | null
   >(null);
   const [attempt, setAttempt] = useState(0);
+  // Signing in or out starts from nothing of the last person's rights (state reset while rendering, as React advises).
+  const [lastSignedIn, setLastSignedIn] = useState(signedIn);
+  if (lastSignedIn !== signedIn) {
+    setLastSignedIn(signedIn);
+    setLoaded(null);
+  }
   useEffect(() => {
     if (!signedIn) return;
     let cancelled = false;

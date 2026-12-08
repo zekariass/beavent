@@ -429,7 +429,7 @@ function Postpone({
         }}
       />
       <BottomSheet
-        visible={asking}
+        visible={asking && !guarded.needsCode}
         onClose={() => setAsking(false)}
         title={t("events.ops.postpone.title")}
         closeLabel={t("mobile.stepUp.close")}
@@ -544,7 +544,7 @@ function Cancel({
         }}
       />
       <BottomSheet
-        visible={asking}
+        visible={asking && !guarded.needsCode}
         onClose={() => setAsking(false)}
         title={t("events.ops.cancel.title")}
         closeLabel={t("mobile.stepUp.close")}

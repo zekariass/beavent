@@ -13,7 +13,14 @@ export function useGuarded(
   action: () => Promise<Attempt>,
   onDone: () => void,
   why: string,
-): { run: () => Promise<void>; busy: boolean; error: string | null; sheet: ReactElement } {
+): {
+  run: () => Promise<void>;
+  busy: boolean;
+  error: string | null;
+  /** The code sheet is open: the sheet that asked must stay hidden meanwhile (two modals cannot be open at once on iOS). */
+  needsCode: boolean;
+  sheet: ReactElement;
+} {
   const { t } = useApp();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,5 +57,5 @@ export function useGuarded(
       }}
     />
   );
-  return { run, busy, error, sheet };
+  return { run, busy, error, needsCode, sheet };
 }

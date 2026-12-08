@@ -51,6 +51,24 @@ describe("which tabs a person sees", () => {
     assert.equal(homeTab(tabs), "checkin");
   });
 
+  test("check-in staff and the box office role of the organization are door-only too, and keep Check-in", () => {
+    const scanner = access([member({ permissions: ["events.checkin"] })]);
+    assert.equal(isDoorOnly(scanner), true);
+    assert.deepEqual(visibleTabs(scanner, { paired: false }), ["checkin", "more"]);
+    const box = access([
+      member({ permissions: ["events.checkin", "pos.sell", "pos.cash_drawer"] }),
+    ]);
+    assert.equal(isDoorOnly(box), true);
+    assert.deepEqual(visibleTabs(box, { paired: false }), ["checkin", "more"]);
+    // A cashier also works the calendar and customers: not door-only.
+    const cashier = access([
+      member({
+        permissions: ["calendar.view_all", "customers.view", "pos.sell", "pos.cash_drawer"],
+      }),
+    ]);
+    assert.equal(isDoorOnly(cashier), false);
+  });
+
   test("an EVENT_STAFF member with nothing assigned yet sees only More (and pairing works with a paired phone)", () => {
     const idle = access([member()]);
     assert.deepEqual(visibleTabs(idle, { paired: false }), ["more"]);

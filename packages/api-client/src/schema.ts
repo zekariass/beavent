@@ -4184,11 +4184,31 @@ export interface paths {
         };
         /**
          * Tickets two devices both admitted
-         * @description Needs `events.checkin` or `events.manage` (the same rights as the ticket search). Each entry is a ticket that two devices let in without knowing of each other (offline); the person stays inside, both scans are kept. Newest first, up to 200. Not cached.
+         * @description Needs `events.checkin` or `events.manage` (the same rights as the ticket search). Each entry is a ticket that two devices let in without knowing of each other (offline); the person stays inside, both scans are kept. Newest first, up to 200. `resolution` is there once a door manager decided which admission stands. Not cached.
          */
         get: operations["listDoorConflicts"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/door/conflicts/{conflictId}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide which of two admissions of one ticket stands
+         * @description Needs `events.manage` for the event, or for the date of the double entry through an assignment (seeing the list needs only `events.checkin`). Records the decision and the reason with the person's name, and audits it (`door.conflict_resolved`). It is a record only: it changes no ticket, admission or count (taking the ticket back is the void of 6.6). One decision per double entry: the same decision again returns the first; the other one is `409`.
+         */
+        post: operations["resolveDoorConflict"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10266,6 +10286,14 @@ export interface components {
             scannedAt: components["schemas"]["Instant"];
             receivedAt: components["schemas"]["Instant"];
         };
+        /** @description What the door manager decided: which of the two admissions stands, and why. A record only; it changes no ticket, admission or count. */
+        DoorConflictResolution: {
+            /** @description `FIRST_STANDS` or `SECOND_STANDS` (may grow). */
+            decision: string;
+            note: string;
+            resolvedAt: components["schemas"]["Instant"];
+            resolvedByName: string;
+        };
         DoorConflict: {
             id: components["schemas"]["Uuid"];
             ticketId: components["schemas"]["Uuid"];
@@ -10275,9 +10303,16 @@ export interface components {
             detectedAt: components["schemas"]["Instant"];
             first: components["schemas"]["DoorConflictScan"];
             second: components["schemas"]["DoorConflictScan"];
+            resolution?: components["schemas"]["DoorConflictResolution"];
         };
         DoorConflictList: {
             items: components["schemas"]["DoorConflict"][];
+        };
+        DoorConflictResolveRequest: {
+            /** @enum {string} */
+            decision: "FIRST_STANDS" | "SECOND_STANDS";
+            /** @description Why, in the manager's words (kept with the decision). */
+            note: string;
         };
         /** @description A session of the box office drawer of one date (the cash drawer of Stage 4, tied to the date, not to a location). */
         BoxOfficeDrawerSession: {
@@ -19331,7 +19366,10 @@ export interface operations {
     };
     listDoorConflicts: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `OPEN` (nobody decided yet) or `RESOLVED`; all when absent. */
+                state?: "OPEN" | "RESOLVED";
+            };
             header?: never;
             path: {
                 orgId: components["parameters"]["OrgId"];
@@ -19350,9 +19388,43 @@ export interface operations {
                     "application/json": components["schemas"]["DoorConflictList"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    resolveDoorConflict: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+                conflictId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoorConflictResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description The double entry with its decision. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorConflict"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     getDoorCounters: {

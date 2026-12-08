@@ -508,6 +508,8 @@ paths:
     $ref: ./events/paths.yaml#/orgEventDoorTickets
   /v1/orgs/{orgId}/events/{eventId}/door/conflicts:
     $ref: ./events/paths.yaml#/orgEventDoorConflicts
+  /v1/orgs/{orgId}/events/{eventId}/door/conflicts/{conflictId}/resolve:
+    $ref: ./events/paths.yaml#/orgEventDoorConflictResolve
   /v1/orgs/{orgId}/events/{eventId}/door/counters:
     $ref: ./events/paths.yaml#/orgEventDoorCounters
   /v1/orgs/{orgId}/events/{eventId}/door/counters/stream:

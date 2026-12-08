@@ -41,15 +41,26 @@ export function orgCan(membership: MembershipView, permission: string): boolean 
 const anyOrg = (access: AccessView, test: (m: MembershipView) => boolean) =>
   access.memberships.some(test);
 
+/** What the door roles hold at organization level (`CHECK_IN_STAFF`, `BOX_OFFICE`, `EVENT_STAFF`): nothing else of the business. */
+const DOOR_PERMISSIONS: readonly string[] = [
+  "events.checkin",
+  "events.attendees",
+  "pos.sell",
+  "pos.cash_drawer",
+];
+
 /**
- * The person works only at the door: they belong to a business but hold nothing of its own at organization level
- * (the `EVENT_STAFF` role), so the app offers them Check-in and More only. A person who is in no business at all is not
- * door-only (they have nothing to show but sign-in and "create a business on the web").
+ * The person works only at the door: they belong to a business but hold nothing of its own beyond the door's rights (the
+ * `EVENT_STAFF` role has none, `CHECK_IN_STAFF` and `BOX_OFFICE` hold only door and box office permissions), so the app
+ * offers them Check-in and More only. A person who is in no business at all is not door-only (they have nothing to show
+ * but sign-in and "create a business on the web").
  */
 export function isDoorOnly(access: AccessView): boolean {
   return (
     access.memberships.length > 0 &&
-    access.memberships.every((m) => !m.isOwner && m.permissions.length === 0)
+    access.memberships.every(
+      (m) => !m.isOwner && m.permissions.every((p) => DOOR_PERMISSIONS.includes(p)),
+    )
   );
 }
 

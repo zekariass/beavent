@@ -1778,6 +1778,34 @@ DoorConflictScan:
       $ref: ../common/schemas.yaml#/Instant
     receivedAt:
       $ref: ../common/schemas.yaml#/Instant
+DoorConflictResolution:
+  type: object
+  description: >-
+    What the door manager decided: which of the two admissions stands, and why. A record only; it changes no ticket,
+    admission or count.
+  required: [decision, note, resolvedAt, resolvedByName]
+  properties:
+    decision:
+      type: string
+      description: "`FIRST_STANDS` or `SECOND_STANDS` (may grow)."
+    note:
+      type: string
+    resolvedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    resolvedByName:
+      type: string
+DoorConflictResolveRequest:
+  type: object
+  required: [decision, note]
+  properties:
+    decision:
+      type: string
+      enum: [FIRST_STANDS, SECOND_STANDS]
+    note:
+      type: string
+      minLength: 3
+      maxLength: 500
+      description: Why, in the manager's words (kept with the decision).
 DoorConflict:
   type: object
   required: [id, ticketId, serial, occurrenceId, detectedAt, first, second]
@@ -1798,6 +1826,8 @@ DoorConflict:
       $ref: '#/DoorConflictScan'
     second:
       $ref: '#/DoorConflictScan'
+    resolution:
+      $ref: '#/DoorConflictResolution'
 DoorConflictList:
   type: object
   required: [items]

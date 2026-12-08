@@ -16,13 +16,12 @@ export default function RootLayout() {
 
 function Shell() {
   const { ready, theme, scheme, colors } = useBeaventShell();
-  const { t, signedIn } = useApp();
+  const { t } = useApp();
   if (!ready) return null;
-  // A new sign-in starts from nothing of the last person's rights (the provider is keyed by it).
   return (
     <ThemeProvider value={theme}>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-      <AccessProvider key={signedIn ? "in" : "out"}>
+      <AccessProvider>
         <DoorProvider>
           <Stack
             screenOptions={{

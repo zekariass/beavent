@@ -8442,10 +8442,19 @@ paths:
         - Door
       operationId: listDoorConflicts
       summary: Tickets two devices both admitted
-      description: Needs `events.checkin` or `events.manage` (the same rights as the ticket search). Each entry is a ticket that two devices let in without knowing of each other (offline); the person stays inside, both scans are kept. Newest first, up to 200. Not cached.
+      description: Needs `events.checkin` or `events.manage` (the same rights as the ticket search). Each entry is a ticket that two devices let in without knowing of each other (offline); the person stays inside, both scans are kept. Newest first, up to 200. `resolution` is there once a door manager decided which admission stands. Not cached.
       parameters:
         - $ref: '#/components/parameters/OrgId'
         - $ref: '#/components/parameters/EventId'
+        - name: state
+          in: query
+          required: false
+          description: '`OPEN` (nobody decided yet) or `RESOLVED`; all when absent.'
+          schema:
+            type: string
+            enum:
+              - OPEN
+              - RESOLVED
       responses:
         '200':
           description: OK.
@@ -8453,12 +8462,52 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DoorConflictList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/events/{eventId}/door/conflicts/{conflictId}/resolve:
+    post:
+      tags:
+        - Door
+      operationId: resolveDoorConflict
+      summary: Decide which of two admissions of one ticket stands
+      description: 'Needs `events.manage` for the event, or for the date of the double entry through an assignment (seeing the list needs only `events.checkin`). Records the decision and the reason with the person''s name, and audits it (`door.conflict_resolved`). It is a record only: it changes no ticket, admission or count (taking the ticket back is the void of 6.6). One decision per double entry: the same decision again returns the first; the other one is `409`.'
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - name: conflictId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoorConflictResolveRequest'
+      responses:
+        '200':
+          description: The double entry with its decision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoorConflict'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /v1/orgs/{orgId}/events/{eventId}/door/counters:
     get:
       tags:
@@ -21809,6 +21858,24 @@ components:
           $ref: '#/components/schemas/Instant'
         receivedAt:
           $ref: '#/components/schemas/Instant'
+    DoorConflictResolution:
+      type: object
+      description: 'What the door manager decided: which of the two admissions stands, and why. A record only; it changes no ticket, admission or count.'
+      required:
+        - decision
+        - note
+        - resolvedAt
+        - resolvedByName
+      properties:
+        decision:
+          type: string
+          description: '`FIRST_STANDS` or `SECOND_STANDS` (may grow).'
+        note:
+          type: string
+        resolvedAt:
+          $ref: '#/components/schemas/Instant'
+        resolvedByName:
+          type: string
     DoorConflict:
       type: object
       required:
@@ -21836,6 +21903,8 @@ components:
           $ref: '#/components/schemas/DoorConflictScan'
         second:
           $ref: '#/components/schemas/DoorConflictScan'
+        resolution:
+          $ref: '#/components/schemas/DoorConflictResolution'
     DoorConflictList:
       type: object
       required:
@@ -21845,6 +21914,22 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DoorConflict'
+    DoorConflictResolveRequest:
+      type: object
+      required:
+        - decision
+        - note
+      properties:
+        decision:
+          type: string
+          enum:
+            - FIRST_STANDS
+            - SECOND_STANDS
+        note:
+          type: string
+          minLength: 3
+          maxLength: 500
+          description: Why, in the manager's words (kept with the decision).
     BoxOfficeDrawerSession:
       type: object
       description: A session of the box office drawer of one date (the cash drawer of Stage 4, tied to the date, not to a location).

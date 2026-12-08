@@ -257,7 +257,7 @@ function TicketSheet({
   return (
     <>
       <BottomSheet
-        visible
+        visible={!guarded.needsCode}
         onClose={onClose}
         title={attendee.holderName ?? t("events.ops.attendees.noName")}
         closeLabel={t("mobile.stepUp.close")}
