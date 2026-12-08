@@ -1,7 +1,7 @@
 // Refreshing the wallet from the API into the store. Written against a small `WalletApi` (the app wraps the typed client
 // in api.ts) and the store, so the rules run in unit tests: which tickets need their QR text fetched, what survives a
 // failed request, how a ticket given away or taken back while the phone was offline is corrected.
-import { passKind, type Place, type Ticket, type WalletEntry } from "./model.ts";
+import { passKind, type Ticket, type WalletEntry } from "./model.ts";
 import type { Snapshot, WalletStore } from "./store.ts";
 
 /** What a call came to: the value, or why not (offline = the request never got an answer). */
@@ -13,8 +13,6 @@ export interface WalletApi {
   list(): Promise<Outcome<Ticket[]>>;
   /** `GET /v1/me/tickets/{id}`: one ticket with its QR text (only while it is valid and the person's). */
   detail(id: string): Promise<Outcome<Ticket>>;
-  /** The venue of an event from its public page; `null` when the event has none (online). */
-  place(organizerSlug: string, eventSlug: string): Promise<Outcome<Place | null>>;
 }
 
 /** What a refresh came to, for the screen. */
@@ -73,29 +71,12 @@ export async function syncWallet(
   const saved = new Map((before?.entries ?? []).map((e) => [e.ticket.id, e]));
   let complete = true;
 
-  // Places once per event, for events that still matter.
-  const events = new Map<string, { organizerSlug: string; eventSlug: string }>();
-  for (const t of listed.value)
-    if (passKind(t, now) === "valid") events.set(t.event.eventId, t.event);
-  const places = new Map<string, Place | null>();
-  await mapLimit([...events.entries()], CONCURRENCY, async ([id, e]) => {
-    const found = await api.place(e.organizerSlug, e.eventSlug);
-    if (found.ok) places.set(id, found.value);
-  });
-
   const entries = await mapLimit(
     listed.value,
     CONCURRENCY,
     async (ticket): Promise<WalletEntry | null> => {
       const old = saved.get(ticket.id);
-      const place = places.has(ticket.event.eventId)
-        ? (places.get(ticket.event.eventId) ?? undefined)
-        : old?.place;
-      const entry: WalletEntry = {
-        ticket: withoutCode(ticket),
-        ...(place ? { place } : {}),
-        checkedAt: now,
-      };
+      const entry: WalletEntry = { ticket: withoutCode(ticket), checkedAt: now };
       if (passKind(ticket, now) !== "valid") return entry; // nothing to enter with: no code is kept
       const detail = await api.detail(ticket.id);
       if (detail.ok) {
@@ -124,8 +105,8 @@ export async function syncWallet(
 }
 
 /**
- * Refreshes one pass on its own (opening it, or coming back to it): the ticket, its QR text and the place of the
- * event, saved into the store. Returns the entry to show, `gone` when the server no longer knows the ticket for this
+ * Refreshes one pass on its own (opening it, or coming back to it): the ticket and its QR text (the venue
+ * and the end of the date come with it), saved into the store. Returns the entry to show, `gone` when the server no longer knows the ticket for this
  * person (it is forgotten on the phone too), or why it could not be refreshed.
  */
 export async function syncOne(
@@ -148,12 +129,8 @@ export async function syncOne(
     return { status: detail.kind, entry: old };
   }
   const t = detail.value;
-  let place = old?.place;
-  const found = await api.place(t.event.organizerSlug, t.event.eventSlug);
-  if (found.ok) place = found.value ?? undefined;
   const entry: WalletEntry = {
     ticket: withoutCode(t),
-    ...(place ? { place } : {}),
     checkedAt: now,
     ...(t.qrSecret && passKind(t, now) === "valid" ? { qrSecret: t.qrSecret } : {}),
   };

@@ -1,6 +1,7 @@
 package com.beavent.backend.events.internal;
 
 import com.beavent.backend.events.Checkout;
+import com.beavent.backend.events.EventPages;
 import com.beavent.backend.events.TicketCredentials;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.ProblemCode;
@@ -9,6 +10,7 @@ import com.beavent.backend.platform.SystemDb;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -38,7 +40,11 @@ class TicketCredentialService implements TicketCredentials {
                    (SELECT count(*) FROM events.ticket_transfers x WHERE x.ticket_id = t.id AND x.status = 'ACCEPTED')
                      AS accepted_moves,
                    e.id AS event_id, org.slug::text AS org_slug, e.slug::text AS event_slug,
-                   occ.id AS occ_id, occ.starts_at, occ.timezone, occ.slot_label,
+                   occ.id AS occ_id, occ.starts_at, occ.ends_at, occ.doors_open_at, occ.timezone, occ.slot_label,
+                   e.format, pl.name AS place_name, pl.landmark AS place_landmark,
+                   pl.address_line AS place_address, pl.city AS place_city,
+                   ST_Y(pl.geo::geometry) AS place_lat, ST_X(pl.geo::geometry) AS place_lng,
+                   aa.name_i18n::text AS area_i18n, aa.name AS area_en,
                    (SELECT x.title FROM events.event_translations x WHERE x.event_id = e.id
                      ORDER BY (x.language_code = e.source_language) DESC LIMIT 1) AS title
               FROM events.tickets t
@@ -47,6 +53,8 @@ class TicketCredentialService implements TicketCredentials {
               JOIN events.occurrences occ ON occ.id = t.occurrence_id
               JOIN events.events e ON e.id = t.event_id
               JOIN tenant.organizations org ON org.id = t.org_id
+              LEFT JOIN tenant.places pl ON pl.id = occ.place_id
+              LEFT JOIN ref.administrative_areas aa ON aa.id = pl.admin_area_id
             """;
 
     private final DSLContext system;
@@ -167,7 +175,33 @@ class TicketCredentialService implements TicketCredentials {
                 used,
                 blocked,
                 pending,
-                moved);
+                moved,
+                r.get("ends_at", OffsetDateTime.class).toInstant(),
+                instant(r.get("doors_open_at", OffsetDateTime.class)),
+                r.get("format", String.class),
+                place(r));
+    }
+
+    private static Instant instant(OffsetDateTime t) {
+        return t == null ? null : t.toInstant();
+    }
+
+    /** The place of the date, landmark first; none for an online-only event (it has no place row). */
+    private EventPages.Place place(Record r) {
+        String name = r.get("place_name", String.class);
+        if (name == null) return null;
+        Map<String, String> area = new LinkedHashMap<>();
+        String areaJson = r.get("area_i18n", String.class);
+        if (areaJson != null) area.putAll(json.readValue(areaJson, TEXTS));
+        if (area.isEmpty() && r.get("area_en", String.class) != null) area.put("en", r.get("area_en", String.class));
+        return new EventPages.Place(
+                name,
+                r.get("place_landmark", String.class),
+                r.get("place_address", String.class),
+                r.get("place_city", String.class),
+                area,
+                r.get("place_lat", Double.class),
+                r.get("place_lng", Double.class));
     }
 
     private List<Ticket> views(List<Record> rows, boolean withSecret, UUID viewer) {
@@ -194,6 +228,30 @@ class TicketCredentialService implements TicketCredentials {
         if (validOnly) binds.add(userId);
         sql.append(ORDER_BY).append(" LIMIT ").append(LIST_LIMIT);
         return views(system.resultQuery(sql.toString(), binds.toArray()).fetch(), false, userId);
+    }
+
+    @Override
+    public OnlineAccess online(UUID userId, UUID ticketId) {
+        Record r = system.resultQuery("""
+                        SELECT a.provider, a.join_url_secret_ref, a.instructions, a.reveal_at
+                          FROM events.tickets t
+                          JOIN events.occurrences occ ON occ.id = t.occurrence_id
+                          JOIN events.online_access a ON a.occurrence_id = occ.id
+                         WHERE t.id = ? AND t.holder_user_id = ? AND t.status = 'VALID'
+                           AND occ.status <> 'CANCELLED' AND occ.ends_at > now()
+                        """, ticketId, userId).fetchOne();
+        if (r == null) {
+            throw notFound();
+        }
+        OffsetDateTime reveal = r.get("reveal_at", OffsetDateTime.class);
+        boolean open = reveal == null || !reveal.toInstant().isAfter(Instant.now());
+        String sealed = r.get("join_url_secret_ref", String.class);
+        return new OnlineAccess(
+                r.get("provider", String.class),
+                open && sealed != null,
+                open && sealed != null ? secrets.open(sealed) : null,
+                open ? r.get("instructions", String.class) : null,
+                open ? null : reveal.toInstant());
     }
 
     @Override

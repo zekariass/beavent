@@ -5,13 +5,16 @@ import {
   FRESH_MS,
   OLD_MS,
   OVER_AFTER_MS,
+  canJoin,
   groupByDate,
   hasCode,
   isFresh,
   isLive,
   isTicketCode,
   passKind,
+  passUntil,
   splitTickets,
+  stepsOf,
   staleNotice,
   stateKey,
   type WalletEntry,
@@ -47,6 +50,72 @@ describe("the state of a ticket", () => {
     assert.equal(passKind(ticket({}, -6 * HOUR), NOW), "valid");
     assert.equal(passKind(ticket({}, -(OVER_AFTER_MS - HOUR)), NOW), "valid");
     assert.equal(passKind(ticket({}, -(OVER_AFTER_MS + HOUR)), NOW), "over");
+  });
+
+  test("a ticket that carries the end of its date keeps its code until then, whatever the date's length", () => {
+    const longRun = (endsInMs: number) =>
+      ticket({ endsAt: new Date(NOW + endsInMs).toISOString() }, -20 * DAY);
+    // A date that started 20 days ago and ends in an hour is still a way in (past the old 14-day cutoff).
+    assert.equal(passKind(longRun(HOUR), NOW), "valid");
+    assert.equal(passKind(longRun(-HOUR), NOW), "over");
+    // A short evening is over when it ends, not 14 days later.
+    const evening = ticket({ endsAt: new Date(NOW - HOUR).toISOString() }, -4 * HOUR);
+    assert.equal(passKind(evening, NOW), "over");
+    assert.equal(passUntil(evening), NOW - HOUR);
+    // It also stops being "upcoming" at its end, not half a day after its start.
+    const today = entry({ endsAt: new Date(NOW + 6 * HOUR).toISOString() }, -2 * 12 * HOUR);
+    assert.equal(isLive(today.ticket, NOW), true);
+    const done = entry({ endsAt: new Date(NOW - 1000).toISOString() }, -2 * HOUR);
+    assert.equal(isLive(done.ticket, NOW), false);
+    // A copy saved before the answer had the end falls back to the old rules.
+    assert.equal(passUntil(ticket({}, 0)), NOW + OVER_AFTER_MS);
+    // Rubbish in the end is no end.
+    assert.equal(passKind(ticket({ endsAt: "not a time" }, -6 * HOUR), NOW), "valid");
+  });
+
+  test("Join is offered for an online or hybrid event to the holder of a good ticket, until the date ends", () => {
+    assert.equal(canJoin(ticket({ format: "ONLINE" }), NOW), true);
+    assert.equal(canJoin(ticket({ format: "HYBRID" }), NOW), true);
+    assert.equal(canJoin(ticket({ format: "IN_PERSON" }), NOW), false);
+    assert.equal(canJoin(ticket({}), NOW), false, "no format: in person");
+    assert.equal(canJoin(ticket({ format: "SOMETHING_NEW" }), NOW), false, "an unknown format");
+    assert.equal(canJoin(ticket({ format: "ONLINE", status: "REFUNDED" }), NOW), false);
+    assert.equal(
+      canJoin(ticket({ format: "ONLINE", transferredAway: { at: "2026-12-03T00:00:00Z" } }), NOW),
+      false,
+    );
+    assert.equal(
+      canJoin(ticket({ format: "ONLINE", endsAt: new Date(NOW - 1).toISOString() }, -HOUR), NOW),
+      false,
+    );
+  });
+
+  test("tickets bought together can be stepped through in the order they were issued", () => {
+    const order = "33333333-3333-4333-8333-333333333333";
+    const make = (unit: number, adm: number, extra = {}) =>
+      entry({ orderId: order, unitIndex: unit, admissionIndex: adm, ...extra });
+    const a = make(1, 1);
+    const b = make(1, 2);
+    const c = make(2, 1);
+    const entries = [c, a, b];
+    assert.deepEqual(stepsOf(entries, a.ticket.id, NOW), {
+      position: 1,
+      total: 3,
+      previous: null,
+      next: b.ticket.id,
+    });
+    assert.deepEqual(stepsOf(entries, c.ticket.id, NOW), {
+      position: 3,
+      total: 3,
+      previous: b.ticket.id,
+      next: null,
+    });
+    // Another order, a ticket given away, and a taken-back one are not in the group.
+    const other = entry({ orderId: "44444444-4444-4444-8444-444444444444" });
+    const gone = make(3, 1, { status: "REFUNDED" });
+    assert.equal(stepsOf([a, other], a.ticket.id, NOW), null, "alone");
+    assert.deepEqual(stepsOf([...entries, other, gone], b.ticket.id, NOW)?.total, 3);
+    assert.equal(stepsOf(entries, "99999999-9999-4999-8999-999999999999", NOW), null);
   });
 
   test("the QR text must be a BV1 text of 47 characters", () => {
