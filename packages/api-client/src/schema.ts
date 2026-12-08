@@ -4276,6 +4276,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{orgId}/door-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The events of the organization the caller may run the door for
+         * @description For door staff whose role is the organization's (`CHECK_IN_STAFF`, `BOX_OFFICE`) or who are assigned to events, and who cannot list events (`GET /events` needs `events.manage`). Lists the organization's events that are `PUBLISHED` or `SALES_PAUSED` with a date not over (a day's grace), and `COMPLETED` events with a date within a day of now, for which the caller holds a door permission (`events.manage`, `events.checkin`, `pos.sell`, `pos.cash_drawer`) by role or by assignment (an assignment to some dates lists those dates only). Never drafts, cancelled events or another organization's. Soonest first; a member with no door right gets an empty list. Not cached.
+         */
+        get: operations["listDoorEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/events/{eventId}/devices": {
         parameters: {
             query?: never;
@@ -11225,6 +11245,25 @@ export interface components {
             /** @description When to publish after any review; now when absent. */
             publishAt?: components["schemas"]["Instant"];
         };
+        DoorEvent: {
+            id: components["schemas"]["Uuid"];
+            title?: string;
+            /** @description The event's status (`PUBLISHED`, `SALES_PAUSED`, `COMPLETED`; may grow). */
+            status: string;
+            /** @description IANA time zone of the first date listed. */
+            timezone?: string;
+            /** @description How the door right is held (`ORGANIZATION`, `EVENT`, `DATES`; may grow). */
+            scope: string;
+            /** @description The door permissions held for the event (`events.manage`, `events.checkin`, `pos.sell`, `pos.cash_drawer`). */
+            permissions: string[];
+            /** @description The dates the person may work that are not over (a day's grace) or cancelled, soonest first, up to 14. */
+            dates: components["schemas"]["MyDoorDate"][];
+        };
+        DoorEventList: {
+            items: components["schemas"]["DoorEvent"][];
+            /** @description Pass as `cursor` to get the next page; null on the last page. */
+            nextCursor?: string | null;
+        };
         DoorDevice: {
             id: components["schemas"]["Uuid"];
             name: string;
@@ -11313,6 +11352,8 @@ export interface components {
         DoorEventSummary: {
             id: components["schemas"]["Uuid"];
             title?: string;
+            /** @description The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
         };
         DoorPaired: {
             device: components["schemas"]["DoorDevice"];
@@ -11342,6 +11383,8 @@ export interface components {
             doorsOpenAt?: components["schemas"]["Instant"];
             allowReentry: boolean;
             status: string;
+            /** @description The IANA time zone of the date's place; for showing times only, not part of the signed digest line (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
         };
         DoorManifestEntry: {
             ticketId: components["schemas"]["Uuid"];
@@ -11486,6 +11529,8 @@ export interface components {
             occurrenceId: components["schemas"]["Uuid"];
             startsAt: components["schemas"]["Instant"];
             endsAt: components["schemas"]["Instant"];
+            /** @description The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
             status: string;
             slotLabel?: string;
             totals: components["schemas"]["DoorCounts"];
@@ -11495,6 +11540,8 @@ export interface components {
         DoorCountersSnapshot: {
             eventId: components["schemas"]["Uuid"];
             generatedAt: components["schemas"]["Instant"];
+            /** @description The IANA time zone of the first date shown; each date also carries its own (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
             totals: components["schemas"]["DoorCounts"];
             dates: components["schemas"]["DoorDateCounts"][];
         };
@@ -11539,6 +11586,8 @@ export interface components {
             serial: string;
             holderName?: string;
             occurrenceId: components["schemas"]["Uuid"];
+            /** @description The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
             detectedAt: components["schemas"]["Instant"];
             first: components["schemas"]["DoorConflictScan"];
             second: components["schemas"]["DoorConflictScan"];
@@ -11626,9 +11675,28 @@ export interface components {
             buyerName?: string;
             soldBy: components["schemas"]["Uuid"];
             soldAt: components["schemas"]["Instant"];
+            /** @description The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
         };
         BoxOfficeSaleList: {
             items: components["schemas"]["BoxOfficeSaleRow"][];
+        };
+        BoxOfficeSaleLine: {
+            id: components["schemas"]["Uuid"];
+            ticketTypeId?: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedTexts"];
+            quantity: number;
+            /** Format: int64 */
+            unitPriceMinor: number;
+            /** Format: int64 */
+            totalMinor: number;
+            refundedQuantity: number;
+            /** Format: int64 */
+            refundedMinor: number;
+            /** @description Tickets of the line that can still be given back. */
+            refundableQuantity: number;
+            /** Format: int64 */
+            refundableMinor: number;
         };
         /** @description A sale at the door. `tickets` carry their QR texts here, to print or show: a retry with the same key returns them again, and no other answer for the seller does. */
         BoxOfficeSold: {
@@ -11650,6 +11718,10 @@ export interface components {
             /** @enum {string} */
             sms: "NOT_ASKED" | "SENT" | "FAILED";
             soldAt: components["schemas"]["Instant"];
+            /** @description The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
+            /** @description The ticket lines of the sale, to choose what to give back (`BoxOfficeRefundRequest.lines`). */
+            lines?: components["schemas"]["BoxOfficeSaleLine"][];
         };
         BoxOfficeRefundRequest: {
             /** @description Which ticket lines of the sale to give back, and how many units of each; all that is left when absent. */
@@ -11676,6 +11748,8 @@ export interface components {
             repeated: boolean;
         };
         BoxOfficeDrawerState: {
+            /** @description The IANA time zone of the date's place, to show the times of the movements (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
             current?: components["schemas"]["BoxOfficeDrawerSession"];
             history: components["schemas"]["BoxOfficeDrawerSession"][];
         };
@@ -21341,6 +21415,35 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listDoorEvents: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorEventList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     listDoorDevices: {

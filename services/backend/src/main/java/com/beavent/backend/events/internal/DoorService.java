@@ -4,11 +4,13 @@ import com.beavent.backend.events.Doors;
 import com.beavent.backend.identity.People;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.Audit;
+import com.beavent.backend.platform.Cursors;
 import com.beavent.backend.platform.DomainEvent;
 import com.beavent.backend.platform.Outbox;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.SystemDb;
 import com.beavent.backend.tenancy.EventRole;
+import com.beavent.backend.tenancy.OrgAccess;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -502,18 +504,25 @@ class DoorService implements Doors {
                     view(row(orgId, eventId, id, false), now),
                     credential,
                     expires,
-                    summary(orgId, eventId, event.get("source_language", String.class)));
+                    summary(orgId, eventId, occurrenceId, event.get("source_language", String.class)));
         });
     }
 
-    private EventSummary summary(UUID orgId, UUID eventId, String sourceLanguage) {
+    private EventSummary summary(UUID orgId, UUID eventId, UUID occurrenceId, String sourceLanguage) {
         Record t = system.resultQuery(
                         "SELECT title FROM events.event_translations WHERE event_id = ?"
                                 + " ORDER BY (language_code = ?) DESC LIMIT 1",
                         eventId,
                         sourceLanguage)
                 .fetchOne();
-        return new EventSummary(eventId, t == null ? null : t.get("title", String.class));
+        String zone = system.resultQuery(
+                        "SELECT timezone FROM events.occurrences WHERE org_id = ? AND event_id = ?"
+                                + " ORDER BY (id = ?::uuid) DESC NULLS LAST, (ends_at > now()) DESC, starts_at LIMIT 1",
+                        orgId,
+                        eventId,
+                        occurrenceId == null ? null : occurrenceId.toString())
+                .fetchOne(0, String.class);
+        return new EventSummary(eventId, t == null ? null : t.get("title", String.class), zone);
     }
 
     @Override
@@ -563,7 +572,11 @@ class DoorService implements Doors {
                 .fetchOne();
         return new DeviceSelf(
                 view(row(session.orgId(), session.eventId(), session.deviceId(), false), Instant.now()),
-                summary(session.orgId(), session.eventId(), e == null ? "en" : e.get("source_language", String.class)),
+                summary(
+                        session.orgId(),
+                        session.eventId(),
+                        session.occurrenceId(),
+                        e == null ? "en" : e.get("source_language", String.class)),
                 Instant.now());
     }
 
@@ -665,6 +678,125 @@ class DoorService implements Doors {
         }
         found.sort(java.util.Comparator.comparing(m -> m.dates().get(0).startsAt()));
         return found;
+    }
+
+    /** The permissions that make a person a door worker. */
+    static final List<String> DOOR_PERMISSIONS =
+            List.of("events.manage", "events.checkin", "pos.sell", "pos.cash_drawer");
+
+    @Override
+    public DoorEventPage doorEvents(OrgAccess access, Instant now, int limit, String cursor) {
+        int size = Math.max(1, Math.min(limit, 100));
+        UUID orgId = access.orgId();
+        Set<String> orgWide = new java.util.TreeSet<>();
+        for (String p : DOOR_PERMISSIONS) {
+            if (access.can(p)) orgWide.add(p);
+        }
+        boolean everything = !orgWide.isEmpty();
+        // What the assignments give: per event the permissions for the whole event, per date those for the date.
+        Map<UUID, Set<String>> whole = new LinkedHashMap<>();
+        Map<UUID, Set<String>> byDate = new LinkedHashMap<>();
+        Map<UUID, UUID> dateEvent = new LinkedHashMap<>();
+        for (OrgAccess.EventGrant g : access.eventGrants()) {
+            Set<String> door = new java.util.TreeSet<>(g.permissions());
+            door.retainAll(DOOR_PERMISSIONS);
+            if (door.isEmpty()) continue;
+            if (g.occurrenceId() == null) {
+                whole.computeIfAbsent(g.eventId(), k -> new java.util.TreeSet<>())
+                        .addAll(door);
+            } else {
+                byDate.computeIfAbsent(g.occurrenceId(), k -> new java.util.TreeSet<>())
+                        .addAll(door);
+                dateEvent.put(g.occurrenceId(), g.eventId());
+            }
+        }
+        if (!everything && whole.isEmpty() && byDate.isEmpty()) {
+            return new DoorEventPage(List.of(), null);
+        }
+        String wholeIds = "{"
+                + String.join(",", whole.keySet().stream().map(UUID::toString).toList()) + "}";
+        String dateIds = "{"
+                + String.join(",", byDate.keySet().stream().map(UUID::toString).toList()) + "}";
+        // A date the person may work and that is still to work: not cancelled, not over (a day's grace); of an event
+        // that is not on sale any more only when it is within the window.
+        String live = """
+                o.org_id = e.org_id AND o.event_id = e.id AND o.status <> 'CANCELLED'
+                AND o.ends_at > ?::timestamptz - interval '1 day'
+                AND (e.status IN ('PUBLISHED', 'SALES_PAUSED') OR o.starts_at < ?::timestamptz + interval '1 day')
+                AND (?::boolean OR e.id = ANY(?::uuid[]) OR o.id = ANY(?::uuid[]))""";
+        List<Object> binds = new ArrayList<>();
+        StringBuilder sql = new StringBuilder("SELECT * FROM (SELECT e.id, e.status,"
+                + " (SELECT tr.title FROM events.event_translations tr WHERE tr.event_id = e.id"
+                + "   ORDER BY (tr.language_code = e.source_language) DESC LIMIT 1) AS title,"
+                + " (SELECT min(o.starts_at) FROM events.occurrences o WHERE ");
+        sql.append(live)
+                .append(") AS next_start FROM events.events e WHERE e.org_id = ?")
+                .append(" AND e.status IN ('PUBLISHED', 'SALES_PAUSED', 'COMPLETED')")
+                .append(") x WHERE x.next_start IS NOT NULL");
+        String stamp = now.toString();
+        binds.addAll(List.of(stamp, stamp, everything, wholeIds, dateIds, orgId));
+        if (cursor != null) {
+            List<String> after = Cursors.decode(cursor, 2);
+            try {
+                binds.add(Instant.parse(after.get(0)).toString());
+                binds.add(UUID.fromString(after.get(1)));
+            } catch (RuntimeException bad) {
+                throw new ApiException(ProblemCode.VALIDATION_FAILED, "Invalid cursor.");
+            }
+            sql.append(" AND (x.next_start, x.id) > (?::timestamptz, ?)");
+        }
+        sql.append(" ORDER BY x.next_start, x.id LIMIT ?");
+        binds.add(size + 1);
+        List<Record> rows = system.resultQuery(sql.toString(), binds.toArray()).fetch();
+        boolean more = rows.size() > size;
+        List<DoorEvent> items = new ArrayList<>();
+        for (Record r : rows.subList(0, more ? size : rows.size())) {
+            UUID eventId = r.get("id", UUID.class);
+            List<MyDate> dates = new ArrayList<>();
+            Set<String> held = new java.util.TreeSet<>(orgWide);
+            held.addAll(whole.getOrDefault(eventId, Set.of()));
+            for (Record d : system.resultQuery(
+                            "SELECT o.id, o.starts_at, o.ends_at, o.timezone, o.status FROM events.occurrences o"
+                                    + " JOIN events.events e ON e.org_id = o.org_id AND e.id = o.event_id WHERE e.org_id = ? AND e.id = ? AND "
+                                    + live + " ORDER BY o.starts_at, o.id LIMIT ?",
+                            orgId,
+                            eventId,
+                            stamp,
+                            stamp,
+                            everything,
+                            wholeIds,
+                            dateIds,
+                            MY_DATES_MAX)
+                    .fetch()) {
+                UUID occurrenceId = d.get("id", UUID.class);
+                if (!everything && !whole.containsKey(eventId)) {
+                    held.addAll(byDate.getOrDefault(occurrenceId, Set.of()));
+                }
+                dates.add(new MyDate(
+                        occurrenceId,
+                        instant(d, "starts_at"),
+                        instant(d, "ends_at"),
+                        d.get("timezone", String.class),
+                        d.get("status", String.class)));
+            }
+            String scope = everything ? "ORGANIZATION" : whole.containsKey(eventId) ? "EVENT" : "DATES";
+            items.add(new DoorEvent(
+                    eventId,
+                    r.get("title", String.class),
+                    r.get("status", String.class),
+                    dates.isEmpty() ? null : dates.get(0).timezone(),
+                    scope,
+                    List.copyOf(held),
+                    dates));
+        }
+        String next = null;
+        if (more) {
+            Record last = rows.get(size - 1);
+            next = Cursors.encode(
+                    instant(last, "next_start").toString(),
+                    last.get("id", UUID.class).toString());
+        }
+        return new DoorEventPage(items, next);
     }
 
     private static final String ASSIGNMENT_SELECT = """

@@ -8754,6 +8754,32 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/door-events:
+    get:
+      tags:
+        - Door
+      operationId: listDoorEvents
+      summary: The events of the organization the caller may run the door for
+      description: For door staff whose role is the organization's (`CHECK_IN_STAFF`, `BOX_OFFICE`) or who are assigned to events, and who cannot list events (`GET /events` needs `events.manage`). Lists the organization's events that are `PUBLISHED` or `SALES_PAUSED` with a date not over (a day's grace), and `COMPLETED` events with a date within a day of now, for which the caller holds a door permission (`events.manage`, `events.checkin`, `pos.sell`, `pos.cash_drawer`) by role or by assignment (an assignment to some dates lists those dates only). Never drafts, cancelled events or another organization's. Soonest first; a member with no door right gets an empty list. Not cached.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoorEventList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/orgs/{orgId}/events/{eventId}/devices:
     get:
       tags:
@@ -23747,6 +23773,52 @@ components:
         publishAt:
           $ref: '#/components/schemas/Instant'
           description: When to publish after any review; now when absent.
+    DoorEvent:
+      type: object
+      required:
+        - id
+        - status
+        - scope
+        - permissions
+        - dates
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        title:
+          type: string
+        status:
+          type: string
+          description: The event's status (`PUBLISHED`, `SALES_PAUSED`, `COMPLETED`; may grow).
+        timezone:
+          type: string
+          description: IANA time zone of the first date listed.
+        scope:
+          type: string
+          description: How the door right is held (`ORGANIZATION`, `EVENT`, `DATES`; may grow).
+        permissions:
+          type: array
+          description: The door permissions held for the event (`events.manage`, `events.checkin`, `pos.sell`, `pos.cash_drawer`).
+          items:
+            type: string
+        dates:
+          type: array
+          description: The dates the person may work that are not over (a day's grace) or cancelled, soonest first, up to 14.
+          items:
+            $ref: '#/components/schemas/MyDoorDate'
+    DoorEventList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DoorEvent'
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Pass as `cursor` to get the next page; null on the last page.
     DoorDevice:
       type: object
       required:
@@ -23962,6 +24034,9 @@ components:
           $ref: '#/components/schemas/Uuid'
         title:
           type: string
+        timezone:
+          type: string
+          description: The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC.
     DoorPaired:
       type: object
       required:
@@ -24031,6 +24106,9 @@ components:
           type: boolean
         status:
           type: string
+        timezone:
+          type: string
+          description: The IANA time zone of the date's place; for showing times only, not part of the signed digest line (`Africa/Addis_Ababa`); times in the answer stay UTC.
     DoorManifestEntry:
       type: object
       required:
@@ -24336,6 +24414,9 @@ components:
           $ref: '#/components/schemas/Instant'
         endsAt:
           $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+          description: The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC.
         status:
           type: string
         slotLabel:
@@ -24362,6 +24443,9 @@ components:
           $ref: '#/components/schemas/Uuid'
         generatedAt:
           $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+          description: The IANA time zone of the first date shown; each date also carries its own (`Africa/Addis_Ababa`); times in the answer stay UTC.
         totals:
           $ref: '#/components/schemas/DoorCounts'
         dates:
@@ -24477,6 +24561,9 @@ components:
           type: string
         occurrenceId:
           $ref: '#/components/schemas/Uuid'
+        timezone:
+          type: string
+          description: The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC.
         detectedAt:
           $ref: '#/components/schemas/Instant'
         first:
@@ -24674,6 +24761,9 @@ components:
           $ref: '#/components/schemas/Uuid'
         soldAt:
           $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+          description: The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC.
     BoxOfficeSaleList:
       type: object
       required:
@@ -24683,6 +24773,44 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BoxOfficeSaleRow'
+    BoxOfficeSaleLine:
+      type: object
+      required:
+        - id
+        - name
+        - quantity
+        - unitPriceMinor
+        - totalMinor
+        - refundedQuantity
+        - refundedMinor
+        - refundableQuantity
+        - refundableMinor
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        ticketTypeId:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        quantity:
+          type: integer
+        unitPriceMinor:
+          type: integer
+          format: int64
+        totalMinor:
+          type: integer
+          format: int64
+        refundedQuantity:
+          type: integer
+        refundedMinor:
+          type: integer
+          format: int64
+        refundableQuantity:
+          type: integer
+          description: Tickets of the line that can still be given back.
+        refundableMinor:
+          type: integer
+          format: int64
     BoxOfficeSold:
       type: object
       description: 'A sale at the door. `tickets` carry their QR texts here, to print or show: a retry with the same key returns them again, and no other answer for the seller does.'
@@ -24734,6 +24862,14 @@ components:
             - FAILED
         soldAt:
           $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+          description: The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC.
+        lines:
+          type: array
+          description: The ticket lines of the sale, to choose what to give back (`BoxOfficeRefundRequest.lines`).
+          items:
+            $ref: '#/components/schemas/BoxOfficeSaleLine'
     BoxOfficeRefundRequest:
       type: object
       required:
@@ -24794,6 +24930,9 @@ components:
       required:
         - history
       properties:
+        timezone:
+          type: string
+          description: The IANA time zone of the date's place, to show the times of the movements (`Africa/Addis_Ababa`); times in the answer stay UTC.
         current:
           $ref: '#/components/schemas/BoxOfficeDrawerSession'
         history:

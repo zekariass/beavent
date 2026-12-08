@@ -68,7 +68,7 @@ class DoorCountersService implements DoorCounters {
         }
         List<Record> dates = system
                 .resultQuery(
-                        "SELECT id, starts_at, ends_at, status, slot_label FROM events.occurrences"
+                        "SELECT id, starts_at, ends_at, timezone, status, slot_label FROM events.occurrences"
                                 + " WHERE org_id = ? AND event_id = ? ORDER BY starts_at, id",
                         orgId,
                         eventId)
@@ -170,13 +170,19 @@ class DoorCountersService implements DoorCounters {
                     occ,
                     instant(d, "starts_at"),
                     instant(d, "ends_at"),
+                    d.get("timezone", String.class),
                     d.get("status", String.class),
                     d.get("slot_label", String.class),
                     counts,
                     types,
                     gates.getOrDefault(occ, List.of())));
         }
-        return new Snapshot(eventId, Instant.now(), new Counts(sold, admitted, inside, remaining), out);
+        return new Snapshot(
+                eventId,
+                Instant.now(),
+                out.isEmpty() ? null : out.get(0).timezone(),
+                new Counts(sold, admitted, inside, remaining),
+                out);
     }
 
     private static Tally tally(Map<UUID, Map<UUID, Tally>> all, UUID occurrenceId, UUID typeId) {
