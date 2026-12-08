@@ -678,6 +678,7 @@ export type MarketingAudience = Schemas["Audience"];
 export type AudienceCount = Schemas["AudienceCount"];
 export type MessagePreview = Schemas["MessagePreview"];
 export type ChannelStats = Schemas["ChannelStats"];
+export type Automation = Schemas["Automation"];
 /** A channel a message goes out on; unknown ones can appear later and are shown by name. */
 export type MarketingChannel = string;
 

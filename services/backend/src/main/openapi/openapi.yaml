@@ -596,6 +596,12 @@ paths:
     $ref: ./marketing/paths.yaml#/marketingCampaignSchedule
   /v1/orgs/{orgId}/marketing/campaigns/{campaignId}/cancel:
     $ref: ./marketing/paths.yaml#/marketingCampaignCancel
+  /v1/orgs/{orgId}/marketing/automations:
+    $ref: ./marketing/paths.yaml#/marketingAutomations
+  /v1/orgs/{orgId}/marketing/automations/{trigger}:
+    $ref: ./marketing/paths.yaml#/marketingAutomation
+  /v1/orgs/{orgId}/marketing/automations/{trigger}/messages:
+    $ref: ./marketing/paths.yaml#/marketingAutomationMessages
   /v1/orgs/{orgId}/marketing/links:
     $ref: ./marketing/paths.yaml#/marketingLinks
   /v1/orgs/{orgId}/marketing/links/{linkId}:

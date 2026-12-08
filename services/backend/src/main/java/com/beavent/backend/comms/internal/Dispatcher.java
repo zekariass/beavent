@@ -8,6 +8,7 @@ import static com.beavent.db.scheduling.Tables.APPOINTMENTS;
 import static com.beavent.db.tenant.Tables.ORGANIZATIONS;
 
 import com.beavent.backend.comms.NotificationSettings;
+import com.beavent.backend.platform.ChatGateway;
 import com.beavent.backend.platform.EmailGateway;
 import com.beavent.backend.platform.Ids;
 import com.beavent.backend.platform.PushGateway;
@@ -61,6 +62,8 @@ class Dispatcher {
     private final NotificationSettings settings;
     private final PushGateway push;
     private final SecretBox secrets;
+    /** WhatsApp and Telegram: none until a provider is set up (plan 8.4, D4). */
+    private final org.springframework.beans.factory.ObjectProvider<ChatGateway> chat;
     /** Marketing is not sent between these times (the place's time), whatever the person chose: 20:00 to 08:00. */
     private final NotificationSettings.Settings marketingHours;
 
@@ -73,6 +76,7 @@ class Dispatcher {
             NotificationSettings settings,
             PushGateway push,
             SecretBox secrets,
+            org.springframework.beans.factory.ObjectProvider<ChatGateway> chat,
             @org.springframework.beans.factory.annotation.Value("${beavent.marketing.quiet-from:20:00}")
                     String quietFrom,
             @org.springframework.beans.factory.annotation.Value("${beavent.marketing.quiet-to:08:00}") String quietTo) {
@@ -84,6 +88,7 @@ class Dispatcher {
         this.settings = settings;
         this.push = push;
         this.secrets = secrets;
+        this.chat = chat;
         this.marketingHours = new NotificationSettings.Settings(false, false, false, true, quietFrom, quietTo);
     }
 
@@ -566,6 +571,13 @@ class Dispatcher {
                 return sendPush(c, message);
             } else if ("SMS".equals(c.channel())) {
                 sms.send(c.phone(), SmsGateway.Channel.SMS, message.text());
+            } else if ("WHATSAPP".equals(c.channel()) || "TELEGRAM".equals(c.channel())) {
+                ChatGateway.App app = ChatGateway.App.valueOf(c.channel());
+                ChatGateway gateway = chat.stream()
+                        .filter(g -> g.app() == app)
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalStateException(c.channel() + " is not set up"));
+                gateway.send(c.phone(), message.text(), null);
             } else {
                 email.send(c.email(), message.subject(), message.text());
             }

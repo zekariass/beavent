@@ -303,6 +303,116 @@ MarketingAgreement:
       type: string
       maxLength: 300
       description: The sentence the customer was shown next to the box, kept as evidence.
+AutomationTrigger:
+  type: string
+  x-extensible-enum: [REBOOK_DUE, LAPSED_CUSTOMER, BIRTHDAY]
+  description: |
+    `REBOOK_DUE`: a message some days after a visit asking the client to book again. `LAPSED_CUSTOMER`: a win-back
+    message to a client who has not come for some days. `BIRTHDAY`: a message on the client's recorded birthday.
+    More can appear over time: a client must show an unknown one by its name, not fail.
+AutomationReport:
+  type: object
+  description: What an automation sent, in total. The cost is an estimate from the configured unit prices.
+  required: [queued, sent, failed, suppressed, clicks, costMinor, costCurrency]
+  properties:
+    queued:
+      type: integer
+    sent:
+      type: integer
+    failed:
+      type: integer
+    suppressed:
+      type: integer
+      description: Not sent because the person stopped first.
+    clicks:
+      type: integer
+    costMinor:
+      type: integer
+      format: int64
+    costCurrency:
+      type: string
+Automation:
+  type: object
+  required: [trigger, enabled, channels, texts, subjects, customText, report]
+  properties:
+    trigger:
+      $ref: '#/AutomationTrigger'
+    enabled:
+      type: boolean
+      description: Off until the business turns it on.
+    days:
+      type: integer
+      description: '`REBOOK_DUE`: days after the visit. `LAPSED_CUSTOMER`: days without a visit. Absent for a birthday.'
+    channels:
+      type: array
+      description: In the business's order of preference; a client gets one message, on the first channel they agreed to.
+      items:
+        $ref: '#/MarketingChannel'
+    texts:
+      $ref: '#/CampaignTexts'
+    subjects:
+      $ref: '#/CampaignSubjects'
+    customText:
+      type: boolean
+      description: False while `texts` are the platform's default template.
+    report:
+      $ref: '#/AutomationReport'
+    updatedAt:
+      $ref: ../common/schemas.yaml#/Instant
+AutomationList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/Automation'
+AutomationInput:
+  type: object
+  required: [enabled]
+  properties:
+    enabled:
+      type: boolean
+    days:
+      type: integer
+      minimum: 1
+      maximum: 730
+    channels:
+      type: array
+      items:
+        type: string
+        maxLength: 20
+        description: One of `SMS`, `EMAIL`, `PUSH`.
+    texts:
+      $ref: '#/CampaignTexts'
+      description: The template per language; empty means the platform's default.
+    subjects:
+      $ref: '#/CampaignSubjects'
+AutomationMessage:
+  type: object
+  required: [client, channel, status, clicked, queuedAt]
+  properties:
+    customerId:
+      $ref: ../common/schemas.yaml#/Uuid
+    client:
+      type: string
+    channel:
+      $ref: '#/MarketingChannel'
+    status:
+      type: string
+      description: '`QUEUED`, `SENT`, `DELIVERED`, `FAILED`, `SUPPRESSED_NO_CONSENT` or `SUPPRESSED_OPTED_OUT`.'
+    clicked:
+      type: boolean
+    queuedAt:
+      $ref: ../common/schemas.yaml#/Instant
+AutomationMessageList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/AutomationMessage'
 StopPage:
   type: object
   required: [business]

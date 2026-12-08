@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
-import { Section, buttonClass, listClass } from "@/components/business/ui";
+import { Section, buttonClass, listClass, secondaryButtonClass } from "@/components/business/ui";
 import { DeleteLink, NewLink } from "./LinkForms";
 
 /** Text message campaigns and counted links (plan 8.5). */
@@ -61,6 +61,13 @@ export default async function MarketingPage({
             ))}
           </ul>
         )}
+      </Section>
+
+      <Section title={t("portal.marketing.automations")}>
+        <p className="bv-type-body max-w-2xl text-fg-muted">{t("portal.marketing.auto.teaser")}</p>
+        <Link href={`${base}/automations`} className={`self-start ${secondaryButtonClass}`}>
+          {t("portal.marketing.auto.open")}
+        </Link>
       </Section>
 
       <Section title={t("portal.marketing.links")}>

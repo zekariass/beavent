@@ -5125,6 +5125,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{orgId}/marketing/automations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The automatic messages a business can turn on, with what each has sent
+         * @description Needs `marketing.manage`. Always the same three (`REBOOK_DUE`, `LAPSED_CUSTOMER`, `BIRTHDAY`), off until turned on,
+         *     each with a template in Amharic and English that can be edited.
+         */
+        get: operations["listAutomations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/marketing/automations/{trigger}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Turn an automation on or off and edit its template
+         * @description Needs `marketing.manage`. Automations go only to clients with a recorded agreement on the channel (a birthday
+         *     only for a client with a recorded birthday), one message per client per period, between 08:00 and 20:00 in the
+         *     place's time and within the business's daily message limit. A client who comes back or is already booked is not
+         *     messaged. Turning one on does not reach back over old visits: only visits within two weeks (rebook) or a month
+         *     (win-back) of the chosen number of days are counted.
+         */
+        put: operations["saveAutomation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/marketing/automations/{trigger}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What an automation sent lately
+         * @description Needs `marketing.manage`. Newest first.
+         */
+        get: operations["listAutomationMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/marketing/links": {
         parameters: {
             query?: never;
@@ -11260,6 +11325,62 @@ export interface components {
         ScheduleInput: {
             /** @description When to send; now when absent. Messages go between 08:00 and 20:00 in the place's time. */
             at?: components["schemas"]["Instant"];
+        };
+        /**
+         * @description `REBOOK_DUE`: a message some days after a visit asking the client to book again. `LAPSED_CUSTOMER`: a win-back
+         *     message to a client who has not come for some days. `BIRTHDAY`: a message on the client's recorded birthday.
+         *     More can appear over time: a client must show an unknown one by its name, not fail.
+         */
+        AutomationTrigger: string;
+        /** @description What an automation sent, in total. The cost is an estimate from the configured unit prices. */
+        AutomationReport: {
+            queued: number;
+            sent: number;
+            failed: number;
+            /** @description Not sent because the person stopped first. */
+            suppressed: number;
+            clicks: number;
+            /** Format: int64 */
+            costMinor: number;
+            costCurrency: string;
+        };
+        Automation: {
+            trigger: components["schemas"]["AutomationTrigger"];
+            /** @description Off until the business turns it on. */
+            enabled: boolean;
+            /** @description `REBOOK_DUE`: days after the visit. `LAPSED_CUSTOMER`: days without a visit. Absent for a birthday. */
+            days?: number;
+            /** @description In the business's order of preference; a client gets one message, on the first channel they agreed to. */
+            channels: components["schemas"]["MarketingChannel"][];
+            texts: components["schemas"]["CampaignTexts"];
+            subjects: components["schemas"]["CampaignSubjects"];
+            /** @description False while `texts` are the platform's default template. */
+            customText: boolean;
+            report: components["schemas"]["AutomationReport"];
+            updatedAt?: components["schemas"]["Instant"];
+        };
+        AutomationList: {
+            items: components["schemas"]["Automation"][];
+        };
+        AutomationInput: {
+            enabled: boolean;
+            days?: number;
+            channels?: string[];
+            /** @description The template per language; empty means the platform's default. */
+            texts?: components["schemas"]["CampaignTexts"];
+            subjects?: components["schemas"]["CampaignSubjects"];
+        };
+        AutomationMessage: {
+            customerId?: components["schemas"]["Uuid"];
+            client: string;
+            channel: components["schemas"]["MarketingChannel"];
+            /** @description `QUEUED`, `SENT`, `DELIVERED`, `FAILED`, `SUPPRESSED_NO_CONSENT` or `SUPPRESSED_OPTED_OUT`. */
+            status: string;
+            clicked: boolean;
+            queuedAt: components["schemas"]["Instant"];
+        };
+        AutomationMessageList: {
+            items: components["schemas"]["AutomationMessage"][];
         };
         TrackingLink: {
             id: components["schemas"]["Uuid"];
@@ -21591,6 +21712,88 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listAutomations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    saveAutomation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                trigger: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Automation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listAutomationMessages: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                trigger: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationMessageList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     listTrackingLinks: {

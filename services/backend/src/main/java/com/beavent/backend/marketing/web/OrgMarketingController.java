@@ -1,6 +1,7 @@
 package com.beavent.backend.marketing.web;
 
 import com.beavent.backend.marketing.Marketing;
+import com.beavent.backend.marketing.MarketingAutomations;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.tenancy.OrgAccess;
@@ -52,6 +53,17 @@ class OrgMarketingController {
 
     record Consents(List<Marketing.Consent> items) {}
 
+    record AutomationInput(
+            @NotNull Boolean enabled,
+            Integer days,
+            List<@Size(max = 20) String> channels,
+            Map<@Size(max = 2) String, @Size(max = Marketing.MAX_TEXT * 2) String> texts,
+            Map<@Size(max = 2) String, @Size(max = 200) String> subjects) {}
+
+    record Automations(List<MarketingAutomations.Automation> items) {}
+
+    record AutomationMessages(List<MarketingAutomations.Message> items) {}
+
     record Campaigns(List<Marketing.Campaign> items) {}
 
     record Previews(List<Marketing.Preview> items) {}
@@ -59,9 +71,11 @@ class OrgMarketingController {
     record Links(List<Marketing.TrackingLink> items) {}
 
     private final Marketing marketing;
+    private final MarketingAutomations automations;
 
-    OrgMarketingController(Marketing marketing) {
+    OrgMarketingController(Marketing marketing, MarketingAutomations automations) {
         this.marketing = marketing;
+        this.automations = automations;
     }
 
     private static OrgAccess access() {
@@ -163,6 +177,31 @@ class OrgMarketingController {
     ResponseEntity<Void> deleteLink(@PathVariable UUID orgId, @PathVariable UUID linkId) {
         marketing.deleteLink(access().orgId(), linkId);
         return ResponseEntity.noContent().build();
+    }
+
+    // --- automations ------------------------------------------------------------------------------------------
+
+    @GetMapping("/v1/orgs/{orgId}/marketing/automations")
+    Automations automations(@PathVariable UUID orgId) {
+        return new Automations(automations.automations(access().orgId()));
+    }
+
+    @PutMapping("/v1/orgs/{orgId}/marketing/automations/{trigger}")
+    MarketingAutomations.Automation saveAutomation(
+            @PathVariable UUID orgId, @PathVariable String trigger, @Valid @RequestBody AutomationInput body) {
+        OrgAccess access = access();
+        return automations.save(
+                access.orgId(),
+                access.userId(),
+                trigger,
+                new MarketingAutomations.Settings(
+                        body.enabled(), body.days(), body.channels(), body.texts(), body.subjects()));
+    }
+
+    @GetMapping("/v1/orgs/{orgId}/marketing/automations/{trigger}/messages")
+    AutomationMessages automationMessages(
+            @PathVariable UUID orgId, @PathVariable String trigger, @RequestParam(defaultValue = "50") int limit) {
+        return new AutomationMessages(automations.messages(access().orgId(), trigger, limit));
     }
 
     // --- agreement --------------------------------------------------------------------------------------------

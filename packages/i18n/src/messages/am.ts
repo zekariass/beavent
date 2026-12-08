@@ -2593,4 +2593,28 @@ export const am: Catalogue = {
   "booking.review.newsHint":
     "አማራጭ ነው። በሰጡት ስልክ ቁጥርና ኢሜይል አድራሻ በአጭር መልዕክት ወይም በኢሜይል ይላካል። በማንኛውም ጊዜ በእያንዳንዱ መልዕክት ውስጥ ባለው አገናኝ ማቆም ይችላሉ።",
   "events.checkout.news": "ከ{business} ዜናና ቅናሾችን ላኩልኝ",
+  "portal.marketing.automations": "ራስ-ሰር መልዕክቶች",
+  "portal.marketing.auto.teaser":
+    "ከጉብኝት በኋላ ደንበኞች እንደገና እንዲይዙ ይጠይቁ፣ መምጣት ያቆሙ ደንበኞችን ይመልሱ፣ እና መልካም ልደት ይመኙ። እስኪያበሩ ድረስ ሁሉም ጠፍተዋል።",
+  "portal.marketing.auto.open": "ራስ-ሰር መልዕክቶችን ያዘጋጁ",
+  "portal.marketing.auto.intro":
+    "እያንዳንዳቸው እስኪያበሩት ድረስ ጠፍተዋል። የሚላኩት በዚያ መንገድ ከእርስዎ ለመስማት ለተስማሙ ደንበኞች ብቻ ነው፤ ለእያንዳንዱ ጉብኝት ወይም ዓመት አንድ ጊዜ፣ ከጠዋቱ 8 ሰዓት እስከ ምሽቱ 8 ሰዓት (በአካባቢው ሰዓት) ባለው ጊዜና በዕለታዊ የመልዕክት ገደብዎ ውስጥ። ማብራት ያለፉ ጉብኝቶችን ወደ ኋላ አይመለከትም።",
+  "portal.marketing.auto.REBOOK_DUE": "ከጉብኝት በኋላ እንደገና ይያዙ",
+  "portal.marketing.auto.REBOOK_DUE.desc": "ከደንበኛው ጉብኝት ጥቂት ቀናት በኋላ፣ እንደገና ካልያዙ የሚላክ መልዕክት።",
+  "portal.marketing.auto.REBOOK_DUE.days": "የሚላክበት ጊዜ (ከጉብኝቱ በኋላ ባሉ ቀናት)",
+  "portal.marketing.auto.LAPSED_CUSTOMER": "መምጣት ያቆሙ ደንበኞችን ይመልሱ",
+  "portal.marketing.auto.LAPSED_CUSTOMER.desc": "ለተወሰነ ጊዜ ላልመጣና ምንም ቀጠሮ ለሌለው ደንበኛ የሚላክ መልዕክት።",
+  "portal.marketing.auto.LAPSED_CUSTOMER.days": "ሳይመጡ የቆዩበት ቀናት",
+  "portal.marketing.auto.BIRTHDAY": "መልካም ልደት",
+  "portal.marketing.auto.BIRTHDAY.desc": "በደንበኛው የልደት ቀን የሚላክ መልዕክት፤ ልደታቸውን ለመዘገቡላቸው ደንበኞች ብቻ።",
+  "portal.marketing.auto.enabled": "በርቷል",
+  "portal.marketing.auto.channelsHint":
+    "ደንበኛው ከተስማማባቸው መንገዶች በመጀመሪያው አንድ መልዕክት ያገኛል (አጭር መልዕክት፣ ከዚያ ኢሜይል፣ ከዚያ የስልክ መተግበሪያ)።",
+  "portal.marketing.auto.custom": "ይህ የራስዎ አገላለጽ ነው።",
+  "portal.marketing.auto.platformText": "ይህ የመድረኩ አገላለጽ ነው፤ የራስዎ ለማድረግ ያስተካክሉት።",
+  "portal.marketing.auto.save": "ያስቀምጡ",
+  "portal.marketing.auto.saved": "ተቀምጧል።",
+  "portal.marketing.auto.report": "{queued} ተሰልፏል፣ {sent} ተልኳል፣ {clicks} አገናኙን ከፍተዋል፣ በግምት {cost}",
+  "portal.marketing.auto.recent": "የቅርብ ጊዜ መልዕክቶች",
+  "portal.marketing.auto.none": "ገና ምንም አልተላከም።",
 };

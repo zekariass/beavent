@@ -2712,6 +2712,34 @@ export const en = {
   "booking.review.newsHint":
     "Optional. By text message or email, to the phone number and email address you gave. You can stop at any time with the link in each message.",
   "events.checkout.news": "Send me news and offers from {business}",
+  "portal.marketing.automations": "Automatic messages",
+  "portal.marketing.auto.teaser":
+    "Ask clients to book again after a visit, win back clients who stopped coming, and wish them a happy birthday. All off until you turn them on.",
+  "portal.marketing.auto.open": "Set up automatic messages",
+  "portal.marketing.auto.intro":
+    "Each one is off until you turn it on. It goes only to clients who agreed to hear from you on that channel, once per client for each visit or year, between 8 AM and 8 PM, and within your daily message limit. Turning one on does not reach back over old visits.",
+  "portal.marketing.auto.REBOOK_DUE": "Book again after a visit",
+  "portal.marketing.auto.REBOOK_DUE.desc":
+    "A message some days after a client's visit, if they have not booked again.",
+  "portal.marketing.auto.REBOOK_DUE.days": "Send after (days since the visit)",
+  "portal.marketing.auto.LAPSED_CUSTOMER": "Win back clients who stopped coming",
+  "portal.marketing.auto.LAPSED_CUSTOMER.desc":
+    "A message to a client who has not visited for a while and has nothing booked.",
+  "portal.marketing.auto.LAPSED_CUSTOMER.days": "Send when they have not come for (days)",
+  "portal.marketing.auto.BIRTHDAY": "Happy birthday",
+  "portal.marketing.auto.BIRTHDAY.desc":
+    "A message on the day of a client's birthday, only for clients whose birthday you recorded.",
+  "portal.marketing.auto.enabled": "Turned on",
+  "portal.marketing.auto.channelsHint":
+    "A client gets one message, on the first of these they agreed to (text message, then email, then the phone app).",
+  "portal.marketing.auto.custom": "This is your own wording.",
+  "portal.marketing.auto.platformText": "This is the platform's wording; edit it to make it yours.",
+  "portal.marketing.auto.save": "Save",
+  "portal.marketing.auto.saved": "Saved.",
+  "portal.marketing.auto.report":
+    "{queued} queued, {sent} sent, {clicks} opened the link, about {cost}",
+  "portal.marketing.auto.recent": "Latest messages",
+  "portal.marketing.auto.none": "Nothing sent yet.",
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -181,7 +181,10 @@ class Outreach {
             String dest = "PUSH".equals(channel) ? "'user:' || c.user_id::text" : destination(channel, "c");
             rows = system.resultQuery(
                             """
-                            SELECT c.user_id, c.id AS customer_id, %s AS destination, c.first_name,
+                            SELECT c.user_id, c.id AS customer_id, %s AS destination,
+                                   -- A client the desk typed in by one name has no given name: the first word of it, unless it is a number.
+                                   CASE WHEN c.first_name IS NOT NULL THEN c.first_name
+                                        WHEN c.display_name ~ '^[^0-9+]' THEN split_part(c.display_name, ' ', 1) END AS first_name,
                                    c.preferred_language AS language,
                                    (SELECT max(a.ends_at) FROM scheduling.appointments a
                                      WHERE a.org_id = c.org_id AND a.customer_id = c.id AND a.status = 'COMPLETED') AS last_visit,

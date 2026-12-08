@@ -10322,6 +10322,101 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/marketing/automations:
+    get:
+      tags:
+        - Marketing
+      operationId: listAutomations
+      summary: The automatic messages a business can turn on, with what each has sent
+      description: |
+        Needs `marketing.manage`. Always the same three (`REBOOK_DUE`, `LAPSED_CUSTOMER`, `BIRTHDAY`), off until turned on,
+        each with a template in Amharic and English that can be edited.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/orgs/{orgId}/marketing/automations/{trigger}:
+    put:
+      tags:
+        - Marketing
+      operationId: saveAutomation
+      summary: Turn an automation on or off and edit its template
+      description: |
+        Needs `marketing.manage`. Automations go only to clients with a recorded agreement on the channel (a birthday
+        only for a client with a recorded birthday), one message per client per period, between 08:00 and 20:00 in the
+        place's time and within the business's daily message limit. A client who comes back or is already booked is not
+        messaged. Turning one on does not reach back over old visits: only visits within two weeks (rebook) or a month
+        (win-back) of the chosen number of days are counted.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: trigger
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AutomationInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Automation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/orgs/{orgId}/marketing/automations/{trigger}/messages:
+    get:
+      tags:
+        - Marketing
+      operationId: listAutomationMessages
+      summary: What an automation sent lately
+      description: Needs `marketing.manage`. Newest first.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: trigger
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationMessageList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/orgs/{orgId}/marketing/links:
     get:
       tags:
@@ -24178,6 +24273,141 @@ components:
         at:
           $ref: '#/components/schemas/Instant'
           description: When to send; now when absent. Messages go between 08:00 and 20:00 in the place's time.
+    AutomationTrigger:
+      type: string
+      x-extensible-enum:
+        - REBOOK_DUE
+        - LAPSED_CUSTOMER
+        - BIRTHDAY
+      description: |
+        `REBOOK_DUE`: a message some days after a visit asking the client to book again. `LAPSED_CUSTOMER`: a win-back
+        message to a client who has not come for some days. `BIRTHDAY`: a message on the client's recorded birthday.
+        More can appear over time: a client must show an unknown one by its name, not fail.
+    AutomationReport:
+      type: object
+      description: What an automation sent, in total. The cost is an estimate from the configured unit prices.
+      required:
+        - queued
+        - sent
+        - failed
+        - suppressed
+        - clicks
+        - costMinor
+        - costCurrency
+      properties:
+        queued:
+          type: integer
+        sent:
+          type: integer
+        failed:
+          type: integer
+        suppressed:
+          type: integer
+          description: Not sent because the person stopped first.
+        clicks:
+          type: integer
+        costMinor:
+          type: integer
+          format: int64
+        costCurrency:
+          type: string
+    Automation:
+      type: object
+      required:
+        - trigger
+        - enabled
+        - channels
+        - texts
+        - subjects
+        - customText
+        - report
+      properties:
+        trigger:
+          $ref: '#/components/schemas/AutomationTrigger'
+        enabled:
+          type: boolean
+          description: Off until the business turns it on.
+        days:
+          type: integer
+          description: '`REBOOK_DUE`: days after the visit. `LAPSED_CUSTOMER`: days without a visit. Absent for a birthday.'
+        channels:
+          type: array
+          description: In the business's order of preference; a client gets one message, on the first channel they agreed to.
+          items:
+            $ref: '#/components/schemas/MarketingChannel'
+        texts:
+          $ref: '#/components/schemas/CampaignTexts'
+        subjects:
+          $ref: '#/components/schemas/CampaignSubjects'
+        customText:
+          type: boolean
+          description: False while `texts` are the platform's default template.
+        report:
+          $ref: '#/components/schemas/AutomationReport'
+        updatedAt:
+          $ref: '#/components/schemas/Instant'
+    AutomationList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Automation'
+    AutomationInput:
+      type: object
+      required:
+        - enabled
+      properties:
+        enabled:
+          type: boolean
+        days:
+          type: integer
+          minimum: 1
+          maximum: 730
+        channels:
+          type: array
+          items:
+            type: string
+            maxLength: 20
+            description: One of `SMS`, `EMAIL`, `PUSH`.
+        texts:
+          $ref: '#/components/schemas/CampaignTexts'
+          description: The template per language; empty means the platform's default.
+        subjects:
+          $ref: '#/components/schemas/CampaignSubjects'
+    AutomationMessage:
+      type: object
+      required:
+        - client
+        - channel
+        - status
+        - clicked
+        - queuedAt
+      properties:
+        customerId:
+          $ref: '#/components/schemas/Uuid'
+        client:
+          type: string
+        channel:
+          $ref: '#/components/schemas/MarketingChannel'
+        status:
+          type: string
+          description: '`QUEUED`, `SENT`, `DELIVERED`, `FAILED`, `SUPPRESSED_NO_CONSENT` or `SUPPRESSED_OPTED_OUT`.'
+        clicked:
+          type: boolean
+        queuedAt:
+          $ref: '#/components/schemas/Instant'
+    AutomationMessageList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AutomationMessage'
     TrackingLink:
       type: object
       required:
