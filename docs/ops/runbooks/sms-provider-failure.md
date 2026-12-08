@@ -55,3 +55,11 @@ Sev-2 for over an hour: engineering lead and product owner (the businesses shoul
 ## Afterwards
 
 Record the start and end time, the error, how many messages were delayed or failed, and what was done for confirmations. If a reminder window was missed, note the businesses that had no-shows that day.
+
+## Sign-in code volume
+
+Alerts `SignInCodeVolumeHigh` and `SignInCodeCeilingReached` (SEC-14). Every code request counts in `beavent_otp_codes_requested_total` (by channel, and by `origin` home or foreign) and every refusal in `beavent_otp_requests_refused_total` (by `reason`: `destination_hour`, `destination_day`, `ip_hour`, `ip_day`, `foreign_prefix_day`, `total_day`).
+
+1. Look at the refused counter by reason. Many `destination_*` refusals on one number are somebody locking a person out of code sign-in (the person can use email or Google or Apple); many `ip_*` refusals are one address, which behind the edge may be a shared address (SEC-07). `foreign_prefix_day` or `total_day` refusals mean the ceilings stopped a cost run.
+2. Check the SMS provider's usage page for the same hours. A spike to numbers outside +251 is the usual SMS-pumping pattern.
+3. The ceilings are properties (`beavent.auth.otp.per-phone-per-day`, `per-ip-per-day`, `per-foreign-prefix-per-day`, `total-per-day`, `home-prefix`). Raise one only after the cause is known; never switch the ceilings off to end an alert.

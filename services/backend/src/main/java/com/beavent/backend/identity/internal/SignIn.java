@@ -31,6 +31,7 @@ public class SignIn {
     private final Sessions sessions;
     private final Otps otps;
     private final IdTokenVerifier idTokens;
+    private final OAuthNonces nonces;
     private final Audit audit;
 
     SignIn(
@@ -40,6 +41,7 @@ public class SignIn {
             Sessions sessions,
             Otps otps,
             IdTokenVerifier idTokens,
+            OAuthNonces nonces,
             Audit audit) {
         this.dsl = dsl;
         this.transactions = transactions;
@@ -47,6 +49,7 @@ public class SignIn {
         this.sessions = sessions;
         this.otps = otps;
         this.idTokens = idTokens;
+        this.nonces = nonces;
         this.audit = audit;
     }
 
@@ -67,6 +70,8 @@ public class SignIn {
     }
 
     public Outcome withProvider(String provider, String idToken, String nonce, ClientContext client) {
+        // The nonce is server-issued and works once (SEC-10); it is used up before the token is looked at.
+        nonces.consume(nonce, provider, client.clientApp());
         IdTokenVerifier.VerifiedIdentity identity = idTokens.verify(provider, idToken, nonce);
         return transactions.execute(status -> {
             UUID linkedUser = dsl.select(USER_IDENTITIES.USER_ID)
