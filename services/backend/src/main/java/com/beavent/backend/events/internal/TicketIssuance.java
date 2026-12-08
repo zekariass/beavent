@@ -147,6 +147,14 @@ class TicketIssuance {
             UUID lineId = line.get("line_id", UUID.class);
             int quantity = line.get("quantity", Integer.class);
             int admissions = line.get("admissions_per_unit", Integer.class);
+            // The person each unit is for, when the ticket type asked for it: they, not the buyer, hold the ticket.
+            Map<Integer, String> names = new java.util.HashMap<>();
+            for (Record r : db.resultQuery(
+                            "SELECT unit_index, holder_name FROM events.order_attendees WHERE order_line_id = ?",
+                            lineId)
+                    .fetch()) {
+                names.put(r.get("unit_index", Integer.class), r.get("holder_name", String.class));
+            }
             Set<String> have = new HashSet<>();
             for (Record r : db.resultQuery(
                             "SELECT unit_index, admission_index FROM events.tickets WHERE order_line_id = ?", lineId)
@@ -156,14 +164,14 @@ class TicketIssuance {
             for (int unit = 1; unit <= quantity; unit++) {
                 for (int admission = 1; admission <= admissions; admission++) {
                     if (have.contains(unit + ":" + admission)) continue;
-                    if (insert(db, orderId, line, unit, admission)) made++;
+                    if (insert(db, orderId, line, unit, admission, names.get(unit))) made++;
                 }
             }
         }
         return made;
     }
 
-    private boolean insert(DSLContext db, UUID orderId, Record line, int unit, int admission) {
+    private boolean insert(DSLContext db, UUID orderId, Record line, int unit, int admission, String attendeeName) {
         UUID ticketId = com.beavent.backend.platform.Ids.newId();
         UUID orgId = line.get("org_id", UUID.class);
         String qr = newQrText();
@@ -191,7 +199,7 @@ class TicketIssuance {
                 hashOf(qr),
                 secrets.seal(qr),
                 holder,
-                line.get("holder_name", String.class),
+                attendeeName != null ? attendeeName : line.get("holder_name", String.class),
                 line.get("buyer_email", String.class),
                 line.get("buyer_phone_e164", String.class));
         if (inserted == 0) {
