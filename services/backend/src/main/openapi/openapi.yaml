@@ -510,6 +510,8 @@ paths:
     $ref: ./events/paths.yaml#/orgEventSubmit
   /v1/orgs/{orgId}/events/{eventId}/withdraw:
     $ref: ./events/paths.yaml#/orgEventWithdraw
+  /v1/orgs/{orgId}/door-events:
+    $ref: ./events/paths.yaml#/orgDoorEvents
   /v1/orgs/{orgId}/events/{eventId}/devices:
     $ref: ./events/paths.yaml#/orgEventDevices
   /v1/orgs/{orgId}/events/{eventId}/devices/{deviceId}/pairing-code:

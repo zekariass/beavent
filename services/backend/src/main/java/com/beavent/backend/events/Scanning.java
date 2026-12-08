@@ -40,9 +40,20 @@ public interface Scanning {
             int credentialVersion,
             long seq) {}
 
-    /** A date the device may work, so it can tell a wrong date or a gate not yet open without the server. */
+    /**
+     * A date the device may work, so it can tell a wrong date or a gate not yet open without the server.
+     *
+     * @param timezone the IANA zone of the date's place, to show its times (they stay UTC here); display only, so it is
+     *     not part of the signed digest line
+     */
     record ManifestOccurrence(
-            UUID id, String startsAt, String endsAt, String doorsOpenAt, boolean allowReentry, String status) {}
+            UUID id,
+            String startsAt,
+            String endsAt,
+            String doorsOpenAt,
+            boolean allowReentry,
+            String status,
+            String timezone) {}
 
     /**
      * A signed slice of the tickets of the device's scope.
@@ -180,13 +191,17 @@ public interface Scanning {
      */
     record ConflictResolution(String decision, String note, Instant resolvedAt, String resolvedByName) {}
 
-    /** @param resolution {@code null} while nobody has decided */
+    /**
+     * @param timezone the IANA zone of the date's place, to show the times of the scans
+     * @param resolution {@code null} while nobody has decided
+     */
     record Conflict(
             UUID id,
             UUID ticketId,
             String serial,
             String holderName,
             UUID occurrenceId,
+            String timezone,
             Instant detectedAt,
             ConflictScan first,
             ConflictScan second,
