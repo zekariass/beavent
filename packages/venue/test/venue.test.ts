@@ -546,18 +546,11 @@ test("an inbox item leads to the page of what it is about", () => {
     `/en/business/o/${orgId}/reviews`,
   );
   assert.equal(inboxWebPath({ type: "APPOINTMENT" }, "en"), null);
-  assert.equal(inboxWebPath({ type: "TICKET", id }, "en"), `/en/account/tickets/${id}`);
-  assert.equal(inboxWebPath({ type: "TICKETS" }, "am"), "/am/account/tickets");
-  assert.equal(inboxWebPath({ type: "TICKET_OFFER", id }, "en"), `/en/tickets/transfer/${id}`);
   assert.equal(inboxWebPath(undefined, "en"), null);
   // The consumer app has the person's own pages only.
   assert.equal(inboxAppRoute({ type: "APPOINTMENT", id }), `/appointment/${id}`);
   assert.equal(inboxAppRoute({ type: "WAITLIST", id }), `/waitlist/${id}`);
   assert.equal(inboxAppRoute({ type: "REVIEWS" }), "/reviews");
-  assert.equal(inboxAppRoute({ type: "TICKET", id }), `/ticket/${id}`);
-  assert.equal(inboxAppRoute({ type: "TICKETS" }), "/bookings");
-  assert.equal(inboxAppRoute({ type: "TICKET_OFFER", id }), `/ticket-offer/${id}`);
-  assert.equal(inboxAppRoute({ type: "SOMETHING_NEW", id }), null);
   assert.equal(inboxAppRoute({ type: "BUSINESS_APPOINTMENT", id, orgId }), null);
   assert.equal(inboxAppRoute(undefined), null);
 });

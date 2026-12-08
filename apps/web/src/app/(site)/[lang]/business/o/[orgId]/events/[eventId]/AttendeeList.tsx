@@ -212,6 +212,29 @@ export function AttendeeList({
                   : ""}
               </p>
               {a.phone ? <p className="bv-type-caption tabular-nums">{a.phone}</p> : null}
+              {a.answers.length > 0 ? (
+                <dl className="flex flex-col gap-1">
+                  {a.answers.map((x) => (
+                    <div key={x.questionId} className="flex flex-wrap gap-x-2">
+                      <dt className="bv-type-caption text-fg-muted">
+                        {localized(x.question, language)}
+                      </dt>
+                      <dd className="bv-type-caption text-fg">
+                        {x.choice ? localized(x.choice, language) : (x.text ?? "")}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+              {a.extras.length > 0 ? (
+                <p className="bv-type-caption text-fg">
+                  {t("events.attendees.extras", {
+                    items: a.extras
+                      .map((x) => `${x.quantity} × ${localized(x.name, language)}`)
+                      .join(", "),
+                  })}
+                </p>
+              ) : null}
               {a.voidReason ? (
                 <p className="bv-type-caption text-fg-muted">{a.voidReason}</p>
               ) : null}

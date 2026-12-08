@@ -34,14 +34,11 @@ InboxTarget:
   properties:
     type:
       type: string
-      x-extensible-enum:
-        [APPOINTMENT, WAITLIST, REVIEWS, BUSINESS_APPOINTMENT, BUSINESS_REVIEWS, BUSINESS_PAYOUTS, TICKET, TICKETS, TICKET_OFFER]
+      enum: [APPOINTMENT, WAITLIST, REVIEWS, BUSINESS_APPOINTMENT, BUSINESS_REVIEWS, BUSINESS_PAYOUTS]
       description: |
         `APPOINTMENT` a booking of the person's (`id`); `WAITLIST` a waitlist offer (`id` is the waitlist entry);
         `REVIEWS` the person's reviews; `BUSINESS_APPOINTMENT` a booking in a business's calendar (`orgId`, `id`);
-        `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`); `TICKET` the pass of one
-        ticket (`id`), `TICKETS` the person's tickets, `TICKET_OFFER` a ticket offered to the person (`id` is the offer).
-        New types can appear over time: a client shows an item with an unknown type as no target.
+        `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`).
     id:
       $ref: ../common/schemas.yaml#/Uuid
     orgId:

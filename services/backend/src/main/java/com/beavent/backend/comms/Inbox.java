@@ -15,9 +15,7 @@ public interface Inbox {
      * Where an item leads. {@code type} is one of {@code APPOINTMENT} (a booking of the person's, {@code id}),
      * {@code WAITLIST} (a waitlist offer, {@code id}), {@code REVIEWS} (the person's reviews),
      * {@code BUSINESS_APPOINTMENT} (a booking in a business's calendar: {@code orgId} and {@code id}),
-     * {@code BUSINESS_REVIEWS} ({@code orgId}), {@code BUSINESS_PAYOUTS} ({@code orgId}), {@code TICKET} (the pass of one
-     * ticket, {@code id}), {@code TICKETS} (the person's tickets) or {@code TICKET_OFFER} (a ticket offered to the person,
-     * {@code id} is the offer). An open list: a client treats a type it does not know as no target.
+     * {@code BUSINESS_REVIEWS} ({@code orgId}) or {@code BUSINESS_PAYOUTS} ({@code orgId}).
      */
     record Target(String type, UUID id, UUID orgId) {}
 

@@ -11,11 +11,20 @@ import { pick } from "@beavent/venue";
 import { ConfirmButton } from "./DeleteDraft";
 import { AttendeeList } from "./AttendeeList";
 import { ManagePanel } from "./ManagePanel";
-import { SalesPanel } from "./SalesPanel";
+import { SalesCapNotice, SalesPanel } from "./SalesPanel";
 import { PatternForm } from "./PatternForm";
 import { ClassForm } from "./ClassForm";
 import { ClassDates } from "./ClassDates";
 import { CapacityForm, HoldForm, TicketTypeForm, type TicketTypeInitial } from "./TicketForms";
+import {
+  AccessCodeForm,
+  ExtraForm,
+  QuestionForm,
+  type CodeInitial,
+  type ExtraInitial,
+  type QuestionInitial,
+} from "./CheckoutSetup";
+import { deleteAccessCode, deleteExtra, deleteQuestion } from "../actions";
 import { eventKindKey } from "@/lib/event-text";
 import {
   ContentForm,
@@ -26,7 +35,18 @@ import {
   VenueForm,
 } from "./Steps";
 
-const STEPS = ["details", "schedule", "venue", "tickets", "content", "settings", "review"] as const;
+const STEPS = [
+  "details",
+  "schedule",
+  "venue",
+  "tickets",
+  "content",
+  "settings",
+  "checkout",
+  "review",
+] as const;
+/** The parts of the checkout step: what buyers are asked, the codes that unlock tickets, and the add-ons. */
+const CHECKOUT_PARTS = ["questions", "codes", "extras"] as const;
 /** What an organizer does once the event is on sale (plan 6.6): the numbers, who is coming, and pause/postpone/cancel. */
 const RUNNING_STEPS = ["sales", "attendees", "manage"] as const;
 type Step = (typeof STEPS)[number] | (typeof RUNNING_STEPS)[number];
@@ -62,6 +82,8 @@ export default async function EventPage({
     status: rawStatus,
     in: rawIn,
     cursor: rawCursor,
+    part: rawPart,
+    item: rawItem,
   } = await searchParams;
   const language = routeLanguage(lang);
   const t = translator(language);
@@ -541,6 +563,371 @@ export default async function EventPage({
         </section>
       </div>
     );
+  } else if (step === "checkout") {
+    const part = CHECKOUT_PARTS.find((p) => p === rawPart) ?? "questions";
+    const itemParam = typeof rawItem === "string" ? rawItem : "";
+    const partLink = (p: string, item?: string) =>
+      `${base}?step=checkout&part=${p}${item ? `&item=${item}` : ""}`;
+    let content;
+    if (part === "questions") {
+      const questions = unwrap(
+        await api.GET("/v1/orgs/{orgId}/events/{eventId}/questions", {
+          params: { path: { orgId, eventId } },
+        }),
+      );
+      const typeList = unwrap(
+        await api.GET("/v1/orgs/{orgId}/events/{eventId}/ticket-types", {
+          params: { path: { orgId, eventId } },
+        }),
+      );
+      const active = questions.items.filter((q) => q.status === "ACTIVE");
+      const archived = questions.items.filter((q) => q.status === "ARCHIVED");
+      const editing = questions.items.find((q) => q.id === itemParam && q.status === "ACTIVE");
+      const initial: QuestionInitial = {
+        labelEn: editing?.label.en ?? "",
+        labelAm: editing?.label.am ?? "",
+        scope: editing?.scope ?? "ORDER",
+        kind: editing?.kind ?? "TEXT",
+        required: editing?.required ?? false,
+        choices: (editing?.choices ?? []).map((c) => ({
+          key: c.key,
+          en: c.label.en ?? "",
+          am: c.label.am ?? "",
+        })),
+        answered: (editing?.answers ?? 0) > 0,
+      };
+      const askedPerTicket = active.some((q) => q.scope === "ATTENDEE");
+      const noDetails = !typeList.items.some(
+        (x) => x.requiresAttendeeDetails && x.status !== "ARCHIVED",
+      );
+      content = (
+        <div className="flex max-w-3xl flex-col gap-8">
+          <p className="bv-type-body max-w-2xl text-fg-muted">{t("events.questions.intro")}</p>
+          {askedPerTicket && noDetails ? (
+            <p role="status" className="bv-type-body border-s-4 border-primary ps-4">
+              {t("events.questions.needDetails")}
+            </p>
+          ) : null}
+          <section className="flex flex-col gap-3">
+            <h2 className="bv-type-title2">{t("events.questions.title")}</h2>
+            {active.length === 0 ? (
+              <p className="bv-type-body text-fg-muted">{t("events.questions.none")}</p>
+            ) : (
+              <ul className={listClass}>
+                {active.map((q) => (
+                  <li key={q.id}>
+                    <Link
+                      href={partLink("questions", q.id)}
+                      aria-current={q.id === editing?.id ? "true" : undefined}
+                      className="flex min-h-14 flex-col gap-1 px-3 py-3 hover:bg-surface aria-[current=true]:bg-surface"
+                    >
+                      <span className="bv-type-body font-semibold">
+                        {pick(q.label, language) || "—"}
+                      </span>
+                      <span className="bv-type-caption text-fg-muted">
+                        {[
+                          t(`events.questions.scope.${q.scope}`),
+                          t(`events.questions.kind.${q.kind}`),
+                          q.required ? t("events.questions.requiredShort") : null,
+                          q.answers > 0
+                            ? t("events.questions.answered", { count: q.answers })
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {itemParam !== "new" ? (
+              <Link href={partLink("questions", "new")} className={`self-start ${buttonClass}`}>
+                {t("events.questions.add")}
+              </Link>
+            ) : null}
+          </section>
+          {itemParam === "new" || editing ? (
+            <section className="flex flex-col gap-4">
+              <h2 className="bv-type-title2">
+                {editing ? pick(editing.label, language) || "—" : t("events.questions.add")}
+              </h2>
+              <QuestionForm
+                key={editing?.id ?? "new"}
+                language={language}
+                orgId={orgId}
+                eventId={eventId}
+                questionId={editing?.id ?? null}
+                initial={initial}
+              />
+              {editing ? (
+                <ConfirmButton
+                  label={t("events.questions.remove")}
+                  question={t(
+                    editing.answers > 0
+                      ? "events.questions.archiveConfirm"
+                      : "events.questions.deleteConfirm",
+                  )}
+                  action={deleteQuestion.bind(null, language, orgId, eventId, editing.id)}
+                />
+              ) : null}
+            </section>
+          ) : null}
+          {archived.length > 0 ? (
+            <section className="flex flex-col gap-2">
+              <h2 className="bv-type-title2">{t("events.questions.archived")}</h2>
+              <p className="bv-type-caption text-fg-muted">{t("events.questions.archivedHint")}</p>
+              <ul className={listClass}>
+                {archived.map((q) => (
+                  <li key={q.id} className="flex flex-col gap-1 px-3 py-3">
+                    <span className="bv-type-body text-fg-muted">
+                      {pick(q.label, language) || "—"}
+                    </span>
+                    <span className="bv-type-caption text-fg-muted">
+                      {t("events.questions.answered", { count: q.answers })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
+      );
+    }
+    if (part === "codes") {
+      const [codes, typeList] = await Promise.all([
+        api
+          .GET("/v1/orgs/{orgId}/events/{eventId}/access-codes", {
+            params: { path: { orgId, eventId } },
+          })
+          .then(unwrap),
+        api
+          .GET("/v1/orgs/{orgId}/events/{eventId}/ticket-types", {
+            params: { path: { orgId, eventId } },
+          })
+          .then(unwrap),
+      ]);
+      const hiddenTypes = typeList.items
+        .filter((x) => x.visibility === "HIDDEN" && x.status !== "ARCHIVED")
+        .map((x) => ({ id: x.id, label: pick(x.name, language) || "—" }));
+      const nameOf = (id: string) => hiddenTypes.find((x) => x.id === id)?.label ?? "—";
+      const editing = codes.items.find((c) => c.id === itemParam);
+      const dateOf = (instant?: string) => (instant ? localDateOf(instant, zone) : "");
+      const timeOf = (instant?: string) => (instant ? hhmm(instant, zone) : "");
+      const initial: CodeInitial = {
+        code: editing?.code ?? "",
+        label: editing?.label ?? "",
+        maxUses: editing?.maxUses === undefined ? "" : String(editing.maxUses),
+        fromDate: dateOf(editing?.validFrom),
+        fromTime: timeOf(editing?.validFrom),
+        untilDate: dateOf(editing?.validUntil),
+        untilTime: timeOf(editing?.validUntil),
+        status: editing?.status ?? "ACTIVE",
+        ticketTypeIds: editing?.ticketTypeIds ?? [],
+        used: (editing?.uses ?? 0) > 0,
+      };
+      content = (
+        <div className="flex max-w-3xl flex-col gap-8">
+          <p className="bv-type-body max-w-2xl text-fg-muted">{t("events.codes.intro")}</p>
+          {hiddenTypes.length === 0 ? (
+            <div className="flex flex-col gap-2">
+              <h2 className="bv-type-title2">{t("events.codes.noHidden.title")}</h2>
+              <p className="bv-type-body max-w-prose text-fg-muted">
+                {t("events.codes.noHidden.body")}
+              </p>
+              <Link href={`${base}?step=tickets`} className={`self-start ${buttonClass}`}>
+                {t("events.codes.noHidden.action")}
+              </Link>
+            </div>
+          ) : null}
+          <section className="flex flex-col gap-3">
+            <h2 className="bv-type-title2">{t("events.codes.title")}</h2>
+            {codes.items.length === 0 ? (
+              <p className="bv-type-body text-fg-muted">{t("events.codes.none")}</p>
+            ) : (
+              <ul className={listClass}>
+                {codes.items.map((c) => (
+                  <li key={c.id}>
+                    <Link
+                      href={partLink("codes", c.id)}
+                      aria-current={c.id === editing?.id ? "true" : undefined}
+                      className="flex min-h-14 flex-col gap-1 px-3 py-3 hover:bg-surface aria-[current=true]:bg-surface"
+                    >
+                      <span className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="bv-type-body bv-numeric font-semibold">{c.code}</span>
+                        <span className="bv-type-label text-fg-muted">
+                          {t(`events.codes.status.${c.status}`)}
+                        </span>
+                      </span>
+                      <span className="bv-type-caption text-fg-muted">
+                        {[
+                          c.label,
+                          c.ticketTypeIds.map(nameOf).join(", "),
+                          c.maxUses === undefined
+                            ? t("events.codes.usedNoLimit", { count: c.uses })
+                            : t("events.codes.usedOf", { used: c.uses, max: c.maxUses }),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {itemParam !== "new" && hiddenTypes.length > 0 ? (
+              <Link href={partLink("codes", "new")} className={`self-start ${buttonClass}`}>
+                {t("events.codes.add")}
+              </Link>
+            ) : null}
+          </section>
+          {(itemParam === "new" && hiddenTypes.length > 0) || editing ? (
+            <section className="flex flex-col gap-4">
+              <h2 className="bv-type-title2">{editing ? editing.code : t("events.codes.add")}</h2>
+              <AccessCodeForm
+                key={editing?.id ?? "new"}
+                language={language}
+                orgId={orgId}
+                eventId={eventId}
+                codeId={editing?.id ?? null}
+                initial={initial}
+                hiddenTypes={hiddenTypes}
+              />
+              {editing ? (
+                <ConfirmButton
+                  label={t("events.codes.remove")}
+                  question={t(
+                    editing.uses > 0 ? "events.codes.disableConfirm" : "events.codes.deleteConfirm",
+                  )}
+                  action={deleteAccessCode.bind(null, language, orgId, eventId, editing.id)}
+                />
+              ) : null}
+            </section>
+          ) : null}
+        </div>
+      );
+    }
+    if (part === "extras") {
+      const extras = unwrap(
+        await api.GET("/v1/orgs/{orgId}/events/{eventId}/extras", {
+          params: { path: { orgId, eventId } },
+        }),
+      );
+      const editing = extras.items.find((x) => x.id === itemParam);
+      const initial: ExtraInitial = {
+        nameEn: editing?.name.en ?? "",
+        nameAm: editing?.name.am ?? "",
+        descriptionEn: editing?.description.en ?? "",
+        descriptionAm: editing?.description.am ?? "",
+        pickupEn: editing?.pickupNote.en ?? "",
+        pickupAm: editing?.pickupNote.am ?? "",
+        price: editing ? toBirr(editing.priceMinor, event.currency) : "",
+        quantity: editing?.quantity === undefined ? "" : String(editing.quantity),
+        maxPerOrder: String(editing?.maxPerOrder ?? 10),
+        status: editing?.status ?? "ACTIVE",
+      };
+      content = (
+        <div className="flex max-w-3xl flex-col gap-8">
+          <p className="bv-type-body max-w-2xl text-fg-muted">{t("events.extras.intro")}</p>
+          <section className="flex flex-col gap-3">
+            <h2 className="bv-type-title2">{t("events.extras.title")}</h2>
+            {extras.items.length === 0 ? (
+              <p className="bv-type-body text-fg-muted">{t("events.extras.none")}</p>
+            ) : (
+              <ul className={listClass}>
+                {extras.items.map((x) => (
+                  <li key={x.id}>
+                    <Link
+                      href={partLink("extras", x.id)}
+                      aria-current={x.id === editing?.id ? "true" : undefined}
+                      className="flex min-h-14 flex-col gap-1 px-3 py-3 hover:bg-surface aria-[current=true]:bg-surface"
+                    >
+                      <span className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="bv-type-body font-semibold">
+                          {pick(x.name, language) || "—"}
+                        </span>
+                        <span className="bv-type-label text-fg-muted">
+                          {t(`events.extras.status.${x.status}`)}
+                        </span>
+                      </span>
+                      <span className="bv-type-caption text-fg-muted">
+                        {formatPrice(x.priceMinor, x.currency, language)}
+                        {" · "}
+                        {x.quantity === undefined
+                          ? t("portal.events.tickets.noLimit")
+                          : t("portal.events.tickets.perDate", { count: x.quantity })}
+                        {x.stock.sold + x.stock.reserved > 0
+                          ? ` · ${t("events.extras.taken", { sold: x.stock.sold, reserved: x.stock.reserved })}`
+                          : ""}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {itemParam !== "new" ? (
+              <Link href={partLink("extras", "new")} className={`self-start ${buttonClass}`}>
+                {t("events.extras.add")}
+              </Link>
+            ) : null}
+          </section>
+          {itemParam === "new" || editing ? (
+            <section className="flex flex-col gap-4">
+              <h2 className="bv-type-title2">
+                {editing ? pick(editing.name, language) || "—" : t("events.extras.add")}
+              </h2>
+              <ExtraForm
+                key={editing?.id ?? "new"}
+                language={language}
+                orgId={orgId}
+                eventId={eventId}
+                extraId={editing?.id ?? null}
+                currency={event.currency}
+                initial={initial}
+              />
+              {editing ? (
+                <>
+                  <ConfirmButton
+                    label={t("events.extras.remove")}
+                    question={t(
+                      editing.stock.sold + editing.stock.reserved > 0
+                        ? "events.extras.archiveConfirm"
+                        : "events.extras.deleteConfirm",
+                    )}
+                    action={deleteExtra.bind(null, language, orgId, eventId, editing.id)}
+                  />
+                  {editing.stock.sold + editing.stock.reserved > 0 ? (
+                    <p className="bv-type-caption max-w-prose text-fg-muted">
+                      {t("events.extras.priceHint")}
+                    </p>
+                  ) : null}
+                </>
+              ) : null}
+            </section>
+          ) : null}
+        </div>
+      );
+    }
+    body = (
+      <div className="flex flex-col gap-6">
+        <p className="bv-type-body max-w-2xl text-fg-muted">{t("events.setup.intro")}</p>
+        {CHECKOUT_PARTS.length > 1 ? (
+          <nav aria-label={t("events.setup.step")} className="flex flex-wrap gap-2">
+            {CHECKOUT_PARTS.map((p) => (
+              <Link
+                key={p}
+                href={partLink(p)}
+                aria-current={p === part ? "page" : undefined}
+                className="bv-type-label inline-flex min-h-11 items-center rounded-lg px-4 text-fg-muted hover:bg-surface aria-[current=page]:bg-surface aria-[current=page]:text-fg"
+              >
+                {t(`events.setup.part.${p}`)}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
+        {content}
+      </div>
+    );
   } else if (step === "sales") {
     const sales = unwrap(
       await api.GET("/v1/orgs/{orgId}/events/{eventId}/sales", {
@@ -672,8 +1059,15 @@ export default async function EventPage({
   } else {
     const missing = event.readiness.filter((r) => r.required && !r.met);
     const ready = missing.length === 0;
+    // The limit on online sales before the first event has taken place, said before anything is on sale.
+    const cap = unwrap(
+      await api.GET("/v1/orgs/{orgId}/events/{eventId}/sales", {
+        params: { path: { orgId, eventId } },
+      }),
+    ).salesCap;
     body = (
       <div className="flex max-w-2xl flex-col gap-6">
+        {cap ? <SalesCapNotice cap={cap} currency={event.currency} language={language} /> : null}
         {event.reviewNote && draft ? (
           <p role="status" className="bv-type-body border-s-4 border-danger ps-4">
             {t("portal.events.review.sentBack", { note: event.reviewNote })}
@@ -765,9 +1159,11 @@ export default async function EventPage({
           >
             {s === "sales" || s === "attendees" || s === "manage"
               ? t(`events.ops.step.${s}`)
-              : s === "venue" && event.kind === "CLASS_SERIES"
-                ? t("events.class.step")
-                : t(`portal.events.step.${s}`)}
+              : s === "checkout"
+                ? t("events.setup.step")
+                : s === "venue" && event.kind === "CLASS_SERIES"
+                  ? t("events.class.step")
+                  : t(`portal.events.step.${s}`)}
           </Link>
         ))}
       </nav>

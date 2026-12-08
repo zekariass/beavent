@@ -266,7 +266,7 @@ class TextsTest {
     }
 
     @Test
-    void ticketMessagesOpenThePassOrTheOfferInTheAppFromAPushAndTheInbox() {
+    void ticketMessagesOpenThePassOrTheOfferInTheAppFromAPush() {
         String ticket = "22222222-2222-2222-2222-222222222222";
         String transfer = "11111111-1111-1111-1111-111111111111";
         // One ticket opens its pass, several open the list; an offer opens the offer screen.
@@ -277,14 +277,10 @@ class TextsTest {
                 .isEqualTo(Map.of("route", "/ticket-offer/" + transfer));
         assertThat(Dispatcher.route(TicketNotifier.TRANSFER_OFFER, Map.of())).isEmpty();
 
-        assertThat(InboxService.target(TicketNotifier.ISSUED, Map.of("ticketId", ticket))
-                        .type())
-                .isEqualTo("TICKET");
-        assertThat(InboxService.target(TicketNotifier.ISSUED, Map.of()).type()).isEqualTo("TICKETS");
+        // Inbox targets for tickets wait for the next one-time contract acknowledgement: no target for now.
+        assertThat(InboxService.target(TicketNotifier.ISSUED, Map.of("ticketId", ticket)))
+                .isNull();
         assertThat(InboxService.target(TicketNotifier.TRANSFER_OFFER, Map.of("transferId", transfer)))
-                .satisfies(t -> {
-                    assertThat(t.type()).isEqualTo("TICKET_OFFER");
-                    assertThat(t.id().toString()).isEqualTo(transfer);
-                });
+                .isNull();
     }
 }

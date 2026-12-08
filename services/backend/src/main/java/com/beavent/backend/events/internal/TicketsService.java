@@ -53,18 +53,24 @@ class TicketsService implements Tickets {
     private final JsonMapper json;
     private final Audit audit;
     private final Listings listings;
+    private final AccessCodeService accessCodes;
+    private final PreEventCap salesCap;
 
     TicketsService(
             @SystemDb DSLContext system,
             @SystemDb TransactionTemplate transactions,
             JsonMapper json,
             Audit audit,
-            Listings listings) {
+            Listings listings,
+            AccessCodeService accessCodes,
+            PreEventCap salesCap) {
         this.system = system;
         this.transactions = transactions;
         this.json = json;
         this.audit = audit;
         this.listings = listings;
+        this.accessCodes = accessCodes;
+        this.salesCap = salesCap;
     }
 
     // --- shared -----------------------------------------------------------------------------------------------
@@ -686,6 +692,15 @@ class TicketsService implements Tickets {
                 quantities.put(t.get("id", UUID.class), t.get("quantity", Integer.class));
             }
         }
+        // Add-ons with a stock for each date (plan 6.4): their buckets are made here, with the tickets'.
+        Map<UUID, Integer> extraStock = new LinkedHashMap<>();
+        for (Record x : system.resultQuery(
+                        "SELECT id, quantity FROM events.extras WHERE event_id = ? AND quantity IS NOT NULL"
+                                + " ORDER BY sort_order, id",
+                        eventId)
+                .fetch()) {
+            extraStock.put(x.get("id", UUID.class), x.get("quantity", Integer.class));
+        }
         Set<UUID> typeIds =
                 new HashSet<>(system.resultQuery("SELECT id FROM events.ticket_types WHERE event_id = ?", eventId)
                         .fetch(r -> r.get(0, UUID.class)));
@@ -693,16 +708,19 @@ class TicketsService implements Tickets {
 
         Map<String, Bucket> existing = new HashMap<>();
         for (Record b : system.resultQuery("""
-                        SELECT b.id, b.occurrence_id, b.scope, b.ticket_type_id, b.pool_name, b.capacity,
+                        SELECT b.id, b.occurrence_id, b.scope, b.ticket_type_id, b.extra_id, b.pool_name, b.capacity,
                                b.sold + b.reserved + b.held AS used,
                                EXISTS (SELECT 1 FROM events.inventory_movements m WHERE m.bucket_id = b.id) AS moved
-                          FROM events.inventory_buckets b WHERE b.event_id = ? AND b.scope IN ('OCCURRENCE','TICKET_TYPE','POOL')
+                          FROM events.inventory_buckets b
+                         WHERE b.event_id = ? AND b.scope IN ('OCCURRENCE','TICKET_TYPE','POOL','EXTRA')
                         """, eventId).fetch()) {
             existing.put(
                     key(
                             b.get("occurrence_id", UUID.class),
                             b.get("scope", String.class),
-                            b.get("ticket_type_id", UUID.class),
+                            b.get("scope", String.class).equals("EXTRA")
+                                    ? b.get("extra_id", UUID.class)
+                                    : b.get("ticket_type_id", UUID.class),
                             b.get("pool_name", String.class)),
                     new Bucket(
                             b.get("id", UUID.class),
@@ -734,16 +752,31 @@ class TicketsService implements Tickets {
             for (Pool pool : pools) {
                 want(orgId, eventId, occurrence, "POOL", null, pool.name(), pool.quantity(), existing, wanted, inserts);
             }
+            for (Map.Entry<UUID, Integer> x : extraStock.entrySet()) {
+                want(orgId, eventId, occurrence, "EXTRA", x.getKey(), null, x.getValue(), existing, wanted, inserts);
+            }
         }
         for (int from = 0; from < inserts.size(); from += 300) {
             List<Object[]> chunk = inserts.subList(from, Math.min(inserts.size(), from + 300));
             StringBuilder sql = new StringBuilder(
                     "INSERT INTO events.inventory_buckets (id, org_id, event_id, occurrence_id, scope, ticket_type_id,"
-                            + " pool_name, capacity) VALUES ");
+                            + " extra_id, pool_name, capacity) VALUES ");
             List<Object> binds = new ArrayList<>();
             for (int i = 0; i < chunk.size(); i++) {
-                sql.append(i == 0 ? "" : ", ").append("(?, ?, ?, ?, ?, ?, ?, ?)");
-                binds.addAll(java.util.Arrays.asList(chunk.get(i)));
+                sql.append(i == 0 ? "" : ", ").append("(?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                Object[] row = chunk.get(i);
+                // The type slot of an add-on's bucket holds the add-on: it goes in its own column.
+                boolean extra = "EXTRA".equals(row[4]);
+                binds.addAll(java.util.Arrays.asList(
+                        row[0],
+                        row[1],
+                        row[2],
+                        row[3],
+                        row[4],
+                        extra ? null : row[5],
+                        extra ? row[5] : null,
+                        row[6],
+                        row[7]));
             }
             system.execute(sql.toString(), binds.toArray());
         }
@@ -995,8 +1028,14 @@ class TicketsService implements Tickets {
 
     @Override
     public Optional<TicketOptions> options(String organizerSlug, String eventSlug, UUID occurrenceId, Instant now) {
+        return options(organizerSlug, eventSlug, occurrenceId, now, null);
+    }
+
+    @Override
+    public Optional<TicketOptions> options(
+            String organizerSlug, String eventSlug, UUID occurrenceId, Instant now, String accessCode) {
         Record e = system.resultQuery(
-                        "SELECT e.id, e.status, e.currency_code FROM events.events e"
+                        "SELECT e.id, e.org_id, e.status, e.currency_code FROM events.events e"
                                 + " JOIN tenant.organizations o ON o.id = e.org_id"
                                 + " WHERE o.slug = ?::citext AND e.slug = ?::citext"
                                 + " AND o.status IN ('ACTIVE','ONBOARDING') AND e.visibility IN ('PUBLIC','UNLISTED')",
@@ -1024,7 +1063,17 @@ class TicketsService implements Tickets {
         if (occurrence == null) {
             return Optional.empty();
         }
-        return Optional.of(build(e, eventId, occurrence, now, false));
+        boolean typed = accessCode != null && !accessCode.isBlank();
+        AccessCodeService.Unlock unlock = typed ? accessCodes.resolve(eventId, accessCode, now) : null;
+        return Optional.of(build(
+                e,
+                eventId,
+                occurrence,
+                now,
+                false,
+                unlock == null ? Set.of() : unlock.ticketTypeIds(),
+                typed ? (unlock == null ? "NOT_VALID" : "APPLIED") : null,
+                salesCap.status(system, e.get("org_id", UUID.class), now).reached()));
     }
 
     /**
@@ -1050,10 +1099,20 @@ class TicketsService implements Tickets {
                         eventId,
                         occurrenceId)
                 .fetchOne();
-        return occurrence == null ? Optional.empty() : Optional.of(build(e, eventId, occurrence, now, true));
+        return occurrence == null
+                ? Optional.empty()
+                : Optional.of(build(e, eventId, occurrence, now, true, Set.of(), null, false));
     }
 
-    private TicketOptions build(Record e, UUID eventId, Record occurrence, Instant now, boolean boxOffice) {
+    private TicketOptions build(
+            Record e,
+            UUID eventId,
+            Record occurrence,
+            Instant now,
+            boolean boxOffice,
+            Set<UUID> unlockedTypes,
+            String accessCodeStatus,
+            boolean salesPaused) {
         UUID occ = occurrence.get("id", UUID.class);
         boolean eventPaused = !e.get("status", String.class).equals("PUBLISHED");
 
@@ -1108,12 +1167,14 @@ class TicketsService implements Tickets {
                 boolean transferable,
                 String fees,
                 int admissions,
+                boolean attendeeDetails,
                 boolean paused) {}
         Map<UUID, Type> types = new LinkedHashMap<>();
         for (Record t : system.resultQuery(
                         "SELECT id, name_i18n, description_i18n, pricing, price_minor, min_price_minor, visibility,"
                                 + " min_per_order, max_per_order, sales_start_at, sales_end_at,"
-                                + " release_after_ticket_type_id, is_transferable, fee_handling, admissions_per_unit, status"
+                                + " release_after_ticket_type_id, is_transferable, fee_handling, admissions_per_unit, status,"
+                                + " requires_attendee_details"
                                 + " FROM events.ticket_types WHERE event_id = ? AND status <> 'ARCHIVED'"
                                 + " ORDER BY sort_order, created_at, id",
                         eventId)
@@ -1136,6 +1197,7 @@ class TicketsService implements Tickets {
                             t.get("is_transferable", Boolean.class),
                             t.get("fee_handling", String.class),
                             t.get("admissions_per_unit", Integer.class),
+                            t.get("requires_attendee_details", Boolean.class),
                             t.get("status", String.class).equals("PAUSED")));
         }
         Map<UUID, List<PhaseInput>> phases = new HashMap<>();
@@ -1195,11 +1257,13 @@ class TicketsService implements Tickets {
             Integer left = leftOf.apply(t);
             TicketRules.State state = TicketRules.state(
                     now, t.paused() || eventPaused, startOf.apply(t), endOf.apply(t), left, parentDone);
+            boolean unlocked = !boxOffice && unlockedTypes.contains(t.id());
             if (boxOffice
                     ? t.visibility().equals("INVITE_ONLY")
-                    : t.visibility().equals("HIDDEN")
-                            || (t.visibility().equals("HIDDEN_WHEN_UNAVAILABLE")
-                                    && state != TicketRules.State.ON_SALE)) {
+                    : !unlocked
+                            && (t.visibility().equals("HIDDEN")
+                                    || (t.visibility().equals("HIDDEN_WHEN_UNAVAILABLE")
+                                            && state != TicketRules.State.ON_SALE))) {
                 continue;
             }
             PhaseInput phase = TicketRules.currentPhase(
@@ -1221,8 +1285,10 @@ class TicketsService implements Tickets {
                     Math.min(t.max(), left == null ? t.max() : Math.max(left, 0)),
                     t.admissions(),
                     t.transferable(),
-                    t.fees()));
+                    t.fees(),
+                    t.attendeeDetails(),
+                    unlocked));
         }
-        return new TicketOptions(occ, instant(occurrence, "starts_at"), items);
+        return new TicketOptions(occ, instant(occurrence, "starts_at"), items, accessCodeStatus, salesPaused);
     }
 }

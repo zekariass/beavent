@@ -196,10 +196,20 @@ public interface Orders {
     record TicketLine(UUID ticketTypeId, UUID occurrenceId, String description, int quantity, long unitPriceMinor) {}
 
     /**
+     * An add-on sold with the tickets (plan 6.4), for pickup at the event: priced and taxed as goods, not discounted
+     * by promotions, charged a platform fee only where a fee rule names the line type {@code EXTRA}.
+     *
+     * @param description what the order keeps of what was sold ("T-shirt · Courtyard Jazz")
+     */
+    record ExtraLine(UUID extraId, UUID occurrenceId, String description, int quantity, long unitPriceMinor) {}
+
+    /**
      * What an event sells (plan 6.4). The seller is the event's legal entity (there is no location); prices include tax
      * when the market's do. Tickets are taxed by the ticket type's tax category.
      *
      * @param customerId the organizer's client record of the buyer, when there is one yet
+     * @param extras add-ons bought with the tickets; their lines follow the ticket lines, each pointing at the first ticket
+     *     line as its parent (so a refund of that line can take them back with it)
      */
     record TicketBasket(
             UUID legalEntityId,
@@ -209,7 +219,22 @@ public interface Orders {
             String currency,
             List<TicketLine> lines,
             String promoCode,
-            Instant at) {}
+            Instant at,
+            List<ExtraLine> extras) {
+
+        /** A basket of tickets alone. */
+        public TicketBasket(
+                UUID legalEntityId,
+                UUID customerId,
+                UUID buyerUserId,
+                String channel,
+                String currency,
+                List<TicketLine> lines,
+                String promoCode,
+                Instant at) {
+            this(legalEntityId, customerId, buyerUserId, channel, currency, lines, promoCode, at, List.of());
+        }
+    }
 
     /** Prices tickets like {@link #quote}: tax, promotions, and the platform's fees on {@code TICKET} lines. */
     Quote quoteTickets(UUID orgId, TicketBasket basket);

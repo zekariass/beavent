@@ -5,6 +5,7 @@ import static com.beavent.db.crm.Tables.CUSTOMERS;
 
 import com.beavent.backend.commerce.Orders;
 import com.beavent.backend.events.Checkout;
+import com.beavent.backend.events.Extras;
 import com.beavent.backend.events.Tickets;
 import com.beavent.backend.identity.People;
 import com.beavent.backend.identity.PhoneProofs;
@@ -67,6 +68,10 @@ class CheckoutService implements Checkout {
     private final TransactionTemplate systemTransactions;
     private final Outbox outbox;
     private final TicketIssuance issuance;
+    private final CheckoutForms forms;
+    private final AccessCodeService accessCodes;
+    private final ExtraService extras;
+    private final PreEventCap salesCap;
     private final String webUrl;
     private final Duration window;
 
@@ -84,6 +89,10 @@ class CheckoutService implements Checkout {
             @SystemDb TransactionTemplate systemTransactions,
             Outbox outbox,
             TicketIssuance issuance,
+            CheckoutForms forms,
+            AccessCodeService accessCodes,
+            ExtraService extras,
+            PreEventCap salesCap,
             @Value("${beavent.web.public-url}") String webUrl,
             @Value("${beavent.events.reservation-window:15m}") Duration window,
             @Value("${beavent.events.guest-pending-per-phone:3}") int guestPendingPerPhone) {
@@ -101,6 +110,10 @@ class CheckoutService implements Checkout {
         this.systemTransactions = systemTransactions;
         this.outbox = outbox;
         this.issuance = issuance;
+        this.forms = forms;
+        this.accessCodes = accessCodes;
+        this.extras = extras;
+        this.salesCap = salesCap;
         this.webUrl = webUrl;
         this.window = window;
     }
@@ -117,8 +130,18 @@ class CheckoutService implements Checkout {
 
     private record Chosen(Tickets.TicketOption option, int quantity, long unitPriceMinor) {}
 
+    /** An add-on in the order: what the buyer saw of it, and how many they take. */
+    private record ChosenExtra(Extras.Offer offer, int quantity) {}
+
     private record Cart(
-            Record event, UUID occurrenceId, Instant startsAt, String title, String source, List<Chosen> chosen) {}
+            Record event,
+            UUID occurrenceId,
+            Instant startsAt,
+            String title,
+            String source,
+            List<Chosen> chosen,
+            UUID accessCodeId,
+            List<ChosenExtra> extras) {}
 
     private Record eventRow(String organizerSlug, String eventSlug) {
         Record e = system.resultQuery("""
@@ -166,7 +189,8 @@ class CheckoutService implements Checkout {
                 throw invalid("Choose a date.");
             }
         }
-        Tickets.TicketOptions options = tickets.options(organizerSlug, eventSlug, request.occurrenceId(), now)
+        Tickets.TicketOptions options = tickets.options(
+                        organizerSlug, eventSlug, request.occurrenceId(), now, request.accessCode())
                 .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "There is no such date."));
         List<Chosen> chosen = new ArrayList<>();
         Set<UUID> seen = new HashSet<>();
@@ -209,13 +233,45 @@ class CheckoutService implements Checkout {
         if (total > e.get("max_tickets_per_order", Integer.class)) {
             throw invalid("An order has up to " + e.get("max_tickets_per_order", Integer.class) + " tickets.");
         }
+        // Add-ons for pickup: each must be on sale on this date, within what is left and what one order may take.
+        List<ChosenExtra> chosenExtras = new ArrayList<>();
+        if (request.extras() != null && !request.extras().isEmpty()) {
+            Map<UUID, Extras.Offer> offers = new java.util.HashMap<>();
+            for (Extras.Offer offer : extras.offersOf(e.get("id", UUID.class), options.occurrenceId())) {
+                offers.put(offer.id(), offer);
+            }
+            Set<UUID> seenExtras = new HashSet<>();
+            for (Checkout.ExtraItem item : request.extras()) {
+                if (item == null || item.extraId() == null || item.quantity() < 1) {
+                    throw invalid("Choose how many of each add-on.");
+                }
+                if (!seenExtras.add(item.extraId())) throw invalid("Each add-on appears once.");
+                Extras.Offer offer = offers.get(item.extraId());
+                if (offer == null) throw invalid("That add-on is not for sale.");
+                if (offer.state().equals("SOLD_OUT") || (offer.left() != null && item.quantity() > offer.left())) {
+                    throw new ApiException(ProblemCode.SOLD_OUT);
+                }
+                if (item.quantity() > offer.maxPerOrder()) {
+                    throw invalid("An order can take up to " + offer.maxPerOrder() + " of this add-on.");
+                }
+                chosenExtras.add(new ChosenExtra(offer, item.quantity()));
+            }
+        }
+        // A ticket the code unlocked is bought with that code: the order keeps it (and counts one use of it).
+        UUID accessCodeId = chosen.stream().anyMatch(c -> c.option().unlocked())
+                ? accessCodes
+                        .resolve(e.get("id", UUID.class), request.accessCode(), now)
+                        .codeId()
+                : null;
         return new Cart(
                 e,
                 options.occurrenceId(),
                 options.startsAt(),
                 e.get("title", String.class),
                 e.get("source_language", String.class),
-                chosen);
+                chosen,
+                accessCodeId,
+                chosenExtras);
     }
 
     private static String name(Map<String, String> texts, String preferred) {
@@ -233,6 +289,15 @@ class CheckoutService implements Checkout {
                     c.quantity(),
                     c.unitPriceMinor()));
         }
+        List<Orders.ExtraLine> extraLines = new ArrayList<>();
+        for (ChosenExtra x : cart.extras()) {
+            extraLines.add(new Orders.ExtraLine(
+                    x.offer().id(),
+                    cart.occurrenceId(),
+                    name(x.offer().name(), cart.source()) + " · " + cart.title(),
+                    x.quantity(),
+                    x.offer().priceMinor()));
+        }
         return new Orders.TicketBasket(
                 cart.event().get("legal_entity_id", UUID.class),
                 customerId,
@@ -241,16 +306,20 @@ class CheckoutService implements Checkout {
                 cart.event().get("currency_code", String.class).trim(),
                 lines,
                 promoCode == null || promoCode.isBlank() ? null : promoCode.strip(),
-                now);
+                now,
+                extraLines);
     }
 
     private Quote quoteOf(Cart cart, Orders.Quote q, String promoCode) {
         List<Line> lines = new ArrayList<>();
+        int tickets = cart.chosen().size();
         for (Orders.PricedLine l : q.lines()) {
-            boolean ticket = l.index() < cart.chosen().size();
+            boolean ticket = l.index() < tickets;
+            boolean extra = !ticket && l.index() < tickets + cart.extras().size();
             lines.add(new Line(
                     ticket ? "TICKET" : l.type(),
                     ticket ? cart.chosen().get(l.index()).option().id() : null,
+                    extra ? cart.extras().get(l.index() - tickets).offer().id() : null,
                     l.description(),
                     l.quantity(),
                     l.unitPriceMinor(),
@@ -276,8 +345,12 @@ class CheckoutService implements Checkout {
         UUID orgId = cart.event().get("org_id", UUID.class);
         return quoteOf(
                 cart,
-                transactions.execute(
-                        s -> orders.quoteTickets(orgId, basket(cart, null, null, request.promoCode(), now))),
+                transactions.execute(s -> {
+                    Orders.Quote q = orders.quoteTickets(orgId, basket(cart, null, null, request.promoCode(), now));
+                    // The buyer hears at once, not after filling in their details, that online sales are paused.
+                    salesCap.check(dsl, orgId, q.totalMinor(), now, false);
+                    return q;
+                }),
                 request.promoCode());
     }
 
@@ -300,6 +373,7 @@ class CheckoutService implements Checkout {
         UUID orderId = placeOrder(
                 cart,
                 request,
+                forms(cart, request),
                 new Buyer() {
                     @Override
                     public UUID userId() {
@@ -317,8 +391,19 @@ class CheckoutService implements Checkout {
         return order(userId, orderId, now);
     }
 
+    /** What the order says besides the tickets (who each is for, the answers), checked against what the event asks. */
+    private CheckoutForms.Plan forms(Cart cart, Request request) {
+        return forms.check(
+                cart.event().get("id", UUID.class),
+                cart.chosen().stream()
+                        .map(c -> new CheckoutForms.Ask(
+                                c.option().id(), c.quantity(), c.option().requiresAttendeeDetails()))
+                        .toList(),
+                request);
+    }
+
     /** Prices and places the order, and keeps its tickets (reserved for the window, or taken at once when free). */
-    private UUID placeOrder(Cart cart, Request request, Buyer buyer, Instant now) {
+    private UUID placeOrder(Cart cart, Request request, CheckoutForms.Plan plan, Buyer buyer, Instant now) {
         UUID orgId = cart.event().get("org_id", UUID.class);
         UUID userId = buyer.userId();
         return transactions.execute(s -> {
@@ -330,9 +415,20 @@ class CheckoutService implements Checkout {
                 throw new ApiException(
                         ProblemCode.PAYMENT_UNAVAILABLE, "This organizer cannot take online payments yet.");
             }
+            // Before an organizer's first event is over, online sales have a cap (docs/04 §3).
+            salesCap.require(dsl, orgId, quote.totalMinor(), now);
             Orders.Placed placed = orders.placeTickets(
                     orgId, basket, free ? "CONFIRMED" : "PENDING_PAYMENT", free ? null : now.plus(window), userId);
             buyer.placed(orgId, placed.orderId());
+            if (cart.accessCodeId() != null) accessCodes.use(dsl, orgId, placed.orderId(), cart.accessCodeId());
+            forms.store(
+                    dsl,
+                    orgId,
+                    placed.orderId(),
+                    plan,
+                    java.util.stream.IntStream.range(0, cart.chosen().size())
+                            .mapToObj(placed.lineIds()::get)
+                            .toList());
             // The tickets are kept for the buyer: reserved for the payment window, or taken at once when it is free.
             if (free) {
                 OrderInventory.sell(dsl, orgId, placed.orderId(), userId);
@@ -489,12 +585,13 @@ class CheckoutService implements Checkout {
     private Order view(Record o, Instant now) {
         UUID orderId = o.get("id", UUID.class);
         List<Line> lines = system.resultQuery(
-                        "SELECT line_type, ticket_type_id, description, quantity, unit_price_minor, discount_minor,"
-                                + " total_minor FROM commerce.order_lines WHERE order_id = ? ORDER BY seq",
+                        "SELECT line_type, ticket_type_id, extra_id, description, quantity, unit_price_minor,"
+                                + " discount_minor, total_minor FROM commerce.order_lines WHERE order_id = ? ORDER BY seq",
                         orderId)
                 .fetch(l -> new Line(
                         l.get("line_type", String.class),
                         l.get("ticket_type_id", UUID.class),
+                        l.get("extra_id", UUID.class),
                         l.get("description", String.class),
                         l.get("quantity", Integer.class),
                         l.get("unit_price_minor", Long.class),
@@ -514,7 +611,10 @@ class CheckoutService implements Checkout {
                 at(o, "placed_at"),
                 eventOf(orderId),
                 lines,
-                payment);
+                payment,
+                extras.pickups(orderId).stream()
+                        .map(p -> new Pickup(p.extraId(), p.name(), p.pickupNote(), p.quantity()))
+                        .toList());
     }
 
     @Override
@@ -617,6 +717,7 @@ class CheckoutService implements Checkout {
         }
         // The order is checked before the code is used, so a code is not lost to an order that cannot be placed.
         Cart cart = cart(organizerSlug, eventSlug, request, now);
+        CheckoutForms.Plan plan = forms(cart, request);
         String phone = phones.verify(guest.challengeId(), guest.code(), PhoneProofs.Purpose.GUEST_CHECKOUT, null);
         // Abuse limits per verified phone: orders an hour, and orders holding tickets without being paid.
         rateLimiter.hit("guest-order:phone:" + phone, 10, Duration.ofHours(1));
@@ -624,6 +725,7 @@ class CheckoutService implements Checkout {
         UUID orderId = placeOrder(
                 cart,
                 request,
+                plan,
                 new Buyer() {
                     @Override
                     public UUID userId() {
