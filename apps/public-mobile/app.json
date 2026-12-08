@@ -7,7 +7,11 @@
     "icon": "./assets/images/icon.png",
     "scheme": "beavent",
     "userInterfaceStyle": "automatic",
-    "ios": {},
+    "ios": {
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#0B6B53",
@@ -36,7 +40,12 @@
         }
       ],
       "expo-secure-store",
-      ["expo-notifications", { "color": "#0B6B53" }],
+      [
+        "expo-notifications",
+        {
+          "color": "#0B6B53"
+        }
+      ],
       "expo-maps"
     ],
     "experiments": {

@@ -243,15 +243,104 @@ export async function saveContent(
     const url = r.get("url");
     return label && url ? [{ label, url }] : [];
   });
+  const cohosts = [...rows(form, "cohost").values()].flatMap((r) => {
+    const name = r.get("name");
+    return name ? [{ name, url: r.get("url") || undefined }] : [];
+  });
   const { response, error } = await (
     await portalApi(language)
   ).PUT("/v1/orgs/{orgId}/events/{eventId}/content", {
     params: { path: { orgId, eventId } },
-    body: { agenda, lineup, faqs, highlights, links },
+    body: { agenda, lineup, faqs, highlights, links, cohosts },
   });
   if (!response.ok) return { error: problemText(error, t("portal.events.error")) };
   revalidatePath(`${base(language, orgId)}/${eventId}`);
   return { done: t("portal.events.saved") };
+}
+
+const COVER_TYPES = ["image/jpeg", "image/png"];
+const COVER_MAX_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Uploads a picture (EVENT_MEDIA, JPEG or PNG up to 10 MB) to the organization, waits for it to be checked and
+ * processed, and sets it as the event's cover. Nothing is changed unless every step worked.
+ */
+export async function uploadCover(
+  language: string,
+  orgId: string,
+  eventId: string,
+  _: EventState,
+  form: FormData,
+): Promise<EventState> {
+  const t = translator(routeLanguage(language));
+  const file = form.get("cover");
+  if (!(file instanceof File) || file.size === 0) return { error: t("portal.events.cover.pick") };
+  if (!COVER_TYPES.includes(file.type)) return { error: t("portal.events.cover.wrongType") };
+  if (file.size > COVER_MAX_BYTES) return { error: t("portal.events.cover.tooLarge") };
+  const api = await portalApi(language);
+  const started = await api.POST("/v1/orgs/{orgId}/files", {
+    params: { path: { orgId } },
+    body: {
+      purpose: "EVENT_MEDIA",
+      contentType: file.type,
+      sizeBytes: file.size,
+      fileName: file.name.slice(0, 200),
+    },
+  });
+  if (!started.data)
+    return { error: problemText(started.error, t("portal.events.cover.uploadFailed")) };
+  const { file: created, upload } = started.data;
+  try {
+    const sent = await fetch(upload.url, {
+      method: upload.method,
+      headers: upload.headers,
+      body: new Uint8Array(await file.arrayBuffer()),
+    });
+    if (!sent.ok) return { error: t("portal.events.cover.uploadFailed") };
+  } catch {
+    return { error: t("portal.events.cover.uploadFailed") };
+  }
+  const completed = await api.POST("/v1/orgs/{orgId}/files/{fileId}/complete", {
+    params: { path: { orgId, fileId: created.id } },
+  });
+  if (!completed.data)
+    return { error: problemText(completed.error, t("portal.events.cover.uploadFailed")) };
+  // Processing (scan, strip metadata, resize) runs in the background: wait a little for it.
+  let status = completed.data.status;
+  for (let i = 0; i < 15 && status !== "READY" && status !== "REJECTED"; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    const current = await api.GET("/v1/orgs/{orgId}/files/{fileId}", {
+      params: { path: { orgId, fileId: created.id } },
+    });
+    status = current.data?.status ?? status;
+  }
+  if (status === "REJECTED") return { error: t("portal.events.cover.rejected") };
+  if (status !== "READY") return { error: t("portal.events.cover.processing") };
+  const { response, error } = await api.PUT("/v1/orgs/{orgId}/events/{eventId}/cover", {
+    params: { path: { orgId, eventId } },
+    body: { fileId: created.id },
+  });
+  if (!response.ok) return { error: problemText(error, t("portal.events.error")) };
+  revalidatePath(`${base(language, orgId)}/${eventId}`);
+  return { done: t("portal.events.cover.saved") };
+}
+
+/** Takes the cover picture away (the file stays in the organization's files). */
+export async function removeCover(
+  language: string,
+  orgId: string,
+  eventId: string,
+): Promise<EventState> {
+  const t = translator(routeLanguage(language));
+  const { response, error } = await (
+    await portalApi(language)
+  ).PUT("/v1/orgs/{orgId}/events/{eventId}/cover", {
+    params: { path: { orgId, eventId } },
+    body: {},
+  });
+  if (!response.ok) return { error: problemText(error, t("portal.events.error")) };
+  revalidatePath(`${base(language, orgId)}/${eventId}`);
+  return { done: t("portal.events.cover.removed") };
 }
 
 export async function saveSettings(

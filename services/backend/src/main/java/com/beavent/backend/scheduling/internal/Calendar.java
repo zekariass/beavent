@@ -127,6 +127,28 @@ public class Calendar {
     public record BlockBody(
             UUID id, UUID staffId, UUID resourceId, Instant start, Instant end, String reason, String title) {}
 
+    /**
+     * One date of a class (plan 6.7) in its instructor's column, read-only: the event's own page is where it changes.
+     *
+     * @param kind {@code CLASS} (an open text: other kinds of events may join it later)
+     * @param title the class's title per language ({@code names} like a service's)
+     * @param eventStatus the class event's status ({@code DRAFT} also holds the time)
+     * @param roomName the room the date is held in, {@code null} when it has none
+     * @param substitute whether this date's instructor or room differs from the series' own
+     */
+    public record ClassBody(
+            String kind,
+            UUID occurrenceId,
+            UUID eventId,
+            String eventStatus,
+            Map<String, String> title,
+            UUID staffId,
+            UUID roomId,
+            String roomName,
+            Instant start,
+            Instant end,
+            boolean substitute) {}
+
     public record Body(
             UUID locationId,
             String timezone,
@@ -134,7 +156,8 @@ public class Calendar {
             LocalDate to,
             List<Column> staff,
             List<AppointmentBody> appointments,
-            List<BlockBody> blocks) {}
+            List<BlockBody> blocks,
+            List<ClassBody> classes) {}
 
     private static final tools.jackson.core.type.TypeReference<Map<String, String>> TEXT =
             new tools.jackson.core.type.TypeReference<>() {};
@@ -349,8 +372,70 @@ public class Calendar {
                             r.value5().toInstant(),
                             r.value6(),
                             r.value7()));
-            return new Body(locationId, timezone, from, to, columns, appointmentBodies, blocks);
+            return new Body(
+                    locationId,
+                    timezone,
+                    from,
+                    to,
+                    columns,
+                    appointmentBodies,
+                    blocks,
+                    classesOf(locationId, start, end, all ? null : staffIds));
         });
+    }
+
+    /**
+     * The class dates whose instructor is held in this location's ledger in the window, one for each date (the rows
+     * of the ledger are the instructor's and the room's holds; they are read as one item, never as two).
+     *
+     * @param onlyStaff whose columns are shown, {@code null} for all
+     */
+    private List<ClassBody> classesOf(UUID locationId, OffsetDateTime start, OffsetDateTime end, Set<UUID> onlyStaff) {
+        if (onlyStaff != null && onlyStaff.isEmpty()) {
+            return List.of();
+        }
+        List<Object> binds = new ArrayList<>();
+        binds.add(locationId);
+        binds.add(start.toInstant().toString());
+        binds.add(end.toInstant().toString());
+        String scope = "";
+        if (onlyStaff != null) {
+            scope = " AND r.staff_id IN (" + String.join(",", java.util.Collections.nCopies(onlyStaff.size(), "?"))
+                    + ")";
+            binds.addAll(onlyStaff);
+        }
+        return dsl.resultQuery("""
+                        SELECT oa.occurrence_id, oc.event_id, ev.status, r.staff_id, lower(r.during) AS s,
+                               upper(r.during) AS e, oa.is_substitute,
+                               (SELECT json_object_agg(t.language_code, t.title)::text
+                                  FROM events.event_translations t WHERE t.event_id = ev.id) AS titles,
+                               m.resource_id, rs.name AS room_name
+                          FROM scheduling.schedule_reservations r
+                          JOIN scheduling.occurrence_assignments oa ON oa.id = r.occurrence_assignment_id
+                           AND oa.role = 'INSTRUCTOR'
+                          JOIN events.occurrences oc ON oc.id = oa.occurrence_id
+                          JOIN events.events ev ON ev.id = oc.event_id
+                          LEFT JOIN LATERAL (SELECT a.resource_id FROM scheduling.occurrence_assignments a
+                                              WHERE a.occurrence_id = oc.id AND a.role = 'ROOM'
+                                              ORDER BY a.resource_unit LIMIT 1) m ON true
+                          LEFT JOIN catalog.resources rs ON rs.id = m.resource_id
+                         WHERE r.location_id = ? AND r.kind = 'STAFF' AND r.status = 'CONFIRMED'
+                           AND r.during && tstzrange(?::timestamptz, ?::timestamptz)
+                        """ + scope + " ORDER BY lower(r.during), oa.occurrence_id", binds.toArray())
+                .fetch(r -> new ClassBody(
+                        "CLASS",
+                        r.get("occurrence_id", UUID.class),
+                        r.get("event_id", UUID.class),
+                        r.get("status", String.class),
+                        r.get("titles", String.class) == null
+                                ? Map.of()
+                                : json.readValue(r.get("titles", String.class), TEXT),
+                        r.get("staff_id", UUID.class),
+                        r.get("resource_id", UUID.class),
+                        r.get("room_name", String.class),
+                        r.get("s", OffsetDateTime.class).toInstant(),
+                        r.get("e", OffsetDateTime.class).toInstant(),
+                        r.get("is_substitute", Boolean.class)));
     }
 
     /** Each series visit's place in its series (active visits, in time order). */

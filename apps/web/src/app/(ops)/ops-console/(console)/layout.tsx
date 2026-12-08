@@ -9,6 +9,7 @@ const sections = () => [
   { href: "/organizations", label: "Organizations" },
   { href: "/marketplace", label: "Marketplace" },
   { href: "/reviews", label: "Reviews" },
+  { href: "/venues", label: "Shared venues" },
   { href: "/payout-accounts", label: "Payout accounts" },
   { href: "/payouts", label: "Payouts" },
   { href: "/refunds", label: "Refunds" },

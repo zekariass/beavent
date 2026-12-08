@@ -117,6 +117,7 @@ export function CalendarBoard({
     ...calendar.staff.flatMap((s) => s.working.flatMap((w) => [w.start, w.end])),
     ...calendar.appointments.flatMap((a) => [a.start, a.end]),
     ...calendar.blocks.flatMap((b) => [b.start, b.end]),
+    ...(calendar.classes ?? []).flatMap((c) => [c.start, c.end]),
   ].map(minutesOf);
   const first = Math.min(8 * 60, ...marks.map((m) => Math.floor(m / 60) * 60));
   const last = Math.max(20 * 60, ...marks.map((m) => Math.ceil(m / 60) * 60));
@@ -157,6 +158,7 @@ export function CalendarBoard({
                 .map((i) => ({ appointment: a, item: i })),
             );
             const blocks = calendar.blocks.filter((b) => b.staffId === person.staffId);
+            const classes = (calendar.classes ?? []).filter((c) => c.staffId === person.staffId);
             return (
               <div
                 key={person.staffId}
@@ -222,6 +224,33 @@ export function CalendarBoard({
                         )}
                     </button>
                   ))}
+                  {classes.map((c) => {
+                    const title =
+                      c.title[language] ?? c.title.en ?? Object.values(c.title)[0] ?? "";
+                    return (
+                      <Link
+                        key={c.occurrenceId}
+                        href={`/${language}/business/o/${orgId}/events/${c.eventId}`}
+                        aria-label={t("portal.calendar.classOpen", { title })}
+                        className="absolute inset-x-1 flex flex-col justify-start overflow-hidden rounded-md border border-border border-s-[3px] border-s-primary bg-surface px-2 py-1 text-start focus-visible:outline-2 focus-visible:outline-focus"
+                        style={{ top: top(c.start), height: span(c.start, c.end) }}
+                      >
+                        <span className="bv-type-caption text-fg-muted">
+                          {range(c.start, c.end).standard}
+                        </span>
+                        <span className="bv-type-label truncate text-fg">{title}</span>
+                        <span className="bv-type-caption truncate text-fg-muted">
+                          {[
+                            t("portal.calendar.class"),
+                            c.roomName,
+                            c.substitute ? t("portal.calendar.classSubstitute") : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      </Link>
+                    );
+                  })}
                   {items.map(({ appointment, item }) => {
                     const requested = appointment.status === "REQUESTED";
                     const unpaid = appointment.status === "PENDING_PAYMENT";
