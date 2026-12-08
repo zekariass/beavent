@@ -144,23 +144,43 @@ class EventNotifier {
                 .execute();
     }
 
-    /** The orders to tell: one row per order with a customer or an account to reach, and what it paid. */
+    /**
+     * The orders to tell: one row per order with a customer or an account to reach, and what it paid. An order is found
+     * by its tickets for the dates, so the holder of a series pass (plan 6.7) hears about each of its dates; what a pass
+     * "paid" for them is their share of the pass (the lines' totals split equally over its dates, the remainder on the
+     * last), which is what a cancellation gives back.
+     */
     private List<Record> orders(UUID orgId, List<UUID> dates, String ticketStatus) {
         List<Object> binds = new ArrayList<>();
-        binds.add(ticketStatus);
-        binds.add(orgId);
         binds.addAll(dates);
+        binds.add(ticketStatus);
+        binds.addAll(dates);
+        binds.add(orgId);
         return system.resultQuery("""
                         SELECT o.id AS order_id, o.number, o.customer_id, o.buyer_user_id, o.total_minor,
-                               o.paid_minor, o.currency_code, min(occ.starts_at) AS starts_at, min(occ.timezone) AS timezone
+                               CASE WHEN o.paid_minor = 0 OR NOT EXISTS (SELECT 1 FROM events.pass_dates d
+                                                                          WHERE d.order_id = o.id)
+                                    THEN o.paid_minor
+                                    ELSE (SELECT coalesce(sum(CASE WHEN d.date_index = n.n
+                                                                   THEN x.total_minor - (x.total_minor / n.n) * (n.n - 1)
+                                                                   ELSE x.total_minor / n.n END), 0)
+                                            FROM events.pass_dates d
+                                            CROSS JOIN LATERAL (SELECT count(*) AS n FROM events.pass_dates z
+                                                                 WHERE z.order_line_id = d.order_line_id) n
+                                            JOIN commerce.order_lines x ON x.order_id = d.order_id
+                                             AND (x.id = d.order_line_id OR (x.parent_line_id = d.order_line_id
+                                                                             AND x.line_type = 'BUYER_FEE'))
+                                           WHERE d.order_id = o.id AND d.occurrence_id IN %s)
+                               END AS paid_minor,
+                               o.currency_code, min(occ.starts_at) AS starts_at, min(occ.timezone) AS timezone
                           FROM commerce.orders o
-                          JOIN commerce.order_lines l ON l.order_id = o.id AND l.line_type = 'TICKET'
-                          JOIN events.occurrences occ ON occ.id = l.occurrence_id
-                         WHERE EXISTS (SELECT 1 FROM events.tickets t WHERE t.order_id = o.id AND t.status = ?)
-                           AND o.org_id = ? AND o.status IN ('CONFIRMED','COMPLETED') AND l.occurrence_id IN %s
+                          JOIN events.tickets t ON t.order_id = o.id AND t.status = ? AND t.occurrence_id IN %s
+                          JOIN events.occurrences occ ON occ.id = t.occurrence_id
+                         WHERE o.org_id = ? AND o.status IN ('CONFIRMED','COMPLETED')
                            AND (o.customer_id IS NOT NULL OR o.buyer_user_id IS NOT NULL)
                          GROUP BY o.id ORDER BY o.id
-                        """.formatted(in(dates)), binds.toArray()).fetch();
+                        """.formatted(in(dates), in(dates)), binds.toArray())
+                .fetch();
     }
 
     /** Runs in a system transaction. */

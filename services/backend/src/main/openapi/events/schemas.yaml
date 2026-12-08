@@ -655,6 +655,13 @@ TicketTypeInput:
       maxItems: 6
       items:
         $ref: '#/TicketPhase'
+    validity:
+      type: string
+      enum: [SINGLE_OCCURRENCE, ALL_OCCURRENCES]
+      description: >-
+        `SINGLE_OCCURRENCE` (the default): a ticket for one date. `ALL_OCCURRENCES`: a series pass of a `CLASS_SERIES`
+        event, one purchase for every date still to come, priced in `priceMinor` for all of them; paid or free, one
+        person, no price phases. Cannot change once tickets of the type were sold or held.
 TicketStock:
   type: object
   required: [sold, reserved, held]
@@ -667,7 +674,7 @@ TicketStock:
       type: integer
 TicketType:
   type: object
-  required: [id, name, description, pricing, priceMinor, currency, visibility, minPerOrder, maxPerOrder, transferable, requiresAttendeeDetails, feeHandling, admissionsPerUnit, status, phases, stock]
+  required: [id, name, description, pricing, priceMinor, currency, visibility, minPerOrder, maxPerOrder, transferable, requiresAttendeeDetails, feeHandling, admissionsPerUnit, status, phases, stock, validity]
   properties:
     id:
       $ref: ../common/schemas.yaml#/Uuid
@@ -717,6 +724,8 @@ TicketType:
         $ref: '#/TicketPhaseView'
     stock:
       $ref: '#/TicketStock'
+    validity:
+      $ref: '#/TicketValidity'
 TicketTypeList:
   type: object
   required: [items]
@@ -799,9 +808,16 @@ EventHoldList:
       type: array
       items:
         $ref: '#/EventHold'
+TicketValidity:
+  type: string
+  x-extensible-enum: [SINGLE_OCCURRENCE, ALL_OCCURRENCES]
+  description: >-
+    Which dates a ticket of the type admits to: `SINGLE_OCCURRENCE` one date, `ALL_OCCURRENCES` a series pass (every
+    date of a class still to come when it was bought; one ticket is issued for each date). New values can appear: show
+    an unknown one as a ticket of one date.
 TicketOption:
   type: object
-  required: [id, name, description, pricing, priceMinor, currency, state, minPerOrder, maxPerOrder, admissionsPerUnit, transferable, feeHandling, requiresAttendeeDetails, unlocked]
+  required: [id, name, description, pricing, priceMinor, currency, state, minPerOrder, maxPerOrder, admissionsPerUnit, transferable, feeHandling, requiresAttendeeDetails, unlocked, validity]
   properties:
     id:
       $ref: ../common/schemas.yaml#/Uuid
@@ -850,6 +866,14 @@ TicketOption:
     unlocked:
       type: boolean
       description: Hidden ticket type shown because the access code the buyer typed unlocks it.
+    validity:
+      $ref: '#/TicketValidity'
+    datesCovered:
+      type: integer
+      description: >-
+        A series pass: how many dates it admits to if bought now (those not cancelled that have not started). Its
+        `priceMinor` is for all of them, `left` is the fewest places left on any of them, and the order's date is the
+        first of them. Absent for a ticket of one date.
 TicketOptions:
   type: object
   required: [occurrenceId, startsAt, items, salesPaused]

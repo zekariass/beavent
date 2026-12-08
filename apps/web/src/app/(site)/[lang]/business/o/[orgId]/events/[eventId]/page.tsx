@@ -388,6 +388,7 @@ export default async function EventPage({
       requiresAttendeeDetails: editing?.requiresAttendeeDetails ?? false,
       feeHandling: editing?.feeHandling ?? "PASS_TO_BUYER",
       admissionsPerUnit: String(editing?.admissionsPerUnit ?? 1),
+      pass: editing?.validity === "ALL_OCCURRENCES",
       phases: (editing?.phases ?? []).map((p) => ({
         "name.en": p.name.en ?? "",
         "name.am": p.name.am ?? "",
@@ -469,6 +470,7 @@ export default async function EventPage({
               typeId={editing?.id ?? null}
               currency={event.currency}
               initial={initial}
+              classSeries={event.kind === "CLASS_SERIES"}
               others={types
                 .filter((x) => x.id !== editing?.id && x.status !== "ARCHIVED")
                 .map((x) => ({ id: x.id, label: label(x) }))}

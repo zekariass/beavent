@@ -498,6 +498,8 @@ export async function saveTicketType(
     admissionsPerUnit: whole("admissionsPerUnit"),
     status: text(form, "status") as "ACTIVE",
     phases: pricing === "PAID" ? phases : [],
+    validity: (form.get("pass") === "on" ? "ALL_OCCURRENCES" : "SINGLE_OCCURRENCE") as
+      "ALL_OCCURRENCES" | "SINGLE_OCCURRENCE",
   };
   const api = await portalApi(language);
   const { data, error } = typeId

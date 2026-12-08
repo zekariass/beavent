@@ -26,6 +26,8 @@ public interface Tickets {
      * @param feeHandling {@code PASS_TO_BUYER} or {@code ABSORB}
      * @param admissionsPerUnit a table for 8 sells one unit and admits 8
      * @param status {@code ACTIVE}, {@code PAUSED} or {@code ARCHIVED}
+     * @param validity {@code SINGLE_OCCURRENCE} (a ticket for one date, the default) or {@code ALL_OCCURRENCES} (a series
+     *     pass of a class: one purchase for every date still to come, plan 6.7)
      */
     record TicketTypeInput(
             Map<String, String> name,
@@ -45,7 +47,8 @@ public interface Tickets {
             String feeHandling,
             Integer admissionsPerUnit,
             String status,
-            List<PhaseInput> phases) {}
+            List<PhaseInput> phases,
+            String validity) {}
 
     record PhaseView(
             UUID id,
@@ -79,7 +82,8 @@ public interface Tickets {
             int admissionsPerUnit,
             String status,
             List<PhaseView> phases,
-            Stock stock) {}
+            Stock stock,
+            String validity) {}
 
     /** A pool of capacity several ticket types share: all VIP types together have 200. */
     record Pool(String name, int quantity, List<UUID> ticketTypeIds) {}
@@ -108,7 +112,11 @@ public interface Tickets {
      * @param phaseName the name of that phase, if one applies
      * @param state {@code ON_SALE}, {@code NOT_YET} (see {@code salesStartAt}), {@code ENDED}, {@code SOLD_OUT} or
      *     {@code PAUSED}
-     * @param left how many can still be bought on this date; {@code null} = no limit
+     * @param left how many can still be bought on this date; {@code null} = no limit (for a series pass: on the date
+     *     with the fewest left of those it covers)
+     * @param validity {@code SINGLE_OCCURRENCE} or {@code ALL_OCCURRENCES} (a series pass: {@code priceMinor} is for
+     *     every date it covers)
+     * @param datesCovered a series pass: the dates it admits to if bought now; {@code null} for a ticket of one date
      */
     record TicketOption(
             UUID id,
@@ -128,7 +136,9 @@ public interface Tickets {
             boolean transferable,
             String feeHandling,
             boolean requiresAttendeeDetails,
-            boolean unlocked) {}
+            boolean unlocked,
+            String validity,
+            Integer datesCovered) {}
 
     /**
      * @param accessCodeStatus when the buyer typed an access code: {@code APPLIED}, or {@code NOT_VALID} (it says no more:

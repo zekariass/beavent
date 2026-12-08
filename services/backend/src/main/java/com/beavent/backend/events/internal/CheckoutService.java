@@ -144,7 +144,8 @@ class CheckoutService implements Checkout {
             String source,
             List<Chosen> chosen,
             UUID accessCodeId,
-            List<ChosenExtra> extras) {}
+            List<ChosenExtra> extras,
+            List<UUID> passDates) {}
 
     private Record eventRow(String organizerSlug, String eventSlug) {
         Record e = system.resultQuery("""
@@ -209,13 +210,20 @@ class CheckoutService implements Checkout {
                     .filter(x -> x.id().equals(item.ticketTypeId()))
                     .findFirst()
                     .orElseThrow(() -> invalid("That ticket is not for sale."));
+            boolean pass = SeriesPass.VALIDITY.equals(o.validity());
             switch (o.state()) {
                 case "ON_SALE" -> {}
-                case "SOLD_OUT" -> throw new ApiException(ProblemCode.SOLD_OUT);
+                case "SOLD_OUT" ->
+                    throw pass
+                            ? new ApiException(ProblemCode.SOLD_OUT, "One of the dates this pass covers is full.")
+                            : new ApiException(ProblemCode.SOLD_OUT);
                 default -> throw new ApiException(ProblemCode.CONFLICT, "That ticket is not on sale right now.");
             }
             if (o.left() != null && item.quantity() > o.left()) {
-                throw new ApiException(ProblemCode.SOLD_OUT);
+                throw pass
+                        ? new ApiException(
+                                ProblemCode.SOLD_OUT, "One of the dates this pass covers has too few places.")
+                        : new ApiException(ProblemCode.SOLD_OUT);
             }
             if (item.quantity() < o.minPerOrder() || item.quantity() > o.maxPerOrder()) {
                 throw invalid("Choose from " + o.minPerOrder() + " to " + o.maxPerOrder() + " of this ticket.");
@@ -260,6 +268,22 @@ class CheckoutService implements Checkout {
                 chosenExtras.add(new ChosenExtra(offer, item.quantity()));
             }
         }
+        // A series pass (plan 6.7) is an order of its own, for the dates still to come: its first date is the order's.
+        UUID occurrenceId = options.occurrenceId();
+        Instant startsAt = options.startsAt();
+        List<UUID> passDates = null;
+        if (chosen.stream().anyMatch(c -> SeriesPass.VALIDITY.equals(c.option().validity()))) {
+            if (chosen.size() > 1 || !chosenExtras.isEmpty()) {
+                throw invalid("A pass is bought on its own, without other tickets or add-ons.");
+            }
+            SeriesPass.Coverage coverage = SeriesPass.coverage(system, e.get("id", UUID.class), now);
+            if (coverage.empty()) {
+                throw new ApiException(ProblemCode.CONFLICT, "Every date of this pass has started or was cancelled.");
+            }
+            passDates = coverage.dates();
+            occurrenceId = passDates.getFirst();
+            startsAt = coverage.starts().getFirst();
+        }
         // A ticket the code unlocked is bought with that code: the order keeps it (and counts one use of it).
         UUID accessCodeId = chosen.stream().anyMatch(c -> c.option().unlocked())
                 ? accessCodes
@@ -268,13 +292,14 @@ class CheckoutService implements Checkout {
                 : null;
         return new Cart(
                 e,
-                options.occurrenceId(),
-                options.startsAt(),
+                occurrenceId,
+                startsAt,
                 e.get("title", String.class),
                 e.get("source_language", String.class),
                 chosen,
                 accessCodeId,
-                chosenExtras);
+                chosenExtras,
+                passDates);
     }
 
     private static String name(Map<String, String> texts, String preferred) {
@@ -436,6 +461,11 @@ class CheckoutService implements Checkout {
                     java.util.stream.IntStream.range(0, cart.chosen().size())
                             .mapToObj(placed.lineIds()::get)
                             .toList());
+            // A series pass lists the dates it covers before its places are taken on every one of them (plan 6.7).
+            if (cart.passDates() != null) {
+                SeriesPass.record(
+                        dsl, orgId, placed.orderId(), placed.lineIds().get(0), cart.passDates(), basket.currency());
+            }
             DomainEvent announced = new DomainEvent(
                     "events.order",
                     placed.orderId(),

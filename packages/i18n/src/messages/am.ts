@@ -2646,4 +2646,8 @@ export const am: Catalogue = {
   "portal.calendar.classOpen": "ይህን ክፍል ይክፈቱ፦ {title}",
   "events.class.checkOutsideHours":
     "ምንም አይጋጭም፤ ነገር ግን አሠልጣኙ ከእነዚህ ቀኖች ውስጥ በ{count} ቀን አይሠሩም (የሥራ ሰዓታቸውን ይመልከቱ)። አሁንም ማስቀመጥ ይችላሉ።",
+  "portal.events.tickets.pass": "ለሁሉም የክፍሉ ቀኖች የሚያገለግል ማለፊያ",
+  "portal.events.tickets.passHint":
+    "አንድ ግዢ ለሚቀሩት የክፍሉ ቀኖች ሁሉ ያስገባል፤ ዋጋው ለሁሉም ነው። ክፍሉ ከጀመረ በኋላ ሲገዛ ለቀሩት ቀኖች ብቻ በድርሻቸው ዋጋ ያገለግላል። አንድ ቀን ከሰረዙ የዚያ ቀን ድርሻ ለባለ ትኬቱ ይመለሳል።",
+  "event.ticket.pass": "ለሚቀሩት {count} ቀኖች የሚያገለግል ማለፊያ",
 };

@@ -12,7 +12,8 @@ import org.jooq.Record;
  * The inventory movements of a ticket order (plan 6.4): reserving the tickets when the order is placed, confirming
  * them when it is paid, letting them go when it is not. A ticket counts against every bucket it draws on (the date's
  * total, its type's, the pools it is in); movements are written in bucket-id order, so two orders at once cannot wait
- * for each other, and the database refuses the one that would oversell (docs/03 §7).
+ * for each other, and the database refuses the one that would oversell (docs/03 §7). A series pass draws on the
+ * buckets of every date it covers in the same statement, so it gets a place on all of them or on none.
  */
 final class OrderInventory {
 
@@ -56,9 +57,21 @@ final class OrderInventory {
                         orderId)
                 .fetch()) {
             UUID extra = line.get("extra_id", UUID.class);
-            List<UUID> buckets = extra != null
-                    ? bucketsOfExtra(db, line.get("occurrence_id", UUID.class), extra)
-                    : bucketsOf(db, line.get("occurrence_id", UUID.class), line.get("ticket_type_id", UUID.class));
+            List<UUID> buckets;
+            if (extra != null) {
+                buckets = bucketsOfExtra(db, line.get("occurrence_id", UUID.class), extra);
+            } else {
+                // A series pass takes a place on every date it covers (plan 6.7); any other line on its one date.
+                List<SeriesPass.PassDate> dates = SeriesPass.datesOf(db, line.get("id", UUID.class));
+                buckets = new ArrayList<>();
+                if (dates.isEmpty()) {
+                    buckets.addAll(bucketsOf(
+                            db, line.get("occurrence_id", UUID.class), line.get("ticket_type_id", UUID.class)));
+                }
+                for (SeriesPass.PassDate date : dates) {
+                    buckets.addAll(bucketsOf(db, date.occurrenceId(), line.get("ticket_type_id", UUID.class)));
+                }
+            }
             for (UUID bucket : buckets) {
                 moves.add(new Move(bucket, line.get("id", UUID.class), line.get("quantity", Integer.class)));
             }

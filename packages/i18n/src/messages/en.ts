@@ -2772,6 +2772,10 @@ export const en = {
   "portal.calendar.classOpen": "Open this class: {title}",
   "events.class.checkOutsideHours":
     "Nothing clashes, but the instructor is not working on {count} of these dates (see their working hours). You can still save.",
+  "portal.events.tickets.pass": "A pass for every date of the class",
+  "portal.events.tickets.passHint":
+    "One purchase admits the holder to every date still to come; the price is for all of them. Bought after the class has started, it covers the dates left at their share of the price. If you cancel a date, its share goes back to the holder.",
+  "event.ticket.pass": "A pass for the {count} dates still to come",
 } as const;
 
 export type MessageKey = keyof typeof en;

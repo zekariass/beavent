@@ -652,6 +652,9 @@ export function TicketPicker({
                     <span className="bv-type-caption text-fg-muted">
                       {[
                         x.unlocked ? t("events.checkout.code.unlocked") : null,
+                        x.validity === "ALL_OCCURRENCES" && x.datesCovered !== undefined
+                          ? t("event.ticket.pass", { count: x.datesCovered })
+                          : null,
                         status,
                         x.admissionsPerUnit > 1
                           ? t("event.ticket.admits", { count: x.admissionsPerUnit })

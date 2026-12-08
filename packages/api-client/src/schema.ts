@@ -4777,7 +4777,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel an event, or one date of it
-         * @description Needs `events.publish` and a fresh one-time code (step-up; `403 STEP_UP_REQUIRED` without one); the one code covers the refunds the cancellation starts. Takes every ticket of the event (or the date) back at once, stops orders waiting for payment, tells the holders and gives everyone who paid their money back through the refund machinery of Stage 5 (fees included, the business's doing). When Beavent would have to front money it does not hold for the organizer the refunds wait (`AWAITING_PREFUND`) until the shortfall is paid in advance. Repeating it changes nothing and needs no code (`repeated`).
+         * @description Needs `events.publish` and a fresh one-time code (step-up; `403 STEP_UP_REQUIRED` without one); the one code covers the refunds the cancellation starts. Takes every ticket of the event (or the date) back at once, stops orders waiting for payment, tells the holders and gives everyone who paid their money back through the refund machinery of Stage 5 (fees included, the business's doing). When Beavent would have to front money it does not hold for the organizer the refunds wait (`AWAITING_PREFUND`) until the shortfall is paid in advance. A series pass (ticket type `validity: ALL_OCCURRENCES`) loses only its tickets for the cancelled dates and gets back each date's share of what it cost (equal shares, the remainder on the last date), once; its other dates stay valid and keep their places. Repeating it changes nothing and needs no code (`repeated`).
          */
         post: operations["cancelEvent"];
         delete?: never;
@@ -4961,7 +4961,7 @@ export interface paths {
         put?: never;
         /**
          * Ask for the money back because the date was postponed
-         * @description The signed-in buyer of the order, inside the time the organizer gave (`refundWindowEndsAt` of the postponement). The whole order is refunded the way a cancellation is (fees included) and its tickets are taken back. Repeating it changes nothing. `409` when the date was not postponed, the time has passed, or the order does not stand.
+         * @description The signed-in buyer of the order, inside the time the organizer gave (`refundWindowEndsAt` of the postponement). The whole order is refunded the way a cancellation is (fees included) and its tickets are taken back; for a series pass only the moved dates whose time to ask is open are given up, each giving back its share of the pass, and the other dates stay valid. Repeating it changes nothing. `409` when the date was not postponed, the time has passed, or the order does not stand.
          */
         post: operations["askPostponementRefund"];
         delete?: never;
@@ -10363,6 +10363,8 @@ export interface components {
             reserved: number;
             held: number;
         };
+        /** @description Which dates a ticket of the type admits to: `SINGLE_OCCURRENCE` one date, `ALL_OCCURRENCES` a series pass (every date of a class still to come when it was bought; one ticket is issued for each date). New values can appear: show an unknown one as a ticket of one date. */
+        TicketValidity: string;
         TicketType: {
             id: components["schemas"]["Uuid"];
             name: components["schemas"]["LocalizedTexts"];
@@ -10389,6 +10391,7 @@ export interface components {
             status: "ACTIVE" | "PAUSED" | "ARCHIVED";
             phases: components["schemas"]["TicketPhaseView"][];
             stock: components["schemas"]["TicketStock"];
+            validity: components["schemas"]["TicketValidity"];
         };
         TicketTypeList: {
             items: components["schemas"]["TicketType"][];
@@ -10440,6 +10443,11 @@ export interface components {
             /** @enum {string} */
             status?: "ACTIVE" | "PAUSED" | "ARCHIVED";
             phases?: components["schemas"]["TicketPhase"][];
+            /**
+             * @description `SINGLE_OCCURRENCE` (the default): a ticket for one date. `ALL_OCCURRENCES`: a series pass of a `CLASS_SERIES` event, one purchase for every date still to come, priced in `priceMinor` for all of them; paid or free, one person, no price phases. Cannot change once tickets of the type were sold or held.
+             * @enum {string}
+             */
+            validity?: "SINGLE_OCCURRENCE" | "ALL_OCCURRENCES";
         };
         TicketPool: {
             name: string;
@@ -10505,6 +10513,9 @@ export interface components {
             requiresAttendeeDetails: boolean;
             /** @description Hidden ticket type shown because the access code the buyer typed unlocks it. */
             unlocked: boolean;
+            validity: components["schemas"]["TicketValidity"];
+            /** @description A series pass: how many dates it admits to if bought now (those not cancelled that have not started). Its `priceMinor` is for all of them, `left` is the fewest places left on any of them, and the order's date is the first of them. Absent for a ticket of one date. */
+            datesCovered?: number;
         };
         TicketOptions: {
             occurrenceId: components["schemas"]["Uuid"];
