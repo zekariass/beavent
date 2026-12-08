@@ -10,6 +10,7 @@ ops/
     rules/*.yml               the alert rules: payments, money, platform, messaging, door
     tests/*.test.yml          promtool unit tests for the rules that matter most
     local-metrics-token       the local development scrape token (same value as application-local.properties)
+  backup/                     Backup and restore drill as scripts (plan 9.4): backup.sh, restore.sh, verify.sh, drill.sh; runbook docs/ops/runbooks/backup-restore.md
   alertmanager/alertmanager.yml   routing by severity; receivers are placeholder webhooks
   grafana/
     provisioning/             data source and dashboard provider
