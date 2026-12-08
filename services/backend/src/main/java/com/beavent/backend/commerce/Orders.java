@@ -243,6 +243,24 @@ public interface Orders {
     Placed placeTickets(UUID orgId, TicketBasket basket, String status, Instant expiresAt, UUID actorUserId);
 
     /**
+     * As {@link #placeTickets}, but the order is written under a provisional number and the legal entity's order counter
+     * is not touched: the caller must call {@link #assignNumber} before the transaction ends. The counter row is held
+     * until the commit (numbers are gapless), so a checkout that takes it as one of its last statements, after its
+     * other work, holds it for a few statements instead of the whole placement (docs/ops/load-test-report.md section 8).
+     * {@link Placed#number()} is the provisional one. An order that uses a promotion is numbered at once (the
+     * promotion's row is locked to the commit too, and the two locks are always taken in the same order).
+     */
+    Placed placeTicketsUnnumbered(UUID orgId, TicketBasket basket, String status, Instant expiresAt, UUID actorUserId);
+
+    /**
+     * Gives an order placed with {@link #placeTicketsUnnumbered} its number: the next one of its legal entity, in the
+     * caller's transaction (the number it already has, when it was numbered at placing).
+     *
+     * @return the number
+     */
+    String assignNumber(UUID orgId, UUID orderId);
+
+    /**
      * Places the order with the quote's numbers, frozen: lines, tax snapshots, promotion redemptions, fee assessments
      * and the next order number of the location's legal entity.
      *

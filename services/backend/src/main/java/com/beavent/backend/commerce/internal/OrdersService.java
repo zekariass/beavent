@@ -89,7 +89,7 @@ class OrdersService implements Orders {
 
     @Override
     public Placed place(UUID orgId, Basket basket, String status, Instant expiresAt, UUID actorUserId) {
-        return place(orgId, basket, status, expiresAt, actorUserId, null, null);
+        return place(orgId, basket, status, expiresAt, actorUserId, null, null, true);
     }
 
     /** What a line of an event order sells, by its index in the basket: a ticket type, or an add-on. */
@@ -124,7 +124,38 @@ class OrdersService implements Orders {
                 expiresAt,
                 actorUserId,
                 entitySeller(basket.legalEntityId()),
-                refsOf(basket));
+                refsOf(basket),
+                true);
+    }
+
+    @Override
+    public Placed placeTicketsUnnumbered(
+            UUID orgId, TicketBasket basket, String status, Instant expiresAt, UUID actorUserId) {
+        return place(
+                orgId,
+                plain(basket),
+                status,
+                expiresAt,
+                actorUserId,
+                entitySeller(basket.legalEntityId()),
+                refsOf(basket),
+                false);
+    }
+
+    @Override
+    public String assignNumber(UUID orgId, UUID orderId) {
+        var row = dsl.select(ORDERS.LEGAL_ENTITY_ID, ORDERS.NUMBER)
+                .from(ORDERS)
+                .where(ORDERS.ID.eq(orderId), ORDERS.ORG_ID.eq(orgId))
+                .fetchOne();
+        if (row == null) throw new ApiException(ProblemCode.NOT_FOUND, "There is no such order.");
+        if (!row.value2().startsWith("~")) return row.value2(); // numbered at placing (an order with a promotion)
+        String number = nextNumber(orgId, row.value1());
+        dsl.update(ORDERS)
+                .set(ORDERS.NUMBER, number)
+                .where(ORDERS.ID.eq(orderId))
+                .execute();
+        return number;
     }
 
     /** A ticket basket as the pricing code knows baskets: lines of type {@code TICKET} without a catalogue item. */
@@ -194,7 +225,8 @@ class OrdersService implements Orders {
             Instant expiresAt,
             UUID actorUserId,
             Seller entity,
-            Map<Integer, TicketRef> refs) {
+            Map<Integer, TicketRef> refs,
+            boolean numberNow) {
         if (!status.equals("PENDING_PAYMENT") && !status.equals("CONFIRMED")) {
             throw new IllegalArgumentException("An order is placed PENDING_PAYMENT or CONFIRMED");
         }
@@ -211,8 +243,13 @@ class OrdersService implements Orders {
         }
         OrderPricing.Result r = priced.result();
         Seller seller = priced.seller();
-        String number = nextNumber(orgId, seller.legalEntityId());
         UUID orderId = Ids.newId();
+        // The counter row stays locked to the commit: a caller that numbers later holds it for less (assignNumber).
+        // An order that claims a promotion takes the counter first, as every order did: the promotion's row is locked
+        // to
+        // the commit as well, and the two must be taken in the same order everywhere.
+        String number =
+                numberNow || !r.promotions().isEmpty() ? nextNumber(orgId, seller.legalEntityId()) : "~" + orderId;
         OffsetDateTime at = basket.at().atOffset(ZoneOffset.UTC);
         dsl.insertInto(ORDERS)
                 .set(ORDERS.ID, orderId)

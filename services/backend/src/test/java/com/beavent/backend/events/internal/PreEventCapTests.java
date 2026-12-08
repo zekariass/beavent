@@ -4,9 +4,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import tools.jackson.databind.JsonNode;
 
@@ -21,6 +28,9 @@ class PreEventCapTests extends EventSalesTestSupport {
 
     @Value("${beavent.recovery.default-exposure-cap-minor}")
     long recoveryCap;
+
+    @Autowired
+    CheckoutSweeps sweeps;
 
     String url(Live live, String rest) {
         return path(live.salon(), "/" + live.eventId() + rest);
@@ -141,5 +151,98 @@ class PreEventCapTests extends EventSalesTestSupport {
                         .get("salesPaused")
                         .asBoolean())
                 .isFalse();
+    }
+
+    @Test
+    void aBurstOfOrdersOfOneNewOrganizerAdmitsExactlyTheCapAndTheRoomComesBackWhenOrdersAreLetGo() throws Exception {
+        // Br 500 a ticket, a cap of Br 2,000 (so exactly four fit), ten buyers at the same moment.
+        Live live = live("Cap Burst", true, List.of(type("Regular", "PAID", 50_000, 40)));
+        String regular = typeId(live, "Regular");
+        setCap(live, 200_000);
+        int buyers = 10;
+        List<Person> people = new ArrayList<>();
+        for (int i = 0; i < buyers; i++) people.add(newPerson());
+
+        List<Call> answers = burst(live, regular, people);
+        List<Call> placed = answers.stream().filter(c -> c.status() == 201).toList();
+        List<Call> refused = answers.stream().filter(c -> c.status() != 201).toList();
+        assertThat(placed).as("exactly floor(cap / price) orders get in").hasSize(4);
+        assertThat(refused).hasSize(buyers - 4);
+        for (Call c : refused) {
+            assertThat(c.status()).as(c.raw()).isEqualTo(409);
+            assertThat(c.body().get("reason").asString()).isEqualTo("PRE_EVENT_SALES_CAP");
+        }
+        assertThat(report(live).get("salesCap").get("soldMinor").asLong()).isEqualTo(200_000);
+        // What the refused orders took is gone with them: stock, rows, and no hole in the numbers of the orders left.
+        assertThat(bucket(live, "reserved", regular)).isEqualTo(4);
+        assertThat(count(
+                        "SELECT count(*) FROM commerce.orders WHERE org_id = ?::uuid",
+                        live.salon().id().toString()))
+                .isEqualTo(4);
+        List<String> numbers = system.resultQuery(
+                        "SELECT number FROM commerce.orders WHERE org_id = ?::uuid ORDER BY number",
+                        live.salon().id().toString())
+                .fetch(r -> r.get(0, String.class));
+        assertThat(numbers).noneMatch(n -> n.startsWith("~"));
+        assertThat(numbers).doesNotHaveDuplicates();
+        long first = Long.parseLong(numbers.get(0).replaceAll("\\D", ""));
+        for (int i = 0; i < numbers.size(); i++) {
+            assertThat(Long.parseLong(numbers.get(i).replaceAll("\\D", "")))
+                    .as("gapless: " + numbers)
+                    .isEqualTo(first + i);
+        }
+
+        // One order is cancelled and one runs out of time: two tickets of room come back, no more and no less.
+        int cancelledBy = answers.indexOf(placed.get(0));
+        assertThat(call(
+                                post("/v1/me/event-orders/" + placed.get(0).text("id") + "/cancel"),
+                                null,
+                                people.get(cancelledBy).token())
+                        .text("status"))
+                .isEqualTo("CANCELLED");
+        String late = placed.get(1).text("id");
+        system.execute("UPDATE commerce.orders SET expires_at = now() - interval '1 minute' WHERE id = ?::uuid", late);
+        sweeps.expireUnpaid(Instant.now());
+        assertThat(orderStatus(late)).isEqualTo("EXPIRED");
+        assertThat(report(live).get("salesCap").get("soldMinor").asLong()).isEqualTo(100_000);
+
+        List<Call> second = burst(live, regular, people);
+        assertThat(second.stream().filter(c -> c.status() == 201).count())
+                .as("room for exactly the two that were let go")
+                .isEqualTo(2);
+        assertThat(report(live).get("salesCap").get("soldMinor").asLong()).isEqualTo(200_000);
+    }
+
+    @Test
+    void organizersNeverWaitForEachOther() throws Exception {
+        Live a = live("Cap A", true, List.of(type("Regular", "PAID", 50_000, 40)));
+        Live b = live("Cap B", true, List.of(type("Regular", "PAID", 50_000, 40)));
+        setCap(a, 100_000);
+        setCap(b, 100_000);
+        List<Call> first = burst(a, typeId(a, "Regular"), List.of(newPerson(), newPerson(), newPerson()));
+        List<Call> other = burst(b, typeId(b, "Regular"), List.of(newPerson(), newPerson(), newPerson()));
+        assertThat(first.stream().filter(c -> c.status() == 201).count()).isEqualTo(2);
+        assertThat(other.stream().filter(c -> c.status() == 201).count()).isEqualTo(2);
+    }
+
+    /** One order of one ticket from each person, all released at the same moment. */
+    private List<Call> burst(Live live, String typeId, List<Person> people) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(people.size());
+        try {
+            CountDownLatch go = new CountDownLatch(1);
+            List<Future<Call>> calls = new ArrayList<>();
+            for (Person p : people) {
+                calls.add(pool.submit(() -> {
+                    go.await();
+                    return place(live, typeId, 1, p.token());
+                }));
+            }
+            go.countDown();
+            List<Call> answers = new ArrayList<>();
+            for (Future<Call> f : calls) answers.add(f.get());
+            return answers;
+        } finally {
+            pool.shutdownNow();
+        }
     }
 }
