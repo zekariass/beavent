@@ -12113,6 +12113,195 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/admin/venues:
+    get:
+      tags:
+        - Admin
+      operationId: listSharedVenues
+      summary: Shared public venues in your markets (newest first)
+      description: Needs `admin.content.manage`, in the venue's market. `q` matches name, landmark, city and address.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - ACTIVE
+              - ARCHIVED
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenuePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - Admin
+      operationId: createSharedVenue
+      summary: Add a shared public venue (audited)
+      description: Needs `admin.content.manage` in the market named in the body.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenue'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/admin/venues/{venueId}:
+    parameters:
+      - name: venueId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+    get:
+      tags:
+        - Admin
+      operationId: getSharedVenue
+      summary: One shared public venue
+      description: Needs `admin.content.manage` in the venue's market.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenue'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Admin
+      operationId: updateSharedVenue
+      summary: Change a shared public venue (audited)
+      description: Events keep a reference to the venue, so a corrected name, address or point shows on every event held there. While live events are held at the venue (`liveEvents`), changing those fields needs `confirmLiveEvents` (`CONFLICT` otherwise). The market cannot change.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenue'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/admin/venues/{venueId}/archive:
+    post:
+      tags:
+        - Admin
+      operationId: archiveSharedVenue
+      summary: Take a shared venue off the picker (audited)
+      description: Events already held there keep it. Repeating it changes nothing.
+      parameters:
+        - name: venueId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueReason'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenue'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/venues/{venueId}/restore:
+    post:
+      tags:
+        - Admin
+      operationId: restoreSharedVenue
+      summary: Put an archived shared venue back on the picker (audited)
+      parameters:
+        - name: venueId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueReason'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenue'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/admin/reconciliation/accounts:
     get:
       tags:
@@ -20115,6 +20304,19 @@ components:
         url:
           type: string
           maxLength: 310
+    EventCohost:
+      type: object
+      description: Someone the organizer hosts the event with, shown as "Hosted with ..." (free text, not an account).
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          maxLength: 80
+        url:
+          type: string
+          maxLength: 310
+          description: An optional web link (http or https).
     EventContent:
       type: object
       description: What the event page shows besides the description. At most 50 of each; every text is per language.
@@ -20139,6 +20341,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EventLink'
+        cohosts:
+          type: array
+          description: At most 10.
+          items:
+            $ref: '#/components/schemas/EventCohost'
     PublicEventSettings:
       type: object
       required:
@@ -25676,6 +25883,118 @@ components:
           type: integer
           minimum: 0
           maximum: 10000
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+    AdminVenue:
+      type: object
+      description: A shared public venue organizers can pick for their events (plan 6.1).
+      required:
+        - id
+        - marketCode
+        - name
+        - landmark
+        - accessibility
+        - timezone
+        - status
+        - liveEvents
+        - updatedAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        marketCode:
+          type: string
+        name:
+          $ref: '#/components/schemas/LocalizedText'
+        landmark:
+          $ref: '#/components/schemas/LocalizedText'
+        addressLine:
+          type: string
+        city:
+          type: string
+        areaId:
+          $ref: '#/components/schemas/Uuid'
+        areaName:
+          type: string
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+        capacity:
+          type: integer
+        accessibility:
+          $ref: '#/components/schemas/LocalizedText'
+        timezone:
+          type: string
+        status:
+          type: string
+          description: '`ACTIVE` or `ARCHIVED` (off the picker; events already held there keep it).'
+          examples:
+            - ACTIVE
+        liveEvents:
+          type: integer
+          description: Published, scheduled, paused or postponed events with a date still to come held at this venue.
+        updatedAt:
+          $ref: '#/components/schemas/Instant'
+    AdminVenuePage:
+      type: object
+      required:
+        - items
+        - page
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminVenue'
+        page:
+          $ref: '#/components/schemas/PageInfo'
+    AdminVenueInput:
+      type: object
+      required:
+        - name
+      properties:
+        marketCode:
+          type: string
+          description: Required when creating; the venue's country and time zone come from the market.
+        name:
+          $ref: '#/components/schemas/LocalizedText'
+        landmark:
+          $ref: '#/components/schemas/LocalizedText'
+        addressLine:
+          type: string
+          maxLength: 200
+        city:
+          type: string
+          maxLength: 80
+        areaId:
+          $ref: '#/components/schemas/Uuid'
+        latitude:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+        capacity:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        accessibility:
+          $ref: '#/components/schemas/LocalizedText'
+        confirmLiveEvents:
+          type: boolean
+          description: Needed to change the name, place or coordinates while `liveEvents` is above zero.
+    AdminVenueReason:
+      type: object
+      required:
+        - reason
+      properties:
         reason:
           type: string
           minLength: 5

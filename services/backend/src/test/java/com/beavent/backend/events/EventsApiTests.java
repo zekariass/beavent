@@ -236,7 +236,11 @@ class EventsApiTests extends ApiTestSupport {
                                 "answer",
                                 Map.of("en", "Yes, behind the hall."))),
                 "highlights", List.of(Map.of("en", "Live music")),
-                "links", List.of(Map.of("label", "Instagram", "url", "https://instagram.com/example")));
+                "links", List.of(Map.of("label", "Instagram", "url", "https://instagram.com/example")),
+                "cohosts",
+                        List.of(
+                                Map.of("name", "Fendika Collective", "url", "https://fendika.example"),
+                                Map.of("name", "Radio Fana")));
         Call saved = call(
                 put(path(salon, "/" + id + "/content")), content, salon.owner().token());
         assertThat(saved.status()).as(String.valueOf(saved.body())).isEqualTo(200);
@@ -244,6 +248,25 @@ class EventsApiTests extends ApiTestSupport {
                 .isEqualTo("19:30");
         assertThat(saved.body().get("content").get("lineup").get(0).get("name").asString())
                 .isEqualTo("Hana Tesfaye");
+        assertThat(saved.body().get("content").get("cohosts").get(0).get("name").asString())
+                .isEqualTo("Fendika Collective");
+        assertThat(saved.body().get("content").get("cohosts").get(1).has("url"))
+                .as("a co-host's link is optional")
+                .isFalse();
+        assertThat(call(
+                                put(path(salon, "/" + id + "/content")),
+                                Map.of("cohosts", List.of(Map.of("name", "x", "url", "javascript:alert(1)"))),
+                                salon.owner().token())
+                        .status())
+                .as("a co-host's link is a web link")
+                .isEqualTo(400);
+        assertThat(callInvalid(
+                                put(path(salon, "/" + id + "/content")),
+                                Map.of("cohosts", List.of(Map.of("name", " "))),
+                                salon.owner().token())
+                        .status())
+                .as("a co-host needs a name")
+                .isEqualTo(400);
         assertThat(call(
                                 put(path(salon, "/" + id + "/content")),
                                 Map.of("links", List.of(Map.of("label", "x", "url", "javascript:alert(1)"))),

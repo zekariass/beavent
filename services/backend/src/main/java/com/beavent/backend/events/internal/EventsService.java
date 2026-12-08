@@ -392,7 +392,8 @@ class EventsService implements Events, EventPages {
                     parsed.lineup() == null ? List.of() : parsed.lineup(),
                     parsed.faqs() == null ? List.of() : parsed.faqs(),
                     parsed.highlights() == null ? List.of() : parsed.highlights(),
-                    parsed.links() == null ? List.of() : parsed.links());
+                    parsed.links() == null ? List.of() : parsed.links(),
+                    parsed.cohosts() == null ? List.of() : parsed.cohosts());
         }
         Settings settings = new Settings(
                 e.get("refund_policy", String.class),

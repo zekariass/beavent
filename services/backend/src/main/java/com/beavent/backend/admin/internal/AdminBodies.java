@@ -233,6 +233,41 @@ public final class AdminBodies {
             @Min(1) long amountMinor,
             @NotBlank @Size(max = 120) String reference) {}
 
+    /** A shared public venue organizers can pick for their events (plan 6.1). */
+    public record Venue(
+            UUID id,
+            String marketCode,
+            Map<String, String> name,
+            Map<String, String> landmark,
+            String addressLine,
+            String city,
+            UUID areaId,
+            String areaName,
+            Double latitude,
+            Double longitude,
+            Integer capacity,
+            Map<String, String> accessibility,
+            String timezone,
+            String status,
+            int liveEvents,
+            Instant updatedAt) {}
+
+    public record VenueInput(
+            String marketCode,
+            @NotNull Map<String, String> name,
+            Map<String, String> landmark,
+            @Size(max = 200) String addressLine,
+            @Size(max = 80) String city,
+            UUID areaId,
+            @Min(-90) @Max(90) Double latitude,
+            @Min(-180) @Max(180) Double longitude,
+            @Min(1) @Max(1000000) Integer capacity,
+            Map<String, String> accessibility,
+            Boolean confirmLiveEvents) {}
+
+    public record VenueArchive(
+            @NotBlank @Size(min = 5, max = 500) String reason) {}
+
     /** What a market gives back of the platform's fee for one kind of refund (plan 5.4). */
     public record FeePolicy(String marketCode, String cause, int returnedBps, Instant updatedAt) {}
 

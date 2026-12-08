@@ -15,11 +15,12 @@ final class EventContent {
     private EventContent() {}
 
     static final int MAX_ITEMS = 50;
+    static final int MAX_COHOSTS = 10;
     private static final Pattern TIME = Pattern.compile("^([01][0-9]|2[0-3]):[0-5][0-9]$");
     private static final List<String> LANGUAGES = List.of("am", "en", "om");
 
     static Events.Content empty() {
-        return new Events.Content(List.of(), List.of(), List.of(), List.of(), List.of());
+        return new Events.Content(List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
     }
 
     private static ApiException invalid(String message) {
@@ -100,6 +101,20 @@ final class EventContent {
             }
             links.add(new Events.Link(l.label().strip(), l.url().strip()));
         }
-        return new Events.Content(agenda, lineup, faqs, highlights, links);
+        List<Events.Cohost> cohosts = new ArrayList<>();
+        for (Events.Cohost c : bounded(in.cohosts(), "co-hosts")) {
+            if (cohosts.size() >= MAX_COHOSTS) {
+                throw invalid("At most " + MAX_COHOSTS + " co-hosts.");
+            }
+            if (c.name() == null || c.name().isBlank() || c.name().strip().length() > 80) {
+                throw invalid("Every co-host needs a name of up to 80 characters.");
+            }
+            String url = c.url() == null || c.url().isBlank() ? null : c.url().strip();
+            if (url != null && !url.matches("^https?://[^\\s]{3,300}$")) {
+                throw invalid("A co-host's link starts with http:// or https://.");
+            }
+            cohosts.add(new Events.Cohost(c.name().strip(), url));
+        }
+        return new Events.Content(agenda, lineup, faqs, highlights, links, cohosts);
     }
 }

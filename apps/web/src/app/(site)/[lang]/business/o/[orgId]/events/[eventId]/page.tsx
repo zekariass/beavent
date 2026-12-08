@@ -28,6 +28,7 @@ import { deleteAccessCode, deleteExtra, deleteQuestion } from "../actions";
 import { eventKindKey } from "@/lib/event-text";
 import {
   ContentForm,
+  CoverForm,
   DetailsForm,
   ScheduleForm,
   SettingsForm,
@@ -1022,21 +1023,28 @@ export default async function EventPage({
       [`${field}.am`]: texts?.am ?? "",
     });
     body = (
-      <ContentForm
-        language={language}
-        orgId={orgId}
-        eventId={eventId}
-        initial={{
-          agenda: (c.agenda ?? []).map((a) => ({ time: a.time ?? "", ...pair("title", a.title) })),
-          lineup: (c.lineup ?? []).map((p) => ({ name: p.name, ...pair("role", p.role) })),
-          faqs: (c.faqs ?? []).map((f) => ({
-            ...pair("question", f.question),
-            ...pair("answer", f.answer),
-          })),
-          highlights: (c.highlights ?? []).map((h) => pair("text", h)),
-          links: (c.links ?? []).map((l) => ({ label: l.label, url: l.url })),
-        }}
-      />
+      <div className="flex flex-col gap-10">
+        <CoverForm language={language} orgId={orgId} eventId={eventId} coverUrl={event.coverUrl} />
+        <ContentForm
+          language={language}
+          orgId={orgId}
+          eventId={eventId}
+          initial={{
+            agenda: (c.agenda ?? []).map((a) => ({
+              time: a.time ?? "",
+              ...pair("title", a.title),
+            })),
+            lineup: (c.lineup ?? []).map((p) => ({ name: p.name, ...pair("role", p.role) })),
+            faqs: (c.faqs ?? []).map((f) => ({
+              ...pair("question", f.question),
+              ...pair("answer", f.answer),
+            })),
+            highlights: (c.highlights ?? []).map((h) => pair("text", h)),
+            links: (c.links ?? []).map((l) => ({ label: l.label, url: l.url })),
+            cohosts: (c.cohosts ?? []).map((h) => ({ name: h.name, url: h.url ?? "" })),
+          }}
+        />
+      </div>
     );
   } else if (step === "settings") {
     const s = event.settings;

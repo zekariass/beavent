@@ -1019,3 +1019,102 @@ EventDecision:
       type: string
       minLength: 5
       maxLength: 500
+
+AdminVenue:
+  type: object
+  description: A shared public venue organizers can pick for their events (plan 6.1).
+  required: [id, marketCode, name, landmark, accessibility, timezone, status, liveEvents, updatedAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    marketCode:
+      type: string
+    name:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    landmark:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    addressLine:
+      type: string
+    city:
+      type: string
+    areaId:
+      $ref: ../common/schemas.yaml#/Uuid
+    areaName:
+      type: string
+    latitude:
+      type: number
+      format: double
+    longitude:
+      type: number
+      format: double
+    capacity:
+      type: integer
+    accessibility:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    timezone:
+      type: string
+    status:
+      type: string
+      description: "`ACTIVE` or `ARCHIVED` (off the picker; events already held there keep it)."
+      examples: [ACTIVE]
+    liveEvents:
+      type: integer
+      description: Published, scheduled, paused or postponed events with a date still to come held at this venue.
+    updatedAt:
+      $ref: ../common/schemas.yaml#/Instant
+AdminVenuePage:
+  type: object
+  required: [items, page]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/AdminVenue'
+    page:
+      $ref: ../common/schemas.yaml#/PageInfo
+AdminVenueInput:
+  type: object
+  required: [name]
+  properties:
+    marketCode:
+      type: string
+      description: Required when creating; the venue's country and time zone come from the market.
+    name:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    landmark:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    addressLine:
+      type: string
+      maxLength: 200
+    city:
+      type: string
+      maxLength: 80
+    areaId:
+      $ref: ../common/schemas.yaml#/Uuid
+    latitude:
+      type: number
+      format: double
+      minimum: -90
+      maximum: 90
+    longitude:
+      type: number
+      format: double
+      minimum: -180
+      maximum: 180
+    capacity:
+      type: integer
+      minimum: 1
+      maximum: 1000000
+    accessibility:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    confirmLiveEvents:
+      type: boolean
+      description: Needed to change the name, place or coordinates while `liveEvents` is above zero.
+AdminVenueReason:
+  type: object
+  required: [reason]
+  properties:
+    reason:
+      type: string
+      minLength: 5
+      maxLength: 500
