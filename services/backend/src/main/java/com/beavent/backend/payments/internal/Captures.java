@@ -61,6 +61,12 @@ class Captures {
         PlatformShare share =
                 orderId == null ? PlatformShare.NONE : PlatformShare.of(system, orderId, a.getAmountMinor());
         String currency = a.getCurrencyCode().trim();
+        // The release is written before the postings: the ledger's balance rows are shared by every payment, so the
+        // lookups the release needs are kept out of the time they are locked (docs/ops/load-test-report.md §7).
+        long net = a.getAmountMinor() - share.totalMinor();
+        if (!split && net > 0) {
+            scheduleRelease(a, orderId, net, currency, now);
+        }
         Account clearing = Account.clearing(a.getProviderAccountId());
         for (Postings.Planned p : Postings.captured(
                 split, a.getOrgId(), clearing, a.getAmountMinor(), share.feeMinor(), share.vatMinor())) {
@@ -75,10 +81,6 @@ class Captures {
         }
         // What the split carried towards the seller's debts arrived with it.
         if (split) recoveries.captured(a, orderId);
-        long net = a.getAmountMinor() - share.totalMinor();
-        if (!split && net > 0) {
-            scheduleRelease(a, orderId, net, currency, now);
-        }
     }
 
     /**

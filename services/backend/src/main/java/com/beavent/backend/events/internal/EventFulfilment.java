@@ -54,10 +54,15 @@ class EventFulfilment implements PaymentFulfilment {
         if (OrderInventory.taken(system, orderId)) {
             return Outcome.CONFIRMED; // already taken (a repeated call)
         }
-        if (OrderInventory.holding(system, orderId)) {
-            // Paid in time: the reserved tickets become sold.
-            OrderInventory.confirm(system, orgId, orderId, null);
+        List<OrderInventory.Move> reserved = OrderInventory.open(system, orderId);
+        if (!reserved.isEmpty()) {
+            // Paid in time: the reserved tickets become sold. The tickets are issued and announced first and the
+            // reservation is converted last: the movement locks the date's shared stock rows until the commit, so every
+            // other confirmation of the same on-sale waits for whatever comes after it (docs/ops/load-test-report.md
+            // §7). The conversion moves nothing between "taken" and "free" (reserved goes down by what sold goes up),
+            // and the order is locked by the payment, so nothing can release the reservation in between.
             announce(orgId, orderId);
+            OrderInventory.confirm(system, orgId, orderId, null, reserved);
             return Outcome.CONFIRMED;
         }
         String status = order.get("status", String.class);

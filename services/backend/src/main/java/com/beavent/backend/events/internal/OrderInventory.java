@@ -67,21 +67,29 @@ final class OrderInventory {
         return moves;
     }
 
-    /** Writes one kind of movement for each of the moves, in the order given. */
+    /**
+     * Writes one kind of movement for each of the moves, in the order given, in one statement (the database applies
+     * them row by row in that order, so the bucket order above still holds, and a bucket's row is locked one round
+     * trip after the first instead of one per move).
+     */
     static void write(DSLContext db, UUID orgId, UUID orderId, UUID actor, String kind, List<Move> moves) {
-        for (Move m : moves) {
-            db.execute(
-                    "INSERT INTO events.inventory_movements (id, org_id, bucket_id, kind, quantity, order_id,"
-                            + " order_line_id, actor_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                    Ids.newId(),
-                    orgId,
-                    m.bucketId(),
-                    kind,
-                    m.quantity(),
-                    orderId,
-                    m.lineId(),
-                    actor);
+        if (moves.isEmpty()) return;
+        StringBuilder sql = new StringBuilder("INSERT INTO events.inventory_movements (id, org_id, bucket_id, kind,"
+                + " quantity, order_id, order_line_id, actor_user_id) VALUES ");
+        List<Object> binds = new ArrayList<>(moves.size() * 8);
+        for (int i = 0; i < moves.size(); i++) {
+            Move m = moves.get(i);
+            sql.append(i == 0 ? "" : ", ").append("(?, ?, ?, ?, ?, ?, ?, ?)");
+            binds.add(Ids.newId());
+            binds.add(orgId);
+            binds.add(m.bucketId());
+            binds.add(kind);
+            binds.add(m.quantity());
+            binds.add(orderId);
+            binds.add(m.lineId());
+            binds.add(actor);
         }
+        db.execute(sql.toString(), binds.toArray());
     }
 
     /** Reserves what the order needs; the database raises when a bucket would be oversold. */
@@ -110,8 +118,9 @@ final class OrderInventory {
                         r.get("quantity", Integer.class)));
     }
 
-    static void confirm(DSLContext db, UUID orgId, UUID orderId, UUID actor) {
-        write(db, orgId, orderId, actor, "CONFIRM", open(db, orderId));
+    /** Turns the given open reservations of a paid order (from {@link #open}) into sales. */
+    static void confirm(DSLContext db, UUID orgId, UUID orderId, UUID actor, List<Move> reserved) {
+        write(db, orgId, orderId, actor, "CONFIRM", reserved);
     }
 
     static void release(DSLContext db, UUID orgId, UUID orderId, UUID actor) {
@@ -125,10 +134,5 @@ final class OrderInventory {
                                 + " AND kind IN ('CONFIRM', 'SELL'))",
                         orderId)
                 .fetchOne(0, Boolean.class);
-    }
-
-    /** Whether the order holds tickets now (a reservation not yet settled). */
-    static boolean holding(DSLContext db, UUID orderId) {
-        return !open(db, orderId).isEmpty();
     }
 }

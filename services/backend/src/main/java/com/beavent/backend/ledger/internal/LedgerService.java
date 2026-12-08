@@ -7,9 +7,13 @@ import static com.beavent.db.ledger.Tables.TRANSACTIONS;
 
 import com.beavent.backend.ledger.Ledger;
 import com.beavent.backend.platform.SystemDb;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.impl.DSL;
 import org.springframework.stereotype.Component;
@@ -77,41 +81,63 @@ class LedgerService implements Ledger {
                     .where(TRANSACTIONS.IDEMPOTENCY_KEY.eq(posting.idempotencyKey()))
                     .fetchSingle(TRANSACTIONS.ID);
         }
-        for (Line line : posting.lines()) {
-            system.insertInto(ENTRIES)
-                    .set(ENTRIES.TRANSACTION_ID, id)
-                    .set(ENTRIES.ACCOUNT_ID, account(line.account(), posting.currency()))
-                    .set(ENTRIES.AMOUNT_MINOR, line.amountMinor())
-                    .set(ENTRIES.CURRENCY_CODE, posting.currency())
-                    .execute();
+        // The accounts first, then every entry in one statement: an entry updates its account's balance row, and some
+        // of those rows (the provider's clearing account, the platform's revenue) are shared by every payment, so they
+        // are locked by the last statement of the posting rather than by the first of a dozen.
+        List<UUID> accounts = accounts(posting.lines(), posting.currency());
+        var entries = system.insertInto(
+                ENTRIES, ENTRIES.TRANSACTION_ID, ENTRIES.ACCOUNT_ID, ENTRIES.AMOUNT_MINOR, ENTRIES.CURRENCY_CODE);
+        for (int i = 0; i < posting.lines().size(); i++) {
+            entries = entries.values(id, accounts.get(i), posting.lines().get(i).amountMinor(), posting.currency());
         }
+        entries.execute();
         return id;
     }
 
-    /** The account's id; it is created on first use. */
-    private UUID account(Account a, String currency) {
-        String owner =
-                a.orgId() != null ? "ORGANIZATION" : a.providerAccountId() != null ? "PROVIDER_ACCOUNT" : "PLATFORM";
-        system.insertInto(ACCOUNTS)
-                .set(ACCOUNTS.OWNER_TYPE, owner)
-                .set(ACCOUNTS.ORG_ID, a.orgId())
-                .set(ACCOUNTS.PROVIDER_ACCOUNT_ID, a.providerAccountId())
-                .set(ACCOUNTS.CODE, a.code().name())
-                .set(ACCOUNTS.CURRENCY_CODE, currency)
-                .set(ACCOUNTS.NORMAL_SIDE, NORMAL_SIDE.get(a.code()))
-                .onConflictDoNothing()
-                .execute();
-        return system.select(ACCOUNTS.ID)
+    /** The ids of the lines' accounts, in the lines' order; those used for the first time are created. */
+    private List<UUID> accounts(List<Line> lines, String currency) {
+        var create = system.insertInto(
+                ACCOUNTS,
+                ACCOUNTS.OWNER_TYPE,
+                ACCOUNTS.ORG_ID,
+                ACCOUNTS.PROVIDER_ACCOUNT_ID,
+                ACCOUNTS.CODE,
+                ACCOUNTS.CURRENCY_CODE,
+                ACCOUNTS.NORMAL_SIDE);
+        Condition wanted = DSL.falseCondition();
+        for (Line line : lines) {
+            Account a = line.account();
+            create = create.values(
+                    ownerOf(a), a.orgId(), a.providerAccountId(), a.code().name(), currency, NORMAL_SIDE.get(a.code()));
+            wanted = wanted.or(ACCOUNTS.OWNER_TYPE
+                    .eq(ownerOf(a))
+                    .and(a.orgId() == null ? ACCOUNTS.ORG_ID.isNull() : ACCOUNTS.ORG_ID.eq(a.orgId()))
+                    .and(
+                            a.providerAccountId() == null
+                                    ? ACCOUNTS.PROVIDER_ACCOUNT_ID.isNull()
+                                    : ACCOUNTS.PROVIDER_ACCOUNT_ID.eq(a.providerAccountId()))
+                    .and(ACCOUNTS.CODE.eq(a.code().name())));
+        }
+        create.onConflictDoNothing().execute();
+        Map<List<Object>, UUID> ids = new HashMap<>();
+        system.select(ACCOUNTS.ID, ACCOUNTS.OWNER_TYPE, ACCOUNTS.ORG_ID, ACCOUNTS.PROVIDER_ACCOUNT_ID, ACCOUNTS.CODE)
                 .from(ACCOUNTS)
-                .where(ACCOUNTS.OWNER_TYPE.eq(owner))
-                .and(a.orgId() == null ? ACCOUNTS.ORG_ID.isNull() : ACCOUNTS.ORG_ID.eq(a.orgId()))
-                .and(
-                        a.providerAccountId() == null
-                                ? ACCOUNTS.PROVIDER_ACCOUNT_ID.isNull()
-                                : ACCOUNTS.PROVIDER_ACCOUNT_ID.eq(a.providerAccountId()))
-                .and(ACCOUNTS.CODE.eq(a.code().name()))
-                .and(ACCOUNTS.CURRENCY_CODE.eq(currency))
-                .fetchSingle(ACCOUNTS.ID);
+                .where(ACCOUNTS.CURRENCY_CODE.eq(currency))
+                .and(wanted)
+                .forEach(r -> ids.put(Arrays.asList(r.value2(), r.value3(), r.value4(), r.value5()), r.value1()));
+        List<UUID> result = new ArrayList<>(lines.size());
+        for (Line line : lines) {
+            Account a = line.account();
+            UUID id = ids.get(Arrays.asList(
+                    ownerOf(a), a.orgId(), a.providerAccountId(), a.code().name()));
+            if (id == null) throw new IllegalStateException("No ledger account " + a + " in " + currency);
+            result.add(id);
+        }
+        return result;
+    }
+
+    private static String ownerOf(Account a) {
+        return a.orgId() != null ? "ORGANIZATION" : a.providerAccountId() != null ? "PROVIDER_ACCOUNT" : "PLATFORM";
     }
 
     @Override
