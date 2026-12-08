@@ -3205,6 +3205,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/door-assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The events the signed-in person is assigned to work at the door
+         * @description The person's current event assignments (`CHECK_IN`, `BOX_OFFICE`, `EVENT_MANAGER`, ...) in every organization they belong to: only those that hold now, for an event that is not over, with the dates still to work (a day's grace after the end; cancelled dates left out), soonest first, up to 50. It does not list what the person's organization role already reaches (an owner or a manager sees every event through the organizer's events list). Not cached.
+         */
+        get: operations["listMyDoorAssignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/tickets": {
         parameters: {
             query?: never;
@@ -4348,11 +4368,31 @@ export interface paths {
         };
         /**
          * Tickets two devices both admitted
-         * @description Needs `events.checkin` or `events.manage` (the same rights as the ticket search). Each entry is a ticket that two devices let in without knowing of each other (offline); the person stays inside, both scans are kept. Newest first, up to 200. Not cached.
+         * @description Needs `events.checkin` or `events.manage` (the same rights as the ticket search). Each entry is a ticket that two devices let in without knowing of each other (offline); the person stays inside, both scans are kept. Newest first, up to 200. `resolution` is there once a door manager decided which admission stands. Not cached.
          */
         get: operations["listDoorConflicts"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/door/conflicts/{conflictId}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide which of two admissions of one ticket stands
+         * @description Needs `events.manage` for the event, or for the date of the double entry through an assignment (seeing the list needs only `events.checkin`). Records the decision and the reason with the person's name, and audits it (`door.conflict_resolved`). It is a record only: it changes no ticket, admission or count (taking the ticket back is the void of 6.6). One decision per double entry: the same decision again returns the first; the other one is `409`.
+         */
+        post: operations["resolveDoorConflict"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7556,6 +7596,8 @@ export interface components {
             roleName: string;
             isOwner: boolean;
             capabilities: string[];
+            /** @description The organization-level permission codes the person holds in this organization (an owner holds all of them). What an assignment to one event or date adds for that event only is not here; see `GET /v1/me/door-assignments`. */
+            permissions: string[];
         };
         Me: {
             id: components["schemas"]["Uuid"];
@@ -9784,6 +9826,34 @@ export interface components {
         TicketCheck: {
             valid: boolean;
         };
+        MyDoorDate: {
+            occurrenceId: components["schemas"]["Uuid"];
+            startsAt: components["schemas"]["Instant"];
+            endsAt: components["schemas"]["Instant"];
+            /** @description IANA time zone of the date. */
+            timezone: string;
+            status: string;
+        };
+        MyDoorAssignment: {
+            id: components["schemas"]["Uuid"];
+            orgId: components["schemas"]["Uuid"];
+            orgName: string;
+            eventId: components["schemas"]["Uuid"];
+            eventTitle?: string;
+            eventStatus: string;
+            /** @description The one date the assignment is for; absent for every date of the event. */
+            occurrenceId?: components["schemas"]["Uuid"];
+            /** @description The event role (`EVENT_MANAGER`, `CHECK_IN`, `BOX_OFFICE`, `SUPPORT`, `HOST`; may grow). */
+            role: string;
+            /** @description What the role allows for this event (organization permission codes). */
+            permissions: string[];
+            validFrom?: components["schemas"]["Instant"];
+            validUntil?: components["schemas"]["Instant"];
+            dates: components["schemas"]["MyDoorDate"][];
+        };
+        MyDoorAssignmentList: {
+            items: components["schemas"]["MyDoorAssignment"][];
+        };
         /** @description Whom to give the ticket to, exactly one of `phone` and `email`. */
         TicketTransferOffer: {
             /** @description With the country code, `+251911234567`. */
@@ -10606,6 +10676,14 @@ export interface components {
             scannedAt: components["schemas"]["Instant"];
             receivedAt: components["schemas"]["Instant"];
         };
+        /** @description What the door manager decided: which of the two admissions stands, and why. A record only; it changes no ticket, admission or count. */
+        DoorConflictResolution: {
+            /** @description `FIRST_STANDS` or `SECOND_STANDS` (may grow). */
+            decision: string;
+            note: string;
+            resolvedAt: components["schemas"]["Instant"];
+            resolvedByName: string;
+        };
         DoorConflict: {
             id: components["schemas"]["Uuid"];
             ticketId: components["schemas"]["Uuid"];
@@ -10615,9 +10693,16 @@ export interface components {
             detectedAt: components["schemas"]["Instant"];
             first: components["schemas"]["DoorConflictScan"];
             second: components["schemas"]["DoorConflictScan"];
+            resolution?: components["schemas"]["DoorConflictResolution"];
         };
         DoorConflictList: {
             items: components["schemas"]["DoorConflict"][];
+        };
+        DoorConflictResolveRequest: {
+            /** @enum {string} */
+            decision: "FIRST_STANDS" | "SECOND_STANDS";
+            /** @description Why, in the manager's words (kept with the decision). */
+            note: string;
         };
         /** @description A session of the box office drawer of one date (the cash drawer of Stage 4, tied to the date, not to a location). */
         BoxOfficeDrawerSession: {
@@ -18114,6 +18199,27 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    listMyDoorAssignments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyDoorAssignmentList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
     listMyTickets: {
         parameters: {
             query?: {
@@ -20080,7 +20186,10 @@ export interface operations {
     };
     listDoorConflicts: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `OPEN` (nobody decided yet) or `RESOLVED`; all when absent. */
+                state?: "OPEN" | "RESOLVED";
+            };
             header?: never;
             path: {
                 orgId: components["parameters"]["OrgId"];
@@ -20099,9 +20208,43 @@ export interface operations {
                     "application/json": components["schemas"]["DoorConflictList"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    resolveDoorConflict: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+                conflictId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoorConflictResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description The double entry with its decision. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorConflict"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     getDoorCounters: {

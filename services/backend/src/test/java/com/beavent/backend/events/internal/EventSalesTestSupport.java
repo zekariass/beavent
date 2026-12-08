@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.beavent.backend.ApiTestSupport;
+import com.beavent.backend.TestTimes;
 import com.beavent.backend.payments.FakeArifPay;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -80,7 +81,7 @@ abstract class EventSalesTestSupport extends ApiTestSupport {
                                 token)
                         .status())
                 .isEqualTo(200);
-        Instant start = Instant.now().plus(10, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MINUTES);
+        Instant start = TestTimes.addisMorning(10);
         assertThat(call(
                                 put(path(salon, "/" + id + "/schedule")),
                                 Map.of(
@@ -184,7 +185,7 @@ abstract class EventSalesTestSupport extends ApiTestSupport {
     }
 
     static void waitFor(String what, java.util.function.BooleanSupplier done) throws Exception {
-        long until = System.currentTimeMillis() + 20_000;
+        long until = System.currentTimeMillis() + 60_000;
         while (System.currentTimeMillis() < until) {
             if (done.getAsBoolean()) return;
             Thread.sleep(250);

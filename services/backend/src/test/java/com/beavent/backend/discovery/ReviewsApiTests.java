@@ -394,10 +394,8 @@ class ReviewsApiTests extends SchedulingTestSupport {
 
         // The moderator sees it once, with the report.
         String moderator = staff("MODERATOR");
-        Call queue = call(get("/v1/admin/reviews"), null, moderator);
-        assertThat(queue.status()).as(String.valueOf(queue.body())).isEqualTo(200);
         JsonNode mine = null;
-        for (JsonNode r : queue.body().get("items")) {
+        for (JsonNode r : allItems("/v1/admin/reviews", moderator)) {
             if (r.get("id").asString().equals(anaReview)) {
                 mine = r;
             }
@@ -460,9 +458,7 @@ class ReviewsApiTests extends SchedulingTestSupport {
 
         // Listed under "hidden" for staff, and the business can no longer answer it.
         boolean listed = false;
-        for (JsonNode r : call(get("/v1/admin/reviews?status=HIDDEN"), null, moderator)
-                .body()
-                .get("items")) {
+        for (JsonNode r : allItems("/v1/admin/reviews?status=HIDDEN", moderator)) {
             listed |= r.get("id").asString().equals(anaReview);
         }
         assertThat(listed).isTrue();
