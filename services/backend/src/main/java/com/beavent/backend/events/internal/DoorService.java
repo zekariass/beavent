@@ -17,7 +17,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.EnumSet;
@@ -625,20 +624,28 @@ class DoorService implements Doors {
         if (!ASSIGNABLE.contains(role)) {
             throw invalid("The role must be EVENT_MANAGER, CHECK_IN or BOX_OFFICE.");
         }
-        // PostgreSQL keeps microseconds; a start taken from a finer clock would be stored a hair later than "now" and
-        // the
-        // answer would call a new assignment not yet active.
-        Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
-        Instant from = input.validFrom() == null ? now : input.validFrom();
-        if (input.validUntil() != null && !input.validUntil().isAfter(from)) {
+        Instant here = Instant.now();
+        if (input.validUntil() != null
+                && !input.validUntil().isAfter(input.validFrom() == null ? here : input.validFrom())) {
             throw invalid("The assignment has to end after it starts.");
         }
-        if (input.validUntil() != null && !input.validUntil().isAfter(now)) {
+        if (input.validUntil() != null && !input.validUntil().isAfter(here)) {
             throw invalid("The assignment has to end in the future.");
         }
         return transactions.execute(status -> {
             lockEvent(orgId, eventId);
             requireOccurrence(orgId, eventId, input.occurrenceId());
+            // Access is checked against the database's now() (tenancy Memberships), so an assignment that starts "now"
+            // starts at the database's now(), the start of this transaction: taken from this machine's clock, a
+            // database clock a few milliseconds behind would answer "not yet" to a person who has just been added.
+            // PostgreSQL keeps microseconds, as does the value it returns.
+            Instant now = system.resultQuery("SELECT now()")
+                    .fetchOne(0, OffsetDateTime.class)
+                    .toInstant();
+            Instant from = input.validFrom() == null ? now : input.validFrom();
+            if (input.validUntil() != null && !input.validUntil().isAfter(from)) {
+                throw invalid("The assignment has to end after it starts.");
+            }
             Record member = system.resultQuery(
                             "SELECT id, status FROM tenant.members WHERE org_id = ? AND id = ?",
                             orgId,
