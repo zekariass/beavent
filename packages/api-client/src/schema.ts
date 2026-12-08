@@ -6940,6 +6940,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/support-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Support hours, first-response targets and pilot pace (read only; configuration)
+         * @description The effective values of `beavent.support.*` (defaults are the recommended values of the support playbook). Needs `admin.support` or `admin.markets.manage`.
+         */
+        get: operations["getSupportSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/feature-flags": {
         parameters: {
             query?: never;
@@ -12876,6 +12896,34 @@ export interface components {
         AuditEntryPage: {
             items: components["schemas"]["AuditEntry"][];
             page: components["schemas"]["PageInfo"];
+        };
+        SupportSettings: {
+            /** @description The contact named in security notices; empty when none is set. */
+            contact: string;
+            /** @description IANA zone of the hours. */
+            timezone: string;
+            hours: {
+                /** @description Local `HH:mm-HH:mm`. */
+                normal: string;
+                /** @description Local `HH:mm-HH:mm`, while an event is on sale or running. */
+                eventDay: string;
+                /** @description A range such as `MON-SAT`. */
+                normalDays: string;
+            };
+            /** @description ISO-8601 durations, counted inside support hours. */
+            firstResponse: {
+                sev1: string;
+                sev2: string;
+                sev2EventDay: string;
+                sev3: string;
+            };
+            /** @description An English day name such as `MONDAY`. */
+            weeklyReviewDay: string;
+            pilotPace: {
+                businessesPerWeek: number;
+                organizersPerWeek: number;
+                pilotMinWeeks: number;
+            };
         };
         Flag: {
             code: string;
@@ -25277,6 +25325,28 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getSupportSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportSettings"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     listFeatureFlags: {

@@ -288,4 +288,20 @@ class AdminApiTests extends ApiTestSupport {
         assertThat(enabled.status()).isEqualTo(200);
         assertThat(enabled.body().get("defaultEnabled").asBoolean()).isTrue();
     }
+
+    @Test
+    void supportSettingsAreReadableByStaffWhoSupportOrManageMarketsOnly() throws Exception {
+        Call asSupport = call(get("/v1/admin/support-settings"), null, staffToken("SUPPORT_AGENT", null));
+        assertThat(asSupport.status()).isEqualTo(200);
+        assertThat(asSupport.body().get("hours").get("normal").asString()).isEqualTo("08:00-18:00");
+        assertThat(asSupport.body().get("hours").get("eventDay").asString()).isEqualTo("08:00-20:00");
+        assertThat(asSupport.body().get("firstResponse").get("sev1").asString()).isEqualTo("PT5M");
+        assertThat(asSupport.body().get("timezone").asString()).isEqualTo("Africa/Addis_Ababa");
+        assertThat(asSupport.body().get("pilotPace").get("businessesPerWeek").asInt())
+                .isEqualTo(2);
+        assertThat(call(get("/v1/admin/support-settings"), null, staffToken("MODERATOR", null))
+                        .status())
+                .isEqualTo(403);
+        assertThat(call(get("/v1/admin/support-settings"), null, null).status()).isIn(401, 403);
+    }
 }

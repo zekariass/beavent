@@ -1,6 +1,6 @@
 # Pilot pack
 
-For the people who run the pilot (plan Stage 10) and the Ethiopia activation (plan 9.5, doc 06 §4). Every claim was checked against the repo on 8 Dec 2026. Where it could not be checked, the text says "not verified". Numbers marked "proposal, owner to confirm" are not decisions.
+For the people who run the pilot (plan Stage 10) and the Ethiopia activation (plan 9.5, doc 06 §4). Every claim was checked against the repo on 8 Dec 2026. Where it could not be checked, the text says "not verified". Numbers marked "proposal, owner to confirm" are not decisions. Support hours, first-response targets, the weekly review day and the pilot pace are configuration (`beavent.support.*`, defaults are the recommended values, change in `application.properties` or by environment variable; list in [configuration](../ops/configuration.md); effective values at `GET /v1/admin/support-settings`).
 
 | File | Use it to |
 | --- | --- |

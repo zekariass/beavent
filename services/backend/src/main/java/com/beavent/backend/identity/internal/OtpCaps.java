@@ -11,7 +11,8 @@ import java.time.Duration;
  * ceiling is passed; the hourly limits keep one number or one address from being flooded, the daily ones bound what
  * codes can cost: per destination, per address, per foreign country prefix and for all codes together.
  * A refused request is counted by reason in {@code beavent.otp.requests.refused}, and every code that was sent in
- * {@code beavent.otp.codes.requested} (the SMS-volume alert reads these).
+ * {@code beavent.otp.codes.requested} (the SMS-volume alert reads these); the configured ceilings are the gauge
+ * {@code beavent.otp.ceiling} by {@code limit} (same names as the refusal reasons).
  */
 final class OtpCaps {
 
@@ -26,6 +27,19 @@ final class OtpCaps {
         this.config = config;
         this.limiter = limiter;
         this.meters = meters;
+        // The configured ceilings, so alerts are ratios of the configuration instead of hard-coded numbers.
+        ceiling("destination_hour", config.perPhonePerHour());
+        ceiling("destination_day", config.perPhonePerDay());
+        ceiling("ip_hour", config.perIpPerHour());
+        ceiling("ip_day", config.perIpPerDay());
+        ceiling("foreign_prefix_day", config.perForeignPrefixPerDay());
+        ceiling("total_day", config.totalPerDay());
+    }
+
+    private void ceiling(String limit, int value) {
+        io.micrometer.core.instrument.Gauge.builder("beavent.otp.ceiling", () -> value)
+                .tag("limit", limit)
+                .register(meters);
     }
 
     /**

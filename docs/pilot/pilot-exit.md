@@ -21,8 +21,8 @@ Each is a proposal, owner to confirm.
 | Item | Proposal |
 | --- | --- |
 | Payment success target | Not proposed here: needs the first real numbers; set after two weeks of real traffic |
-| Partners per week | 2 businesses and 1 organizer per week, so the 10 to 20 businesses are in over 5 to 10 weeks; stop adding when a Sev-1 is open |
-| Pilot length | At least four weeks after the last partner joins (four consecutive weekly reconciliations) |
+| Partners per week | `beavent.support.pilot-pace.businesses-per-week` = 2 businesses and `organizers-per-week` = 1 organizer per week (defaults; change in `application.properties` or by environment variable), so the 10 to 20 businesses are in over 5 to 10 weeks; stop adding when a Sev-1 is open |
+| Pilot length | `beavent.support.pilot-pace.pilot-min-weeks` = at least four weeks (default) after the last partner joins (four consecutive weekly reconciliations) |
 
 ## Feedback log template
 

@@ -20,6 +20,7 @@ import com.beavent.backend.admin.internal.ReconciliationDesk;
 import com.beavent.backend.admin.internal.RefundDesk;
 import com.beavent.backend.admin.internal.ReviewModeration;
 import com.beavent.backend.admin.internal.StaffAccess;
+import com.beavent.backend.admin.internal.SupportSettings;
 import com.beavent.backend.admin.internal.UserDesk;
 import com.beavent.backend.admin.internal.VenueDesk;
 import com.beavent.backend.platform.ApiException;
@@ -59,6 +60,7 @@ class AdminController {
     private final AuditTrail auditTrail;
     private final Flags flags;
     private final MarketReadiness marketReadiness;
+    private final SupportSettings supportSettings;
     private final MarketLifecycle marketLifecycle;
     private final DSLContext system;
 
@@ -79,6 +81,7 @@ class AdminController {
             AuditTrail auditTrail,
             Flags flags,
             MarketReadiness marketReadiness,
+            SupportSettings supportSettings,
             MarketLifecycle marketLifecycle,
             @SystemDb DSLContext system) {
         this.directory = directory;
@@ -97,6 +100,7 @@ class AdminController {
         this.auditTrail = auditTrail;
         this.flags = flags;
         this.marketReadiness = marketReadiness;
+        this.supportSettings = supportSettings;
         this.marketLifecycle = marketLifecycle;
         this.system = system;
     }
@@ -323,6 +327,11 @@ class AdminController {
     @PostMapping("/v1/admin/orgs/{orgId}/prefunds")
     AdminBodies.Receivable prefund(@PathVariable UUID orgId, @Valid @RequestBody AdminBodies.RecoveryTransfer body) {
         return receivablesDesk.prefund(StaffAccess.current(), orgId, body);
+    }
+
+    @GetMapping("/v1/admin/support-settings")
+    AdminBodies.SupportSettings supportSettings() {
+        return supportSettings.view(StaffAccess.current());
     }
 
     @GetMapping("/v1/admin/markets")

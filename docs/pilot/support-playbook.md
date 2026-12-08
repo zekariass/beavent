@@ -46,13 +46,13 @@ A Sev-1 or Sev-2 that needed action also gets an incident log entry (on-call.md,
 
 ## 4. First-response targets
 
-| Level | Targets in the repo | Proposal for reports from people, owner to confirm |
+| Level | Targets in the repo | Targets for reports from people (default; change in `application.properties` or by environment variable) |
 | --- | --- | --- |
-| Sev-1 | Acknowledge in 5 minutes, working in 15 (on-call.md, alerts) | The same, once a person can be reached at any hour |
-| Sev-2 | Acknowledge in 30 minutes within paging hours (07:00 to 22:00 Addis) | The same; on an event day, within 15 minutes while doors are open |
-| Sev-3 | By the end of the next working day | First reply by 12:00 the next working day; fix within 3 working days |
+| Sev-1 | Acknowledge in 5 minutes, working in 15 (on-call.md, alerts) | First response `beavent.support.first-response.sev1` = PT5M, once a person can be reached at any hour |
+| Sev-2 | Acknowledge in 30 minutes within paging hours (07:00 to 22:00 Addis) | `beavent.support.first-response.sev2` = PT30M; on an event day `sev2-event-day` = PT15M while doors are open |
+| Sev-3 | By the end of the next working day | `beavent.support.first-response.sev3` = PT18H counted from the close of normal hours (18:00 plus 18 hours = 12:00 the next working day); fix within 3 working days (not a property) |
 
-Support hours for partners and customers: proposal, owner to confirm: 08:00 to 20:00 Addis, every day while an event is on sale or running; otherwise 08:00 to 18:00 Monday to Saturday.
+Support hours for partners and customers (default; change in `application.properties` or by environment variable): `beavent.support.hours.event-day` = 08:00-20:00 every day while an event is on sale or running; otherwise `beavent.support.hours.normal` = 08:00-18:00 on `beavent.support.days.normal` = MON-SAT, in `beavent.support.timezone` = Africa/Addis_Ababa. A market's own `hours` in its support contacts wins over `hours.normal` in the readiness gate. Staff can read the effective values at `GET /v1/admin/support-settings`. All settings are listed in [configuration](../ops/configuration.md).
 
 ## 5. Common issues
 
@@ -64,7 +64,7 @@ Support hours for partners and customers: proposal, owner to confirm: 08:00 to 2
 | Duplicate payment | Customer approved a second prompt. A full refund is queued as requested. Admin **Refunds**, "Approve the refund" (fresh code), pay by hand, "Mark as paid", tell the customer | [duplicate-payment](../ops/runbooks/duplicate-payment.md) |
 | Customer paid, no booking or ticket | Alert `PaymentNeedsReview` or lookup lag. Check Payments dashboard panel "Payments needing a person" and the webhook backlog. Engineer finds the attempt; never edit the ledger by hand | [duplicate-payment](../ops/runbooks/duplicate-payment.md) (did not match), [webhook-lag](../ops/runbooks/webhook-lag.md) |
 | Scanner offline at the door | Call the door manager. Scans queue on the phone and send later. Check panels "scanner devices at a live door", list age, offline scan lag. Do not stop admitting: the old list still works for tickets on it | [scanner-offline-at-the-door](../ops/runbooks/scanner-offline-at-the-door.md) |
-| Customer cannot sign in (SEC-14 caps) | Caps: 5 codes per phone per hour, 30 per address per hour, 10 per phone per day, 100 per address per day; a code dies after 5 wrong tries. Tell them to wait an hour, or use email, Google or Apple (Google and Apple buttons: no client has them yet). Many refusals on one number is someone locking them out; many on one address may be a shared address (SEC-07). Never switch the ceilings off | [sms-provider-failure](../ops/runbooks/sms-provider-failure.md), "Sign-in code volume"; alerts `SignInCodeVolumeHigh`, `SignInCodeCeilingReached` |
+| Customer cannot sign in (SEC-14 caps) | Caps (defaults; `beavent.auth.otp.*`): 5 codes per phone per hour, 30 per address per hour, 10 per phone per day, 100 per address per day; a code dies after 5 wrong tries. Tell them to wait an hour, or use email, Google or Apple (Google and Apple buttons: no client has them yet). Many refusals on one number is someone locking them out; many on one address may be a shared address (SEC-07). Never switch the ceilings off | [sms-provider-failure](../ops/runbooks/sms-provider-failure.md), "Sign-in code volume"; alerts `SignInCodeVolumeHigh`, `SignInCodeCeilingReached` |
 | Someone says their account or phone was taken, or they lost the phone | 1. Find them: `GET /v1/admin/users?q=` (end of the phone number, start of the email, a name or the id; 4 characters at least; the answer is masked: ask the caller for the last four digits and the name, never read a number out to them). 2. Operations admin (support agents look but cannot act; owner to confirm): **end their sessions** (`POST /v1/admin/users/{userId}/sessions/revoke`, fresh code, a reason). The person is signed out of every device at once and told by text. 3. If the account is being abused or the caller cannot be trusted, **suspend** it (`POST .../suspension`); **restore** (`DELETE .../suspension`) only after the checks the owner defines. 4. Staff accounts and your own cannot be acted on; ask a staff administrator. 5. Write the ticket id in the reason (never a phone number) | [access-token-revocation.md](../security/access-token-revocation.md) section 9; no console page yet (API only) |
 | A person changed their phone number and says it was not them | The old number and the account email were texted at the time. Find the person (the lookup shows "phone changed" and when). End their sessions, suspend the account, and restore it only to the real owner. The old number is kept (`iam.identifier_changes`, readable by engineers); a number swap by a thief means the real owner may have lost the number: do not restore to whoever holds the new one without the checks. Sensitive actions (payout account, refunds above Br 5,000, exports) are refused for 24 hours after any change | [access-token-revocation.md](../security/access-token-revocation.md) section 9 |
 | A person wants to change their own number | They do it in the app (needs a fresh code on the current number, then a code to the new one). If they no longer have the old number they cannot: that is an account recovery, a decision for the owner (not defined yet). A number already on another account is refused: the two accounts are merged by an engineer after checks (no tool yet) | plan 9.2 |
@@ -76,7 +76,7 @@ Support hours for partners and customers: proposal, owner to confirm: 08:00 to 2
 
 ## 6. Weekly rhythm (Stage 10.2)
 
-One weekday, proposal: Monday after the on-call handover, owner to confirm. Attendees: finance lead, support lead, on-call engineer. Keep a dated note in the tracker.
+One weekday (`beavent.support.weekly-review-day`, default MONDAY, after the on-call handover). Attendees: finance lead, support lead, on-call engineer. Keep a dated note in the tracker.
 
 **Reconciliation review (finance)**
 - [ ] Statement imported for the week (`StatementNotImported` quiet)
