@@ -1486,6 +1486,25 @@ doorDevice:
               $ref: ./schemas.yaml#/DoorDeviceSelf
       '401':
         $ref: ../common/responses.yaml#/Unauthorized
+myDoorAssignments:
+  get:
+    tags: [Door]
+    operationId: listMyDoorAssignments
+    summary: "The events the signed-in person is assigned to work at the door"
+    description: >-
+      The person's current event assignments (`CHECK_IN`, `BOX_OFFICE`, `EVENT_MANAGER`, ...) in every organization they
+      belong to: only those that hold now, for an event that is not over, with the dates still to work (a day's grace
+      after the end; cancelled dates left out), soonest first, up to 50. It does not list what the person's organization
+      role already reaches (an owner or a manager sees every event through the organizer's events list). Not cached.
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/MyDoorAssignmentList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
 myTickets:
   get:
     tags: [Events]
@@ -2057,10 +2076,17 @@ orgEventDoorConflicts:
     description: >-
       Needs `events.checkin` or `events.manage` (the same rights as the ticket search). Each entry is a ticket that two
       devices let in without knowing of each other (offline); the person stays inside, both scans are kept. Newest first,
-      up to 200. Not cached.
+      up to 200. `resolution` is there once a door manager decided which admission stands. Not cached.
     parameters:
       - $ref: ../common/parameters.yaml#/OrgId
       - $ref: '#/parameters/EventId'
+      - name: state
+        in: query
+        required: false
+        description: "`OPEN` (nobody decided yet) or `RESOLVED`; all when absent."
+        schema:
+          type: string
+          enum: [OPEN, RESOLVED]
     responses:
       '200':
         description: OK.
@@ -2068,6 +2094,8 @@ orgEventDoorConflicts:
           application/json:
             schema:
               $ref: ./schemas.yaml#/DoorConflictList
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
       '401':
         $ref: ../common/responses.yaml#/Unauthorized
       '403':
@@ -2483,6 +2511,47 @@ parameters:
     required: true
     schema:
       $ref: ../common/schemas.yaml#/Uuid
+orgEventDoorConflictResolve:
+  post:
+    tags: [Door]
+    operationId: resolveDoorConflict
+    summary: "Decide which of two admissions of one ticket stands"
+    description: >-
+      Needs `events.manage` for the event, or for the date of the double entry through an assignment (seeing the list needs
+      only `events.checkin`). Records the decision and the reason with the person's name, and audits it
+      (`door.conflict_resolved`). It is a record only: it changes no ticket, admission or count (taking the ticket back is
+      the void of 6.6). One decision per double entry: the same decision again returns the first; the other one is `409`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - $ref: '#/parameters/EventId'
+      - name: conflictId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/DoorConflictResolveRequest
+    responses:
+      '200':
+        description: The double entry with its decision.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/DoorConflict
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
 orgEventDoorCounters:
   get:
     tags: [Door]

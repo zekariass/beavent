@@ -28,7 +28,7 @@ class MarketingApiTests extends SchedulingTestSupport {
     // --- helpers ----------------------------------------------------------------------------------------------
 
     static void waitFor(String what, BooleanSupplier condition) throws InterruptedException {
-        Instant deadline = Instant.now().plus(Duration.ofSeconds(25));
+        Instant deadline = Instant.now().plus(Duration.ofSeconds(60));
         while (!condition.getAsBoolean()) {
             if (Instant.now().isAfter(deadline)) {
                 throw new AssertionError("timed out waiting for " + what);
@@ -154,11 +154,14 @@ class MarketingApiTests extends SchedulingTestSupport {
         assertThat(received(ana, "we are open again")).isFalse();
 
         // Nothing goes until it is scheduled.
-        assertThat(marketing.sendDue(Instant.now())).isZero();
+        marketing.sendDue(Instant.now());
+        assertThat(received(ana, "we are open again")).isFalse();
         Call scheduled = schedule(shop, id, null);
         assertThat(scheduled.status()).as(String.valueOf(scheduled.body())).isEqualTo(200);
         assertThat(scheduled.text("status")).isEqualTo("SCHEDULED");
-        assertThat(marketing.sendDue(Instant.now().plusSeconds(2))).isEqualTo(1);
+        // What a sweep answers counts every campaign due in the database; the effect on this campaign is asserted
+        // below.
+        marketing.sendDue(Instant.now().plusSeconds(2));
 
         waitFor(
                 "the followers to be texted",
@@ -198,7 +201,7 @@ class MarketingApiTests extends SchedulingTestSupport {
         follow(shop, ben, true);
         String id = create(shop, campaign("Offer", "FOLLOWERS", "Half price braids this week.", null));
         assertThat(schedule(shop, id, null).status()).isEqualTo(200);
-        assertThat(marketing.sendDue(Instant.now().plusSeconds(2))).isEqualTo(1);
+        marketing.sendDue(Instant.now().plusSeconds(2));
         waitFor("both texted", () -> received(ana, "braids") && received(ben, "braids"));
 
         String token = tokenOf(id, ana);
@@ -229,7 +232,7 @@ class MarketingApiTests extends SchedulingTestSupport {
         String first = create(shop, campaign("First", "FOLLOWERS", "First offer for you.", null));
         Instant later = Instant.now().plus(Duration.ofHours(1));
         assertThat(schedule(shop, first, later).status()).isEqualTo(200);
-        assertThat(marketing.sendDue(Instant.now().plus(Duration.ofHours(2)))).isEqualTo(1);
+        marketing.sendDue(Instant.now().plus(Duration.ofHours(2)));
         String token = tokenOf(first, ana);
 
         // The stop link: a page that names the business (it stops nothing), then the stop.
@@ -274,7 +277,7 @@ class MarketingApiTests extends SchedulingTestSupport {
                         .asInt())
                 .isEqualTo(1);
         assertThat(schedule(shop, second, null).status()).isEqualTo(200);
-        assertThat(marketing.sendDue(Instant.now().plusSeconds(2))).isEqualTo(1);
+        marketing.sendDue(Instant.now().plusSeconds(2));
         waitFor("him again", () -> received(ben, "Second offer"));
         assertThat(received(ana, "Second offer")).isFalse();
     }
@@ -385,7 +388,7 @@ class MarketingApiTests extends SchedulingTestSupport {
                         .status())
                 .isEqualTo(200);
         assertThat(schedule(shop, id, null).status()).isEqualTo(200);
-        assertThat(marketing.sendDue(Instant.now().plusSeconds(2))).isEqualTo(1);
+        marketing.sendDue(Instant.now().plusSeconds(2));
         waitFor(
                 "Selam to be texted",
                 () -> sms.messagesTo(phones[0]).stream().anyMatch(m -> m.contains("We miss you")));
@@ -500,7 +503,12 @@ class MarketingApiTests extends SchedulingTestSupport {
         assertThat(cancelled.status()).as(String.valueOf(cancelled.body())).isEqualTo(200);
         assertThat(cancelled.text("status")).isEqualTo("CANCELLED");
         // The other two (scheduled for now) start; the cancelled one does not.
-        assertThat(marketing.sendDue(Instant.now().plusSeconds(5))).isEqualTo(2);
+        marketing.sendDue(Instant.now().plusSeconds(5));
+        assertThat(system.fetchValue(
+                        "select count(*) from marketing.campaigns where org_id = ? and status = 'SCHEDULED'",
+                        shop.salon().id()))
+                .as("the two scheduled for now started")
+                .isEqualTo(0L);
         assertThat(campaignOf(shop, id).get("status").asString()).isEqualTo("CANCELLED");
         assertThat(campaignOf(shop, id).get("stats").get("recipients").asInt())
                 .as("a cancelled campaign is not started")

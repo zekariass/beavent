@@ -145,7 +145,7 @@ Jwks:
         additionalProperties: true
 Membership:
   type: object
-  required: [orgId, orgName, orgSlug, roleCode, roleName, isOwner, capabilities]
+  required: [orgId, orgName, orgSlug, roleCode, roleName, isOwner, capabilities, permissions]
   properties:
     orgId:
       $ref: ../common/schemas.yaml#/Uuid
@@ -161,6 +161,13 @@ Membership:
       type: boolean
     capabilities:
       type: array
+      items:
+        type: string
+    permissions:
+      type: array
+      description: >-
+        The organization-level permission codes the person holds in this organization (an owner holds all of them). What
+        an assignment to one event or date adds for that event only is not here; see `GET /v1/me/door-assignments`.
       items:
         type: string
 Me:

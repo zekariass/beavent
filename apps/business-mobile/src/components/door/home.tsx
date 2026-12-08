@@ -16,6 +16,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
+import { useEventOrg } from "@/access/use-event-org";
 import { useDoor, useDoorEngine } from "@/door/provider";
 import { useNow } from "@/door/use-now";
 
@@ -34,6 +35,7 @@ export function DoorHome() {
   const start = occurrence ? formatDualTime(occurrence.startsAt, display) : null;
   const manifest = door.manifest;
   const now = useNow();
+  const orgId = useEventOrg(door.event?.id);
 
   return (
     <>
@@ -97,6 +99,14 @@ export function DoorHome() {
           block
           onPress={() => router.push("/door/sell")}
         />
+        {orgId && door.event ? (
+          <Button
+            label={t("door.home.event")}
+            variant="tertiary"
+            block
+            onPress={() => router.push(`/event/${orgId}/${door.event!.id}`)}
+          />
+        ) : null}
       </View>
 
       <LiveCounters />

@@ -118,7 +118,8 @@ public class Memberships implements MembershipDirectory {
                         ORGANIZATIONS.SLUG,
                         ROLES.CODE,
                         ROLES.NAME,
-                        MEMBERS.IS_OWNER)
+                        MEMBERS.IS_OWNER,
+                        MEMBERS.ROLE_ID)
                 .from(MEMBERS)
                 .join(ORGANIZATIONS)
                 .on(ORGANIZATIONS.ID.eq(MEMBERS.ORG_ID))
@@ -137,6 +138,18 @@ public class Memberships implements MembershipDirectory {
                 .and(ORGANIZATION_CAPABILITIES.STATUS.eq("ENABLED"))
                 .orderBy(ORGANIZATION_CAPABILITIES.CAPABILITY)
                 .fetchGroups(ORGANIZATION_CAPABILITIES.ORG_ID, ORGANIZATION_CAPABILITIES.CAPABILITY);
+        List<String> everything = rows.stream().anyMatch(r -> r.get(MEMBERS.IS_OWNER))
+                ? system.select(PERMISSIONS.CODE)
+                        .from(PERMISSIONS)
+                        .where(PERMISSIONS.SCOPE.eq("ORGANIZATION"))
+                        .orderBy(PERMISSIONS.CODE)
+                        .fetch(PERMISSIONS.CODE)
+                : List.of();
+        Map<UUID, List<String>> byRole = system.select(ROLE_PERMISSIONS.ROLE_ID, ROLE_PERMISSIONS.PERMISSION_CODE)
+                .from(ROLE_PERMISSIONS)
+                .where(ROLE_PERMISSIONS.ROLE_ID.in(rows.getValues(MEMBERS.ROLE_ID)))
+                .orderBy(ROLE_PERMISSIONS.PERMISSION_CODE)
+                .fetchGroups(ROLE_PERMISSIONS.ROLE_ID, ROLE_PERMISSIONS.PERMISSION_CODE);
         return rows.stream()
                 .map(r -> new Membership(
                         r.get(ORGANIZATIONS.ID),
@@ -145,7 +158,8 @@ public class Memberships implements MembershipDirectory {
                         r.get(ROLES.CODE),
                         r.get(ROLES.NAME),
                         r.get(MEMBERS.IS_OWNER),
-                        capabilities.getOrDefault(r.get(ORGANIZATIONS.ID), List.of())))
+                        capabilities.getOrDefault(r.get(ORGANIZATIONS.ID), List.of()),
+                        r.get(MEMBERS.IS_OWNER) ? everything : byRole.getOrDefault(r.get(MEMBERS.ROLE_ID), List.of())))
                 .collect(Collectors.toList());
     }
 }

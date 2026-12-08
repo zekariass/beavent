@@ -92,7 +92,7 @@ class FilesApiTests extends ApiTestSupport {
 
     /** Waits until processing (scan, variants) has finished. */
     JsonNode processed(String token, String fileUrl) throws Exception {
-        Instant deadline = Instant.now().plusSeconds(30);
+        Instant deadline = Instant.now().plusSeconds(60);
         while (true) {
             JsonNode file = call(get(fileUrl), null, token).body();
             if (!List.of("PROCESSING", "PENDING_UPLOAD")

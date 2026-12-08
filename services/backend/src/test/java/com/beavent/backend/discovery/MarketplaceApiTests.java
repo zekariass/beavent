@@ -79,10 +79,8 @@ class MarketplaceApiTests extends SchedulingTestSupport {
 
     List<String> queue(String token, String status) throws Exception {
         String url = "/v1/admin/marketplace-listings?limit=100" + (status == null ? "" : "&status=" + status);
-        Call c = call(get(url), null, token);
-        assertThat(c.status()).as(String.valueOf(c.body())).isEqualTo(200);
         List<String> out = new java.util.ArrayList<>();
-        c.body().get("items").forEach(i -> out.add(i.get("organization").asString()));
+        allItems(url, token).forEach(i -> out.add(i.get("organization").asString()));
         return out;
     }
 
@@ -122,9 +120,8 @@ class MarketplaceApiTests extends SchedulingTestSupport {
 
         // Staff see it waiting, with what it has.
         assertThat(queue(ops, null)).contains(m + " Salon");
-        Call waiting = call(get("/v1/admin/marketplace-listings?status=PENDING_REVIEW&limit=100"), null, ops);
         JsonNode row = null;
-        for (JsonNode item : waiting.body().get("items")) {
+        for (JsonNode item : allItems("/v1/admin/marketplace-listings?status=PENDING_REVIEW&limit=100", ops)) {
             if (item.get("organization").asString().equals(m + " Salon")) {
                 row = item;
             }
