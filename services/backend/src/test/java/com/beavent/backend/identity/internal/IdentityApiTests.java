@@ -342,9 +342,14 @@ class IdentityApiTests extends ApiTestSupport {
 
     @Test
     void providerSignInIsUnavailableUntilConfigured() throws Exception {
+        String nonce = call(
+                        post("/v1/auth/oauth/nonce"),
+                        java.util.Map.of("provider", "google", "clientApp", "WEB_MARKETPLACE"),
+                        null)
+                .text("nonce");
         Call result = call(
                 post("/v1/auth/oauth/google"),
-                java.util.Map.of("idToken", "x", "nonce", "n", "clientApp", "WEB_MARKETPLACE"),
+                java.util.Map.of("idToken", "x", "nonce", nonce, "clientApp", "WEB_MARKETPLACE"),
                 null);
         assertThat(result.status()).isEqualTo(404);
     }
