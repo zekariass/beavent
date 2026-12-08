@@ -4,7 +4,7 @@ import { describe, test } from "node:test";
 import { WalletStore } from "../src/wallet/store.ts";
 import { mapLimit, syncOne, syncWallet } from "../src/wallet/sync.ts";
 import type { Ticket } from "../src/wallet/model.ts";
-import { DAY, NOW, fakeApi, memoryKeystore, qrText, ticket } from "./helpers.ts";
+import { DAY, HOUR, NOW, fakeApi, memoryKeystore, qrText, ticket } from "./helpers.ts";
 
 const withCode = (t: Ticket, qrSecret = qrText()): Ticket => ({ ...t, qrSecret });
 const ok = <T>(value: T) => ({ ok: true as const, value });
@@ -16,9 +16,13 @@ function setup() {
 }
 
 describe("refreshing the wallet", () => {
-  test("a first refresh saves every good ticket with its own QR text and the place of its event", async () => {
+  test("a first refresh saves every good ticket with its own QR text, venue and end of date", async () => {
     const { store } = setup();
-    const a = ticket();
+    const a = ticket({
+      endsAt: new Date(NOW + 2 * DAY + 3 * HOUR).toISOString(),
+      format: "IN_PERSON",
+      place: { name: "Fendika Cultural Center", landmark: "Behind the old post office", area: {} },
+    });
     const b = ticket({}, 3 * DAY);
     const da = withCode(a);
     const db = withCode(b);
@@ -28,7 +32,6 @@ describe("refreshing the wallet", () => {
         [a.id, ok(da)],
         [b.id, ok(db)],
       ]),
-      place: ok({ name: "Fendika Cultural Center", landmark: "Behind the old post office" }),
     });
     const r = await syncWallet(api, store, NOW);
     assert.equal(r.status, "ok");
@@ -38,8 +41,12 @@ describe("refreshing the wallet", () => {
       saved?.entries.map((e) => e.qrSecret),
       [da.qrSecret, db.qrSecret],
     );
-    assert.equal(saved?.entries[0]?.place?.landmark, "Behind the old post office");
-    assert.equal(api.calls.filter((c) => c === "place").length, 1, "one place for one event");
+    assert.equal(saved?.entries[0]?.ticket.place?.landmark, "Behind the old post office");
+    assert.equal(saved?.entries[0]?.ticket.endsAt, a.endsAt);
+    assert.ok(
+      api.calls.every((c) => c === "list" || c.startsWith("detail:")),
+      "the public event page is not asked for any more",
+    );
     // The list never carries a code; whatever the entry holds came from the detail.
     assert.ok(saved?.entries.every((e) => !("qrSecret" in e.ticket)));
   });
@@ -178,19 +185,6 @@ describe("refreshing the wallet", () => {
     assert.ok(![...kv.data.values()].some((v) => secrets.some((s) => v.includes(s))));
   });
 
-  test("an unreachable place keeps the saved one", async () => {
-    const { store } = setup();
-    const a = ticket();
-    const base = { list: ok([a]), details: new Map([[a.id, ok(withCode(a))]]) };
-    await syncWallet(fakeApi({ ...base, place: ok({ name: "Fendika" }) }), store, NOW);
-    await syncWallet(
-      fakeApi({ ...base, place: { ok: false, kind: "offline" } }),
-      store,
-      NOW + 1000,
-    );
-    assert.equal((await store.load())?.entries[0]?.place?.name, "Fendika");
-  });
-
   test("the details are asked a few at a time, not all at once", async () => {
     const { store } = setup();
     const tickets = Array.from({ length: 12 }, () => ticket());
@@ -213,20 +207,15 @@ describe("refreshing the wallet", () => {
 });
 
 describe("refreshing one pass", () => {
-  test("it saves the ticket, its code and its place", async () => {
+  test("it saves the ticket, its code and its venue", async () => {
     const { store } = setup();
-    const a = ticket();
+    const a = ticket({ place: { name: "Fendika", area: {} } });
     const d = withCode(a);
-    const r = await syncOne(
-      fakeApi({ details: new Map([[a.id, ok(d)]]), place: ok({ name: "Fendika" }) }),
-      store,
-      a.id,
-      NOW,
-    );
+    const r = await syncOne(fakeApi({ details: new Map([[a.id, ok(d)]]) }), store, a.id, NOW);
     assert.equal(r.status, "ok");
     const saved = await store.get(a.id);
     assert.equal(saved?.qrSecret, d.qrSecret);
-    assert.equal(saved?.place?.name, "Fendika");
+    assert.equal(saved?.ticket.place?.name, "Fendika");
     assert.equal(saved?.checkedAt, NOW);
   });
 

@@ -1571,6 +1571,34 @@ myTicket:
         $ref: ../common/responses.yaml#/Unauthorized
       '404':
         $ref: ../common/responses.yaml#/NotFound
+myTicketOnline:
+  get:
+    tags: [Events]
+    operationId: getMyTicketOnline
+    summary: "How the holder joins an online or hybrid event"
+    description: >-
+      The join link and instructions of the date, for the holder of a good ticket only (`404` for anyone else, for a
+      ticket taken back or given away, a date that is over or cancelled, and an event with no online part). Before the
+      organizer's reveal time the answer has `available: false` and `revealAt`. Never cached, limited per person.
+    parameters:
+      - name: ticketId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/TicketOnlineAccess
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
 myTicketTransfers:
   post:
     tags: [Events]

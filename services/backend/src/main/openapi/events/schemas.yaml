@@ -1508,6 +1508,40 @@ Ticket:
       $ref: '#/TicketPendingTransfer'
     transferredAway:
       $ref: '#/TicketMoved'
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+      description: When the date ends. The pass keeps showing the code until then.
+    doorsOpenAt:
+      $ref: ../common/schemas.yaml#/Instant
+      description: When the doors open, if the organizer said.
+    format:
+      type: string
+      description: >-
+        How the event is held: `IN_PERSON`, `ONLINE` or `HYBRID`. Treat it as an open list: an unknown value is read as
+        in person.
+    place:
+      $ref: '#/PublicEventPlace'
+      description: >-
+        Where the date is held, landmark first, with coordinates for directions. Absent for an online-only event. The
+        join link of an online event is never here (see `getMyTicketOnline`).
+TicketOnlineAccess:
+  type: object
+  description: How the holder of a good ticket joins an online or hybrid event.
+  required: [provider, available]
+  properties:
+    provider:
+      type: string
+      description: Where it is held (`ZOOM`, `GOOGLE_MEET`, `YOUTUBE_LIVE` …); an open list.
+    available:
+      type: boolean
+      description: The link is revealed now. When `false`, `url` is absent and `revealAt` says when.
+    url:
+      type: string
+      description: The join link. Only for the holder of a good ticket, never cached, never in a list.
+    instructions:
+      type: string
+    revealAt:
+      $ref: ../common/schemas.yaml#/Instant
 TicketPendingTransfer:
   type: object
   description: An offer of this ticket that nobody has answered yet.

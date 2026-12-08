@@ -50,7 +50,6 @@ export function ticket(extra: Partial<Ticket> = {}, startsInMs = 2 * DAY): Ticke
 export function fakeApi(state: {
   list?: Outcome<Ticket[]>;
   details?: Map<string, Outcome<Ticket>>;
-  place?: Outcome<{ name: string; landmark?: string } | null>;
 }): WalletApi & { calls: string[]; maxParallel: number } {
   let running = 0;
   const api = {
@@ -67,10 +66,6 @@ export function fakeApi(state: {
       await new Promise((r) => setTimeout(r, 2));
       running -= 1;
       return state.details?.get(id) ?? { ok: false as const, kind: "offline" as const };
-    },
-    async place() {
-      api.calls.push("place");
-      return state.place ?? { ok: true as const, value: null };
     },
   };
   return api;

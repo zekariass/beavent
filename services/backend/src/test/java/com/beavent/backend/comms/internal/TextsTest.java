@@ -264,4 +264,23 @@ class TextsTest {
         assertThat(Texts.render(TicketNotifier.TRANSFER_OFFER, "en", offer).text())
                 .contains("Someone sent you a ticket");
     }
+
+    @Test
+    void ticketMessagesOpenThePassOrTheOfferInTheAppFromAPush() {
+        String ticket = "22222222-2222-2222-2222-222222222222";
+        String transfer = "11111111-1111-1111-1111-111111111111";
+        // One ticket opens its pass, several open the list; an offer opens the offer screen.
+        assertThat(Dispatcher.route(TicketNotifier.ISSUED, Map.of("ticketId", ticket)))
+                .isEqualTo(Map.of("route", "/ticket/" + ticket));
+        assertThat(Dispatcher.route(TicketNotifier.ISSUED, Map.of())).isEqualTo(Map.of("route", "/bookings"));
+        assertThat(Dispatcher.route(TicketNotifier.TRANSFER_OFFER, Map.of("transferId", transfer)))
+                .isEqualTo(Map.of("route", "/ticket-offer/" + transfer));
+        assertThat(Dispatcher.route(TicketNotifier.TRANSFER_OFFER, Map.of())).isEmpty();
+
+        // Inbox targets for tickets wait for the next one-time contract acknowledgement: no target for now.
+        assertThat(InboxService.target(TicketNotifier.ISSUED, Map.of("ticketId", ticket)))
+                .isNull();
+        assertThat(InboxService.target(TicketNotifier.TRANSFER_OFFER, Map.of("transferId", transfer)))
+                .isNull();
+    }
 }
