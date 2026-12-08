@@ -278,7 +278,9 @@ class SearchApiTests extends SchedulingTestSupport {
         assertThat(titles(search("?q=" + m + "&atHome=true"))).isEmpty();
         assertThat(titles(search("?q=" + m + "&minRating=4"))).isEmpty(); // no reviews yet
         // Hours are 09:00-18:00 every day in Addis Ababa: open now only inside them.
-        int hour = java.time.ZonedDateTime.now(ADDIS).getHour();
+        // The hour comes from the database that also answers "open now", so a clock a few milliseconds apart cannot
+        // put the two on either side of 09:00 or 18:00.
+        int hour = one("SELECT extract(hour FROM now() AT TIME ZONE 'Africa/Addis_Ababa')::int", Integer.class);
         boolean open = hour >= 9 && hour < 18;
         assertThat(titles(search("?q=" + m + "&openNow=true"))).hasSize(open ? 2 : 0);
         assertThat(titles(search("?q=" + m + "&audience=WOMEN"))).hasSize(2); // services for everyone count
@@ -427,7 +429,7 @@ class SearchApiTests extends SchedulingTestSupport {
     void publicEventsAreListedWithTheirNextDateAndPrice() throws Exception {
         String m = marker();
         Place organizer = place(m + " Organizer", 9.9, 39.4, 100_000);
-        event(organizer.salon(), m + " Jazz Night", "PUBLISHED", 10, "PAID", 90_000);
+        UUID jazzEvent = event(organizer.salon(), m + " Jazz Night", "PUBLISHED", 10, "PAID", 90_000);
         event(organizer.salon(), m + " Free Concert", "PUBLISHED", 20, "FREE", 0);
         event(organizer.salon(), m + " Draft Show", "DRAFT", 30, "PAID", 50_000);
         refresh();
@@ -445,12 +447,12 @@ class SearchApiTests extends SchedulingTestSupport {
 
         assertThat(titles(search("?q=" + m + "&kind=EVENT&free=true"))).containsExactly(m + " Free Concert");
         assertThat(titles(search("?q=" + m + "&kind=EVENT&category=MUSIC"))).hasSize(2);
-        assertThat(titles(search("?q=" + m + "&kind=EVENT&date="
-                        + java.time.ZonedDateTime.now(ADDIS)
-                                .plusDays(10)
-                                .plusHours(2)
-                                .toLocalDate())))
-                .hasSize(1);
+        // The local date the event starts on, as stored: it depends on the time of day the test runs at.
+        String jazzDay = one(
+                "SELECT (starts_at AT TIME ZONE 'Africa/Addis_Ababa')::date::text FROM events.occurrences WHERE event_id = ?",
+                String.class,
+                jazzEvent);
+        assertThat(titles(search("?q=" + m + "&kind=EVENT&date=" + jazzDay))).hasSize(1);
         // Places and events come back together unless asked otherwise.
         assertThat(titles(search("?q=" + m))).hasSize(3);
         assertThat(titles(search("?q=" + m + "&kind=LOCATION"))).containsExactly(m + " Organizer");

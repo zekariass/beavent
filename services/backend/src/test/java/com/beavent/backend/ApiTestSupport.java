@@ -15,7 +15,6 @@ import java.time.OffsetDateTime;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jooq.DSLContext;
@@ -118,8 +117,28 @@ public abstract class ApiTestSupport {
                 content);
     }
 
+    /**
+     * Every item of an admin list. The staff queues are paged, oldest first, and all tests share one database, so a row
+     * a test has just made is on a later page once earlier tests have left enough of their own: read to the end rather
+     * than the first page. {@code path} may already carry a query string.
+     */
+    protected List<JsonNode> allItems(String path, String token) throws Exception {
+        List<JsonNode> all = new java.util.ArrayList<>();
+        String cursor = null;
+        for (int pages = 0; pages < 500; pages++) {
+            String url = path + (cursor == null ? "" : (path.contains("?") ? "&" : "?") + "cursor=" + cursor);
+            Call page = call(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(url), null, token);
+            assertThat(page.status()).as(page.raw()).isEqualTo(200);
+            page.body().get("items").forEach(all::add);
+            JsonNode next = page.body().path("page").path("nextCursor");
+            if (next.isMissingNode() || next.isNull()) return all;
+            cursor = next.asString();
+        }
+        throw new AssertionError("more than 500 pages of " + path);
+    }
+
     protected static String newPhone() {
-        return "+2519" + String.format("%08d", ThreadLocalRandom.current().nextInt(100_000_000));
+        return TestPhones.next();
     }
 
     /** The newest one-time code sent to the phone (other texts, such as notices, may arrive after it). */
