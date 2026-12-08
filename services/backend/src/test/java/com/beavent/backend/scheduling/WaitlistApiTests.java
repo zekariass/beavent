@@ -73,6 +73,9 @@ class WaitlistApiTests extends SchedulingTestSupport {
     void awaitStatus(Person person, String entryId, String status) throws Exception {
         BookingMessagesTests.waitFor("the waitlist entry to be " + status, () -> {
             try {
+                // Sweep again on every look: the test's own sweep may have skipped the entry because the background
+                // sweep held it at that moment, and nothing else would offer it before the wait runs out.
+                waitlist.sweep(Instant.now());
                 return status.equals(entry(person, entryId).get("status").asString());
             } catch (Exception e) {
                 throw new IllegalStateException(e);
