@@ -277,7 +277,8 @@ class TextsTest {
                 .isEqualTo(Map.of("route", "/ticket-offer/" + transfer));
         assertThat(Dispatcher.route(TicketNotifier.TRANSFER_OFFER, Map.of())).isEmpty();
 
-        assertThat(InboxService.target(TicketNotifier.ISSUED, Map.of("ticketId", ticket)).type())
+        assertThat(InboxService.target(TicketNotifier.ISSUED, Map.of("ticketId", ticket))
+                        .type())
                 .isEqualTo("TICKET");
         assertThat(InboxService.target(TicketNotifier.ISSUED, Map.of()).type()).isEqualTo("TICKETS");
         assertThat(InboxService.target(TicketNotifier.TRANSFER_OFFER, Map.of("transferId", transfer)))

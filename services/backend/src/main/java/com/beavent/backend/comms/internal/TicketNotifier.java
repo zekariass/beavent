@@ -136,8 +136,10 @@ class TicketNotifier {
                 about(system.resultQuery(ABOUT, tickets.get(0).get("occurrence_id", UUID.class))
                         .fetchOne());
         data.put("orderNumber", order.get("number", String.class));
-        // One ticket opens its pass in the app; several open the list. (An id is not a credential: the QR text stays out.)
-        if (tickets.size() == 1) data.put("ticketId", tickets.get(0).get("id", UUID.class).toString());
+        // One ticket opens its pass in the app; several open the list. (An id is not a credential: the QR text stays
+        // out.)
+        if (tickets.size() == 1)
+            data.put("ticketId", tickets.get(0).get("id", UUID.class).toString());
         data.put(
                 "serials",
                 tickets.stream().map(t -> t.get("serial", String.class)).toList());
