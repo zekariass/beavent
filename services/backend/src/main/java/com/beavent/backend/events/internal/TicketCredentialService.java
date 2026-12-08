@@ -1,5 +1,6 @@
 package com.beavent.backend.events.internal;
 
+import com.beavent.backend.discovery.EventReviews;
 import com.beavent.backend.events.Checkout;
 import com.beavent.backend.events.EventPages;
 import com.beavent.backend.events.TicketCredentials;
@@ -62,9 +63,16 @@ class TicketCredentialService implements TicketCredentials {
     private final JsonMapper json;
     private final Checkout checkout;
     private final TransferPolicy policy;
+    private final EventReviews eventReviews;
 
     TicketCredentialService(
-            @SystemDb DSLContext system, SecretBox secrets, JsonMapper json, Checkout checkout, TransferPolicy policy) {
+            @SystemDb DSLContext system,
+            SecretBox secrets,
+            JsonMapper json,
+            Checkout checkout,
+            TransferPolicy policy,
+            EventReviews eventReviews) {
+        this.eventReviews = eventReviews;
         this.system = system;
         this.secrets = secrets;
         this.json = json;
@@ -127,7 +135,8 @@ class TicketCredentialService implements TicketCredentials {
         return viewer == null ? holder != null : !viewer.equals(holder);
     }
 
-    private Ticket view(Record r, boolean withSecret, UUID viewer, Offers offers) {
+    private Ticket view(
+            Record r, boolean withSecret, UUID viewer, Offers offers, Map<UUID, EventReviews.State> reviews) {
         UUID id = r.get("id", UUID.class);
         String status = r.get("status", String.class);
         String sealed = r.get("credential_secret_ref", String.class);
@@ -179,7 +188,13 @@ class TicketCredentialService implements TicketCredentials {
                 r.get("ends_at", OffsetDateTime.class).toInstant(),
                 instant(r.get("doors_open_at", OffsetDateTime.class)),
                 r.get("format", String.class),
-                place(r));
+                place(r),
+                // Only for the person who holds the ticket: a guest, a box-office ticket or one given away has no
+                // prompt.
+                away || viewer == null || reviews.get(r.get("event_id", UUID.class)) == null
+                        ? null
+                        : new ReviewPrompt(
+                                reviews.get(r.get("event_id", UUID.class)).name()));
     }
 
     private static Instant instant(OffsetDateTime t) {
@@ -206,7 +221,15 @@ class TicketCredentialService implements TicketCredentials {
 
     private List<Ticket> views(List<Record> rows, boolean withSecret, UUID viewer) {
         Offers offers = offers(rows, viewer);
-        return rows.stream().map(r -> view(r, withSecret, viewer, offers)).toList();
+        Map<UUID, EventReviews.State> reviews = viewer == null
+                ? Map.of()
+                : eventReviews.states(
+                        viewer,
+                        rows.stream().map(r -> r.get("event_id", UUID.class)).toList(),
+                        Instant.now());
+        return rows.stream()
+                .map(r -> view(r, withSecret, viewer, offers, reviews))
+                .toList();
     }
 
     private static final String ORDER_BY = " ORDER BY (occ.ends_at < now()),"

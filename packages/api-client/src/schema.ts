@@ -2973,6 +2973,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/saved/events/{eventId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save an event (saving it again changes nothing)
+         * @description The event must be listed on the marketplace (`NOT_FOUND` otherwise). The id is `eventId` of a search row.
+         */
+        put: operations["saveEvent"];
+        post?: never;
+        /** Take an event off the saved list */
+        delete: operations["unsaveEvent"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/followed-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the organizers the person follows have coming up, soonest first
+         * @description Public events that are on sale or to come, from organizers followed with `PUT /v1/me/follows/{businessSlug}`
+         *     (the same follow serves places and organizers). Search rows of kind `EVENT`.
+         */
+        get: operations["listFollowedEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/follows": {
         parameters: {
             query?: never;
@@ -5590,6 +5632,155 @@ export interface paths {
          * @description Needs `reviews.respond`. Reporting a review that already has an open report changes nothing.
          */
         post: operations["reportReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/events/{organizerSlug}/{eventSlug}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Published reviews of an event, newest first
+         * @description Public. Reviews that Beavent took down are left out. `summary` counts all published reviews, not just this page.
+         */
+        get: operations["listEventReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/event-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Events waiting for a review, and the event reviews the person wrote
+         * @description An event can be reviewed by a person who was admitted at the door with a ticket they hold, once the date they came
+         *     to has ended and for 90 days after it.
+         */
+        get: operations["listMyEventReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/event-reviews/{reviewId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the rating or text of the person's own event review
+         * @description The organizer's answer stays. A review that Beavent took down cannot be changed (`CONFLICT`).
+         */
+        put: operations["editEventReview"];
+        post?: never;
+        /** Delete the person's own event review */
+        delete: operations["deleteEventReview"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/events/{eventId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review an event the person was admitted to
+         * @description One review per event. `NOT_FOUND` when there is no such public event; `CONFLICT` when it is already reviewed;
+         *     `CONSTRAINT_VIOLATION` when the person was not admitted, the date they came to has not ended, or it ended more
+         *     than 90 days ago. The event's rating in search and on its page changes at once. The ticket answer's `review.state`
+         *     says when to offer it.
+         */
+        post: operations["writeEventReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/event-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The reviews of the organization's events, newest first
+         * @description Needs `reviews.respond`. `eventId` narrows to one event; `unanswered` keeps published reviews not yet answered.
+         */
+        get: operations["listOrgEventReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/event-reviews/{reviewId}/response": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Answer a published event review, or replace the answer
+         * @description Needs `reviews.respond`. The answer shows under the review for everyone.
+         */
+        put: operations["answerEventReview"];
+        post?: never;
+        /**
+         * Take the answer back
+         * @description Needs `reviews.respond`.
+         */
+        delete: operations["removeEventReviewAnswer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/event-reviews/{reviewId}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask platform staff to look at an event review
+         * @description Needs `reviews.respond`. Reporting a review that already has an open report changes nothing. Staff decide in the same queue as place reviews (`GET /v1/admin/reviews`).
+         */
+        post: operations["reportEventReview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9560,6 +9751,8 @@ export interface components {
             id: components["schemas"]["Uuid"];
             /** @description Places only. The id the save endpoints take. */
             locationId?: components["schemas"]["Uuid"];
+            /** @description Events only. The id the save-event endpoints and the event's review endpoints take. */
+            eventId?: components["schemas"]["Uuid"];
             kind: components["schemas"]["SearchKind"];
             title: string;
             summary: components["schemas"]["LocalizedText"];
@@ -9660,8 +9853,18 @@ export interface components {
             savedAt: components["schemas"]["Instant"];
             place: components["schemas"]["SearchItem"];
         };
+        SavedEventEntry: {
+            savedAt: components["schemas"]["Instant"];
+            event: components["schemas"]["SearchItem"];
+        };
         SavedList: {
+            /** @description Saved places. */
             items: components["schemas"]["SavedEntry"][];
+            /** @description Saved events that are still on sale or to come, newest saved first. */
+            events?: components["schemas"]["SavedEventEntry"][];
+        };
+        FollowedEventList: {
+            items: components["schemas"]["SearchItem"][];
         };
         Followed: {
             businessSlug: string;
@@ -9898,6 +10101,10 @@ export interface components {
             organizer: components["schemas"]["PublicEventOrganizer"];
             publishedAt?: components["schemas"]["Instant"];
             classInfo?: components["schemas"]["PublicClass"];
+            /** @description The average of the event's published reviews, two decimals. Absent when it has none. */
+            rating?: number;
+            /** @description How many published reviews the event has. Absent when none. */
+            ratingCount?: number;
         };
         CheckoutItem: {
             ticketTypeId: components["schemas"]["Uuid"];
@@ -10069,6 +10276,11 @@ export interface components {
             /** @description The new holder's given name. */
             toName?: string;
         };
+        /** @description Whether the holder can review the event, so the app can offer it. Absent for a guest's order, a box-office ticket and a ticket given away. */
+        TicketReviewPrompt: {
+            /** @description `ELIGIBLE`: admitted, the date has ended, in time: `POST /v1/me/events/{eventId}/review`. `DONE`: already reviewed. `NOT_YET`: a good ticket for a date that has not ended. `NOT_ELIGIBLE`: never admitted, the ticket was taken back, or the time to review passed. Read it as an open list. */
+            state: string;
+        };
         /** @description One admission (docs/09-ticket-credential-contract.md). */
         Ticket: {
             id: components["schemas"]["Uuid"];
@@ -10106,6 +10318,7 @@ export interface components {
             format?: string;
             /** @description Where the date is held, landmark first, with coordinates for directions. Absent for an online-only event. The join link of an online event is never here (see `getMyTicketOnline`). */
             place?: components["schemas"]["PublicEventPlace"];
+            review?: components["schemas"]["TicketReviewPrompt"];
         };
         TicketList: {
             items: components["schemas"]["Ticket"][];
@@ -11722,6 +11935,82 @@ export interface components {
             reason: "INAPPROPRIATE" | "HARASSMENT" | "MISLEADING_PRICE" | "UNSAFE" | "OTHER";
             details?: string;
         };
+        /** @description A published review of an event. The author is shown by given name and the initial of the father's name ("Hana T."); absent when the person gave no name. */
+        EventReviewItem: {
+            id: components["schemas"]["Uuid"];
+            rating: number;
+            body?: string;
+            /** @description The language the review was written in (`am`, `en`), when the author said. */
+            language?: string;
+            authorName?: string;
+            /**
+             * Format: date
+             * @description The day of the date the author came to, in the event's time zone.
+             */
+            attendedOn?: string;
+            createdAt: components["schemas"]["Instant"];
+            response?: components["schemas"]["ReviewResponse"];
+        };
+        PublicEventReviewPage: {
+            summary: components["schemas"]["ReviewSummary"];
+            items: components["schemas"]["EventReviewItem"][];
+            nextCursor?: string;
+        };
+        /** @description An event the person was admitted to that has no review yet and can still get one. */
+        PendingEventReview: {
+            eventId: components["schemas"]["Uuid"];
+            businessSlug: string;
+            eventSlug: string;
+            title?: string;
+            /** @description When the latest date they were admitted to ended. */
+            attendedAt: components["schemas"]["Instant"];
+            canReviewUntil: components["schemas"]["Instant"];
+        };
+        MyEventReview: {
+            id: components["schemas"]["Uuid"];
+            eventId: components["schemas"]["Uuid"];
+            businessSlug: string;
+            eventSlug: string;
+            title?: string;
+            rating: number;
+            body?: string;
+            language?: string;
+            /** @description `HIDDEN`: Beavent took the review down; it no longer counts and cannot be changed. */
+            status: string;
+            createdAt: components["schemas"]["Instant"];
+            response?: components["schemas"]["ReviewResponse"];
+        };
+        MyEventReviews: {
+            pending: components["schemas"]["PendingEventReview"][];
+            reviews: components["schemas"]["MyEventReview"][];
+        };
+        EventReviewInput: {
+            rating: number;
+            body?: string;
+            /** @description The language the review is written in (`am`, `en`). */
+            language?: string;
+        };
+        OrganizerEventReview: {
+            id: components["schemas"]["Uuid"];
+            rating: number;
+            body?: string;
+            language?: string;
+            authorName?: string;
+            eventId: components["schemas"]["Uuid"];
+            eventTitle?: string;
+            /** Format: date */
+            attendedOn?: string;
+            createdAt: components["schemas"]["Instant"];
+            status: string;
+            response?: components["schemas"]["ReviewResponse"];
+            /** @description A report is waiting for staff. */
+            reported: boolean;
+        };
+        OrganizerEventReviewPage: {
+            summary: components["schemas"]["ReviewSummary"];
+            items: components["schemas"]["OrganizerEventReview"][];
+            nextCursor?: string;
+        };
         /**
          * @description What the file is for; decides who may upload and read it, allowed types and size, and how it is served.
          *     Organization workspace: LOGO, COVER, GALLERY (JPEG/PNG, public), EVENT_MEDIA (public), KYC (PDF/JPEG/PNG,
@@ -11983,7 +12272,12 @@ export interface components {
             id: components["schemas"]["Uuid"];
             orgId: components["schemas"]["Uuid"];
             businessName: string;
+            /** @description The place, or for a review of an event the event's title. */
             placeName: string;
+            /** @description What the review is about. */
+            subject?: string;
+            /** @description The event, for a review of an event. */
+            eventId?: components["schemas"]["Uuid"];
             rating: number;
             body?: string;
             authorName?: string;
@@ -18326,6 +18620,72 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
         };
     };
+    saveEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    unsaveEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Not saved (any more). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    listFollowedEvents: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Upcoming events. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowedEventList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
     listFollowedBusinesses: {
         parameters: {
             query?: never;
@@ -22649,6 +23009,258 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BusinessReview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listEventReviews: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                organizerSlug: string;
+                eventSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The reviews. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicEventReviewPage"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listMyEventReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyEventReviews"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    editEventReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventReviewInput"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyEventReview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteEventReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    writeEventReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventReviewInput"];
+            };
+        };
+        responses: {
+            /** @description Published. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyEventReview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    listOrgEventReviews: {
+        parameters: {
+            query?: {
+                eventId?: components["schemas"]["Uuid"];
+                unanswered?: boolean;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerEventReviewPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    answerEventReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                reviewId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewAnswerInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerEventReview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    removeEventReviewAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                reviewId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerEventReview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    reportEventReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                reviewId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewReportInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerEventReview"];
                 };
             };
             400: components["responses"]["BadRequest"];

@@ -140,7 +140,9 @@ class InboxService implements Inbox {
                 || code.equals(Notifier.REVIEW_RESTORED)) {
             return new Target("REVIEWS", null, null);
         }
-        if (code.equals(Notifier.REVIEW_RECEIVED) || code.equals(Notifier.REVIEW_REPORT_OUTCOME)) {
+        if (code.equals(Notifier.REVIEW_RECEIVED)
+                || code.equals(Notifier.REVIEW_EVENT_RECEIVED)
+                || code.equals(Notifier.REVIEW_REPORT_OUTCOME)) {
             return org == null ? null : new Target("BUSINESS_REVIEWS", null, org);
         }
         if (code.startsWith("PAYOUT_")) {

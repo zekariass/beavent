@@ -6310,6 +6310,69 @@ paths:
           description: Not saved (any more).
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /v1/me/saved/events/{eventId}:
+    put:
+      tags:
+        - Discovery
+      operationId: saveEvent
+      summary: Save an event (saving it again changes nothing)
+      description: The event must be listed on the marketplace (`NOT_FOUND` otherwise). The id is `eventId` of a search row.
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Saved.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+        - Discovery
+      operationId: unsaveEvent
+      summary: Take an event off the saved list
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Not saved (any more).
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/me/followed-events:
+    get:
+      tags:
+        - Discovery
+      operationId: listFollowedEvents
+      summary: What the organizers the person follows have coming up, soonest first
+      description: |
+        Public events that are on sale or to come, from organizers followed with `PUT /v1/me/follows/{businessSlug}`
+        (the same follow serves places and organizers). Search rows of kind `EVENT`.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: Upcoming events.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowedEventList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /v1/me/follows:
     get:
       tags:
@@ -11058,6 +11121,290 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BusinessReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/public/events/{organizerSlug}/{eventSlug}/reviews:
+    get:
+      tags:
+        - Discovery
+      operationId: listEventReviews
+      summary: Published reviews of an event, newest first
+      description: Public. Reviews that Beavent took down are left out. `summary` counts all published reviews, not just this page.
+      security: []
+      parameters:
+        - name: organizerSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: eventSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Cursor'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        '200':
+          description: The reviews.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicEventReviewPage'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/me/event-reviews:
+    get:
+      tags:
+        - Discovery
+      operationId: listMyEventReviews
+      summary: Events waiting for a review, and the event reviews the person wrote
+      description: |
+        An event can be reviewed by a person who was admitted at the door with a ticket they hold, once the date they came
+        to has ended and for 90 days after it.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyEventReviews'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/me/event-reviews/{reviewId}:
+    put:
+      tags:
+        - Discovery
+      operationId: editEventReview
+      summary: Change the rating or text of the person's own event review
+      description: The organizer's answer stays. A review that Beavent took down cannot be changed (`CONFLICT`).
+      parameters:
+        - name: reviewId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventReviewInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyEventReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Discovery
+      operationId: deleteEventReview
+      summary: Delete the person's own event review
+      parameters:
+        - name: reviewId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/me/events/{eventId}/review:
+    post:
+      tags:
+        - Discovery
+      operationId: writeEventReview
+      summary: Review an event the person was admitted to
+      description: |
+        One review per event. `NOT_FOUND` when there is no such public event; `CONFLICT` when it is already reviewed;
+        `CONSTRAINT_VIOLATION` when the person was not admitted, the date they came to has not ended, or it ended more
+        than 90 days ago. The event's rating in search and on its page changes at once. The ticket answer's `review.state`
+        says when to offer it.
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventReviewInput'
+      responses:
+        '201':
+          description: Published.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyEventReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/event-reviews:
+    get:
+      tags:
+        - Discovery
+      operationId: listOrgEventReviews
+      summary: The reviews of the organization's events, newest first
+      description: Needs `reviews.respond`. `eventId` narrows to one event; `unanswered` keeps published reviews not yet answered.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: unanswered
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerEventReviewPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/event-reviews/{reviewId}/response:
+    put:
+      tags:
+        - Discovery
+      operationId: answerEventReview
+      summary: Answer a published event review, or replace the answer
+      description: Needs `reviews.respond`. The answer shows under the review for everyone.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: reviewId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewAnswerInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerEventReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Discovery
+      operationId: removeEventReviewAnswer
+      summary: Take the answer back
+      description: Needs `reviews.respond`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: reviewId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerEventReview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/event-reviews/{reviewId}/report:
+    post:
+      tags:
+        - Discovery
+      operationId: reportEventReview
+      summary: Ask platform staff to look at an event review
+      description: Needs `reviews.respond`. Reporting a review that already has an open report changes nothing. Staff decide in the same queue as place reviews (`GET /v1/admin/reviews`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: reviewId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewReportInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerEventReview'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -20003,6 +20350,10 @@ components:
           allOf:
             - $ref: '#/components/schemas/Uuid'
           description: Places only. The id the save endpoints take.
+        eventId:
+          allOf:
+            - $ref: '#/components/schemas/Uuid'
+          description: Events only. The id the save-event endpoints and the event's review endpoints take.
         kind:
           $ref: '#/components/schemas/SearchKind'
         title:
@@ -20226,6 +20577,16 @@ components:
           $ref: '#/components/schemas/Instant'
         place:
           $ref: '#/components/schemas/SearchItem'
+    SavedEventEntry:
+      type: object
+      required:
+        - savedAt
+        - event
+      properties:
+        savedAt:
+          $ref: '#/components/schemas/Instant'
+        event:
+          $ref: '#/components/schemas/SearchItem'
     SavedList:
       type: object
       required:
@@ -20233,8 +20594,23 @@ components:
       properties:
         items:
           type: array
+          description: Saved places.
           items:
             $ref: '#/components/schemas/SavedEntry'
+        events:
+          type: array
+          description: Saved events that are still on sale or to come, newest saved first.
+          items:
+            $ref: '#/components/schemas/SavedEventEntry'
+    FollowedEventList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchItem'
     Followed:
       type: object
       required:
@@ -20800,6 +21176,12 @@ components:
           $ref: '#/components/schemas/Instant'
         classInfo:
           $ref: '#/components/schemas/PublicClass'
+        rating:
+          type: number
+          description: The average of the event's published reviews, two decimals. Absent when it has none.
+        ratingCount:
+          type: integer
+          description: How many published reviews the event has. Absent when none.
     CheckoutItem:
       type: object
       required:
@@ -21219,6 +21601,20 @@ components:
         toName:
           type: string
           description: The new holder's given name.
+    TicketReviewPrompt:
+      type: object
+      description: Whether the holder can review the event, so the app can offer it. Absent for a guest's order, a box-office ticket and a ticket given away.
+      required:
+        - state
+      properties:
+        state:
+          type: string
+          x-extensible-enum:
+            - ELIGIBLE
+            - DONE
+            - NOT_YET
+            - NOT_ELIGIBLE
+          description: '`ELIGIBLE`: admitted, the date has ended, in time: `POST /v1/me/events/{eventId}/review`. `DONE`: already reviewed. `NOT_YET`: a good ticket for a date that has not ended. `NOT_ELIGIBLE`: never admitted, the ticket was taken back, or the time to review passed. Read it as an open list.'
     Ticket:
       type: object
       description: One admission (docs/09-ticket-credential-contract.md).
@@ -21299,6 +21695,8 @@ components:
         place:
           $ref: '#/components/schemas/PublicEventPlace'
           description: Where the date is held, landmark first, with coordinates for directions. Absent for an online-only event. The join link of an online event is never here (see `getMyTicketOnline`).
+        review:
+          $ref: '#/components/schemas/TicketReviewPrompt'
     TicketList:
       type: object
       required:
@@ -25152,6 +25550,195 @@ components:
         details:
           type: string
           maxLength: 500
+    EventReviewItem:
+      type: object
+      description: A published review of an event. The author is shown by given name and the initial of the father's name ("Hana T."); absent when the person gave no name.
+      required:
+        - id
+        - rating
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        body:
+          type: string
+        language:
+          type: string
+          description: The language the review was written in (`am`, `en`), when the author said.
+        authorName:
+          type: string
+        attendedOn:
+          type: string
+          format: date
+          description: The day of the date the author came to, in the event's time zone.
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        response:
+          $ref: '#/components/schemas/ReviewResponse'
+    PublicEventReviewPage:
+      type: object
+      required:
+        - summary
+        - items
+      properties:
+        summary:
+          $ref: '#/components/schemas/ReviewSummary'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventReviewItem'
+        nextCursor:
+          type: string
+    PendingEventReview:
+      type: object
+      description: An event the person was admitted to that has no review yet and can still get one.
+      required:
+        - eventId
+        - businessSlug
+        - eventSlug
+        - attendedAt
+        - canReviewUntil
+      properties:
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        businessSlug:
+          type: string
+        eventSlug:
+          type: string
+        title:
+          type: string
+        attendedAt:
+          $ref: '#/components/schemas/Instant'
+          description: When the latest date they were admitted to ended.
+        canReviewUntil:
+          $ref: '#/components/schemas/Instant'
+    MyEventReview:
+      type: object
+      required:
+        - id
+        - eventId
+        - businessSlug
+        - eventSlug
+        - rating
+        - status
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        businessSlug:
+          type: string
+        eventSlug:
+          type: string
+        title:
+          type: string
+        rating:
+          type: integer
+        body:
+          type: string
+        language:
+          type: string
+        status:
+          type: string
+          x-extensible-enum:
+            - PUBLISHED
+            - HIDDEN
+            - PENDING_MODERATION
+            - REMOVED
+          description: '`HIDDEN`: Beavent took the review down; it no longer counts and cannot be changed.'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        response:
+          $ref: '#/components/schemas/ReviewResponse'
+    MyEventReviews:
+      type: object
+      required:
+        - pending
+        - reviews
+      properties:
+        pending:
+          type: array
+          items:
+            $ref: '#/components/schemas/PendingEventReview'
+        reviews:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyEventReview'
+    EventReviewInput:
+      type: object
+      required:
+        - rating
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        body:
+          type: string
+          maxLength: 1000
+        language:
+          type: string
+          description: The language the review is written in (`am`, `en`).
+    OrganizerEventReview:
+      type: object
+      required:
+        - id
+        - rating
+        - eventId
+        - createdAt
+        - status
+        - reported
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        rating:
+          type: integer
+        body:
+          type: string
+        language:
+          type: string
+        authorName:
+          type: string
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        eventTitle:
+          type: string
+        attendedOn:
+          type: string
+          format: date
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        status:
+          type: string
+          x-extensible-enum:
+            - PUBLISHED
+            - HIDDEN
+            - PENDING_MODERATION
+            - REMOVED
+        response:
+          $ref: '#/components/schemas/ReviewResponse'
+        reported:
+          type: boolean
+          description: A report is waiting for staff.
+    OrganizerEventReviewPage:
+      type: object
+      required:
+        - summary
+        - items
+      properties:
+        summary:
+          $ref: '#/components/schemas/ReviewSummary'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrganizerEventReview'
+        nextCursor:
+          type: string
     FilePurpose:
       type: string
       enum:
@@ -25837,6 +26424,16 @@ components:
           type: string
         placeName:
           type: string
+          description: The place, or for a review of an event the event's title.
+        subject:
+          type: string
+          x-extensible-enum:
+            - PLACE
+            - EVENT
+          description: What the review is about.
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+          description: The event, for a review of an event.
         rating:
           type: integer
         body:

@@ -711,6 +711,10 @@ class ListingProjector implements Listings {
                        excluded.next_available_at, excluded.next_starts_at, excluded.last_ends_at,
                        excluded.attributes, excluded.quality_score, excluded.is_listed, excluded.search_text)
                 """.formatted(geoSql, areaSql, conflict), binds.toArray());
+        if (eventId != null) {
+            // An event listed again shows the average of the reviews it already has.
+            ReviewRatings.refreshEvent(system, eventId);
+        }
         if (locationId != null) {
             // A place listed for the first time (or again) shows the average of the reviews it already has.
             system.execute("""

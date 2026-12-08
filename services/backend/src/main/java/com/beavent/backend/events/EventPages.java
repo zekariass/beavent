@@ -30,6 +30,8 @@ public interface EventPages {
      * @param status {@code PUBLISHED}, {@code SALES_PAUSED}, {@code POSTPONED}, {@code CANCELLED} or {@code COMPLETED}
      * @param place absent for an online-only event
      * @param onlineProvider where an online or hybrid event is held ({@code ZOOM} …); the link is not public
+     * @param rating the average of the event's published reviews (two decimals); absent when it has none (plan 8.3)
+     * @param ratingCount how many published reviews there are; absent when none
      */
     record PublicEvent(
             UUID id,
@@ -54,7 +56,9 @@ public interface EventPages {
             String onlineProvider,
             Organizer organizer,
             Instant publishedAt,
-            PublicClass classInfo) {}
+            PublicClass classInfo,
+            Double rating,
+            Integer ratingCount) {}
 
     /**
      * One date of a class: who teaches it and in which room.
