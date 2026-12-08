@@ -1,5 +1,6 @@
 package com.beavent.backend.events.internal;
 
+import com.beavent.backend.commerce.RefundScope;
 import com.beavent.backend.payments.Refunds;
 import com.beavent.backend.platform.SystemDb;
 import java.time.Instant;
@@ -7,7 +8,10 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.jooq.DSLContext;
@@ -31,10 +35,14 @@ import org.springframework.transaction.support.TransactionTemplate;
  *       rounded down in minor units with the remainder on the last date, and the same share of the buyer's fee line.
  *       The money moves through {@link Refunds#refundTender} with those order lines, so the platform's fee goes back by
  *       the market's {@code BUSINESS_CANCELLED} rule exactly as for any refund of part of a line.
+ *   <li><b>A whole-pass refund by the business</b> (owner decision, 9 Dec 2026) gives back only the dates still to come:
+ *       the same shares of the dates that have not started, are not cancelled or settled and where nobody has checked
+ *       in ({@link #scope}); the tickets of those dates become {@code REFUNDED} and the dates are settled with the
+ *       reason {@code BUSINESS_REFUND} ({@link #refunded}). Dates already started or attended are not given back.
  * </ul>
  */
 @Component
-class SeriesPass {
+class SeriesPass implements RefundScope {
 
     /** The ticket types' {@code validity} of a pass. */
     static final String VALIDITY = "ALL_OCCURRENCES";
@@ -245,7 +253,7 @@ class SeriesPass {
     long owedMinor(UUID orgId, List<UUID> dates) {
         long sum = 0;
         for (Due d : due(orgId, dates, 100_000)) {
-            sum += amounts(d.lineId(), d.occurrenceId()).total();
+            sum += amounts(d.lineId(), d.occurrenceId(), true).total();
         }
         return sum;
     }
@@ -272,7 +280,11 @@ class SeriesPass {
         }
     }
 
-    private Amounts amounts(UUID lineId, UUID occurrenceId) {
+    /**
+     * @param clamp whether the shares are held to what is left of the lines (what is given back now); without it they are
+     *     the date's shares as the rule gives them (what is recorded once they went back)
+     */
+    private Amounts amounts(UUID lineId, UUID occurrenceId, boolean clamp) {
         Record line = system.resultQuery(
                         "SELECT quantity, refunded_quantity, total_minor, refunded_minor,"
                                 + " (SELECT count(*) FROM events.pass_dates x WHERE x.order_line_id = l.id) AS n,"
@@ -282,27 +294,37 @@ class SeriesPass {
                         occurrenceId,
                         lineId)
                 .fetchSingle();
-        Record fee = system.resultQuery(
-                        "SELECT id, total_minor, refunded_minor FROM commerce.order_lines WHERE parent_line_id = ?"
-                                + " AND line_type = 'BUYER_FEE' AND status = 'ACTIVE' ORDER BY seq LIMIT 1",
-                        lineId)
-                .fetchOne();
+        Record fee = feeLine(lineId);
         int n = line.get("n", Integer.class);
         int idx = line.get("idx", Integer.class);
         int quantity = line.get("quantity", Integer.class);
         int active = quantity - line.get("refunded_quantity", Integer.class);
         long ticket = part(
-                line.get("total_minor", Long.class), line.get("refunded_minor", Long.class), idx, n, active, quantity);
+                line.get("total_minor", Long.class),
+                clamp ? line.get("refunded_minor", Long.class) : 0,
+                idx,
+                n,
+                active,
+                quantity);
         long fees = fee == null
                 ? 0
                 : part(
                         fee.get("total_minor", Long.class),
-                        fee.get("refunded_minor", Long.class),
+                        clamp ? fee.get("refunded_minor", Long.class) : 0,
                         idx,
                         n,
                         active,
                         quantity);
         return new Amounts(fee == null ? null : fee.get("id", UUID.class), ticket, fees);
+    }
+
+    /** The buyer's fee line of a pass line (id, total, refunded), or null when there is none. */
+    private Record feeLine(UUID lineId) {
+        return system.resultQuery(
+                        "SELECT id, total_minor, refunded_minor FROM commerce.order_lines WHERE parent_line_id = ?"
+                                + " AND line_type = 'BUYER_FEE' AND status = 'ACTIVE' ORDER BY seq LIMIT 1",
+                        lineId)
+                .fetchOne();
     }
 
     /** The date's share of a line, for the units still standing, never more than is left of the line. */
@@ -332,7 +354,7 @@ class SeriesPass {
             String orderStatus = system.resultQuery(
                             "SELECT status FROM commerce.orders WHERE id = ? FOR UPDATE", due.orderId())
                     .fetchOne(0, String.class);
-            Amounts amounts = amounts(due.lineId(), due.occurrenceId());
+            Amounts amounts = amounts(due.lineId(), due.occurrenceId(), true);
             long left = Set.of("CONFIRMED", "COMPLETED").contains(orderStatus) ? amounts.total() : 0;
             long done = 0;
             if (left > 0) {
@@ -391,5 +413,100 @@ class SeriesPass {
             return done;
         });
         return given == null ? 0 : given;
+    }
+
+    // --- a whole pass refunded by the business
+    // -------------------------------------------------------------------------
+
+    /**
+     * The dates of a pass line a refund of the whole line still gives back: not settled, not cancelled, not started and
+     * with nobody checked in. Dates already started or attended are kept by the holder.
+     */
+    private List<PassDate> refundableDates(UUID lineId, Instant now) {
+        return system.resultQuery("""
+                        SELECT d.occurrence_id, d.date_index, d.settlement
+                          FROM events.pass_dates d JOIN events.occurrences occ ON occ.id = d.occurrence_id
+                         WHERE d.order_line_id = ? AND d.settlement = 'NONE' AND occ.status <> 'CANCELLED'
+                           AND occ.starts_at > ?::timestamptz
+                           AND NOT EXISTS (SELECT 1 FROM events.admissions a JOIN events.tickets t ON t.id = a.ticket_id
+                                            WHERE t.order_line_id = d.order_line_id
+                                              AND t.occurrence_id = d.occurrence_id)
+                         ORDER BY d.date_index
+                        """, lineId, now.atOffset(ZoneOffset.UTC).toString())
+                .fetch(r -> new PassDate(
+                        r.get("occurrence_id", UUID.class),
+                        r.get("date_index", Integer.class),
+                        r.get("settlement", String.class)));
+    }
+
+    @Override
+    public Optional<Scope> scope(UUID orgId, UUID orderId, Instant now) {
+        List<UUID> lines = system.resultQuery(
+                        "SELECT DISTINCT order_line_id FROM events.pass_dates WHERE org_id = ? AND order_id = ?",
+                        orgId,
+                        orderId)
+                .fetch(0, UUID.class);
+        if (lines.isEmpty()) return Optional.empty();
+        Map<UUID, Long> perLine = new LinkedHashMap<>();
+        int left = 0;
+        int total = 0;
+        for (UUID lineId : lines) {
+            List<PassDate> dates = refundableDates(lineId, now);
+            left += dates.size();
+            total += datesOf(system, lineId).size();
+            long ticket = 0;
+            long fees = 0;
+            for (PassDate d : dates) {
+                Amounts a = amounts(lineId, d.occurrenceId(), true);
+                ticket += a.ticketMinor();
+                fees += a.feeMinor();
+            }
+            perLine.put(lineId, Math.min(ticket, balance(lineId)));
+            Record fee = feeLine(lineId);
+            if (fee != null) {
+                perLine.put(
+                        fee.get("id", UUID.class),
+                        Math.min(fees, fee.get("total_minor", Long.class) - fee.get("refunded_minor", Long.class)));
+            }
+        }
+        return Optional.of(new Scope(PASS_FUTURE_DATES_ONLY, left, total, perLine, Set.copyOf(lines)));
+    }
+
+    /** What is left of an order line to give back. */
+    private long balance(UUID lineId) {
+        return system.resultQuery("SELECT total_minor - refunded_minor FROM commerce.order_lines WHERE id = ?", lineId)
+                .fetchOne(0, Long.class);
+    }
+
+    @Override
+    public void refunded(UUID orgId, UUID orderId, Instant now) {
+        List<UUID> lines = system.resultQuery(
+                        "SELECT DISTINCT order_line_id FROM events.pass_dates WHERE org_id = ? AND order_id = ?",
+                        orgId,
+                        orderId)
+                .fetch(0, UUID.class);
+        transactions.executeWithoutResult(status -> {
+            for (UUID lineId : lines) {
+                for (PassDate d : refundableDates(lineId, now)) {
+                    long share = amounts(lineId, d.occurrenceId(), false).total();
+                    int marked = system.execute(
+                            "UPDATE events.pass_dates SET settlement = ?, settled_reason = 'BUSINESS_REFUND',"
+                                    + " refunded_minor = ?, settled_at = ?::timestamptz WHERE order_line_id = ?"
+                                    + " AND occurrence_id = ? AND settlement = 'NONE'",
+                            share > 0 ? "REFUNDED" : "NOTHING_DUE",
+                            share,
+                            now.atOffset(ZoneOffset.UTC).toString(),
+                            lineId,
+                            d.occurrenceId());
+                    if (marked == 0) continue;
+                    issuance.takeBack(
+                            "t.order_line_id = ? AND t.occurrence_id = ?",
+                            List.of(lineId, d.occurrenceId()),
+                            "REFUNDED",
+                            "The pass was refunded by the business",
+                            now);
+                }
+            }
+        });
     }
 }

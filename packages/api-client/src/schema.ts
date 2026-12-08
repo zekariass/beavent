@@ -7635,6 +7635,15 @@ export interface components {
             amountMinor?: number;
             note?: string;
         };
+        /** @description Why `Refundable.refundableMinor` is less than what is left of the sale's lines. */
+        RefundableNote: {
+            /** @description `PASS_FUTURE_DATES_ONLY`: a series pass is given back only for the dates that have not started and where nobody checked in; the dates already started or attended are not given back. New codes can appear: show an unknown one as the amount alone. */
+            code: string;
+            /** @description How many dates of the pass are still given back. */
+            itemsLeft: number;
+            /** @description How many dates the pass has. */
+            itemsTotal: number;
+        };
         RefundableLine: {
             id: components["schemas"]["Uuid"];
             type: string;
@@ -7645,6 +7654,11 @@ export interface components {
             totalMinor: number;
             /** Format: int64 */
             refundedMinor: number;
+            /**
+             * Format: int64
+             * @description What a refund of the whole of this line gives back now: what is left of it (`totalMinor` less `refundedMinor`), or less when `Refundable.refundableNote` says so (a series pass gives back only the dates still to come). A client that does not read it can use the balance as before.
+             */
+            refundableMinor?: number;
             /** @description A product can go back on the shelf. */
             product: boolean;
         };
@@ -7670,9 +7684,11 @@ export interface components {
             refundedMinor: number;
             /**
              * Format: int64
-             * @description What is left to give back (tips are not given back here).
+             * @description What is left to give back (tips are not given back here). For a series pass it is only the dates still to come (see `refundableNote`); an `amountMinor` up to what is left of the lines is still accepted as a goodwill amount, and an amount equal to this one is the whole refund of the pass (its future dates' tickets are taken back).
              */
             refundableMinor: number;
+            /** @description Why `refundableMinor` is less than the balance of the lines, or null when it is not. */
+            refundableNote?: components["schemas"]["RefundableNote"] | null;
             drawerOpen: boolean;
             /** @description The sale has a client, so the money can be kept as credit. */
             canCredit: boolean;
