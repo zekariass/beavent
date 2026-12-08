@@ -44,10 +44,11 @@ it expires, as before. The refresh-rotation and session-family rules of SEC-01 a
 so a revoked or expired device was already refused on its next call (`DoorDevicesApiTests`). Nothing to change; the
 guard does not apply to them.
 
-**Not built yet, and how they will hook in:** there is no admin action that suspends an account or ends a person's
-sessions, and no phone-number change. When they are built they call `Sessions.revokeAll(userId, null, reason)` in their
-transaction, which ends every access token at once. An account status changed in the database by hand is caught within
-15 s (the database read includes the status).
+**Admin suspension, ending a person's sessions and a phone-number change** (built 8 December 2026, lane
+`feat/account-support-actions`, decision record in [section 9](#9-account-actions-built-on-top)) all end sessions through
+`Sessions.revokeAll(userId, keepFamilyId, reason)` in their own transaction, so the access tokens stop on the next
+request. An account status changed in the database by hand is caught within 15 s (the database read includes the
+status).
 
 ## 4. Outages: fail open or fail closed, per route class
 
@@ -108,5 +109,63 @@ place for it.
   Lower costs more database reads.
 - **Access-token lifetime** (10 minutes, step-up 5) is unchanged; with revocation it no longer bounds a stolen token
   after sign-out, so it could stay or grow. Not changed here.
-- **Admin suspension and "end this person's sessions"** in the admin console, and a phone-number change, do not exist
-  yet; they must call `Sessions.revokeAll`.
+- **Admin suspension, "end this person's sessions" and the phone-number change** now exist (section 9). The API is
+  built; the admin console pages and the app screens are not (listed in the plan, 9.2).
+
+## 9. Account actions built on top
+
+Plan 9.2, 8 December 2026. Code: `identity/AccountControl` (public API), `identity/internal/AccountControlService`,
+`PhoneChange`, `IdentifierChanges`; `admin/internal/UserDesk`; notices `platform/SecurityNotices` (written by
+`comms/internal/SecurityNoticeWriter`, texts in `SecurityTexts`). Migration `V9_09__account_actions.sql`.
+
+| Action | Who | Needs | What happens |
+| --- | --- | --- | --- |
+| `POST /v1/admin/users/{userId}/sessions/revoke` | staff with `admin.users.manage` (operations admin, super admin) in the person's market | fresh code (step-up), reason of 5 to 500 characters | `Sessions.revokeAll(user, null, 'ADMIN')`; audit `user.sessions_ended_by_staff`; notice to the person |
+| `POST /v1/admin/users/{userId}/suspension` | same | same | status `SUSPENDED` (from `ACTIVE` or `LOCKED`; `409` otherwise; repeating changes nothing), all sessions end (refresh already refuses a suspended account: SEC-02), audit `user.suspended`, notice |
+| `DELETE /v1/admin/users/{userId}/suspension` | same | same | `SUSPENDED` to `ACTIVE` (the ended sessions stay ended), audit `user.restored`, notice |
+| `GET /v1/admin/users?q=` | `admin.users.manage` or `admin.support`, in their markets | `q` of at least 4 characters; 60 per 10 minutes per person; 25 per page | masked phone and email, status, last sign-in, sessions open, organizations (up to 10), last phone change; one audit entry `admin.user_viewed` per person shown (not the search text) |
+| `POST /v1/me/phone-change`, `POST /v1/me/phone-change/confirm` | the person | step 1: a step-up token (fresh code on the CURRENT number or email); step 2: the code sent to the NEW number, from the same session | see below |
+
+**Who is never acted on:** the actor's own account and any account with an active staff role (the identity module
+refuses, so a console bug cannot lift it); an account outside the staff member's markets answers `404`; a person whose
+market is not known (no country, or a country with no market) is for staff who hold the permission for every market.
+Staff cannot change their own number through the phone-change API either (a number swap on a staff account is an
+admin-console takeover): the staff administrators do it.
+
+**Phone change.** The new number must not belong to any account (`409`, said plainly so the person knows to ask support
+about the other account; probing is limited by the step-up it needs, 5 codes an hour and 10 a day per person, 20 an hour
+per address, and the sign-in code caps of SEC-14 which the code to the new number also counts towards). The code lives 10
+minutes, dies after 5 wrong tries and works once; it is bound to the person and to the session that asked, so another
+session or another person cannot use it. Confirming, in one transaction: the number changes (verified now), the change is
+recorded with both full numbers (`iam.identifier_changes`, identity and system roles only), every OTHER session ends
+(`IDENTIFIER_CHANGED`), the audit entry is written with masked numbers, and the OLD number and the account's verified
+email are told what happened (the new number masked, how to report it). A repeat of the confirmation answers `401` and
+changes nothing.
+
+**The 24-hour hold** (`beavent.auth.phone-change.hold`, default `24h`, `0` switches it off): for a day after a change no
+step-up code is sent or accepted for that person (`IdentifierChanges.requireNoHold`, in `POST /v1/auth/otp/request` for
+the STEP_UP purpose and in `POST /v1/auth/step-up`). Every sensitive action already needs a step-up token, so the hold
+covers payout account changes, refunds above the threshold, event cancel, postpone and void-ticket, exports, member and
+role changes, and a second phone change. **Residual:** a step-up token issued before the change (5 minutes at most) works
+until it expires; payouts that need no code (scheduled payouts to an account approved earlier; a changed account already
+waits 72 hours) are not touched.
+
+**What the person is told.** Sessions ended, suspended, restored: text, push and inbox, in their language, saying that
+Beavent support acted and to contact support if they did not ask; never the reason, never a code or a link that signs
+anyone in. Decision: a notice is sent for every action, including a suspension for suspected fraud: the person finds
+out anyway when sign-in is refused, and a notice is also what lets a person catch a mistaken or malicious action by
+staff. The notice to the old number says the number was changed to a masked new one and to contact support right away;
+it is the main way a real owner learns of a takeover. The support contact in the texts is `beavent.support.contact`
+(empty until the owner sets it).
+
+**What does not change.** Door devices and the person's organizations keep working (a suspended organization owner's
+business is not suspended; use the organization actions). Customer records that businesses hold keep the old number.
+Linked Google or Apple sign-ins and a verified email still sign in: a phone change does not remove them. A sign-in that
+read the account just before a suspension committed can start a session; its access token is refused within 15 s and its
+refresh fails (the status check above).
+
+**Tests:** `AccountSupportApiTests` (lookup masked and audited, four-character minimum, market scope; permission,
+step-up, reason, never self or staff; ending sessions kills both access tokens and the refresh at once; suspension blocks
+sign-in and refresh, restore works, repeats are harmless, closed accounts answer `409`), `PhoneChangeApiTests` (happy
+path with another session ended and this one kept, masked old-number notice, the hold, replay refused; wrong codes,
+expiry, another session, another person; same number, number in use, number taken between the steps, staff, limit).

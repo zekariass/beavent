@@ -20,7 +20,12 @@ public interface SecurityNotices {
         /** Support restored a suspended account. */
         ACCOUNT_RESTORED,
         /** The number that signs the person in was changed; goes to the OLD number and the account's email. */
-        PHONE_CHANGED
+        PHONE_CHANGED;
+
+        /** The notification template code ({@code SECURITY_} and the name); the texts are in the communications module. */
+        public String templateCode() {
+            return "SECURITY_" + name();
+        }
     }
 
     /** To the person's account: their verified phone and email, push and the in-app inbox. */

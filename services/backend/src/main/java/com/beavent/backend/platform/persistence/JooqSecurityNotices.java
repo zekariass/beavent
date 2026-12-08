@@ -1,10 +1,9 @@
-package com.beavent.backend.comms.internal;
+package com.beavent.backend.platform.persistence;
 
 import static com.beavent.db.comms.Tables.NOTIFICATIONS;
 
 import com.beavent.backend.platform.Ids;
 import com.beavent.backend.platform.SecurityNotices;
-import com.beavent.backend.platform.persistence.CurrentTransactionDsl;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
@@ -16,24 +15,18 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Queues a security notice in the transaction of the change it reports (whichever database role that uses). The
- * {@link Dispatcher} delivers it: SMS to the verified phone, email to the verified address, push to the phones the
- * person has set up, and the in-app inbox keeps it.
+ * Queues a security notice in the transaction of the change it reports (whichever database role that uses), like the
+ * audit entry. The communications module delivers it: SMS to the verified phone, email to the verified address, push
+ * to the phones the person has set up, and the in-app inbox keeps it.
  */
 @Component
-class SecurityNoticeWriter implements SecurityNotices {
-
-    private static final Map<Kind, String> CODES = Map.of(
-            Kind.SESSIONS_ENDED, SecurityTexts.SESSIONS_ENDED,
-            Kind.ACCOUNT_SUSPENDED, SecurityTexts.ACCOUNT_SUSPENDED,
-            Kind.ACCOUNT_RESTORED, SecurityTexts.ACCOUNT_RESTORED,
-            Kind.PHONE_CHANGED, SecurityTexts.PHONE_CHANGED);
+class JooqSecurityNotices implements SecurityNotices {
 
     private final CurrentTransactionDsl transactionDsl;
     private final JsonMapper json;
     private final String supportContact;
 
-    SecurityNoticeWriter(
+    JooqSecurityNotices(
             CurrentTransactionDsl transactionDsl,
             JsonMapper json,
             @Value("${beavent.support.contact:}") String supportContact) {
@@ -71,7 +64,7 @@ class SecurityNoticeWriter implements SecurityNotices {
                 // An address with no account behind it has no inbox.
                 .set(NOTIFICATIONS.SHOW_IN_APP, userId != null)
                 .set(NOTIFICATIONS.CATEGORY, "SECURITY")
-                .set(NOTIFICATIONS.TEMPLATE_CODE, CODES.get(kind))
+                .set(NOTIFICATIONS.TEMPLATE_CODE, kind.templateCode())
                 .set(NOTIFICATIONS.DATA, JSONB.valueOf(json.writeValueAsString(body)))
                 .set(NOTIFICATIONS.SEND_AFTER, OffsetDateTime.now(ZoneOffset.UTC))
                 .execute();

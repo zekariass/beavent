@@ -1,5 +1,6 @@
 package com.beavent.backend.comms.internal;
 
+import com.beavent.backend.platform.SecurityNotices;
 import java.util.Map;
 
 /**
@@ -10,11 +11,6 @@ import java.util.Map;
  */
 final class SecurityTexts {
 
-    static final String SESSIONS_ENDED = "SECURITY_SESSIONS_ENDED";
-    static final String ACCOUNT_SUSPENDED = "SECURITY_ACCOUNT_SUSPENDED";
-    static final String ACCOUNT_RESTORED = "SECURITY_ACCOUNT_RESTORED";
-    static final String PHONE_CHANGED = "SECURITY_PHONE_CHANGED";
-
     private SecurityTexts() {}
 
     static Texts.Message render(String code, String lang, Map<String, Object> data) {
@@ -24,7 +20,13 @@ final class SecurityTexts {
                 ? ""
                 : " " + data.get("supportContact");
         String subject = am ? "ቢቨንት · ደህንነት" : "Beavent · security";
-        String text = switch (code) {
+        SecurityNotices.Kind kind;
+        try {
+            kind = SecurityNotices.Kind.valueOf(code.substring("SECURITY_".length()));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("No text for " + code);
+        }
+        String text = switch (kind) {
             case SESSIONS_ENDED ->
                 am
                         ? "ቢቨንት፦ የቢቨንት ድጋፍ ከሁሉም መሣሪያዎችዎ አስወጥቶዎታል። እንደገና ለመግባት ወደ ስልክዎ የሚላክ ኮድ ይጠቀሙ። ይህን ያልጠየቁ ከሆነ የቢቨንት ድጋፍን ያነጋግሩ።"
@@ -50,7 +52,6 @@ final class SecurityTexts {
                         : "Beavent: the phone number on your account was changed to " + now
                                 + ". If this was not you, contact Beavent support right away." + contact;
             }
-            default -> throw new IllegalArgumentException("No text for " + code);
         };
         return new Texts.Message(subject, text);
     }

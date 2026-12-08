@@ -1020,7 +1020,7 @@ export interface paths {
         put?: never;
         /**
          * Re-confirm identity before a sensitive action
-         * @description Returns an access token with assurance STEP_UP valid for 5 minutes (payout account changes, large refunds, exports).
+         * @description Returns an access token with assurance STEP_UP valid for 5 minutes (payout account changes, large refunds, exports). Answers `403` for 24 hours after the person changed their phone number (`POST /v1/me/phone-change`).
          */
         post: operations["stepUp"];
         delete?: never;
@@ -14068,6 +14068,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -14229,6 +14230,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     getJwks: {

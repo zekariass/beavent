@@ -24,6 +24,8 @@ otpRequest:
         $ref: ../common/responses.yaml#/BadRequest
       '401':
         $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
       '429':
         $ref: ../common/responses.yaml#/TooManyRequests
 otpVerify:
@@ -163,7 +165,9 @@ stepUp:
     tags: [Auth]
     operationId: stepUp
     summary: Re-confirm identity before a sensitive action
-    description: Returns an access token with assurance STEP_UP valid for 5 minutes (payout account changes, large refunds, exports).
+    description: >-
+      Returns an access token with assurance STEP_UP valid for 5 minutes (payout account changes, large refunds,
+      exports). Answers `403` for 24 hours after the person changed their phone number (`POST /v1/me/phone-change`).
     requestBody:
       required: true
       content:
@@ -181,6 +185,8 @@ stepUp:
         $ref: ../common/responses.yaml#/BadRequest
       '401':
         $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
 jwks:
   get:
     tags: [Auth]

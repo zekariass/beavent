@@ -5,6 +5,10 @@
 --    support can help someone whose number was changed by a thief, and so sensitive actions can be held for a day
 --    after a change (iam.identifier_changes, read by Sessions.stepUp).
 -- 2. Sessions ended by a phone change say so.
+-- 3. The identity role writes the security notices (a notice is queued in the transaction of the change it reports,
+--    like the audit entry). It already had INSERT on comms.notifications (V1_90) but not USAGE on the schema.
+
+GRANT USAGE ON SCHEMA comms TO beavent_identity;
 
 ALTER TABLE iam.auth_challenges DROP CONSTRAINT auth_challenges_purpose_check;
 ALTER TABLE iam.auth_challenges ADD CONSTRAINT auth_challenges_purpose_check CHECK (purpose IN (
