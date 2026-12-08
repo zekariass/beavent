@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
     "@beavent/ui",
     "@beavent/venue",
   ],
+  // The cover picture of an event is uploaded through a Server Action (10 MB at most, plus the form's overhead).
+  experimental: { serverActions: { bodySizeLimit: "11mb" } },
   // Security headers on every response (ASVS V14.4); see src/lib/security-headers.ts.
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

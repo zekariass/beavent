@@ -1589,12 +1589,38 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /v1/auth/oauth/nonce:
+    post:
+      tags:
+        - Auth
+      operationId: issueOAuthNonce
+      summary: Get a single-use nonce for a Google or Apple sign-in
+      description: The app puts the nonce into the provider sign-in request (Google as is, Apple as its SHA-256 hex) and then sends the same value with the ID token to `/v1/auth/oauth/{provider}`. The nonce is chosen by the server, lives five minutes, belongs to one provider and one client app, and works once. Rate limited per IP.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OAuthNonceRequest'
+      responses:
+        '201':
+          description: Nonce issued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OAuthNonce'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/auth/oauth/{provider}:
     post:
       tags:
         - Auth
       operationId: signInWithProvider
       summary: Sign in with Google or Apple
+      description: The `nonce` must be one issued by `/v1/auth/oauth/nonce` for this provider and client app, still unused and unexpired; it is used up by this call, successful or not. Otherwise `401`.
       security: []
       parameters:
         - name: provider
@@ -9725,7 +9751,7 @@ paths:
         - Classes
       operationId: checkClass
       summary: Look for clashes of a class setup without saving it
-      description: Needs `events.manage`. Answers `ok` or the `clashes` that saving the same setup would meet, against the dates the event has now.
+      description: 'Needs `events.manage`. Answers `ok` or the `clashes` that saving the same setup would meet, against the dates the event has now, and `outsideHours`: the dates when the instructor is not working, a warning that does not stop a save.'
       parameters:
         - $ref: '#/components/parameters/OrgId'
         - $ref: '#/components/parameters/EventId'
@@ -12224,6 +12250,195 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FeePolicy'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/venues:
+    get:
+      tags:
+        - Admin
+      operationId: listSharedVenues
+      summary: Shared public venues in your markets (newest first)
+      description: Needs `admin.content.manage`, in the venue's market. `q` matches name, landmark, city and address.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - ACTIVE
+              - ARCHIVED
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenuePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - Admin
+      operationId: createSharedVenue
+      summary: Add a shared public venue (audited)
+      description: Needs `admin.content.manage` in the market named in the body.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenue'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/admin/venues/{venueId}:
+    parameters:
+      - name: venueId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+    get:
+      tags:
+        - Admin
+      operationId: getSharedVenue
+      summary: One shared public venue
+      description: Needs `admin.content.manage` in the venue's market.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenue'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Admin
+      operationId: updateSharedVenue
+      summary: Change a shared public venue (audited)
+      description: Events keep a reference to the venue, so a corrected name, address or point shows on every event held there. While live events are held at the venue (`liveEvents`), changing those fields needs `confirmLiveEvents` (`CONFLICT` otherwise). The market cannot change.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenue'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/admin/venues/{venueId}/archive:
+    post:
+      tags:
+        - Admin
+      operationId: archiveSharedVenue
+      summary: Take a shared venue off the picker (audited)
+      description: Events already held there keep it. Repeating it changes nothing.
+      parameters:
+        - name: venueId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueReason'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenue'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/venues/{venueId}/restore:
+    post:
+      tags:
+        - Admin
+      operationId: restoreSharedVenue
+      summary: Put an archived shared venue back on the picker (audited)
+      parameters:
+        - name: venueId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueReason'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenue'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -15308,6 +15523,31 @@ components:
           type: boolean
         user:
           $ref: '#/components/schemas/Me'
+    OAuthNonceRequest:
+      type: object
+      required:
+        - provider
+        - clientApp
+      properties:
+        provider:
+          type: string
+          enum:
+            - google
+            - apple
+        clientApp:
+          $ref: '#/components/schemas/ClientApp'
+    OAuthNonce:
+      type: object
+      required:
+        - nonce
+        - expiresAt
+      properties:
+        nonce:
+          type: string
+          description: Single use, bound to the provider and client app it was issued for.
+        expiresAt:
+          type: string
+          format: date-time
     OAuthLogin:
       type: object
       required:
@@ -15320,6 +15560,7 @@ components:
           description: ID token from Google or Apple, verified server-side (issuer, audience, signature, nonce).
         nonce:
           type: string
+          description: The nonce issued by `/v1/auth/oauth/nonce` and sent to the provider; used up by this call.
         clientApp:
           $ref: '#/components/schemas/ClientApp'
         device:
@@ -18092,6 +18333,55 @@ components:
           type:
             - string
             - 'null'
+    CalendarClass:
+      type: object
+      description: One date of a class in the calendar. Changing it is done on the event's Class step.
+      required:
+        - kind
+        - occurrenceId
+        - eventId
+        - eventStatus
+        - title
+        - staffId
+        - start
+        - end
+        - substitute
+      properties:
+        kind:
+          type: string
+          description: An open text; `CLASS` today. Clients show what they know and ignore the rest.
+          examples:
+            - CLASS
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        eventStatus:
+          type: string
+          description: The class event's status (`DRAFT` also holds the time). An open text.
+        title:
+          type: object
+          description: The class's title per language.
+          additionalProperties:
+            type: string
+        staffId:
+          $ref: '#/components/schemas/Uuid'
+        roomId:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        roomName:
+          type:
+            - string
+            - 'null'
+        start:
+          $ref: '#/components/schemas/Instant'
+        end:
+          $ref: '#/components/schemas/Instant'
+        substitute:
+          type: boolean
+          description: This date's instructor or room differs from the series' own.
     Calendar:
       type: object
       required:
@@ -18125,6 +18415,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CalendarBlock'
+        classes:
+          type: array
+          description: 'Class dates (plan 6.7) in their instructor''s column, read-only; each class date is one item, not one for the instructor and one for the room. Optional: older servers do not send it.'
+          items:
+            $ref: '#/components/schemas/CalendarClass'
     AppointmentStatus:
       type: object
       required:
@@ -20172,6 +20467,19 @@ components:
         url:
           type: string
           maxLength: 310
+    EventCohost:
+      type: object
+      description: Someone the organizer hosts the event with, shown as "Hosted with ..." (free text, not an account).
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          maxLength: 80
+        url:
+          type: string
+          maxLength: 310
+          description: An optional web link (http or https).
     EventContent:
       type: object
       description: What the event page shows besides the description. At most 50 of each; every text is per language.
@@ -20196,6 +20504,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EventLink'
+        cohosts:
+          type: array
+          description: At most 10.
+          items:
+            $ref: '#/components/schemas/EventCohost'
     PublicEventSettings:
       type: object
       required:
@@ -23705,6 +24018,19 @@ components:
           type: string
         otherEventId:
           $ref: '#/components/schemas/Uuid'
+    ClassOutsideHours:
+      type: object
+      required:
+        - occurrenceId
+        - startsAt
+        - endsAt
+      properties:
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
     ClassCheck:
       type: object
       required:
@@ -23717,6 +24043,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ClassClash'
+        outsideHours:
+          type: array
+          description: 'Dates still to come when the instructor has no working time (rota pattern and shifts, less time off). A warning only: it does not make `ok` false and the class can still be saved.'
+          items:
+            $ref: '#/components/schemas/ClassOutsideHours'
     ClassChange:
       type: object
       description: What one date changes. Whatever is left out stays as it is.
@@ -25967,6 +26298,118 @@ components:
           type: integer
           minimum: 0
           maximum: 10000
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+    AdminVenue:
+      type: object
+      description: A shared public venue organizers can pick for their events (plan 6.1).
+      required:
+        - id
+        - marketCode
+        - name
+        - landmark
+        - accessibility
+        - timezone
+        - status
+        - liveEvents
+        - updatedAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        marketCode:
+          type: string
+        name:
+          $ref: '#/components/schemas/LocalizedText'
+        landmark:
+          $ref: '#/components/schemas/LocalizedText'
+        addressLine:
+          type: string
+        city:
+          type: string
+        areaId:
+          $ref: '#/components/schemas/Uuid'
+        areaName:
+          type: string
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+        capacity:
+          type: integer
+        accessibility:
+          $ref: '#/components/schemas/LocalizedText'
+        timezone:
+          type: string
+        status:
+          type: string
+          description: '`ACTIVE` or `ARCHIVED` (off the picker; events already held there keep it).'
+          examples:
+            - ACTIVE
+        liveEvents:
+          type: integer
+          description: Published, scheduled, paused or postponed events with a date still to come held at this venue.
+        updatedAt:
+          $ref: '#/components/schemas/Instant'
+    AdminVenuePage:
+      type: object
+      required:
+        - items
+        - page
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminVenue'
+        page:
+          $ref: '#/components/schemas/PageInfo'
+    AdminVenueInput:
+      type: object
+      required:
+        - name
+      properties:
+        marketCode:
+          type: string
+          description: Required when creating; the venue's country and time zone come from the market.
+        name:
+          $ref: '#/components/schemas/LocalizedText'
+        landmark:
+          $ref: '#/components/schemas/LocalizedText'
+        addressLine:
+          type: string
+          maxLength: 200
+        city:
+          type: string
+          maxLength: 80
+        areaId:
+          $ref: '#/components/schemas/Uuid'
+        latitude:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+        capacity:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        accessibility:
+          $ref: '#/components/schemas/LocalizedText'
+        confirmLiveEvents:
+          type: boolean
+          description: Needed to change the name, place or coordinates while `liveEvents` is above zero.
+    AdminVenueReason:
+      type: object
+      required:
+        - reason
+      properties:
         reason:
           type: string
           minLength: 5

@@ -115,6 +115,23 @@ ClassCheck:
       type: array
       items:
         $ref: '#/ClassClash'
+    outsideHours:
+      type: array
+      description: >-
+        Dates still to come when the instructor has no working time (rota pattern and shifts, less time off). A
+        warning only: it does not make `ok` false and the class can still be saved.
+      items:
+        $ref: '#/ClassOutsideHours'
+ClassOutsideHours:
+  type: object
+  required: [occurrenceId, startsAt, endsAt]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
 PublicClassDate:
   type: object
   required: [occurrenceId, startsAt, endsAt, status, substitute]

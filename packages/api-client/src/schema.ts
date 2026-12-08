@@ -935,6 +935,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/oauth/nonce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get a single-use nonce for a Google or Apple sign-in
+         * @description The app puts the nonce into the provider sign-in request (Google as is, Apple as its SHA-256 hex) and then sends the same value with the ID token to `/v1/auth/oauth/{provider}`. The nonce is chosen by the server, lives five minutes, belongs to one provider and one client app, and works once. Rate limited per IP.
+         */
+        post: operations["issueOAuthNonce"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/oauth/{provider}": {
         parameters: {
             query?: never;
@@ -944,7 +964,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign in with Google or Apple */
+        /**
+         * Sign in with Google or Apple
+         * @description The `nonce` must be one issued by `/v1/auth/oauth/nonce` for this provider and client app, still unused and unexpired; it is used up by this call, successful or not. Otherwise `401`.
+         */
         post: operations["signInWithProvider"];
         delete?: never;
         options?: never;
@@ -4838,7 +4861,7 @@ export interface paths {
         put?: never;
         /**
          * Look for clashes of a class setup without saving it
-         * @description Needs `events.manage`. Answers `ok` or the `clashes` that saving the same setup would meet, against the dates the event has now.
+         * @description Needs `events.manage`. Answers `ok` or the `clashes` that saving the same setup would meet, against the dates the event has now, and `outsideHours`: the dates when the instructor is not working, a warning that does not stop a save.
          */
         post: operations["checkClass"];
         delete?: never;
@@ -6305,6 +6328,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/venues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shared public venues in your markets (newest first)
+         * @description Needs `admin.content.manage`, in the venue's market. `q` matches name, landmark, city and address.
+         */
+        get: operations["listSharedVenues"];
+        put?: never;
+        /**
+         * Add a shared public venue (audited)
+         * @description Needs `admin.content.manage` in the market named in the body.
+         */
+        post: operations["createSharedVenue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/venues/{venueId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One shared public venue
+         * @description Needs `admin.content.manage` in the venue's market.
+         */
+        get: operations["getSharedVenue"];
+        /**
+         * Change a shared public venue (audited)
+         * @description Events keep a reference to the venue, so a corrected name, address or point shows on every event held there. While live events are held at the venue (`liveEvents`), changing those fields needs `confirmLiveEvents` (`CONFLICT` otherwise). The market cannot change.
+         */
+        put: operations["updateSharedVenue"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/venues/{venueId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a shared venue off the picker (audited)
+         * @description Events already held there keep it. Repeating it changes nothing.
+         */
+        post: operations["archiveSharedVenue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/venues/{venueId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put an archived shared venue back on the picker (audited) */
+        post: operations["restoreSharedVenue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/reconciliation/accounts": {
         parameters: {
             query?: never;
@@ -7742,9 +7852,21 @@ export interface components {
             isNewUser: boolean;
             user: components["schemas"]["Me"];
         };
+        OAuthNonceRequest: {
+            /** @enum {string} */
+            provider: "google" | "apple";
+            clientApp: components["schemas"]["ClientApp"];
+        };
+        OAuthNonce: {
+            /** @description Single use, bound to the provider and client app it was issued for. */
+            nonce: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         OAuthLogin: {
             /** @description ID token from Google or Apple, verified server-side (issuer, audience, signature, nonce). */
             idToken: string;
+            /** @description The nonce issued by `/v1/auth/oauth/nonce` and sent to the provider; used up by this call. */
             nonce: string;
             clientApp: components["schemas"]["ClientApp"];
             device?: components["schemas"]["DeviceInfo"];
@@ -8807,6 +8929,30 @@ export interface components {
             reason: "BREAK" | "MEETING" | "TRAINING" | "TIME_OFF" | "PERSONAL" | "MAINTENANCE" | "OTHER";
             title?: string | null;
         };
+        /** @description One date of a class in the calendar. Changing it is done on the event's Class step. */
+        CalendarClass: {
+            /**
+             * @description An open text; `CLASS` today. Clients show what they know and ignore the rest.
+             * @example CLASS
+             */
+            kind: string;
+            occurrenceId: components["schemas"]["Uuid"];
+            eventId: components["schemas"]["Uuid"];
+            /** @description The class event's status (`DRAFT` also holds the time). An open text. */
+            eventStatus: string;
+            /** @description The class's title per language. */
+            title: {
+                [key: string]: string;
+            };
+            staffId: components["schemas"]["Uuid"];
+            /** Format: uuid */
+            roomId?: string | null;
+            roomName?: string | null;
+            start: components["schemas"]["Instant"];
+            end: components["schemas"]["Instant"];
+            /** @description This date's instructor or room differs from the series' own. */
+            substitute: boolean;
+        };
         Calendar: {
             locationId: components["schemas"]["Uuid"];
             timezone: string;
@@ -8817,6 +8963,8 @@ export interface components {
             staff: components["schemas"]["CalendarColumn"][];
             appointments: components["schemas"]["CalendarAppointment"][];
             blocks: components["schemas"]["CalendarBlock"][];
+            /** @description Class dates (plan 6.7) in their instructor's column, read-only; each class date is one item, not one for the instructor and one for the room. Optional: older servers do not send it. */
+            classes?: components["schemas"]["CalendarClass"][];
         };
         AppointmentStatus: {
             /** @enum {string} */
@@ -9609,6 +9757,12 @@ export interface components {
             label: string;
             url: string;
         };
+        /** @description Someone the organizer hosts the event with, shown as "Hosted with ..." (free text, not an account). */
+        EventCohost: {
+            name: string;
+            /** @description An optional web link (http or https). */
+            url?: string;
+        };
         /** @description What the event page shows besides the description. At most 50 of each; every text is per language. */
         EventContent: {
             agenda?: components["schemas"]["AgendaItem"][];
@@ -9616,6 +9770,8 @@ export interface components {
             faqs?: components["schemas"]["EventFaq"][];
             highlights?: components["schemas"]["LocalizedTexts"][];
             links?: components["schemas"]["EventLink"][];
+            /** @description At most 10. */
+            cohosts?: components["schemas"]["EventCohost"][];
         };
         PublicEventSettings: {
             /** @enum {string} */
@@ -11081,9 +11237,16 @@ export interface components {
             label?: string;
             otherEventId?: components["schemas"]["Uuid"];
         };
+        ClassOutsideHours: {
+            occurrenceId: components["schemas"]["Uuid"];
+            startsAt: components["schemas"]["Instant"];
+            endsAt: components["schemas"]["Instant"];
+        };
         ClassCheck: {
             ok: boolean;
             clashes: components["schemas"]["ClassClash"][];
+            /** @description Dates still to come when the instructor has no working time (rota pattern and shifts, less time off). A warning only: it does not make `ok` false and the class can still be saved. */
+            outsideHours?: components["schemas"]["ClassOutsideHours"][];
         };
         /** @description What one date changes. Whatever is left out stays as it is. */
         ClassChange: {
@@ -11991,6 +12154,56 @@ export interface components {
         };
         FeePolicyChange: {
             returnedBps: number;
+            reason: string;
+        };
+        /** @description A shared public venue organizers can pick for their events (plan 6.1). */
+        AdminVenue: {
+            id: components["schemas"]["Uuid"];
+            marketCode: string;
+            name: components["schemas"]["LocalizedText"];
+            landmark: components["schemas"]["LocalizedText"];
+            addressLine?: string;
+            city?: string;
+            areaId?: components["schemas"]["Uuid"];
+            areaName?: string;
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
+            capacity?: number;
+            accessibility: components["schemas"]["LocalizedText"];
+            timezone: string;
+            /**
+             * @description `ACTIVE` or `ARCHIVED` (off the picker; events already held there keep it).
+             * @example ACTIVE
+             */
+            status: string;
+            /** @description Published, scheduled, paused or postponed events with a date still to come held at this venue. */
+            liveEvents: number;
+            updatedAt: components["schemas"]["Instant"];
+        };
+        AdminVenuePage: {
+            items: components["schemas"]["AdminVenue"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        AdminVenueInput: {
+            /** @description Required when creating; the venue's country and time zone come from the market. */
+            marketCode?: string;
+            name: components["schemas"]["LocalizedText"];
+            landmark?: components["schemas"]["LocalizedText"];
+            addressLine?: string;
+            city?: string;
+            areaId?: components["schemas"]["Uuid"];
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
+            capacity?: number;
+            accessibility?: components["schemas"]["LocalizedText"];
+            /** @description Needed to change the name, place or coordinates while `liveEvents` is above zero. */
+            confirmLiveEvents?: boolean;
+        };
+        AdminVenueReason: {
             reason: string;
         };
         ReconciliationAccount: {
@@ -13749,6 +13962,32 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    issueOAuthNonce: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OAuthNonceRequest"];
+            };
+        };
+        responses: {
+            /** @description Nonce issued. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthNonce"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -23459,6 +23698,180 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeePolicy"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listSharedVenues: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: "ACTIVE" | "ARCHIVED";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVenuePage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createSharedVenue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVenueInput"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVenue"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    getSharedVenue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVenue"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateSharedVenue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVenueInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVenue"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    archiveSharedVenue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVenueReason"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVenue"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    restoreSharedVenue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVenueReason"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVenue"];
                 };
             };
             400: components["responses"]["BadRequest"];

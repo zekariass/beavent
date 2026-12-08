@@ -24,7 +24,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * System role templates (read-only) and the organization's custom roles. Nobody can grant permissions they do not
- * hold themselves (owners hold all), and granting sensitive permissions needs step-up.
+ * hold themselves (owners hold all), and granting or taking away sensitive permissions needs step-up.
  */
 @Component
 public class Roles {
@@ -100,6 +100,10 @@ public class Roles {
                 added.removeAll(current);
                 guardGrant(access, added);
                 catalog.requireKnown(permissions);
+                // Taking sensitive access away needs the same fresh code as granting it (docs/03 §2.6, SEC-09).
+                Set<String> removed = new HashSet<>(current);
+                removed.removeAll(permissions);
+                catalog.requireStepUpIfSensitive(removed);
                 dsl.deleteFrom(ROLE_PERMISSIONS)
                         .where(ROLE_PERMISSIONS.ROLE_ID.eq(roleId))
                         .execute();

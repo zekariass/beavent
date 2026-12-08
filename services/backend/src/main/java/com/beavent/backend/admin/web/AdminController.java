@@ -18,6 +18,7 @@ import com.beavent.backend.admin.internal.ReconciliationDesk;
 import com.beavent.backend.admin.internal.RefundDesk;
 import com.beavent.backend.admin.internal.ReviewModeration;
 import com.beavent.backend.admin.internal.StaffAccess;
+import com.beavent.backend.admin.internal.VenueDesk;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.SystemDb;
@@ -48,6 +49,7 @@ class AdminController {
     private final RefundDesk refundDesk;
     private final ReceivablesDesk receivablesDesk;
     private final FeePolicyDesk feePolicyDesk;
+    private final VenueDesk venueDesk;
     private final ReconciliationDesk reconciliationDesk;
     private final AuditTrail auditTrail;
     private final Flags flags;
@@ -64,6 +66,7 @@ class AdminController {
             RefundDesk refundDesk,
             ReceivablesDesk receivablesDesk,
             FeePolicyDesk feePolicyDesk,
+            VenueDesk venueDesk,
             ReconciliationDesk reconciliationDesk,
             AuditTrail auditTrail,
             Flags flags,
@@ -78,6 +81,7 @@ class AdminController {
         this.refundDesk = refundDesk;
         this.receivablesDesk = receivablesDesk;
         this.feePolicyDesk = feePolicyDesk;
+        this.venueDesk = venueDesk;
         this.reconciliationDesk = reconciliationDesk;
         this.auditTrail = auditTrail;
         this.flags = flags;
@@ -304,6 +308,41 @@ class AdminController {
             @PathVariable String cause,
             @Valid @RequestBody AdminBodies.FeePolicyChange body) {
         return feePolicyDesk.change(StaffAccess.current(), marketCode, cause, body);
+    }
+
+    @GetMapping("/v1/admin/venues")
+    AdminBodies.Page<AdminBodies.Venue> venues(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String cursor,
+            @RequestParam(required = false) Integer limit) {
+        return venueDesk.list(StaffAccess.current(), q, status, cursor, limit(limit));
+    }
+
+    @PostMapping("/v1/admin/venues")
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.CREATED)
+    AdminBodies.Venue createVenue(@Valid @RequestBody AdminBodies.VenueInput body) {
+        return venueDesk.create(StaffAccess.current(), body);
+    }
+
+    @GetMapping("/v1/admin/venues/{venueId}")
+    AdminBodies.Venue venue(@PathVariable UUID venueId) {
+        return venueDesk.get(StaffAccess.current(), venueId);
+    }
+
+    @PutMapping("/v1/admin/venues/{venueId}")
+    AdminBodies.Venue updateVenue(@PathVariable UUID venueId, @Valid @RequestBody AdminBodies.VenueInput body) {
+        return venueDesk.update(StaffAccess.current(), venueId, body);
+    }
+
+    @PostMapping("/v1/admin/venues/{venueId}/archive")
+    AdminBodies.Venue archiveVenue(@PathVariable UUID venueId, @Valid @RequestBody AdminBodies.VenueArchive body) {
+        return venueDesk.archive(StaffAccess.current(), venueId, body.reason());
+    }
+
+    @PostMapping("/v1/admin/venues/{venueId}/restore")
+    AdminBodies.Venue restoreVenue(@PathVariable UUID venueId, @Valid @RequestBody AdminBodies.VenueArchive body) {
+        return venueDesk.restore(StaffAccess.current(), venueId, body.reason());
     }
 
     @GetMapping("/v1/admin/reconciliation/accounts")

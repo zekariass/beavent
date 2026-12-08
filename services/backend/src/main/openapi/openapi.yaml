@@ -163,6 +163,8 @@ paths:
     $ref: ./identity/paths.yaml#/otpRequest
   /v1/auth/otp/verify:
     $ref: ./identity/paths.yaml#/otpVerify
+  /v1/auth/oauth/nonce:
+    $ref: ./identity/paths.yaml#/oauthNonce
   /v1/auth/oauth/{provider}:
     $ref: ./identity/paths.yaml#/oauthLogin
   /v1/auth/refresh:
@@ -716,6 +718,14 @@ paths:
     $ref: ./admin/paths.yaml#/adminFeeRefundPolicies
   /v1/admin/fee-refund-policies/{marketCode}/{cause}:
     $ref: ./admin/paths.yaml#/adminFeeRefundPolicy
+  /v1/admin/venues:
+    $ref: ./admin/paths.yaml#/adminVenues
+  /v1/admin/venues/{venueId}:
+    $ref: ./admin/paths.yaml#/adminVenue
+  /v1/admin/venues/{venueId}/archive:
+    $ref: ./admin/paths.yaml#/adminVenueArchive
+  /v1/admin/venues/{venueId}/restore:
+    $ref: ./admin/paths.yaml#/adminVenueRestore
   /v1/admin/reconciliation/accounts:
     $ref: ./admin/paths.yaml#/adminReconciliationAccounts
   /v1/admin/reconciliation/statements:

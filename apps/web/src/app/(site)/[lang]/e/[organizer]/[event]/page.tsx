@@ -101,6 +101,7 @@ export default async function EventPage({ params, searchParams }: Props) {
   const lineup = e.content.lineup ?? [];
   const highlights = e.content.highlights ?? [];
   const links = e.content.links ?? [];
+  const cohosts = e.content.cohosts ?? [];
   const refund =
     e.settings.refundPolicy === "CUSTOM"
       ? e.settings.refundPolicyText
@@ -184,6 +185,28 @@ export default async function EventPage({ params, searchParams }: Props) {
             {" · "}
             {pick(e.category, language)}
           </p>
+          {cohosts.length > 0 ? (
+            <p className="bv-type-label text-fg-muted">
+              {t("event.hostedWith")}{" "}
+              {cohosts.map((h, i) => (
+                <span key={i}>
+                  {i > 0 ? ", " : ""}
+                  {h.url ? (
+                    <a
+                      href={h.url}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="text-primary hover:text-primary-pressed"
+                    >
+                      {h.name}
+                    </a>
+                  ) : (
+                    h.name
+                  )}
+                </span>
+              ))}
+            </p>
+          ) : null}
           {text?.summary ? (
             <p className="bv-type-body max-w-prose text-fg-muted">{text.summary}</p>
           ) : null}

@@ -74,6 +74,25 @@ OtpVerify:
       pattern: ^[0-9]{4,8}$
     device:
       $ref: '#/DeviceInfo'
+OAuthNonceRequest:
+  type: object
+  required: [provider, clientApp]
+  properties:
+    provider:
+      type: string
+      enum: [google, apple]
+    clientApp:
+      $ref: '#/ClientApp'
+OAuthNonce:
+  type: object
+  required: [nonce, expiresAt]
+  properties:
+    nonce:
+      type: string
+      description: Single use, bound to the provider and client app it was issued for.
+    expiresAt:
+      type: string
+      format: date-time
 OAuthLogin:
   type: object
   required: [idToken, nonce, clientApp]
@@ -83,6 +102,7 @@ OAuthLogin:
       description: ID token from Google or Apple, verified server-side (issuer, audience, signature, nonce).
     nonce:
       type: string
+      description: The nonce issued by `/v1/auth/oauth/nonce` and sent to the provider; used up by this call.
     clientApp:
       $ref: '#/ClientApp'
     device:

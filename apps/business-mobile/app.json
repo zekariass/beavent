@@ -9,7 +9,8 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "infoPlist": {
-        "CFBundleAllowMixedLocalizations": true
+        "CFBundleAllowMixedLocalizations": true,
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {

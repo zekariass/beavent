@@ -7,6 +7,8 @@ How to see what the platform is doing, how alerts reach a person, and what that 
 | [on-call.md](on-call.md) | Severities, who is paged, quiet hours, the rota, the incident log |
 | [runbooks/](runbooks/) | What to do for each alert, in short sentences |
 | [`ops/`](../../ops/README.md) | The dashboards, alert rules and routing as code, and how to run them locally |
+| [migration-rollback.md](migration-rollback.md) | Plan 9.4: forward-only migrations, expand and contract, fix forward, checklist before a production migration |
+| [../release.md](../release.md) | Plan 9.6: store submission and production deployment checklists |
 | [load-test-report.md](load-test-report.md) | Plan 9.1: results of the first local run of the load-test kit (`tools/loadtest/`), findings, what a staging run needs |
 
 ## Runbooks
@@ -23,6 +25,7 @@ How to see what the platform is doing, how alerts reach a person, and what that 
 | [scanner-offline-at-the-door](runbooks/scanner-offline-at-the-door.md) | Scanners silent, old ticket lists, late scans, double admissions |
 | [background-jobs-stuck](runbooks/background-jobs-stuck.md) | Stalled jobs, holds and unpaid orders not released, the outbox |
 | [api-down](runbooks/api-down.md) | API down, erroring or slow |
+| [backup-restore](runbooks/backup-restore.md) | Restoring the database or the files; the restore drill, RPO and RTO, point-in-time recovery |
 
 ## The numbers
 
