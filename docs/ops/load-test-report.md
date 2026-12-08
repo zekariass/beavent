@@ -232,7 +232,7 @@ same on every path: stock, then ledger balances, then the manifest counter at co
 - The tickets are issued and the order announced first (`EventFulfilment.onPaid`); the reservation is converted to a sale in
   `takeStock` (a new default method of `PaymentFulfilment`), which the payment calls after its lookups and right before its
   ledger postings (`Captures.confirmed`).
-- The door-manifest number is given at commit by a deferred trigger (`V9_06`); until then the row carries a negative stand-in
+- The door-manifest number is given at commit by a deferred trigger (`V9_07`); until then the row carries a negative stand-in
   that no reader matches. The counter row is still locked from the moment the number is taken until the commit ends, so the
   V7_03 rule (numbers of one event commit in order) holds; a deferred trigger runs after every statement of its transaction, so
   the counter is now the last lock any transaction takes and cannot close a wait cycle.
