@@ -1,9 +1,11 @@
 package com.beavent.backend.platform.web;
 
+import com.beavent.backend.platform.AccessTokenGuard;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.PublicEndpoints;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -22,7 +24,11 @@ import org.springframework.security.web.SecurityFilterChain;
 class SecurityConfiguration {
 
     @Bean
-    SecurityFilterChain apiSecurity(HttpSecurity http, List<PublicEndpoints> modules, ProblemResponses problems)
+    SecurityFilterChain apiSecurity(
+            HttpSecurity http,
+            List<PublicEndpoints> modules,
+            ProblemResponses problems,
+            ObjectProvider<AccessTokenGuard> guards)
             throws Exception {
         List<String> open = new ArrayList<>(List.of(
                 "/actuator/health/**",
@@ -48,7 +54,11 @@ class SecurityConfiguration {
                 .exceptionHandling(handling -> handling.authenticationEntryPoint(
                                 (request, response, e) -> problems.write(response, ProblemCode.UNAUTHENTICATED))
                         .accessDeniedHandler((request, response, e) -> problems.write(response, ProblemCode.FORBIDDEN)))
-                .addFilterAfter(new AuthenticatedRequestContextFilter(), BearerTokenAuthenticationFilter.class);
+                // A token whose session was signed out or revoked stops at once, not when it expires (SEC-11).
+                .addFilterAfter(
+                        new AccessTokenGuardFilter(guards.orderedStream().toList(), problems),
+                        BearerTokenAuthenticationFilter.class)
+                .addFilterAfter(new AuthenticatedRequestContextFilter(), AccessTokenGuardFilter.class);
         return http.build();
     }
 

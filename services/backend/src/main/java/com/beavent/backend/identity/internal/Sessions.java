@@ -42,13 +42,21 @@ public class Sessions {
     private final Crypto crypto;
     private final IdentityProperties properties;
     private final Audit audit;
+    private final SessionRevocations revocations;
 
-    Sessions(@IdentityDb DSLContext dsl, JwtKeys keys, Crypto crypto, IdentityProperties properties, Audit audit) {
+    Sessions(
+            @IdentityDb DSLContext dsl,
+            JwtKeys keys,
+            Crypto crypto,
+            IdentityProperties properties,
+            Audit audit,
+            SessionRevocations revocations) {
         this.dsl = dsl;
         this.keys = keys;
         this.crypto = crypto;
         this.properties = properties;
         this.audit = audit;
+        this.revocations = revocations;
     }
 
     /** Starts a new session family after a completed sign-in. */
@@ -99,8 +107,8 @@ public class Sessions {
         if (current.getExpiresAt().toInstant().isBefore(Instant.now())) {
             return RotationResult.rejected();
         }
-        // A locked, suspended or closed account keeps no session: its refresh tokens stop working at once (the access
-        // token in hand lives out its few minutes).
+        // A locked, suspended or closed account keeps no session: its refresh tokens stop working at once, and so do
+        // its access tokens (SessionRevocations reads the account status too).
         String accountStatus = dsl.select(USERS.STATUS)
                 .from(USERS)
                 .where(USERS.ID.eq(current.getUserId()))
@@ -140,12 +148,18 @@ public class Sessions {
                 userId, familyId, stepUpAccess, expires, base.refreshToken(), base.refreshTokenExpiresAt());
     }
 
+    /**
+     * Ends a session family. Every way a session ends goes through this class, so the access tokens already issued for
+     * it stop working on the next request once the transaction commits (SEC-11, {@link SessionRevocations}). An admin
+     * suspension or a phone change, when they are built, end the person's sessions with {@link #revokeAll}.
+     */
     public void revokeFamily(UUID familyId, String reason) {
         dsl.update(SESSIONS)
                 .set(SESSIONS.REVOKED_AT, OffsetDateTime.now())
                 .set(SESSIONS.REVOKE_REASON, reason)
                 .where(SESSIONS.FAMILY_ID.eq(familyId), SESSIONS.REVOKED_AT.isNull())
                 .execute();
+        revocations.ended(List.of(familyId));
     }
 
     /** Revokes the session of {@code refreshToken} if it belongs to {@code userId}. */
@@ -164,11 +178,14 @@ public class Sessions {
         if (keepFamilyId != null) {
             condition = condition.and(SESSIONS.FAMILY_ID.ne(keepFamilyId));
         }
-        return dsl.update(SESSIONS)
+        List<UUID> families = dsl.update(SESSIONS)
                 .set(SESSIONS.REVOKED_AT, OffsetDateTime.now())
                 .set(SESSIONS.REVOKE_REASON, reason)
                 .where(condition)
-                .execute();
+                .returning(SESSIONS.FAMILY_ID)
+                .fetch(SESSIONS.FAMILY_ID);
+        revocations.ended(new java.util.LinkedHashSet<>(families));
+        return families.size();
     }
 
     public boolean revokeOwnFamily(UUID userId, UUID familyId) {
@@ -177,6 +194,9 @@ public class Sessions {
                 .set(SESSIONS.REVOKE_REASON, "LOGOUT")
                 .where(SESSIONS.USER_ID.eq(userId), SESSIONS.FAMILY_ID.eq(familyId), SESSIONS.REVOKED_AT.isNull())
                 .execute();
+        if (changed > 0) {
+            revocations.ended(List.of(familyId));
+        }
         return changed > 0;
     }
 

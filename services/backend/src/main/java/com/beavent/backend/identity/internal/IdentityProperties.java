@@ -18,7 +18,8 @@ public record IdentityProperties(
         String secretKey,
         @DefaultValue Jwt jwt,
         @DefaultValue Otp otp,
-        @DefaultValue OAuth oauth) {
+        @DefaultValue OAuth oauth,
+        @DefaultValue Revocation revocation) {
 
     public record Jwt(
             /** Private EC P-256 signing key as a JWK (JSON). */
@@ -49,6 +50,25 @@ public record IdentityProperties(
             @DefaultValue("100") int perForeignPrefixPerDay,
             /** All codes of every channel in one day; the most the platform spends on codes before it stops. */
             @DefaultValue("5000") int totalPerDay) {}
+
+    /**
+     * How quickly a signed-out or revoked session's access tokens stop working (SEC-11, {@link SessionRevocations}).
+     * Revocations made through {@link Sessions} take effect on the next request; these durations only bound the cases
+     * where that signal is lost (Redis down when it was written, an account status changed in the database by hand).
+     */
+    public record Revocation(
+            /* How long Redis may say "live" for a session before the database is asked again. */
+            @DefaultValue("15s") Duration liveFor,
+            /* While Redis cannot be reached: how long this instance trusts its own last answer before asking again. */
+            @DefaultValue("5s") Duration localFor,
+            /* After a Redis failure, how long to go straight to the database before trying Redis again. */
+            @DefaultValue("5s") Duration redisRetryAfter,
+            /*
+             * When neither Redis nor the database answers: a read (GET or HEAD, not the admin console, not a step-up
+             * token) still goes ahead if this instance saw the session live within this time. Everything else is
+             * refused with 503 (fail closed).
+             */
+            @DefaultValue("60s") Duration readGrace) {}
 
     public record OAuth(
             @DefaultValue Provider google, @DefaultValue Provider apple) {}
