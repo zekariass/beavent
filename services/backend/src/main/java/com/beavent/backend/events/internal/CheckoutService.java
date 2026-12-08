@@ -351,7 +351,7 @@ class CheckoutService implements Checkout {
                 transactions.execute(s -> {
                     Orders.Quote q = orders.quoteTickets(orgId, basket(cart, null, null, request.promoCode(), now));
                     // The buyer hears at once, not after filling in their details, that online sales are paused.
-                    salesCap.check(dsl, orgId, q.totalMinor(), now, false);
+                    salesCap.check(dsl, orgId, q.totalMinor(), now);
                     return q;
                 }),
                 request.promoCode());
@@ -418,9 +418,13 @@ class CheckoutService implements Checkout {
                 throw new ApiException(
                         ProblemCode.PAYMENT_UNAVAILABLE, "This organizer cannot take online payments yet.");
             }
-            // Before an organizer's first event is over, online sales have a cap (docs/04 §3).
-            salesCap.require(dsl, orgId, quote.totalMinor(), now);
-            Orders.Placed placed = orders.placeTickets(
+            // Before an organizer's first event is over, online sales have a cap (docs/04 §3). A first look here turns
+            // a
+            // buyer away at once when the cap is already reached; the guarantee is `settle` below, at the end.
+            salesCap.check(dsl, orgId, quote.totalMinor(), now);
+            // The order is written under a provisional number: the legal entity's counter row is locked to the commit
+            // (numbers are gapless), so it is taken just before the stock, not before the pricing and the rest.
+            Orders.Placed placed = orders.placeTicketsUnnumbered(
                     orgId, basket, free ? "CONFIRMED" : "PENDING_PAYMENT", free ? null : now.plus(window), userId);
             buyer.placed(orgId, placed.orderId());
             if (cart.accessCodeId() != null) accessCodes.use(dsl, orgId, placed.orderId(), cart.accessCodeId());
@@ -432,19 +436,7 @@ class CheckoutService implements Checkout {
                     java.util.stream.IntStream.range(0, cart.chosen().size())
                             .mapToObj(placed.lineIds()::get)
                             .toList());
-            // The tickets are kept for the buyer: reserved for the payment window, or taken at once when it is free.
-            if (free) {
-                OrderInventory.sell(dsl, orgId, placed.orderId(), userId);
-                issuance.issue(dsl, placed.orderId()); // its tickets, in the same transaction
-            } else {
-                OrderInventory.reserve(dsl, orgId, placed.orderId(), userId);
-                payments.plan(
-                        orgId,
-                        placed.orderId(),
-                        basket.currency(),
-                        List.of(new Payments.Installment("FULL", quote.totalMinor(), "ONLINE")));
-            }
-            outbox.publish(new DomainEvent(
+            DomainEvent announced = new DomainEvent(
                     "events.order",
                     placed.orderId(),
                     free ? "event_order.confirmed" : "event_order.placed",
@@ -454,7 +446,26 @@ class CheckoutService implements Checkout {
                             "orderId", placed.orderId(),
                             "eventId", cart.event().get("id", UUID.class),
                             "occurrenceId", cart.occurrenceId(),
-                            "guest", userId == null)));
+                            "guest", userId == null));
+            // The tickets are kept for the buyer: reserved for the payment window, or taken at once when it is free.
+            // Lock order on every path: the legal entity's order counter, then the stock rows (in bucket order), then
+            // (paid orders of a new organizer) the sales cap, which waits for nothing.
+            if (free) {
+                orders.assignNumber(orgId, placed.orderId());
+                OrderInventory.sell(dsl, orgId, placed.orderId(), userId);
+                issuance.issue(dsl, placed.orderId()); // its tickets, in the same transaction
+                outbox.publish(announced);
+            } else {
+                payments.plan(
+                        orgId,
+                        placed.orderId(),
+                        basket.currency(),
+                        List.of(new Payments.Installment("FULL", quote.totalMinor(), "ONLINE")));
+                outbox.publish(announced);
+                orders.assignNumber(orgId, placed.orderId());
+                OrderInventory.reserve(dsl, orgId, placed.orderId(), userId);
+                salesCap.settle(dsl, orgId, quote.totalMinor(), now);
+            }
             return placed.orderId();
         });
     }
