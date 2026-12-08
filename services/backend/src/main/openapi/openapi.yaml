@@ -732,6 +732,14 @@ paths:
     $ref: ./admin/paths.yaml#/adminRecoveryTransfer
   /v1/admin/orgs/{orgId}/prefunds:
     $ref: ./admin/paths.yaml#/adminPrefund
+  /v1/admin/markets:
+    $ref: ./admin/paths.yaml#/adminMarkets
+  /v1/admin/markets/{marketId}/readiness:
+    $ref: ./admin/paths.yaml#/adminMarketReadiness
+  /v1/admin/markets/{marketId}/readiness/{gateCode}/confirmation:
+    $ref: ./admin/paths.yaml#/adminMarketGateConfirmation
+  /v1/admin/markets/{marketId}/status:
+    $ref: ./admin/paths.yaml#/adminMarketStatus
   /v1/admin/fee-refund-policies:
     $ref: ./admin/paths.yaml#/adminFeeRefundPolicies
   /v1/admin/fee-refund-policies/{marketCode}/{cause}:
