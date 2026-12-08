@@ -514,3 +514,180 @@ export async function releaseHold(
   revalidatePath(`${base(language, orgId)}/${eventId}`);
   redirect(`${base(language, orgId)}/${eventId}?step=tickets`);
 }
+
+// --- what buyers are asked, and offered, at checkout (plan 6.4) --------------------------------------------------
+
+const checkoutBase = (language: string, orgId: string, eventId: string, part: string) =>
+  `${base(language, orgId)}/${eventId}?step=checkout&part=${part}`;
+
+/** Asks buyers a question (`questionId` null) or changes one. The answers to choose from arrive as `choice.N.*`. */
+export async function saveQuestion(
+  language: string,
+  orgId: string,
+  eventId: string,
+  questionId: string | null,
+  _: EventState,
+  form: FormData,
+): Promise<EventState> {
+  const t = translator(routeLanguage(language));
+  const kind = text(form, "kind") === "CHOICE" ? "CHOICE" : "TEXT";
+  const choices = [...rows(form, "choice").values()].flatMap((r) => {
+    const label = texts(r, "label");
+    return label ? [{ key: r.get("key"), label }] : [];
+  });
+  const body = {
+    label:
+      texts(new Map([...form.entries()].map(([k, v]) => [k, String(v).trim()])), "label") ?? {},
+    scope: text(form, "scope") === "ATTENDEE" ? ("ATTENDEE" as const) : ("ORDER" as const),
+    kind: kind as "TEXT" | "CHOICE",
+    required: form.get("required") === "on",
+    choices: kind === "CHOICE" ? choices : [],
+  };
+  const api = await portalApi(language);
+  const { data, error } = questionId
+    ? await api.PUT("/v1/orgs/{orgId}/events/{eventId}/questions/{questionId}", {
+        params: { path: { orgId, eventId, questionId } },
+        body,
+      })
+    : await api.POST("/v1/orgs/{orgId}/events/{eventId}/questions", {
+        params: { path: { orgId, eventId } },
+        body,
+      });
+  if (!data) return { error: problemText(error, t("portal.events.error")) };
+  revalidatePath(`${base(language, orgId)}/${eventId}`);
+  if (!questionId) redirect(checkoutBase(language, orgId, eventId, "questions"));
+  return { done: t("portal.events.saved") };
+}
+
+export async function deleteQuestion(
+  language: string,
+  orgId: string,
+  eventId: string,
+  questionId: string,
+): Promise<void> {
+  await (
+    await portalApi(language)
+  ).DELETE("/v1/orgs/{orgId}/events/{eventId}/questions/{questionId}", {
+    params: { path: { orgId, eventId, questionId } },
+  });
+  revalidatePath(`${base(language, orgId)}/${eventId}`);
+  redirect(checkoutBase(language, orgId, eventId, "questions"));
+}
+
+/** Makes an access code that unlocks hidden ticket types (`codeId` null), or changes one. */
+export async function saveAccessCode(
+  language: string,
+  orgId: string,
+  eventId: string,
+  codeId: string | null,
+  _: EventState,
+  form: FormData,
+): Promise<EventState> {
+  const t = translator(routeLanguage(language));
+  const uses = text(form, "maxUses");
+  const body = {
+    code: text(form, "code"),
+    label: text(form, "label") || undefined,
+    maxUses: uses && Number.isInteger(Number(uses)) ? Number(uses) : undefined,
+    validFrom: instantOf(form, "fromDate", "fromTime"),
+    validUntil: instantOf(form, "untilDate", "untilTime"),
+    status: text(form, "status") === "DISABLED" ? ("DISABLED" as const) : ("ACTIVE" as const),
+    ticketTypeIds: form.getAll("ticketTypeIds").map(String),
+  };
+  const api = await portalApi(language);
+  const { data, error } = codeId
+    ? await api.PUT("/v1/orgs/{orgId}/events/{eventId}/access-codes/{codeId}", {
+        params: { path: { orgId, eventId, codeId } },
+        body,
+      })
+    : await api.POST("/v1/orgs/{orgId}/events/{eventId}/access-codes", {
+        params: { path: { orgId, eventId } },
+        body,
+      });
+  if (!data) return { error: problemText(error, t("portal.events.error")) };
+  revalidatePath(`${base(language, orgId)}/${eventId}`);
+  if (!codeId) redirect(checkoutBase(language, orgId, eventId, "codes"));
+  return { done: t("portal.events.saved") };
+}
+
+export async function deleteAccessCode(
+  language: string,
+  orgId: string,
+  eventId: string,
+  codeId: string,
+): Promise<void> {
+  await (
+    await portalApi(language)
+  ).DELETE("/v1/orgs/{orgId}/events/{eventId}/access-codes/{codeId}", {
+    params: { path: { orgId, eventId, codeId } },
+  });
+  revalidatePath(`${base(language, orgId)}/${eventId}`);
+  redirect(checkoutBase(language, orgId, eventId, "codes"));
+}
+
+/** Adds an add-on for pickup at the event (`extraId` null), or changes one. */
+export async function saveExtra(
+  language: string,
+  orgId: string,
+  eventId: string,
+  extraId: string | null,
+  currency: string,
+  _: EventState,
+  form: FormData,
+): Promise<EventState> {
+  const t = translator(routeLanguage(language));
+  const price = minor(text(form, "price"), currency);
+  if (price === null || Number.isNaN(price)) {
+    return { error: t("portal.events.tickets.amountError") };
+  }
+  const whole = (name: string) => {
+    const n = Number(text(form, name));
+    return text(form, name) && Number.isInteger(n) ? n : undefined;
+  };
+  const pair = (field: string) => {
+    const out: Record<string, string> = {};
+    if (text(form, `${field}.en`)) out.en = text(form, `${field}.en`);
+    if (text(form, `${field}.am`)) out.am = text(form, `${field}.am`);
+    return out;
+  };
+  const body = {
+    name: pair("name"),
+    description: pair("description"),
+    pickupNote: pair("pickupNote"),
+    priceMinor: price,
+    quantity: whole("quantity"),
+    maxPerOrder: whole("maxPerOrder"),
+    status:
+      (["PAUSED", "ARCHIVED"] as const).find((s) => s === text(form, "status")) ??
+      ("ACTIVE" as const),
+  };
+  const api = await portalApi(language);
+  const { data, error } = extraId
+    ? await api.PUT("/v1/orgs/{orgId}/events/{eventId}/extras/{extraId}", {
+        params: { path: { orgId, eventId, extraId } },
+        body,
+      })
+    : await api.POST("/v1/orgs/{orgId}/events/{eventId}/extras", {
+        params: { path: { orgId, eventId } },
+        body,
+      });
+  if (!data) return { error: problemText(error, t("portal.events.error")) };
+  revalidatePath(`${base(language, orgId)}/${eventId}`);
+  if (!extraId) redirect(checkoutBase(language, orgId, eventId, "extras"));
+  return { done: t("portal.events.saved") };
+}
+
+export async function deleteExtra(
+  language: string,
+  orgId: string,
+  eventId: string,
+  extraId: string,
+): Promise<void> {
+  await (
+    await portalApi(language)
+  ).DELETE("/v1/orgs/{orgId}/events/{eventId}/extras/{extraId}", {
+    params: { path: { orgId, eventId, extraId } },
+  });
+  revalidatePath(`${base(language, orgId)}/${eventId}`);
+  redirect(checkoutBase(language, orgId, eventId, "extras"));
+}
