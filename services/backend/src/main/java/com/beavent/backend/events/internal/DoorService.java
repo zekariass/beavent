@@ -589,6 +589,85 @@ class DoorService implements Doors {
                 instant(r, "created_at"));
     }
 
+    private static final int MY_ASSIGNMENTS_MAX = 50;
+    private static final int MY_DATES_MAX = 14;
+
+    @Override
+    public List<MyAssignment> myAssignments(UUID userId, Instant now) {
+        List<MyAssignment> found = new ArrayList<>();
+        for (Record a : system.resultQuery("""
+                        SELECT a.id, a.org_id, o.display_name AS org_name, a.event_id, a.occurrence_id, a.role,
+                               lower(a.valid_during) AS valid_from, upper(a.valid_during) AS valid_until, e.status AS event_status,
+                               (SELECT tr.title FROM events.event_translations tr WHERE tr.event_id = e.id
+                                 ORDER BY (tr.language_code = e.source_language) DESC LIMIT 1) AS title
+                          FROM events.staff_assignments a
+                          JOIN tenant.members m ON m.org_id = a.org_id AND m.id = a.member_id
+                          JOIN tenant.organizations o ON o.id = a.org_id
+                          JOIN events.events e ON e.org_id = a.org_id AND e.id = a.event_id
+                         WHERE m.user_id = ? AND m.status = 'ACTIVE' AND o.status <> 'CLOSED'
+                           AND (a.valid_during IS NULL OR a.valid_during @> ?::timestamptz)
+                           AND e.status NOT IN ('CANCELLED', 'COMPLETED', 'ARCHIVED')
+                         LIMIT ?
+                        """, userId, now.toString(), MY_ASSIGNMENTS_MAX)
+                .fetch()) {
+            UUID occurrenceId = a.get("occurrence_id", UUID.class);
+            List<MyDate> dates = system.resultQuery(
+                            """
+                            SELECT id, starts_at, ends_at, timezone, status FROM events.occurrences
+                             WHERE org_id = ? AND event_id = ?""" + (occurrenceId == null ? "" : " AND id = ?") + """
+
+                               AND status <> 'CANCELLED' AND ends_at > ?::timestamptz - interval '1 day'
+                             ORDER BY starts_at LIMIT ?
+                            """,
+                            occurrenceId == null
+                                    ? new Object[] {
+                                        a.get("org_id", UUID.class),
+                                        a.get("event_id", UUID.class),
+                                        now.toString(),
+                                        MY_DATES_MAX
+                                    }
+                                    : new Object[] {
+                                        a.get("org_id", UUID.class),
+                                        a.get("event_id", UUID.class),
+                                        occurrenceId,
+                                        now.toString(),
+                                        MY_DATES_MAX
+                                    })
+                    .fetch(d -> new MyDate(
+                            d.get("id", UUID.class),
+                            instant(d, "starts_at"),
+                            instant(d, "ends_at"),
+                            d.get("timezone", String.class),
+                            d.get("status", String.class)));
+            if (dates.isEmpty()) {
+                continue;
+            }
+            String role = a.get("role", String.class);
+            List<String> permissions;
+            try {
+                permissions =
+                        EventRole.valueOf(role).permissions().stream().sorted().toList();
+            } catch (IllegalArgumentException unknownRole) {
+                continue; // A role this version does not know grants nothing, so it is not offered.
+            }
+            found.add(new MyAssignment(
+                    a.get("id", UUID.class),
+                    a.get("org_id", UUID.class),
+                    a.get("org_name", String.class),
+                    a.get("event_id", UUID.class),
+                    a.get("title", String.class),
+                    a.get("event_status", String.class),
+                    occurrenceId,
+                    role,
+                    permissions,
+                    instant(a, "valid_from"),
+                    instant(a, "valid_until"),
+                    dates));
+        }
+        found.sort(java.util.Comparator.comparing(m -> m.dates().get(0).startsAt()));
+        return found;
+    }
+
     private static final String ASSIGNMENT_SELECT = """
             SELECT a.id, a.member_id, m.user_id, a.role, a.event_id, a.occurrence_id, lower(a.valid_during) AS valid_from,
                    upper(a.valid_during) AS valid_until, a.created_at

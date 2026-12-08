@@ -4,6 +4,6 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["./**/*.ts", "../src/door/**/*.ts", "../expo-env.d.ts"],
+  "include": ["./**/*.ts", "../src/door/**/*.ts", "../src/logic/**/*.ts", "../expo-env.d.ts"],
   "exclude": ["../src/door/provider.tsx", "../src/door/storage.ts", "../src/door/api.ts"]
 }

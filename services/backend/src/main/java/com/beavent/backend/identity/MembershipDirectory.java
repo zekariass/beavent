@@ -9,6 +9,11 @@ import java.util.UUID;
  */
 public interface MembershipDirectory {
 
+    /**
+     * @param capabilities what the organization has switched on (APPOINTMENTS, EVENTS, ...)
+     * @param permissions the organization-level permission codes the person holds there (an owner holds all of them);
+     *     what an event assignment adds for one event is not in it
+     */
     record Membership(
             UUID orgId,
             String orgName,
@@ -16,7 +21,8 @@ public interface MembershipDirectory {
             String roleCode,
             String roleName,
             boolean isOwner,
-            List<String> capabilities) {}
+            List<String> capabilities,
+            List<String> permissions) {}
 
     List<Membership> activeMemberships(UUID userId);
 }

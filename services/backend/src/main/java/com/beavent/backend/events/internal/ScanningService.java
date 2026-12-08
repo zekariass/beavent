@@ -2,7 +2,9 @@ package com.beavent.backend.events.internal;
 
 import com.beavent.backend.events.Doors;
 import com.beavent.backend.events.Scanning;
+import com.beavent.backend.identity.People;
 import com.beavent.backend.platform.ApiException;
+import com.beavent.backend.platform.Audit;
 import com.beavent.backend.platform.DomainEvent;
 import com.beavent.backend.platform.Outbox;
 import com.beavent.backend.platform.ProblemCode;
@@ -60,6 +62,8 @@ class ScanningService implements Scanning {
     private final TransactionTemplate transactions;
     private final ManifestSigner signer;
     private final Outbox outbox;
+    private final Audit audit;
+    private final People people;
     private final JsonMapper json;
     private final Duration opensBeforeStart;
     private final Duration closesAfterEnd;
@@ -69,6 +73,8 @@ class ScanningService implements Scanning {
             @SystemDb TransactionTemplate transactions,
             ManifestSigner signer,
             Outbox outbox,
+            Audit audit,
+            People people,
             JsonMapper json,
             @Value("${beavent.events.door-opens-before-start:2h}") Duration opensBeforeStart,
             @Value("${beavent.events.door-closes-after-end:6h}") Duration closesAfterEnd) {
@@ -76,6 +82,8 @@ class ScanningService implements Scanning {
         this.transactions = transactions;
         this.signer = signer;
         this.outbox = outbox;
+        this.audit = audit;
+        this.people = people;
         this.json = json;
         this.opensBeforeStart = opensBeforeStart;
         this.closesAfterEnd = closesAfterEnd;
@@ -671,24 +679,66 @@ class ScanningService implements Scanning {
         }
     }
 
+    private static final Set<String> DECISIONS = Set.of("FIRST_STANDS", "SECOND_STANDS");
+
+    private static final String CONFLICT_SELECT = """
+            SELECT c.id, c.ticket_id, c.occurrence_id, c.detected_at, t.serial, t.holder_name,
+                   f.id AS f_id, f.device_id AS f_device, fd.name AS f_name, f.scanned_at AS f_at, f.received_at AS f_rec,
+                   s.id AS s_id, s.device_id AS s_device, sd.name AS s_name, s.scanned_at AS s_at, s.received_at AS s_rec,
+                   r.decision AS r_decision, r.note AS r_note, r.resolved_at AS r_at, r.resolved_by AS r_by
+              FROM events.scan_conflicts c
+              JOIN events.tickets t ON t.id = c.ticket_id
+              JOIN events.scans f ON f.id = c.first_scan_id
+              JOIN events.checkin_devices fd ON fd.id = f.device_id
+              JOIN events.scans s ON s.id = c.second_scan_id
+              JOIN events.checkin_devices sd ON sd.id = s.device_id
+              LEFT JOIN events.scan_conflict_resolutions r ON r.conflict_id = c.id
+             WHERE c.org_id = ? AND c.event_id = ?""";
+
+    private Conflict conflict(Record r) {
+        UUID by = r.get("r_by", UUID.class);
+        return new Conflict(
+                r.get("id", UUID.class),
+                r.get("ticket_id", UUID.class),
+                r.get("serial", String.class),
+                r.get("holder_name", String.class),
+                r.get("occurrence_id", UUID.class),
+                instant(r, "detected_at"),
+                new ConflictScan(
+                        r.get("f_id", UUID.class),
+                        r.get("f_device", UUID.class),
+                        r.get("f_name", String.class),
+                        instant(r, "f_at"),
+                        instant(r, "f_rec")),
+                new ConflictScan(
+                        r.get("s_id", UUID.class),
+                        r.get("s_device", UUID.class),
+                        r.get("s_name", String.class),
+                        instant(r, "s_at"),
+                        instant(r, "s_rec")),
+                by == null
+                        ? null
+                        : new ConflictResolution(
+                                r.get("r_decision", String.class),
+                                r.get("r_note", String.class),
+                                instant(r, "r_at"),
+                                people.find(by).map(People.Person::displayName).orElse("Team member")));
+    }
+
     @Override
-    public List<Conflict> conflicts(UUID orgId, UUID eventId, Set<UUID> onlyOccurrences) {
+    public List<Conflict> conflicts(UUID orgId, UUID eventId, Set<UUID> onlyOccurrences, String state) {
         requireEvent(orgId, eventId);
         if (onlyOccurrences != null && onlyOccurrences.isEmpty()) {
             return List.of();
         }
-        StringBuilder sql = new StringBuilder("""
-                SELECT c.id, c.ticket_id, c.occurrence_id, c.detected_at, t.serial, t.holder_name,
-                       f.id AS f_id, f.device_id AS f_device, fd.name AS f_name, f.scanned_at AS f_at, f.received_at AS f_rec,
-                       s.id AS s_id, s.device_id AS s_device, sd.name AS s_name, s.scanned_at AS s_at, s.received_at AS s_rec
-                  FROM events.scan_conflicts c
-                  JOIN events.tickets t ON t.id = c.ticket_id
-                  JOIN events.scans f ON f.id = c.first_scan_id
-                  JOIN events.checkin_devices fd ON fd.id = f.device_id
-                  JOIN events.scans s ON s.id = c.second_scan_id
-                  JOIN events.checkin_devices sd ON sd.id = s.device_id
-                 WHERE c.org_id = ? AND c.event_id = ?""");
+        if (state != null && !Set.of("OPEN", "RESOLVED").contains(state)) {
+            throw new ApiException(ProblemCode.VALIDATION_FAILED, "state is OPEN or RESOLVED.");
+        }
+        StringBuilder sql = new StringBuilder(CONFLICT_SELECT);
         List<Object> binds = new ArrayList<>(List.of(orgId, eventId));
+        if (state != null) {
+            sql.append(state.equals("OPEN") ? " AND r.id IS NULL" : " AND r.id IS NOT NULL");
+        }
         if (onlyOccurrences != null) {
             sql.append(" AND c.occurrence_id IN (")
                     .append(String.join(
@@ -697,25 +747,71 @@ class ScanningService implements Scanning {
             binds.addAll(onlyOccurrences);
         }
         sql.append(" ORDER BY c.detected_at DESC, c.id LIMIT 200");
-        return system.resultQuery(sql.toString(), binds.toArray())
-                .fetch(r -> new Conflict(
-                        r.get("id", UUID.class),
-                        r.get("ticket_id", UUID.class),
-                        r.get("serial", String.class),
-                        r.get("holder_name", String.class),
-                        r.get("occurrence_id", UUID.class),
-                        instant(r, "detected_at"),
-                        new ConflictScan(
-                                r.get("f_id", UUID.class),
-                                r.get("f_device", UUID.class),
-                                r.get("f_name", String.class),
-                                instant(r, "f_at"),
-                                instant(r, "f_rec")),
-                        new ConflictScan(
-                                r.get("s_id", UUID.class),
-                                r.get("s_device", UUID.class),
-                                r.get("s_name", String.class),
-                                instant(r, "s_at"),
-                                instant(r, "s_rec"))));
+        return system.resultQuery(sql.toString(), binds.toArray()).fetch(this::conflict);
+    }
+
+    @Override
+    public Conflict resolveConflict(
+            UUID orgId,
+            UUID userId,
+            UUID eventId,
+            UUID conflictId,
+            Set<UUID> manageOccurrences,
+            String decision,
+            String note) {
+        if (decision == null || !DECISIONS.contains(decision)) {
+            throw new ApiException(ProblemCode.VALIDATION_FAILED, "decision is FIRST_STANDS or SECOND_STANDS.");
+        }
+        String why = note == null ? "" : note.strip();
+        if (why.length() < 3 || why.length() > 500) {
+            throw new ApiException(ProblemCode.VALIDATION_FAILED, "Say why, in 3 to 500 characters.");
+        }
+        return transactions.execute(status -> {
+            // The conflict row is locked, so two managers deciding at once get one decision and one answer.
+            Record found = system.resultQuery(
+                            "SELECT id, occurrence_id FROM events.scan_conflicts WHERE org_id = ? AND event_id = ?"
+                                    + " AND id = ? FOR UPDATE",
+                            orgId,
+                            eventId,
+                            conflictId)
+                    .fetchOne();
+            if (found == null) {
+                throw new ApiException(ProblemCode.NOT_FOUND, "There is no such double entry.");
+            }
+            if (manageOccurrences != null && !manageOccurrences.contains(found.get("occurrence_id", UUID.class))) {
+                throw new ApiException(ProblemCode.FORBIDDEN, "Your role does not allow this (events.manage).");
+            }
+            Record earlier = system.resultQuery(
+                            "SELECT decision FROM events.scan_conflict_resolutions WHERE conflict_id = ?", conflictId)
+                    .fetchOne();
+            if (earlier != null && !earlier.get("decision", String.class).equals(decision)) {
+                throw new ApiException(
+                        ProblemCode.CONFLICT,
+                        "This double entry was decided already: " + earlier.get("decision", String.class) + ".");
+            }
+            if (earlier == null) {
+                system.execute(
+                        "INSERT INTO events.scan_conflict_resolutions (org_id, event_id, conflict_id, decision, note,"
+                                + " resolved_by) VALUES (?, ?, ?, ?, ?, ?)",
+                        orgId,
+                        eventId,
+                        conflictId,
+                        decision,
+                        why,
+                        userId);
+                audit.record(new Audit.Entry(
+                        Audit.Actor.USER,
+                        userId,
+                        orgId,
+                        "door.conflict_resolved",
+                        "events.scan_conflict",
+                        conflictId.toString(),
+                        null,
+                        Map.of("eventId", eventId, "decision", decision),
+                        why));
+            }
+            return system.resultQuery(CONFLICT_SELECT + " AND c.id = ?", orgId, eventId, conflictId)
+                    .fetchOne(this::conflict);
+        });
     }
 }

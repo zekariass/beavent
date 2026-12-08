@@ -130,6 +130,37 @@ public interface Doors {
 
     List<Assignment> staff(UUID orgId, UUID eventId);
 
+    /** One date an assignment reaches. */
+    record MyDate(UUID occurrenceId, Instant startsAt, Instant endsAt, String timezone, String status) {}
+
+    /**
+     * What one assignment gives the signed-in person: where, as which role, and which dates are still to work.
+     *
+     * @param occurrenceId the one date the assignment is for; {@code null} = every date of the event
+     * @param permissions what the role allows for this event (the organization's permission codes)
+     * @param validUntil when the assignment stops holding; {@code null} = until removed
+     * @param dates the dates it reaches that are not over (a day's grace after the end) or cancelled, soonest first
+     */
+    record MyAssignment(
+            UUID id,
+            UUID orgId,
+            String orgName,
+            UUID eventId,
+            String eventTitle,
+            String eventStatus,
+            UUID occurrenceId,
+            String role,
+            List<String> permissions,
+            Instant validFrom,
+            Instant validUntil,
+            List<MyDate> dates) {}
+
+    /**
+     * The events the person is assigned to work right now ({@code my door events}), in every organization they belong
+     * to: only assignments that hold now, for an event that is not over, with at least one date left. Soonest first.
+     */
+    List<MyAssignment> myAssignments(UUID userId, Instant now);
+
     Assignment assign(UUID orgId, UUID userId, UUID eventId, NewAssignment assignment);
 
     void unassign(UUID orgId, UUID userId, UUID eventId, UUID assignmentId);

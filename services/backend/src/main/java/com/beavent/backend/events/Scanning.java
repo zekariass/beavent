@@ -171,6 +171,16 @@ public interface Scanning {
 
     record ConflictScan(UUID scanId, UUID deviceId, String deviceName, Instant scannedAt, Instant receivedAt) {}
 
+    /**
+     * What the door manager decided about a conflict: which of the two admissions stands, and why. A record only: it
+     * changes no ticket, admission or counter.
+     *
+     * @param decision {@code FIRST_STANDS} or {@code SECOND_STANDS} (may grow)
+     * @param resolvedByName the person's name, as the staff list shows it
+     */
+    record ConflictResolution(String decision, String note, Instant resolvedAt, String resolvedByName) {}
+
+    /** @param resolution {@code null} while nobody has decided */
     record Conflict(
             UUID id,
             UUID ticketId,
@@ -179,7 +189,29 @@ public interface Scanning {
             UUID occurrenceId,
             Instant detectedAt,
             ConflictScan first,
-            ConflictScan second) {}
+            ConflictScan second,
+            ConflictResolution resolution) {}
 
-    List<Conflict> conflicts(UUID orgId, UUID eventId, Set<UUID> onlyOccurrences);
+    /**
+     * @param state {@code OPEN} (nobody decided yet), {@code RESOLVED}, or {@code null} for all
+     */
+    List<Conflict> conflicts(UUID orgId, UUID eventId, Set<UUID> onlyOccurrences, String state);
+
+    /**
+     * Records which admission of a double entry stands (plan 7.3). Decided once: the same decision again is answered with
+     * the first, the other one is refused; nothing else changes.
+     *
+     * @param manageOccurrences the dates the person may manage; {@code null} = every date of the event
+     * @param decision {@code FIRST_STANDS} or {@code SECOND_STANDS}
+     * @throws com.beavent.backend.platform.ApiException {@code NOT_FOUND} (no such conflict in this event),
+     *     {@code FORBIDDEN} (a date the person does not manage), {@code CONFLICT} (decided the other way already)
+     */
+    Conflict resolveConflict(
+            UUID orgId,
+            UUID userId,
+            UUID eventId,
+            UUID conflictId,
+            Set<UUID> manageOccurrences,
+            String decision,
+            String note);
 }

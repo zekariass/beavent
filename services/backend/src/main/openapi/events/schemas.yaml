@@ -1706,6 +1706,64 @@ DoorTicketHitList:
       type: array
       items:
         $ref: '#/DoorTicketHit'
+MyDoorDate:
+  type: object
+  required: [occurrenceId, startsAt, endsAt, timezone, status]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+      description: IANA time zone of the date.
+    status:
+      type: string
+MyDoorAssignment:
+  type: object
+  required: [id, orgId, orgName, eventId, eventStatus, role, permissions, dates]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    orgId:
+      $ref: ../common/schemas.yaml#/Uuid
+    orgName:
+      type: string
+    eventId:
+      $ref: ../common/schemas.yaml#/Uuid
+    eventTitle:
+      type: string
+    eventStatus:
+      type: string
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: The one date the assignment is for; absent for every date of the event.
+    role:
+      type: string
+      description: The event role (`EVENT_MANAGER`, `CHECK_IN`, `BOX_OFFICE`, `SUPPORT`, `HOST`; may grow).
+    permissions:
+      type: array
+      description: What the role allows for this event (organization permission codes).
+      items:
+        type: string
+    validFrom:
+      $ref: ../common/schemas.yaml#/Instant
+    validUntil:
+      $ref: ../common/schemas.yaml#/Instant
+    dates:
+      type: array
+      items:
+        $ref: '#/MyDoorDate'
+MyDoorAssignmentList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/MyDoorAssignment'
 DoorConflictScan:
   type: object
   required: [scanId, deviceId, deviceName, scannedAt, receivedAt]
@@ -1720,6 +1778,34 @@ DoorConflictScan:
       $ref: ../common/schemas.yaml#/Instant
     receivedAt:
       $ref: ../common/schemas.yaml#/Instant
+DoorConflictResolution:
+  type: object
+  description: >-
+    What the door manager decided: which of the two admissions stands, and why. A record only; it changes no ticket,
+    admission or count.
+  required: [decision, note, resolvedAt, resolvedByName]
+  properties:
+    decision:
+      type: string
+      description: "`FIRST_STANDS` or `SECOND_STANDS` (may grow)."
+    note:
+      type: string
+    resolvedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    resolvedByName:
+      type: string
+DoorConflictResolveRequest:
+  type: object
+  required: [decision, note]
+  properties:
+    decision:
+      type: string
+      enum: [FIRST_STANDS, SECOND_STANDS]
+    note:
+      type: string
+      minLength: 3
+      maxLength: 500
+      description: Why, in the manager's words (kept with the decision).
 DoorConflict:
   type: object
   required: [id, ticketId, serial, occurrenceId, detectedAt, first, second]
@@ -1740,6 +1826,8 @@ DoorConflict:
       $ref: '#/DoorConflictScan'
     second:
       $ref: '#/DoorConflictScan'
+    resolution:
+      $ref: '#/DoorConflictResolution'
 DoorConflictList:
   type: object
   required: [items]
