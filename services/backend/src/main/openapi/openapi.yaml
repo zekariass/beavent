@@ -602,6 +602,8 @@ paths:
     $ref: ./marketing/paths.yaml#/marketingLink
   /v1/orgs/{orgId}/customers/{customerId}/marketing-consent:
     $ref: ./marketing/paths.yaml#/marketingConsent
+  /v1/orgs/{orgId}/customers/{customerId}/marketing-consents:
+    $ref: ./marketing/paths.yaml#/marketingConsents
   /v1/public/links/{code}:
     $ref: ./marketing/paths.yaml#/publicLink
   /v1/public/marketing/stop/{token}:

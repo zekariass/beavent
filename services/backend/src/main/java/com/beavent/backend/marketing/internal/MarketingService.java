@@ -3,17 +3,15 @@ package com.beavent.backend.marketing.internal;
 import com.beavent.backend.marketing.Marketing;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.Audit;
+import com.beavent.backend.platform.EmailGateway;
 import com.beavent.backend.platform.Ids;
 import com.beavent.backend.platform.ProblemCode;
+import com.beavent.backend.platform.PushGateway;
 import com.beavent.backend.platform.RateLimiter;
 import com.beavent.backend.platform.SmsGateway;
 import com.beavent.backend.platform.SystemDb;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -25,7 +23,6 @@ import java.util.UUID;
 import org.jooq.DSLContext;
 import org.jooq.JSONB;
 import org.jooq.Record;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.core.type.TypeReference;
@@ -35,18 +32,18 @@ import tools.jackson.databind.json.JsonMapper;
 class MarketingService implements Marketing {
 
     private static final TypeReference<Map<String, String>> TEXTS = new TypeReference<>() {};
-    private static final String ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
-    private static final SecureRandom RANDOM = new SecureRandom();
     private static final int LINK_CODE_LENGTH = 8;
-    private static final int DEFAULT_PAST_DAYS = 365;
-    private static final int DEFAULT_LAPSED_DAYS = 90;
+    private static final List<String> LANGUAGES = List.of("am", "en");
 
     private final DSLContext system;
     private final TransactionTemplate transactions;
     private final JsonMapper json;
     private final Audit audit;
     private final SmsGateway sms;
+    private final EmailGateway email;
+    private final PushGateway push;
     private final RateLimiter rateLimiter;
+    private final Outreach outreach;
     private final String webUrl;
 
     MarketingService(
@@ -55,133 +52,99 @@ class MarketingService implements Marketing {
             JsonMapper json,
             Audit audit,
             SmsGateway sms,
+            EmailGateway email,
+            PushGateway push,
             RateLimiter rateLimiter,
-            @Value("${beavent.web.public-url}") String webUrl) {
+            Outreach outreach) {
         this.system = system;
         this.transactions = transactions;
         this.json = json;
         this.audit = audit;
         this.sms = sms;
+        this.email = email;
+        this.push = push;
         this.rateLimiter = rateLimiter;
-        this.webUrl = webUrl.replaceAll("/+$", "");
+        this.outreach = outreach;
+        this.webUrl = outreach.webUrl();
     }
 
     // --- shared -----------------------------------------------------------------------------------------------
 
     private static String token(int length) {
-        StringBuilder out = new StringBuilder(length);
-        for (int i = 0; i < length; i++) {
-            out.append(ALPHABET.charAt(RANDOM.nextInt(ALPHABET.length())));
-        }
-        return out.toString();
-    }
-
-    static String hash(String phone) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(phone.getBytes(StandardCharsets.UTF_8));
-            StringBuilder out = new StringBuilder();
-            for (byte b : digest) {
-                out.append(String.format("%02x", b));
-            }
-            return out.toString();
-        } catch (java.security.NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return Outreach.token(length);
     }
 
     private static Instant instant(Record r, String field) {
-        OffsetDateTime at = r.get(field, OffsetDateTime.class);
-        return at == null ? null : at.toInstant();
+        return Outreach.instant(r, field);
+    }
+
+    private static String channelOf(String channel) {
+        String c = channel == null ? "SMS" : channel.strip().toUpperCase(java.util.Locale.ROOT);
+        if (!CHANNELS.contains(c)) {
+            throw new ApiException(ProblemCode.VALIDATION_FAILED, "Choose text message, email or push.");
+        }
+        return c;
     }
 
     // --- audiences --------------------------------------------------------------------------------------------
 
-    /** One person a campaign can reach. */
-    private record Person(
-            UUID userId, UUID customerId, String phone, String firstName, String language, boolean suppressed) {}
-
-    private List<Person> people(UUID orgId, Audience audience, Integer days, Instant now) {
-        List<Record> rows;
-        if (audience == Audience.FOLLOWERS) {
-            rows = system.resultQuery("""
-                            SELECT f.user_id, NULL::uuid AS customer_id, u.phone_e164 AS phone, p.first_name,
-                                   u.preferred_language AS language, NULL::timestamptz AS last_visit,
-                                   EXISTS (SELECT 1 FROM comms.suppressions s
-                                            WHERE s.channel = 'SMS' AND (s.org_id = ? OR s.org_id IS NULL)
-                                              AND s.destination_hash = encode(sha256(convert_to(u.phone_e164, 'UTF8')), 'hex')) AS suppressed
-                              FROM discovery.follows f
-                              JOIN iam.users u ON u.id = f.user_id AND u.status = 'ACTIVE'
-                                              AND u.phone_verified_at IS NOT NULL AND u.phone_e164 IS NOT NULL
-                              LEFT JOIN iam.user_profiles p ON p.user_id = u.id
-                             WHERE f.org_id = ? AND f.notify
-                            """, orgId, orgId).fetch();
-        } else {
-            rows = system.resultQuery("""
-                            SELECT c.user_id, c.id AS customer_id, c.phone_e164 AS phone, c.first_name,
-                                   c.preferred_language AS language,
-                                   (SELECT max(a.ends_at) FROM scheduling.appointments a
-                                     WHERE a.org_id = c.org_id AND a.customer_id = c.id AND a.status = 'COMPLETED') AS last_visit,
-                                   EXISTS (SELECT 1 FROM comms.suppressions s
-                                            WHERE s.channel = 'SMS' AND (s.org_id = ? OR s.org_id IS NULL)
-                                              AND s.destination_hash = encode(sha256(convert_to(c.phone_e164, 'UTF8')), 'hex')) AS suppressed
-                              FROM crm.customers c
-                             WHERE c.org_id = ? AND c.status = 'ACTIVE' AND NOT c.is_blocked AND c.phone_e164 IS NOT NULL
-                               AND coalesce((SELECT k.granted FROM crm.customer_consents k
-                                              WHERE k.org_id = c.org_id AND k.customer_id = c.id AND k.purpose = 'MARKETING_SMS'
-                                              ORDER BY k.captured_at DESC, k.id DESC LIMIT 1), false)
-                            """, orgId, orgId).fetch();
-        }
-        int window =
-                days != null ? days : audience == Audience.LAPSED_CLIENTS ? DEFAULT_LAPSED_DAYS : DEFAULT_PAST_DAYS;
-        Instant since = now.minus(Duration.ofDays(window));
-        Set<String> seen = new HashSet<>();
-        List<Person> out = new ArrayList<>();
-        for (Record r : rows) {
-            Instant last = instant(r, "last_visit");
-            if (audience == Audience.PAST_CLIENTS && (last == null || last.isBefore(since))) continue;
-            if (audience == Audience.LAPSED_CLIENTS && (last == null || !last.isBefore(since))) continue;
-            String phone = r.get("phone", String.class);
-            if (!seen.add(phone)) continue;
-            out.add(new Person(
-                    r.get("user_id", UUID.class),
-                    r.get("customer_id", UUID.class),
-                    phone,
-                    r.get("first_name", String.class),
-                    r.get("language", String.class),
-                    r.get("suppressed", Boolean.class)));
-        }
-        return out;
-    }
-
     @Override
-    public AudienceCount audience(UUID orgId, Audience audience, Integer days) {
-        List<Person> all = people(orgId, audience, days, Instant.now());
-        int suppressed = (int) all.stream().filter(Person::suppressed).count();
-        return new AudienceCount(audience, all.size() - suppressed, suppressed);
+    public AudienceCount audience(UUID orgId, Audience audience, Integer days, String channel) {
+        String c = channelOf(channel);
+        List<Outreach.Person> all = outreach.people(orgId, audience, days, Instant.now(), c, null);
+        int suppressed = (int) all.stream().filter(Outreach.Person::suppressed).count();
+        return new AudienceCount(audience, c, all.size() - suppressed, suppressed);
     }
 
     // --- campaigns --------------------------------------------------------------------------------------------
 
     private static final String CAMPAIGN = """
-            SELECT id, name, audience, days, location_id, content, status, scheduled_at, sent_at, created_at
+            SELECT id, name, audience, days, location_id, content, subjects, array_to_string(channels, ',') AS channels,
+                   status, scheduled_at, sent_at, created_at, stats
               FROM marketing.campaigns
             """;
 
-    private Stats stats(UUID campaignId) {
-        Record r = system.resultQuery("""
-                        SELECT count(*) AS n,
+    private Stats stats(UUID campaignId, Record campaign) {
+        List<ChannelStats> byChannel = new ArrayList<>();
+        int recipients = 0, sent = 0, failed = 0, suppressed = 0, clicks = 0;
+        long cost = 0;
+        for (Record r : system.resultQuery("""
+                        SELECT channel, count(*) AS n,
                                count(*) FILTER (WHERE status IN ('SENT','DELIVERED')) AS sent,
                                count(*) FILTER (WHERE status = 'FAILED') AS failed,
                                count(*) FILTER (WHERE status IN ('SUPPRESSED_NO_CONSENT','SUPPRESSED_OPTED_OUT')) AS suppressed,
-                               count(*) FILTER (WHERE clicked_at IS NOT NULL) AS clicks
-                          FROM marketing.campaign_recipients WHERE campaign_id = ?
-                        """, campaignId).fetchSingle();
+                               count(*) FILTER (WHERE clicked_at IS NOT NULL) AS clicks,
+                               coalesce(sum(cost_minor) FILTER (WHERE status IN ('SENT','DELIVERED')), 0) AS cost
+                          FROM marketing.campaign_recipients WHERE campaign_id = ? GROUP BY channel ORDER BY channel
+                        """, campaignId).fetch()) {
+            ChannelStats c = new ChannelStats(
+                    r.get("channel", String.class),
+                    r.get("n", Integer.class),
+                    r.get("sent", Integer.class),
+                    r.get("failed", Integer.class),
+                    r.get("suppressed", Integer.class),
+                    r.get("clicks", Integer.class),
+                    r.get("cost", Long.class));
+            byChannel.add(c);
+            recipients += c.recipients();
+            sent += c.sent();
+            failed += c.failed();
+            suppressed += c.suppressed();
+            clicks += c.clicks();
+            cost += c.costMinor();
+        }
+        int capped = 0;
+        JSONB raw = campaign == null ? null : campaign.get("stats", JSONB.class);
+        if (raw != null) {
+            var node = json.readTree(raw.data());
+            capped = node.path("capped").asInt(0);
+        }
         return new Stats(
-                r.get("n", Integer.class),
-                r.get("sent", Integer.class),
-                r.get("failed", Integer.class),
-                r.get("suppressed", Integer.class),
-                r.get("clicks", Integer.class));
+                recipients, sent, failed, suppressed, clicks, capped, cost, outreach.costCurrency(), byChannel);
+    }
+
+    private static List<String> channelsOf(String joined) {
+        return joined == null || joined.isBlank() ? List.of("SMS") : List.of(joined.split(","));
     }
 
     private Campaign campaign(Record r) {
@@ -193,10 +156,12 @@ class MarketingService implements Marketing {
                 r.get("days", Integer.class),
                 r.get("location_id", UUID.class),
                 json.readValue(r.get("content", JSONB.class).data(), TEXTS),
+                channelsOf(r.get("channels", String.class)),
+                json.readValue(r.get("subjects", JSONB.class).data(), TEXTS),
                 r.get("status", String.class),
                 instant(r, "scheduled_at"),
                 instant(r, "sent_at"),
-                stats(id),
+                stats(id, r),
                 instant(r, "created_at"));
     }
 
@@ -223,17 +188,35 @@ class MarketingService implements Marketing {
                 .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "There is no such campaign."));
     }
 
-    private Map<String, String> checked(Draft draft) {
+    /** What a draft holds once it is checked: the texts, the channels (in order) and the subjects. */
+    private record Checked(Map<String, String> texts, List<String> channels, Map<String, String> subjects) {}
+
+    private Checked checked(Draft draft) {
         if (draft.name() == null || draft.name().isBlank() || draft.name().length() > 80) {
             throw new ApiException(ProblemCode.VALIDATION_FAILED, "Give the campaign a name of up to 80 characters.");
         }
+        List<String> channels = new ArrayList<>();
+        if (draft.channels() != null) {
+            for (String channel : draft.channels()) {
+                String c = channelOf(channel);
+                if (!channels.contains(c)) channels.add(c);
+            }
+        }
+        if (channels.isEmpty()) channels.add("SMS");
         Map<String, String> texts = new LinkedHashMap<>();
-        for (String lang : List.of("am", "en")) {
+        for (String lang : LANGUAGES) {
             String text = draft.texts() == null ? null : draft.texts().get(lang);
             if (text != null && !text.isBlank()) {
-                if (text.strip().codePointCount(0, text.strip().length()) > MAX_TEXT) {
+                int length = text.strip().codePointCount(0, text.strip().length());
+                if (length > MAX_TEXT) {
                     throw new ApiException(
                             ProblemCode.VALIDATION_FAILED, "Keep each text under " + MAX_TEXT + " characters.");
+                }
+                if (channels.contains("PUSH") && length > MAX_PUSH_TEXT) {
+                    throw new ApiException(
+                            ProblemCode.VALIDATION_FAILED,
+                            "A text that goes out as a push notification must be under " + MAX_PUSH_TEXT
+                                    + " characters.");
                 }
                 texts.put(lang, text.strip());
             }
@@ -241,13 +224,23 @@ class MarketingService implements Marketing {
         if (texts.isEmpty()) {
             throw new ApiException(ProblemCode.VALIDATION_FAILED, "Write the message in Amharic, English, or both.");
         }
+        Map<String, String> subjects = new LinkedHashMap<>();
+        for (String lang : LANGUAGES) {
+            String subject = draft.subjects() == null ? null : draft.subjects().get(lang);
+            if (subject != null && !subject.isBlank()) {
+                if (subject.strip().codePointCount(0, subject.strip().length()) > 80) {
+                    throw new ApiException(ProblemCode.VALIDATION_FAILED, "Keep the subject under 80 characters.");
+                }
+                subjects.put(lang, subject.strip());
+            }
+        }
         if (draft.audience() == null) {
             throw new ApiException(ProblemCode.VALIDATION_FAILED, "Choose who to send it to.");
         }
         if (draft.days() != null && (draft.days() < 1 || draft.days() > 1095)) {
             throw new ApiException(ProblemCode.VALIDATION_FAILED, "Choose a number of days from 1 to 1095.");
         }
-        return texts;
+        return new Checked(texts, channels, subjects);
     }
 
     private void checkPlace(UUID orgId, UUID locationId) {
@@ -263,19 +256,23 @@ class MarketingService implements Marketing {
 
     @Override
     public Campaign create(UUID orgId, UUID userId, Draft draft) {
-        Map<String, String> texts = checked(draft);
+        Checked ok = checked(draft);
         checkPlace(orgId, draft.locationId());
         UUID id = Ids.newId();
         system.execute(
                 """
-                INSERT INTO marketing.campaigns (id, org_id, name, channel, audience, content, location_id, days, created_by)
-                VALUES (?, ?, ?, 'SMS', ?, ?::jsonb, ?, ?, ?)
+                INSERT INTO marketing.campaigns (id, org_id, name, channel, channels, subjects, audience, content,
+                                                 location_id, days, created_by)
+                VALUES (?, ?, ?, ?, string_to_array(?, ','), ?::jsonb, ?, ?::jsonb, ?, ?, ?)
                 """,
                 id,
                 orgId,
                 draft.name().strip(),
+                ok.channels().get(0),
+                String.join(",", ok.channels()),
+                json.writeValueAsString(ok.subjects()),
                 draft.audience().name(),
-                json.writeValueAsString(texts),
+                json.writeValueAsString(ok.texts()),
                 draft.locationId(),
                 draft.days(),
                 userId);
@@ -288,19 +285,22 @@ class MarketingService implements Marketing {
         if (!"DRAFT".equals(current.status())) {
             throw new ApiException(ProblemCode.CONFLICT, "A campaign that was started cannot be changed.");
         }
-        Map<String, String> texts = checked(draft);
+        Checked ok = checked(draft);
         checkPlace(orgId, draft.locationId());
         system.execute(
                 """
                 UPDATE marketing.campaigns SET name = ?, audience = ?, content = ?::jsonb, location_id = ?, days = ?,
-                       updated_at = now()
+                       channel = ?, channels = string_to_array(?, ','), subjects = ?::jsonb, updated_at = now()
                  WHERE org_id = ? AND id = ?
                 """,
                 draft.name().strip(),
                 draft.audience().name(),
-                json.writeValueAsString(texts),
+                json.writeValueAsString(ok.texts()),
                 draft.locationId(),
                 draft.days(),
+                ok.channels().get(0),
+                String.join(",", ok.channels()),
+                json.writeValueAsString(ok.subjects()),
                 orgId,
                 campaignId);
         return require(orgId, campaignId);
@@ -317,61 +317,116 @@ class MarketingService implements Marketing {
         system.execute("DELETE FROM marketing.campaigns WHERE org_id = ? AND id = ?", orgId, campaignId);
     }
 
-    /** The place the link opens: the campaign's, else the business's first active one. */
-    private Record place(UUID orgId, UUID locationId) {
-        return system.resultQuery("""
-                        SELECT o.slug::text AS business, o.display_name, l.slug::text AS location
-                          FROM tenant.organizations o
-                          LEFT JOIN tenant.locations l ON l.org_id = o.id AND l.status = 'ACTIVE'
-                               AND (?::uuid IS NULL OR l.id = ?::uuid)
-                         WHERE o.id = ?
-                         ORDER BY l.created_at LIMIT 1
-                        """, locationId, locationId, orgId).fetchOne();
-    }
-
-    private String venueUrl(Record place) {
-        String location = place.get("location", String.class);
-        return webUrl + "/en/b/" + place.get("business", String.class) + (location == null ? "" : "/" + location);
+    /** One message as a person reads it on a channel, with the sample name and links. */
+    private Preview render(
+            String channel,
+            String lang,
+            Map<String, String> texts,
+            Map<String, String> subjects,
+            String name,
+            String business,
+            String link,
+            String stop) {
+        String text = Messages.pick(Map.of(lang, texts.getOrDefault(lang, "")), lang);
+        String subject = Messages.subject(subjects, lang, business);
+        String body = switch (channel) {
+            case "EMAIL" -> Messages.composeEmail(text, name, lang, business, link, stop);
+            case "PUSH" -> Messages.composePush(text, name);
+            default -> Messages.compose(text, name, lang, link, stop);
+        };
+        boolean sms = "SMS".equals(channel);
+        return new Preview(
+                channel,
+                lang,
+                sms ? null : subject,
+                body,
+                body.codePointCount(0, body.length()),
+                sms ? Messages.segments(body) : 0);
     }
 
     @Override
     public List<Preview> preview(UUID orgId, UUID campaignId) {
         Campaign c = require(orgId, campaignId);
+        String business = outreach.place(orgId, c.locationId()).get("display_name", String.class);
         List<Preview> out = new ArrayList<>();
-        for (String lang : List.of("en", "am")) {
-            if (c.texts().get(lang) == null) continue;
-            String text = Messages.compose(
-                    c.texts().get(lang),
-                    "Meron",
-                    lang,
-                    webUrl + "/l/" + Messages.SAMPLE_TOKEN,
-                    webUrl + "/u/" + Messages.SAMPLE_TOKEN);
-            out.add(new Preview(lang, text, text.codePointCount(0, text.length()), Messages.segments(text)));
+        for (String channel : c.channels()) {
+            for (String lang : List.of("en", "am")) {
+                if (c.texts().get(lang) == null) continue;
+                out.add(render(
+                        channel,
+                        lang,
+                        c.texts(),
+                        c.subjects(),
+                        "Meron",
+                        business,
+                        webUrl + "/l/" + Messages.SAMPLE_TOKEN,
+                        webUrl + "/u/" + Messages.SAMPLE_TOKEN));
+            }
         }
         return out;
     }
 
     @Override
-    public Preview testSend(UUID orgId, UUID campaignId, UUID userId) {
+    public Preview testSend(UUID orgId, UUID campaignId, UUID userId, String channelName) {
         Campaign c = require(orgId, campaignId);
+        String channel = channelName == null ? c.channels().get(0) : channelOf(channelName);
+        if (!c.channels().contains(channel)) {
+            throw new ApiException(ProblemCode.VALIDATION_FAILED, "This campaign does not go out on that channel.");
+        }
         rateLimiter.hit("marketing:test:" + userId, 10, Duration.ofDays(1));
         Record me = system.resultQuery(
-                        "SELECT u.phone_e164, u.preferred_language, p.first_name FROM iam.users u"
-                                + " LEFT JOIN iam.user_profiles p ON p.user_id = u.id"
-                                + " WHERE u.id = ? AND u.phone_verified_at IS NOT NULL",
+                        "SELECT CASE WHEN u.phone_verified_at IS NOT NULL THEN u.phone_e164 END AS phone,"
+                                + " CASE WHEN u.email_verified_at IS NOT NULL THEN u.email::text END AS email,"
+                                + " u.preferred_language, p.first_name FROM iam.users u"
+                                + " LEFT JOIN iam.user_profiles p ON p.user_id = u.id WHERE u.id = ?",
                         userId)
                 .fetchOne();
-        if (me == null || me.get("phone_e164") == null) {
-            throw new ApiException(
-                    ProblemCode.CONSTRAINT_VIOLATION, "Add and confirm your phone number to get a test message.");
+        String lang = me != null && "am".equals(me.get("preferred_language", String.class)) ? "am" : "en";
+        String name = me == null ? null : me.get("first_name", String.class);
+        String lastLang = c.texts().containsKey(lang)
+                ? lang
+                : c.texts().keySet().iterator().next();
+        Map<String, String> texts = Map.of(lastLang, c.texts().get(lastLang));
+        String business = outreach.place(orgId, c.locationId()).get("display_name", String.class);
+        String url = outreach.venueUrl(outreach.place(orgId, c.locationId()));
+        Preview p = render(channel, lastLang, texts, c.subjects(), name, business, url, webUrl + "/u/test");
+        switch (channel) {
+            case "EMAIL" -> {
+                String to = me == null ? null : me.get("email", String.class);
+                if (to == null) {
+                    throw new ApiException(
+                            ProblemCode.CONSTRAINT_VIOLATION,
+                            "Add and confirm your email address to get a test message.");
+                }
+                email.send(to, "[Test] " + p.subject(), p.text());
+            }
+            case "PUSH" -> {
+                List<String> tokens = system.resultQuery(
+                                "SELECT push_token FROM iam.devices WHERE user_id = ? AND push_token IS NOT NULL"
+                                        + " AND disabled_at IS NULL",
+                                userId)
+                        .fetch(0, String.class);
+                if (tokens.isEmpty()) {
+                    throw new ApiException(
+                            ProblemCode.CONSTRAINT_VIOLATION,
+                            "Turn on notifications in the Beavent app on your phone to get a test message.");
+                }
+                push.send(tokens, new PushGateway.Message("[Test] " + p.subject(), p.text(), Map.of()));
+            }
+            default -> {
+                String to = me == null ? null : me.get("phone", String.class);
+                if (to == null) {
+                    throw new ApiException(
+                            ProblemCode.CONSTRAINT_VIOLATION,
+                            "Add and confirm your phone number to get a test message.");
+                }
+                String body = "[Test] " + p.text();
+                sms.send(to, SmsGateway.Channel.SMS, body);
+                return new Preview(
+                        "SMS", lastLang, null, body, body.codePointCount(0, body.length()), Messages.segments(body));
+            }
         }
-        String lang = "am".equals(me.get("preferred_language", String.class)) ? "am" : "en";
-        String text = Messages.pick(c.texts(), lang);
-        String url = venueUrl(place(orgId, c.locationId()));
-        String body =
-                "[Test] " + Messages.compose(text, me.get("first_name", String.class), lang, url, webUrl + "/u/test");
-        sms.send(me.get("phone_e164", String.class), SmsGateway.Channel.SMS, body);
-        return new Preview(lang, body, body.codePointCount(0, body.length()), Messages.segments(body));
+        return p;
     }
 
     @Override
@@ -382,7 +437,8 @@ class MarketingService implements Marketing {
         }
         transactions.executeWithoutResult(s -> {
             Record row = system.resultQuery(
-                            "SELECT status, audience, days FROM marketing.campaigns WHERE org_id = ? AND id = ? FOR UPDATE",
+                            "SELECT status, audience, days, array_to_string(channels, ',') AS channels"
+                                    + " FROM marketing.campaigns WHERE org_id = ? AND id = ? FOR UPDATE",
                             orgId,
                             campaignId)
                     .fetchOne();
@@ -403,9 +459,21 @@ class MarketingService implements Marketing {
                         ProblemCode.CONSTRAINT_VIOLATION,
                         "At most " + MAX_CAMPAIGNS_PER_DAY + " campaigns can be started a day.");
             }
-            AudienceCount count = audience(
-                    orgId, Audience.valueOf(row.get("audience", String.class)), row.get("days", Integer.class));
-            if (count.reachable() == 0) {
+            if (outreach.remainingToday(orgId, now) == 0) {
+                throw new ApiException(
+                        ProblemCode.CONSTRAINT_VIOLATION,
+                        "The daily limit of " + outreach.dailyCap() + " marketing messages was reached. Try tomorrow.");
+            }
+            int reachable = 0;
+            for (String channel : channelsOf(row.get("channels", String.class))) {
+                reachable += audience(
+                                orgId,
+                                Audience.valueOf(row.get("audience", String.class)),
+                                row.get("days", Integer.class),
+                                channel)
+                        .reachable();
+            }
+            if (reachable == 0) {
                 throw new ApiException(ProblemCode.CONSTRAINT_VIOLATION, "There is nobody to send this to yet.");
             }
             system.execute(
@@ -422,7 +490,7 @@ class MarketingService implements Marketing {
                     "marketing.campaign",
                     campaignId.toString(),
                     null,
-                    Map.of("at", when.toString(), "reachable", count.reachable()),
+                    Map.of("at", when.toString(), "reachable", reachable),
                     null));
         });
         return require(orgId, campaignId);
@@ -480,10 +548,11 @@ class MarketingService implements Marketing {
         return started;
     }
 
-    /** Queues one campaign's messages. Runs in a system transaction. */
+    /** Queues one campaign's messages, channel by channel. Runs in a system transaction. */
     private boolean start(UUID campaignId, Instant now) {
         Record c = system.resultQuery(
-                        "SELECT org_id, audience, days, location_id, content FROM marketing.campaigns"
+                        "SELECT org_id, audience, days, location_id, content, subjects,"
+                                + " array_to_string(channels, ',') AS channels FROM marketing.campaigns"
                                 + " WHERE id = ? AND status = 'SCHEDULED' FOR UPDATE SKIP LOCKED",
                         campaignId)
                 .fetchOne();
@@ -492,77 +561,45 @@ class MarketingService implements Marketing {
         }
         UUID orgId = c.get("org_id", UUID.class);
         Map<String, String> texts = json.readValue(c.get("content", JSONB.class).data(), TEXTS);
-        Record place = place(orgId, c.get("location_id", UUID.class));
+        Map<String, String> subjects =
+                json.readValue(c.get("subjects", JSONB.class).data(), TEXTS);
+        Record place = outreach.place(orgId, c.get("location_id", UUID.class));
         String orgLanguage = system.resultQuery("SELECT default_language FROM tenant.organizations WHERE id = ?", orgId)
                 .fetchOne(0, String.class);
         system.execute(
                 "UPDATE marketing.campaigns SET status = 'SENDING', updated_at = now() WHERE id = ?", campaignId);
 
-        List<Person> all =
-                people(orgId, Audience.valueOf(c.get("audience", String.class)), c.get("days", Integer.class), now);
+        // The campaign's own limit and what is left of the business's day (campaigns and automations together).
+        int budget = Math.min(outreach.perCampaignCap(), outreach.remainingToday(orgId, now));
         int queued = 0;
         int suppressed = 0;
-        for (Person person : all) {
-            if (person.suppressed()) {
-                suppressed++;
-                continue;
-            }
-            if (queued >= MAX_RECIPIENTS) {
-                break;
-            }
-            String token = token(16);
-            UUID recipient = Ids.newId();
-            int inserted = system.execute(
-                    """
-                    INSERT INTO marketing.campaign_recipients
-                      (id, org_id, campaign_id, customer_id, user_id, destination_hash, token)
-                    VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (campaign_id, destination_hash) DO NOTHING
-                    """,
-                    recipient,
+        int capped = 0;
+        Outreach.Source source = new Outreach.Source(campaignId, null, null, null);
+        for (String channel : channelsOf(c.get("channels", String.class))) {
+            List<Outreach.Person> all = outreach.people(
                     orgId,
-                    campaignId,
-                    person.customerId(),
-                    person.userId(),
-                    hash(person.phone()),
-                    token);
-            if (inserted == 0) continue;
-            String language = person.language() != null ? person.language() : orgLanguage;
-            String text = Messages.compose(
-                    Messages.pick(texts, language),
-                    person.firstName(),
-                    "am".equals(language) ? "am" : "en",
-                    webUrl + "/l/" + token,
-                    webUrl + "/u/" + token);
-            UUID notification = Ids.newId();
-            Map<String, Object> data = new LinkedHashMap<>();
-            data.put("campaignId", campaignId.toString());
-            data.put("token", token);
-            data.put("text", text);
-            data.put("business", place.get("display_name", String.class));
-            data.put("timezone", "Africa/Addis_Ababa");
-            system.execute(
-                    """
-                    INSERT INTO comms.notifications
-                      (id, org_id, recipient_user_id, recipient_customer_id, category, template_code, data, show_in_app,
-                       dedupe_key, send_after)
-                    VALUES (?, ?, ?, ?, 'MARKETING', 'MARKETING_CAMPAIGN', ?::jsonb, false, ?, ?::timestamptz)
-                    """,
-                    notification,
-                    orgId,
-                    person.customerId() == null ? person.userId() : null,
-                    person.customerId(),
-                    json.writeValueAsString(data),
-                    "campaign:" + campaignId + ":" + recipient,
-                    now.toString());
-            system.execute(
-                    "UPDATE marketing.campaign_recipients SET notification_id = ? WHERE id = ?",
-                    notification,
-                    recipient);
-            queued++;
+                    Audience.valueOf(c.get("audience", String.class)),
+                    c.get("days", Integer.class),
+                    now,
+                    channel,
+                    null);
+            for (Outreach.Person person : all) {
+                if (person.suppressed()) {
+                    suppressed++;
+                    continue;
+                }
+                if (queued >= budget) {
+                    capped++;
+                    continue;
+                }
+                if (outreach.queue(orgId, source, person, channel, texts, subjects, place, orgLanguage, now)) {
+                    queued++;
+                }
+            }
         }
         system.execute(
                 "UPDATE marketing.campaigns SET status = 'SENT', sent_at = now(), updated_at = now(), stats = ?::jsonb WHERE id = ?",
-                json.writeValueAsString(Map.of("queued", queued, "left_out", suppressed)),
+                json.writeValueAsString(Map.of("queued", queued, "left_out", suppressed, "capped", capped)),
                 campaignId);
         return true;
     }
@@ -660,8 +697,11 @@ class MarketingService implements Marketing {
                     link.get("name", String.class)));
         }
         Record r = system.resultQuery("""
-                        SELECT r.id, r.org_id, r.campaign_id, c.location_id, c.name
-                          FROM marketing.campaign_recipients r JOIN marketing.campaigns c ON c.id = r.campaign_id
+                        SELECT r.id, r.org_id, r.channel, r.campaign_id, r.automation_id,
+                               coalesce(c.location_id, a.location_id) AS location_id, a.trigger
+                          FROM marketing.campaign_recipients r
+                          LEFT JOIN marketing.campaigns c ON c.id = r.campaign_id
+                          LEFT JOIN marketing.automations a ON a.id = r.automation_id
                          WHERE r.token = ?
                         """, code).fetchOne();
         if (r == null) {
@@ -670,16 +710,19 @@ class MarketingService implements Marketing {
         system.execute(
                 "UPDATE marketing.campaign_recipients SET clicked_at = coalesce(clicked_at, now()) WHERE id = ?",
                 r.get("id", UUID.class));
+        boolean automation = r.get("automation_id", UUID.class) != null;
         return Optional.of(target(
                 r.get("org_id", UUID.class),
                 r.get("location_id", UUID.class),
-                "sms",
-                "campaign",
-                r.get("campaign_id", UUID.class).toString()));
+                r.get("channel", String.class).toLowerCase(java.util.Locale.ROOT),
+                automation ? "automation" : "campaign",
+                automation
+                        ? r.get("trigger", String.class).toLowerCase(java.util.Locale.ROOT)
+                        : r.get("campaign_id", UUID.class).toString()));
     }
 
     private Target target(UUID orgId, UUID locationId, String source, String medium, String campaign) {
-        Record place = place(orgId, locationId);
+        Record place = outreach.place(orgId, locationId);
         String location = place.get("location", String.class);
         String path = "/b/" + place.get("business", String.class) + (location == null ? "" : "/" + location);
         Map<String, String> params = new LinkedHashMap<>();
@@ -692,21 +735,37 @@ class MarketingService implements Marketing {
     // --- agreement and stopping -------------------------------------------------------------------------------
 
     @Override
-    public Consent consent(UUID orgId, UUID customerId) {
+    public Consent consent(UUID orgId, UUID customerId, String channelName) {
+        String channel = channelOf(channelName);
         Record r = system.resultQuery(
                         "SELECT granted, captured_at, source FROM crm.customer_consents WHERE org_id = ? AND customer_id = ?"
-                                + " AND purpose = 'MARKETING_SMS' ORDER BY captured_at DESC, id DESC LIMIT 1",
+                                + " AND purpose = ? ORDER BY captured_at DESC, id DESC LIMIT 1",
                         orgId,
-                        customerId)
+                        customerId,
+                        Marketing.purpose(channel))
                 .fetchOne();
         return r == null
-                ? new Consent(false, null, null)
+                ? new Consent(channel, false, null, null)
                 : new Consent(
-                        r.get("granted", Boolean.class), instant(r, "captured_at"), r.get("source", String.class));
+                        channel,
+                        r.get("granted", Boolean.class),
+                        instant(r, "captured_at"),
+                        r.get("source", String.class));
     }
 
     @Override
-    public Consent recordConsent(UUID orgId, UUID customerId, UUID userId, boolean granted, String note) {
+    public List<Consent> consents(UUID orgId, UUID customerId) {
+        List<Consent> out = new ArrayList<>();
+        for (String channel : CHANNELS) {
+            out.add(consent(orgId, customerId, channel));
+        }
+        return out;
+    }
+
+    @Override
+    public Consent recordConsent(
+            UUID orgId, UUID customerId, UUID userId, String channelName, boolean granted, String note) {
+        String channel = channelOf(channelName);
         boolean exists = system.resultQuery(
                         "SELECT EXISTS (SELECT 1 FROM crm.customers WHERE org_id = ? AND id = ? AND status = 'ACTIVE')",
                         orgId,
@@ -721,17 +780,19 @@ class MarketingService implements Marketing {
         transactions.executeWithoutResult(s -> {
             system.execute(
                     "INSERT INTO crm.customer_consents (org_id, customer_id, purpose, granted, source, evidence)"
-                            + " VALUES (?, ?, 'MARKETING_SMS', ?, 'FORM', ?::jsonb)",
+                            + " VALUES (?, ?, ?, ?, 'FORM', ?::jsonb)",
                     orgId,
                     customerId,
+                    Marketing.purpose(channel),
                     granted,
                     json.writeValueAsString(evidence));
             if (!granted) {
                 system.execute(
                         "UPDATE marketing.campaign_recipients SET status = 'SUPPRESSED_OPTED_OUT'"
-                                + " WHERE org_id = ? AND customer_id = ? AND status = 'QUEUED'",
+                                + " WHERE org_id = ? AND customer_id = ? AND channel = ? AND status = 'QUEUED'",
                         orgId,
-                        customerId);
+                        customerId,
+                        channel);
             }
             audit.record(new Audit.Entry(
                     Audit.Actor.USER,
@@ -741,10 +802,53 @@ class MarketingService implements Marketing {
                     "crm.customer",
                     customerId.toString(),
                     null,
-                    Map.of("purpose", "MARKETING_SMS"),
+                    Map.of("purpose", Marketing.purpose(channel)),
                     note));
         });
-        return consent(orgId, customerId);
+        return consent(orgId, customerId, channel);
+    }
+
+    @Override
+    public void recordAgreement(
+            UUID orgId, UUID customerId, List<String> channels, String source, Map<String, Object> evidence) {
+        List<String> chosen = new ArrayList<>();
+        if (channels == null) {
+            // The channels the customer has given an address for: a phone number, an email address.
+            Record c = system.resultQuery(
+                            "SELECT coalesce(c.phone_e164, CASE WHEN u.phone_verified_at IS NOT NULL THEN u.phone_e164 END) AS phone,"
+                                    + " coalesce(c.email::text, CASE WHEN u.email_verified_at IS NOT NULL THEN u.email::text END) AS email"
+                                    + " FROM crm.customers c LEFT JOIN iam.users u ON u.id = c.user_id"
+                                    + " WHERE c.org_id = ? AND c.id = ? AND c.status = 'ACTIVE'",
+                            orgId,
+                            customerId)
+                    .fetchOne();
+            if (c == null) return;
+            if (c.get("phone") != null) chosen.add("SMS");
+            if (c.get("email") != null) chosen.add("EMAIL");
+        } else {
+            for (String name : channels) chosen.add(channelOf(name));
+        }
+        String evidenceJson = this.json.writeValueAsString(evidence == null ? Map.of() : evidence);
+        for (String channel : chosen) {
+            system.execute(
+                    "INSERT INTO crm.customer_consents (org_id, customer_id, purpose, granted, source, evidence)"
+                            + " VALUES (?, ?, ?, true, ?, ?::jsonb)",
+                    orgId,
+                    customerId,
+                    Marketing.purpose(channel),
+                    source,
+                    evidenceJson);
+        }
+    }
+
+    @Override
+    public void recordAgreementOfUser(UUID orgId, UUID userId, String source, Map<String, Object> evidence) {
+        UUID customer = system.resultQuery(
+                        "SELECT id FROM crm.customers WHERE org_id = ? AND user_id = ? AND status = 'ACTIVE'", orgId, userId)
+                .fetchOne(0, UUID.class);
+        if (customer != null) {
+            recordAgreement(orgId, customer, null, source, evidence);
+        }
     }
 
     @Override
@@ -756,43 +860,107 @@ class MarketingService implements Marketing {
                 .fetchOne(0, String.class));
     }
 
+    private void suppress(UUID orgId, String channel, String hashed) {
+        system.execute(
+                "INSERT INTO comms.suppressions (channel, destination_hash, org_id, reason)"
+                        + " VALUES (?, ?, ?, 'UNSUBSCRIBED') ON CONFLICT DO NOTHING",
+                channel,
+                hashed,
+                orgId);
+    }
+
     @Override
     public boolean stop(String token, Instant now) {
         Record r = system.resultQuery(
-                        "SELECT org_id, destination_hash, customer_id, user_id FROM marketing.campaign_recipients WHERE token = ?",
+                        "SELECT org_id, channel, destination_hash, customer_id, user_id FROM marketing.campaign_recipients"
+                                + " WHERE token = ?",
                         token)
                 .fetchOne();
         if (r == null) {
             return false;
         }
         UUID orgId = r.get("org_id", UUID.class);
+        String channel = r.get("channel", String.class);
         String destination = r.get("destination_hash", String.class);
         UUID customer = r.get("customer_id", UUID.class);
         UUID user = r.get("user_id", UUID.class);
         transactions.executeWithoutResult(s -> {
-            system.execute(
-                    "INSERT INTO comms.suppressions (channel, destination_hash, org_id, reason)"
-                            + " VALUES ('SMS', ?, ?, 'UNSUBSCRIBED') ON CONFLICT DO NOTHING",
-                    destination,
-                    orgId);
-            // Followers stop hearing news and offers; clients' agreement is withdrawn (evidence: the stop link).
-            if (user != null) {
-                system.execute(
-                        "UPDATE discovery.follows SET notify = false WHERE org_id = ? AND user_id = ?", orgId, user);
-            }
-            List<UUID> clients = new ArrayList<>();
+            // One click stops everything from this business, on every channel the person has with it.
+            suppress(orgId, channel, destination);
+            Set<UUID> clients = new HashSet<>();
+            Set<UUID> users = new HashSet<>();
             if (customer != null) clients.add(customer);
             if (user != null) {
+                users.add(user);
                 clients.addAll(system.resultQuery(
                                 "SELECT id FROM crm.customers WHERE org_id = ? AND user_id = ? AND status = 'ACTIVE'",
                                 orgId,
                                 user)
                         .fetch(0, UUID.class));
             }
-            for (UUID client : new HashSet<>(clients)) {
+            for (UUID client : clients) {
+                Record c = system.resultQuery(
+                                "SELECT phone_e164, email::text AS email, user_id FROM crm.customers WHERE org_id = ? AND id = ?",
+                                orgId,
+                                client)
+                        .fetchOne();
+                if (c == null) continue;
+                if (c.get("phone_e164") != null)
+                    suppress(orgId, "SMS", Outreach.hash(c.get("phone_e164", String.class)));
+                if (c.get("email") != null) {
+                    suppress(
+                            orgId,
+                            "EMAIL",
+                            Outreach.hash(c.get("email", String.class).toLowerCase(java.util.Locale.ROOT)));
+                }
+                if (c.get("user_id") != null) users.add(c.get("user_id", UUID.class));
+            }
+            for (UUID u : users) {
+                Record row = system.resultQuery(
+                                "SELECT phone_e164, email::text AS email FROM iam.users WHERE id = ?", u)
+                        .fetchOne();
+                if (row != null && row.get("phone_e164") != null) {
+                    suppress(orgId, "SMS", Outreach.hash(row.get("phone_e164", String.class)));
+                }
+                if (row != null && row.get("email") != null) {
+                    suppress(
+                            orgId,
+                            "EMAIL",
+                            Outreach.hash(row.get("email", String.class).toLowerCase(java.util.Locale.ROOT)));
+                }
+                suppress(orgId, "PUSH", Outreach.hash("user:" + u));
+                // Followers stop hearing news and offers.
                 system.execute(
-                        "INSERT INTO crm.customer_consents (org_id, customer_id, purpose, granted, source, evidence)"
-                                + " VALUES (?, ?, 'MARKETING_SMS', false, 'UNSUBSCRIBE_LINK', '{}'::jsonb)",
+                        "UPDATE discovery.follows SET notify = false WHERE org_id = ? AND user_id = ?", orgId, u);
+                system.execute(
+                        "UPDATE marketing.campaign_recipients SET status = 'SUPPRESSED_OPTED_OUT'"
+                                + " WHERE org_id = ? AND user_id = ? AND status = 'QUEUED'",
+                        orgId,
+                        u);
+            }
+            // The clients' agreement is withdrawn on every channel it was given (evidence: the stop link).
+            for (UUID client : clients) {
+                for (String ch : CHANNELS) {
+                    boolean given = ch.equals(channel)
+                            || Boolean.TRUE.equals(system.resultQuery(
+                                            "SELECT granted FROM crm.customer_consents WHERE org_id = ? AND customer_id = ?"
+                                                    + " AND purpose = ? ORDER BY captured_at DESC, id DESC LIMIT 1",
+                                            orgId,
+                                            client,
+                                            Marketing.purpose(ch))
+                                    .fetchOne(0, Boolean.class));
+                    if (given) {
+                        system.execute(
+                                "INSERT INTO crm.customer_consents (org_id, customer_id, purpose, granted, source, evidence)"
+                                        + " VALUES (?, ?, ?, false, 'UNSUBSCRIBE_LINK', '{}'::jsonb)",
+                                orgId,
+                                client,
+                                Marketing.purpose(ch));
+                    }
+                }
+                system.execute(
+                        "UPDATE marketing.campaign_recipients SET status = 'SUPPRESSED_OPTED_OUT'"
+                                + " WHERE org_id = ? AND customer_id = ? AND status = 'QUEUED'",
                         orgId,
                         client);
             }

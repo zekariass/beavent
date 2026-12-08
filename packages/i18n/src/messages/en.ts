@@ -1450,7 +1450,7 @@ export const en = {
   "portal.events.error": "That did not work. Please try again.",
   "portal.marketing.title": "Marketing",
   "portal.marketing.intro":
-    "Send a text message to people who agreed to hear from you: your followers, and clients you recorded their agreement for. Every message has a link to your page and a way to stop.",
+    "Send a text message, an email or a phone notification to people who agreed to hear from you on that channel: your followers, and clients you recorded their agreement for. Every message has a link to your page and a way to stop.",
   "portal.marketing.campaigns": "Campaigns",
   "portal.marketing.new": "New campaign",
   "portal.marketing.empty": "No campaigns yet.",
@@ -1490,7 +1490,7 @@ export const en = {
   "portal.marketing.sendLater": "Send later",
   "portal.marketing.sendAt": "Send at",
   "portal.marketing.window":
-    "Messages go by text message between 8 AM and 8 PM, local time, and never to someone who asked to stop.",
+    "Messages go out between 8 AM and 8 PM, local time, and never to someone who asked to stop.",
   "portal.marketing.cancel": "Cancel campaign",
   "portal.marketing.delete": "Delete draft",
   "portal.marketing.edit": "Edit",
@@ -1509,7 +1509,7 @@ export const en = {
   "portal.marketing.links.delete": "Delete link",
   "portal.marketing.links.empty": "No links yet.",
   "portal.marketing.error": "That did not work. Please try again.",
-  "portal.clients.marketing": "Text messages",
+  "portal.clients.marketing": "News and offers",
   "portal.clients.marketing.agreed": "Agreed to hear from you by text message.",
   "portal.clients.marketing.not": "Has not agreed to hear from you by text message.",
   "portal.clients.marketing.record": "Record that they agreed",
@@ -1517,7 +1517,7 @@ export const en = {
   "portal.clients.marketing.note": "How they agreed (kept as evidence)",
   "stop.title": "Stop messages from {business}",
   "stop.body":
-    "You will no longer get promotional text messages from {business}. Messages about your bookings still reach you.",
+    "You will no longer get promotional text messages, emails or notifications from {business}. Messages about your bookings still reach you.",
   "stop.button": "Stop messages",
   "stop.done": "Done. You will no longer get promotional messages from {business}.",
   "stop.error": "That did not work. Please try again.",
@@ -2682,6 +2682,32 @@ export const en = {
   "door.conflicts.decision.SECOND_STANDS": "Second entry stands",
   "door.conflicts.decided": "{decision} · {name}",
   "door.event.numbers": "Sales numbers",
+  "portal.marketing.channels": "Where it goes",
+  "portal.marketing.channel.SMS": "Text message",
+  "portal.marketing.channel.EMAIL": "Email",
+  "portal.marketing.channel.PUSH": "Phone app (push)",
+  "portal.marketing.by.SMS": "text message",
+  "portal.marketing.by.EMAIL": "email",
+  "portal.marketing.by.PUSH": "the phone app",
+  "portal.marketing.channelsHint":
+    "Each person gets it once on each channel you pick, only where they agreed to that channel. Email always ends with a one-click way to stop; push follows the person's own phone settings and quiet hours.",
+  "portal.marketing.subjectEn": "Email subject and push title in English",
+  "portal.marketing.subjectAm": "Email subject and push title in Amharic",
+  "portal.marketing.pushLong": "Too long for a push notification (up to {max} characters).",
+  "portal.marketing.reachOn":
+    "{channel}: {count, plural, one {# person would get it} other {# people would get it}}.",
+  "portal.marketing.testOn": "Send me a test: {channel}",
+  "portal.marketing.testSent.SMS": "Sent to your phone.",
+  "portal.marketing.testSent.EMAIL": "Sent to your email address.",
+  "portal.marketing.testSent.PUSH": "Sent to your phone app.",
+  "portal.marketing.charsOnly": "{count} characters",
+  "portal.marketing.channelLine": "{sent} of {total} sent, {clicks} opened the link, about {cost}",
+  "portal.marketing.cost":
+    "Estimated cost of what was sent: {cost}. Prices are set by the platform and may differ from your provider's bill.",
+  "portal.marketing.capped":
+    "{count, plural, one {# person was left out} other {# people were left out}} because the message limit was reached.",
+  "portal.clients.marketing.agreedOn": "Agreed to hear from you by {channel}.",
+  "portal.clients.marketing.notOn": "Has not agreed to hear from you by {channel}.",
 } as const;
 
 export type MessageKey = keyof typeof en;

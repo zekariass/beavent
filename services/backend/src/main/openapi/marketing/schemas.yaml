@@ -5,12 +5,21 @@ Audience:
     `FOLLOWERS`: people who follow the business and keep "news and offers" on. `CLIENTS`: clients with a phone number
     and a recorded agreement to hear from the business. `PAST_CLIENTS`: those clients who came within `days` (default
     365). `LAPSED_CLIENTS`: those whose last visit was longer than `days` ago (default 90).
+MarketingChannel:
+  type: string
+  x-extensible-enum: [SMS, EMAIL, PUSH]
+  description: |
+    How a message reaches a person: `SMS` (text message), `EMAIL`, `PUSH` (the Beavent phone app). Others (WhatsApp,
+    Telegram) can appear later: a client must show an unknown channel by its name, not fail. A request that names a
+    channel the platform cannot send on yet is `VALIDATION_FAILED`.
 AudienceCount:
   type: object
-  required: [audience, reachable, suppressed]
+  required: [audience, channel, reachable, suppressed]
   properties:
     audience:
       $ref: '#/Audience'
+    channel:
+      $ref: '#/MarketingChannel'
     reachable:
       type: integer
       description: People a campaign would reach.
@@ -27,10 +36,29 @@ CampaignTexts:
     en:
       type: string
       maxLength: 960
+CampaignSubjects:
+  type: object
+  description: The email subject and the push title per language; the business's name when empty.
+  properties:
+    am:
+      type: string
+      maxLength: 80
+    en:
+      type: string
+      maxLength: 80
 CampaignInput:
   type: object
   required: [name, audience, texts]
   properties:
+    channels:
+      type: array
+      description: Where the campaign goes out; text message only when absent. Push texts must be under 240 characters.
+      items:
+        type: string
+        maxLength: 20
+        description: One of `SMS`, `EMAIL`, `PUSH`.
+    subjects:
+      $ref: '#/CampaignSubjects'
     name:
       type: string
       maxLength: 80
@@ -45,10 +73,43 @@ CampaignInput:
       description: The place the link in the message opens; the first active place when absent.
     texts:
       $ref: '#/CampaignTexts'
+ChannelStats:
+  type: object
+  required: [channel, recipients, sent, failed, suppressed, clicks, costMinor]
+  properties:
+    channel:
+      $ref: '#/MarketingChannel'
+    recipients:
+      type: integer
+    sent:
+      type: integer
+    failed:
+      type: integer
+    suppressed:
+      type: integer
+    clicks:
+      type: integer
+    costMinor:
+      type: integer
+      format: int64
+      description: Estimated cost of what was sent, in minor units of `costCurrency` (from the configured unit prices).
 CampaignStats:
   type: object
-  required: [recipients, sent, failed, suppressed, clicks]
+  required: [recipients, sent, failed, suppressed, clicks, capped, costMinor, costCurrency, byChannel]
   properties:
+    capped:
+      type: integer
+      description: People left out because the campaign's or the day's message limit was reached.
+    costMinor:
+      type: integer
+      format: int64
+      description: Estimated cost of what was sent, in minor units of `costCurrency`.
+    costCurrency:
+      type: string
+    byChannel:
+      type: array
+      items:
+        $ref: '#/ChannelStats'
     recipients:
       type: integer
     sent:
@@ -63,12 +124,18 @@ CampaignStats:
       description: People who opened the link in the message.
 Campaign:
   type: object
-  required: [id, name, audience, texts, status, stats, createdAt]
+  required: [id, name, audience, texts, channels, subjects, status, stats, createdAt]
   properties:
     id:
       $ref: ../common/schemas.yaml#/Uuid
     name:
       type: string
+    channels:
+      type: array
+      items:
+        $ref: '#/MarketingChannel'
+    subjects:
+      $ref: '#/CampaignSubjects'
     audience:
       $ref: '#/Audience'
     days:
@@ -99,8 +166,13 @@ CampaignList:
 MessagePreview:
   type: object
   description: A message as a person will read it, with the link and the stop line.
-  required: [language, text, characters, segments]
+  required: [channel, language, text, characters, segments]
   properties:
+    channel:
+      $ref: '#/MarketingChannel'
+    subject:
+      type: string
+      description: The email subject or the push title (absent for a text message).
     language:
       type: string
       enum: [am, en]
@@ -110,7 +182,7 @@ MessagePreview:
       type: integer
     segments:
       type: integer
-      description: How many text messages it takes (160 characters in one for Latin text, 70 once Amharic is in it).
+      description: How many text messages it takes (160 characters in one for Latin text, 70 once Amharic is in it); 0 for email and push.
 MessagePreviewList:
   type: object
   required: [items]
@@ -174,23 +246,44 @@ LinkTarget:
       type: object
       additionalProperties:
         type: string
+TestInput:
+  type: object
+  properties:
+    channel:
+      type: string
+      maxLength: 20
+      description: Which channel to test on (`SMS`, `EMAIL`, `PUSH`); the campaign's first one when absent.
 MarketingConsent:
   type: object
-  description: Whether the client agreed to hear from the business by text message.
-  required: [granted]
+  description: Whether the client agreed to hear from the business on a channel.
+  required: [channel, granted]
   properties:
+    channel:
+      $ref: '#/MarketingChannel'
     granted:
       type: boolean
     at:
       $ref: ../common/schemas.yaml#/Instant
     source:
       type: string
+MarketingConsentList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/MarketingConsent'
 MarketingConsentInput:
   type: object
   required: [granted]
   properties:
     granted:
       type: boolean
+    channel:
+      type: string
+      maxLength: 20
+      description: '`SMS` (default), `EMAIL` or `PUSH`.'
     note:
       type: string
       maxLength: 300

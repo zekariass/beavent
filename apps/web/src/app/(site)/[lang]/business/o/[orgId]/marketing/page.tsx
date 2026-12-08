@@ -46,6 +46,12 @@ export default async function MarketingPage({
                   </span>
                   <span className="bv-type-caption text-fg-muted">
                     {t(`portal.marketing.audience.${c.audience}`)}
+                    {" · "}
+                    {c.channels
+                      .map((ch) =>
+                        t(`portal.marketing.channel.${ch}` as "portal.marketing.channel.SMS"),
+                      )
+                      .join(language === "am" ? "፣ " : ", ")}
                     {c.stats.recipients > 0
                       ? ` · ${t("portal.marketing.stat.sent")} ${c.stats.sent}/${c.stats.recipients} · ${t("portal.marketing.stat.clicks")} ${c.stats.clicks}`
                       : ""}

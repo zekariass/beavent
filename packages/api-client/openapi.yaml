@@ -10024,6 +10024,13 @@ paths:
             type: integer
             minimum: 1
             maximum: 1095
+        - name: channel
+          in: query
+          required: false
+          description: '`SMS` (default), `EMAIL` or `PUSH`: who can be reached on that channel.'
+          schema:
+            type: string
+            maxLength: 20
       responses:
         '200':
           description: OK.
@@ -10207,8 +10214,11 @@ paths:
       tags:
         - Marketing
       operationId: testCampaign
-      summary: Send the message to your own confirmed phone
-      description: Needs `marketing.manage`. Ten test messages a day per person (`RATE_LIMITED` after).
+      summary: Send the message to your own confirmed phone, email address or phone app
+      description: |
+        Needs `marketing.manage`. Goes to the caller's own confirmed phone number, confirmed email address or phone
+        with the app set up, on the channel asked for (the campaign's first one by default). Ten test messages a day
+        per person (`RATE_LIMITED` after). `CONSTRAINT_VIOLATION` when the caller has no such address.
       parameters:
         - $ref: '#/components/parameters/OrgId'
         - name: campaignId
@@ -10216,6 +10226,12 @@ paths:
           required: true
           schema:
             $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestInput'
       responses:
         '200':
           description: OK.
@@ -10240,8 +10256,11 @@ paths:
       operationId: scheduleCampaign
       summary: Send the campaign now or at a time
       description: |
-        Needs `marketing.manage`. Messages go between 08:00 and 20:00 in the place's time, by text message, and never to
-        someone who asked to stop. At most 3 campaigns a day (`CONSTRAINT_VIOLATION`), and not to an empty audience.
+        Needs `marketing.manage`. Messages go between 08:00 and 20:00 in the place's time, on the channels the campaign
+        chose, and never to someone who asked to stop (push also keeps the person's own quiet hours and choice). At most
+        3 campaigns a day, and a daily limit of messages for the business (`beavent.marketing.max-messages-per-day`;
+        `CONSTRAINT_VIOLATION`), and not to an empty audience. A campaign is cut at `beavent.marketing.max-messages-per-campaign`
+        messages; the people left out are counted in `stats.capped`.
       parameters:
         - $ref: '#/components/parameters/OrgId'
         - name: campaignId
@@ -10380,8 +10399,8 @@ paths:
       tags:
         - Marketing
       operationId: getMarketingConsent
-      summary: Whether the client agreed to hear from the business by text message
-      description: Needs `marketing.manage`.
+      summary: Whether the client agreed to hear from the business on a channel
+      description: Needs `marketing.manage`. Text message unless `channel` is given.
       parameters:
         - $ref: '#/components/parameters/OrgId'
         - name: customerId
@@ -10389,6 +10408,12 @@ paths:
           required: true
           schema:
             $ref: '#/components/schemas/Uuid'
+        - name: channel
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 20
       responses:
         '200':
           description: OK.
@@ -10436,6 +10461,31 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/customers/{customerId}/marketing-consents:
+    get:
+      tags:
+        - Marketing
+      operationId: listMarketingConsents
+      summary: What the client agreed to, on every channel
+      description: Needs `marketing.manage`. One entry per channel (`SMS`, `EMAIL`, `PUSH`), with when and where it was given.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketingConsentList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/public/links/{code}:
     get:
       tags:
@@ -23857,21 +23907,44 @@ components:
         `FOLLOWERS`: people who follow the business and keep "news and offers" on. `CLIENTS`: clients with a phone number
         and a recorded agreement to hear from the business. `PAST_CLIENTS`: those clients who came within `days` (default
         365). `LAPSED_CLIENTS`: those whose last visit was longer than `days` ago (default 90).
+    MarketingChannel:
+      type: string
+      x-extensible-enum:
+        - SMS
+        - EMAIL
+        - PUSH
+      description: |
+        How a message reaches a person: `SMS` (text message), `EMAIL`, `PUSH` (the Beavent phone app). Others (WhatsApp,
+        Telegram) can appear later: a client must show an unknown channel by its name, not fail. A request that names a
+        channel the platform cannot send on yet is `VALIDATION_FAILED`.
     AudienceCount:
       type: object
       required:
         - audience
+        - channel
         - reachable
         - suppressed
       properties:
         audience:
           $ref: '#/components/schemas/Audience'
+        channel:
+          $ref: '#/components/schemas/MarketingChannel'
         reachable:
           type: integer
           description: People a campaign would reach.
         suppressed:
           type: integer
           description: People left out because they asked to stop.
+    CampaignSubjects:
+      type: object
+      description: The email subject and the push title per language; the business's name when empty.
+      properties:
+        am:
+          type: string
+          maxLength: 80
+        en:
+          type: string
+          maxLength: 80
     CampaignTexts:
       type: object
       description: The message per language; a person gets their language's text, or the other one when it is empty. `{name}` is replaced by the person's given name.
@@ -23882,6 +23955,33 @@ components:
         en:
           type: string
           maxLength: 960
+    ChannelStats:
+      type: object
+      required:
+        - channel
+        - recipients
+        - sent
+        - failed
+        - suppressed
+        - clicks
+        - costMinor
+      properties:
+        channel:
+          $ref: '#/components/schemas/MarketingChannel'
+        recipients:
+          type: integer
+        sent:
+          type: integer
+        failed:
+          type: integer
+        suppressed:
+          type: integer
+        clicks:
+          type: integer
+        costMinor:
+          type: integer
+          format: int64
+          description: Estimated cost of what was sent, in minor units of `costCurrency` (from the configured unit prices).
     CampaignStats:
       type: object
       required:
@@ -23890,7 +23990,24 @@ components:
         - failed
         - suppressed
         - clicks
+        - capped
+        - costMinor
+        - costCurrency
+        - byChannel
       properties:
+        capped:
+          type: integer
+          description: People left out because the campaign's or the day's message limit was reached.
+        costMinor:
+          type: integer
+          format: int64
+          description: Estimated cost of what was sent, in minor units of `costCurrency`.
+        costCurrency:
+          type: string
+        byChannel:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChannelStats'
         recipients:
           type: integer
         sent:
@@ -23910,6 +24027,8 @@ components:
         - name
         - audience
         - texts
+        - channels
+        - subjects
         - status
         - stats
         - createdAt
@@ -23918,6 +24037,12 @@ components:
           $ref: '#/components/schemas/Uuid'
         name:
           type: string
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketingChannel'
+        subjects:
+          $ref: '#/components/schemas/CampaignSubjects'
         audience:
           $ref: '#/components/schemas/Audience'
         days:
@@ -23959,6 +24084,15 @@ components:
         - audience
         - texts
       properties:
+        channels:
+          type: array
+          description: Where the campaign goes out; text message only when absent. Push texts must be under 240 characters.
+          items:
+            type: string
+            maxLength: 20
+            description: One of `SMS`, `EMAIL`, `PUSH`.
+        subjects:
+          $ref: '#/components/schemas/CampaignSubjects'
         name:
           type: string
           maxLength: 80
@@ -23977,11 +24111,17 @@ components:
       type: object
       description: A message as a person will read it, with the link and the stop line.
       required:
+        - channel
         - language
         - text
         - characters
         - segments
       properties:
+        channel:
+          $ref: '#/components/schemas/MarketingChannel'
+        subject:
+          type: string
+          description: The email subject or the push title (absent for a text message).
         language:
           type: string
           enum:
@@ -23993,7 +24133,7 @@ components:
           type: integer
         segments:
           type: integer
-          description: How many text messages it takes (160 characters in one for Latin text, 70 once Amharic is in it).
+          description: How many text messages it takes (160 characters in one for Latin text, 70 once Amharic is in it); 0 for email and push.
     MessagePreviewList:
       type: object
       required:
@@ -24003,6 +24143,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MessagePreview'
+    TestInput:
+      type: object
+      properties:
+        channel:
+          type: string
+          maxLength: 20
+          description: Which channel to test on (`SMS`, `EMAIL`, `PUSH`); the campaign's first one when absent.
     ScheduleInput:
       type: object
       properties:
@@ -24058,10 +24205,13 @@ components:
           $ref: '#/components/schemas/Uuid'
     MarketingConsent:
       type: object
-      description: Whether the client agreed to hear from the business by text message.
+      description: Whether the client agreed to hear from the business on a channel.
       required:
+        - channel
         - granted
       properties:
+        channel:
+          $ref: '#/components/schemas/MarketingChannel'
         granted:
           type: boolean
         at:
@@ -24075,10 +24225,23 @@ components:
       properties:
         granted:
           type: boolean
+        channel:
+          type: string
+          maxLength: 20
+          description: '`SMS` (default), `EMAIL` or `PUSH`.'
         note:
           type: string
           maxLength: 300
           description: How the client agreed (kept as evidence).
+    MarketingConsentList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketingConsent'
     LinkTarget:
       type: object
       description: Where a counted link leads, as a path on the web platform (without the language) and the campaign parameters to add.

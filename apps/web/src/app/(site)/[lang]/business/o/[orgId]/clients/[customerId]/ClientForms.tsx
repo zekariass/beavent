@@ -234,22 +234,27 @@ export function MarketingConsentForm({
   language,
   orgId,
   customerId,
+  channel,
   granted,
 }: {
   language: Language;
   orgId: string;
   customerId: string;
+  channel: string;
   granted: boolean;
 }) {
   const t = createTranslator(language);
   const [state, action, pending] = useActionState(
-    saveMarketingConsent.bind(null, language, orgId, customerId, !granted),
+    saveMarketingConsent.bind(null, language, orgId, customerId, channel, !granted),
     {} as FormState,
   );
+  const by = t(`portal.marketing.by.${channel}` as "portal.marketing.by.SMS");
   return (
     <form action={action} className="flex max-w-xl flex-col gap-3">
       <p className="bv-type-body">
-        {granted ? t("portal.clients.marketing.agreed") : t("portal.clients.marketing.not")}
+        {granted
+          ? t("portal.clients.marketing.agreedOn", { channel: by })
+          : t("portal.clients.marketing.notOn", { channel: by })}
       </p>
       <Field label={t("portal.clients.marketing.note")}>
         <input name="note" maxLength={300} className={inputClass} />

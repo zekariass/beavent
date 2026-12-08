@@ -18,6 +18,13 @@ marketingAudience:
           type: integer
           minimum: 1
           maximum: 1095
+      - name: channel
+        in: query
+        required: false
+        description: '`SMS` (default), `EMAIL` or `PUSH`: who can be reached on that channel.'
+        schema:
+          type: string
+          maxLength: 20
     responses:
       '200':
         description: OK.
@@ -194,8 +201,11 @@ marketingCampaignTest:
   post:
     tags: [Marketing]
     operationId: testCampaign
-    summary: Send the message to your own confirmed phone
-    description: Needs `marketing.manage`. Ten test messages a day per person (`RATE_LIMITED` after).
+    summary: Send the message to your own confirmed phone, email address or phone app
+    description: |
+      Needs `marketing.manage`. Goes to the caller's own confirmed phone number, confirmed email address or phone
+      with the app set up, on the channel asked for (the campaign's first one by default). Ten test messages a day
+      per person (`RATE_LIMITED` after). `CONSTRAINT_VIOLATION` when the caller has no such address.
     parameters:
       - $ref: ../common/parameters.yaml#/OrgId
       - name: campaignId
@@ -203,6 +213,12 @@ marketingCampaignTest:
         required: true
         schema:
           $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/TestInput
     responses:
       '200':
         description: OK.
@@ -226,8 +242,11 @@ marketingCampaignSchedule:
     operationId: scheduleCampaign
     summary: Send the campaign now or at a time
     description: |
-      Needs `marketing.manage`. Messages go between 08:00 and 20:00 in the place's time, by text message, and never to
-      someone who asked to stop. At most 3 campaigns a day (`CONSTRAINT_VIOLATION`), and not to an empty audience.
+      Needs `marketing.manage`. Messages go between 08:00 and 20:00 in the place's time, on the channels the campaign
+      chose, and never to someone who asked to stop (push also keeps the person's own quiet hours and choice). At most
+      3 campaigns a day, and a daily limit of messages for the business (`beavent.marketing.max-messages-per-day`;
+      `CONSTRAINT_VIOLATION`), and not to an empty audience. A campaign is cut at `beavent.marketing.max-messages-per-campaign`
+      messages; the people left out are counted in `stats.capped`.
     parameters:
       - $ref: ../common/parameters.yaml#/OrgId
       - name: campaignId
@@ -361,8 +380,8 @@ marketingConsent:
   get:
     tags: [Marketing]
     operationId: getMarketingConsent
-    summary: Whether the client agreed to hear from the business by text message
-    description: Needs `marketing.manage`.
+    summary: Whether the client agreed to hear from the business on a channel
+    description: Needs `marketing.manage`. Text message unless `channel` is given.
     parameters:
       - $ref: ../common/parameters.yaml#/OrgId
       - name: customerId
@@ -370,6 +389,12 @@ marketingConsent:
         required: true
         schema:
           $ref: ../common/schemas.yaml#/Uuid
+      - name: channel
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 20
     responses:
       '200':
         description: OK.
@@ -416,6 +441,30 @@ marketingConsent:
         $ref: ../common/responses.yaml#/Forbidden
       '404':
         $ref: ../common/responses.yaml#/NotFound
+marketingConsents:
+  get:
+    tags: [Marketing]
+    operationId: listMarketingConsents
+    summary: What the client agreed to, on every channel
+    description: Needs `marketing.manage`. One entry per channel (`SMS`, `EMAIL`, `PUSH`), with when and where it was given.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: customerId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/MarketingConsentList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
 publicLink:
   get:
     tags: [Marketing]

@@ -38,10 +38,10 @@ export default async function ClientPage({
       .then(unwrap),
     // Only people who may run marketing can see or change this (others get nothing and no section).
     api
-      .GET("/v1/orgs/{orgId}/customers/{customerId}/marketing-consent", {
+      .GET("/v1/orgs/{orgId}/customers/{customerId}/marketing-consents", {
         params: { path: { orgId, customerId } },
       })
-      .then((r) => r.data ?? null)
+      .then((r) => r.data?.items ?? null)
       .catch(() => null),
   ]);
   // Services that need a patch test (recording one is offered for these).
@@ -249,12 +249,18 @@ export default async function ClientPage({
 
       {consent ? (
         <Section title={t("portal.clients.marketing")}>
-          <MarketingConsentForm
-            language={language}
-            orgId={orgId}
-            customerId={client.id}
-            granted={consent.granted}
-          />
+          <div className="flex flex-col gap-6">
+            {consent.map((c) => (
+              <MarketingConsentForm
+                key={c.channel}
+                language={language}
+                orgId={orgId}
+                customerId={client.id}
+                channel={c.channel}
+                granted={c.granted}
+              />
+            ))}
+          </div>
         </Section>
       ) : null}
 

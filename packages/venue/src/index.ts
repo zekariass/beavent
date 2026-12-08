@@ -677,6 +677,15 @@ export type TrackingLink = Schemas["TrackingLink"];
 export type MarketingAudience = Schemas["Audience"];
 export type AudienceCount = Schemas["AudienceCount"];
 export type MessagePreview = Schemas["MessagePreview"];
+export type ChannelStats = Schemas["ChannelStats"];
+/** A channel a message goes out on; unknown ones can appear later and are shown by name. */
+export type MarketingChannel = string;
+
+/** The channels a campaign can go out on today, in the order they are offered. */
+export const MARKETING_CHANNELS = ["SMS", "EMAIL", "PUSH"] as const;
+
+/** A push notification's longest text (the server refuses more). */
+export const MAX_PUSH_TEXT = 240;
 
 /** The audiences a campaign can address, in the order they are offered. */
 export const MARKETING_AUDIENCES: MarketingAudience[] = [
