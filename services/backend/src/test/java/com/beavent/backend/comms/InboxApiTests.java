@@ -209,23 +209,25 @@ class InboxApiTests extends SchedulingTestSupport {
         assertThat(unread(dan)).isZero();
     }
 
-    /** A copy of a notification (and a sent delivery) as if it arrived at another time. */
+    /**
+     * A copy of a notification (and a sent delivery) as if it arrived at another time. One statement: the dispatcher
+     * runs every 300 ms and sends any notification that has no delivery yet, so a notification inserted first and its
+     * delivery second could be sent in between (and the second insert failed with a duplicate key).
+     */
     void copy(UUID source, String code, Instant at, String key) {
         UUID id = UUID.randomUUID();
         system.execute(
-                "INSERT INTO comms.notifications (id, org_id, recipient_user_id, recipient_customer_id, category,"
-                        + " template_code, data, dedupe_key, send_after)"
-                        + " SELECT ?::uuid, org_id, recipient_user_id, recipient_customer_id, category, ?::text, data, ?::text, ?::timestamptz"
-                        + " FROM comms.notifications WHERE id = ?",
+                "WITH copy AS (INSERT INTO comms.notifications (id, org_id, recipient_user_id, recipient_customer_id,"
+                        + " category, template_code, data, dedupe_key, send_after)"
+                        + " SELECT ?::uuid, org_id, recipient_user_id, recipient_customer_id, category, ?::text, data,"
+                        + " ?::text, ?::timestamptz FROM comms.notifications WHERE id = ? RETURNING id, org_id)"
+                        + " INSERT INTO comms.deliveries (org_id, notification_id, channel, destination_masked, status)"
+                        + " SELECT org_id, id, 'SMS', '-', 'SENT' FROM copy",
                 id,
                 code,
                 key + ":" + id,
                 java.time.OffsetDateTime.ofInstant(at, java.time.ZoneOffset.UTC),
                 source);
-        system.execute(
-                "INSERT INTO comms.deliveries (org_id, notification_id, channel, destination_masked, status)"
-                        + " SELECT org_id, id, 'SMS', '-', 'SENT' FROM comms.notifications WHERE id = ?",
-                id);
     }
 
     @Test
