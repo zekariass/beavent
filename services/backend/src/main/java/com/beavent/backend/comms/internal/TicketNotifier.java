@@ -115,7 +115,7 @@ class TicketNotifier {
     /** Runs in a system transaction; one message for each order however many announcements arrive. */
     void delivered(UUID orderId, Instant now) {
         List<Record> tickets = system.resultQuery(
-                        "SELECT t.serial, t.org_id, t.occurrence_id FROM events.tickets t WHERE t.order_id = ?"
+                        "SELECT t.id, t.serial, t.org_id, t.occurrence_id FROM events.tickets t WHERE t.order_id = ?"
                                 + " AND t.status = 'VALID' ORDER BY t.unit_index, t.admission_index, t.order_line_id",
                         orderId)
                 .fetch();
@@ -136,6 +136,8 @@ class TicketNotifier {
                 about(system.resultQuery(ABOUT, tickets.get(0).get("occurrence_id", UUID.class))
                         .fetchOne());
         data.put("orderNumber", order.get("number", String.class));
+        // One ticket opens its pass in the app; several open the list. (An id is not a credential: the QR text stays out.)
+        if (tickets.size() == 1) data.put("ticketId", tickets.get(0).get("id", UUID.class).toString());
         data.put(
                 "serials",
                 tickets.stream().map(t -> t.get("serial", String.class)).toList());

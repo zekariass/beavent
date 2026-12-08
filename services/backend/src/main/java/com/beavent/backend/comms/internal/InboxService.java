@@ -132,6 +132,14 @@ class InboxService implements Inbox {
             UUID entry = uuid(data.get("entryId"));
             return entry == null ? null : new Target("WAITLIST", entry, null);
         }
+        if (code.equals(TicketNotifier.ISSUED)) {
+            UUID ticket = uuid(data.get("ticketId"));
+            return ticket == null ? new Target("TICKETS", null, null) : new Target("TICKET", ticket, null);
+        }
+        if (code.equals(TicketNotifier.TRANSFER_OFFER)) {
+            UUID transfer = uuid(data.get("transferId"));
+            return transfer == null ? null : new Target("TICKET_OFFER", transfer, null);
+        }
         if (code.startsWith("BOOKING_")) {
             return appointment == null ? null : new Target("BUSINESS_APPOINTMENT", appointment, org);
         }

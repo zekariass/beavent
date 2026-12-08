@@ -436,7 +436,7 @@ class Dispatcher {
     }
 
     /** Where tapping a push notification leads in the app, or nothing. */
-    private static Map<String, String> route(String code, Map<String, Object> data) {
+    static Map<String, String> route(String code, Map<String, Object> data) {
         if (code.equals(Notifier.REVIEW_REQUEST)
                 || code.equals(Notifier.REVIEW_REMOVED)
                 || code.equals(Notifier.REVIEW_RESTORED)) {
@@ -446,6 +446,12 @@ class Dispatcher {
                 && !code.equals(Notifier.WAITLIST_OFFER)
                 && data.get("appointmentId") != null) {
             return Map.of("route", "/appointment/" + data.get("appointmentId"));
+        }
+        if (code.equals(TicketNotifier.ISSUED)) {
+            return Map.of("route", data.get("ticketId") != null ? "/ticket/" + data.get("ticketId") : "/bookings");
+        }
+        if (code.equals(TicketNotifier.TRANSFER_OFFER) && data.get("transferId") != null) {
+            return Map.of("route", "/ticket-offer/" + data.get("transferId"));
         }
         return Map.of();
     }

@@ -629,6 +629,12 @@ export function inboxWebPath(target: InboxTarget | undefined, language: Language
       return target.id ? `${base}/account/waitlist/${target.id}` : null;
     case "REVIEWS":
       return `${base}/account/reviews`;
+    case "TICKET":
+      return target.id ? `${base}/account/tickets/${target.id}` : null;
+    case "TICKETS":
+      return `${base}/account/tickets`;
+    case "TICKET_OFFER":
+      return target.id ? `${base}/tickets/transfer/${target.id}` : null;
     case "BUSINESS_APPOINTMENT":
       return target.orgId ? `${base}/business/o/${target.orgId}/calendar` : null;
     case "BUSINESS_REVIEWS":
@@ -650,6 +656,12 @@ export function inboxAppRoute(target: InboxTarget | undefined): string | null {
       return target.id ? `/waitlist/${target.id}` : null;
     case "REVIEWS":
       return "/reviews";
+    case "TICKET":
+      return target.id ? `/ticket/${target.id}` : null;
+    case "TICKETS":
+      return "/bookings";
+    case "TICKET_OFFER":
+      return target.id ? `/ticket-offer/${target.id}` : null;
     default:
       return null;
   }
