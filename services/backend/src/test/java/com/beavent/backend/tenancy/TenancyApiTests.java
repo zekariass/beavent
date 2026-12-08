@@ -565,6 +565,16 @@ class TenancyApiTests extends ApiTestSupport {
                 Map.of("permissions", List.of("org.members.manage")),
                 owner.token());
         assertThat(trimmed.body().get("permissions").toString()).isEqualTo("[\"org.members.manage\"]");
+
+        // SEC-09: taking a sensitive permission away needs the same fresh code as granting it.
+        Call takeAway = call(
+                patch("/v1/orgs/" + orgId + "/roles/" + leadRole), Map.of("permissions", List.of()), owner.token());
+        assertThat(takeAway.status()).isEqualTo(403);
+        assertThat(takeAway.text("code")).isEqualTo("STEP_UP_REQUIRED");
+        Call takenAway =
+                call(patch("/v1/orgs/" + orgId + "/roles/" + leadRole), Map.of("permissions", List.of()), ownerStepUp);
+        assertThat(takenAway.status()).isEqualTo(200);
+        assertThat(takenAway.body().get("permissions").size()).isZero();
     }
 
     @Test

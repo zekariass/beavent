@@ -34,7 +34,21 @@ public record IdentityProperties(
             @DefaultValue("5") int maxAttempts,
             @DefaultValue("30s") Duration resendAfter,
             @DefaultValue("5") int perPhonePerHour,
-            @DefaultValue("30") int perIpPerHour) {}
+            @DefaultValue("30") int perIpPerHour,
+            /*
+             * Daily ceilings (SEC-14). Sending a code costs money (SMS, WhatsApp, voice), so on top of the hourly
+             * limits there is a cap per destination, per address, per foreign country prefix and for all codes
+             * together. The numbers are conservative starting values for the pilot; the owner sets them from the SMS
+             * price list and the budget (they are properties, not constants).
+             */
+            @DefaultValue("10") int perPhonePerDay,
+            @DefaultValue("100") int perIpPerDay,
+            /** Numbers starting with this prefix are home numbers; they only count towards the global ceiling. */
+            @DefaultValue("+251") String homePrefix,
+            /** Codes per day to numbers outside the home prefix, grouped by their first three digits. */
+            @DefaultValue("100") int perForeignPrefixPerDay,
+            /** All codes of every channel in one day; the most the platform spends on codes before it stops. */
+            @DefaultValue("5000") int totalPerDay) {}
 
     public record OAuth(
             @DefaultValue Provider google, @DefaultValue Provider apple) {}
