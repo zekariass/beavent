@@ -34,16 +34,32 @@ final class OrderInventory {
                         """, occurrenceId, ticketTypeId, ticketTypeId).fetch(r -> r.get(0, UUID.class));
     }
 
-    /** What each ticket line of an order needs, against each bucket it counts against, in bucket order. */
+    /** The bucket that counts an add-on's stock on a date, if it has a stock. */
+    static List<UUID> bucketsOfExtra(DSLContext db, UUID occurrenceId, UUID extraId) {
+        return db.resultQuery(
+                        "SELECT id FROM events.inventory_buckets WHERE occurrence_id = ? AND scope = 'EXTRA'"
+                                + " AND extra_id = ?",
+                        occurrenceId,
+                        extraId)
+                .fetch(r -> r.get(0, UUID.class));
+    }
+
+    /**
+     * What each line of an order that takes stock needs (its tickets, and the add-ons it bought), against each bucket
+     * it counts against, in bucket order.
+     */
     static List<Move> movesFor(DSLContext db, UUID orderId) {
         List<Move> moves = new ArrayList<>();
         for (Record line : db.resultQuery(
-                        "SELECT id, occurrence_id, ticket_type_id, quantity FROM commerce.order_lines"
-                                + " WHERE order_id = ? AND line_type = 'TICKET' ORDER BY seq",
+                        "SELECT id, occurrence_id, ticket_type_id, extra_id, quantity FROM commerce.order_lines"
+                                + " WHERE order_id = ? AND line_type IN ('TICKET','EXTRA') ORDER BY seq",
                         orderId)
                 .fetch()) {
-            for (UUID bucket :
-                    bucketsOf(db, line.get("occurrence_id", UUID.class), line.get("ticket_type_id", UUID.class))) {
+            UUID extra = line.get("extra_id", UUID.class);
+            List<UUID> buckets = extra != null
+                    ? bucketsOfExtra(db, line.get("occurrence_id", UUID.class), extra)
+                    : bucketsOf(db, line.get("occurrence_id", UUID.class), line.get("ticket_type_id", UUID.class));
+            for (UUID bucket : buckets) {
                 moves.add(new Move(bucket, line.get("id", UUID.class), line.get("quantity", Integer.class)));
             }
         }

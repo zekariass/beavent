@@ -43,9 +43,15 @@ class AttendeeService implements Attendees {
     private final JsonMapper json;
     private final Audit audit;
     private final TransactionTemplate transactions;
+    private final PreEventCap salesCap;
 
     AttendeeService(
-            @SystemDb DSLContext system, @SystemDb TransactionTemplate transactions, JsonMapper json, Audit audit) {
+            @SystemDb DSLContext system,
+            @SystemDb TransactionTemplate transactions,
+            JsonMapper json,
+            Audit audit,
+            PreEventCap salesCap) {
+        this.salesCap = salesCap;
         this.system = system;
         this.transactions = transactions;
         this.json = json;
@@ -187,9 +193,17 @@ class AttendeeService implements Attendees {
                 .fetch();
         List<Record> shown = rows.subList(0, Math.min(size, rows.size()));
         Map<UUID, List<Given>> given = answersOf(shown);
+        Map<UUID, UUID> firstTicket = firstTicketsOf(shown);
+        Map<UUID, List<Extra>> addOns = addOnsOf(shown);
         List<Attendee> items = new ArrayList<>();
         for (Record r : shown) {
-            items.add(attendee(r, contact, answersFor(r, given)));
+            // The add-ons of an order are handed over once: they are listed with its first ticket.
+            boolean first = r.get("id", UUID.class).equals(firstTicket.get(r.get("order_id", UUID.class)));
+            items.add(attendee(
+                    r,
+                    contact,
+                    answersFor(r, given),
+                    first ? addOns.getOrDefault(r.get("order_id", UUID.class), List.of()) : List.of()));
         }
         String next = rows.size() > size
                 ? Cursors.encode(items.get(items.size() - 1).ticketId().toString())
@@ -250,7 +264,51 @@ class AttendeeService implements Attendees {
         return out;
     }
 
-    private Attendee attendee(Record r, boolean contact, List<Answer> answers) {
+    private static Set<UUID> ordersOf(List<Record> tickets) {
+        Set<UUID> orders = new LinkedHashSet<>();
+        for (Record t : tickets) orders.add(t.get("order_id", UUID.class));
+        return orders;
+    }
+
+    /** The first ticket of each order (the earliest made), which carries the order's add-ons in the list. */
+    private Map<UUID, UUID> firstTicketsOf(List<Record> tickets) {
+        Set<UUID> orders = ordersOf(tickets);
+        Map<UUID, UUID> out = new HashMap<>();
+        if (orders.isEmpty()) return out;
+        for (Record r : system.resultQuery(
+                        "SELECT DISTINCT ON (order_id) order_id, id FROM events.tickets WHERE order_id IN ("
+                                + String.join(",", orders.stream().map(x -> "?").toList())
+                                + ") ORDER BY order_id, id",
+                        orders.toArray())
+                .fetch()) {
+            out.put(r.get("order_id", UUID.class), r.get("id", UUID.class));
+        }
+        return out;
+    }
+
+    /** The add-ons each of these orders bought. */
+    private Map<UUID, List<Extra>> addOnsOf(List<Record> tickets) {
+        Set<UUID> orders = ordersOf(tickets);
+        Map<UUID, List<Extra>> out = new HashMap<>();
+        if (orders.isEmpty()) return out;
+        for (Record r : system.resultQuery(
+                        "SELECT l.order_id, l.extra_id, l.quantity, x.name_i18n::text AS name FROM commerce.order_lines l"
+                                + " JOIN events.extras x ON x.id = l.extra_id WHERE l.line_type = 'EXTRA'"
+                                + " AND l.status = 'ACTIVE' AND l.order_id IN ("
+                                + String.join(",", orders.stream().map(x -> "?").toList())
+                                + ") ORDER BY l.order_id, l.seq",
+                        orders.toArray())
+                .fetch()) {
+            out.computeIfAbsent(r.get("order_id", UUID.class), k -> new ArrayList<>())
+                    .add(new Extra(
+                            r.get("extra_id", UUID.class),
+                            json.readValue(r.get("name", String.class), TEXTS),
+                            r.get("quantity", Integer.class)));
+        }
+        return out;
+    }
+
+    private Attendee attendee(Record r, boolean contact, List<Answer> answers, List<Extra> extras) {
         String state = r.get("state", String.class);
         OffsetDateTime starts = r.get("starts_at", OffsetDateTime.class);
         OffsetDateTime first = r.get("first_admitted_at", OffsetDateTime.class);
@@ -275,7 +333,8 @@ class AttendeeService implements Attendees {
                 entries == null ? 0 : entries,
                 first == null ? null : first.toInstant(),
                 r.get("issued_at", OffsetDateTime.class).toInstant(),
-                answers);
+                answers,
+                extras);
     }
 
     // --- the spreadsheet --------------------------------------------------------------------------------------
@@ -292,8 +351,13 @@ class AttendeeService implements Attendees {
                         orgId,
                         eventId)
                 .fetch();
+        // Add-ons for pickup have a column when the event has any.
+        boolean hasExtras = system.resultQuery(
+                        "SELECT EXISTS (SELECT 1 FROM events.extras WHERE org_id = ? AND event_id = ?)", orgId, eventId)
+                .fetchOne(0, Boolean.class);
         StringBuilder csv = new StringBuilder(
                 "serial,name,phone,email,order,ticket,date,time,status,checked_in,entries,first_entry_date,first_entry_time");
+        if (hasExtras) csv.append(",extras");
         for (Record q : questions) {
             csv.append(',').append(cell(name(json.readValue(q.get("label", String.class), TEXTS))));
         }
@@ -338,6 +402,7 @@ class AttendeeService implements Attendees {
                                 first == null
                                         ? ""
                                         : first.toLocalTime().withNano(0).toString())
+                        .append(hasExtras ? "," + cell(extrasText(a.extras())) : "")
                         .append(answerCells(questions, a.answers()))
                         .append("\r\n");
                 written++;
@@ -360,6 +425,13 @@ class AttendeeService implements Attendees {
                 after,
                 null)));
         return csv.toString();
+    }
+
+    /** "2 × T-shirt; 1 × Cap": what to hand over with this ticket. */
+    private static String extrasText(List<Extra> extras) {
+        return String.join(
+                "; ",
+                extras.stream().map(x -> x.quantity() + " × " + name(x.name())).toList());
     }
 
     /** The answers of one ticket as spreadsheet cells, one for each question column (each starts with a comma). */
@@ -649,12 +721,14 @@ class AttendeeService implements Attendees {
             total[4] += money.sellerFeesMinor();
             total[5] += money.netMinor();
         }
+        PreEventCap.Status cap = salesCap.status(system, orgId, Instant.now());
         return new SalesReport(
                 currency,
                 allOrders,
                 allSold,
                 allIn,
                 new Money(total[0], total[1], total[2], total[3], total[4], total[5]),
-                dates);
+                dates,
+                cap.applies() ? new SalesCap(cap.capMinor(), cap.soldMinor(), cap.reached()) : null);
     }
 }

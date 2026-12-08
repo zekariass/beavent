@@ -127,9 +127,21 @@ public interface Tickets {
             int admissionsPerUnit,
             boolean transferable,
             String feeHandling,
-            boolean requiresAttendeeDetails) {}
+            boolean requiresAttendeeDetails,
+            boolean unlocked) {}
 
-    record TicketOptions(UUID occurrenceId, Instant startsAt, List<TicketOption> items) {}
+    /**
+     * @param accessCodeStatus when the buyer typed an access code: {@code APPLIED}, or {@code NOT_VALID} (it says no more:
+     *     not whether the code exists, ran out or is not yet valid, so a guess learns nothing about hidden tickets)
+     * @param salesPaused online sales for paid tickets are paused: the organizer's cap on what may be sold before their
+     *     first event is over has been reached (plan 6.4). Free tickets can still be taken.
+     */
+    record TicketOptions(
+            UUID occurrenceId,
+            Instant startsAt,
+            List<TicketOption> items,
+            String accessCodeStatus,
+            boolean salesPaused) {}
 
     // --- the organizer ----------------------------------------------------------------------------------------
 
@@ -159,4 +171,12 @@ public interface Tickets {
 
     /** The ticket types a buyer can see on a date of a public event; the next date when {@code occurrenceId} is absent. */
     Optional<TicketOptions> options(String organizerSlug, String eventSlug, UUID occurrenceId, Instant now);
+
+    /**
+     * As {@link #options(String, String, UUID, Instant)}, and with an access code the hidden ticket types it unlocks
+     * are listed too (marked {@code unlocked}). A code that is not valid changes nothing but the answer's
+     * {@code accessCodeStatus}.
+     */
+    Optional<TicketOptions> options(
+            String organizerSlug, String eventSlug, UUID occurrenceId, Instant now, String accessCode);
 }

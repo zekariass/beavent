@@ -474,6 +474,16 @@ paths:
     $ref: ./events/paths.yaml#/orgEventHold
   /v1/public/events/{organizerSlug}/{eventSlug}/tickets:
     $ref: ./events/paths.yaml#/publicEventTickets
+  /v1/public/events/{organizerSlug}/{eventSlug}/extras:
+    $ref: ./events/paths.yaml#/publicEventExtras
+  /v1/orgs/{orgId}/events/{eventId}/access-codes:
+    $ref: ./events/paths.yaml#/orgEventAccessCodes
+  /v1/orgs/{orgId}/events/{eventId}/access-codes/{codeId}:
+    $ref: ./events/paths.yaml#/orgEventAccessCode
+  /v1/orgs/{orgId}/events/{eventId}/extras:
+    $ref: ./events/paths.yaml#/orgEventExtras
+  /v1/orgs/{orgId}/events/{eventId}/extras/{extraId}:
+    $ref: ./events/paths.yaml#/orgEventExtra
   /v1/public/events/{organizerSlug}/{eventSlug}/questions:
     $ref: ./events/paths.yaml#/publicEventQuestions
   /v1/orgs/{orgId}/events/{eventId}/questions:
