@@ -1171,6 +1171,8 @@ Built in slices, in this order (re-cut 26 Nov 2026 so that each ends with someth
 
 ## Stage 10 — Pilot
 
+Running it: [`docs/pilot/`](pilot/README.md) (activation gates, partner onboarding, support playbook, exit criteria and feedback log).
+
 **10.1 Onboarding.**
 - 10–20 businesses (salons, spas, at-home professionals) and 3–5 organizers, with white-glove onboarding (D10).
 
