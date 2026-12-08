@@ -246,7 +246,7 @@ export default function EventScreen() {
               <Group>
                 {canNumbers ? (
                   <ListRow
-                    title={t("events.ops.step.sales")}
+                    title={t("door.event.numbers")}
                     chevron
                     onPress={() => router.push(`/event/${orgId}/${eventId}/numbers`)}
                   />

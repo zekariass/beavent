@@ -166,7 +166,8 @@ export default function AttendeesScreen() {
               caption={[
                 a.serial,
                 localized(a.ticketType, language),
-                a.startsAt ? whenOf(a.startsAt, display, a.timezone).line : "",
+                // With one date chosen every row has it: say it only across dates.
+                a.startsAt && !d ? whenOf(a.startsAt, display, a.timezone).line : "",
                 a.phone ?? "",
               ]
                 .filter(Boolean)

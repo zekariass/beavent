@@ -2530,6 +2530,7 @@ export const en = {
   "door.conflicts.decision.FIRST_STANDS": "First entry stands",
   "door.conflicts.decision.SECOND_STANDS": "Second entry stands",
   "door.conflicts.decided": "{decision} · {name}",
+  "door.event.numbers": "Sales numbers",
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -44,7 +44,7 @@ export default function SalesNumbersScreen() {
     }, [api, orgId, eventId]),
   );
 
-  const title = <Stack.Screen options={{ title: t("events.ops.step.sales") }} />;
+  const title = <Stack.Screen options={{ title: t("door.event.numbers") }} />;
   if (state === null)
     return (
       <Screen edges={[]}>
