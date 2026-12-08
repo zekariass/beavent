@@ -1,6 +1,7 @@
 package com.beavent.backend.events.web;
 
 import com.beavent.backend.events.Checkout;
+import com.beavent.backend.marketing.Marketing;
 import com.beavent.backend.payments.Payments;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.ProblemCode;
@@ -106,7 +107,8 @@ class EventCheckoutController {
             @Size(max = 40) String accessCode,
             @Size(max = 30) List<@Valid ExtraBody> extras,
             @Size(max = 500) List<@Valid HolderBody> holders,
-            @Size(max = 1000) List<@Valid AnswerBody> answers) {}
+            @Size(max = 1000) List<@Valid AnswerBody> answers,
+            @Valid Marketing.Agreement marketingAgreement) {}
 
     static final String ORDER_KEY_HEADER = "X-Order-Key";
 
@@ -120,7 +122,8 @@ class EventCheckoutController {
             @Size(max = 40) String accessCode,
             @Size(max = 30) List<@Valid ExtraBody> extras,
             @Size(max = 500) List<@Valid HolderBody> holders,
-            @Size(max = 1000) List<@Valid AnswerBody> answers) {}
+            @Size(max = 1000) List<@Valid AnswerBody> answers,
+            @Valid Marketing.Agreement marketingAgreement) {}
 
     record ClaimBody(
             @NotNull UUID challengeId,
@@ -196,6 +199,7 @@ class EventCheckoutController {
                                         body.answers())
                                 .toRequest(),
                         Instant.now()));
+        checkout.recordNewsAgreement(order.id(), body.marketingAgreement());
         return ResponseEntity.status(HttpStatus.CREATED).body(order);
     }
 
@@ -273,6 +277,7 @@ class EventCheckoutController {
                                 .toRequest(),
                         new Checkout.Guest(body.name(), body.challengeId(), body.code()),
                         Instant.now()));
+        checkout.recordNewsAgreement(placed.order().id(), body.marketingAgreement());
         return ResponseEntity.status(HttpStatus.CREATED).body(placed);
     }
 

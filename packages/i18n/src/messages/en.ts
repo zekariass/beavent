@@ -2708,6 +2708,10 @@ export const en = {
     "{count, plural, one {# person was left out} other {# people were left out}} because the message limit was reached.",
   "portal.clients.marketing.agreedOn": "Agreed to hear from you by {channel}.",
   "portal.clients.marketing.notOn": "Has not agreed to hear from you by {channel}.",
+  "booking.review.news": "Send me news and offers from {business}",
+  "booking.review.newsHint":
+    "Optional. By text message or email, to the phone number and email address you gave. You can stop at any time with the link in each message.",
+  "events.checkout.news": "Send me news and offers from {business}",
 } as const;
 
 export type MessageKey = keyof typeof en;

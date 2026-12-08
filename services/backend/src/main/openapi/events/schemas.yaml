@@ -1002,6 +1002,8 @@ EventOrderRequest:
       description: Answers to the organizer's questions (`GET …/questions`).
       items:
         $ref: '#/CheckoutAnswer'
+    marketingAgreement:
+      $ref: ../marketing/schemas.yaml#/MarketingAgreement
 EventGuestOrderRequest:
   type: object
   required: [name, challengeId, code, items]
@@ -1052,6 +1054,8 @@ EventGuestOrderRequest:
       description: Answers to the organizer's questions (`GET …/questions`).
       items:
         $ref: '#/CheckoutAnswer'
+    marketingAgreement:
+      $ref: ../marketing/schemas.yaml#/MarketingAgreement
 EventGuestOrder:
   type: object
   required: [accessKey, order]

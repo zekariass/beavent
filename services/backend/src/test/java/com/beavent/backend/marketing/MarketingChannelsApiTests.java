@@ -329,4 +329,50 @@ class MarketingChannelsApiTests extends MarketingTestSupport {
                     filler);
         }
     }
+
+    // --- the box at booking ------------------------------------------------------------------------------------
+
+    Call bookWith(Shop shop, Person person, String hhmm, Object agreement) throws Exception {
+        Map<String, Object> hold = new HashMap<>();
+        hold.put("items", List.of(item(shop.variant(), shop.abebe())));
+        hold.put("start", at(day(), hhmm).toInstant().toString());
+        Call held = call(post("/v1/public/locations/" + shop.salon().location1() + "/holds"), hold, null);
+        assertThat(held.status()).as(String.valueOf(held.body())).isEqualTo(201);
+        Map<String, Object> confirm = new HashMap<>(Map.of(
+                "locationId", shop.salon().location1().toString(),
+                "holdId", held.text("holdId"),
+                "holderKey", held.text("holderKey")));
+        if (agreement != null) confirm.put("marketingAgreement", agreement);
+        Call booked = call(post("/v1/me/appointments"), confirm, person.token());
+        assertThat(booked.status()).as(String.valueOf(booked.body())).isEqualTo(201);
+        return booked;
+    }
+
+    int agreements(Shop shop, Person person) {
+        return system.resultQuery(
+                        "SELECT count(*) FROM crm.customer_consents k JOIN crm.customers c ON c.id = k.customer_id"
+                                + " WHERE c.org_id = ? AND c.user_id = ? AND k.granted AND k.source = 'CHECKOUT'"
+                                + " AND k.evidence->>'surface' = 'booking' AND k.purpose = ?",
+                        shop.salon().id(),
+                        userOf(person),
+                        "MARKETING_SMS")
+                .fetchOne(0, Integer.class);
+    }
+
+    @Test
+    void theBoxAtBookingRecordsTheAgreementOnlyWhenTicked() throws Exception {
+        Shop shop = shop();
+        Person ana = newPerson();
+        Person ben = newPerson();
+        Person cy = newPerson();
+        bookWith(shop, ana, "10:00", Map.of("agreed", true, "wording", "Send me news and offers from the salon"));
+        bookWith(shop, ben, "13:00", Map.of("agreed", false));
+        bookWith(shop, cy, "15:00", null);
+
+        assertThat(agreements(shop, ana)).isEqualTo(1);
+        assertThat(agreements(shop, ben)).isZero();
+        assertThat(agreements(shop, cy)).isZero();
+        // The agreement is real: the business can now text her, and only her.
+        assertThat(reachable(shop, "CLIENTS", "SMS")).isEqualTo(1);
+    }
 }

@@ -844,7 +844,9 @@ class MarketingService implements Marketing {
     @Override
     public void recordAgreementOfUser(UUID orgId, UUID userId, String source, Map<String, Object> evidence) {
         UUID customer = system.resultQuery(
-                        "SELECT id FROM crm.customers WHERE org_id = ? AND user_id = ? AND status = 'ACTIVE'", orgId, userId)
+                        "SELECT id FROM crm.customers WHERE org_id = ? AND user_id = ? AND status = 'ACTIVE'",
+                        orgId,
+                        userId)
                 .fetchOne(0, UUID.class);
         if (customer != null) {
             recordAgreement(orgId, customer, null, source, evidence);

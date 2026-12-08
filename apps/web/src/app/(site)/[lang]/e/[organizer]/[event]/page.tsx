@@ -277,6 +277,7 @@ export default async function EventPage({ params, searchParams }: Props) {
             key={tickets.occurrenceId}
             language={language}
             organizer={organizer}
+            organizerName={e.organizer.name}
             event={event}
             sourceLanguage={e.sourceLanguage}
             zone={zone}

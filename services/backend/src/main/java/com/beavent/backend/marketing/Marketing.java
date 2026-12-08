@@ -119,7 +119,9 @@ public interface Marketing {
      * {@code agreed = true} records anything; an unticked box records nothing (it never withdraws an earlier
      * agreement). {@code wording} is the sentence the customer was shown, kept as evidence.
      */
-    record Agreement(boolean agreed, @jakarta.validation.constraints.Size(max = 300) String wording) {}
+    record Agreement(
+            boolean agreed,
+            @jakarta.validation.constraints.Size(max = 300) String wording) {}
 
     // --- audiences --------------------------------------------------------------------------------------------
 

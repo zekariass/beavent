@@ -200,6 +200,14 @@ public interface Checkout {
      */
     GuestOrder placeAsGuest(String organizerSlug, String eventSlug, Request request, Guest guest, Instant now);
 
+    /**
+     * The buyer ticked "send me news and offers from the business" when ordering: recorded for the business's client
+     * record of this order's buyer, on the channels they gave (phone, email), with the time, the source
+     * {@code CHECKOUT} and the wording they were shown. Nothing is recorded for an unticked box ({@code null} or
+     * {@code agreed = false}).
+     */
+    void recordNewsAgreement(UUID orderId, com.beavent.backend.marketing.Marketing.Agreement agreement);
+
     /** The organization of a guest's order, when the key opens it (to bind its context). */
     Optional<UUID> organizationOfGuestOrder(UUID orderId, String accessKey);
 

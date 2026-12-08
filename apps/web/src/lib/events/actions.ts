@@ -75,6 +75,8 @@ export async function placeMemberOrder(
     extras?: CheckoutExtra[];
     holders?: CheckoutHolder[];
     answers?: CheckoutAnswer[];
+    /** The wording of the box, when the buyer ticked "send me news and offers". */
+    marketingWording?: string;
   },
 ): Promise<Result<EventOrder>> {
   const api = await customerApi(language);
@@ -90,6 +92,9 @@ export async function placeMemberOrder(
       ...(input.extras?.length ? { extras: input.extras } : {}),
       ...(input.holders?.length ? { holders: input.holders } : {}),
       ...(input.answers?.length ? { answers: input.answers } : {}),
+      ...(input.marketingWording
+        ? { marketingAgreement: { agreed: true, wording: input.marketingWording } }
+        : {}),
     },
   });
   if (!data) return fail(error);
@@ -128,6 +133,7 @@ export async function placeGuestOrder(
     extras?: CheckoutExtra[];
     holders?: CheckoutHolder[];
     answers?: CheckoutAnswer[];
+    marketingWording?: string;
     name: string;
     challengeId: string;
     code: string;
@@ -148,6 +154,9 @@ export async function placeGuestOrder(
         ...(input.extras?.length ? { extras: input.extras } : {}),
         ...(input.holders?.length ? { holders: input.holders } : {}),
         ...(input.answers?.length ? { answers: input.answers } : {}),
+        ...(input.marketingWording
+          ? { marketingAgreement: { agreed: true, wording: input.marketingWording } }
+          : {}),
       },
     },
   );

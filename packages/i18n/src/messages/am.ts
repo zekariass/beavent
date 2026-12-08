@@ -2589,4 +2589,8 @@ export const am: Catalogue = {
   "portal.marketing.capped": "የመልዕክት ገደቡ ስለደረሰ {count} ሰዎች ቀርተዋል።",
   "portal.clients.marketing.agreedOn": "{channel} ከእርስዎ ለመስማት ተስማምተዋል።",
   "portal.clients.marketing.notOn": "{channel} ከእርስዎ ለመስማት አልተስማሙም።",
+  "booking.review.news": "ከ{business} ዜናና ቅናሾችን ላኩልኝ",
+  "booking.review.newsHint":
+    "አማራጭ ነው። በሰጡት ስልክ ቁጥርና ኢሜይል አድራሻ በአጭር መልዕክት ወይም በኢሜይል ይላካል። በማንኛውም ጊዜ በእያንዳንዱ መልዕክት ውስጥ ባለው አገናኝ ማቆም ይችላሉ።",
+  "events.checkout.news": "ከ{business} ዜናና ቅናሾችን ላኩልኝ",
 };

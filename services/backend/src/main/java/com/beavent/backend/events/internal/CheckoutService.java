@@ -74,6 +74,7 @@ class CheckoutService implements Checkout {
     private final PreEventCap salesCap;
     private final String webUrl;
     private final Duration window;
+    private final com.beavent.backend.marketing.Marketing marketing;
 
     CheckoutService(
             DSLContext dsl,
@@ -93,6 +94,7 @@ class CheckoutService implements Checkout {
             AccessCodeService accessCodes,
             ExtraService extras,
             PreEventCap salesCap,
+            com.beavent.backend.marketing.Marketing marketing,
             @Value("${beavent.web.public-url}") String webUrl,
             @Value("${beavent.events.reservation-window:15m}") Duration window,
             @Value("${beavent.events.guest-pending-per-phone:3}") int guestPendingPerPhone) {
@@ -114,6 +116,7 @@ class CheckoutService implements Checkout {
         this.accessCodes = accessCodes;
         this.extras = extras;
         this.salesCap = salesCap;
+        this.marketing = marketing;
         this.webUrl = webUrl;
         this.window = window;
     }
@@ -708,6 +711,24 @@ class CheckoutService implements Checkout {
     }
 
     // --- guests: buying without an account ----------------------------------------------------------------------
+
+    @Override
+    public void recordNewsAgreement(UUID orderId, com.beavent.backend.marketing.Marketing.Agreement agreement) {
+        if (agreement == null || !agreement.agreed()) {
+            return;
+        }
+        Record order = system.resultQuery("SELECT org_id, customer_id FROM commerce.orders WHERE id = ?", orderId)
+                .fetchOne();
+        if (order == null || order.get("customer_id") == null) {
+            return;
+        }
+        Map<String, Object> evidence = new java.util.LinkedHashMap<>();
+        evidence.put("surface", "event_checkout");
+        evidence.put("orderId", orderId.toString());
+        if (agreement.wording() != null) evidence.put("wording", agreement.wording());
+        marketing.recordAgreement(
+                order.get("org_id", UUID.class), order.get("customer_id", UUID.class), null, "CHECKOUT", evidence);
+    }
 
     @Override
     public GuestOrder placeAsGuest(String organizerSlug, String eventSlug, Request request, Guest guest, Instant now) {

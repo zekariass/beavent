@@ -1,5 +1,6 @@
 package com.beavent.backend.scheduling.web;
 
+import com.beavent.backend.marketing.Marketing;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.PublicEndpoints;
@@ -15,7 +16,9 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -49,23 +52,27 @@ class BookingController {
             @NotNull UUID locationId,
             @NotNull UUID holdId,
             @NotNull String holderKey,
-            @Size(max = 500) String note) {}
+            @Size(max = 500) String note,
+            @Valid Marketing.Agreement marketingAgreement) {}
 
     static final String HOLD_KEY_HEADER = "X-Hold-Key";
 
     private final PublicLocations locations;
     private final BookingApi bookings;
+    private final Marketing marketing;
     private final RateLimiter rateLimiter;
     private final int holdsPerIpPerHour;
 
     BookingController(
             PublicLocations locations,
             BookingApi bookings,
+            Marketing marketing,
             RateLimiter rateLimiter,
             @org.springframework.beans.factory.annotation.Value("${beavent.booking.holds-per-ip-per-hour:30}")
                     int holdsPerIpPerHour) {
         this.locations = locations;
         this.bookings = bookings;
+        this.marketing = marketing;
         this.rateLimiter = rateLimiter;
         this.holdsPerIpPerHour = holdsPerIpPerHour;
     }
@@ -108,6 +115,16 @@ class BookingController {
         BookingApi.AppointmentBody booked = RequestContext.forOrganization(userId, place.orgId())
                 .call(() -> bookings.confirm(
                         place.orgId(), userId, body.holdId(), body.holderKey(), body.note(), Instant.now()));
+        // "Send me news and offers": recorded only when the customer ticked it, once the booking exists.
+        if (body.marketingAgreement() != null && body.marketingAgreement().agreed()) {
+            Map<String, Object> evidence = new LinkedHashMap<>();
+            evidence.put("surface", "booking");
+            evidence.put("appointmentId", booked.id().toString());
+            if (body.marketingAgreement().wording() != null) {
+                evidence.put("wording", body.marketingAgreement().wording());
+            }
+            marketing.recordAgreementOfUser(place.orgId(), userId, "CHECKOUT", evidence);
+        }
         return ResponseEntity.status(booked.replayed() ? HttpStatus.OK : HttpStatus.CREATED)
                 .body(booked);
     }

@@ -9123,12 +9123,24 @@ export interface components {
         MyAppointmentList: {
             items: components["schemas"]["MyAppointment"][];
         };
+        /**
+         * @description The optional, never pre-ticked box "Send me news and offers from the business" at booking and at checkout.
+         *     `agreed: true` records the customer's agreement on the channels they gave (a phone number: text message; an email
+         *     address: email), with the time, the source `CHECKOUT` and the wording shown. `agreed: false` or leaving this out
+         *     records nothing (it never withdraws an earlier agreement).
+         */
+        MarketingAgreement: {
+            agreed: boolean;
+            /** @description The sentence the customer was shown next to the box, kept as evidence. */
+            wording?: string;
+        };
         BookInput: {
             locationId: components["schemas"]["Uuid"];
             holdId: components["schemas"]["Uuid"];
             holderKey: string;
             /** @description For the business ("first time, sensitive scalp"). */
             note?: string;
+            marketingAgreement?: components["schemas"]["MarketingAgreement"];
         };
         Appointment: {
             id: components["schemas"]["Uuid"];
@@ -9760,6 +9772,7 @@ export interface components {
             holders?: components["schemas"]["CheckoutHolder"][];
             /** @description Answers to the organizer's questions (`GET …/questions`). */
             answers?: components["schemas"]["CheckoutAnswer"][];
+            marketingAgreement?: components["schemas"]["MarketingAgreement"];
         };
         EventOrderEvent: {
             eventId: components["schemas"]["Uuid"];
@@ -9996,6 +10009,7 @@ export interface components {
             holders?: components["schemas"]["CheckoutHolder"][];
             /** @description Answers to the organizer's questions (`GET …/questions`). */
             answers?: components["schemas"]["CheckoutAnswer"][];
+            marketingAgreement?: components["schemas"]["MarketingAgreement"];
         };
         SharedVenue: {
             id: components["schemas"]["Uuid"];
