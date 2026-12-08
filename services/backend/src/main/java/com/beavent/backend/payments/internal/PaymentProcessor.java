@@ -283,19 +283,24 @@ class PaymentProcessor {
                         .fetchOne(ORDERS.STATUS);
         boolean late = orderStatus != null && !orderStatus.equals("PENDING_PAYMENT");
         PaymentFulfilment.Outcome outcome = PaymentFulfilment.Outcome.NOT_MINE;
+        PaymentFulfilment owner = null;
         if (orderId != null) {
             for (PaymentFulfilment f : fulfilments) {
                 PaymentFulfilment.Outcome o = f.onPaid(a.getOrgId(), orderId, a.getAmountMinor(), late, now);
                 if (o != PaymentFulfilment.Outcome.NOT_MINE) {
                     outcome = o;
+                    owner = f;
                     break;
                 }
             }
         }
+        // The stock is taken right before the ledger postings, after everything else (see takeStock).
+        PaymentFulfilment taker = owner;
+        Runnable takeStock = () -> taker.takeStock(a.getOrgId(), orderId);
         if (outcome == PaymentFulfilment.Outcome.CONFIRMED && "CONFIRMED".equals(orderStatus)) {
             // A payment on a booking that already stands (a balance paid through a link): nothing changes on the order.
             publish(a.getOrgId(), orderId, "payment.succeeded", a, a.getAmountMinor());
-            captures.confirmed(a, orderId, now);
+            captures.confirmed(a, orderId, now, takeStock);
         } else if (outcome == PaymentFulfilment.Outcome.CONFIRMED) {
             system.update(ORDERS)
                     .set(ORDERS.STATUS, "CONFIRMED")
@@ -311,10 +316,10 @@ class PaymentProcessor {
                     .set(ORDER_STATUS_HISTORY.ACTOR_KIND, "SYSTEM")
                     .set(ORDER_STATUS_HISTORY.REASON, late ? "Paid late; the time was still free" : "Payment received")
                     .execute();
-            // The ledger last: its balance rows are shared by every payment (and the fulfilment has just locked the
-            // stock it sold), so they are held for as short a time as possible (docs/ops/load-test-report.md §7).
+            // The stock and the ledger last: their rows are shared by every payment of the on-sale (the stock) or of
+            // the platform (the ledger's balances), and stay locked until the commit (docs/ops/load-test-report.md §7).
             publish(a.getOrgId(), orderId, "payment.succeeded", a, a.getAmountMinor());
-            captures.confirmed(a, orderId, now);
+            captures.confirmed(a, orderId, now, takeStock);
         } else {
             // Nothing to honour any more (the time went, it was cancelled): the whole payment goes back.
             refund(a, orderId, a.getAmountMinor(), "ORDER_ADJUSTMENT", "APPROVED", "unfulfilled:" + intent.getId());

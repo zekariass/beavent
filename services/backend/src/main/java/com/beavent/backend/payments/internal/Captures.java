@@ -51,10 +51,19 @@ class Captures {
         this.recoveries = recoveries;
     }
 
-    /** A payment for an order that was confirmed. */
+    /** A payment for an order that was confirmed, with nothing for the fulfilment to take before it is posted. */
     void confirmed(PaymentAttemptsRecord a, UUID orderId, Instant now) {
+        confirmed(a, orderId, now, () -> {});
+    }
+
+    /**
+     * A payment for an order that was confirmed. {@code takeStock} runs after the lookups and right before the postings
+     * ({@link PaymentFulfilment#takeStock}): the fulfilment's shared stock rows and then the ledger's shared balance rows
+     * are the last rows the transaction locks.
+     */
+    void confirmed(PaymentAttemptsRecord a, UUID orderId, Instant now, Runnable takeStock) {
         if (a.getProviderAccountId() == null) {
-            tender(a, orderId);
+            tender(a, orderId, takeStock);
             return;
         }
         boolean split = splitAtSource(a);
@@ -68,6 +77,7 @@ class Captures {
             scheduleRelease(a, orderId, net, currency, now);
         }
         Account clearing = Account.clearing(a.getProviderAccountId());
+        takeStock.run();
         for (Postings.Planned p : Postings.captured(
                 split, a.getOrgId(), clearing, a.getAmountMinor(), share.feeMinor(), share.vatMinor())) {
             ledger.post(new Posting(
@@ -87,9 +97,10 @@ class Captures {
      * A gift card or balance paid for this part of the order: nothing arrives at the provider, the business keeps what it
      * was paid when the value was sold, and is charged the platform's fees on this part (docs/04 §10).
      */
-    private void tender(PaymentAttemptsRecord a, UUID orderId) {
+    private void tender(PaymentAttemptsRecord a, UUID orderId, Runnable takeStock) {
         PlatformShare share =
                 orderId == null ? PlatformShare.NONE : PlatformShare.of(system, orderId, a.getAmountMinor());
+        takeStock.run();
         if (share.totalMinor() == 0) return;
         Postings.Planned p = Postings.tenderFee(a.getOrgId(), share.feeMinor(), share.vatMinor());
         ledger.post(new Posting(

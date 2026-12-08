@@ -211,3 +211,80 @@ overwrites it), so only the global limit and the waiting cap hold against someon
 **Before and after on the same code path, in numbers.** 1 lookup for 5 notifications of a payment (tests); notifications stored for
 the same run 276 → 174 to 189 (a second hint for a payment that already has one waiting is not stored); junk 312 stored → 0.
 
+
+## 7. Confirmations of one on-sale overlap (L10, 8 Dec 2026, branch `perf/payment-confirmation-redesign`)
+
+**Where the 0.3 to 1 s went, by measurement.** `pg_stat_activity` was sampled every 100 ms during `onsale-paid` (`--capacity 400
+--buyers 150 --vus 30`, 30 s, the API on its own database and ports). In the transactions that confirmed a payment, 20 % of the
+samples were waits for the stock row's lock (`Lock: transactionid` in `INSERT INTO events.inventory_movements`); the update of the
+row itself was 5 of 89 samples. The rest was spread over about 45 statements, mostly `idle in transaction`: the API's round trip
+between one statement and the next on a loaded host. So a confirmation is slow because it is many statements, and the stock rows
+of the date (its total, the ticket type, its pools) were locked by the **first** write (the `CONFIRM` movement) and held through
+all the others: the tickets (a serial lookup, an insert and an announcement per ticket), the order, the ledger (two statements per
+line), the payout release and the commit. Two more shared rows sit on the same path: the event's door-manifest counter
+(`events.manifest_counters`, locked from the first ticket to the commit, by design: numbers of one event must commit in order) and
+the ledger balances (`ledger.balances`: the provider's clearing account, the platform's fee revenue and tax payable are shared by
+**every** payment on the platform; the organizer's pending balance by every payment of the organizer).
+
+**What changed.** The work is reordered so the shared rows are the last ones a confirmation locks, and the order of locks is the
+same on every path: stock, then ledger balances, then the manifest counter at commit.
+
+- The tickets are issued and the order announced first (`EventFulfilment.onPaid`); the reservation is converted to a sale in
+  `takeStock` (a new default method of `PaymentFulfilment`), which the payment calls after its lookups and right before its
+  ledger postings (`Captures.confirmed`).
+- The door-manifest number is given at commit by a deferred trigger (`V9_06`); until then the row carries a negative stand-in
+  that no reader matches. The counter row is still locked from the moment the number is taken until the commit ends, so the
+  V7_03 rule (numbers of one event commit in order) holds; a deferred trigger runs after every statement of its transaction, so
+  the counter is now the last lock any transaction takes and cannot close a wait cycle.
+- The payout release is scheduled before the postings; a posting resolves its accounts in two statements and writes all its
+  entries in one; the inventory movements of an order are written in one statement (same row order, so the bucket order that
+  prevents deadlocks still holds).
+
+Nothing became eventually consistent: `sold`, `reserved` and `held` change in the same transaction as before, and the
+conversion never changes what is available (reserved goes down by what sold goes up).
+
+| Rows held, in round trips to the database (a 2-ticket paid order, fees on) | Before | After           |
+| -------------------------------------------------------------------------- | ------ | --------------- |
+| The date's stock rows (shared by the on-sale)                              | ~40    | ~10             |
+| The event's manifest counter (shared by the event)                         | ~36    | the commit only |
+| The ledger's platform-wide balance rows (shared by every payment)          | ~19    | ~6              |
+
+**Measured with the harness (same settings, same host, back to back).** `onsale-paid` places about 40 orders and pays 70 % of them
+spread over 30 s, so it never piles up confirmations of the on-sale at the same moment; the two runs are equal within the noise of
+the host, and they are reported because they are what was run, not as evidence for the change. The "after" run used the first
+step of this change (tickets before the conversion, manifest number at commit, batched ledger entries); `takeStock` came after it.
+Every invariant held in both.
+
+| Run (load average during it)  | Payments confirmed | Notification received → processed, p50 / p95 / max | Confirmation transactions: samples waiting for a lock | Place order, mean (server) |
+| ----------------------------- | ------------------ | -------------------------------------------------- | ----------------------------------------------------- | -------------------------- |
+| Before (12.3 → 11.4)          | 27                 | 0.76 / 1.73 / 1.91 s                               | 21 of 105 (20 %)                                      | 3.5 s                      |
+| After, first step (17.7 → 20.4) | 29               | 0.50 / 1.79 / 1.96 s                               | 16 of 118 (14 %)                                      | 3.7 s                      |
+
+What shows that confirmations of one on-sale now overlap is the test `ConcurrentConfirmationTests`: eight payments of one on-sale
+confirmed at the same moment (each asked twice at once), and a late payment for a reservation that ran out arriving among them,
+with exact tickets, counters equal to the movements, manifest numbers 1..n without a gap, one capture per payment, balanced
+postings and balances equal to their entries, and a repeat that changes nothing. **The 5 s target is still to be measured** with
+`webhooks` (120 paid orders of one on-sale) on staging hardware.
+
+**Options weighed and not taken.**
+
+- *Convert reservations in batches (a sweep or one set-based statement), so the confirmation does not touch the stock rows.*
+  The organizer screens, the add-on stock, class places and the harness's own invariant (`sold` = valid tickets) read `sold` and
+  `reserved` separately, so they would lag; a box-office return of a confirmed line before the sweep would push `sold` below
+  zero; it needs a queue table and every reader to add what is pending. Once the stock rows are held for about ten statements,
+  the platform-wide ledger rows are the limit anyway, so the batch would buy little for that cost.
+- *Apply the `CONFIRM` movement to the counters in a deferred trigger at commit.* The ledger balances are locked earlier in the
+  same transaction, while a late payment (whose `SELL` must check the capacity at once) locks the stock
+  first: two payments of one on-sale could then wait for each other (a deadlock that the database breaks by failing one).
+- *Apply ledger entries to the balances at commit.* Several paths read a balance inside the transaction that has just posted
+  (recoveries, payouts); they would read a stale balance.
+- *Change the per-order lock order.* Not needed: the per-payment rows (attempt, intent, order) are locked first, as before.
+
+**Not changed, and the next limits.** (1) The ledger's platform-wide balance rows: every confirmation on the platform holds them
+for its last few statements and its commit, so payments everywhere confirm at most one per that time (fine for the pilot; if it
+binds, the options are balance rows split into shards, or balances applied at commit with the in-transaction readers made to
+flush first). (2) **New finding:** for an organizer whose first event has not taken place yet, placing a paid order takes a
+per-organizer advisory lock for the pre-event sales cap (`PreEventCap`, docs/04 §3) and keeps it to the commit of the checkout,
+so that organizer's orders are placed one at a time: 37 % of the checkout samples above were waits for it and "place order"
+averaged 3.5 s. It does not apply to an organizer who has held an event; the same remedy (take the lock as late as possible)
+would apply.
