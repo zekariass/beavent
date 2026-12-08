@@ -1703,7 +1703,7 @@ paths:
         - Auth
       operationId: stepUp
       summary: Re-confirm identity before a sensitive action
-      description: Returns an access token with assurance STEP_UP valid for 5 minutes (payout account changes, large refunds, exports). Answers `403` for 24 hours after the person changed their phone number (`POST /v1/me/phone-change`).
+      description: Returns an access token with assurance STEP_UP valid for 5 minutes (payout account changes, large refunds, exports). Answers `403` for 24 hours after the person changed their phone number or email (`POST /v1/me/phone-change`, `POST /v1/me/email-change`).
       requestBody:
         required: true
         content:
@@ -1864,6 +1864,66 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PhoneChangeResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/me/email-change:
+    post:
+      tags:
+        - Me
+      operationId: requestEmailChange
+      summary: Start adding or changing the email address that signs you in
+      description: 'Step 1 of 2. Needs a step-up token (a fresh code on the phone or verified email you sign in with now: `403 STEP_UP_REQUIRED` otherwise). Sends a one-time code to the NEW address (10 minutes, 5 tries, counts towards the sign-in code limits and the per-person and per-address limits of this route). The address is trimmed and lower-cased; it must be plain ASCII, at most 254 characters, with a real domain and no `+tag` (`400`; a `+` is refused so one inbox cannot sit on two accounts). It must not be the verified address of another account (`409`; compared without any `+tag` the other address carries). An unverified copy typed into another profile does not block it. Staff accounts cannot use it (`403`). For 24 hours after a change of the phone number or the email the platform gives no step-up tokens (`403`), so a second change or any action that needs a fresh code waits.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailChangeRequest'
+      responses:
+        '202':
+          description: Code sent to the new address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtpChallenge'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/me/email-change/confirm:
+    post:
+      tags:
+        - Me
+      operationId: confirmEmailChange
+      summary: Finish adding or changing the email address with the code sent to the new address
+      description: 'Step 2 of 2, from the same session that asked. Sets the address (verified now), signs the person out of every OTHER session, tells the old verified email and the verified phone what happened, and holds actions that need a fresh code for 24 hours. A code works once: sending it again answers `401` and changes nothing.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailChangeConfirm'
+      responses:
+        '200':
+          description: The address is set.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailChangeResult'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -16372,6 +16432,45 @@ components:
         sensitiveActionsHeldUntil:
           $ref: '#/components/schemas/Instant'
           description: Until when actions that need a fresh code (step-up) are refused. Absent when no hold applies.
+    EmailChangeRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: The new address. Trimmed and lower-cased; no `+tag`, ASCII only.
+        language:
+          type: string
+          pattern: ^[a-z]{2}$
+          description: Language of the email with the code (`am` or `en`).
+    EmailChangeConfirm:
+      type: object
+      required:
+        - challengeId
+        - code
+      properties:
+        challengeId:
+          $ref: '#/components/schemas/Uuid'
+        code:
+          type: string
+          pattern: ^[0-9]{4,8}$
+    EmailChangeResult:
+      type: object
+      required:
+        - user
+        - otherSessionsEnded
+      properties:
+        user:
+          $ref: '#/components/schemas/Me'
+        otherSessionsEnded:
+          type: integer
+          description: Other devices signed out by the change.
+        sensitiveActionsHeldUntil:
+          $ref: '#/components/schemas/Instant'
+          description: Until when actions that need a fresh code (step-up) are refused. Absent when no hold applies.
     DeviceRegistration:
       type: object
       required:
@@ -26486,7 +26585,7 @@ components:
             $ref: '#/components/schemas/UserOrganization'
         phoneChangedAt:
           $ref: '#/components/schemas/Instant'
-          description: When the person last changed their phone number, if ever (a change holds sensitive actions for 24 hours).
+          description: When the person last changed their phone number or email, if ever (a change holds sensitive actions for 24 hours).
     UserSummaryPage:
       type: object
       required:

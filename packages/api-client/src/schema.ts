@@ -1020,7 +1020,7 @@ export interface paths {
         put?: never;
         /**
          * Re-confirm identity before a sensitive action
-         * @description Returns an access token with assurance STEP_UP valid for 5 minutes (payout account changes, large refunds, exports). Answers `403` for 24 hours after the person changed their phone number (`POST /v1/me/phone-change`).
+         * @description Returns an access token with assurance STEP_UP valid for 5 minutes (payout account changes, large refunds, exports). Answers `403` for 24 hours after the person changed their phone number or email (`POST /v1/me/phone-change`, `POST /v1/me/email-change`).
          */
         post: operations["stepUp"];
         delete?: never;
@@ -1132,6 +1132,46 @@ export interface paths {
          * @description Step 2 of 2, from the same session that asked. Changes the number, signs the person out of every OTHER session, tells the old number and the verified email what happened, and holds actions that need a fresh code for 24 hours. A code works once: sending it again answers `401` and changes nothing.
          */
         post: operations["confirmPhoneChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/email-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start adding or changing the email address that signs you in
+         * @description Step 1 of 2. Needs a step-up token (a fresh code on the phone or verified email you sign in with now: `403 STEP_UP_REQUIRED` otherwise). Sends a one-time code to the NEW address (10 minutes, 5 tries, counts towards the sign-in code limits and the per-person and per-address limits of this route). The address is trimmed and lower-cased; it must be plain ASCII, at most 254 characters, with a real domain and no `+tag` (`400`; a `+` is refused so one inbox cannot sit on two accounts). It must not be the verified address of another account (`409`; compared without any `+tag` the other address carries). An unverified copy typed into another profile does not block it. Staff accounts cannot use it (`403`). For 24 hours after a change of the phone number or the email the platform gives no step-up tokens (`403`), so a second change or any action that needs a fresh code waits.
+         */
+        post: operations["requestEmailChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/email-change/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish adding or changing the email address with the code sent to the new address
+         * @description Step 2 of 2, from the same session that asked. Sets the address (verified now), signs the person out of every OTHER session, tells the old verified email and the verified phone what happened, and holds actions that need a fresh code for 24 hours. A code works once: sending it again answers `401` and changes nothing.
+         */
+        post: operations["confirmEmailChange"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8301,6 +8341,26 @@ export interface components {
             /** @description Until when actions that need a fresh code (step-up) are refused. Absent when no hold applies. */
             sensitiveActionsHeldUntil?: components["schemas"]["Instant"];
         };
+        EmailChangeRequest: {
+            /**
+             * Format: email
+             * @description The new address. Trimmed and lower-cased; no `+tag`, ASCII only.
+             */
+            email: string;
+            /** @description Language of the email with the code (`am` or `en`). */
+            language?: string;
+        };
+        EmailChangeConfirm: {
+            challengeId: components["schemas"]["Uuid"];
+            code: string;
+        };
+        EmailChangeResult: {
+            user: components["schemas"]["Me"];
+            /** @description Other devices signed out by the change. */
+            otherSessionsEnded: number;
+            /** @description Until when actions that need a fresh code (step-up) are refused. Absent when no hold applies. */
+            sensitiveActionsHeldUntil?: components["schemas"]["Instant"];
+        };
         DeviceRegistration: {
             installationId: string;
             /** @enum {string} */
@@ -12361,7 +12421,7 @@ export interface components {
             activeSessions: number;
             /** @description Organizations the person belongs to (up to 10), owners first. */
             organizations: components["schemas"]["UserOrganization"][];
-            /** @description When the person last changed their phone number, if ever (a change holds sensitive actions for 24 hours). */
+            /** @description When the person last changed their phone number or email, if ever (a change holds sensitive actions for 24 hours). */
             phoneChangedAt?: components["schemas"]["Instant"];
         };
         UserSummaryPage: {
@@ -14825,6 +14885,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PhoneChangeResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    requestEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Code sent to the new address. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtpChallenge"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    confirmEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChangeConfirm"];
+            };
+        };
+        responses: {
+            /** @description The address is set. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailChangeResult"];
                 };
             };
             400: components["responses"]["BadRequest"];

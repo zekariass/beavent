@@ -252,7 +252,7 @@ UserSummary:
         $ref: '#/UserOrganization'
     phoneChangedAt:
       $ref: ../common/schemas.yaml#/Instant
-      description: When the person last changed their phone number, if ever (a change holds sensitive actions for 24 hours).
+      description: When the person last changed their phone number or email, if ever (a change holds sensitive actions for 24 hours).
 UserOrganization:
   type: object
   required: [orgId, displayName, isOwner]

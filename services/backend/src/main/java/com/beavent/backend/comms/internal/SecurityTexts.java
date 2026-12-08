@@ -4,7 +4,7 @@ import com.beavent.backend.platform.SecurityNotices;
 import java.util.Map;
 
 /**
- * Texts of the security notices (account support actions, phone number change), in Amharic and English. Short enough
+ * Texts of the security notices (account support actions, phone number and email changes), in Amharic and English. Short enough
  * for one text message. They never contain a code or a link that signs anyone in, never say why support acted, and
  * never contain a run of six digits (a person must not mistake a notice for a sign-in code, and the number shown is
  * masked). Native-speaker review of the Amharic is pending, like the other texts (doc 06).
@@ -50,6 +50,15 @@ final class SecurityTexts {
                                 + " ተቀይሯል። ይህን ያደረጉት እርስዎ ካልሆኑ ወዲያውኑ የቢቨንት ድጋፍን ያነጋግሩ።"
                                 + contact
                         : "Beavent: the phone number on your account was changed to " + now
+                                + ". If this was not you, contact Beavent support right away." + contact;
+            }
+            case EMAIL_CHANGED -> {
+                String now = String.valueOf(data.get("newEmail"));
+                yield am
+                        ? "ቢቨንት፦ በመለያዎ ላይ ያለው የኢሜይል አድራሻ ወደ " + now
+                                + " ተቀይሯል። ይህን ያደረጉት እርስዎ ካልሆኑ ወዲያውኑ የቢቨንት ድጋፍን ያነጋግሩ።"
+                                + contact
+                        : "Beavent: the email address on your account was changed to " + now
                                 + ". If this was not you, contact Beavent support right away." + contact;
             }
         };

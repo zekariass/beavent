@@ -13,10 +13,10 @@ import org.jooq.impl.DSL;
 import org.springframework.stereotype.Component;
 
 /**
- * The record of numbers people changed, and the hold it puts on sensitive actions: for
- * {@code beavent.auth.phone-change.hold} (24 hours) after a change, no fresh code (step-up) is given, so a thief who
- * took the number cannot at once change a payout account, refund large sums, export attendee lists or change roles
- * while the real owner finds out.
+ * The record of phone numbers and email addresses people changed, and the hold it puts on sensitive actions: for
+ * {@code beavent.auth.phone-change.hold} (24 hours) after a change of EITHER, no fresh code (step-up) is given, so a
+ * thief who took the number or the inbox cannot at once change a payout account, refund large sums, export attendee
+ * lists or change roles while the real owner finds out.
  */
 @Component
 public class IdentifierChanges {
@@ -51,7 +51,7 @@ public class IdentifierChanges {
         heldUntil(userId).ifPresent(until -> {
             throw new com.beavent.backend.platform.ApiException(
                     com.beavent.backend.platform.ProblemCode.FORBIDDEN,
-                    "For your security, actions that need a fresh confirmation are paused after a phone number change."
+                    "For your security, actions that need a fresh confirmation are paused after a phone number or email change."
                             + " You can do them again after " + until + ".");
         });
     }

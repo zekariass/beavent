@@ -185,6 +185,10 @@ paths:
     $ref: ./identity/paths.yaml#/mePhoneChange
   /v1/me/phone-change/confirm:
     $ref: ./identity/paths.yaml#/mePhoneChangeConfirm
+  /v1/me/email-change:
+    $ref: ./identity/paths.yaml#/meEmailChange
+  /v1/me/email-change/confirm:
+    $ref: ./identity/paths.yaml#/meEmailChangeConfirm
   /v1/me/devices:
     $ref: ./identity/paths.yaml#/meDevices
   /v1/me/devices/{installationId}:
