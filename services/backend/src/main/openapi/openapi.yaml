@@ -181,6 +181,10 @@ paths:
     $ref: ./identity/paths.yaml#/meSessions
   /v1/me/sessions/{sessionId}:
     $ref: ./identity/paths.yaml#/meSession
+  /v1/me/phone-change:
+    $ref: ./identity/paths.yaml#/mePhoneChange
+  /v1/me/phone-change/confirm:
+    $ref: ./identity/paths.yaml#/mePhoneChangeConfirm
   /v1/me/devices:
     $ref: ./identity/paths.yaml#/meDevices
   /v1/me/devices/{installationId}:
@@ -682,6 +686,10 @@ paths:
     $ref: ./admin/paths.yaml#/adminOrg
   /v1/admin/users:
     $ref: ./admin/paths.yaml#/adminUsers
+  /v1/admin/users/{userId}/sessions/revoke:
+    $ref: ./admin/paths.yaml#/adminUserSessionsRevoke
+  /v1/admin/users/{userId}/suspension:
+    $ref: ./admin/paths.yaml#/adminUserSuspension
   /v1/admin/verification-cases:
     $ref: ./admin/paths.yaml#/adminCases
   /v1/admin/verification-cases/{caseId}:

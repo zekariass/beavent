@@ -19,7 +19,8 @@ public record IdentityProperties(
         @DefaultValue Jwt jwt,
         @DefaultValue Otp otp,
         @DefaultValue OAuth oauth,
-        @DefaultValue Revocation revocation) {
+        @DefaultValue Revocation revocation,
+        @DefaultValue PhoneChange phoneChange) {
 
     public record Jwt(
             /** Private EC P-256 signing key as a JWK (JSON). */
@@ -69,6 +70,27 @@ public record IdentityProperties(
              * refused with 503 (fail closed).
              */
             @DefaultValue("60s") Duration readGrace) {}
+
+    /**
+     * Changing the number that signs a person in (the biggest account takeover lever there is). The code to the new
+     * number counts towards the sign-in code limits ({@link Otp}) as well as these.
+     */
+    public record PhoneChange(
+            /* How long the code sent to the new number works. */
+            @DefaultValue("10m") Duration codeTtl,
+            /*
+             * After a change, sensitive actions (everything that asks for a fresh code: payout accounts, refunds above
+             * the threshold, exports, member and role changes) stay refused for this long, so the real owner has time
+             * to notice and report a takeover. Zero switches the hold off.
+             */
+            @DefaultValue("24h") Duration hold,
+            /* Codes to new numbers one person may ask for. */
+            @DefaultValue("5") int requestsPerUserPerHour,
+            @DefaultValue("10") int requestsPerUserPerDay,
+            @DefaultValue("20") int requestsPerIpPerHour,
+            /* Confirmations (right or wrong) per person and per address; a code also dies after its wrong tries. */
+            @DefaultValue("10") int confirmsPerUserPerHour,
+            @DefaultValue("30") int confirmsPerIpPerHour) {}
 
     public record OAuth(
             @DefaultValue Provider google, @DefaultValue Provider apple) {}

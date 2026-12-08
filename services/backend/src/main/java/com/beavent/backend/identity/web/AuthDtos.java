@@ -70,6 +70,16 @@ final class AuthDtos {
             @NotNull UUID challengeId,
             @NotNull @Pattern(regexp = "^[0-9]{4,8}$") String code) {}
 
+    record PhoneChangeRequestBody(
+            @NotNull @Pattern(regexp = PHONE) String phone,
+            @Pattern(regexp = "^[a-z]{2}$") String language) {}
+
+    record PhoneChangeConfirmBody(
+            @NotNull UUID challengeId,
+            @NotNull @Pattern(regexp = "^[0-9]{4,8}$") String code) {}
+
+    record PhoneChangeResultBody(MeBody user, int otherSessionsEnded, Instant sensitiveActionsHeldUntil) {}
+
     record MembershipBody(
             UUID orgId,
             String orgName,

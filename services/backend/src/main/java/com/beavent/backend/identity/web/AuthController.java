@@ -3,6 +3,7 @@ package com.beavent.backend.identity.web;
 import com.beavent.backend.identity.Assurance;
 import com.beavent.backend.identity.internal.Accounts;
 import com.beavent.backend.identity.internal.ClientContext;
+import com.beavent.backend.identity.internal.IdentifierChanges;
 import com.beavent.backend.identity.internal.OAuthNonces;
 import com.beavent.backend.identity.internal.Otps;
 import com.beavent.backend.identity.internal.Profiles;
@@ -41,6 +42,7 @@ class AuthController {
     private final TransactionTemplate transactions;
     private final RateLimiter rateLimiter;
     private final OAuthNonces oauthNonces;
+    private final IdentifierChanges identifierChanges;
 
     AuthController(
             Otps otps,
@@ -50,7 +52,8 @@ class AuthController {
             Profiles profiles,
             @IdentityDb TransactionTemplate transactions,
             RateLimiter rateLimiter,
-            OAuthNonces oauthNonces) {
+            OAuthNonces oauthNonces,
+            IdentifierChanges identifierChanges) {
         this.otps = otps;
         this.signIn = signIn;
         this.sessions = sessions;
@@ -59,6 +62,7 @@ class AuthController {
         this.transactions = transactions;
         this.rateLimiter = rateLimiter;
         this.oauthNonces = oauthNonces;
+        this.identifierChanges = identifierChanges;
     }
 
     @PostMapping("/v1/auth/otp/request")
@@ -80,6 +84,8 @@ class AuthController {
                     throw new ApiException(ProblemCode.UNAUTHENTICATED);
                 }
                 userId = UUID.fromString(jwt.getSubject());
+                // Right after a phone number change no fresh codes are given (and none are sent).
+                identifierChanges.requireNoHold(userId);
                 var user = transactions.execute(s -> accounts.byId(UUID.fromString(jwt.getSubject()))
                         .orElseThrow(() -> new ApiException(ProblemCode.UNAUTHENTICATED)));
                 boolean ownPhone = body.phone() != null
@@ -194,6 +200,7 @@ class AuthController {
             @Valid @RequestBody StepUpBody body, @AuthenticationPrincipal Jwt jwt, HttpServletRequest request) {
         UUID userId = UUID.fromString(jwt.getSubject());
         UUID familyId = UUID.fromString(jwt.getClaimAsString(Assurance.SESSION_CLAIM));
+        identifierChanges.requireNoHold(userId);
         Otps.Verified verified = otps.verify(body.challengeId(), body.code(), "STEP_UP");
         if (!userId.equals(verified.userId())) {
             throw new ApiException(ProblemCode.UNAUTHENTICATED, "The code is incorrect or has expired.");

@@ -101,7 +101,16 @@ public final class AdminBodies {
             Instant createdAt,
             Instant lastLoginAt,
             boolean isStaff,
-            int membershipCount) {}
+            int membershipCount,
+            int activeSessions,
+            List<UserOrg> organizations,
+            Instant phoneChangedAt) {}
+
+    /** An organization the person belongs to, so support sees what a suspension would reach. */
+    public record UserOrg(UUID orgId, String displayName, boolean isOwner) {}
+
+    /** What an account action did; the person's status afterwards and how many sessions it ended. */
+    public record AccountAction(UUID userId, String status, int sessionsEnded) {}
 
     public record Decision(
             @NotNull @Pattern(regexp = "APPROVE|REJECT|REQUEST_INFO")

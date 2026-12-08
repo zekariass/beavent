@@ -129,6 +129,7 @@ class Dispatcher {
                                 .or(NOTIFICATIONS.TEMPLATE_CODE.like("MARKETPLACE_%"))
                                 .or(NOTIFICATIONS.TEMPLATE_CODE.like("BOOKING_%"))
                                 .or(NOTIFICATIONS.TEMPLATE_CODE.like("EVENT_%"))
+                                .or(NOTIFICATIONS.TEMPLATE_CODE.like("SECURITY_%"))
                                 .or(NOTIFICATIONS.TEMPLATE_CODE.like("MARKETING_%")),
                         DSL.notExists(DSL.selectOne()
                                 .from(DELIVERIES)
@@ -298,6 +299,7 @@ class Dispatcher {
                 || code.startsWith("REVIEW_")
                 || code.startsWith("MARKETPLACE_")
                 || code.startsWith("EVENT_")
+                || code.startsWith("SECURITY_")
                 || code.startsWith("BOOKING_")) {
             return null;
         }
@@ -429,7 +431,8 @@ class Dispatcher {
                     .on(CUSTOMERS.ID.eq(NOTIFICATIONS.RECIPIENT_CUSTOMER_ID))
                     .leftJoin(USERS)
                     .on(USERS.ID.eq(NOTIFICATIONS.RECIPIENT_USER_ID))
-                    .join(ORGANIZATIONS)
+                    // Security notices belong to no organization.
+                    .leftJoin(ORGANIZATIONS)
                     .on(ORGANIZATIONS.ID.eq(NOTIFICATIONS.ORG_ID))
                     .where(
                             DELIVERIES.STATUS.eq("QUEUED"),

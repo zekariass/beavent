@@ -20,6 +20,7 @@ import com.beavent.backend.admin.internal.ReconciliationDesk;
 import com.beavent.backend.admin.internal.RefundDesk;
 import com.beavent.backend.admin.internal.ReviewModeration;
 import com.beavent.backend.admin.internal.StaffAccess;
+import com.beavent.backend.admin.internal.UserDesk;
 import com.beavent.backend.admin.internal.VenueDesk;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.ProblemCode;
@@ -43,6 +44,7 @@ import org.springframework.web.bind.annotation.RestController;
 class AdminController {
 
     private final Directory directory;
+    private final UserDesk userDesk;
     private final Kyb kyb;
     private final PayoutReview payouts;
     private final MarketplaceReview marketplaceReview;
@@ -62,6 +64,7 @@ class AdminController {
 
     AdminController(
             Directory directory,
+            UserDesk userDesk,
             Kyb kyb,
             PayoutReview payouts,
             MarketplaceReview marketplaceReview,
@@ -79,6 +82,7 @@ class AdminController {
             MarketLifecycle marketLifecycle,
             @SystemDb DSLContext system) {
         this.directory = directory;
+        this.userDesk = userDesk;
         this.kyb = kyb;
         this.payouts = payouts;
         this.marketplaceReview = marketplaceReview;
@@ -132,7 +136,22 @@ class AdminController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer limit) {
-        return directory.searchUsers(StaffAccess.current(), q, cursor, limit(limit));
+        return userDesk.search(StaffAccess.current(), q, cursor, limit(limit));
+    }
+
+    @PostMapping("/v1/admin/users/{userId}/sessions/revoke")
+    AdminBodies.AccountAction endUserSessions(@PathVariable UUID userId, @Valid @RequestBody AdminBodies.Reason body) {
+        return userDesk.endSessions(StaffAccess.current(), userId, body.reason());
+    }
+
+    @PostMapping("/v1/admin/users/{userId}/suspension")
+    AdminBodies.AccountAction suspendUser(@PathVariable UUID userId, @Valid @RequestBody AdminBodies.Reason body) {
+        return userDesk.suspend(StaffAccess.current(), userId, body.reason());
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/v1/admin/users/{userId}/suspension")
+    AdminBodies.AccountAction restoreUser(@PathVariable UUID userId, @Valid @RequestBody AdminBodies.Reason body) {
+        return userDesk.restore(StaffAccess.current(), userId, body.reason());
     }
 
     @GetMapping("/v1/admin/verification-cases")

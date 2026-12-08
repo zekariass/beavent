@@ -26,6 +26,9 @@ final class Texts {
 
     static Message render(String code, String preferred, Map<String, Object> data) {
         String lang = language(preferred);
+        if (code.startsWith("SECURITY_")) {
+            return SecurityTexts.render(code, lang, data);
+        }
         if (code.equals(Notifier.PAYOUT_CHANGED)) {
             return payoutChanged(lang, data);
         }

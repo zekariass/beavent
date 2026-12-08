@@ -1,0 +1,72 @@
+package com.beavent.backend.platform.persistence;
+
+import static com.beavent.db.comms.Tables.NOTIFICATIONS;
+
+import com.beavent.backend.platform.Ids;
+import com.beavent.backend.platform.SecurityNotices;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+import org.jooq.JSONB;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Queues a security notice in the transaction of the change it reports (whichever database role that uses), like the
+ * audit entry. The communications module delivers it: SMS to the verified phone, email to the verified address, push
+ * to the phones the person has set up, and the in-app inbox keeps it.
+ */
+@Component
+class JooqSecurityNotices implements SecurityNotices {
+
+    private final CurrentTransactionDsl transactionDsl;
+    private final JsonMapper json;
+    private final String supportContact;
+
+    JooqSecurityNotices(
+            CurrentTransactionDsl transactionDsl,
+            JsonMapper json,
+            @Value("${beavent.support.contact:}") String supportContact) {
+        this.transactionDsl = transactionDsl;
+        this.json = json;
+        this.supportContact = supportContact == null ? "" : supportContact.strip();
+    }
+
+    @Override
+    public void toPerson(UUID userId, Kind kind, Map<String, Object> data) {
+        insert(userId, null, null, null, kind, data);
+    }
+
+    @Override
+    public void toAddress(String phoneE164, String email, String language, Kind kind, Map<String, Object> data) {
+        if (phoneE164 == null && email == null) {
+            return;
+        }
+        insert(null, phoneE164, email, "am".equals(language) ? "am" : "en", kind, data);
+    }
+
+    private void insert(UUID userId, String phone, String email, String language, Kind kind, Map<String, Object> data) {
+        Map<String, Object> body = new LinkedHashMap<>(data == null ? Map.of() : data);
+        body.put("supportContact", supportContact);
+        if (language != null) {
+            body.put("language", language);
+        }
+        transactionDsl
+                .require("SecurityNotices (" + kind + ")")
+                .insertInto(NOTIFICATIONS)
+                .set(NOTIFICATIONS.ID, Ids.newId())
+                .set(NOTIFICATIONS.RECIPIENT_USER_ID, userId)
+                .set(NOTIFICATIONS.RECIPIENT_PHONE_E164, phone)
+                .set(NOTIFICATIONS.RECIPIENT_EMAIL, email)
+                // An address with no account behind it has no inbox.
+                .set(NOTIFICATIONS.SHOW_IN_APP, userId != null)
+                .set(NOTIFICATIONS.CATEGORY, "SECURITY")
+                .set(NOTIFICATIONS.TEMPLATE_CODE, kind.templateCode())
+                .set(NOTIFICATIONS.DATA, JSONB.valueOf(json.writeValueAsString(body)))
+                .set(NOTIFICATIONS.SEND_AFTER, OffsetDateTime.now(ZoneOffset.UTC))
+                .execute();
+    }
+}

@@ -264,7 +264,10 @@ class AdminApiTests extends ApiTestSupport {
         String localNumber = "0" + org.owner().phone().substring(4);
         JsonNode people =
                 call(get("/v1/admin/users?q=" + localNumber), null, ops).body().get("items");
-        assertThat(people.toString()).contains(org.owner().phone());
+        assertThat(people.toString())
+                .contains(org.owner().phone().substring(0, 4) + "•••••"
+                        + org.owner().phone().substring(org.owner().phone().length() - 4))
+                .doesNotContain(org.owner().phone());
 
         String code =
                 "TEST_FLAG_" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();

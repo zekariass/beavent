@@ -218,14 +218,16 @@ Org360:
         $ref: '#/AuditEntry'
 UserSummary:
   type: object
-  required: [id, status, createdAt, isStaff, membershipCount]
+  required: [id, status, createdAt, isStaff, membershipCount, activeSessions, organizations]
   properties:
     id:
       $ref: ../common/schemas.yaml#/Uuid
     phone:
       type: string
+      description: Masked, for example `+251•••••4567`.
     email:
       type: string
+      description: Masked, for example `a•••@example.com`.
     displayName:
       type: string
     status:
@@ -239,6 +241,38 @@ UserSummary:
     isStaff:
       type: boolean
     membershipCount:
+      type: integer
+    activeSessions:
+      type: integer
+      description: Sessions (devices) signed in now.
+    organizations:
+      type: array
+      description: Organizations the person belongs to (up to 10), owners first.
+      items:
+        $ref: '#/UserOrganization'
+    phoneChangedAt:
+      $ref: ../common/schemas.yaml#/Instant
+      description: When the person last changed their phone number, if ever (a change holds sensitive actions for 24 hours).
+UserOrganization:
+  type: object
+  required: [orgId, displayName, isOwner]
+  properties:
+    orgId:
+      $ref: ../common/schemas.yaml#/Uuid
+    displayName:
+      type: string
+    isOwner:
+      type: boolean
+AccountAction:
+  type: object
+  required: [userId, status, sessionsEnded]
+  properties:
+    userId:
+      $ref: ../common/schemas.yaml#/Uuid
+    status:
+      type: string
+      description: The account status afterwards (extensible).
+    sessionsEnded:
       type: integer
 UserSummaryPage:
   type: object
