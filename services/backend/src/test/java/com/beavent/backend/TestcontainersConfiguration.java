@@ -28,19 +28,25 @@ public class TestcontainersConfiguration {
     PostgreSQLContainer postgres() {
         DockerImageName image = DockerImageName.parse("postgis/postgis:17-3.5").asCompatibleSubstituteFor("postgres");
         // The official PostGIS image is amd64-only; runs under emulation on Apple Silicon.
-        return new PostgreSQLContainer(image).withCreateContainerCmdModifier(cmd -> cmd.withPlatform("linux/amd64"));
+        return new PostgreSQLContainer(image)
+                .withCreateContainerCmdModifier(cmd -> cmd.withPlatform("linux/amd64"))
+                .withStartupTimeout(Duration.ofMinutes(5));
     }
 
     @Bean
     @ServiceConnection
     RabbitMQContainer rabbitmq() {
-        return new RabbitMQContainer(DockerImageName.parse("rabbitmq:4.1-management-alpine"));
+        // A busy machine (several stacks on one Docker) starts it slowly: wait rather than fail the whole run.
+        return new RabbitMQContainer(DockerImageName.parse("rabbitmq:4.1-management-alpine"))
+                .withStartupTimeout(Duration.ofMinutes(5));
     }
 
     @Bean
     @ServiceConnection(name = "redis")
     GenericContainer<?> redis() {
-        return new GenericContainer<>(DockerImageName.parse("redis:7.4-alpine")).withExposedPorts(6379);
+        return new GenericContainer<>(DockerImageName.parse("redis:7.4-alpine"))
+                .withExposedPorts(6379)
+                .withStartupTimeout(Duration.ofMinutes(5));
     }
 
     /** S3-compatible storage, configured with the same file as docker-compose (docker/seaweedfs/s3.json). */

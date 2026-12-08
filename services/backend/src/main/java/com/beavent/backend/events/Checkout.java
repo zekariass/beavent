@@ -3,6 +3,7 @@ package com.beavent.backend.events;
 import com.beavent.backend.payments.Payments;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,28 +38,42 @@ public interface Checkout {
      */
     record Answer(UUID questionId, UUID ticketTypeId, Integer unit, String text, String choiceKey) {}
 
+    /** An add-on bought with the tickets (plan 6.4): how many of it, for pickup at the event. */
+    record ExtraItem(UUID extraId, int quantity) {}
+
     /**
      * @param occurrenceId the date; the next one when absent (an event with several dates needs it)
      * @param promoCode a discount code the buyer typed
+     * @param accessCode a code that unlocks hidden ticket types; the ones chosen that it does not unlock are refused
+     * @param extras add-ons for pickup at the event
      * @param holders the name of each person the tickets are for, where the ticket type asks for it
      * @param answers answers to the organizer's questions
      */
-    record Request(UUID occurrenceId, List<Item> items, String promoCode, List<Holder> holders, List<Answer> answers) {
+    record Request(
+            UUID occurrenceId,
+            List<Item> items,
+            String promoCode,
+            String accessCode,
+            List<ExtraItem> extras,
+            List<Holder> holders,
+            List<Answer> answers) {
 
-        /** An order with nothing to say beyond the tickets and a code. */
+        /** An order with nothing to say beyond the tickets and a discount code. */
         public Request(UUID occurrenceId, List<Item> items, String promoCode) {
-            this(occurrenceId, items, promoCode, List.of(), List.of());
+            this(occurrenceId, items, promoCode, null, List.of(), List.of(), List.of());
         }
     }
 
     /**
-     * One line of what is bought or paid: a ticket type, or a fee on it.
+     * One line of what is bought or paid: a ticket type, an add-on, or a fee on them.
      *
-     * @param type {@code TICKET} or {@code BUYER_FEE}
+     * @param type {@code TICKET}, {@code EXTRA} or {@code BUYER_FEE}
+     * @param extraId the add-on, for an {@code EXTRA} line
      */
     record Line(
             String type,
             UUID ticketTypeId,
+            UUID extraId,
             String description,
             int quantity,
             long unitPriceMinor,
@@ -83,6 +98,13 @@ public interface Checkout {
             String promoCode,
             String promoStatus) {}
 
+    /**
+     * An add-on an order bought, and where to collect it.
+     *
+     * @param pickupNote the organizer's note on where and when to collect it (each language they wrote)
+     */
+    record Pickup(UUID extraId, Map<String, String> name, Map<String, String> pickupNote, int quantity) {}
+
     /** The event an order is for. */
     record EventRef(
             UUID eventId,
@@ -101,6 +123,7 @@ public interface Checkout {
      * @param paymentStatus {@code UNPAID}, {@code PAID}, {@code NOT_REQUIRED}, {@code PARTIALLY_REFUNDED} …
      * @param expiresAt until when the tickets are kept for an unpaid order
      * @param payment where the online payment stands, for an order waiting for it
+     * @param pickups the add-ons it bought, to collect at the event
      */
     record Order(
             UUID id,
@@ -113,7 +136,8 @@ public interface Checkout {
             Instant placedAt,
             EventRef event,
             List<Line> lines,
-            Payments.Status payment) {}
+            Payments.Status payment,
+            List<Pickup> pickups) {}
 
     /** A line of the list of a person's orders. */
     record Summary(

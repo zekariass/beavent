@@ -8,7 +8,14 @@ import { zoned } from "@beavent/calendar";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TicketPicker } from "@/components/events/TicketPicker";
 import { customerApi } from "@/lib/customer/session";
-import { eventText, loadAllInPrices, loadEvent, loadTickets } from "@/lib/events";
+import {
+  eventText,
+  loadAllInPrices,
+  loadEvent,
+  loadExtras,
+  loadQuestions,
+  loadTickets,
+} from "@/lib/events";
 import { guestOrderIds } from "@/lib/events/orders";
 import { routeLanguage, translator } from "@/lib/i18n";
 
@@ -39,7 +46,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function EventPage({ params, searchParams }: Props) {
   await connection();
   const { lang, organizer, event } = await params;
-  const { date: rawDate } = await searchParams;
+  const { date: rawDate, code: rawCode } = await searchParams;
+  // A link from the organizer can carry an access code (`?code=…`): it shows the tickets the code unlocks.
+  const code = typeof rawCode === "string" ? rawCode.trim().slice(0, 40) : "";
   const language = routeLanguage(lang);
   const t = translator(language);
   const e = await loadEvent(organizer, event);
@@ -49,9 +58,11 @@ export default async function EventPage({ params, searchParams }: Props) {
     typeof rawDate === "string" ? e.occurrences.find((o) => o.id === rawDate) : undefined;
   const tickets =
     e.status === "PUBLISHED" || e.status === "SALES_PAUSED" || e.status === "POSTPONED"
-      ? await loadTickets(organizer, event, chosen?.id).catch(() => null)
+      ? await loadTickets(organizer, event, chosen?.id, code || undefined).catch(() => null)
       : null;
-  const allIn = tickets ? await loadAllInPrices(organizer, event, tickets) : {};
+  const allIn = tickets ? await loadAllInPrices(organizer, event, tickets, code || undefined) : {};
+  const questions = tickets ? await loadQuestions(organizer, event) : [];
+  const extras = tickets ? await loadExtras(organizer, event, tickets.occurrenceId) : [];
   const api = await customerApi(language);
   const me = api ? (await api.GET("/v1/me")).data : undefined;
   const signedInAs = me ? me.firstName?.trim() || me.displayName?.trim() || me.phone || null : null;
@@ -261,7 +272,7 @@ export default async function EventPage({ params, searchParams }: Props) {
             : null}
         </dl>
 
-        {tickets && tickets.items.length > 0 ? (
+        {tickets && (tickets.items.length > 0 || e.status === "PUBLISHED") ? (
           <TicketPicker
             key={tickets.occurrenceId}
             language={language}
@@ -274,6 +285,11 @@ export default async function EventPage({ params, searchParams }: Props) {
             showDate={e.occurrenceCount > 1}
             items={tickets.items}
             allIn={allIn}
+            questions={questions}
+            extras={extras}
+            initialCode={code}
+            initialAccess={tickets.accessCodeStatus === "APPLIED"}
+            salesPaused={tickets.salesPaused}
             open={e.status === "PUBLISHED"}
             maxPerOrder={e.settings.maxTicketsPerOrder}
             refundText={refund ?? ""}

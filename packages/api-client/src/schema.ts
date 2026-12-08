@@ -3836,12 +3836,128 @@ export interface paths {
         };
         /**
          * The ticket types a buyer sees on one date of an event
-         * @description Public. The next date when `occurrenceId` is absent. Prices are the ones that apply now. Hidden ticket types are not listed; one hidden when unavailable shows only while it is on sale.
+         * @description Public. The next date when `occurrenceId` is absent. Prices are the ones that apply now. Hidden ticket types are not listed (an access code in `X-Access-Code` lists the ones it unlocks); one hidden when unavailable shows only while it is on sale. Nothing here tells whether a hidden ticket type exists.
          */
         get: operations["getPublicEventTickets"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/events/{organizerSlug}/{eventSlug}/extras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The add-ons a buyer can add to tickets
+         * @description Public. The organizer's active add-ons (merchandise for pickup at the event) with how many are left on the date. The next date when `occurrenceId` is absent. They are bought with tickets: send them in `extras` of the quote and the order.
+         */
+        get: operations["getPublicEventExtras"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/access-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The event's access codes
+         * @description Needs `events.manage`. The codes that unlock hidden ticket types, newest first, with how many orders used each.
+         */
+        get: operations["listAccessCodes"];
+        put?: never;
+        /**
+         * Add an access code
+         * @description Needs `events.manage`. A code unlocks one or more ticket types whose visibility is `HIDDEN`; it may have a limit on the orders that use it and a window in which it works. Unique within the event whatever its case (`CONFLICT`). Up to 50.
+         */
+        post: operations["createAccessCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/access-codes/{codeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change an access code
+         * @description Needs `events.manage`. The whole code is replaced. A code orders already used cannot be renamed (`CONFLICT`).
+         */
+        put: operations["saveAccessCode"];
+        post?: never;
+        /**
+         * Remove an access code
+         * @description Needs `events.manage`. A code no order used is deleted; any other is disabled and the orders keep their record.
+         */
+        delete: operations["deleteAccessCode"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/extras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The event's add-ons
+         * @description Needs `events.manage`. Merchandise for pickup at the event, with what has been sold and reserved.
+         */
+        get: operations["listExtras"];
+        put?: never;
+        /**
+         * Add an add-on
+         * @description Needs `events.manage`. A name, a price, an optional stock for each date, the most one order may take and a note on where to collect it. Up to 30. The stock is counted by inventory movements like tickets, so it cannot be oversold.
+         */
+        post: operations["createExtra"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/extras/{extraId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change an add-on
+         * @description Needs `events.manage`. The whole add-on is replaced. The stock cannot go below what is taken (`CONFLICT`); a new price is for later orders.
+         */
+        put: operations["saveExtra"];
+        post?: never;
+        /**
+         * Remove an add-on
+         * @description Needs `events.manage`. An add-on no order bought is deleted; any other is archived and the orders keep their lines.
+         */
+        delete: operations["deleteExtra"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6376,6 +6492,8 @@ export interface components {
             /** @enum {string} */
             code: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "STEP_UP_REQUIRED" | "NOT_FOUND" | "CONFLICT" | "SLOT_TAKEN" | "HOLD_EXPIRED" | "SOLD_OUT" | "IMMUTABLE" | "CONCURRENT_UPDATE" | "IDEMPOTENCY_IN_PROGRESS" | "PRECONDITION_FAILED" | "IDEMPOTENCY_KEY_REUSED" | "REFERENCE_NOT_FOUND" | "CONSTRAINT_VIOLATION" | "PATCH_TEST_REQUIRED" | "PRECONDITION_REQUIRED" | "RATE_LIMITED" | "PAYMENT_UNAVAILABLE" | "INTERNAL";
             requestId?: string;
+            /** @description Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then. */
+            reason?: string;
             /** @description With `SLOT_TAKEN` for a class: what the instructor, the room or the place is already doing at the time of the class's dates (an appointment, a block, another class, time off, a closure). */
             clashes?: {
                 /** @enum {string} */
@@ -9470,6 +9588,10 @@ export interface components {
              */
             amountMinor?: number;
         };
+        CheckoutExtra: {
+            extraId: components["schemas"]["Uuid"];
+            quantity: number;
+        };
         CheckoutHolder: {
             ticketTypeId: components["schemas"]["Uuid"];
             /** @description Which of the tickets of that type, from 1 to the quantity bought. */
@@ -9492,15 +9614,20 @@ export interface components {
             occurrenceId?: components["schemas"]["Uuid"];
             items: components["schemas"]["CheckoutItem"][];
             promoCode?: string;
+            /** @description An access code that unlocks hidden ticket types. Tries are limited; a code that does not work changes nothing except that the hidden types stay unavailable. */
+            accessCode?: string;
+            /** @description Add-ons for pickup at the event (`GET …/extras`). */
+            extras?: components["schemas"]["CheckoutExtra"][];
             /** @description The name of each person the tickets are for, for each ticket of a type that has `requiresAttendeeDetails`. */
             holders?: components["schemas"]["CheckoutHolder"][];
             /** @description Answers to the organizer's questions (`GET …/questions`). */
             answers?: components["schemas"]["CheckoutAnswer"][];
         };
         EventOrderLine: {
-            /** @description `TICKET`, or `BUYER_FEE` for a fee on the tickets. */
+            /** @description `TICKET`, `EXTRA` (an add-on for pickup), or `BUYER_FEE` for a fee on them. */
             type: string;
             ticketTypeId?: components["schemas"]["Uuid"];
+            extraId?: components["schemas"]["Uuid"];
             description: string;
             quantity: number;
             /** Format: int64 */
@@ -9538,6 +9665,10 @@ export interface components {
             occurrenceId?: components["schemas"]["Uuid"];
             items: components["schemas"]["CheckoutItem"][];
             promoCode?: string;
+            /** @description An access code that unlocks hidden ticket types. Tries are limited; a code that does not work changes nothing except that the hidden types stay unavailable. */
+            accessCode?: string;
+            /** @description Add-ons for pickup at the event (`GET …/extras`). */
+            extras?: components["schemas"]["CheckoutExtra"][];
             /** @description The name of each person the tickets are for, for each ticket of a type that has `requiresAttendeeDetails`. */
             holders?: components["schemas"]["CheckoutHolder"][];
             /** @description Answers to the organizer's questions (`GET …/questions`). */
@@ -9568,6 +9699,12 @@ export interface components {
             /** Format: uri */
             redirectUrl?: string | null;
         };
+        EventPickup: {
+            extraId: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedTexts"];
+            pickupNote: components["schemas"]["LocalizedTexts"];
+            quantity: number;
+        };
         EventOrder: {
             id: components["schemas"]["Uuid"];
             number: string;
@@ -9583,6 +9720,8 @@ export interface components {
             event?: components["schemas"]["EventOrderEvent"];
             lines: components["schemas"]["EventOrderLine"][];
             payment?: components["schemas"]["EventOrderPayment"];
+            /** @description The add-ons the order bought, to collect at the event. */
+            pickups: components["schemas"]["EventPickup"][];
         };
         EventGuestOrder: {
             /** @description Given once. Send it as `X-Order-Key` to see, pay or cancel the order. It stops working when the order is claimed by an account. */
@@ -9715,6 +9854,10 @@ export interface components {
             occurrenceId?: components["schemas"]["Uuid"];
             items: components["schemas"]["CheckoutItem"][];
             promoCode?: string;
+            /** @description An access code that unlocks hidden ticket types. Tries are limited; a code that does not work changes nothing except that the hidden types stay unavailable. */
+            accessCode?: string;
+            /** @description Add-ons for pickup at the event (`GET …/extras`). */
+            extras?: components["schemas"]["CheckoutExtra"][];
             /** @description The name of each person the tickets are for, for each ticket of a type that has `requiresAttendeeDetails`. */
             holders?: components["schemas"]["CheckoutHolder"][];
             /** @description Answers to the organizer's questions (`GET …/questions`). */
@@ -9991,11 +10134,105 @@ export interface components {
             feeHandling: string;
             /** @description The buyer names the person each ticket of this type is for (`holders` of the order) and answers the questions asked for each ticket. */
             requiresAttendeeDetails: boolean;
+            /** @description Hidden ticket type shown because the access code the buyer typed unlocks it. */
+            unlocked: boolean;
         };
         TicketOptions: {
             occurrenceId: components["schemas"]["Uuid"];
             startsAt: components["schemas"]["Instant"];
             items: components["schemas"]["TicketOption"][];
+            /** @description When an access code was sent: `APPLIED` (its hidden ticket types are listed, marked `unlocked`) or `NOT_VALID`. A code that does not work says no more than that: not whether it exists, ran out, or has not started. */
+            accessCodeStatus?: string;
+            /** @description Online sales of paid tickets are paused for now: the organizer has not held an event yet and has reached the cap on what may be sold online before then. Free tickets can still be taken. */
+            salesPaused: boolean;
+        };
+        ExtraOffer: {
+            id: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedTexts"];
+            description: components["schemas"]["LocalizedTexts"];
+            pickupNote: components["schemas"]["LocalizedTexts"];
+            /** Format: int64 */
+            priceMinor: number;
+            currency: string;
+            /** @description The most one order may take now (never more than are left). */
+            maxPerOrder: number;
+            /** @description `ON_SALE` or `SOLD_OUT`. */
+            state: string;
+            /** @description How many are left on this date; no limit when absent. */
+            left?: number;
+        };
+        ExtraOffers: {
+            occurrenceId: components["schemas"]["Uuid"];
+            items: components["schemas"]["ExtraOffer"][];
+        };
+        AccessCode: {
+            id: components["schemas"]["Uuid"];
+            code: string;
+            label?: string;
+            maxUses?: number;
+            /** @description Orders that used it and still stand (waiting for payment, or confirmed). */
+            uses: number;
+            validFrom?: components["schemas"]["Instant"];
+            validUntil?: components["schemas"]["Instant"];
+            /** @enum {string} */
+            status: "ACTIVE" | "DISABLED";
+            ticketTypeIds: components["schemas"]["Uuid"][];
+            createdAt: components["schemas"]["Instant"];
+        };
+        AccessCodeList: {
+            items: components["schemas"]["AccessCode"][];
+        };
+        AccessCodeInput: {
+            /** @description Unique within the event, whatever its case. */
+            code: string;
+            /** @description The organizer's own note ("Sponsor's guests"). */
+            label?: string;
+            /** @description How many orders may use it; no limit when absent. */
+            maxUses?: number;
+            validFrom?: components["schemas"]["Instant"];
+            validUntil?: components["schemas"]["Instant"];
+            /** @enum {string} */
+            status?: "ACTIVE" | "DISABLED";
+            /** @description The hidden ticket types of the event the code unlocks. */
+            ticketTypeIds: components["schemas"]["Uuid"][];
+        };
+        Extra: {
+            id: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedTexts"];
+            description: components["schemas"]["LocalizedTexts"];
+            pickupNote: components["schemas"]["LocalizedTexts"];
+            /** Format: int64 */
+            priceMinor: number;
+            currency: string;
+            quantity?: number;
+            maxPerOrder: number;
+            /** @enum {string} */
+            status: "ACTIVE" | "PAUSED" | "ARCHIVED";
+            /** @description What has been taken, over every date of the event. */
+            stock: {
+                sold: number;
+                reserved: number;
+            };
+            createdAt: components["schemas"]["Instant"];
+        };
+        ExtraList: {
+            items: components["schemas"]["Extra"][];
+        };
+        ExtraInput: {
+            name: components["schemas"]["LocalizedTexts"];
+            description?: components["schemas"]["LocalizedTexts"];
+            pickupNote?: components["schemas"]["LocalizedTexts"];
+            /**
+             * Format: int64
+             * @description What one costs, in the event's currency (tax is taken as for goods).
+             */
+            priceMinor: number;
+            /** @description How many are for sale on each date; no limit of its own when absent. */
+            quantity?: number;
+            /** @description The most one order may take; 10 when absent. */
+            maxPerOrder?: number;
+            /** @enum {string} */
+            status?: "ACTIVE" | "PAUSED" | "ARCHIVED";
         };
         QuestionChoice: {
             key: string;
@@ -10635,6 +10872,11 @@ export interface components {
             /** @description The answer chosen, in each language, for a choice question. */
             choice?: components["schemas"]["LocalizedTexts"];
         };
+        AttendeeExtra: {
+            extraId: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedTexts"];
+            quantity: number;
+        };
         Attendee: {
             ticketId: components["schemas"]["Uuid"];
             serial: string;
@@ -10663,6 +10905,8 @@ export interface components {
             issuedAt: components["schemas"]["Instant"];
             /** @description What the buyer answered to the organizer's questions - those for the whole order, and those for this ticket. */
             answers: components["schemas"]["AttendeeAnswer"][];
+            /** @description The add-ons the order bought, to hand over at the event; listed with the first ticket of the order only. */
+            extras: components["schemas"]["AttendeeExtra"][];
         };
         AttendeePage: {
             items: components["schemas"]["Attendee"][];
@@ -10716,6 +10960,14 @@ export interface components {
             money: components["schemas"]["SalesMoney"];
             types: components["schemas"]["TypeSales"][];
         };
+        /** @description Present while none of the organizer's events has taken place. Online sales of paid tickets cannot go over `capMinor` (what is paid, or waiting for payment, for dates still to come, after refunds); once `reached`, buyers are told sales are paused. The platform can raise the cap for an organizer. */
+        SalesCap: {
+            /** Format: int64 */
+            capMinor: number;
+            /** Format: int64 */
+            soldMinor: number;
+            reached: boolean;
+        };
         SalesReport: {
             currency: string;
             orders: number;
@@ -10723,6 +10975,7 @@ export interface components {
             checkedIn: number;
             money: components["schemas"]["SalesMoney"];
             dates: components["schemas"]["DateSales"][];
+            salesCap?: components["schemas"]["SalesCap"];
         };
         PostponementRefund: {
             orderId: components["schemas"]["Uuid"];
@@ -18935,7 +19188,10 @@ export interface operations {
             query?: {
                 occurrenceId?: components["schemas"]["Uuid"];
             };
-            header?: never;
+            header?: {
+                /** @description An access code. The hidden ticket types it unlocks are listed too, marked `unlocked`; a code that does not work changes nothing but `accessCodeStatus`. Tries are limited (`429`). An answer to a request with a code is never cached. */
+                "X-Access-Code"?: string;
+            };
             path: {
                 organizerSlug: string;
                 eventSlug: string;
@@ -18955,6 +19211,265 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getPublicEventExtras: {
+        parameters: {
+            query?: {
+                occurrenceId?: components["schemas"]["Uuid"];
+            };
+            header?: never;
+            path: {
+                organizerSlug: string;
+                eventSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The add-ons. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtraOffers"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listAccessCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessCodeList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createAccessCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessCodeInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessCode"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    saveAccessCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+                codeId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessCodeInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessCode"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteAccessCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+                codeId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listExtras: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtraList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createExtra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtraInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Extra"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    saveExtra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+                extraId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtraInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Extra"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteExtra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+                extraId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getPublicEventQuestions: {

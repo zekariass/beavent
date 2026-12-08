@@ -49,6 +49,40 @@ function MoneyRows({
   );
 }
 
+/**
+ * The limit on online ticket sales before the organizer's first event has taken place (docs/04 §3): said once the
+ * organizer can see it, and said plainly when it has been reached and buyers are told sales are paused.
+ */
+export function SalesCapNotice({
+  cap,
+  currency,
+  language,
+}: {
+  cap: Schemas["SalesCap"];
+  currency: string;
+  language: Language;
+}) {
+  const t = translator(language);
+  const price = (minor: number) => formatPrice(minor, currency, language);
+  return (
+    <div
+      role={cap.reached ? "alert" : "status"}
+      className={`flex max-w-2xl flex-col gap-1 border-s-4 ps-4 ${cap.reached ? "border-danger" : "border-primary"}`}
+    >
+      <p className="bv-type-body font-semibold">
+        {t(cap.reached ? "events.cap.reached.title" : "events.cap.title")}
+      </p>
+      <p className="bv-type-body">
+        {t(cap.reached ? "events.cap.reached.body" : "events.cap.body", {
+          cap: price(cap.capMinor),
+          sold: price(cap.soldMinor),
+        })}
+      </p>
+      <p className="bv-type-caption text-fg-muted">{t("events.cap.raise")}</p>
+    </div>
+  );
+}
+
 /** How the event is selling: the money, then each date with its ticket types. */
 export function SalesPanel({
   sales,
@@ -60,16 +94,23 @@ export function SalesPanel({
   zone: string;
 }) {
   const t = translator(language);
+  const cap = sales.salesCap ? (
+    <SalesCapNotice cap={sales.salesCap} currency={sales.currency} language={language} />
+  ) : null;
   if (sales.ticketsSold === 0 && sales.money.grossMinor === 0 && sales.orders === 0) {
     return (
-      <div className="flex max-w-2xl flex-col gap-2">
-        <h2 className="bv-type-title2">{t("events.ops.sales.empty.title")}</h2>
-        <p className="bv-type-body text-fg-muted">{t("events.ops.sales.empty.body")}</p>
+      <div className="flex max-w-2xl flex-col gap-6">
+        {cap}
+        <div className="flex flex-col gap-2">
+          <h2 className="bv-type-title2">{t("events.ops.sales.empty.title")}</h2>
+          <p className="bv-type-body text-fg-muted">{t("events.ops.sales.empty.body")}</p>
+        </div>
       </div>
     );
   }
   return (
     <div className="flex max-w-3xl flex-col gap-8">
+      {cap}
       <p className="bv-type-body">
         {t("events.ops.sales.summary", {
           sold: sales.ticketsSold,

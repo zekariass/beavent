@@ -314,7 +314,10 @@ class CheckoutFormsTests extends EventSalesTestSupport {
                                 owner(live))
                         .status())
                 .isEqualTo(400);
-        assertThat(call(post(url(live, "/questions")), question("Scope", "EVERYONE", "TEXT", false, null), owner(live))
+        assertThat(callInvalid(
+                                post(url(live, "/questions")),
+                                question("Scope", "EVERYONE", "TEXT", false, null),
+                                owner(live))
                         .status())
                 .isEqualTo(400);
 
