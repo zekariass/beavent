@@ -2420,4 +2420,5 @@ export const am: Catalogue = {
   "door.conflicts.decision.FIRST_STANDS": "የመጀመሪያው መግቢያ ይጸናል",
   "door.conflicts.decision.SECOND_STANDS": "ሁለተኛው መግቢያ ይጸናል",
   "door.conflicts.decided": "{decision} · {name}",
+  "door.event.numbers": "የሽያጭ ቁጥሮች",
 };
