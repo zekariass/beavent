@@ -80,6 +80,7 @@ public class ClientMerge {
             new Reference("marketing.segment_members", "customer_id"),
             new Reference("marketing.campaign_recipients", "customer_id"),
             new Reference("marketing.automation_runs", "customer_id"),
+            new Reference("marketing.conversions", "customer_id"),
             new Reference("marketing.referrals", "referrer_customer_id"),
             new Reference("marketing.referrals", "referee_customer_id"));
 

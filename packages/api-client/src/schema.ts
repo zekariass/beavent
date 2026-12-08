@@ -5270,6 +5270,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{orgId}/marketing/segments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The business's saved segments
+         * @description Needs `marketing.manage`. By name.
+         */
+        get: operations["listSegments"];
+        put?: never;
+        /**
+         * Save an audience as rules over the business's clients
+         * @description Needs `marketing.manage`. All rules must hold; at least one is required. A segment only narrows a campaign's
+         *     or an automation's audience: people are still reached only with a recorded agreement on the channel.
+         *     `VALIDATION_FAILED` for no rule or a value out of range, `REFERENCE_NOT_FOUND` for a tag that is not the
+         *     business's, `CONFLICT` for a name already used, `CONSTRAINT_VIOLATION` past 100 segments.
+         */
+        post: operations["createSegment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/marketing/segments/{segmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One segment
+         * @description Needs `marketing.manage`.
+         */
+        get: operations["getSegment"];
+        /**
+         * Change a segment's name or rules
+         * @description Needs `marketing.manage`. Campaigns and automations that use it pick up the new rules when they next run.
+         */
+        put: operations["updateSegment"];
+        post?: never;
+        /**
+         * Delete a segment
+         * @description Needs `marketing.manage`. `CONFLICT` while a campaign that is not sent yet or an automation uses it (an
+         *     audience is never widened by a delete).
+         */
+        delete: operations["deleteSegment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/marketing/segments/{segmentId}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many clients a segment selects and who a message would reach, with a few masked samples
+         * @description Needs `marketing.manage`. `matching` counts clients who match the rules; `byChannel` how many of them a message
+         *     on each channel would reach (recorded agreement, an address, not stopped). Samples are masked (name and initial,
+         *     last digits of the phone), never full contact details. Keeps the count on the segment (`lastCount`).
+         */
+        get: operations["previewSegment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/marketing/automations": {
         parameters: {
             query?: never;
@@ -11889,8 +11967,33 @@ export interface components {
              * @description Estimated cost of what was sent, in minor units of `costCurrency` (from the configured unit prices).
              */
             costMinor: number;
+            /** @description Bookings and ticket orders credited to this channel's messages by click (see `CampaignStats`). */
+            conversions: number;
+            /**
+             * Format: int64
+             * @description What those bookings and orders came to, in minor units of the business's currency.
+             */
+            revenueMinor: number;
         };
+        /**
+         * @description What became of a campaign's messages. **Conversions**: a booking made, or tickets bought, by a person within the
+         *     attribution window (7 days by default, `beavent.marketing.attribution-window-days`) after they last clicked the
+         *     link of one of this campaign's messages; when they clicked several campaigns' links, the latest click wins.
+         *     `revenueMinor` is what was booked or ordered (an order's total, a booking's quoted prices), added up in
+         *     `revenueCurrency`; refunds and later cancellations do not reduce it. `receivedConversions` and
+         *     `receivedRevenueMinor` count the same for people who were sent a message in the window whether or not they clicked
+         *     (wider, less certain).
+         */
         CampaignStats: {
+            /** @description Bookings and ticket orders credited to the campaign by click (the primary figure). */
+            conversions: number;
+            /** Format: int64 */
+            revenueMinor: number;
+            revenueCurrency: string;
+            /** @description Bookings and orders by people who were sent a message in the window, clicked or not. */
+            receivedConversions: number;
+            /** Format: int64 */
+            receivedRevenueMinor: number;
             /** @description People left out because the campaign's or the day's message limit was reached. */
             capped: number;
             /**
@@ -11923,6 +12026,8 @@ export interface components {
             sentAt?: components["schemas"]["Instant"];
             stats: components["schemas"]["CampaignStats"];
             createdAt: components["schemas"]["Instant"];
+            /** @description The segment that narrows the audience, when there is one. */
+            segmentId?: components["schemas"]["Uuid"];
         };
         CampaignList: {
             items: components["schemas"]["Campaign"][];
@@ -11937,6 +12042,12 @@ export interface components {
             /** @description The place the link in the message opens; the first active place when absent. */
             locationId?: components["schemas"]["Uuid"];
             texts: components["schemas"]["CampaignTexts"];
+            /**
+             * @description A saved segment that narrows a clients' audience (`CLIENTS`, `PAST_CLIENTS`, `LAPSED_CLIENTS`) to the clients
+             *     matching its rules. It never widens it: who may be messaged is still decided by the agreement recorded per
+             *     channel. Not allowed with `FOLLOWERS` (`VALIDATION_FAILED`); a segment of another business is `REFERENCE_NOT_FOUND`.
+             */
+            segmentId?: components["schemas"]["Uuid"];
         };
         /** @description A message as a person will read it, with the link and the stop line. */
         MessagePreview: {
@@ -11962,6 +12073,86 @@ export interface components {
             at?: components["schemas"]["Instant"];
         };
         /**
+         * @description Every rule that is present must hold (AND); at least one must be present. Clients are the business's own, active
+         *     and not blocked. A "visit" is a completed appointment.
+         */
+        SegmentRules: {
+            /** @description Last visit longer than this many days ago (a client who never came does not match). */
+            lastVisitOlderThanDays?: number;
+            /** @description Last visit within this many days. */
+            lastVisitWithinDays?: number;
+            visitsAtLeast?: number;
+            /** @description At most this many visits (0 = never came). */
+            visitsAtMost?: number;
+            /**
+             * Format: int64
+             * @description Paid so far, net of refunds, in the business's currency (minor units), at least.
+             */
+            totalSpendAtLeastMinor?: number;
+            /** @description `true`: has a requested or confirmed booking in the future; `false`: has none. */
+            hasUpcomingBooking?: boolean;
+            /** @description Has at least one of these tags (ids of the business's tags). */
+            tagsIn?: components["schemas"]["Uuid"][];
+            /** @description Has none of these tags. */
+            tagsNotIn?: components["schemas"]["Uuid"][];
+            /** @description The client record was created after this time. */
+            createdAfter?: components["schemas"]["Instant"];
+            /** @description The client record was created before this time. */
+            createdBefore?: components["schemas"]["Instant"];
+            /** @description The client's language is one of these (`am`, `en`). */
+            languages?: string[];
+            /** @description The client's latest recorded agreement is "yes" on each of these channels. */
+            agreedChannels?: components["schemas"]["MarketingChannel"][];
+        };
+        /**
+         * @description A saved audience: rules over the business's clients. A segment only narrows a campaign's or an automation's
+         *     audience; the agreement recorded per channel still decides who may be messaged.
+         */
+        Segment: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            rules: components["schemas"]["SegmentRules"];
+            /** @description Clients that matched when the segment was last previewed (absent before the first preview or after an edit). */
+            lastCount?: number;
+            countedAt?: components["schemas"]["Instant"];
+            createdAt: components["schemas"]["Instant"];
+            updatedAt: components["schemas"]["Instant"];
+        };
+        SegmentList: {
+            items: components["schemas"]["Segment"][];
+        };
+        SegmentInput: {
+            /** @description Unique in the business (case ignored). */
+            name: string;
+            rules: components["schemas"]["SegmentRules"];
+        };
+        SegmentReach: {
+            channel: components["schemas"]["MarketingChannel"];
+            /** @description Matching clients a message on this channel would reach (agreement recorded, address on file, not stopped). */
+            reachable: number;
+            /** @description Matching clients with an agreement who stopped. */
+            suppressed: number;
+        };
+        /** @description A client the segment selects, masked. */
+        SegmentSample: {
+            customerId: components["schemas"]["Uuid"];
+            /** @description Given name and the first letter of the last name. */
+            name?: string;
+            /** @description Country code and last four digits only. */
+            phone?: string;
+            /** @description First letter and the domain only. */
+            email?: string;
+            visits: number;
+            lastVisitAt?: components["schemas"]["Instant"];
+        };
+        SegmentPreview: {
+            /** @description Clients who match the rules, whether or not they agreed to hear from the business. */
+            matching: number;
+            byChannel: components["schemas"]["SegmentReach"][];
+            /** @description A few matching clients, masked; never full contact details. */
+            samples: components["schemas"]["SegmentSample"][];
+        };
+        /**
          * @description `REBOOK_DUE`: a message some days after a visit asking the client to book again. `LAPSED_CUSTOMER`: a win-back
          *     message to a client who has not come for some days. `BIRTHDAY`: a message on the client's recorded birthday.
          *     More can appear over time: a client must show an unknown one by its name, not fail.
@@ -11969,6 +12160,14 @@ export interface components {
         AutomationTrigger: string;
         /** @description What an automation sent, in total. The cost is an estimate from the configured unit prices. */
         AutomationReport: {
+            /** @description Bookings and ticket orders credited to the automation's messages by click (same model as a campaign's). */
+            conversions: number;
+            /** Format: int64 */
+            revenueMinor: number;
+            revenueCurrency: string;
+            receivedConversions: number;
+            /** Format: int64 */
+            receivedRevenueMinor: number;
             queued: number;
             sent: number;
             failed: number;
@@ -11993,6 +12192,8 @@ export interface components {
             customText: boolean;
             report: components["schemas"]["AutomationReport"];
             updatedAt?: components["schemas"]["Instant"];
+            /** @description When set, the automation only reaches clients matching this segment (and who agreed). */
+            segmentId?: components["schemas"]["Uuid"];
         };
         AutomationList: {
             items: components["schemas"]["Automation"][];
@@ -12004,6 +12205,8 @@ export interface components {
             /** @description The template per language; empty means the platform's default. */
             texts?: components["schemas"]["CampaignTexts"];
             subjects?: components["schemas"]["CampaignSubjects"];
+            /** @description Narrow the automation to the clients of a saved segment; absent clears it. */
+            segmentId?: components["schemas"]["Uuid"];
         };
         AutomationMessage: {
             customerId?: components["schemas"]["Uuid"];
@@ -22488,6 +22691,8 @@ export interface operations {
                 days?: number;
                 /** @description `SMS` (default), `EMAIL` or `PUSH`: who can be reached on that channel. */
                 channel?: string;
+                /** @description Narrow a clients' audience to a saved segment (never with `FOLLOWERS`). */
+                segmentId?: components["schemas"]["Uuid"];
             };
             header?: never;
             path: {
@@ -22509,6 +22714,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     listCampaigns: {
@@ -22767,6 +22973,171 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    listSegments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createSegment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentInput"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Segment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    getSegment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                segmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Segment"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateSegment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                segmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Segment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    deleteSegment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                segmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    previewSegment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                segmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentPreview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     listAutomations: {
         parameters: {
             query?: never;
@@ -22819,6 +23190,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     listAutomationMessages: {
