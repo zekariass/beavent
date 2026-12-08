@@ -2,6 +2,7 @@
 
 import { createTranslator, type Language } from "@beavent/i18n";
 import { eventStartText, price } from "@beavent/venue";
+import { eventText } from "@/lib/event-text";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PhoneSignIn } from "@/components/customer/PhoneSignIn";
@@ -157,6 +158,7 @@ export function OrderStatus({
   const payment = order.payment;
   const fmt = (minor: number) => price(minor, order.currency, language);
   const confirmed = status === "CONFIRMED" || status === "COMPLETED";
+  const expired = status === "EXPIRED" || status === "CANCELLED";
   const failed = payment?.state === "FAILED" || (outcome === "error" && pending);
   const heading = confirmed
     ? t("events.order.title.CONFIRMED")
@@ -191,13 +193,15 @@ export function OrderStatus({
 
   const event = order.event;
   const eventHref = event ? `/${language}/e/${event.organizerSlug}/${event.eventSlug}` : null;
-  const tickets = order.lines.filter((l) => l.type === "TICKET");
+  const tickets = order.lines.filter((l) => l.type === "TICKET" || l.type === "EXTRA");
   // A line reads "General · Event title": the event is already above, so only the ticket's name stays.
   const ticketName = (description: string) =>
     event && description.endsWith(` · ${event.title}`)
       ? description.slice(0, -` · ${event.title}`.length)
       : description;
-  const fees = order.lines.filter((l) => l.type !== "TICKET").reduce((s, l) => s + l.totalMinor, 0);
+  const fees = order.lines
+    .filter((l) => l.type === "BUYER_FEE")
+    .reduce((s, l) => s + l.totalMinor, 0);
   const due = payment?.dueNowMinor ?? order.totalMinor;
 
   return (
@@ -282,6 +286,32 @@ export function OrderStatus({
           </span>
         </div>
       </section>
+
+      {order.pickups.length > 0 && !expired ? (
+        <section aria-labelledby="pickup-title" className="flex flex-col gap-2">
+          <h2 id="pickup-title" className="bv-type-title2 text-fg">
+            {t("events.order.pickup.title")}
+          </h2>
+          <ul className="divide-y divide-border border-y border-border">
+            {order.pickups.map((p) => {
+              const note = eventText(p.pickupNote, language, language);
+              return (
+                <li key={p.extraId} className="flex flex-col gap-1 py-3">
+                  <span className="bv-type-body-strong text-fg">
+                    {p.quantity} × {eventText(p.name, language, language) ?? ""}
+                  </span>
+                  <span className="bv-type-caption text-fg-muted">
+                    {note ?? t("events.order.pickup.default")}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="bv-type-caption text-fg-muted">
+            {t(confirmed ? "events.order.pickup.bring" : "events.order.pickup.afterPay")}
+          </p>
+        </section>
+      ) : null}
 
       <section className="flex flex-col gap-3">
         {pending ? (

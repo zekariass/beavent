@@ -41,15 +41,34 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class EventCheckoutController {
 
+    record ExtraBody(
+            @NotNull UUID extraId, @Min(1) @Max(100) int quantity) {}
+
     record ItemBody(
             @NotNull UUID ticketTypeId,
             @Min(1) @Max(500) int quantity,
             @Min(0) Long amountMinor) {}
 
+    record HolderBody(
+            @NotNull UUID ticketTypeId,
+            @Min(1) @Max(500) int unit,
+            @NotBlank @Size(max = 120) String name) {}
+
+    record AnswerBody(
+            @NotNull UUID questionId,
+            UUID ticketTypeId,
+            @Min(1) @Max(500) Integer unit,
+            @Size(max = 500) String text,
+            @Size(max = 40) String choiceKey) {}
+
     record QuoteBody(
             UUID occurrenceId,
             @NotEmpty @Size(max = 30) List<@Valid ItemBody> items,
-            @Size(max = 40) String promoCode) {
+            @Size(max = 40) String promoCode,
+            @Size(max = 40) String accessCode,
+            @Size(max = 30) List<@Valid ExtraBody> extras,
+            @Size(max = 500) List<@Valid HolderBody> holders,
+            @Size(max = 1000) List<@Valid AnswerBody> answers) {
 
         Checkout.Request toRequest() {
             return new Checkout.Request(
@@ -57,7 +76,24 @@ class EventCheckoutController {
                     items.stream()
                             .map(i -> new Checkout.Item(i.ticketTypeId(), i.quantity(), i.amountMinor()))
                             .toList(),
-                    promoCode);
+                    promoCode,
+                    accessCode,
+                    extras == null
+                            ? List.of()
+                            : extras.stream()
+                                    .map(x -> new Checkout.ExtraItem(x.extraId(), x.quantity()))
+                                    .toList(),
+                    holders == null
+                            ? List.of()
+                            : holders.stream()
+                                    .map(h -> new Checkout.Holder(h.ticketTypeId(), h.unit(), h.name()))
+                                    .toList(),
+                    answers == null
+                            ? List.of()
+                            : answers.stream()
+                                    .map(a -> new Checkout.Answer(
+                                            a.questionId(), a.ticketTypeId(), a.unit(), a.text(), a.choiceKey()))
+                                    .toList());
         }
     }
 
@@ -66,7 +102,11 @@ class EventCheckoutController {
             @NotBlank String eventSlug,
             UUID occurrenceId,
             @NotEmpty @Size(max = 30) List<@Valid ItemBody> items,
-            @Size(max = 40) String promoCode) {}
+            @Size(max = 40) String promoCode,
+            @Size(max = 40) String accessCode,
+            @Size(max = 30) List<@Valid ExtraBody> extras,
+            @Size(max = 500) List<@Valid HolderBody> holders,
+            @Size(max = 1000) List<@Valid AnswerBody> answers) {}
 
     static final String ORDER_KEY_HEADER = "X-Order-Key";
 
@@ -76,7 +116,11 @@ class EventCheckoutController {
             @NotNull @Pattern(regexp = "^[0-9]{4,8}$") String code,
             UUID occurrenceId,
             @NotEmpty @Size(max = 30) List<@Valid ItemBody> items,
-            @Size(max = 40) String promoCode) {}
+            @Size(max = 40) String promoCode,
+            @Size(max = 40) String accessCode,
+            @Size(max = 30) List<@Valid ExtraBody> extras,
+            @Size(max = 500) List<@Valid HolderBody> holders,
+            @Size(max = 1000) List<@Valid AnswerBody> answers) {}
 
     record ClaimBody(
             @NotNull UUID challengeId,
@@ -103,6 +147,13 @@ class EventCheckoutController {
         this.guestOrdersPerIpPerHour = guestOrdersPerIpPerHour;
     }
 
+    /** A buyer who types an access code is guessing at what the organizer hid: limit the tries, whoever asks. */
+    private void limitCodeTries(String accessCode, String address, String organizer, String event) {
+        if (accessCode == null || accessCode.isBlank()) return;
+        rateLimiter.hit("access-code:ip:" + address, 30, Duration.ofMinutes(10));
+        rateLimiter.hit("access-code:event:" + organizer + "/" + event, 600, Duration.ofHours(1));
+    }
+
     private UUID orgOfOrder(UUID userId, UUID orderId) {
         return checkout.organizationOf(userId, orderId)
                 .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "There is no such order."));
@@ -115,6 +166,7 @@ class EventCheckoutController {
             @Valid @RequestBody QuoteBody body,
             HttpServletRequest request) {
         rateLimiter.hit("quote:ip:" + request.getRemoteAddr(), 120, Duration.ofMinutes(1));
+        limitCodeTries(body.accessCode(), request.getRemoteAddr(), organizerSlug, eventSlug);
         UUID orgId = checkout.organizationOfEvent(organizerSlug, eventSlug)
                 .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "There is no such event."));
         return RequestContext.forOrganization(null, orgId)
@@ -122,9 +174,11 @@ class EventCheckoutController {
     }
 
     @PostMapping("/v1/me/event-orders")
-    ResponseEntity<Checkout.Order> place(@Valid @RequestBody PlaceBody body, @AuthenticationPrincipal Jwt jwt) {
+    ResponseEntity<Checkout.Order> place(
+            @Valid @RequestBody PlaceBody body, @AuthenticationPrincipal Jwt jwt, HttpServletRequest request) {
         UUID userId = UUID.fromString(jwt.getSubject());
         rateLimiter.hit("order:user:" + userId, 30, Duration.ofHours(1));
+        limitCodeTries(body.accessCode(), request.getRemoteAddr(), body.organizerSlug(), body.eventSlug());
         UUID orgId = checkout.organizationOfEvent(body.organizerSlug(), body.eventSlug())
                 .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "There is no such event."));
         Checkout.Order order = RequestContext.forOrganization(userId, orgId)
@@ -132,7 +186,15 @@ class EventCheckoutController {
                         userId,
                         body.organizerSlug(),
                         body.eventSlug(),
-                        new QuoteBody(body.occurrenceId(), body.items(), body.promoCode()).toRequest(),
+                        new QuoteBody(
+                                        body.occurrenceId(),
+                                        body.items(),
+                                        body.promoCode(),
+                                        body.accessCode(),
+                                        body.extras(),
+                                        body.holders(),
+                                        body.answers())
+                                .toRequest(),
                         Instant.now()));
         return ResponseEntity.status(HttpStatus.CREATED).body(order);
     }
@@ -193,13 +255,22 @@ class EventCheckoutController {
             @Valid @RequestBody GuestPlaceBody body,
             HttpServletRequest request) {
         rateLimiter.hit("guest-order:ip:" + request.getRemoteAddr(), guestOrdersPerIpPerHour, Duration.ofHours(1));
+        limitCodeTries(body.accessCode(), request.getRemoteAddr(), organizerSlug, eventSlug);
         UUID orgId = checkout.organizationOfEvent(organizerSlug, eventSlug)
                 .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "There is no such event."));
         Checkout.GuestOrder placed = RequestContext.forOrganization(null, orgId)
                 .call(() -> checkout.placeAsGuest(
                         organizerSlug,
                         eventSlug,
-                        new QuoteBody(body.occurrenceId(), body.items(), body.promoCode()).toRequest(),
+                        new QuoteBody(
+                                        body.occurrenceId(),
+                                        body.items(),
+                                        body.promoCode(),
+                                        body.accessCode(),
+                                        body.extras(),
+                                        body.holders(),
+                                        body.answers())
+                                .toRequest(),
                         new Checkout.Guest(body.name(), body.challengeId(), body.code()),
                         Instant.now()));
         return ResponseEntity.status(HttpStatus.CREATED).body(placed);

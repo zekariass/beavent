@@ -126,6 +126,11 @@ Problem:
         - INTERNAL
     requestId:
       type: string
+    reason:
+      type: string
+      description: >-
+        Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused
+        because the organizer has not held an event yet and has reached the cap on what may be sold online before then.
     clashes:
       type: array
       description: >-
