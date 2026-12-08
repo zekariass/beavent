@@ -46,10 +46,24 @@ class EventCheckoutController {
             @Min(1) @Max(500) int quantity,
             @Min(0) Long amountMinor) {}
 
+    record HolderBody(
+            @NotNull UUID ticketTypeId,
+            @Min(1) @Max(500) int unit,
+            @NotBlank @Size(max = 120) String name) {}
+
+    record AnswerBody(
+            @NotNull UUID questionId,
+            UUID ticketTypeId,
+            @Min(1) @Max(500) Integer unit,
+            @Size(max = 500) String text,
+            @Size(max = 40) String choiceKey) {}
+
     record QuoteBody(
             UUID occurrenceId,
             @NotEmpty @Size(max = 30) List<@Valid ItemBody> items,
-            @Size(max = 40) String promoCode) {
+            @Size(max = 40) String promoCode,
+            @Size(max = 500) List<@Valid HolderBody> holders,
+            @Size(max = 1000) List<@Valid AnswerBody> answers) {
 
         Checkout.Request toRequest() {
             return new Checkout.Request(
@@ -57,7 +71,18 @@ class EventCheckoutController {
                     items.stream()
                             .map(i -> new Checkout.Item(i.ticketTypeId(), i.quantity(), i.amountMinor()))
                             .toList(),
-                    promoCode);
+                    promoCode,
+                    holders == null
+                            ? List.of()
+                            : holders.stream()
+                                    .map(h -> new Checkout.Holder(h.ticketTypeId(), h.unit(), h.name()))
+                                    .toList(),
+                    answers == null
+                            ? List.of()
+                            : answers.stream()
+                                    .map(a -> new Checkout.Answer(
+                                            a.questionId(), a.ticketTypeId(), a.unit(), a.text(), a.choiceKey()))
+                                    .toList());
         }
     }
 
@@ -66,7 +91,9 @@ class EventCheckoutController {
             @NotBlank String eventSlug,
             UUID occurrenceId,
             @NotEmpty @Size(max = 30) List<@Valid ItemBody> items,
-            @Size(max = 40) String promoCode) {}
+            @Size(max = 40) String promoCode,
+            @Size(max = 500) List<@Valid HolderBody> holders,
+            @Size(max = 1000) List<@Valid AnswerBody> answers) {}
 
     static final String ORDER_KEY_HEADER = "X-Order-Key";
 
@@ -76,7 +103,9 @@ class EventCheckoutController {
             @NotNull @Pattern(regexp = "^[0-9]{4,8}$") String code,
             UUID occurrenceId,
             @NotEmpty @Size(max = 30) List<@Valid ItemBody> items,
-            @Size(max = 40) String promoCode) {}
+            @Size(max = 40) String promoCode,
+            @Size(max = 500) List<@Valid HolderBody> holders,
+            @Size(max = 1000) List<@Valid AnswerBody> answers) {}
 
     record ClaimBody(
             @NotNull UUID challengeId,
@@ -132,7 +161,13 @@ class EventCheckoutController {
                         userId,
                         body.organizerSlug(),
                         body.eventSlug(),
-                        new QuoteBody(body.occurrenceId(), body.items(), body.promoCode()).toRequest(),
+                        new QuoteBody(
+                                        body.occurrenceId(),
+                                        body.items(),
+                                        body.promoCode(),
+                                        body.holders(),
+                                        body.answers())
+                                .toRequest(),
                         Instant.now()));
         return ResponseEntity.status(HttpStatus.CREATED).body(order);
     }
@@ -199,7 +234,13 @@ class EventCheckoutController {
                 .call(() -> checkout.placeAsGuest(
                         organizerSlug,
                         eventSlug,
-                        new QuoteBody(body.occurrenceId(), body.items(), body.promoCode()).toRequest(),
+                        new QuoteBody(
+                                        body.occurrenceId(),
+                                        body.items(),
+                                        body.promoCode(),
+                                        body.holders(),
+                                        body.answers())
+                                .toRequest(),
                         new Checkout.Guest(body.name(), body.challengeId(), body.code()),
                         Instant.now()));
         return ResponseEntity.status(HttpStatus.CREATED).body(placed);

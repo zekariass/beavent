@@ -126,7 +126,8 @@ public interface Tickets {
             int maxPerOrder,
             int admissionsPerUnit,
             boolean transferable,
-            String feeHandling) {}
+            String feeHandling,
+            boolean requiresAttendeeDetails) {}
 
     record TicketOptions(UUID occurrenceId, Instant startsAt, List<TicketOption> items) {}
 

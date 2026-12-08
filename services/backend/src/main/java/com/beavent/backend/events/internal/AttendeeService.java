@@ -1,6 +1,7 @@
 package com.beavent.backend.events.internal;
 
 import com.beavent.backend.events.Attendees;
+import com.beavent.backend.events.Questions;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.Audit;
 import com.beavent.backend.platform.Cursors;
@@ -13,6 +14,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -32,6 +34,7 @@ import tools.jackson.databind.json.JsonMapper;
 class AttendeeService implements Attendees {
 
     private static final TypeReference<Map<String, String>> TEXTS = new TypeReference<>() {};
+    private static final TypeReference<List<Questions.Choice>> CHOICES = new TypeReference<>() {};
     private static final Set<String> STATUSES = Set.of("VALID", "REFUNDED", "CANCELLED", "VOID");
     private static final int EXPORT_PAGE = 1000;
     private static final int EXPORT_MAX = 50_000;
@@ -178,12 +181,15 @@ class AttendeeService implements Attendees {
                         SELECT t.id, t.serial, t.status, t.void_reason, t.holder_name, t.holder_phone_e164, t.holder_email,
                                t.order_id, o.number AS order_number, t.ticket_type_id, tt.name_i18n::text AS type_name,
                                t.occurrence_id, occ.starts_at, occ.timezone, occ.slot_label, t.issued_at,
+                               t.order_line_id, t.unit_index,
                                a.state, a.entry_count, a.first_admitted_at
                         """ + FROM + paged + " ORDER BY t.id LIMIT ?", pageBinds.toArray())
                 .fetch();
+        List<Record> shown = rows.subList(0, Math.min(size, rows.size()));
+        Map<UUID, List<Given>> given = answersOf(shown);
         List<Attendee> items = new ArrayList<>();
-        for (Record r : rows.subList(0, Math.min(size, rows.size()))) {
-            items.add(attendee(r, contact));
+        for (Record r : shown) {
+            items.add(attendee(r, contact, answersFor(r, given)));
         }
         String next = rows.size() > size
                 ? Cursors.encode(items.get(items.size() - 1).ticketId().toString())
@@ -191,7 +197,60 @@ class AttendeeService implements Attendees {
         return new Page(items, next, matching);
     }
 
-    private Attendee attendee(Record r, boolean contact) {
+    /** An answer as it was stored, with the question it answers; {@code line} and {@code unit} are null for the order's. */
+    private record Given(UUID line, Integer unit, Answer answer) {}
+
+    /** The answers of the orders the page's tickets belong to, by order. */
+    private Map<UUID, List<Given>> answersOf(List<Record> tickets) {
+        Set<UUID> orders = new LinkedHashSet<>();
+        for (Record t : tickets) orders.add(t.get("order_id", UUID.class));
+        Map<UUID, List<Given>> out = new HashMap<>();
+        if (orders.isEmpty()) return out;
+        List<Object> binds = new ArrayList<>(orders);
+        String marks = String.join(",", orders.stream().map(x -> "?").toList());
+        for (Record a : system.resultQuery(
+                        "SELECT a.order_id, a.order_line_id, a.unit_index, a.question_id, a.answer_text, a.choice_key,"
+                                + " q.label_i18n::text AS label, q.choices::text AS choices, q.scope, q.sort_order"
+                                + " FROM events.order_answers a JOIN events.event_questions q ON q.id = a.question_id"
+                                + " WHERE a.order_id IN (" + marks + ") ORDER BY q.sort_order, q.created_at, q.id",
+                        binds.toArray())
+                .fetch()) {
+            Map<String, String> choice = null;
+            String key = a.get("choice_key", String.class);
+            if (key != null) {
+                for (Questions.Choice c : json.readValue(a.get("choices", String.class), CHOICES)) {
+                    if (c.key().equals(key)) choice = c.label();
+                }
+                if (choice == null) choice = Map.of("en", key);
+            }
+            out.computeIfAbsent(a.get("order_id", UUID.class), k -> new ArrayList<>())
+                    .add(new Given(
+                            a.get("order_line_id", UUID.class),
+                            a.get("unit_index", Integer.class),
+                            new Answer(
+                                    a.get("question_id", UUID.class),
+                                    json.readValue(a.get("label", String.class), TEXTS),
+                                    a.get("scope", String.class),
+                                    a.get("answer_text", String.class),
+                                    choice)));
+        }
+        return out;
+    }
+
+    /** What a ticket is told: the answers for its whole order, then the ones for this ticket's unit. */
+    private static List<Answer> answersFor(Record ticket, Map<UUID, List<Given>> given) {
+        List<Answer> out = new ArrayList<>();
+        for (Given g : given.getOrDefault(ticket.get("order_id", UUID.class), List.of())) {
+            if (g.line() == null
+                    || (g.line().equals(ticket.get("order_line_id", UUID.class))
+                            && g.unit().equals(ticket.get("unit_index", Integer.class)))) {
+                out.add(g.answer());
+            }
+        }
+        return out;
+    }
+
+    private Attendee attendee(Record r, boolean contact, List<Answer> answers) {
         String state = r.get("state", String.class);
         OffsetDateTime starts = r.get("starts_at", OffsetDateTime.class);
         OffsetDateTime first = r.get("first_admitted_at", OffsetDateTime.class);
@@ -215,7 +274,8 @@ class AttendeeService implements Attendees {
                 state == null ? "NOT_ARRIVED" : state.equals("INSIDE") ? "INSIDE" : "LEFT",
                 entries == null ? 0 : entries,
                 first == null ? null : first.toInstant(),
-                r.get("issued_at", OffsetDateTime.class).toInstant());
+                r.get("issued_at", OffsetDateTime.class).toInstant(),
+                answers);
     }
 
     // --- the spreadsheet --------------------------------------------------------------------------------------
@@ -223,8 +283,21 @@ class AttendeeService implements Attendees {
     @Override
     public String export(
             UUID orgId, UUID userId, UUID eventId, Set<UUID> onlyOccurrences, Filter filter, boolean contact) {
+        // One column for each question that has an answer or is asked now, after the fixed ones.
+        List<Record> questions = system.resultQuery(
+                        "SELECT q.id, q.label_i18n::text AS label FROM events.event_questions q WHERE q.org_id = ?"
+                                + " AND q.event_id = ? AND (q.status = 'ACTIVE' OR EXISTS (SELECT 1 FROM"
+                                + " events.order_answers a WHERE a.question_id = q.id))"
+                                + " ORDER BY q.sort_order, q.created_at, q.id",
+                        orgId,
+                        eventId)
+                .fetch();
         StringBuilder csv = new StringBuilder(
-                "serial,name,phone,email,order,ticket,date,time,status,checked_in,entries,first_entry_date,first_entry_time\r\n");
+                "serial,name,phone,email,order,ticket,date,time,status,checked_in,entries,first_entry_date,first_entry_time");
+        for (Record q : questions) {
+            csv.append(',').append(cell(name(json.readValue(q.get("label", String.class), TEXTS))));
+        }
+        csv.append("\r\n");
         String cursor = null;
         int written = 0;
         do {
@@ -265,6 +338,7 @@ class AttendeeService implements Attendees {
                                 first == null
                                         ? ""
                                         : first.toLocalTime().withNano(0).toString())
+                        .append(answerCells(questions, a.answers()))
                         .append("\r\n");
                 written++;
             }
@@ -286,6 +360,21 @@ class AttendeeService implements Attendees {
                 after,
                 null)));
         return csv.toString();
+    }
+
+    /** The answers of one ticket as spreadsheet cells, one for each question column (each starts with a comma). */
+    private static String answerCells(List<Record> questions, List<Answer> answers) {
+        StringBuilder out = new StringBuilder();
+        for (Record q : questions) {
+            UUID id = q.get("id", UUID.class);
+            String value = answers.stream()
+                    .filter(x -> x.questionId().equals(id))
+                    .map(x -> x.choice() != null ? name(x.choice()) : x.text() == null ? "" : x.text())
+                    .findFirst()
+                    .orElse("");
+            out.append(',').append(cell(value));
+        }
+        return out.toString();
     }
 
     private static String name(Map<String, String> texts) {

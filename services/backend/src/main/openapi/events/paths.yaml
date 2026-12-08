@@ -2978,3 +2978,163 @@ orgEventBoxOfficeDrawerClose:
       '409':
         $ref: ../common/responses.yaml#/Conflict
 
+orgEventQuestions:
+  get:
+    tags: [Events]
+    operationId: listEventQuestions
+    summary: "The questions asked of buyers"
+    description: >-
+      Needs `events.manage`. Active ones first, then archived ones (answered, then taken off), with how many answers each has.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/QuestionList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  post:
+    tags: [Events]
+    operationId: createEventQuestion
+    summary: "Ask buyers a question"
+    description: >-
+      Needs `events.manage`. A text or a choice (two to twenty answers), required or not, asked once for the order or for each ticket of a type that has `requiresAttendeeDetails`. Up to 20 active questions.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/QuestionInput
+    responses:
+      '201':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/Question
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgEventQuestion:
+  put:
+    tags: [Events]
+    operationId: saveEventQuestion
+    summary: "Change a question"
+    description: >-
+      Needs `events.manage`. The whole question is replaced. Once buyers answered it, its kind and scope stay and an answer they chose cannot be removed (`CONFLICT`).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: questionId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/QuestionInput
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/Question
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+  delete:
+    tags: [Events]
+    operationId: deleteEventQuestion
+    summary: "Take a question away"
+    description: >-
+      Needs `events.manage`. A question nobody answered is deleted; any other is archived and stays in the answers already given.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: questionId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '204':
+        description: Done.
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+publicEventQuestions:
+  get:
+    tags: [Events]
+    operationId: getPublicEventQuestions
+    summary: "What a buyer is asked at checkout"
+    description: >-
+      Public. The organizer's active questions, in order. A question with scope `ATTENDEE` is asked for each ticket of a ticket type whose `requiresAttendeeDetails` is true.
+    security: []
+    parameters:
+      - name: organizerSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventSlug
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: The questions.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/AskedQuestionList
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests

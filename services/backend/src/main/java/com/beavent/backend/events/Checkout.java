@@ -20,10 +20,36 @@ public interface Checkout {
     record Item(UUID ticketTypeId, int quantity, Long amountMinor) {}
 
     /**
+     * The person a ticket is for, asked for each unit of a ticket type that needs attendee details. The ticket issued
+     * for the unit carries this name as its holder.
+     *
+     * @param unit 1 to the quantity bought of that type
+     */
+    record Holder(UUID ticketTypeId, int unit, String name) {}
+
+    /**
+     * What the buyer answered to a question the organizer asks.
+     *
+     * @param ticketTypeId an attendee question: the ticket type of the ticket it is about; absent for an order question
+     * @param unit an attendee question: which of that type's tickets, from 1
+     * @param text the answer to a text question
+     * @param choiceKey the answer chosen of a choice question
+     */
+    record Answer(UUID questionId, UUID ticketTypeId, Integer unit, String text, String choiceKey) {}
+
+    /**
      * @param occurrenceId the date; the next one when absent (an event with several dates needs it)
      * @param promoCode a discount code the buyer typed
+     * @param holders the name of each person the tickets are for, where the ticket type asks for it
+     * @param answers answers to the organizer's questions
      */
-    record Request(UUID occurrenceId, List<Item> items, String promoCode) {}
+    record Request(UUID occurrenceId, List<Item> items, String promoCode, List<Holder> holders, List<Answer> answers) {
+
+        /** An order with nothing to say beyond the tickets and a code. */
+        public Request(UUID occurrenceId, List<Item> items, String promoCode) {
+            this(occurrenceId, items, promoCode, List.of(), List.of());
+        }
+    }
 
     /**
      * One line of what is bought or paid: a ticket type, or a fee on it.

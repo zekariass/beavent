@@ -1,6 +1,7 @@
 package com.beavent.backend.events.web;
 
 import com.beavent.backend.events.EventPages;
+import com.beavent.backend.events.Questions;
 import com.beavent.backend.events.Tickets;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.ProblemCode;
@@ -29,11 +30,13 @@ class PublicEventController {
 
     private final EventPages pages;
     private final Tickets tickets;
+    private final Questions questions;
     private final RateLimiter rateLimiter;
 
-    PublicEventController(EventPages pages, Tickets tickets, RateLimiter rateLimiter) {
+    PublicEventController(EventPages pages, Tickets tickets, Questions questions, RateLimiter rateLimiter) {
         this.pages = pages;
         this.tickets = tickets;
+        this.questions = questions;
         this.rateLimiter = rateLimiter;
     }
 
@@ -58,6 +61,18 @@ class PublicEventController {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.maxAge(Duration.ofSeconds(10)).cachePublic())
                 .body(options);
+    }
+
+    record QuestionList(List<Questions.Asked> items) {}
+
+    /** What the buyer is asked at checkout: the organizer's questions for the order and for each ticket. */
+    @GetMapping("/v1/public/events/{organizerSlug}/{eventSlug}/questions")
+    ResponseEntity<QuestionList> questions(
+            @PathVariable String organizerSlug, @PathVariable String eventSlug, HttpServletRequest request) {
+        rateLimiter.hit("event:ip:" + request.getRemoteAddr(), 240, Duration.ofMinutes(1));
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(Duration.ofSeconds(10)).cachePublic())
+                .body(new QuestionList(questions.forBuyer(organizerSlug, eventSlug)));
     }
 
     @Configuration(proxyBeanMethods = false)

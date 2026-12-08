@@ -1108,12 +1108,14 @@ class TicketsService implements Tickets {
                 boolean transferable,
                 String fees,
                 int admissions,
+                boolean attendeeDetails,
                 boolean paused) {}
         Map<UUID, Type> types = new LinkedHashMap<>();
         for (Record t : system.resultQuery(
                         "SELECT id, name_i18n, description_i18n, pricing, price_minor, min_price_minor, visibility,"
                                 + " min_per_order, max_per_order, sales_start_at, sales_end_at,"
-                                + " release_after_ticket_type_id, is_transferable, fee_handling, admissions_per_unit, status"
+                                + " release_after_ticket_type_id, is_transferable, fee_handling, admissions_per_unit, status,"
+                                + " requires_attendee_details"
                                 + " FROM events.ticket_types WHERE event_id = ? AND status <> 'ARCHIVED'"
                                 + " ORDER BY sort_order, created_at, id",
                         eventId)
@@ -1136,6 +1138,7 @@ class TicketsService implements Tickets {
                             t.get("is_transferable", Boolean.class),
                             t.get("fee_handling", String.class),
                             t.get("admissions_per_unit", Integer.class),
+                            t.get("requires_attendee_details", Boolean.class),
                             t.get("status", String.class).equals("PAUSED")));
         }
         Map<UUID, List<PhaseInput>> phases = new HashMap<>();
@@ -1221,7 +1224,8 @@ class TicketsService implements Tickets {
                     Math.min(t.max(), left == null ? t.max() : Math.max(left, 0)),
                     t.admissions(),
                     t.transferable(),
-                    t.fees()));
+                    t.fees(),
+                    t.attendeeDetails()));
         }
         return new TicketOptions(occ, instant(occurrence, "starts_at"), items);
     }

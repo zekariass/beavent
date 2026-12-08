@@ -21,6 +21,8 @@ public interface Attendees {
      *     (the organizer took it back)
      * @param checkIn {@code NOT_ARRIVED}, {@code INSIDE} or {@code LEFT}
      * @param phone the holder's phone number, only when the caller may see contact details (so is {@code email})
+     * @param answers what the buyer answered to the organizer's questions: the ones for the whole order, and the ones for
+     *     this ticket
      */
     record Attendee(
             UUID ticketId,
@@ -41,7 +43,18 @@ public interface Attendees {
             String checkIn,
             int entryCount,
             Instant firstAdmittedAt,
-            Instant issuedAt) {}
+            Instant issuedAt,
+            List<Answer> answers) {}
+
+    /**
+     * One answer to a question.
+     *
+     * @param scope {@code ORDER} or {@code ATTENDEE}
+     * @param text what was typed, for a text question
+     * @param choice the answer chosen, in each language, for a choice question
+     */
+    record Answer(
+            UUID questionId, Map<String, String> question, String scope, String text, Map<String, String> choice) {}
 
     /**
      * @param occurrenceId one date; every date when absent

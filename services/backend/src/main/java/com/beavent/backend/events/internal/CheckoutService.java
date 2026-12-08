@@ -67,6 +67,7 @@ class CheckoutService implements Checkout {
     private final TransactionTemplate systemTransactions;
     private final Outbox outbox;
     private final TicketIssuance issuance;
+    private final CheckoutForms forms;
     private final String webUrl;
     private final Duration window;
 
@@ -84,6 +85,7 @@ class CheckoutService implements Checkout {
             @SystemDb TransactionTemplate systemTransactions,
             Outbox outbox,
             TicketIssuance issuance,
+            CheckoutForms forms,
             @Value("${beavent.web.public-url}") String webUrl,
             @Value("${beavent.events.reservation-window:15m}") Duration window,
             @Value("${beavent.events.guest-pending-per-phone:3}") int guestPendingPerPhone) {
@@ -101,6 +103,7 @@ class CheckoutService implements Checkout {
         this.systemTransactions = systemTransactions;
         this.outbox = outbox;
         this.issuance = issuance;
+        this.forms = forms;
         this.webUrl = webUrl;
         this.window = window;
     }
@@ -300,6 +303,7 @@ class CheckoutService implements Checkout {
         UUID orderId = placeOrder(
                 cart,
                 request,
+                forms(cart, request),
                 new Buyer() {
                     @Override
                     public UUID userId() {
@@ -317,8 +321,19 @@ class CheckoutService implements Checkout {
         return order(userId, orderId, now);
     }
 
+    /** What the order says besides the tickets (who each is for, the answers), checked against what the event asks. */
+    private CheckoutForms.Plan forms(Cart cart, Request request) {
+        return forms.check(
+                cart.event().get("id", UUID.class),
+                cart.chosen().stream()
+                        .map(c -> new CheckoutForms.Ask(
+                                c.option().id(), c.quantity(), c.option().requiresAttendeeDetails()))
+                        .toList(),
+                request);
+    }
+
     /** Prices and places the order, and keeps its tickets (reserved for the window, or taken at once when free). */
-    private UUID placeOrder(Cart cart, Request request, Buyer buyer, Instant now) {
+    private UUID placeOrder(Cart cart, Request request, CheckoutForms.Plan plan, Buyer buyer, Instant now) {
         UUID orgId = cart.event().get("org_id", UUID.class);
         UUID userId = buyer.userId();
         return transactions.execute(s -> {
@@ -333,6 +348,14 @@ class CheckoutService implements Checkout {
             Orders.Placed placed = orders.placeTickets(
                     orgId, basket, free ? "CONFIRMED" : "PENDING_PAYMENT", free ? null : now.plus(window), userId);
             buyer.placed(orgId, placed.orderId());
+            forms.store(
+                    dsl,
+                    orgId,
+                    placed.orderId(),
+                    plan,
+                    java.util.stream.IntStream.range(0, cart.chosen().size())
+                            .mapToObj(placed.lineIds()::get)
+                            .toList());
             // The tickets are kept for the buyer: reserved for the payment window, or taken at once when it is free.
             if (free) {
                 OrderInventory.sell(dsl, orgId, placed.orderId(), userId);
@@ -617,6 +640,7 @@ class CheckoutService implements Checkout {
         }
         // The order is checked before the code is used, so a code is not lost to an order that cannot be placed.
         Cart cart = cart(organizerSlug, eventSlug, request, now);
+        CheckoutForms.Plan plan = forms(cart, request);
         String phone = phones.verify(guest.challengeId(), guest.code(), PhoneProofs.Purpose.GUEST_CHECKOUT, null);
         // Abuse limits per verified phone: orders an hour, and orders holding tickets without being paid.
         rateLimiter.hit("guest-order:phone:" + phone, 10, Duration.ofHours(1));
@@ -624,6 +648,7 @@ class CheckoutService implements Checkout {
         UUID orderId = placeOrder(
                 cart,
                 request,
+                plan,
                 new Buyer() {
                     @Override
                     public UUID userId() {

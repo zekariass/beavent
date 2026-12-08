@@ -3847,6 +3847,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/events/{organizerSlug}/{eventSlug}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a buyer is asked at checkout
+         * @description Public. The organizer's active questions, in order. A question with scope `ATTENDEE` is asked for each ticket of a ticket type whose `requiresAttendeeDetails` is true.
+         */
+        get: operations["getPublicEventQuestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The questions asked of buyers
+         * @description Needs `events.manage`. Active ones first, then archived ones (answered, then taken off), with how many answers each has.
+         */
+        get: operations["listEventQuestions"];
+        put?: never;
+        /**
+         * Ask buyers a question
+         * @description Needs `events.manage`. A text or a choice (two to twenty answers), required or not, asked once for the order or for each ticket of a type that has `requiresAttendeeDetails`. Up to 20 active questions.
+         */
+        post: operations["createEventQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/questions/{questionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a question
+         * @description Needs `events.manage`. The whole question is replaced. Once buyers answered it, its kind and scope stay and an answer they chose cannot be removed (`CONFLICT`).
+         */
+        put: operations["saveEventQuestion"];
+        post?: never;
+        /**
+         * Take a question away
+         * @description Needs `events.manage`. A question nobody answered is deleted; any other is archived and stays in the answers already given.
+         */
+        delete: operations["deleteEventQuestion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/events/{eventId}/venue": {
         parameters: {
             query?: never;
@@ -9402,11 +9470,32 @@ export interface components {
              */
             amountMinor?: number;
         };
+        CheckoutHolder: {
+            ticketTypeId: components["schemas"]["Uuid"];
+            /** @description Which of the tickets of that type, from 1 to the quantity bought. */
+            unit: number;
+            name: string;
+        };
+        CheckoutAnswer: {
+            questionId: components["schemas"]["Uuid"];
+            /** @description A question asked for each ticket: the type of the ticket the answer is about. */
+            ticketTypeId?: components["schemas"]["Uuid"];
+            /** @description A question asked for each ticket: which of that type's tickets. */
+            unit?: number;
+            /** @description The answer to a text question. */
+            text?: string;
+            /** @description The `key` of the answer chosen of a choice question. */
+            choiceKey?: string;
+        };
         EventQuoteRequest: {
             /** @description The date. Needed when the event has several dates still to come. */
             occurrenceId?: components["schemas"]["Uuid"];
             items: components["schemas"]["CheckoutItem"][];
             promoCode?: string;
+            /** @description The name of each person the tickets are for, for each ticket of a type that has `requiresAttendeeDetails`. */
+            holders?: components["schemas"]["CheckoutHolder"][];
+            /** @description Answers to the organizer's questions (`GET …/questions`). */
+            answers?: components["schemas"]["CheckoutAnswer"][];
         };
         EventOrderLine: {
             /** @description `TICKET`, or `BUYER_FEE` for a fee on the tickets. */
@@ -9449,6 +9538,10 @@ export interface components {
             occurrenceId?: components["schemas"]["Uuid"];
             items: components["schemas"]["CheckoutItem"][];
             promoCode?: string;
+            /** @description The name of each person the tickets are for, for each ticket of a type that has `requiresAttendeeDetails`. */
+            holders?: components["schemas"]["CheckoutHolder"][];
+            /** @description Answers to the organizer's questions (`GET …/questions`). */
+            answers?: components["schemas"]["CheckoutAnswer"][];
         };
         EventOrderEvent: {
             eventId: components["schemas"]["Uuid"];
@@ -9622,6 +9715,10 @@ export interface components {
             occurrenceId?: components["schemas"]["Uuid"];
             items: components["schemas"]["CheckoutItem"][];
             promoCode?: string;
+            /** @description The name of each person the tickets are for, for each ticket of a type that has `requiresAttendeeDetails`. */
+            holders?: components["schemas"]["CheckoutHolder"][];
+            /** @description Answers to the organizer's questions (`GET …/questions`). */
+            answers?: components["schemas"]["CheckoutAnswer"][];
         };
         SharedVenue: {
             id: components["schemas"]["Uuid"];
@@ -9892,11 +9989,67 @@ export interface components {
             admissionsPerUnit: number;
             transferable: boolean;
             feeHandling: string;
+            /** @description The buyer names the person each ticket of this type is for (`holders` of the order) and answers the questions asked for each ticket. */
+            requiresAttendeeDetails: boolean;
         };
         TicketOptions: {
             occurrenceId: components["schemas"]["Uuid"];
             startsAt: components["schemas"]["Instant"];
             items: components["schemas"]["TicketOption"][];
+        };
+        QuestionChoice: {
+            key: string;
+            label: components["schemas"]["LocalizedTexts"];
+        };
+        AskedQuestion: {
+            id: components["schemas"]["Uuid"];
+            label: components["schemas"]["LocalizedTexts"];
+            /** @enum {string} */
+            scope: "ORDER" | "ATTENDEE";
+            /** @enum {string} */
+            kind: "TEXT" | "CHOICE";
+            required: boolean;
+            choices: components["schemas"]["QuestionChoice"][];
+        };
+        AskedQuestionList: {
+            items: components["schemas"]["AskedQuestion"][];
+        };
+        Question: {
+            id: components["schemas"]["Uuid"];
+            label: components["schemas"]["LocalizedTexts"];
+            /** @enum {string} */
+            scope: "ORDER" | "ATTENDEE";
+            /** @enum {string} */
+            kind: "TEXT" | "CHOICE";
+            required: boolean;
+            choices: components["schemas"]["QuestionChoice"][];
+            /** @enum {string} */
+            status: "ACTIVE" | "ARCHIVED";
+            /** @description How many answers buyers gave. */
+            answers: number;
+            sortOrder: number;
+            createdAt: components["schemas"]["Instant"];
+        };
+        QuestionList: {
+            items: components["schemas"]["Question"][];
+        };
+        QuestionChoiceInput: {
+            /** @description Send the key of an answer that already exists to keep it; the server makes one for a new answer. */
+            key?: string;
+            label: components["schemas"]["LocalizedTexts"];
+        };
+        QuestionInput: {
+            label: components["schemas"]["LocalizedTexts"];
+            /**
+             * @description `ORDER`: asked once. `ATTENDEE`: asked for each ticket of a type that has `requiresAttendeeDetails`.
+             * @enum {string}
+             */
+            scope: "ORDER" | "ATTENDEE";
+            /** @enum {string} */
+            kind: "TEXT" | "CHOICE";
+            required?: boolean;
+            /** @description Two to twenty answers to choose from, for a `CHOICE`; none for a `TEXT`. */
+            choices?: components["schemas"]["QuestionChoiceInput"][];
         };
         OnlineAccessInput: {
             /** @enum {string} */
@@ -10472,6 +10625,16 @@ export interface components {
             instructorStaffId?: components["schemas"]["Uuid"];
             roomResourceId?: components["schemas"]["Uuid"];
         };
+        AttendeeAnswer: {
+            questionId: components["schemas"]["Uuid"];
+            question: components["schemas"]["LocalizedTexts"];
+            /** @enum {string} */
+            scope: "ORDER" | "ATTENDEE";
+            /** @description What was typed, for a text question. */
+            text?: string;
+            /** @description The answer chosen, in each language, for a choice question. */
+            choice?: components["schemas"]["LocalizedTexts"];
+        };
         Attendee: {
             ticketId: components["schemas"]["Uuid"];
             serial: string;
@@ -10498,6 +10661,8 @@ export interface components {
             entryCount: number;
             firstAdmittedAt?: components["schemas"]["Instant"];
             issuedAt: components["schemas"]["Instant"];
+            /** @description What the buyer answered to the organizer's questions - those for the whole order, and those for this ticket. */
+            answers: components["schemas"]["AttendeeAnswer"][];
         };
         AttendeePage: {
             items: components["schemas"]["Attendee"][];
@@ -18790,6 +18955,146 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getPublicEventQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizerSlug: string;
+                eventSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The questions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskedQuestionList"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listEventQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createEventQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Question"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    saveEventQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+                questionId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Question"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteEventQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+                questionId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     saveEventVenue: {
