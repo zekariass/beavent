@@ -90,6 +90,47 @@ Added 1 Dec 2026. "Work through the stages in order" still holds for **dependent
 - **Shared design-system changes** (`@beavent/ui`, `@beavent/native`) are their own small PR merged first (agent instructions §10), never carried inside a feature lane.
 - **Stage "done when" checks run on `main`** after the lanes merge, not inside a lane: the oversell race, the offline door session and the cancel-refunds-everyone test are run once everything they depend on is merged.
 
+### 0.5 The rest of the work: lanes, order, model and effort (8 Dec 2026)
+
+Written for an unattended run: the owner is away for hours, so the orchestrating session works through this list on its own,
+**three heavy agents at a time** (backend tests with Testcontainers saturate the machine), each in its own worktree
+(`../beavent-<lane>`), and opens, watches and merges its own pull requests when every check, including the backend job, is green.
+**Models:** Sonnet by default; **Opus only** where the task is core authentication, money or concurrency design, or hard
+cross-module reasoning. **Effort:** `high` for features with tests and UI, `medium` for contained or infrastructure work, `low` for
+documentation and mechanical work, `xhigh` only for the hardest design. The agents' shared rules are in the session scratchpad brief
+(`agent-common.md`: worktree only, bounded waits, deterministic tests, uncached checks, merge `main` before pushing).
+
+| # | Lane | What | Model / effort | Needs |
+|---|---|---|---|---|
+| L1 | Test-suite sweep | Find and fix nondeterministic tests (time of day, time zones, shared paged lists, rate-limit windows, shared rows); `docs/testing.md` | Sonnet / high | — |
+| L2 | Checkout rest (6.4) | Attendee questions, access codes, merchandise add-ons, per-organizer pre-event caps | Sonnet / high | — |
+| L3 | Business app: door and organizer | Capability-aware tabs, "my door events", box-office receipt / day's sales / refund / drawer, organizer operations screens, scan-conflict resolution | Sonnet / high | — |
+| L4 | Consumer app: events | Event page and ticket checkout in the app (6.8), events in Explore and the map (8.1), saved events (8.2), event reviews (8.3) | Sonnet / high, two agents | L2 for access codes and questions |
+| L5 | Security, Low findings | SEC-09, 10, 12, 14 (Sonnet / high); **SEC-11 access-token revocation and SEC-13 manifest at rest (Opus / high)** | as listed | — |
+| L6 | Operations drills | 9.4 backup and restore drill, migration rollback plan; 9.6 store-release pipeline files (EAS, signing placeholders) | Sonnet / medium | Apple and Google accounts (D11) for real builds |
+| L7 | Ticket pass follow-ups | Venue and end time in the ticket API, push route and app links for tickets, add to calendar, directions, online join | Sonnet / high | — |
+| L8 | Classes follow-ups | Holder messages when an instructor changes, classes on the business calendar (Sonnet / high); **series pass with prorated refunds (Opus / high)** | as listed | — |
+| L9 | Messaging | Email and push campaigns, automations, a consent checkbox at booking; WhatsApp and Telegram adapters behind the existing channel interface with stubs | Sonnet / high | SMS provider (D4), WhatsApp / Telegram accounts for real sends |
+| L10 | Payment confirmation | The on-sale confirmation serialises on one inventory row (the 5 s target is missed under load): redesign the fulfilment so confirmations overlap, without losing the no-oversell guarantee; search suggestions cost two searches per keystroke (F5) | **Opus / xhigh** (design), Sonnet / low (F5) | — |
+| L11 | Admin and console gaps | Shared venues admin screen, cover upload in the console, co-hosts (6.1 left) | Sonnet / medium | — |
+| L12 | Toolchain and review aids | Check the ten packages Expo flags (`react`, `typescript` 7 vs ~6 …) and align only if the uncached checks and the web builds stay green; export every new Amharic string for native review | Sonnet / medium and low | A phone for real testing |
+| L13 | Pilot readiness | Partner onboarding checklist, support triage playbook, activation-gate review (9.5) in plain language | Sonnet / low | — |
+
+**Order** (the queue is taken top to bottom as slots free up): L1, L2, L3, then L4 (event page and checkout), L5 (Sonnet part), L6, L7,
+L8 (Sonnet part), L4 (discovery, saved, reviews), L9, L5 (Opus part), L10, L8 (Opus part), L11, L12, L13. Independent lanes touch
+different code; the shared files (OpenAPI, the generated client, the message catalogues, this plan) are resolved by keeping both
+sides and regenerating, as before.
+
+**What only the owner can unblock** (nothing here waits on the agents): the hosting decision and edge (D5, D6, SEC-07 rule), the SMS
+provider (D4), payment-provider sandboxes and written terms (D1, D2), legal sign-off on the money model (D3), tax rates (D7), fee and
+plan prices (D8), Apple and Google developer accounts (D11), native Amharic review of every string agents wrote, testing on real
+phones and a real scanner, and a decision on whether to keep three moderate `minimatch` findings (they need an Expo update).
+
+**Rules for the unattended run:** agents never push or merge; the orchestrator merges only own and Dependabot pull requests with
+all checks green; no CI check, rate limit or permission is loosened to get green (a needed exception is recorded and left to the
+owner); a product or policy decision that is not in the docs gets the most conservative default behind a configuration
+property and is recorded in the lane's report under "Needs the owner"; the owner's main checkout is never touched.
+
 ---
 
 ## 1. Decisions this plan is built on
