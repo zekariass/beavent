@@ -10184,6 +10184,12 @@ paths:
           schema:
             type: string
             maxLength: 20
+        - name: segmentId
+          in: query
+          required: false
+          description: Narrow a clients' audience to a saved segment (never with `FOLLOWERS`).
+          schema:
+            $ref: '#/components/schemas/Uuid'
       responses:
         '200':
           description: OK.
@@ -10475,6 +10481,182 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/marketing/segments:
+    get:
+      tags:
+        - Marketing
+      operationId: listSegments
+      summary: The business's saved segments
+      description: Needs `marketing.manage`. By name.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SegmentList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - Marketing
+      operationId: createSegment
+      summary: Save an audience as rules over the business's clients
+      description: |
+        Needs `marketing.manage`. All rules must hold; at least one is required. A segment only narrows a campaign's
+        or an automation's audience: people are still reached only with a recorded agreement on the channel.
+        `VALIDATION_FAILED` for no rule or a value out of range, `REFERENCE_NOT_FOUND` for a tag that is not the
+        business's, `CONFLICT` for a name already used, `CONSTRAINT_VIOLATION` past 100 segments.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SegmentInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Segment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/marketing/segments/{segmentId}:
+    get:
+      tags:
+        - Marketing
+      operationId: getSegment
+      summary: One segment
+      description: Needs `marketing.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: segmentId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Segment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Marketing
+      operationId: updateSegment
+      summary: Change a segment's name or rules
+      description: Needs `marketing.manage`. Campaigns and automations that use it pick up the new rules when they next run.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: segmentId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SegmentInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Segment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+    delete:
+      tags:
+        - Marketing
+      operationId: deleteSegment
+      summary: Delete a segment
+      description: |
+        Needs `marketing.manage`. `CONFLICT` while a campaign that is not sent yet or an automation uses it (an
+        audience is never widened by a delete).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: segmentId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/marketing/segments/{segmentId}/preview:
+    get:
+      tags:
+        - Marketing
+      operationId: previewSegment
+      summary: How many clients a segment selects and who a message would reach, with a few masked samples
+      description: |
+        Needs `marketing.manage`. `matching` counts clients who match the rules; `byChannel` how many of them a message
+        on each channel would reach (recorded agreement, an address, not stopped). Samples are masked (name and initial,
+        last digits of the phone), never full contact details. Keeps the count on the segment (`lastCount`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: segmentId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SegmentPreview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/orgs/{orgId}/marketing/automations:
     get:
       tags:
@@ -25182,6 +25364,8 @@ components:
         - suppressed
         - clicks
         - costMinor
+        - conversions
+        - revenueMinor
       properties:
         channel:
           $ref: '#/components/schemas/MarketingChannel'
@@ -25199,6 +25383,13 @@ components:
           type: integer
           format: int64
           description: Estimated cost of what was sent, in minor units of `costCurrency` (from the configured unit prices).
+        conversions:
+          type: integer
+          description: Bookings and ticket orders credited to this channel's messages by click (see `CampaignStats`).
+        revenueMinor:
+          type: integer
+          format: int64
+          description: What those bookings and orders came to, in minor units of the business's currency.
     CampaignStats:
       type: object
       required:
@@ -25211,7 +25402,34 @@ components:
         - costMinor
         - costCurrency
         - byChannel
+        - conversions
+        - revenueMinor
+        - revenueCurrency
+        - receivedConversions
+        - receivedRevenueMinor
+      description: |
+        What became of a campaign's messages. **Conversions**: a booking made, or tickets bought, by a person within the
+        attribution window (7 days by default, `beavent.marketing.attribution-window-days`) after they last clicked the
+        link of one of this campaign's messages; when they clicked several campaigns' links, the latest click wins.
+        `revenueMinor` is what was booked or ordered (an order's total, a booking's quoted prices), added up in
+        `revenueCurrency`; refunds and later cancellations do not reduce it. `receivedConversions` and
+        `receivedRevenueMinor` count the same for people who were sent a message in the window whether or not they clicked
+        (wider, less certain).
       properties:
+        conversions:
+          type: integer
+          description: Bookings and ticket orders credited to the campaign by click (the primary figure).
+        revenueMinor:
+          type: integer
+          format: int64
+        revenueCurrency:
+          type: string
+        receivedConversions:
+          type: integer
+          description: Bookings and orders by people who were sent a message in the window, clicked or not.
+        receivedRevenueMinor:
+          type: integer
+          format: int64
         capped:
           type: integer
           description: People left out because the campaign's or the day's message limit was reached.
@@ -25285,6 +25503,9 @@ components:
           $ref: '#/components/schemas/CampaignStats'
         createdAt:
           $ref: '#/components/schemas/Instant'
+        segmentId:
+          $ref: '#/components/schemas/Uuid'
+          description: The segment that narrows the audience, when there is one.
     CampaignList:
       type: object
       required:
@@ -25324,6 +25545,12 @@ components:
           description: The place the link in the message opens; the first active place when absent.
         texts:
           $ref: '#/components/schemas/CampaignTexts'
+        segmentId:
+          $ref: '#/components/schemas/Uuid'
+          description: |
+            A saved segment that narrows a clients' audience (`CLIENTS`, `PAST_CLIENTS`, `LAPSED_CLIENTS`) to the clients
+            matching its rules. It never widens it: who may be messaged is still decided by the agreement recorded per
+            channel. Not allowed with `FOLLOWERS` (`VALIDATION_FAILED`); a segment of another business is `REFERENCE_NOT_FOUND`.
     MessagePreview:
       type: object
       description: A message as a person will read it, with the link and the stop line.
@@ -25373,6 +25600,171 @@ components:
         at:
           $ref: '#/components/schemas/Instant'
           description: When to send; now when absent. Messages go between 08:00 and 20:00 in the place's time.
+    SegmentRules:
+      type: object
+      description: |
+        Every rule that is present must hold (AND); at least one must be present. Clients are the business's own, active
+        and not blocked. A "visit" is a completed appointment.
+      properties:
+        lastVisitOlderThanDays:
+          type: integer
+          minimum: 1
+          maximum: 3650
+          description: Last visit longer than this many days ago (a client who never came does not match).
+        lastVisitWithinDays:
+          type: integer
+          minimum: 1
+          maximum: 3650
+          description: Last visit within this many days.
+        visitsAtLeast:
+          type: integer
+          minimum: 0
+        visitsAtMost:
+          type: integer
+          minimum: 0
+          description: At most this many visits (0 = never came).
+        totalSpendAtLeastMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Paid so far, net of refunds, in the business's currency (minor units), at least.
+        hasUpcomingBooking:
+          type: boolean
+          description: '`true`: has a requested or confirmed booking in the future; `false`: has none.'
+        tagsIn:
+          type: array
+          maxItems: 20
+          description: Has at least one of these tags (ids of the business's tags).
+          items:
+            $ref: '#/components/schemas/Uuid'
+        tagsNotIn:
+          type: array
+          maxItems: 20
+          description: Has none of these tags.
+          items:
+            $ref: '#/components/schemas/Uuid'
+        createdAfter:
+          $ref: '#/components/schemas/Instant'
+          description: The client record was created after this time.
+        createdBefore:
+          $ref: '#/components/schemas/Instant'
+          description: The client record was created before this time.
+        languages:
+          type: array
+          maxItems: 5
+          description: The client's language is one of these (`am`, `en`).
+          items:
+            type: string
+            maxLength: 3
+        agreedChannels:
+          type: array
+          description: The client's latest recorded agreement is "yes" on each of these channels.
+          items:
+            $ref: '#/components/schemas/MarketingChannel'
+    Segment:
+      type: object
+      description: |
+        A saved audience: rules over the business's clients. A segment only narrows a campaign's or an automation's
+        audience; the agreement recorded per channel still decides who may be messaged.
+      required:
+        - id
+        - name
+        - rules
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          type: string
+        rules:
+          $ref: '#/components/schemas/SegmentRules'
+        lastCount:
+          type: integer
+          description: Clients that matched when the segment was last previewed (absent before the first preview or after an edit).
+        countedAt:
+          $ref: '#/components/schemas/Instant'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        updatedAt:
+          $ref: '#/components/schemas/Instant'
+    SegmentList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Segment'
+    SegmentInput:
+      type: object
+      required:
+        - name
+        - rules
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          description: Unique in the business (case ignored).
+        rules:
+          $ref: '#/components/schemas/SegmentRules'
+    SegmentReach:
+      type: object
+      required:
+        - channel
+        - reachable
+        - suppressed
+      properties:
+        channel:
+          $ref: '#/components/schemas/MarketingChannel'
+        reachable:
+          type: integer
+          description: Matching clients a message on this channel would reach (agreement recorded, address on file, not stopped).
+        suppressed:
+          type: integer
+          description: Matching clients with an agreement who stopped.
+    SegmentSample:
+      type: object
+      description: A client the segment selects, masked.
+      required:
+        - customerId
+        - visits
+      properties:
+        customerId:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          type: string
+          description: Given name and the first letter of the last name.
+        phone:
+          type: string
+          description: Country code and last four digits only.
+        email:
+          type: string
+          description: First letter and the domain only.
+        visits:
+          type: integer
+        lastVisitAt:
+          $ref: '#/components/schemas/Instant'
+    SegmentPreview:
+      type: object
+      required:
+        - matching
+        - byChannel
+        - samples
+      properties:
+        matching:
+          type: integer
+          description: Clients who match the rules, whether or not they agreed to hear from the business.
+        byChannel:
+          type: array
+          items:
+            $ref: '#/components/schemas/SegmentReach'
+        samples:
+          type: array
+          description: A few matching clients, masked; never full contact details.
+          items:
+            $ref: '#/components/schemas/SegmentSample'
     AutomationTrigger:
       type: string
       x-extensible-enum:
@@ -25394,7 +25786,25 @@ components:
         - clicks
         - costMinor
         - costCurrency
+        - conversions
+        - revenueMinor
+        - revenueCurrency
+        - receivedConversions
+        - receivedRevenueMinor
       properties:
+        conversions:
+          type: integer
+          description: Bookings and ticket orders credited to the automation's messages by click (same model as a campaign's).
+        revenueMinor:
+          type: integer
+          format: int64
+        revenueCurrency:
+          type: string
+        receivedConversions:
+          type: integer
+        receivedRevenueMinor:
+          type: integer
+          format: int64
         queued:
           type: integer
         sent:
@@ -25446,6 +25856,9 @@ components:
           $ref: '#/components/schemas/AutomationReport'
         updatedAt:
           $ref: '#/components/schemas/Instant'
+        segmentId:
+          $ref: '#/components/schemas/Uuid'
+          description: When set, the automation only reaches clients matching this segment (and who agreed).
     AutomationList:
       type: object
       required:
@@ -25477,6 +25890,9 @@ components:
           description: The template per language; empty means the platform's default.
         subjects:
           $ref: '#/components/schemas/CampaignSubjects'
+        segmentId:
+          $ref: '#/components/schemas/Uuid'
+          description: Narrow the automation to the clients of a saved segment; absent clears it.
     AutomationMessage:
       type: object
       required:

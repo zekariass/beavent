@@ -48,6 +48,9 @@ public interface Marketing {
      * @param locationId the place the link opens; {@code null} = the first active location
      * @param channels where it goes out; {@code null} or empty = text message only
      * @param subjects email subject and push title per language; the business name when empty
+     * @param segmentId a saved segment that narrows a clients' audience ({@code CLIENTS}, {@code PAST_CLIENTS},
+     *     {@code LAPSED_CLIENTS}) to the clients matching its rules; never widens it, who may be messaged is still
+     *     decided by the recorded agreement per channel. {@code null} = no segment
      */
     record Draft(
             String name,
@@ -56,16 +59,47 @@ public interface Marketing {
             UUID locationId,
             Map<String, String> texts,
             List<String> channels,
-            Map<String, String> subjects) {}
+            Map<String, String> subjects,
+            UUID segmentId) {
 
-    /** What became of a campaign's messages on one channel. */
+        public Draft(
+                String name,
+                Audience audience,
+                Integer days,
+                UUID locationId,
+                Map<String, String> texts,
+                List<String> channels,
+                Map<String, String> subjects) {
+            this(name, audience, days, locationId, texts, channels, subjects, null);
+        }
+    }
+
+    /**
+     * What became of a campaign's messages on one channel. {@code conversions} and {@code revenueMinor}: bookings and
+     * ticket orders credited to this channel's messages by click (see {@link Stats}).
+     */
     record ChannelStats(
-            String channel, int recipients, int sent, int failed, int suppressed, int clicks, long costMinor) {}
+            String channel,
+            int recipients,
+            int sent,
+            int failed,
+            int suppressed,
+            int clicks,
+            long costMinor,
+            int conversions,
+            long revenueMinor) {}
 
     /**
      * What became of a campaign's messages. {@code suppressed}: not sent because the person stopped or has no
      * address. {@code capped}: left out by the per-campaign or the daily limit. The cost is an estimate from the
      * configured unit prices.
+     *
+     * <p>Conversions: a booking made or a ticket order placed by a person within the attribution window
+     * ({@code beavent.marketing.attribution-window-days}, 7) after they last clicked the link of one of this
+     * campaign's messages (the last click wins). {@code revenueMinor} is what was booked or ordered, in
+     * {@code revenueCurrency} (the business's currency); refunds and later cancellations do not reduce it.
+     * {@code receivedConversions} and {@code receivedRevenueMinor} are the same count for people who were sent the
+     * message within the window whether or not they clicked (a wider, less certain figure).
      */
     record Stats(
             int recipients,
@@ -76,7 +110,12 @@ public interface Marketing {
             int capped,
             long costMinor,
             String costCurrency,
-            List<ChannelStats> byChannel) {}
+            List<ChannelStats> byChannel,
+            int conversions,
+            long revenueMinor,
+            String revenueCurrency,
+            int receivedConversions,
+            long receivedRevenueMinor) {}
 
     record Campaign(
             UUID id,
@@ -91,7 +130,8 @@ public interface Marketing {
             Instant scheduledAt,
             Instant sentAt,
             Stats stats,
-            Instant createdAt) {}
+            Instant createdAt,
+            UUID segmentId) {}
 
     /**
      * The message as a person will read it on one channel: the text, the link and the stop line; for a text message
@@ -126,6 +166,14 @@ public interface Marketing {
     // --- audiences --------------------------------------------------------------------------------------------
 
     AudienceCount audience(UUID orgId, Audience audience, Integer days, String channel);
+
+    /**
+     * {@link #audience(UUID, Audience, Integer, String)} narrowed by a saved segment ({@code null} = none).
+     *
+     * @throws com.beavent.backend.platform.ApiException {@code REFERENCE_NOT_FOUND} for a segment of another business,
+     *     {@code VALIDATION_FAILED} for a segment with followers (a segment is about clients)
+     */
+    AudienceCount audience(UUID orgId, Audience audience, Integer days, String channel, UUID segmentId);
 
     // --- campaigns --------------------------------------------------------------------------------------------
 

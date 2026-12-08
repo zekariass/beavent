@@ -21,7 +21,19 @@ public interface MarketingAutomations {
     List<String> TRIGGERS = List.of(REBOOK_DUE, LAPSED_CUSTOMER, BIRTHDAY);
 
     /** What an automation sent, in total: counted from its messages (the cost is an estimate). */
-    record Report(int queued, int sent, int failed, int suppressed, int clicks, long costMinor, String costCurrency) {}
+    record Report(
+            int queued,
+            int sent,
+            int failed,
+            int suppressed,
+            int clicks,
+            long costMinor,
+            String costCurrency,
+            int conversions,
+            long revenueMinor,
+            String revenueCurrency,
+            int receivedConversions,
+            long receivedRevenueMinor) {}
 
     /**
      * @param days {@code REBOOK_DUE}: days after the visit; {@code LAPSED_CUSTOMER}: days without a visit;
@@ -29,6 +41,7 @@ public interface MarketingAutomations {
      * @param texts the template per language ({@code am}, {@code en}); {@code {name}} is the given name. When
      *     {@code customText} is false these are the platform's default texts
      * @param subjects email subject and push title per language
+     * @param segmentId a saved segment that narrows who the automation reaches, or {@code null}
      */
     record Automation(
             String trigger,
@@ -39,7 +52,8 @@ public interface MarketingAutomations {
             Map<String, String> subjects,
             boolean customText,
             Report report,
-            Instant updatedAt) {}
+            Instant updatedAt,
+            UUID segmentId) {}
 
     /** What the business changes: the switch, the number of days, the channels and the template. */
     record Settings(
@@ -47,7 +61,18 @@ public interface MarketingAutomations {
             Integer days,
             List<String> channels,
             Map<String, String> texts,
-            Map<String, String> subjects) {}
+            Map<String, String> subjects,
+            UUID segmentId) {
+
+        public Settings(
+                boolean enabled,
+                Integer days,
+                List<String> channels,
+                Map<String, String> texts,
+                Map<String, String> subjects) {
+            this(enabled, days, channels, texts, subjects, null);
+        }
+    }
 
     /** One message an automation queued: who, on which channel, what became of it. */
     record Message(UUID customerId, String client, String channel, String status, boolean clicked, Instant queuedAt) {}

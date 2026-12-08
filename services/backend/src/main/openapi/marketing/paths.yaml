@@ -25,6 +25,12 @@ marketingAudience:
         schema:
           type: string
           maxLength: 20
+      - name: segmentId
+        in: query
+        required: false
+        description: Narrow a clients' audience to a saved segment (never with `FOLLOWERS`).
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
     responses:
       '200':
         description: OK.
@@ -465,6 +471,176 @@ marketingConsents:
         $ref: ../common/responses.yaml#/Unauthorized
       '403':
         $ref: ../common/responses.yaml#/Forbidden
+marketingSegments:
+  get:
+    tags: [Marketing]
+    operationId: listSegments
+    summary: The business's saved segments
+    description: Needs `marketing.manage`. By name.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/SegmentList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+  post:
+    tags: [Marketing]
+    operationId: createSegment
+    summary: Save an audience as rules over the business's clients
+    description: |
+      Needs `marketing.manage`. All rules must hold; at least one is required. A segment only narrows a campaign's
+      or an automation's audience: people are still reached only with a recorded agreement on the channel.
+      `VALIDATION_FAILED` for no rule or a value out of range, `REFERENCE_NOT_FOUND` for a tag that is not the
+      business's, `CONFLICT` for a name already used, `CONSTRAINT_VIOLATION` past 100 segments.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/SegmentInput
+    responses:
+      '201':
+        description: Created.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/Segment
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+marketingSegment:
+  get:
+    tags: [Marketing]
+    operationId: getSegment
+    summary: One segment
+    description: Needs `marketing.manage`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: segmentId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/Segment
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  put:
+    tags: [Marketing]
+    operationId: updateSegment
+    summary: Change a segment's name or rules
+    description: Needs `marketing.manage`. Campaigns and automations that use it pick up the new rules when they next run.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: segmentId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/SegmentInput
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/Segment
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+  delete:
+    tags: [Marketing]
+    operationId: deleteSegment
+    summary: Delete a segment
+    description: |
+      Needs `marketing.manage`. `CONFLICT` while a campaign that is not sent yet or an automation uses it (an
+      audience is never widened by a delete).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: segmentId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '204':
+        description: Deleted.
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+marketingSegmentPreview:
+  get:
+    tags: [Marketing]
+    operationId: previewSegment
+    summary: How many clients a segment selects and who a message would reach, with a few masked samples
+    description: |
+      Needs `marketing.manage`. `matching` counts clients who match the rules; `byChannel` how many of them a message
+      on each channel would reach (recorded agreement, an address, not stopped). Samples are masked (name and initial,
+      last digits of the phone), never full contact details. Keeps the count on the segment (`lastCount`).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: segmentId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/SegmentPreview
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
 marketingAutomations:
   get:
     tags: [Marketing]
