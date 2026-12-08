@@ -20,7 +20,8 @@ public record IdentityProperties(
         @DefaultValue Otp otp,
         @DefaultValue OAuth oauth,
         @DefaultValue Revocation revocation,
-        @DefaultValue PhoneChange phoneChange) {
+        @DefaultValue PhoneChange phoneChange,
+        @DefaultValue EmailChange emailChange) {
 
     public record Jwt(
             /** Private EC P-256 signing key as a JWK (JSON). */
@@ -91,6 +92,28 @@ public record IdentityProperties(
             /* Confirmations (right or wrong) per person and per address; a code also dies after its wrong tries. */
             @DefaultValue("10") int confirmsPerUserPerHour,
             @DefaultValue("30") int confirmsPerIpPerHour) {}
+
+    /**
+     * Adding or changing the email address that signs a person in: the same pattern as {@link PhoneChange}, and the
+     * same hold ({@code phone-change.hold}: one hold for a change of either identifier, so there is no way to
+     * configure one change shorter than the other). The code to the new address also counts towards the sign-in code
+     * limits ({@link Otp}).
+     */
+    public record EmailChange(
+            /* How long the code sent to the new address works. */
+            @DefaultValue("10m") Duration codeTtl,
+            /* Codes to new addresses one person may ask for. */
+            @DefaultValue("5") int requestsPerUserPerHour,
+            @DefaultValue("10") int requestsPerUserPerDay,
+            @DefaultValue("20") int requestsPerIpPerHour,
+            /* Confirmations (right or wrong) per person and per address; a code also dies after its wrong tries. */
+            @DefaultValue("10") int confirmsPerUserPerHour,
+            @DefaultValue("30") int confirmsPerIpPerHour,
+            /*
+             * Whether the account must have a VERIFIED PHONE to change its email. Off: an account that signs in with
+             * email only could then never change it. The owner decides (plan 9.2); off until then.
+             */
+            @DefaultValue("false") boolean requireVerifiedPhone) {}
 
     public record OAuth(
             @DefaultValue Provider google, @DefaultValue Provider apple) {}

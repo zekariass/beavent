@@ -109,14 +109,14 @@ place for it.
   Lower costs more database reads.
 - **Access-token lifetime** (10 minutes, step-up 5) is unchanged; with revocation it no longer bounds a stolen token
   after sign-out, so it could stay or grow. Not changed here.
-- **Admin suspension, "end this person's sessions" and the phone-number change** now exist (section 9). The API is
+- **Admin suspension, "end this person's sessions", the phone-number change and the email change** now exist (section 9). The API is
   built; the admin console pages and the app screens are not (listed in the plan, 9.2).
 
 ## 9. Account actions built on top
 
 Plan 9.2, 8 December 2026. Code: `identity/AccountControl` (public API), `identity/internal/AccountControlService`,
-`PhoneChange`, `IdentifierChanges`; `admin/internal/UserDesk`; notices `platform/SecurityNotices` (written by
-`comms/internal/SecurityNoticeWriter`, texts in `SecurityTexts`). Migration `V9_11__account_actions.sql`.
+`PhoneChange`, `EmailChange`, `EmailAddresses`, `IdentifierChanges`; `admin/internal/UserDesk`; notices `platform/SecurityNotices` (written by
+`comms/internal/SecurityNoticeWriter`, texts in `SecurityTexts`). Migrations `V9_11__account_actions.sql` and `V9_14__email_change.sql`.
 
 | Action | Who | Needs | What happens |
 | --- | --- | --- | --- |
@@ -125,6 +125,7 @@ Plan 9.2, 8 December 2026. Code: `identity/AccountControl` (public API), `identi
 | `DELETE /v1/admin/users/{userId}/suspension` | same | same | `SUSPENDED` to `ACTIVE` (the ended sessions stay ended), audit `user.restored`, notice |
 | `GET /v1/admin/users?q=` | `admin.users.manage` or `admin.support`, in their markets | `q` of at least 4 characters; 60 per 10 minutes per person; 25 per page | masked phone and email, status, last sign-in, sessions open, organizations (up to 10), last phone change; one audit entry `admin.user_viewed` per person shown (not the search text) |
 | `POST /v1/me/phone-change`, `POST /v1/me/phone-change/confirm` | the person | step 1: a step-up token (fresh code on the CURRENT number or email); step 2: the code sent to the NEW number, from the same session | see below |
+| `POST /v1/me/email-change`, `POST /v1/me/email-change/confirm` | the person | step 1: a step-up token (fresh code on the CURRENT verified phone or email); step 2: the code sent to the NEW address, from the same session | "Email change" below |
 
 **Who is never acted on:** the actor's own account and any account with an active staff role (the identity module
 refuses, so a console bug cannot lift it); an account outside the staff member's markets answers `404`; a person whose
@@ -142,11 +143,47 @@ recorded with both full numbers (`iam.identifier_changes`, identity and system r
 email are told what happened (the new number masked, how to report it). A repeat of the confirmation answers `401` and
 changes nothing.
 
+**Email change (add or change).** The same pattern as the phone change, built on the same pieces (`EmailChange`,
+purpose `CHANGE_EMAIL` so a sign-in or phone-change code can never confirm it, `iam.identifier_changes` with kind
+`EMAIL`, `OtpCaps`, `Sessions.revokeAll(..., 'IDENTIFIER_CHANGED')`, the security notice `SECURITY_EMAIL_CHANGED` in Amharic
+and English). Adding an address to an account that has none (or only an unverified one typed into the profile) is
+treated exactly like changing one: it gives the inbox a way to sign in. Step 1 needs a step-up token and sends a code to
+the NEW address (10 minutes, 5 wrong tries, works once, bound to the person and to the session that asked; 5 requests an
+hour and 10 a day per person, 20 an hour per address, plus the sign-in code caps). Step 2 in one transaction: the
+address is set and marked verified, every OTHER session ends, old and new are recorded in `iam.identifier_changes`, the
+audit entry `user.email_changed` is written with masked addresses, and the OLD email (only when it was verified) and the
+verified phone are told that the address was changed to a masked new one and to contact support right away (the new
+address just proved itself and is not told). A repeat of the confirmation answers `401` and changes nothing. Staff
+accounts are refused (`403`). The hold below starts after an email change too: one hold for a change of either
+identifier, so a thief who got into one inbox or one phone cannot at once swap the payout account.
+- *Normalisation (`EmailAddresses`):* trimmed, lower-cased (`Locale.ROOT`), ASCII only (look-alike letters and Unicode
+  domains are refused; a domain can be given as `xn--`), at most 254 characters and 64 before the `@`, one `@`, an
+  unquoted local part without leading, trailing or doubled dots, a domain with at least two valid labels (no IP
+  literals, no one-label domains), and **no `+` in the local part** (`400`, "use the address without the part after +").
+  The check "is it already on another account" compares the stored address with its `+tag` removed
+  (`users_email_canonical_idx`), so an older address that carries a tag (`abebe+shop@d`) still blocks `abebe@d` and the
+  other way round. Only a VERIFIED address on another account blocks (`409`); an UNVERIFIED copy typed into another
+  profile does not, and is released from that account when the inbox is proven, audited as
+  `user.unverified_email_released`, exactly as email sign-in already does. Decided conservatively: a refused `+` costs a
+  few people a different spelling; accepting it would let one inbox sit on two accounts.
+- *Residual (email):* Gmail-style dot folding and other provider aliases are not folded (two spellings of one inbox can
+  be on two accounts, only by someone who controls that inbox; it gives no access to the other account). The old address
+  is freed by the change: a Google or Apple sign-in with the old address no longer finds this account (it would create a
+  new one), and a person who lost the old inbox before the change gets no notice there (the phone still hears). If a
+  thief holds the person's phone they can add an email of their own, and they could already sign in as them; the hold,
+  the other sessions ending and the notice to the old email (the real owner's inbox) are what give the owner time.
+  `PATCH /v1/me` with `email` still writes an UNVERIFIED address straight into the profile (it never signs anyone in and
+  drops the verified flag); that is the one remaining way to detach a verified email without a code, left as it was and
+  a decision for the owner (see "Needs the owner" in the plan).
+- *Config:* `beavent.auth.email-change.*` (code lifetime, per-person and per-address limits; the hold is the existing
+  `phone-change.hold`) and `beavent.auth.email-change.require-verified-phone` (default `false`: an account that signs in
+  with email only could otherwise never change it).
+
 **The 24-hour hold** (`beavent.auth.phone-change.hold`, default `24h`, `0` switches it off): for a day after a change no
-step-up code is sent or accepted for that person (`IdentifierChanges.requireNoHold`, in `POST /v1/auth/otp/request` for
+step-up code is sent or accepted for that person, after a phone OR an email change (`IdentifierChanges.requireNoHold`, in `POST /v1/auth/otp/request` for
 the STEP_UP purpose and in `POST /v1/auth/step-up`). Every sensitive action already needs a step-up token, so the hold
 covers payout account changes, refunds above the threshold, event cancel, postpone and void-ticket, exports, member and
-role changes, and a second phone change. **Residual:** a step-up token issued before the change (5 minutes at most) works
+role changes, and a second phone or email change. **Residual:** a step-up token issued before the change (5 minutes at most) works
 until it expires; payouts that need no code (scheduled payouts to an account approved earlier; a changed account already
 waits 72 hours) are not touched.
 
@@ -168,4 +205,8 @@ refresh fails (the status check above).
 step-up, reason, never self or staff; ending sessions kills both access tokens and the refresh at once; suspension blocks
 sign-in and refresh, restore works, repeats are harmless, closed accounts answer `409`), `PhoneChangeApiTests` (happy
 path with another session ended and this one kept, masked old-number notice, the hold, replay refused; wrong codes,
-expiry, another session, another person; same number, number in use, number taken between the steps, staff, limit).
+expiry, another session, another person; same number, number in use, number taken between the steps, staff, limit),
+`EmailChangeApiTests` (adding an address: other session ended, this one kept, the new address signs in, masked phone
+notice, the hold, replay refused; changing a verified one: old address told, both recorded; wrong codes, another
+session, another person, wrong purpose, expiry; invalid and plus-tag addresses, address in use in any case and with a tag
+on the other side, taken between the steps, staff, unverified copy released, limit).

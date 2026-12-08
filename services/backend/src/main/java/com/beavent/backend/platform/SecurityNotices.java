@@ -4,7 +4,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Notices about the security of an account: sessions ended by support, a suspension, a phone number change. Written in
+ * Notices about the security of an account: sessions ended by support, a suspension, a phone number or email change. Written in
  * the transaction of the change they report (so a notice never exists for a change that rolled back, and a change never
  * goes unannounced), delivered by the communications module on the person's verified phone and email, push and inbox.
  * The text is in the person's language (Amharic or English); it never carries a code or a link that signs anyone in,
@@ -20,7 +20,9 @@ public interface SecurityNotices {
         /** Support restored a suspended account. */
         ACCOUNT_RESTORED,
         /** The number that signs the person in was changed; goes to the OLD number and the account's email. */
-        PHONE_CHANGED;
+        PHONE_CHANGED,
+        /** The email address that signs the person in was added or changed; goes to the OLD verified email and the phone. */
+        EMAIL_CHANGED;
 
         /** The notification template code ({@code SECURITY_} and the name); the texts are in the communications module. */
         public String templateCode() {
