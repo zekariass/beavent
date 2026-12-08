@@ -18,6 +18,7 @@ CREATE TABLE events.pass_dates (
   settlement      text NOT NULL DEFAULT 'NONE' CHECK (settlement IN ('NONE','REFUNDED','NOTHING_DUE')),
   settled_reason  text CHECK (settled_reason IN ('EVENT_CANCELLED','EVENT_POSTPONED')),
   refunded_minor  bigint NOT NULL DEFAULT 0 CHECK (refunded_minor >= 0),
+  currency_code   char(3) NOT NULL REFERENCES ref.currencies(code),
   settled_at      timestamptz,
   created_at      timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (order_line_id, occurrence_id),
