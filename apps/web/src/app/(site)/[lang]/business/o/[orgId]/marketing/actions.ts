@@ -32,6 +32,11 @@ export async function saveCampaign(
       en: String(form.get("textEn") ?? ""),
       am: String(form.get("textAm") ?? ""),
     },
+    channels: form.getAll("channels").map(String),
+    subjects: {
+      en: String(form.get("subjectEn") ?? ""),
+      am: String(form.get("subjectAm") ?? ""),
+    },
   };
   const api = await portalApi(language);
   const { data, error } = campaignId
@@ -54,29 +59,32 @@ export async function audienceCount(
   orgId: string,
   audience: MarketingAudience,
   days?: number,
+  channel?: string,
 ): Promise<AudienceCount | null> {
   const { data } = await (
     await portalApi(language)
   ).GET("/v1/orgs/{orgId}/marketing/audience", {
-    params: { path: { orgId }, query: { audience, days } },
+    params: { path: { orgId }, query: { audience, days, channel } },
   });
   return data ?? null;
 }
 
-/** Sends the campaign's message to the caller's own phone. */
+/** Sends the campaign's message to the caller's own phone, email address or phone app. */
 export async function testCampaign(
   language: string,
   orgId: string,
   campaignId: string,
+  channel: string,
 ): Promise<MarketingState> {
   const t = translator(routeLanguage(language));
   const { data, error } = await (
     await portalApi(language)
   ).POST("/v1/orgs/{orgId}/marketing/campaigns/{campaignId}/test", {
     params: { path: { orgId, campaignId } },
+    body: { channel },
   });
   return data
-    ? { done: t("portal.marketing.testSent") }
+    ? { done: t(`portal.marketing.testSent.${channel}` as "portal.marketing.testSent.SMS") }
     : { error: problemText(error, t("portal.marketing.error")) };
 }
 

@@ -158,6 +158,8 @@ export function BookingFlow({
   const [hold, setHold] = useState<Schemas["Hold"] | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [note, setNote] = useState("");
+  // "Send me news and offers": optional, never pre-ticked, recorded only when ticked (plan 8.5).
+  const [news, setNews] = useState(false);
   const [phone, setPhone] = useState("");
   const [challenge, setChallenge] = useState<{ id: string; phone: string } | null>(null);
   const [code, setCode] = useState("");
@@ -214,6 +216,9 @@ export function BookingFlow({
         holdId: hold.holdId,
         holderKey: hold.holderKey,
         note,
+        marketingWording: news
+          ? t("booking.review.news", { business: venue.businessName })
+          : undefined,
         challengeId: askName ? undefined : challenge?.id,
         code: challenge && !askName ? code : undefined,
         ...(askName ? { givenName, fatherName } : {}),
@@ -677,6 +682,24 @@ export function BookingFlow({
                   rows={3}
                   className={`${input} py-2`}
                 />
+              </label>
+
+              <label className="flex min-h-12 items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={news}
+                  onChange={(e) => setNews(e.target.checked)}
+                  aria-describedby="news-hint"
+                  className="mt-1 size-5 shrink-0 accent-primary"
+                />
+                <span className="flex flex-col gap-1">
+                  <span className="bv-type-body text-fg">
+                    {t("booking.review.news", { business: venue.businessName })}
+                  </span>
+                  <span id="news-hint" className="bv-type-caption text-fg-muted">
+                    {t("booking.review.newsHint")}
+                  </span>
+                </span>
               </label>
 
               {askName ? (

@@ -52,6 +52,7 @@ const QUOTE_DELAY_MS = 300;
 export function TicketPicker({
   language,
   organizer,
+  organizerName,
   event,
   sourceLanguage,
   zone,
@@ -73,6 +74,8 @@ export function TicketPicker({
 }: {
   language: Language;
   organizer: string;
+  /** The organizer's name, for the "news and offers" box. */
+  organizerName: string;
   event: string;
   sourceLanguage: string;
   zone: string;
@@ -264,6 +267,8 @@ export function TicketPicker({
   };
 
   // --- details and the order --------------------------------------------------------------------------------
+  // "Send me news and offers": optional, never pre-ticked, recorded only when ticked (plan 8.5).
+  const [news, setNews] = useState(false);
   const [useAccount, setUseAccount] = useState(false);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -314,6 +319,7 @@ export function TicketPicker({
       extras: extraChoices,
       holders,
       answers,
+      marketingWording: news ? t("events.checkout.news", { business: organizerName }) : undefined,
     };
     const mode = signedInAs ? "me" : "guest";
     const r = await (
@@ -989,6 +995,24 @@ export function TicketPicker({
               ))}
             </fieldset>
           ) : null}
+
+          <label className="flex min-h-12 max-w-md items-start gap-3">
+            <input
+              type="checkbox"
+              checked={news}
+              onChange={(e) => setNews(e.target.checked)}
+              aria-describedby="news-hint"
+              className="mt-1 size-5 shrink-0 accent-primary"
+            />
+            <span className="flex flex-col gap-1">
+              <span className="bv-type-body text-fg">
+                {t("events.checkout.news", { business: organizerName })}
+              </span>
+              <span id="news-hint" className="bv-type-caption text-fg-muted">
+                {t("booking.review.newsHint")}
+              </span>
+            </span>
+          </label>
 
           {hasExtras ? (
             signedInAs || !useAccount ? (

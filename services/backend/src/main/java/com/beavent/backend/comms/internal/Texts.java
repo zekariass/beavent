@@ -42,7 +42,9 @@ final class Texts {
             return giftCardReceived(lang, data);
         }
         if (code.equals(Notifier.MARKETING_CAMPAIGN)) {
-            return new Message(String.valueOf(data.get("business")), String.valueOf(data.get("text")));
+            return new Message(
+                    String.valueOf(data.getOrDefault("subject", data.get("business"))),
+                    String.valueOf(data.get("text")));
         }
         if (code.startsWith("BOOKING_")) {
             return forBusiness(code, lang, data);

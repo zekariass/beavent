@@ -380,6 +380,8 @@ BookInput:
       type: string
       maxLength: 500
       description: For the business ("first time, sensitive scalp").
+    marketingAgreement:
+      $ref: ../marketing/schemas.yaml#/MarketingAgreement
 Appointment:
   type: object
   required: [id, reference, status, booking]

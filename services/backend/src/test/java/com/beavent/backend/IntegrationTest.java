@@ -27,6 +27,7 @@ import org.springframework.test.context.ActiveProfiles;
             "beavent.marketing.quiet-from=03:00",
             "beavent.marketing.quiet-to=03:01",
             "beavent.marketing.worker-interval-ms=3600000",
+            "beavent.marketing.automation-interval-ms=3600000",
             "beavent.scheduling.sweep-interval-ms=500",
             // Payments are looked up soon after a notification, and open ones polled often enough for tests to wait on
             // them.

@@ -3,7 +3,7 @@ import { formatDualDate, defaultDisplayPreferences, formatDualTime } from "@beav
 import { calendarLanguage } from "@beavent/venue";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
-import { Section } from "@/components/business/ui";
+import { Section, formatPrice } from "@/components/business/ui";
 import { CampaignActions } from "../CampaignActions";
 import { CampaignForm } from "../CampaignForm";
 
@@ -36,6 +36,9 @@ export default async function CampaignPage({
     instant
       ? `${formatDualDate(instant, prefs, { year: false }).primary}, ${formatDualTime(instant, prefs).primary}`
       : "";
+  const money = (minor: number) => formatPrice(minor, c.stats.costCurrency, language);
+  const channelName = (channel: string) =>
+    t(`portal.marketing.channel.${channel}` as "portal.marketing.channel.SMS");
   const stats = [
     ["recipients", c.stats.recipients],
     ["sent", c.stats.sent],
@@ -50,7 +53,13 @@ export default async function CampaignPage({
         {t(`portal.marketing.status.${c.status}` as "portal.marketing.status.DRAFT")}
         {c.scheduledAt ? ` · ${when(c.scheduledAt)}` : ""}
       </p>
-      <CampaignActions language={language} orgId={orgId} campaignId={c.id} status={c.status} />
+      <CampaignActions
+        language={language}
+        orgId={orgId}
+        campaignId={c.id}
+        status={c.status}
+        channels={c.channels}
+      />
 
       {c.status === "DRAFT" ? (
         <CampaignForm
@@ -65,6 +74,9 @@ export default async function CampaignPage({
             locationId: c.locationId,
             en: c.texts.en ?? "",
             am: c.texts.am ?? "",
+            channels: c.channels,
+            subjectEn: c.subjects.en ?? "",
+            subjectAm: c.subjects.am ?? "",
           }}
         />
       ) : (
@@ -83,18 +95,50 @@ export default async function CampaignPage({
               </div>
             ))}
           </dl>
+          {c.stats.byChannel.length > 1 ? (
+            <ul className="flex max-w-xl flex-col divide-y divide-border">
+              {c.stats.byChannel.map((ch) => (
+                <li
+                  key={ch.channel}
+                  className="flex flex-wrap items-baseline justify-between gap-2 py-2"
+                >
+                  <span className="bv-type-body font-semibold">{channelName(ch.channel)}</span>
+                  <span className="bv-type-caption text-fg-muted">
+                    {t("portal.marketing.channelLine", {
+                      sent: ch.sent,
+                      total: ch.recipients,
+                      clicks: ch.clicks,
+                      cost: money(ch.costMinor),
+                    })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="bv-type-caption text-fg-muted">
+            {t("portal.marketing.cost", { cost: money(c.stats.costMinor) })}
+            {c.stats.capped > 0
+              ? ` ${t("portal.marketing.capped", { count: c.stats.capped })}`
+              : ""}
+          </p>
         </Section>
       ) : null}
 
       <Section title={t("portal.marketing.preview")}>
         <ul className="flex max-w-xl flex-col gap-4">
           {previews.map((p) => (
-            <li key={p.language} className="flex flex-col gap-1">
+            <li key={`${p.channel}-${p.language}`} className="flex flex-col gap-1">
+              <p className="bv-type-label text-fg-muted">
+                {channelName(p.channel)} · {p.language === "am" ? "አማርኛ" : "English"}
+              </p>
               <p className="bv-type-body rounded-lg bg-surface px-4 py-3 whitespace-pre-line break-words">
+                {p.subject ? <span className="mb-1 block font-semibold">{p.subject}</span> : null}
                 {p.text}
               </p>
               <p className="bv-type-caption text-fg-muted">
-                {t("portal.marketing.chars", { count: p.characters, parts: p.segments })}
+                {p.channel === "SMS"
+                  ? t("portal.marketing.chars", { count: p.characters, parts: p.segments })
+                  : t("portal.marketing.charsOnly", { count: p.characters })}
               </p>
             </li>
           ))}

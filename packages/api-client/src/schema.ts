@@ -5092,8 +5092,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Send the message to your own confirmed phone
-         * @description Needs `marketing.manage`. Ten test messages a day per person (`RATE_LIMITED` after).
+         * Send the message to your own confirmed phone, email address or phone app
+         * @description Needs `marketing.manage`. Goes to the caller's own confirmed phone number, confirmed email address or phone
+         *     with the app set up, on the channel asked for (the campaign's first one by default). Ten test messages a day
+         *     per person (`RATE_LIMITED` after). `CONSTRAINT_VIOLATION` when the caller has no such address.
          */
         post: operations["testCampaign"];
         delete?: never;
@@ -5113,8 +5115,11 @@ export interface paths {
         put?: never;
         /**
          * Send the campaign now or at a time
-         * @description Needs `marketing.manage`. Messages go between 08:00 and 20:00 in the place's time, by text message, and never to
-         *     someone who asked to stop. At most 3 campaigns a day (`CONSTRAINT_VIOLATION`), and not to an empty audience.
+         * @description Needs `marketing.manage`. Messages go between 08:00 and 20:00 in the place's time, on the channels the campaign
+         *     chose, and never to someone who asked to stop (push also keeps the person's own quiet hours and choice). At most
+         *     3 campaigns a day, and a daily limit of messages for the business (`beavent.marketing.max-messages-per-day`;
+         *     `CONSTRAINT_VIOLATION`), and not to an empty audience. A campaign is cut at `beavent.marketing.max-messages-per-campaign`
+         *     messages; the people left out are counted in `stats.capped`.
          */
         post: operations["scheduleCampaign"];
         delete?: never;
@@ -5137,6 +5142,71 @@ export interface paths {
          * @description Needs `marketing.manage`.
          */
         post: operations["cancelCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/marketing/automations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The automatic messages a business can turn on, with what each has sent
+         * @description Needs `marketing.manage`. Always the same three (`REBOOK_DUE`, `LAPSED_CUSTOMER`, `BIRTHDAY`), off until turned on,
+         *     each with a template in Amharic and English that can be edited.
+         */
+        get: operations["listAutomations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/marketing/automations/{trigger}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Turn an automation on or off and edit its template
+         * @description Needs `marketing.manage`. Automations go only to clients with a recorded agreement on the channel (a birthday
+         *     only for a client with a recorded birthday), one message per client per period, between 08:00 and 20:00 in the
+         *     place's time and within the business's daily message limit. A client who comes back or is already booked is not
+         *     messaged. Turning one on does not reach back over old visits: only visits within two weeks (rebook) or a month
+         *     (win-back) of the chosen number of days are counted.
+         */
+        put: operations["saveAutomation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/marketing/automations/{trigger}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What an automation sent lately
+         * @description Needs `marketing.manage`. Newest first.
+         */
+        get: operations["listAutomationMessages"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5195,8 +5265,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Whether the client agreed to hear from the business by text message
-         * @description Needs `marketing.manage`.
+         * Whether the client agreed to hear from the business on a channel
+         * @description Needs `marketing.manage`. Text message unless `channel` is given.
          */
         get: operations["getMarketingConsent"];
         /**
@@ -5205,6 +5275,26 @@ export interface paths {
          *     as evidence and the change is audited. A client who stops from a message's stop link is recorded the same way.
          */
         put: operations["recordMarketingConsent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/customers/{customerId}/marketing-consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the client agreed to, on every channel
+         * @description Needs `marketing.manage`. One entry per channel (`SMS`, `EMAIL`, `PUSH`), with when and where it was given.
+         */
+        get: operations["listMarketingConsents"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -9246,12 +9336,24 @@ export interface components {
         MyAppointmentList: {
             items: components["schemas"]["MyAppointment"][];
         };
+        /**
+         * @description The optional, never pre-ticked box "Send me news and offers from the business" at booking and at checkout.
+         *     `agreed: true` records the customer's agreement on the channels they gave (a phone number: text message; an email
+         *     address: email), with the time, the source `CHECKOUT` and the wording shown. `agreed: false` or leaving this out
+         *     records nothing (it never withdraws an earlier agreement).
+         */
+        MarketingAgreement: {
+            agreed: boolean;
+            /** @description The sentence the customer was shown next to the box, kept as evidence. */
+            wording?: string;
+        };
         BookInput: {
             locationId: components["schemas"]["Uuid"];
             holdId: components["schemas"]["Uuid"];
             holderKey: string;
             /** @description For the business ("first time, sensitive scalp"). */
             note?: string;
+            marketingAgreement?: components["schemas"]["MarketingAgreement"];
         };
         Appointment: {
             id: components["schemas"]["Uuid"];
@@ -9891,6 +9993,7 @@ export interface components {
             holders?: components["schemas"]["CheckoutHolder"][];
             /** @description Answers to the organizer's questions (`GET …/questions`). */
             answers?: components["schemas"]["CheckoutAnswer"][];
+            marketingAgreement?: components["schemas"]["MarketingAgreement"];
         };
         EventOrderEvent: {
             eventId: components["schemas"]["Uuid"];
@@ -10127,6 +10230,7 @@ export interface components {
             holders?: components["schemas"]["CheckoutHolder"][];
             /** @description Answers to the organizer's questions (`GET …/questions`). */
             answers?: components["schemas"]["CheckoutAnswer"][];
+            marketingAgreement?: components["schemas"]["MarketingAgreement"];
         };
         SharedVenue: {
             id: components["schemas"]["Uuid"];
@@ -11277,19 +11381,53 @@ export interface components {
          * @enum {string}
          */
         Audience: "FOLLOWERS" | "CLIENTS" | "PAST_CLIENTS" | "LAPSED_CLIENTS";
+        /**
+         * @description How a message reaches a person: `SMS` (text message), `EMAIL`, `PUSH` (the Beavent phone app). Others (WhatsApp,
+         *     Telegram) can appear later: a client must show an unknown channel by its name, not fail. A request that names a
+         *     channel the platform cannot send on yet is `VALIDATION_FAILED`.
+         */
+        MarketingChannel: string;
         AudienceCount: {
             audience: components["schemas"]["Audience"];
+            channel: components["schemas"]["MarketingChannel"];
             /** @description People a campaign would reach. */
             reachable: number;
             /** @description People left out because they asked to stop. */
             suppressed: number;
+        };
+        /** @description The email subject and the push title per language; the business's name when empty. */
+        CampaignSubjects: {
+            am?: string;
+            en?: string;
         };
         /** @description The message per language; a person gets their language's text, or the other one when it is empty. `{name}` is replaced by the person's given name. */
         CampaignTexts: {
             am?: string;
             en?: string;
         };
+        ChannelStats: {
+            channel: components["schemas"]["MarketingChannel"];
+            recipients: number;
+            sent: number;
+            failed: number;
+            suppressed: number;
+            clicks: number;
+            /**
+             * Format: int64
+             * @description Estimated cost of what was sent, in minor units of `costCurrency` (from the configured unit prices).
+             */
+            costMinor: number;
+        };
         CampaignStats: {
+            /** @description People left out because the campaign's or the day's message limit was reached. */
+            capped: number;
+            /**
+             * Format: int64
+             * @description Estimated cost of what was sent, in minor units of `costCurrency`.
+             */
+            costMinor: number;
+            costCurrency: string;
+            byChannel: components["schemas"]["ChannelStats"][];
             recipients: number;
             sent: number;
             failed: number;
@@ -11301,6 +11439,8 @@ export interface components {
         Campaign: {
             id: components["schemas"]["Uuid"];
             name: string;
+            channels: components["schemas"]["MarketingChannel"][];
+            subjects: components["schemas"]["CampaignSubjects"];
             audience: components["schemas"]["Audience"];
             days?: number;
             locationId?: components["schemas"]["Uuid"];
@@ -11316,6 +11456,9 @@ export interface components {
             items: components["schemas"]["Campaign"][];
         };
         CampaignInput: {
+            /** @description Where the campaign goes out; text message only when absent. Push texts must be under 240 characters. */
+            channels?: string[];
+            subjects?: components["schemas"]["CampaignSubjects"];
             name: string;
             audience: components["schemas"]["Audience"];
             days?: number;
@@ -11325,19 +11468,82 @@ export interface components {
         };
         /** @description A message as a person will read it, with the link and the stop line. */
         MessagePreview: {
+            channel: components["schemas"]["MarketingChannel"];
+            /** @description The email subject or the push title (absent for a text message). */
+            subject?: string;
             /** @enum {string} */
             language: "am" | "en";
             text: string;
             characters: number;
-            /** @description How many text messages it takes (160 characters in one for Latin text, 70 once Amharic is in it). */
+            /** @description How many text messages it takes (160 characters in one for Latin text, 70 once Amharic is in it); 0 for email and push. */
             segments: number;
         };
         MessagePreviewList: {
             items: components["schemas"]["MessagePreview"][];
         };
+        TestInput: {
+            /** @description Which channel to test on (`SMS`, `EMAIL`, `PUSH`); the campaign's first one when absent. */
+            channel?: string;
+        };
         ScheduleInput: {
             /** @description When to send; now when absent. Messages go between 08:00 and 20:00 in the place's time. */
             at?: components["schemas"]["Instant"];
+        };
+        /**
+         * @description `REBOOK_DUE`: a message some days after a visit asking the client to book again. `LAPSED_CUSTOMER`: a win-back
+         *     message to a client who has not come for some days. `BIRTHDAY`: a message on the client's recorded birthday.
+         *     More can appear over time: a client must show an unknown one by its name, not fail.
+         */
+        AutomationTrigger: string;
+        /** @description What an automation sent, in total. The cost is an estimate from the configured unit prices. */
+        AutomationReport: {
+            queued: number;
+            sent: number;
+            failed: number;
+            /** @description Not sent because the person stopped first. */
+            suppressed: number;
+            clicks: number;
+            /** Format: int64 */
+            costMinor: number;
+            costCurrency: string;
+        };
+        Automation: {
+            trigger: components["schemas"]["AutomationTrigger"];
+            /** @description Off until the business turns it on. */
+            enabled: boolean;
+            /** @description `REBOOK_DUE`: days after the visit. `LAPSED_CUSTOMER`: days without a visit. Absent for a birthday. */
+            days?: number;
+            /** @description In the business's order of preference; a client gets one message, on the first channel they agreed to. */
+            channels: components["schemas"]["MarketingChannel"][];
+            texts: components["schemas"]["CampaignTexts"];
+            subjects: components["schemas"]["CampaignSubjects"];
+            /** @description False while `texts` are the platform's default template. */
+            customText: boolean;
+            report: components["schemas"]["AutomationReport"];
+            updatedAt?: components["schemas"]["Instant"];
+        };
+        AutomationList: {
+            items: components["schemas"]["Automation"][];
+        };
+        AutomationInput: {
+            enabled: boolean;
+            days?: number;
+            channels?: string[];
+            /** @description The template per language; empty means the platform's default. */
+            texts?: components["schemas"]["CampaignTexts"];
+            subjects?: components["schemas"]["CampaignSubjects"];
+        };
+        AutomationMessage: {
+            customerId?: components["schemas"]["Uuid"];
+            client: string;
+            channel: components["schemas"]["MarketingChannel"];
+            /** @description `QUEUED`, `SENT`, `DELIVERED`, `FAILED`, `SUPPRESSED_NO_CONSENT` or `SUPPRESSED_OPTED_OUT`. */
+            status: string;
+            clicked: boolean;
+            queuedAt: components["schemas"]["Instant"];
+        };
+        AutomationMessageList: {
+            items: components["schemas"]["AutomationMessage"][];
         };
         TrackingLink: {
             id: components["schemas"]["Uuid"];
@@ -11357,16 +11563,22 @@ export interface components {
             name: string;
             locationId?: components["schemas"]["Uuid"];
         };
-        /** @description Whether the client agreed to hear from the business by text message. */
+        /** @description Whether the client agreed to hear from the business on a channel. */
         MarketingConsent: {
+            channel: components["schemas"]["MarketingChannel"];
             granted: boolean;
             at?: components["schemas"]["Instant"];
             source?: string;
         };
         MarketingConsentInput: {
             granted: boolean;
+            /** @description `SMS` (default), `EMAIL` or `PUSH`. */
+            channel?: string;
             /** @description How the client agreed (kept as evidence). */
             note?: string;
+        };
+        MarketingConsentList: {
+            items: components["schemas"]["MarketingConsent"][];
         };
         /** @description Where a counted link leads, as a path on the web platform (without the language) and the campaign parameters to add. */
         LinkTarget: {
@@ -21460,6 +21672,8 @@ export interface operations {
             query: {
                 audience: components["schemas"]["Audience"];
                 days?: number;
+                /** @description `SMS` (default), `EMAIL` or `PUSH`: who can be reached on that channel. */
+                channel?: string;
             };
             header?: never;
             path: {
@@ -21657,7 +21871,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TestInput"];
+            };
+        };
         responses: {
             /** @description OK. */
             200: {
@@ -21733,6 +21951,88 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listAutomations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    saveAutomation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                trigger: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Automation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listAutomationMessages: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                trigger: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationMessageList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     listTrackingLinks: {
@@ -21815,7 +22115,9 @@ export interface operations {
     };
     getMarketingConsent: {
         parameters: {
-            query?: never;
+            query?: {
+                channel?: string;
+            };
             header?: never;
             path: {
                 orgId: components["parameters"]["OrgId"];
@@ -21867,6 +22169,31 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listMarketingConsents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                customerId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingConsentList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     followLink: {

@@ -97,6 +97,8 @@ export async function book(
     holdId: string;
     holderKey: string;
     note?: string;
+    /** The wording of the unticked-by-default box, when the customer ticked it. */
+    marketingWording?: string;
     challengeId?: string;
     code?: string;
     givenName?: string;
@@ -126,6 +128,9 @@ export async function book(
       holdId: input.holdId,
       holderKey: input.holderKey,
       ...(input.note?.trim() ? { note: input.note.trim() } : {}),
+      ...(input.marketingWording
+        ? { marketingAgreement: { agreed: true, wording: input.marketingWording } }
+        : {}),
     },
   });
   if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };

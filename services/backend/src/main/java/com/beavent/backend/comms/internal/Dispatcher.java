@@ -8,6 +8,7 @@ import static com.beavent.db.scheduling.Tables.APPOINTMENTS;
 import static com.beavent.db.tenant.Tables.ORGANIZATIONS;
 
 import com.beavent.backend.comms.NotificationSettings;
+import com.beavent.backend.platform.ChatGateway;
 import com.beavent.backend.platform.EmailGateway;
 import com.beavent.backend.platform.Ids;
 import com.beavent.backend.platform.PushGateway;
@@ -61,6 +62,8 @@ class Dispatcher {
     private final NotificationSettings settings;
     private final PushGateway push;
     private final SecretBox secrets;
+    /** WhatsApp and Telegram: none until a provider is set up (plan 8.4, D4). */
+    private final org.springframework.beans.factory.ObjectProvider<ChatGateway> chat;
     /** Marketing is not sent between these times (the place's time), whatever the person chose: 20:00 to 08:00. */
     private final NotificationSettings.Settings marketingHours;
 
@@ -73,6 +76,7 @@ class Dispatcher {
             NotificationSettings settings,
             PushGateway push,
             SecretBox secrets,
+            org.springframework.beans.factory.ObjectProvider<ChatGateway> chat,
             @org.springframework.beans.factory.annotation.Value("${beavent.marketing.quiet-from:20:00}")
                     String quietFrom,
             @org.springframework.beans.factory.annotation.Value("${beavent.marketing.quiet-to:08:00}") String quietTo) {
@@ -84,6 +88,7 @@ class Dispatcher {
         this.settings = settings;
         this.push = push;
         this.secrets = secrets;
+        this.chat = chat;
         this.marketingHours = new NotificationSettings.Settings(false, false, false, true, quietFrom, quietTo);
     }
 
@@ -180,11 +185,21 @@ class Dispatcher {
                     }
                 }
             }
-            // Marketing (plan 8.5): between 08:00 and 20:00 in the place's time, by text message only, never to
-            // someone who stopped (the stop is also checked here, by phone number).
+            // Marketing (plan 8.5): between 08:00 and 20:00 in the place's time, on the channel the campaign chose,
+            // never to someone who stopped (checked again here, by the address) and, for push, not inside the
+            // person's own quiet hours and only if they kept push on.
             boolean marketing = Notifier.MARKETING_CAMPAIGN.equals(n.getTemplateCode());
+            String marketingChannel = marketing ? String.valueOf(data.getOrDefault("channel", "SMS")) : null;
             if (marketing && stale == null && customer != null) {
                 Instant resume = QuietHours.end(marketingHours, data, now);
+                if (resume == null && "PUSH".equals(marketingChannel) && person != null) {
+                    NotificationSettings.Settings own = settings.get(person);
+                    if (!own.remindersPush()) {
+                        stale = "push turned off by the person";
+                    } else if (own.quietHours()) {
+                        resume = QuietHours.end(own, data, now);
+                    }
+                }
                 if (resume != null) {
                     system.update(NOTIFICATIONS)
                             .set(NOTIFICATIONS.SEND_AFTER, resume.atOffset(ZoneOffset.UTC))
@@ -192,12 +207,28 @@ class Dispatcher {
                             .execute();
                     continue;
                 }
-                if (customer.value1() != null && stopped(n.getOrgId(), customer.value1())) stale = "unsubscribed";
+                String address = "EMAIL".equals(marketingChannel) ? customer.value2() : customer.value1();
+                if ("PUSH".equals(marketingChannel)) {
+                    if (person == null || devices(person).isEmpty()) stale = "no phone set up";
+                    else if (stopped(n.getOrgId(), "PUSH", "user:" + person)) stale = "unsubscribed";
+                } else if (address != null && stopped(n.getOrgId(), marketingChannel, address)) {
+                    stale = "unsubscribed";
+                }
             }
             List<String[]> channels = new ArrayList<>();
             if (marketing) {
-                if (stale == null && customer != null && customer.value1() != null)
-                    channels.add(new String[] {"SMS", mask(customer.value1())});
+                if (stale == null && customer != null) {
+                    switch (marketingChannel) {
+                        case "EMAIL" -> {
+                            if (customer.value2() != null)
+                                channels.add(new String[] {"EMAIL", mask(customer.value2())});
+                        }
+                        case "PUSH" -> channels.add(new String[] {"PUSH", "this phone"});
+                        default -> {
+                            if (customer.value1() != null) channels.add(new String[] {"SMS", mask(customer.value1())});
+                        }
+                    }
+                }
             } else if (stale == null && customer != null) {
                 // A person with the phone app set up gets a push notification; for reminders and review requests it
                 // replaces the (paid) text message, which stays for everything else.
@@ -231,7 +262,7 @@ class Dispatcher {
                         .set(DELIVERIES.ID, suppressedId)
                         .set(DELIVERIES.ORG_ID, n.getOrgId())
                         .set(DELIVERIES.NOTIFICATION_ID, n.getId())
-                        .set(DELIVERIES.CHANNEL, "SMS")
+                        .set(DELIVERIES.CHANNEL, marketing ? marketingChannel : "SMS")
                         .set(DELIVERIES.DESTINATION_MASKED, "-")
                         .set(DELIVERIES.STATUS, "SUPPRESSED")
                         .set(DELIVERIES.ERROR, stale != null ? stale : "no phone or email")
@@ -304,14 +335,15 @@ class Dispatcher {
         };
     }
 
-    /** Whether the person stopped hearing from this business (or from Beavent altogether) by text message. */
-    private boolean stopped(UUID orgId, String phone) {
+    /** Whether the person stopped hearing from this business (or from Beavent altogether) on the channel. */
+    private boolean stopped(UUID orgId, String channel, String destination) {
         return system.resultQuery(
-                        "SELECT EXISTS (SELECT 1 FROM comms.suppressions WHERE channel = 'SMS'"
+                        "SELECT EXISTS (SELECT 1 FROM comms.suppressions WHERE channel = ?"
                                 + " AND (org_id = ? OR org_id IS NULL)"
                                 + " AND destination_hash = encode(sha256(convert_to(?, 'UTF8')), 'hex'))",
+                        channel,
                         orgId,
-                        phone)
+                        "EMAIL".equals(channel) ? destination.toLowerCase(java.util.Locale.ROOT) : destination)
                 .fetchOne(0, Boolean.class);
     }
 
@@ -322,6 +354,19 @@ class Dispatcher {
                         + " WHERE d.id = ? AND r.notification_id = d.notification_id AND r.status = 'QUEUED'",
                 status,
                 deliveryId);
+    }
+
+    /** The estimated cost the campaign put on the message, kept on the delivery. */
+    private void recordCost(Claimed c) {
+        Object minor = c.data().get("costMinor");
+        Object currency = c.data().get("costCurrency");
+        if (minor instanceof Number n && currency != null) {
+            system.execute(
+                    "UPDATE comms.deliveries SET cost_minor = ?, cost_currency = ? WHERE id = ?",
+                    n.longValue(),
+                    String.valueOf(currency),
+                    c.deliveryId());
+        }
     }
 
     /** The push tokens of the person's phones that can receive notifications. */
@@ -463,6 +508,17 @@ class Dispatcher {
             finish(c, "SUPPRESSED", "no phone set up");
             return false;
         }
+        if (Notifier.MARKETING_CAMPAIGN.equals(c.code())) {
+            // Marketing never goes to a phone after the person stopped, whatever was queued.
+            String status = system.resultQuery(
+                            "SELECT status FROM marketing.campaign_recipients WHERE token = ?",
+                            String.valueOf(c.data().get("token")))
+                    .fetchOne(0, String.class);
+            if (!"QUEUED".equals(status)) {
+                finish(c, "SUPPRESSED", "stopped or cancelled");
+                return false;
+            }
+        }
         Map<String, PushGateway.Outcome> outcomes = push.send(
                 tokens, new PushGateway.Message(message.subject(), message.text(), route(c.code(), c.data())));
         boolean any = false;
@@ -479,22 +535,33 @@ class Dispatcher {
             finish(c, "SUPPRESSED", "phone cannot receive notifications");
             return false;
         }
-        transactions.executeWithoutResult(status -> system.update(DELIVERIES)
-                .set(DELIVERIES.STATUS, "SENT")
-                .set(DELIVERIES.SENT_AT, OffsetDateTime.now(ZoneOffset.UTC))
-                .setNull(DELIVERIES.NEXT_ATTEMPT_AT)
-                .where(DELIVERIES.ID.eq(c.deliveryId()))
-                .execute());
+        transactions.executeWithoutResult(status -> {
+            system.update(DELIVERIES)
+                    .set(DELIVERIES.STATUS, "SENT")
+                    .set(DELIVERIES.SENT_AT, OffsetDateTime.now(ZoneOffset.UTC))
+                    .setNull(DELIVERIES.NEXT_ATTEMPT_AT)
+                    .where(DELIVERIES.ID.eq(c.deliveryId()))
+                    .execute();
+            if (Notifier.MARKETING_CAMPAIGN.equals(c.code())) {
+                recipientStatus(c.deliveryId(), "SENT");
+                recordCost(c);
+            }
+        });
         return true;
     }
 
     private void finish(Claimed c, String status, String error) {
-        transactions.executeWithoutResult(s -> system.update(DELIVERIES)
-                .set(DELIVERIES.STATUS, status)
-                .set(DELIVERIES.ERROR, error)
-                .setNull(DELIVERIES.NEXT_ATTEMPT_AT)
-                .where(DELIVERIES.ID.eq(c.deliveryId()))
-                .execute());
+        transactions.executeWithoutResult(s -> {
+            system.update(DELIVERIES)
+                    .set(DELIVERIES.STATUS, status)
+                    .set(DELIVERIES.ERROR, error)
+                    .setNull(DELIVERIES.NEXT_ATTEMPT_AT)
+                    .where(DELIVERIES.ID.eq(c.deliveryId()))
+                    .execute();
+            if (Notifier.MARKETING_CAMPAIGN.equals(c.code()) && "SUPPRESSED".equals(status)) {
+                recipientStatus(c.deliveryId(), "SUPPRESSED_OPTED_OUT");
+            }
+        });
     }
 
     private boolean send(Claimed c) {
@@ -504,6 +571,13 @@ class Dispatcher {
                 return sendPush(c, message);
             } else if ("SMS".equals(c.channel())) {
                 sms.send(c.phone(), SmsGateway.Channel.SMS, message.text());
+            } else if ("WHATSAPP".equals(c.channel()) || "TELEGRAM".equals(c.channel())) {
+                ChatGateway.App app = ChatGateway.App.valueOf(c.channel());
+                ChatGateway gateway = chat.stream()
+                        .filter(g -> g.app() == app)
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalStateException(c.channel() + " is not set up"));
+                gateway.send(c.phone(), message.text(), null);
             } else {
                 email.send(c.email(), message.subject(), message.text());
             }
@@ -514,7 +588,10 @@ class Dispatcher {
                         .setNull(DELIVERIES.NEXT_ATTEMPT_AT)
                         .where(DELIVERIES.ID.eq(c.deliveryId()))
                         .execute();
-                if (Notifier.MARKETING_CAMPAIGN.equals(c.code())) recipientStatus(c.deliveryId(), "SENT");
+                if (Notifier.MARKETING_CAMPAIGN.equals(c.code())) {
+                    recipientStatus(c.deliveryId(), "SENT");
+                    recordCost(c);
+                }
             });
             return true;
         } catch (RuntimeException e) {

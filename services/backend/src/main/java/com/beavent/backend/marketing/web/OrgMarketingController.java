@@ -1,6 +1,7 @@
 package com.beavent.backend.marketing.web;
 
 import com.beavent.backend.marketing.Marketing;
+import com.beavent.backend.marketing.MarketingAutomations;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.tenancy.OrgAccess;
@@ -24,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** A business's SMS campaigns, counted links and the agreement of its clients to hear from it. */
+/** A business's campaigns (text message, email, push), counted links and the agreement of its clients to hear from it. */
 @RestController
 class OrgMarketingController {
 
@@ -35,14 +36,33 @@ class OrgMarketingController {
             @NotNull Marketing.Audience audience,
             Integer days,
             UUID locationId,
-            @NotNull Map<@Size(max = 2) String, @Size(max = Marketing.MAX_TEXT * 2) String> texts) {}
+            @NotNull Map<@Size(max = 2) String, @Size(max = Marketing.MAX_TEXT * 2) String> texts,
+            List<@Size(max = 20) String> channels,
+            Map<@Size(max = 2) String, @Size(max = 200) String> subjects) {}
+
+    record TestInput(@Size(max = 20) String channel) {}
 
     record ScheduleInput(Instant at) {}
 
     record LinkInput(@NotBlank @Size(max = 80) String name, UUID locationId) {}
 
     record ConsentInput(
-            @NotNull Boolean granted, @Size(max = 300) String note) {}
+            @NotNull Boolean granted,
+            @Size(max = 20) String channel,
+            @Size(max = 300) String note) {}
+
+    record Consents(List<Marketing.Consent> items) {}
+
+    record AutomationInput(
+            @NotNull Boolean enabled,
+            Integer days,
+            List<@Size(max = 20) String> channels,
+            Map<@Size(max = 2) String, @Size(max = Marketing.MAX_TEXT * 2) String> texts,
+            Map<@Size(max = 2) String, @Size(max = 200) String> subjects) {}
+
+    record Automations(List<MarketingAutomations.Automation> items) {}
+
+    record AutomationMessages(List<MarketingAutomations.Message> items) {}
 
     record Campaigns(List<Marketing.Campaign> items) {}
 
@@ -51,9 +71,11 @@ class OrgMarketingController {
     record Links(List<Marketing.TrackingLink> items) {}
 
     private final Marketing marketing;
+    private final MarketingAutomations automations;
 
-    OrgMarketingController(Marketing marketing) {
+    OrgMarketingController(Marketing marketing, MarketingAutomations automations) {
         this.marketing = marketing;
+        this.automations = automations;
     }
 
     private static OrgAccess access() {
@@ -61,7 +83,8 @@ class OrgMarketingController {
     }
 
     private static Marketing.Draft draft(CampaignInput in) {
-        return new Marketing.Draft(in.name(), in.audience(), in.days(), in.locationId(), in.texts());
+        return new Marketing.Draft(
+                in.name(), in.audience(), in.days(), in.locationId(), in.texts(), in.channels(), in.subjects());
     }
 
     // --- audiences and campaigns ------------------------------------------------------------------------------
@@ -70,8 +93,9 @@ class OrgMarketingController {
     Marketing.AudienceCount audience(
             @PathVariable UUID orgId,
             @RequestParam Marketing.Audience audience,
-            @RequestParam(required = false) Integer days) {
-        return marketing.audience(access().orgId(), audience, days);
+            @RequestParam(required = false) Integer days,
+            @RequestParam(required = false) String channel) {
+        return marketing.audience(access().orgId(), audience, days, channel);
     }
 
     @GetMapping("/v1/orgs/{orgId}/marketing/campaigns")
@@ -111,9 +135,12 @@ class OrgMarketingController {
     }
 
     @PostMapping("/v1/orgs/{orgId}/marketing/campaigns/{campaignId}/test")
-    Marketing.Preview test(@PathVariable UUID orgId, @PathVariable UUID campaignId) {
+    Marketing.Preview test(
+            @PathVariable UUID orgId,
+            @PathVariable UUID campaignId,
+            @Valid @RequestBody(required = false) TestInput body) {
         OrgAccess access = access();
-        return marketing.testSend(access.orgId(), campaignId, access.userId());
+        return marketing.testSend(access.orgId(), campaignId, access.userId(), body == null ? null : body.channel());
     }
 
     @PostMapping("/v1/orgs/{orgId}/marketing/campaigns/{campaignId}/schedule")
@@ -152,17 +179,49 @@ class OrgMarketingController {
         return ResponseEntity.noContent().build();
     }
 
+    // --- automations ------------------------------------------------------------------------------------------
+
+    @GetMapping("/v1/orgs/{orgId}/marketing/automations")
+    Automations automations(@PathVariable UUID orgId) {
+        return new Automations(automations.automations(access().orgId()));
+    }
+
+    @PutMapping("/v1/orgs/{orgId}/marketing/automations/{trigger}")
+    MarketingAutomations.Automation saveAutomation(
+            @PathVariable UUID orgId, @PathVariable String trigger, @Valid @RequestBody AutomationInput body) {
+        OrgAccess access = access();
+        return automations.save(
+                access.orgId(),
+                access.userId(),
+                trigger,
+                new MarketingAutomations.Settings(
+                        body.enabled(), body.days(), body.channels(), body.texts(), body.subjects()));
+    }
+
+    @GetMapping("/v1/orgs/{orgId}/marketing/automations/{trigger}/messages")
+    AutomationMessages automationMessages(
+            @PathVariable UUID orgId, @PathVariable String trigger, @RequestParam(defaultValue = "50") int limit) {
+        return new AutomationMessages(automations.messages(access().orgId(), trigger, limit));
+    }
+
     // --- agreement --------------------------------------------------------------------------------------------
 
     @GetMapping("/v1/orgs/{orgId}/customers/{customerId}/marketing-consent")
-    Marketing.Consent consent(@PathVariable UUID orgId, @PathVariable UUID customerId) {
-        return marketing.consent(access().orgId(), customerId);
+    Marketing.Consent consent(
+            @PathVariable UUID orgId, @PathVariable UUID customerId, @RequestParam(required = false) String channel) {
+        return marketing.consent(access().orgId(), customerId, channel);
+    }
+
+    @GetMapping("/v1/orgs/{orgId}/customers/{customerId}/marketing-consents")
+    Consents consents(@PathVariable UUID orgId, @PathVariable UUID customerId) {
+        return new Consents(marketing.consents(access().orgId(), customerId));
     }
 
     @PutMapping("/v1/orgs/{orgId}/customers/{customerId}/marketing-consent")
     Marketing.Consent recordConsent(
             @PathVariable UUID orgId, @PathVariable UUID customerId, @Valid @RequestBody ConsentInput body) {
         OrgAccess access = access();
-        return marketing.recordConsent(access.orgId(), customerId, access.userId(), body.granted(), body.note());
+        return marketing.recordConsent(
+                access.orgId(), customerId, access.userId(), body.channel(), body.granted(), body.note());
     }
 }

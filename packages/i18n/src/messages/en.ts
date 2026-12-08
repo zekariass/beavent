@@ -1476,7 +1476,7 @@ export const en = {
   "portal.events.error": "That did not work. Please try again.",
   "portal.marketing.title": "Marketing",
   "portal.marketing.intro":
-    "Send a text message to people who agreed to hear from you: your followers, and clients you recorded their agreement for. Every message has a link to your page and a way to stop.",
+    "Send a text message, an email or a phone notification to people who agreed to hear from you on that channel: your followers, and clients you recorded their agreement for. Every message has a link to your page and a way to stop.",
   "portal.marketing.campaigns": "Campaigns",
   "portal.marketing.new": "New campaign",
   "portal.marketing.empty": "No campaigns yet.",
@@ -1516,7 +1516,7 @@ export const en = {
   "portal.marketing.sendLater": "Send later",
   "portal.marketing.sendAt": "Send at",
   "portal.marketing.window":
-    "Messages go by text message between 8 AM and 8 PM, local time, and never to someone who asked to stop.",
+    "Messages go out between 8 AM and 8 PM, local time, and never to someone who asked to stop.",
   "portal.marketing.cancel": "Cancel campaign",
   "portal.marketing.delete": "Delete draft",
   "portal.marketing.edit": "Edit",
@@ -1535,7 +1535,7 @@ export const en = {
   "portal.marketing.links.delete": "Delete link",
   "portal.marketing.links.empty": "No links yet.",
   "portal.marketing.error": "That did not work. Please try again.",
-  "portal.clients.marketing": "Text messages",
+  "portal.clients.marketing": "News and offers",
   "portal.clients.marketing.agreed": "Agreed to hear from you by text message.",
   "portal.clients.marketing.not": "Has not agreed to hear from you by text message.",
   "portal.clients.marketing.record": "Record that they agreed",
@@ -1543,7 +1543,7 @@ export const en = {
   "portal.clients.marketing.note": "How they agreed (kept as evidence)",
   "stop.title": "Stop messages from {business}",
   "stop.body":
-    "You will no longer get promotional text messages from {business}. Messages about your bookings still reach you.",
+    "You will no longer get promotional text messages, emails or notifications from {business}. Messages about your bookings still reach you.",
   "stop.button": "Stop messages",
   "stop.done": "Done. You will no longer get promotional messages from {business}.",
   "stop.error": "That did not work. Please try again.",
@@ -2709,6 +2709,64 @@ export const en = {
   "door.conflicts.decision.SECOND_STANDS": "Second entry stands",
   "door.conflicts.decided": "{decision} · {name}",
   "door.event.numbers": "Sales numbers",
+  "portal.marketing.channels": "Where it goes",
+  "portal.marketing.channel.SMS": "Text message",
+  "portal.marketing.channel.EMAIL": "Email",
+  "portal.marketing.channel.PUSH": "Phone app (push)",
+  "portal.marketing.by.SMS": "text message",
+  "portal.marketing.by.EMAIL": "email",
+  "portal.marketing.by.PUSH": "the phone app",
+  "portal.marketing.channelsHint":
+    "Each person gets it once on each channel you pick, only where they agreed to that channel. Email always ends with a one-click way to stop; push follows the person's own phone settings and quiet hours.",
+  "portal.marketing.subjectEn": "Email subject and push title in English",
+  "portal.marketing.subjectAm": "Email subject and push title in Amharic",
+  "portal.marketing.pushLong": "Too long for a push notification (up to {max} characters).",
+  "portal.marketing.reachOn":
+    "{channel}: {count, plural, one {# person would get it} other {# people would get it}}.",
+  "portal.marketing.testOn": "Send me a test: {channel}",
+  "portal.marketing.testSent.SMS": "Sent to your phone.",
+  "portal.marketing.testSent.EMAIL": "Sent to your email address.",
+  "portal.marketing.testSent.PUSH": "Sent to your phone app.",
+  "portal.marketing.charsOnly": "{count} characters",
+  "portal.marketing.channelLine": "{sent} of {total} sent, {clicks} opened the link, about {cost}",
+  "portal.marketing.cost":
+    "Estimated cost of what was sent: {cost}. Prices are set by the platform and may differ from your provider's bill.",
+  "portal.marketing.capped":
+    "{count, plural, one {# person was left out} other {# people were left out}} because the message limit was reached.",
+  "portal.clients.marketing.agreedOn": "Agreed to hear from you by {channel}.",
+  "portal.clients.marketing.notOn": "Has not agreed to hear from you by {channel}.",
+  "booking.review.news": "Send me news and offers from {business}",
+  "booking.review.newsHint":
+    "Optional. By text message or email, to the phone number and email address you gave. You can stop at any time with the link in each message.",
+  "events.checkout.news": "Send me news and offers from {business}",
+  "portal.marketing.automations": "Automatic messages",
+  "portal.marketing.auto.teaser":
+    "Ask clients to book again after a visit, win back clients who stopped coming, and wish them a happy birthday. All off until you turn them on.",
+  "portal.marketing.auto.open": "Set up automatic messages",
+  "portal.marketing.auto.intro":
+    "Each one is off until you turn it on. It goes only to clients who agreed to hear from you on that channel, once per client for each visit or year, between 8 AM and 8 PM, and within your daily message limit. Turning one on does not reach back over old visits.",
+  "portal.marketing.auto.REBOOK_DUE": "Book again after a visit",
+  "portal.marketing.auto.REBOOK_DUE.desc":
+    "A message some days after a client's visit, if they have not booked again.",
+  "portal.marketing.auto.REBOOK_DUE.days": "Send after (days since the visit)",
+  "portal.marketing.auto.LAPSED_CUSTOMER": "Win back clients who stopped coming",
+  "portal.marketing.auto.LAPSED_CUSTOMER.desc":
+    "A message to a client who has not visited for a while and has nothing booked.",
+  "portal.marketing.auto.LAPSED_CUSTOMER.days": "Send when they have not come for (days)",
+  "portal.marketing.auto.BIRTHDAY": "Happy birthday",
+  "portal.marketing.auto.BIRTHDAY.desc":
+    "A message on the day of a client's birthday, only for clients whose birthday you recorded.",
+  "portal.marketing.auto.enabled": "Turned on",
+  "portal.marketing.auto.channelsHint":
+    "A client gets one message, on the first of these they agreed to (text message, then email, then the phone app).",
+  "portal.marketing.auto.custom": "This is your own wording.",
+  "portal.marketing.auto.platformText": "This is the platform's wording; edit it to make it yours.",
+  "portal.marketing.auto.save": "Save",
+  "portal.marketing.auto.saved": "Saved.",
+  "portal.marketing.auto.report":
+    "{queued} queued, {sent} sent, {clicks} opened the link, about {cost}",
+  "portal.marketing.auto.recent": "Latest messages",
+  "portal.marketing.auto.none": "Nothing sent yet.",
   "portal.calendar.class": "Class",
   "portal.calendar.classSubstitute": "Substitute",
   "portal.calendar.classOpen": "Open this class: {title}",

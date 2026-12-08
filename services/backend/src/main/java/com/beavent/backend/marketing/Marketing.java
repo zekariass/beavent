@@ -7,23 +7,31 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * SMS campaigns and counted links for a business (plan step 8.5). Everything here is for one organization; the caller
- * has checked {@code marketing.manage}.
+ * Campaigns (text message, email, push) and counted links for a business (plan step 8.5). Everything here is for one
+ * organization; the caller has checked {@code marketing.manage}.
  */
 public interface Marketing {
-
-    /** Largest audience one campaign is queued for. */
-    int MAX_RECIPIENTS = 5000;
 
     /** Campaigns a business may start (send or schedule) per day. */
     int MAX_CAMPAIGNS_PER_DAY = 3;
 
     int MAX_TEXT = 480;
 
+    /** Longest text of a campaign that also goes out as a push notification. */
+    int MAX_PUSH_TEXT = 240;
+
+    /** The channels a campaign can go out on today. Others (WhatsApp, Telegram) wait for their providers (plan 8.4). */
+    List<String> CHANNELS = List.of("SMS", "EMAIL", "PUSH");
+
+    /** Marketing agreement is recorded per channel: the purposes in {@code crm.customer_consents}. */
+    static String purpose(String channel) {
+        return "MARKETING_" + channel;
+    }
+
     enum Audience {
         /** People who follow the business and keep "news and offers" on. */
         FOLLOWERS,
-        /** Clients with a phone number and a recorded agreement to hear from the business. */
+        /** Clients with a recorded agreement to hear from the business on the channel. */
         CLIENTS,
         /** Those clients who completed a visit within {@code days}. */
         PAST_CLIENTS,
@@ -31,18 +39,44 @@ public interface Marketing {
         LAPSED_CLIENTS
     }
 
-    /** How many people a campaign to this audience would reach, and how many were left out. */
-    record AudienceCount(Audience audience, int reachable, int suppressed) {}
+    /** How many people a campaign to this audience would reach on one channel, and how many were left out. */
+    record AudienceCount(Audience audience, String channel, int reachable, int suppressed) {}
 
     /**
      * @param texts per language ({@code am}, {@code en}); a person gets their language's text, or the other one
      * @param days see {@link Audience}; default 365 for past clients, 90 for lapsed ones
      * @param locationId the place the link opens; {@code null} = the first active location
+     * @param channels where it goes out; {@code null} or empty = text message only
+     * @param subjects email subject and push title per language; the business name when empty
      */
-    record Draft(String name, Audience audience, Integer days, UUID locationId, Map<String, String> texts) {}
+    record Draft(
+            String name,
+            Audience audience,
+            Integer days,
+            UUID locationId,
+            Map<String, String> texts,
+            List<String> channels,
+            Map<String, String> subjects) {}
 
-    /** What became of a campaign's messages. {@code suppressed}: not sent because the person stopped or has no phone. */
-    record Stats(int recipients, int sent, int failed, int suppressed, int clicks) {}
+    /** What became of a campaign's messages on one channel. */
+    record ChannelStats(
+            String channel, int recipients, int sent, int failed, int suppressed, int clicks, long costMinor) {}
+
+    /**
+     * What became of a campaign's messages. {@code suppressed}: not sent because the person stopped or has no
+     * address. {@code capped}: left out by the per-campaign or the daily limit. The cost is an estimate from the
+     * configured unit prices.
+     */
+    record Stats(
+            int recipients,
+            int sent,
+            int failed,
+            int suppressed,
+            int clicks,
+            int capped,
+            long costMinor,
+            String costCurrency,
+            List<ChannelStats> byChannel) {}
 
     record Campaign(
             UUID id,
@@ -51,14 +85,19 @@ public interface Marketing {
             Integer days,
             UUID locationId,
             Map<String, String> texts,
+            List<String> channels,
+            Map<String, String> subjects,
             String status,
             Instant scheduledAt,
             Instant sentAt,
             Stats stats,
             Instant createdAt) {}
 
-    /** The message as a person will read it: the text, the link and the stop line, and how many SMS it takes. */
-    record Preview(String language, String text, int characters, int segments) {}
+    /**
+     * The message as a person will read it on one channel: the text, the link and the stop line; for a text message
+     * how many SMS it takes.
+     */
+    record Preview(String channel, String language, String subject, String text, int characters, int segments) {}
 
     record TrackingLink(
             UUID id,
@@ -73,11 +112,20 @@ public interface Marketing {
     /** Where a link leads: a path on the web platform and the campaign parameters to add. */
     record Target(String path, Map<String, String> params) {}
 
-    record Consent(boolean granted, Instant at, String source) {}
+    record Consent(String channel, boolean granted, Instant at, String source) {}
+
+    /**
+     * What the customer ticked when booking or buying tickets: "Send me news and offers from the business". Only
+     * {@code agreed = true} records anything; an unticked box records nothing (it never withdraws an earlier
+     * agreement). {@code wording} is the sentence the customer was shown, kept as evidence.
+     */
+    record Agreement(
+            boolean agreed,
+            @jakarta.validation.constraints.Size(max = 300) String wording) {}
 
     // --- audiences --------------------------------------------------------------------------------------------
 
-    AudienceCount audience(UUID orgId, Audience audience, Integer days);
+    AudienceCount audience(UUID orgId, Audience audience, Integer days, String channel);
 
     // --- campaigns --------------------------------------------------------------------------------------------
 
@@ -94,16 +142,19 @@ public interface Marketing {
     /** Deletes a draft, or a cancelled campaign nobody was sent. */
     void delete(UUID orgId, UUID campaignId);
 
-    /** How the message reads in each language the campaign has text for. */
+    /** How the message reads on each channel and in each language the campaign has text for. */
     List<Preview> preview(UUID orgId, UUID campaignId);
 
-    /** Sends the message to the caller's own verified phone, with the link and stop line, to see how it reads. */
-    Preview testSend(UUID orgId, UUID campaignId, UUID userId);
+    /**
+     * Sends the message to the caller's own verified phone, email address or phone app ({@code channel}; the
+     * campaign's first one when {@code null}), with the link and stop line, to see how it reads.
+     */
+    Preview testSend(UUID orgId, UUID campaignId, UUID userId, String channel);
 
     /**
      * Queues the campaign to be sent at {@code at} ({@code null} = now). Messages go between 08:00 and 20:00 in the
-     * place's time. {@code CONFLICT} when it was already started, {@code CONSTRAINT_VIOLATION} past the daily limit or
-     * with nobody to send to.
+     * place's time. {@code CONFLICT} when it was already started, {@code CONSTRAINT_VIOLATION} past the daily limits
+     * or with nobody to send to.
      */
     Campaign schedule(UUID orgId, UUID campaignId, UUID userId, Instant at, Instant now);
 
@@ -121,20 +172,43 @@ public interface Marketing {
 
     void deleteLink(UUID orgId, UUID linkId);
 
-    /** Counts a click on a link or on a campaign message's link and says where it leads; empty for an unknown code. */
+    /** Counts a click on a link or on a message's link and says where it leads; empty for an unknown code. */
     Optional<Target> click(String code, Instant now);
 
     // --- agreement and stopping -------------------------------------------------------------------------------
 
-    /** The client's current agreement to hear from the business by SMS. */
-    Consent consent(UUID orgId, UUID customerId);
+    /** The client's current agreement to hear from the business on {@code channel}. */
+    Consent consent(UUID orgId, UUID customerId, String channel);
 
-    /** Records that the business was told the client agrees (or no longer agrees) to SMS marketing. */
-    Consent recordConsent(UUID orgId, UUID customerId, UUID userId, boolean granted, String note);
+    /** The client's current agreement on every channel a campaign can use. */
+    List<Consent> consents(UUID orgId, UUID customerId);
+
+    /** Records that the business was told the client agrees (or no longer agrees) to marketing on {@code channel}. */
+    Consent recordConsent(UUID orgId, UUID customerId, UUID userId, String channel, boolean granted, String note);
+
+    /**
+     * Records the agreement a customer gave themselves (the checkbox when booking or buying tickets): one entry per
+     * channel the customer gave an address for, with the time and where it was given. Nothing is recorded for
+     * channels that were not given. A person who used a stop link stays stopped (the suppression is kept) whatever
+     * is recorded here.
+     *
+     * @param channels {@code SMS} for a phone number, {@code EMAIL} for an email address; {@code null} = the channels
+     *     the customer has an address for (a phone number, an email address)
+     * @param source one of the consent sources of {@code crm.customer_consents}, e.g. {@code CHECKOUT}
+     * @param evidence what to keep with it: the page ({@code surface}), the wording shown, the language
+     */
+    void recordAgreement(
+            UUID orgId, UUID customerId, List<String> channels, String source, Map<String, Object> evidence);
+
+    /**
+     * {@link #recordAgreement} for the signed-in person's client record at the business (made when they booked or
+     * bought); does nothing when there is none.
+     */
+    void recordAgreementOfUser(UUID orgId, UUID userId, String source, Map<String, Object> evidence);
 
     /** The business a stop link belongs to; empty for an unknown token. */
     Optional<String> stopLink(String token);
 
-    /** The person stops hearing from the business: this and every queued message, followed or not. */
+    /** The person stops hearing from the business: this and every queued message, on every channel, followed or not. */
     boolean stop(String token, Instant now);
 }
