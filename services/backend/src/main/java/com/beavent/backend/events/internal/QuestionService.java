@@ -208,8 +208,13 @@ class QuestionService implements Questions {
                 }
                 Set<String> kept = new HashSet<>();
                 c.choices().forEach(x -> kept.add(x.key()));
+                Set<String> chosen = new HashSet<>(system.resultQuery(
+                                "SELECT DISTINCT choice_key FROM events.order_answers WHERE question_id = ?"
+                                        + " AND choice_key IS NOT NULL",
+                                questionId)
+                        .fetch(r -> r.get(0, String.class)));
                 for (Choice b : old.choices()) {
-                    if (!kept.contains(b.key())) {
+                    if (chosen.contains(b.key()) && !kept.contains(b.key())) {
                         throw new ApiException(
                                 ProblemCode.CONFLICT,
                                 "Buyers already chose one of the answers you removed. Keep it, or archive the question.");
