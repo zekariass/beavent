@@ -8,6 +8,8 @@ const server = createApiClient({
 
 export type PublicEvent = Schemas["PublicEvent"];
 export type TicketOptions = Schemas["TicketOptions"];
+export type AskedQuestion = Schemas["AskedQuestion"];
+export type ExtraOffer = Schemas["ExtraOffer"];
 
 /** The event page's data, `null` when there is no such public event; throws for any other failure. */
 export async function loadEvent(organizer: string, event: string): Promise<PublicEvent | null> {
@@ -27,6 +29,7 @@ export async function loadTickets(
   organizer: string,
   event: string,
   occurrenceId?: string,
+  accessCode?: string,
 ): Promise<TicketOptions | null> {
   const { data, response } = await server.GET(
     "/v1/public/events/{organizerSlug}/{eventSlug}/tickets",
@@ -34,6 +37,7 @@ export async function loadTickets(
       params: {
         path: { organizerSlug: organizer, eventSlug: event },
         query: occurrenceId ? { occurrenceId } : {},
+        header: accessCode ? { "X-Access-Code": accessCode } : {},
       },
       cache: "no-store",
     },
@@ -52,6 +56,7 @@ export async function loadAllInPrices(
   organizer: string,
   event: string,
   tickets: TicketOptions,
+  accessCode?: string,
 ): Promise<Record<string, { totalMinor: number; feesMinor: number }>> {
   const paid = tickets.items
     .filter((x) => x.state === "ON_SALE" && x.pricing === "PAID" && x.minPerOrder <= 1)
@@ -64,6 +69,7 @@ export async function loadAllInPrices(
           body: {
             occurrenceId: tickets.occurrenceId,
             items: [{ ticketTypeId: x.id, quantity: 1 }],
+            ...(accessCode && x.unlocked ? { accessCode } : {}),
           },
           cache: "no-store",
         });
@@ -76,4 +82,37 @@ export async function loadAllInPrices(
     }),
   );
   return Object.fromEntries(answers.filter((a) => a !== null));
+}
+
+/** What the buyer is asked at checkout; none when there are no questions or the event cannot be read. */
+export async function loadQuestions(organizer: string, event: string): Promise<AskedQuestion[]> {
+  try {
+    const { data } = await server.GET("/v1/public/events/{organizerSlug}/{eventSlug}/questions", {
+      params: { path: { organizerSlug: organizer, eventSlug: event } },
+      cache: "no-store",
+    });
+    return data?.items ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/** The add-ons a buyer can add to the tickets of a date; none when there are none or they cannot be read. */
+export async function loadExtras(
+  organizer: string,
+  event: string,
+  occurrenceId: string,
+): Promise<ExtraOffer[]> {
+  try {
+    const { data } = await server.GET("/v1/public/events/{organizerSlug}/{eventSlug}/extras", {
+      params: {
+        path: { organizerSlug: organizer, eventSlug: event },
+        query: { occurrenceId },
+      },
+      cache: "no-store",
+    });
+    return data?.items ?? [];
+  } catch {
+    return [];
+  }
 }

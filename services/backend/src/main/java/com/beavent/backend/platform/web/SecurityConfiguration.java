@@ -71,7 +71,8 @@ class SecurityConfiguration {
                 "X-Request-Id",
                 "If-Match",
                 "Idempotency-Key",
-                "X-Order-Key"));
+                "X-Order-Key",
+                "X-Access-Code"));
         config.setExposedHeaders(List.of("ETag", "X-Request-Id", "Retry-After"));
         config.setAllowCredentials(false);
         config.setMaxAge(3600L);

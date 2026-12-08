@@ -7913,7 +7913,49 @@ paths:
         - Events
       operationId: getPublicEventTickets
       summary: The ticket types a buyer sees on one date of an event
-      description: Public. The next date when `occurrenceId` is absent. Prices are the ones that apply now. Hidden ticket types are not listed; one hidden when unavailable shows only while it is on sale.
+      description: Public. The next date when `occurrenceId` is absent. Prices are the ones that apply now. Hidden ticket types are not listed (an access code in `X-Access-Code` lists the ones it unlocks); one hidden when unavailable shows only while it is on sale. Nothing here tells whether a hidden ticket type exists.
+      security: []
+      parameters:
+        - name: organizerSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: eventSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: occurrenceId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: X-Access-Code
+          in: header
+          required: false
+          description: An access code. The hidden ticket types it unlocks are listed too, marked `unlocked`; a code that does not work changes nothing but `accessCodeStatus`. Tries are limited (`429`). An answer to a request with a code is never cached.
+          schema:
+            type: string
+            maxLength: 40
+      responses:
+        '200':
+          description: The ticket types.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketOptions'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/public/events/{organizerSlug}/{eventSlug}/extras:
+    get:
+      tags:
+        - Events
+      operationId: getPublicEventExtras
+      summary: The add-ons a buyer can add to tickets
+      description: 'Public. The organizer''s active add-ons (merchandise for pickup at the event) with how many are left on the date. The next date when `occurrenceId` is absent. They are bought with tickets: send them in `extras` of the quote and the order.'
       security: []
       parameters:
         - name: organizerSlug
@@ -7933,15 +7975,439 @@ paths:
             $ref: '#/components/schemas/Uuid'
       responses:
         '200':
-          description: The ticket types.
+          description: The add-ons.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TicketOptions'
+                $ref: '#/components/schemas/ExtraOffers'
         '404':
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /v1/orgs/{orgId}/events/{eventId}/access-codes:
+    get:
+      tags:
+        - Events
+      operationId: listAccessCodes
+      summary: The event's access codes
+      description: Needs `events.manage`. The codes that unlock hidden ticket types, newest first, with how many orders used each.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessCodeList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Events
+      operationId: createAccessCode
+      summary: Add an access code
+      description: Needs `events.manage`. A code unlocks one or more ticket types whose visibility is `HIDDEN`; it may have a limit on the orders that use it and a window in which it works. Unique within the event whatever its case (`CONFLICT`). Up to 50.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessCodeInput'
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessCode'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/access-codes/{codeId}:
+    put:
+      tags:
+        - Events
+      operationId: saveAccessCode
+      summary: Change an access code
+      description: Needs `events.manage`. The whole code is replaced. A code orders already used cannot be renamed (`CONFLICT`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: codeId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessCodeInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessCode'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Events
+      operationId: deleteAccessCode
+      summary: Remove an access code
+      description: Needs `events.manage`. A code no order used is deleted; any other is disabled and the orders keep their record.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: codeId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Done.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/events/{eventId}/extras:
+    get:
+      tags:
+        - Events
+      operationId: listExtras
+      summary: The event's add-ons
+      description: Needs `events.manage`. Merchandise for pickup at the event, with what has been sold and reserved.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExtraList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Events
+      operationId: createExtra
+      summary: Add an add-on
+      description: Needs `events.manage`. A name, a price, an optional stock for each date, the most one order may take and a note on where to collect it. Up to 30. The stock is counted by inventory movements like tickets, so it cannot be oversold.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExtraInput'
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Extra'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/extras/{extraId}:
+    put:
+      tags:
+        - Events
+      operationId: saveExtra
+      summary: Change an add-on
+      description: Needs `events.manage`. The whole add-on is replaced. The stock cannot go below what is taken (`CONFLICT`); a new price is for later orders.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: extraId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExtraInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Extra'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Events
+      operationId: deleteExtra
+      summary: Remove an add-on
+      description: Needs `events.manage`. An add-on no order bought is deleted; any other is archived and the orders keep their lines.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: extraId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Done.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/public/events/{organizerSlug}/{eventSlug}/questions:
+    get:
+      tags:
+        - Events
+      operationId: getPublicEventQuestions
+      summary: What a buyer is asked at checkout
+      description: Public. The organizer's active questions, in order. A question with scope `ATTENDEE` is asked for each ticket of a ticket type whose `requiresAttendeeDetails` is true.
+      security: []
+      parameters:
+        - name: organizerSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: eventSlug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The questions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AskedQuestionList'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/orgs/{orgId}/events/{eventId}/questions:
+    get:
+      tags:
+        - Events
+      operationId: listEventQuestions
+      summary: The questions asked of buyers
+      description: Needs `events.manage`. Active ones first, then archived ones (answered, then taken off), with how many answers each has.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Events
+      operationId: createEventQuestion
+      summary: Ask buyers a question
+      description: Needs `events.manage`. A text or a choice (two to twenty answers), required or not, asked once for the order or for each ticket of a type that has `requiresAttendeeDetails`. Up to 20 active questions.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionInput'
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Question'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/questions/{questionId}:
+    put:
+      tags:
+        - Events
+      operationId: saveEventQuestion
+      summary: Change a question
+      description: Needs `events.manage`. The whole question is replaced. Once buyers answered it, its kind and scope stay and an answer they chose cannot be removed (`CONFLICT`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: questionId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Question'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Events
+      operationId: deleteEventQuestion
+      summary: Take a question away
+      description: Needs `events.manage`. A question nobody answered is deleted; any other is archived and stays in the answers already given.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: questionId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Done.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/orgs/{orgId}/events/{eventId}/venue:
     put:
       tags:
@@ -12103,6 +12569,9 @@ components:
             - INTERNAL
         requestId:
           type: string
+        reason:
+          type: string
+          description: 'Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then.'
         clashes:
           type: array
           description: 'With `SLOT_TAKEN` for a class: what the instructor, the room or the place is already doing at the time of the class''s dates (an appointment, a block, another class, time off, a closure).'
@@ -19846,6 +20315,59 @@ components:
           format: int64
           minimum: 0
           description: Donation and pay-what-you-want only - what is given for each ticket; the suggested amount when absent.
+    CheckoutExtra:
+      type: object
+      required:
+        - extraId
+        - quantity
+      properties:
+        extraId:
+          $ref: '#/components/schemas/Uuid'
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 100
+    CheckoutHolder:
+      type: object
+      required:
+        - ticketTypeId
+        - unit
+        - name
+      properties:
+        ticketTypeId:
+          $ref: '#/components/schemas/Uuid'
+        unit:
+          type: integer
+          minimum: 1
+          maximum: 500
+          description: Which of the tickets of that type, from 1 to the quantity bought.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+    CheckoutAnswer:
+      type: object
+      required:
+        - questionId
+      properties:
+        questionId:
+          $ref: '#/components/schemas/Uuid'
+        ticketTypeId:
+          $ref: '#/components/schemas/Uuid'
+          description: 'A question asked for each ticket: the type of the ticket the answer is about.'
+        unit:
+          type: integer
+          minimum: 1
+          maximum: 500
+          description: 'A question asked for each ticket: which of that type''s tickets.'
+        text:
+          type: string
+          maxLength: 500
+          description: The answer to a text question.
+        choiceKey:
+          type: string
+          maxLength: 40
+          description: The `key` of the answer chosen of a choice question.
     EventQuoteRequest:
       type: object
       required:
@@ -19863,6 +20385,28 @@ components:
         promoCode:
           type: string
           maxLength: 40
+        accessCode:
+          type: string
+          maxLength: 40
+          description: An access code that unlocks hidden ticket types. Tries are limited; a code that does not work changes nothing except that the hidden types stay unavailable.
+        extras:
+          type: array
+          maxItems: 30
+          description: Add-ons for pickup at the event (`GET …/extras`).
+          items:
+            $ref: '#/components/schemas/CheckoutExtra'
+        holders:
+          type: array
+          maxItems: 500
+          description: The name of each person the tickets are for, for each ticket of a type that has `requiresAttendeeDetails`.
+          items:
+            $ref: '#/components/schemas/CheckoutHolder'
+        answers:
+          type: array
+          maxItems: 1000
+          description: Answers to the organizer's questions (`GET …/questions`).
+          items:
+            $ref: '#/components/schemas/CheckoutAnswer'
     EventOrderLine:
       type: object
       required:
@@ -19875,8 +20419,10 @@ components:
       properties:
         type:
           type: string
-          description: '`TICKET`, or `BUYER_FEE` for a fee on the tickets.'
+          description: '`TICKET`, `EXTRA` (an add-on for pickup), or `BUYER_FEE` for a fee on them.'
         ticketTypeId:
+          $ref: '#/components/schemas/Uuid'
+        extraId:
           $ref: '#/components/schemas/Uuid'
         description:
           type: string
@@ -19968,6 +20514,28 @@ components:
         promoCode:
           type: string
           maxLength: 40
+        accessCode:
+          type: string
+          maxLength: 40
+          description: An access code that unlocks hidden ticket types. Tries are limited; a code that does not work changes nothing except that the hidden types stay unavailable.
+        extras:
+          type: array
+          maxItems: 30
+          description: Add-ons for pickup at the event (`GET …/extras`).
+          items:
+            $ref: '#/components/schemas/CheckoutExtra'
+        holders:
+          type: array
+          maxItems: 500
+          description: The name of each person the tickets are for, for each ticket of a type that has `requiresAttendeeDetails`.
+          items:
+            $ref: '#/components/schemas/CheckoutHolder'
+        answers:
+          type: array
+          maxItems: 1000
+          description: Answers to the organizer's questions (`GET …/questions`).
+          items:
+            $ref: '#/components/schemas/CheckoutAnswer'
     EventOrderEvent:
       type: object
       required:
@@ -20031,6 +20599,22 @@ components:
             - string
             - 'null'
           format: uri
+    EventPickup:
+      type: object
+      required:
+        - extraId
+        - name
+        - pickupNote
+        - quantity
+      properties:
+        extraId:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        pickupNote:
+          $ref: '#/components/schemas/LocalizedTexts'
+        quantity:
+          type: integer
     EventOrder:
       type: object
       required:
@@ -20041,6 +20625,7 @@ components:
         - currency
         - totalMinor
         - lines
+        - pickups
       properties:
         id:
           $ref: '#/components/schemas/Uuid'
@@ -20075,6 +20660,11 @@ components:
             $ref: '#/components/schemas/EventOrderLine'
         payment:
           $ref: '#/components/schemas/EventOrderPayment'
+        pickups:
+          type: array
+          description: The add-ons the order bought, to collect at the event.
+          items:
+            $ref: '#/components/schemas/EventPickup'
     EventGuestOrder:
       type: object
       required:
@@ -20448,6 +21038,28 @@ components:
         promoCode:
           type: string
           maxLength: 40
+        accessCode:
+          type: string
+          maxLength: 40
+          description: An access code that unlocks hidden ticket types. Tries are limited; a code that does not work changes nothing except that the hidden types stay unavailable.
+        extras:
+          type: array
+          maxItems: 30
+          description: Add-ons for pickup at the event (`GET …/extras`).
+          items:
+            $ref: '#/components/schemas/CheckoutExtra'
+        holders:
+          type: array
+          maxItems: 500
+          description: The name of each person the tickets are for, for each ticket of a type that has `requiresAttendeeDetails`.
+          items:
+            $ref: '#/components/schemas/CheckoutHolder'
+        answers:
+          type: array
+          maxItems: 1000
+          description: Answers to the organizer's questions (`GET …/questions`).
+          items:
+            $ref: '#/components/schemas/CheckoutAnswer'
     SharedVenue:
       type: object
       required:
@@ -21064,6 +21676,8 @@ components:
         - admissionsPerUnit
         - transferable
         - feeHandling
+        - requiresAttendeeDetails
+        - unlocked
       properties:
         id:
           $ref: '#/components/schemas/Uuid'
@@ -21113,12 +21727,19 @@ components:
           type: boolean
         feeHandling:
           type: string
+        requiresAttendeeDetails:
+          type: boolean
+          description: The buyer names the person each ticket of this type is for (`holders` of the order) and answers the questions asked for each ticket.
+        unlocked:
+          type: boolean
+          description: Hidden ticket type shown because the access code the buyer typed unlocks it.
     TicketOptions:
       type: object
       required:
         - occurrenceId
         - startsAt
         - items
+        - salesPaused
       properties:
         occurrenceId:
           $ref: '#/components/schemas/Uuid'
@@ -21128,6 +21749,373 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TicketOption'
+        accessCodeStatus:
+          type: string
+          description: 'When an access code was sent: `APPLIED` (its hidden ticket types are listed, marked `unlocked`) or `NOT_VALID`. A code that does not work says no more than that: not whether it exists, ran out, or has not started.'
+        salesPaused:
+          type: boolean
+          description: 'Online sales of paid tickets are paused for now: the organizer has not held an event yet and has reached the cap on what may be sold online before then. Free tickets can still be taken.'
+    ExtraOffer:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - pickupNote
+        - priceMinor
+        - currency
+        - maxPerOrder
+        - state
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        description:
+          $ref: '#/components/schemas/LocalizedTexts'
+        pickupNote:
+          $ref: '#/components/schemas/LocalizedTexts'
+        priceMinor:
+          type: integer
+          format: int64
+        currency:
+          type: string
+        maxPerOrder:
+          type: integer
+          description: The most one order may take now (never more than are left).
+        state:
+          type: string
+          description: '`ON_SALE` or `SOLD_OUT`.'
+        left:
+          type: integer
+          description: How many are left on this date; no limit when absent.
+    ExtraOffers:
+      type: object
+      required:
+        - occurrenceId
+        - items
+      properties:
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExtraOffer'
+    AccessCode:
+      type: object
+      required:
+        - id
+        - code
+        - uses
+        - status
+        - ticketTypeIds
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        code:
+          type: string
+        label:
+          type: string
+        maxUses:
+          type: integer
+        uses:
+          type: integer
+          description: Orders that used it and still stand (waiting for payment, or confirmed).
+        validFrom:
+          $ref: '#/components/schemas/Instant'
+        validUntil:
+          $ref: '#/components/schemas/Instant'
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - DISABLED
+        ticketTypeIds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Uuid'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+    AccessCodeList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessCode'
+    AccessCodeInput:
+      type: object
+      required:
+        - code
+        - ticketTypeIds
+      properties:
+        code:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_-]{2,31}$
+          description: Unique within the event, whatever its case.
+        label:
+          type: string
+          maxLength: 80
+          description: The organizer's own note ("Sponsor's guests").
+        maxUses:
+          type: integer
+          minimum: 1
+          description: How many orders may use it; no limit when absent.
+        validFrom:
+          $ref: '#/components/schemas/Instant'
+        validUntil:
+          $ref: '#/components/schemas/Instant'
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - DISABLED
+        ticketTypeIds:
+          type: array
+          minItems: 1
+          maxItems: 30
+          description: The hidden ticket types of the event the code unlocks.
+          items:
+            $ref: '#/components/schemas/Uuid'
+    Extra:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - pickupNote
+        - priceMinor
+        - currency
+        - maxPerOrder
+        - status
+        - stock
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        description:
+          $ref: '#/components/schemas/LocalizedTexts'
+        pickupNote:
+          $ref: '#/components/schemas/LocalizedTexts'
+        priceMinor:
+          type: integer
+          format: int64
+        currency:
+          type: string
+        quantity:
+          type: integer
+        maxPerOrder:
+          type: integer
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - PAUSED
+            - ARCHIVED
+        stock:
+          type: object
+          description: What has been taken, over every date of the event.
+          required:
+            - sold
+            - reserved
+          properties:
+            sold:
+              type: integer
+            reserved:
+              type: integer
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+    ExtraList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Extra'
+    ExtraInput:
+      type: object
+      required:
+        - name
+        - priceMinor
+      properties:
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        description:
+          $ref: '#/components/schemas/LocalizedTexts'
+        pickupNote:
+          $ref: '#/components/schemas/LocalizedTexts'
+        priceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: What one costs, in the event's currency (tax is taken as for goods).
+        quantity:
+          type: integer
+          minimum: 0
+          description: How many are for sale on each date; no limit of its own when absent.
+        maxPerOrder:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: The most one order may take; 10 when absent.
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - PAUSED
+            - ARCHIVED
+    QuestionChoice:
+      type: object
+      required:
+        - key
+        - label
+      properties:
+        key:
+          type: string
+        label:
+          $ref: '#/components/schemas/LocalizedTexts'
+    AskedQuestion:
+      type: object
+      required:
+        - id
+        - label
+        - scope
+        - kind
+        - required
+        - choices
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        label:
+          $ref: '#/components/schemas/LocalizedTexts'
+        scope:
+          type: string
+          enum:
+            - ORDER
+            - ATTENDEE
+        kind:
+          type: string
+          enum:
+            - TEXT
+            - CHOICE
+        required:
+          type: boolean
+        choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionChoice'
+    AskedQuestionList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AskedQuestion'
+    Question:
+      type: object
+      required:
+        - id
+        - label
+        - scope
+        - kind
+        - required
+        - choices
+        - status
+        - answers
+        - sortOrder
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        label:
+          $ref: '#/components/schemas/LocalizedTexts'
+        scope:
+          type: string
+          enum:
+            - ORDER
+            - ATTENDEE
+        kind:
+          type: string
+          enum:
+            - TEXT
+            - CHOICE
+        required:
+          type: boolean
+        choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionChoice'
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - ARCHIVED
+        answers:
+          type: integer
+          description: How many answers buyers gave.
+        sortOrder:
+          type: integer
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+    QuestionList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Question'
+    QuestionChoiceInput:
+      type: object
+      required:
+        - label
+      properties:
+        key:
+          type: string
+          maxLength: 40
+          description: Send the key of an answer that already exists to keep it; the server makes one for a new answer.
+        label:
+          $ref: '#/components/schemas/LocalizedTexts'
+    QuestionInput:
+      type: object
+      required:
+        - label
+        - scope
+        - kind
+      properties:
+        label:
+          $ref: '#/components/schemas/LocalizedTexts'
+        scope:
+          type: string
+          enum:
+            - ORDER
+            - ATTENDEE
+          description: '`ORDER`: asked once. `ATTENDEE`: asked for each ticket of a type that has `requiresAttendeeDetails`.'
+        kind:
+          type: string
+          enum:
+            - TEXT
+            - CHOICE
+        required:
+          type: boolean
+        choices:
+          type: array
+          maxItems: 20
+          description: Two to twenty answers to choose from, for a `CHOICE`; none for a `TEXT`.
+          items:
+            $ref: '#/components/schemas/QuestionChoiceInput'
     OnlineAccessInput:
       type: object
       required:
@@ -22512,6 +23500,41 @@ components:
           $ref: '#/components/schemas/Uuid'
         roomResourceId:
           $ref: '#/components/schemas/Uuid'
+    AttendeeAnswer:
+      type: object
+      required:
+        - questionId
+        - question
+        - scope
+      properties:
+        questionId:
+          $ref: '#/components/schemas/Uuid'
+        question:
+          $ref: '#/components/schemas/LocalizedTexts'
+        scope:
+          type: string
+          enum:
+            - ORDER
+            - ATTENDEE
+        text:
+          type: string
+          description: What was typed, for a text question.
+        choice:
+          $ref: '#/components/schemas/LocalizedTexts'
+          description: The answer chosen, in each language, for a choice question.
+    AttendeeExtra:
+      type: object
+      required:
+        - extraId
+        - name
+        - quantity
+      properties:
+        extraId:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        quantity:
+          type: integer
     Attendee:
       type: object
       required:
@@ -22525,6 +23548,8 @@ components:
         - checkIn
         - entryCount
         - issuedAt
+        - answers
+        - extras
       properties:
         ticketId:
           $ref: '#/components/schemas/Uuid'
@@ -22577,6 +23602,16 @@ components:
           $ref: '#/components/schemas/Instant'
         issuedAt:
           $ref: '#/components/schemas/Instant'
+        answers:
+          type: array
+          description: What the buyer answered to the organizer's questions - those for the whole order, and those for this ticket.
+          items:
+            $ref: '#/components/schemas/AttendeeAnswer'
+        extras:
+          type: array
+          description: The add-ons the order bought, to hand over at the event; listed with the first ticket of the order only.
+          items:
+            $ref: '#/components/schemas/AttendeeExtra'
     AttendeePage:
       type: object
       required:
@@ -22697,6 +23732,22 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TypeSales'
+    SalesCap:
+      type: object
+      description: Present while none of the organizer's events has taken place. Online sales of paid tickets cannot go over `capMinor` (what is paid, or waiting for payment, for dates still to come, after refunds); once `reached`, buyers are told sales are paused. The platform can raise the cap for an organizer.
+      required:
+        - capMinor
+        - soldMinor
+        - reached
+      properties:
+        capMinor:
+          type: integer
+          format: int64
+        soldMinor:
+          type: integer
+          format: int64
+        reached:
+          type: boolean
     SalesReport:
       type: object
       required:
@@ -22721,6 +23772,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DateSales'
+        salesCap:
+          $ref: '#/components/schemas/SalesCap'
     PostponementRefund:
       type: object
       required:

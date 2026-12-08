@@ -292,6 +292,7 @@ class BoxOfficeService implements BoxOffice {
             lines.add(new Checkout.Line(
                     ticket ? "TICKET" : l.type(),
                     ticket ? cart.chosen().get(l.index()).option().id() : null,
+                    null,
                     l.description(),
                     l.quantity(),
                     l.unitPriceMinor(),
