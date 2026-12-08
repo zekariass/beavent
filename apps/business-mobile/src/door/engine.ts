@@ -246,6 +246,10 @@ export class DoorEngine {
         this.session = null;
       }
     }
+    if (!this.session) {
+      // A manifest left without its pairing (the app stopped half-way through unpairing) goes too.
+      await storage.removeBlob(MANIFEST_BLOB);
+    }
     if (this.session) {
       const { device } = this.session;
       if (device.offlineEnabled) {
@@ -408,7 +412,7 @@ export class DoorEngine {
     this.records.set(record.clientScanId, record);
     await this.env.storage.writeBlob(
       `${SCAN_PREFIX}${record.clientScanId}.json`,
-      JSON.stringify(record),
+      JSON.stringify(stored(record)),
     );
   }
 
@@ -874,6 +878,18 @@ function wire(
   if (extra.offline && record.deviceResult && record.deviceResult !== "CONFLICT")
     base.deviceResult = record.deviceResult;
   return base;
+}
+
+/**
+ * A scan as it is written to the phone's storage (security review SEC-13): the holder's name in the server's answer is
+ * shown once on the screen and never written down, so a lost phone's files hold no names (the manifest never had any).
+ */
+function stored(record: ScanRecord): ScanRecord {
+  const ticket = record.server?.ticket;
+  if (!ticket || ticket.holderName === undefined) return record;
+  const kept = { ...ticket };
+  delete kept.holderName;
+  return { ...record, server: { ...record.server!, ticket: kept } };
 }
 
 function applyAnswer(record: ScanRecord, answer: DoorScanReport["results"][number]): ScanRecord {
