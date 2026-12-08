@@ -95,3 +95,4 @@ with `npm run visual -w @beavent/e2e` against a running stack.
 - The schema lives only in `db/migration`; the backend packages those files for Flyway at build time. Every change must keep `npm run db:validate` green (see `docs/05-data-model.md` §7).
 - Money is integer minor units + currency; time is UTC `timestamptz` + IANA zone; tenant data always carries `org_id` (RLS).
 - Each pull request follows the definition of done in `docs/07-implementation-plan.md` §2.
+- Backend tests are deterministic: no time-of-day or ordering assumptions, no counts a background sweep can change, unique addresses and phones; the rules, a review checklist and how to run the suite in another time zone are in [`docs/testing.md`](docs/testing.md).

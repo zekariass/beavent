@@ -14,7 +14,7 @@ import {
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { price } from "@beavent/venue";
-import { Stack } from "expo-router";
+import { Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
@@ -49,8 +49,10 @@ type Quote = Schemas["EventQuote"];
 export default function SellScreen() {
   const { api, t, language, signedIn } = useApp();
   const door = useDoor();
-  const eventId = door.event?.id;
-  const occurrenceId = door.device?.occurrenceId ?? door.occurrence?.id;
+  // Opened from the event's screen it names its business, event and date; from the paired phone's home it is the phone's.
+  const named = useLocalSearchParams<{ orgId?: string; eventId?: string; d?: string }>();
+  const eventId = named.eventId ?? door.event?.id;
+  const occurrenceId = named.d ?? door.device?.occurrenceId ?? door.occurrence?.id;
   const [box, setBox] = useState<Box>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
@@ -73,17 +75,23 @@ export default function SellScreen() {
     let cancelled = false;
     void (async () => {
       try {
-        const { data: me } = await api.GET("/v1/me");
+        // The business is named when the screen was opened from the event; the paired phone asks the ones the person has.
+        let orgIds: string[];
+        if (named.orgId) orgIds = [named.orgId];
+        else {
+          const { data: me } = await api.GET("/v1/me");
+          orgIds = (me?.memberships ?? []).map((m) => m.orgId);
+        }
         let denied = false;
-        for (const m of me?.memberships ?? []) {
+        for (const orgId of orgIds) {
           const { data, response } = await api.GET("/v1/orgs/{orgId}/events/{eventId}/box-office", {
             params: {
-              path: { orgId: m.orgId, eventId },
+              path: { orgId, eventId },
               query: occurrenceId ? { occurrenceId } : {},
             },
           });
           if (cancelled) return;
-          if (data) return setBox({ kind: "ready", orgId: m.orgId, menu: data });
+          if (data) return setBox({ kind: "ready", orgId, menu: data });
           if (response.status === 409) return setBox({ kind: "notOnSale" });
           if (response.status === 403) denied = true;
         }
@@ -95,7 +103,7 @@ export default function SellScreen() {
     return () => {
       cancelled = true;
     };
-  }, [api, signedIn, eventId, occurrenceId, attempt]);
+  }, [api, signedIn, eventId, occurrenceId, named.orgId, attempt]);
 
   const menu = box.kind === "ready" ? box.menu : null;
   const orgId = box.kind === "ready" ? box.orgId : null;
@@ -215,7 +223,7 @@ export default function SellScreen() {
 
   const title = <Stack.Screen options={{ title: t("door.sell.title") }} />;
 
-  if (!eventId || door.phase !== "paired")
+  if (!eventId || (door.phase !== "paired" && !named.eventId))
     return (
       <Screen edges={[]}>
         {title}

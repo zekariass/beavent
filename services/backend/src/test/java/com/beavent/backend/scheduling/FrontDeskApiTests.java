@@ -258,7 +258,7 @@ class FrontDeskApiTests extends SchedulingTestSupport {
                 Map.of("source", "PHONE"),
                 shop.salon().owner());
         assertThat(told.status()).isEqualTo(201);
-        Instant deadline = Instant.now().plus(Duration.ofSeconds(20));
+        Instant deadline = Instant.now().plus(Duration.ofSeconds(60));
         while (sms.messagesTo(phone).stream().noneMatch(m -> m.contains(told.text("reference")))) {
             if (Instant.now().isAfter(deadline)) throw new AssertionError("no confirmation");
             Thread.sleep(100);

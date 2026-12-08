@@ -98,6 +98,11 @@ class GiftCardApiTests extends PayoutTestSupport {
         return call(post("/v1/me/appointments/" + booking.appointmentId() + "/payment/tender"), body, booking.token());
     }
 
+    private String cardStatus(String cardId) {
+        return (String) system.fetchValue(
+                "select status from retention.gift_cards where id = ?::uuid", UUID.fromString(cardId));
+    }
+
     private String status(String appointmentId) {
         return (String) system.fetchValue(
                 "select status from scheduling.appointments where id = ?::uuid", UUID.fromString(appointmentId));
@@ -181,7 +186,11 @@ class GiftCardApiTests extends PayoutTestSupport {
         assertThat(page.get("items").toString()).contains("Selam");
 
         // Not delivered before it is paid.
-        assertThat(cards.deliverDue(Instant.now())).isZero();
+        cards.deliverDue(Instant.now());
+        assertThat(cardStatus(bought.text("cardId")))
+                .as("not delivered before it is paid")
+                .isEqualTo("PENDING_DELIVERY");
+        assertThat(sms.messagesTo(recipientPhone)).isEmpty();
         assertThat(call(
                                 get(shop.salon().path("/gift-cards")),
                                 null,
@@ -201,10 +210,17 @@ class GiftCardApiTests extends PayoutTestSupport {
                         .asString())
                 .isEqualTo("PAID");
 
-        assertThat(cards.deliverDue(Instant.now())).isEqualTo(1);
-        assertThat(cards.deliverDue(Instant.now())).as("delivered once").isZero();
+        // The count a sweep answers belongs to every card due in the database, so the state of this card is asserted.
+        cards.deliverDue(Instant.now());
         BookingMessagesTests.waitFor(
                 "the recipient's text", () -> !sms.messagesTo(recipientPhone).isEmpty());
+        cards.deliverDue(Instant.now());
+        assertThat(cardStatus(bought.text("cardId"))).isEqualTo("ACTIVE");
+        assertThat(sms.messagesTo(recipientPhone).stream()
+                        .filter(m -> m.matches("(?s).*[A-Z2-9]{4}(-[A-Z2-9]{4}){3}.*"))
+                        .count())
+                .as("delivered once")
+                .isEqualTo(1);
         String text = sms.lastMessageTo(recipientPhone);
         Matcher m = Pattern.compile("([A-Z2-9]{4}(?:-[A-Z2-9]{4}){3})").matcher(text);
         assertThat(m.find()).as(text).isTrue();
@@ -270,9 +286,10 @@ class GiftCardApiTests extends PayoutTestSupport {
         arifpay.pay(nonce);
         call(post("/v1/public/payment-links/" + token + "/check"), null, null);
 
-        assertThat(cards.deliverDue(Instant.now())).as("not before its date").isZero();
+        cards.deliverDue(Instant.now());
+        assertThat(cardStatus(bought.text("cardId"))).as("not before its date").isEqualTo("PENDING_DELIVERY");
         assertThat(sms.messagesTo(recipientPhone)).isEmpty();
-        assertThat(cards.deliverDue(later.plusSeconds(60))).isEqualTo(1);
+        cards.deliverDue(later.plusSeconds(60));
         BookingMessagesTests.waitFor(
                 "the recipient's text", () -> !sms.messagesTo(recipientPhone).isEmpty());
         assertThat(sms.lastMessageTo(recipientPhone))
@@ -489,8 +506,9 @@ class GiftCardApiTests extends PayoutTestSupport {
         Shop shop = cardShop();
         String code = freshCode();
         insertCard(shop, code, 30_000, Instant.now().plus(1, ChronoUnit.DAYS));
-        assertThat(cards.expireDue(Instant.now())).isZero();
-        assertThat(cards.expireDue(Instant.now().plus(2, ChronoUnit.DAYS))).isEqualTo(1);
+        cards.expireDue(Instant.now());
+        assertThat(cardBalance(shop, code)).as("not before its end").isEqualTo(30_000);
+        cards.expireDue(Instant.now().plus(2, ChronoUnit.DAYS));
         assertThat(cardBalance(shop, code)).isZero();
         assertThat(system.fetchValue(
                         "select status from retention.gift_cards where org_id = ?::uuid and code_last4 = ?",
@@ -546,8 +564,9 @@ class GiftCardApiTests extends PayoutTestSupport {
                 buyer.token());
         assertThat(bought.status()).isEqualTo(201);
         String token = bought.text("payUrl").substring(bought.text("payUrl").lastIndexOf('/') + 1);
-        assertThat(cards.closeUnpaid(Instant.now())).isZero();
-        assertThat(cards.closeUnpaid(Instant.now().plus(2, ChronoUnit.HOURS))).isGreaterThanOrEqualTo(1);
+        cards.closeUnpaid(Instant.now());
+        assertThat(cardStatus(bought.text("cardId"))).as("still open in time").isEqualTo("PENDING_DELIVERY");
+        cards.closeUnpaid(Instant.now().plus(2, ChronoUnit.HOURS));
         assertThat(system.fetchValue(
                         "select status from commerce.orders where id = ?::uuid",
                         UUID.fromString(bought.text("orderId"))))

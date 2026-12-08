@@ -56,6 +56,8 @@ export async function stepUpToken(phone: string, token: string): Promise<string>
 
 export interface SeededSalon {
   token: string;
+  /** The refresh token of the owner's session (an app's web build needs both to start signed in). */
+  refresh: string;
   phone: string;
   orgId: string;
   orgSlug: string;
@@ -233,6 +235,7 @@ export async function seedSalon(
   const places = await api("GET", `/v1/orgs/${org.id}/locations/${location.id}`, undefined, token);
   return {
     token,
+    refresh: signedIn.refreshToken as string,
     phone,
     orgId: org.id,
     orgSlug: fresh.slug,

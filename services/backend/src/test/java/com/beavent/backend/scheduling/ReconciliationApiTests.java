@@ -83,9 +83,7 @@ class ReconciliationApiTests extends PayoutTestSupport {
     }
 
     private JsonNode exceptionsOf(Person who, String statementId) throws Exception {
-        JsonNode all = call(get("/v1/admin/reconciliation/exceptions"), null, who.token())
-                .body()
-                .get("items");
+        List<JsonNode> all = allItems("/v1/admin/reconciliation/exceptions", who.token());
         List<JsonNode> mine = new java.util.ArrayList<>();
         for (JsonNode e : all) if (statementId.equals(e.get("statementId").asString())) mine.add(e);
         return tools.jackson.databind.json.JsonMapper.builder().build().valueToTree(mine);
@@ -145,9 +143,7 @@ class ReconciliationApiTests extends PayoutTestSupport {
         assertThat(upload(finance, account, on, on, null, csv).status()).isEqualTo(409);
         assertThat(upload(finance, account, "2039-12-30", on, null, csv).status())
                 .isEqualTo(409);
-        assertThat(call(get("/v1/admin/reconciliation/statements"), null, finance.token())
-                        .body()
-                        .get("items")
+        assertThat(allItems("/v1/admin/reconciliation/statements", finance.token())
                         .toString())
                 .contains(statement.get("id").asString());
 
@@ -241,9 +237,7 @@ class ReconciliationApiTests extends PayoutTestSupport {
             assertThat(done.status()).as(kind + " " + done.body()).isEqualTo(204);
         }
         assertThat(exceptionsOf(finance, statementId)).isEmpty();
-        JsonNode listed = call(get("/v1/admin/reconciliation/statements"), null, finance.token())
-                .body()
-                .get("items");
+        List<JsonNode> listed = allItems("/v1/admin/reconciliation/statements", finance.token());
         String status = null;
         for (JsonNode s : listed)
             if (s.get("id").asString().equals(statementId))
@@ -421,9 +415,7 @@ class ReconciliationApiTests extends PayoutTestSupport {
         Person finance = financeStaff();
         try {
             // Clear the queue the other tests left, so only this test's checks decide.
-            for (JsonNode e : call(get("/v1/admin/reconciliation/exceptions"), null, finance.token())
-                    .body()
-                    .get("items")) {
+            for (JsonNode e : allItems("/v1/admin/reconciliation/exceptions", finance.token())) {
                 boolean line = e.hasNonNull("lineId");
                 boolean attempt = e.hasNonNull("attemptId");
                 resolve(

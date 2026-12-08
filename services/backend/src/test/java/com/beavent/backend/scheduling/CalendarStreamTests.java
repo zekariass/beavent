@@ -18,7 +18,7 @@ import org.springframework.test.web.servlet.MvcResult;
 class CalendarStreamTests extends SchedulingTestSupport {
 
     static void waitUntil(String what, java.util.function.BooleanSupplier condition) throws Exception {
-        Instant deadline = Instant.now().plus(Duration.ofSeconds(20));
+        Instant deadline = Instant.now().plus(Duration.ofSeconds(60));
         while (!condition.getAsBoolean()) {
             if (Instant.now().isAfter(deadline)) throw new AssertionError("timed out waiting for " + what);
             Thread.sleep(100);

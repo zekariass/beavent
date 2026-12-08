@@ -222,12 +222,17 @@ class EventCheckoutTests extends EventSalesTestSupport {
         // A reservation that ran out is let go by the sweep, and the tickets can be bought again.
         system.execute(
                 "UPDATE commerce.orders SET expires_at = now() - interval '1 minute' WHERE id = ?::uuid", orderA);
-        assertThat(sweeps.expireUnpaid(Instant.now())).isGreaterThanOrEqualTo(1);
+        // Not the count: the background sweep may have closed it first (and other tests' orders count too).
+        sweeps.expireUnpaid(Instant.now());
         assertThat(call(get("/v1/me/event-orders/" + orderA), null, a.token()).text("status"))
                 .isEqualTo("EXPIRED");
         assertThat(bucket(live, "reserved", regular)).isEqualTo(2);
-        assertThat(place(live, regular, 2, newPerson().token()).status()).isEqualTo(201);
-        assertThat(sweeps.expireUnpaid(Instant.now())).as("nothing more is due").isZero();
+        Call again = place(live, regular, 2, newPerson().token());
+        assertThat(again.status()).isEqualTo(201);
+        sweeps.expireUnpaid(Instant.now());
+        assertThat(system.fetchValue("select status from commerce.orders where id = ?::uuid", again.text("id")))
+                .as("an order still inside its time is not closed by the sweep")
+                .isEqualTo("PENDING_PAYMENT");
     }
 
     @Test

@@ -71,7 +71,8 @@ final class AuthDtos {
             String roleCode,
             String roleName,
             boolean isOwner,
-            List<String> capabilities) {}
+            List<String> capabilities,
+            List<String> permissions) {}
 
     record MeBody(
             UUID id,

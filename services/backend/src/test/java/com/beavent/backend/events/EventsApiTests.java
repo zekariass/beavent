@@ -9,9 +9,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.beavent.backend.ApiTestSupport;
+import com.beavent.backend.TestTimes;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
@@ -52,8 +51,7 @@ class EventsApiTests extends ApiTestSupport {
      * because the event then ran past local midnight and counted as two days.
      */
     Instant soon(int days) {
-        ZoneId addis = ZoneId.of("Africa/Addis_Ababa");
-        return LocalDate.now(addis).plusDays(days).atTime(10, 0).atZone(addis).toInstant();
+        return TestTimes.addisMorning(days);
     }
 
     Call schedule(Salon salon, String id, Instant start, Instant end) throws Exception {
@@ -526,9 +524,8 @@ class EventsApiTests extends ApiTestSupport {
 
         // Staff see it, with who and when; the wrong staff cannot decide; a reason is needed.
         String moderator = staff("MODERATOR");
-        JsonNode queue = call(get("/v1/admin/events"), null, moderator).body().get("items");
         JsonNode mine = null;
-        for (JsonNode e : queue) {
+        for (JsonNode e : allItems("/v1/admin/events", moderator)) {
             if (e.get("id").asString().equals(first)) mine = e;
         }
         assertThat(mine).as("in the queue").isNotNull();

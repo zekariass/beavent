@@ -143,7 +143,8 @@ class MeController {
                                 m.roleCode(),
                                 m.roleName(),
                                 m.isOwner(),
-                                m.capabilities()))
+                                m.capabilities(),
+                                m.permissions()))
                         .toList());
     }
 }

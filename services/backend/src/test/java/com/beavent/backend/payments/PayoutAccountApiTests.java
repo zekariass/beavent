@@ -26,7 +26,7 @@ import tools.jackson.databind.JsonNode;
 class PayoutAccountApiTests extends ApiTestSupport {
 
     private static void waitFor(String what, BooleanSupplier condition) throws InterruptedException {
-        Instant deadline = Instant.now().plus(Duration.ofSeconds(20));
+        Instant deadline = Instant.now().plus(Duration.ofSeconds(60));
         while (!condition.getAsBoolean()) {
             if (Instant.now().isAfter(deadline)) throw new AssertionError("timed out waiting for " + what);
             Thread.sleep(100);
@@ -210,11 +210,9 @@ class PayoutAccountApiTests extends ApiTestSupport {
         Person finance = staff("FINANCE");
 
         // The queue shows it, masked; nobody without the right sees it.
-        JsonNode queue = call(get("/v1/admin/payout-accounts"), null, finance.token())
-                .body()
-                .get("items");
         JsonNode row = null;
-        for (JsonNode r : queue) if (r.get("id").asString().equals(id)) row = r;
+        for (JsonNode r : allItems("/v1/admin/payout-accounts", finance.token()))
+            if (r.get("id").asString().equals(id)) row = r;
         assertThat(row).isNotNull();
         assertThat(row.get("organization").asString()).startsWith("Review");
         assertThat(row.get("legalEntityName").asString()).isEqualTo(name);

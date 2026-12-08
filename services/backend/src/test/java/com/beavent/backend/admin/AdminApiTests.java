@@ -158,10 +158,8 @@ class AdminApiTests extends ApiTestSupport {
         Person analystPerson = staff("RISK_ANALYST", "ET");
         String analyst = analystPerson.token();
 
-        JsonNode queue = call(get("/v1/admin/verification-cases?limit=100"), null, analyst)
-                .body()
-                .get("items");
-        assertThat(queue.toString()).contains(org.caseId().toString());
+        assertThat(allItems("/v1/admin/verification-cases?limit=100", analyst).toString())
+                .contains(org.caseId().toString());
         Call detail = call(get("/v1/admin/verification-cases/" + org.caseId()), null, analyst);
         assertThat(detail.body().get("verificationCase").get("orgName").asString())
                 .isEqualTo("Kappa Barbers");
@@ -227,9 +225,7 @@ class AdminApiTests extends ApiTestSupport {
     void staffSeeOnlyTheirMarketsAndCannotDecideForTheirOwnOrganization() throws Exception {
         Org org = orgAwaitingVerification("Lambda Nails");
         String kenya = staffToken("RISK_ANALYST", "KE");
-        assertThat(call(get("/v1/admin/verification-cases?limit=100"), null, kenya)
-                        .body()
-                        .toString())
+        assertThat(allItems("/v1/admin/verification-cases?limit=100", kenya).toString())
                 .doesNotContain(org.caseId().toString());
         assertThat(call(get("/v1/admin/verification-cases/" + org.caseId()), null, kenya)
                         .status())
