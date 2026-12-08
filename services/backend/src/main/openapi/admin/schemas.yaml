@@ -748,7 +748,7 @@ ReadinessGate:
       description: Where the gate is described (doc 06 section 4 gate number, runbook), for the person doing it.
     confirmable:
       type: boolean
-      description: True for a manual gate: staff can record (`PUT`) and withdraw (`DELETE`) a confirmation.
+      description: 'True for a manual gate: staff can record (`PUT`) and withdraw (`DELETE`) a confirmation.'
     confirmation:
       $ref: '#/GateConfirmation'
 ReadinessCount:

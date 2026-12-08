@@ -45,7 +45,9 @@ class MarketReadinessApiTests extends ApiTestSupport {
         do {
             ThreadLocalRandom random = ThreadLocalRandom.current();
             country = "" + (char) ('Q' + random.nextInt(2)) + (char) ('A' + random.nextInt(26));
-        } while (system.fetchOne("select count(*) from ref.countries where code = ?", country).get(0, Long.class) > 0);
+        } while (system.fetchOne("select count(*) from ref.countries where code = ?", country)
+                        .get(0, Long.class)
+                > 0);
         system.execute(
                 "insert into ref.countries (code, iso3, name, region, calling_code, default_currency, default_language,"
                         + " default_timezone) values (?, ?, 'Scratch', 'EAST_AFRICA', '+000', 'ETB', 'am', 'Africa/Addis_Ababa')",
@@ -143,7 +145,8 @@ class MarketReadinessApiTests extends ApiTestSupport {
         return new Person(person.phone(), signedIn.text("accessToken"));
     }
 
-    // --- the automatic gates ------------------------------------------------------------------------------------------
+    // --- the automatic gates
+    // ------------------------------------------------------------------------------------------
 
     @Test
     void everyAutomaticGateReadsItsOwnData() throws Exception {
@@ -200,13 +203,16 @@ class MarketReadinessApiTests extends ApiTestSupport {
                             + " source_reference, is_verified) values (?, 'VAT', 'SERVICE', 'ANY', 0.15,"
                             + " daterange(date '2020-01-01', null), 'Test proclamation', false)",
                     s.country());
-            assertThat(gate(r.evaluate(s.id()), MarketReadiness.TAX_RATES_VERIFIED).detail())
+            assertThat(gate(r.evaluate(s.id()), MarketReadiness.TAX_RATES_VERIFIED)
+                            .detail())
                     .contains("1 of 1 tax rates are not verified");
             system.execute("update ref.tax_rates set is_verified = true where country_code = ?", s.country());
-            assertThat(gate(r.evaluate(s.id()), MarketReadiness.TAX_RATES_VERIFIED).status())
+            assertThat(gate(r.evaluate(s.id()), MarketReadiness.TAX_RATES_VERIFIED)
+                            .status())
                     .isEqualTo("MET");
 
-            // Payments: a sandbox way of paying blocks, all live meets; the provider is the deployment's (ArifPay here).
+            // Payments: a sandbox way of paying blocks, all live meets; the provider is the deployment's (ArifPay
+            // here).
             system.execute(
                     "insert into payments.provider_capabilities (provider_code, country_code, currency_code, method_code,"
                             + " interaction, confirmation, status) values ('ARIFPAY', ?, 'ETB', 'TELEBIRR', 'REDIRECT',"
@@ -218,28 +224,32 @@ class MarketReadinessApiTests extends ApiTestSupport {
             system.execute(
                     "update payments.provider_capabilities set status = 'LIVE', verified_at = now() where country_code = ?",
                     s.country());
-            assertThat(gate(r.evaluate(s.id()), MarketReadiness.PAYMENT_CAPABILITIES_LIVE).status())
+            assertThat(gate(r.evaluate(s.id()), MarketReadiness.PAYMENT_CAPABILITIES_LIVE)
+                            .status())
                     .isEqualTo("MET");
             system.execute(
                     "insert into payments.provider_capabilities (provider_code, country_code, currency_code, method_code,"
                             + " interaction, confirmation, status) values ('ARIFPAY', ?, 'ETB', 'CBE_BIRR', 'REDIRECT',"
                             + " 'WEBHOOK_AND_POLL', 'SUSPENDED')",
                     s.country());
-            assertThat(gate(r.evaluate(s.id()), MarketReadiness.PAYMENT_CAPABILITIES_LIVE).status())
+            assertThat(gate(r.evaluate(s.id()), MarketReadiness.PAYMENT_CAPABILITIES_LIVE)
+                            .status())
                     .as("a suspended way of paying")
                     .isEqualTo("NOT_MET");
             system.execute(
                     "delete from payments.provider_capabilities where country_code = ? and method_code = 'CBE_BIRR'",
                     s.country());
 
-            // SMS: the log provider never passes; a real one needs a sender account and templates in the launch languages.
+            // SMS: the log provider never passes; a real one needs a sender account and templates in the launch
+            // languages.
             MarketReadiness withLog = new MarketReadiness(
                     system,
                     transactions,
                     audit,
                     new MockEnvironment().withProperty("beavent.sms.provider", "log"),
                     Clock.systemUTC());
-            assertThat(gate(withLog.evaluate(s.id()), MarketReadiness.SMS_SENDER).detail())
+            assertThat(gate(withLog.evaluate(s.id()), MarketReadiness.SMS_SENDER)
+                            .detail())
                     .contains("'log'");
             assertThat(gate(r.evaluate(s.id()), MarketReadiness.SMS_SENDER).detail())
                     .contains("0 active sender");
@@ -254,7 +264,8 @@ class MarketReadinessApiTests extends ApiTestSupport {
                     "TEST_READINESS_" + s.country());
             assertThat(gate(r.evaluate(s.id()), MarketReadiness.SMS_SENDER).status())
                     .isEqualTo("MET");
-            assertThat(gate(withLog.evaluate(s.id()), MarketReadiness.SMS_SENDER).status())
+            assertThat(gate(withLog.evaluate(s.id()), MarketReadiness.SMS_SENDER)
+                            .status())
                     .isEqualTo("NOT_MET");
 
             // Support: the four fields and a staff member whose role is scoped to the market.
@@ -262,7 +273,8 @@ class MarketReadinessApiTests extends ApiTestSupport {
                     "update ref.markets set support_contacts = ?::jsonb where id = ?",
                     "{\"phone\":\"+251111\",\"email\":\"help@example.test\",\"hours\":\"8-18\"}",
                     s.id());
-            assertThat(gate(r.evaluate(s.id()), MarketReadiness.SUPPORT_CONTACTS).detail())
+            assertThat(gate(r.evaluate(s.id()), MarketReadiness.SUPPORT_CONTACTS)
+                            .detail())
                     .contains("Missing support contact fields: escalation")
                     .contains("0 staff");
             system.execute(
@@ -270,7 +282,8 @@ class MarketReadinessApiTests extends ApiTestSupport {
                     "{\"phone\":\"+251111\",\"email\":\"help@example.test\",\"hours\":\"8-18\",\"escalation\":\"Ops\"}",
                     s.id());
             staffUser(newPerson(), "SUPPORT_AGENT", s.id());
-            assertThat(gate(r.evaluate(s.id()), MarketReadiness.SUPPORT_CONTACTS).status())
+            assertThat(gate(r.evaluate(s.id()), MarketReadiness.SUPPORT_CONTACTS)
+                            .status())
                     .isEqualTo("MET");
 
             // Holidays: this year and next.
@@ -295,14 +308,18 @@ class MarketReadinessApiTests extends ApiTestSupport {
             }
             AdminBodies.ReadinessGate fees = gate(r.evaluate(s.id()), MarketReadiness.FEE_RULES_AND_PLAN_PRICES);
             assertThat(fees.status()).isEqualTo("NOT_MET");
-            assertThat(fees.detail()).contains("3 of 4 fee rules").contains("missing PAYOUT_FEE").contains("SOLO");
+            assertThat(fees.detail())
+                    .contains("3 of 4 fee rules")
+                    .contains("missing PAYOUT_FEE")
+                    .contains("SOLO");
             insertFee(s, "PAYOUT_FEE");
             system.execute(
                     "insert into billing.plan_prices (plan_id, market_id, currency_code, interval_unit, unit_amount_minor,"
                             + " valid_during) select id, ?, 'ETB', 'MONTH', 100000, tstzrange(now() - interval '1 day', null)"
                             + " from billing.plans where status = 'ACTIVE' and is_public and pricing_unit <> 'FREE'",
                     s.id());
-            assertThat(gate(r.evaluate(s.id()), MarketReadiness.FEE_RULES_AND_PLAN_PRICES).status())
+            assertThat(gate(r.evaluate(s.id()), MarketReadiness.FEE_RULES_AND_PLAN_PRICES)
+                            .status())
                     .isEqualTo("MET");
 
             // Reconciliation: a live account without a reconciled statement, then with one, then with a line left over.
@@ -312,7 +329,8 @@ class MarketReadinessApiTests extends ApiTestSupport {
                                     + " 'LIVE', 'Scratch live', 'env:TEST', 'ETB', 'ACTIVE') returning id",
                             s.id())
                     .get(0, UUID.class);
-            assertThat(gate(r.evaluate(s.id()), MarketReadiness.RECONCILIATION_DRY_RUN).detail())
+            assertThat(gate(r.evaluate(s.id()), MarketReadiness.RECONCILIATION_DRY_RUN)
+                            .detail())
                     .contains("no reconciled statement for Scratch live");
             UUID statement = system.fetchOne(
                             "insert into payments.provider_statements (provider_account_id, period, currency_code, source, status)"
@@ -320,7 +338,8 @@ class MarketReadinessApiTests extends ApiTestSupport {
                                     + " returning id",
                             account)
                     .get(0, UUID.class);
-            assertThat(gate(r.evaluate(s.id()), MarketReadiness.RECONCILIATION_DRY_RUN).status())
+            assertThat(gate(r.evaluate(s.id()), MarketReadiness.RECONCILIATION_DRY_RUN)
+                            .status())
                     .isEqualTo("MET");
             system.execute(
                     "insert into payments.statement_lines (statement_id, line_type, amount_minor, occurred_at, match_status)"
@@ -331,7 +350,8 @@ class MarketReadinessApiTests extends ApiTestSupport {
             assertThat(open.detail()).contains("Scratch live (1 lines)");
             system.execute(
                     "update payments.statement_lines set match_status = 'IGNORED' where statement_id = ?", statement);
-            assertThat(gate(r.evaluate(s.id()), MarketReadiness.RECONCILIATION_DRY_RUN).status())
+            assertThat(gate(r.evaluate(s.id()), MarketReadiness.RECONCILIATION_DRY_RUN)
+                            .status())
                     .isEqualTo("MET");
 
             // Only the manual gates are left, and they are what keeps the market from READY.
@@ -347,7 +367,8 @@ class MarketReadinessApiTests extends ApiTestSupport {
                 MarketReadiness.EDGE_CLIENT_ADDRESS,
                 MarketReadiness.STORE_ACCOUNTS
             }) {
-                AdminBodies.ReadinessGate confirmed = r.confirmGate(access(confirmer), s.id(), code, "Checked in the test");
+                AdminBodies.ReadinessGate confirmed =
+                        r.confirmGate(access(confirmer), s.id(), code, "Checked in the test");
                 assertThat(confirmed.status()).isEqualTo("MET");
                 assertThat(confirmed.confirmation().checkedBy()).isEqualTo(confirmer);
             }
@@ -372,10 +393,14 @@ class MarketReadinessApiTests extends ApiTestSupport {
     }
 
     AdminBodies.ReadinessGate gate(AdminBodies.MarketReadiness view, String code) {
-        return view.gates().stream().filter(g -> g.code().equals(code)).findFirst().orElseThrow();
+        return view.gates().stream()
+                .filter(g -> g.code().equals(code))
+                .findFirst()
+                .orElseThrow();
     }
 
-    // --- the API: scope, step-up, audit -------------------------------------------------------------------------------
+    // --- the API: scope, step-up, audit
+    // -------------------------------------------------------------------------------
 
     @Test
     void staffSeeAndConfirmOnlyTheirOwnMarketsWithAFreshCodeAndEveryChangeIsAudited() throws Exception {
@@ -391,7 +416,8 @@ class MarketReadinessApiTests extends ApiTestSupport {
             assertThat(body.get("overall").asString()).isEqualTo("NOT_READY");
             Map<String, JsonNode> gates = gates(body);
             assertThat(gates).hasSize(13);
-            assertThat(gates.get("TRANSLATIONS_REVIEWED").get("status").asString()).isEqualTo("MANUAL");
+            assertThat(gates.get("TRANSLATIONS_REVIEWED").get("status").asString())
+                    .isEqualTo("MANUAL");
             assertThat(gates.get("TRANSLATIONS_REVIEWED").get("confirmable").asBoolean())
                     .isTrue();
             assertThat(gates.get("SMS_SENDER").get("confirmable").asBoolean()).isFalse();
@@ -412,18 +438,21 @@ class MarketReadinessApiTests extends ApiTestSupport {
             assertThat(call(get(view), null, ops.token()).status())
                     .as("no market management")
                     .isEqualTo(403);
-            assertThat(call(get("/v1/admin/markets"), null, ops.token()).status()).isEqualTo(403);
+            assertThat(call(get("/v1/admin/markets"), null, ops.token()).status())
+                    .isEqualTo(403);
 
             // Confirming needs a fresh code and the right gate.
             Map<String, Object> note = Map.of("note", "Reviewer signed the list on 8 Dec");
-            assertThat(call(put(translations), note, manager.token()).text("code")).isEqualTo("STEP_UP_REQUIRED");
+            assertThat(call(put(translations), note, manager.token()).text("code"))
+                    .isEqualTo("STEP_UP_REQUIRED");
             String step = stepUp(manager);
             assertThat(callInvalid(put(translations), Map.of("note", "x"), step).status())
                     .isEqualTo(400);
             assertThat(call(put(view + "/SMS_SENDER/confirmation"), note, step).status())
                     .as("an automatic gate cannot be ticked")
                     .isEqualTo(422);
-            assertThat(call(put(view + "/NO_SUCH_GATE/confirmation"), note, step).status())
+            assertThat(call(put(view + "/NO_SUCH_GATE/confirmation"), note, step)
+                            .status())
                     .isEqualTo(404);
             Person elsewhere = signedInStaff("MARKET_MANAGER", other.id());
             assertThat(call(put(translations), note, stepUp(elsewhere)).status())
@@ -441,7 +470,8 @@ class MarketReadinessApiTests extends ApiTestSupport {
                             .asString())
                     .isEqualTo("MET");
 
-            // A language that is only in BETA fails the automatic part: nothing to confirm, and a confirmation stops counting.
+            // A language that is only in BETA fails the automatic part: nothing to confirm, and a confirmation stops
+            // counting.
             system.execute(
                     "update ref.market_languages set status = 'BETA' where market_id = ? and language_code = 'am'",
                     s.id());
@@ -460,7 +490,8 @@ class MarketReadinessApiTests extends ApiTestSupport {
                             .text("code"))
                     .isEqualTo("STEP_UP_REQUIRED");
             String stepAgain = stepUp(manager);
-            assertThat(callInvalid(delete(translations), null, stepAgain).status()).isEqualTo(400);
+            assertThat(callInvalid(delete(translations), null, stepAgain).status())
+                    .isEqualTo(400);
             assertThat(call(delete(translations + "?reason=Redo the review"), null, stepAgain)
                             .status())
                     .isEqualTo(204);
@@ -482,14 +513,17 @@ class MarketReadinessApiTests extends ApiTestSupport {
                             s.code() + ":TRANSLATIONS_REVIEWED")
                     .get(0, Long.class);
             assertThat(confirmedEntries).isEqualTo(1);
-            assertThat(clearedEntries).as("the second withdrawal found nothing to clear").isEqualTo(1);
+            assertThat(clearedEntries)
+                    .as("the second withdrawal found nothing to clear")
+                    .isEqualTo(1);
         } finally {
             remove(s);
             remove(other);
         }
     }
 
-    // --- the guard on going LIVE --------------------------------------------------------------------------------------
+    // --- the guard on going LIVE
+    // --------------------------------------------------------------------------------------
 
     @Test
     void aMarketGoesLiveOnlyWhenEveryGateIsMetUnlessTheGuardIsSwitchedOff() throws Exception {
@@ -502,7 +536,8 @@ class MarketReadinessApiTests extends ApiTestSupport {
 
             assertThat(call(put(status), live, manager.token()).text("code")).isEqualTo("STEP_UP_REQUIRED");
             String step = stepUp(manager);
-            assertThat(callInvalid(put(status), Map.of("status", "RETIRED", "reason", "Wrong"), step).status())
+            assertThat(callInvalid(put(status), Map.of("status", "RETIRED", "reason", "Wrong"), step)
+                            .status())
                     .isEqualTo(400);
             Call refused = call(put(status), live, step);
             assertThat(refused.status()).isEqualTo(422);
@@ -525,10 +560,7 @@ class MarketReadinessApiTests extends ApiTestSupport {
                             .asString())
                     .isEqualTo("PILOT");
             Person plannedManager = signedInStaff("MARKET_MANAGER", planned.id());
-            assertThat(call(
-                                    put("/v1/admin/markets/" + planned.id() + "/status"),
-                                    live,
-                                    stepUp(plannedManager))
+            assertThat(call(put("/v1/admin/markets/" + planned.id() + "/status"), live, stepUp(plannedManager))
                             .status())
                     .isEqualTo(422);
             assertThat(call(
@@ -543,7 +575,8 @@ class MarketReadinessApiTests extends ApiTestSupport {
                     .as("another market's manager")
                     .isEqualTo(404);
 
-            // With every gate met (data seeded the same way as above, manual ones confirmed) LIVE goes through and stamps launched_at.
+            // With every gate met (data seeded the same way as above, manual ones confirmed) LIVE goes through and
+            // stamps launched_at.
             makeReady(s);
             MarketLifecycle guarded = lifecycle(true);
             UUID user = system.fetchOne("select id from iam.users limit 1").get(0, UUID.class);
@@ -557,14 +590,17 @@ class MarketReadinessApiTests extends ApiTestSupport {
                             .get(0, Long.class))
                     .isGreaterThanOrEqualTo(3);
 
-            // Not ready again, and the switch: guard on refuses, guard off lets the override through (and says so in the audit).
+            // Not ready again, and the switch: guard on refuses, guard off lets the override through (and says so in
+            // the audit).
             system.execute("update ref.markets set status = 'PAUSED' where id = ?", s.id());
             system.execute("update ref.tax_rates set is_verified = false where country_code = ?", s.country());
             assertThatThrownBy(() -> guarded.apply(access(user), s.id(), "LIVE", "Resume"))
                     .isInstanceOf(ApiException.class)
                     .hasMessageContaining("TAX_RATES_VERIFIED");
             assertThat(marketStatus(s)).isEqualTo("PAUSED");
-            assertThat(lifecycle(false).apply(access(user), s.id(), "LIVE", "Override by decision").status())
+            assertThat(lifecycle(false)
+                            .apply(access(user), s.id(), "LIVE", "Override by decision")
+                            .status())
                     .isEqualTo("LIVE");
             Record audited = system.fetchOne(
                     "select after_state->>'readinessGuard' as guard from platform.audit_log where action = 'market.status_changed'"
@@ -578,7 +614,8 @@ class MarketReadinessApiTests extends ApiTestSupport {
     }
 
     String marketStatus(Scratch s) {
-        return system.fetchOne("select status from ref.markets where id = ?", s.id()).get(0, String.class);
+        return system.fetchOne("select status from ref.markets where id = ?", s.id())
+                .get(0, String.class);
     }
 
     /** Seeds what every automatic gate reads and confirms the manual ones (the same data the first test builds up). */

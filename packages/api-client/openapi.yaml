@@ -12194,6 +12194,140 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/admin/markets:
+    get:
+      tags:
+        - Admin
+      operationId: listAdminMarkets
+      summary: The markets the staff member manages, with their ids
+      description: Needs `admin.markets.manage`; only markets in the staff member's scope are listed.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketSummaryList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/markets/{marketId}/readiness:
+    get:
+      tags:
+        - Admin
+      operationId: getMarketReadiness
+      summary: The market-readiness view (plan 9.5)
+      description: Every activation gate of the market (doc 06 section 4) with what the software found, and `overall`, which is `READY` only when every gate is `MET` (a manual gate counts once a staff member confirmed it). Needs `admin.markets.manage` in the market; a market outside the staff member's scope answers 404.
+      parameters:
+        - $ref: '#/components/parameters/marketIdParam'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketReadiness'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/markets/{marketId}/readiness/{gateCode}/confirmation:
+    put:
+      tags:
+        - Admin
+      operationId: confirmMarketGate
+      summary: Record that a manual gate is met (step-up, audited)
+      description: 'Needs `admin.markets.manage` in the market and a fresh code. Only gates with `confirmable: true` whose automatic part is in place (status `MANUAL`) can be confirmed; others answer 422. Confirming again replaces the note.'
+      parameters:
+        - $ref: '#/components/parameters/marketIdParam'
+        - $ref: '#/components/parameters/gateCodeParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GateConfirm'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessGate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+    delete:
+      tags:
+        - Admin
+      operationId: clearMarketGate
+      summary: Withdraw the confirmation of a manual gate (step-up, audited)
+      description: Needs `admin.markets.manage` in the market and a fresh code. Answers 204 whether or not a confirmation existed.
+      parameters:
+        - $ref: '#/components/parameters/marketIdParam'
+        - $ref: '#/components/parameters/gateCodeParam'
+        - name: reason
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 500
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/markets/{marketId}/status:
+    put:
+      tags:
+        - Admin
+      operationId: changeMarketStatus
+      summary: Move a market to PILOT, LIVE or PAUSED (step-up, audited)
+      description: Needs `admin.markets.manage` in the market and a fresh code. `LIVE` is refused with 422 unless the market-readiness view says `READY` (property `beavent.markets.require-readiness-for-live`, on by default); the first move to `LIVE` sets `launchedAt`. A planned market opens as `PILOT` first; a retired market stays retired (409).
+      parameters:
+        - $ref: '#/components/parameters/marketIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarketStatusChange'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
   /v1/admin/fee-refund-policies:
     get:
       tags:
@@ -26273,6 +26407,190 @@ components:
           type: string
           minLength: 1
           maxLength: 120
+    MarketSummary:
+      type: object
+      required:
+        - id
+        - code
+        - name
+        - status
+        - defaultCurrency
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        code:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          x-extensible-enum:
+            - PLANNED
+            - PILOT
+            - LIVE
+            - PAUSED
+            - RETIRED
+        defaultCurrency:
+          $ref: '#/components/schemas/CurrencyCode'
+        launchedAt:
+          $ref: '#/components/schemas/Instant'
+    MarketSummaryList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketSummary'
+    ReadinessCount:
+      type: object
+      required:
+        - met
+        - notMet
+        - manual
+        - unknown
+      properties:
+        met:
+          type: integer
+        notMet:
+          type: integer
+        manual:
+          type: integer
+        unknown:
+          type: integer
+    GateConfirmation:
+      type: object
+      description: Who confirmed a manual gate, when, and what they checked.
+      required:
+        - checkedBy
+        - checkedAt
+        - note
+      properties:
+        checkedBy:
+          $ref: '#/components/schemas/Uuid'
+        checkedAt:
+          $ref: '#/components/schemas/Instant'
+        note:
+          type: string
+    ReadinessGate:
+      type: object
+      description: One activation gate. `code` is stable and extensible (a client shows an unknown gate as a plain row with its `detail`). `status` is `MET`, `NOT_MET`, `MANUAL` (a person has to confirm it; not yet) or `UNKNOWN` (the check could not run); a confirmed manual gate reads `MET` and carries `confirmation`. `detail` says what was found, `evidence` which table or property was read.
+      required:
+        - code
+        - kind
+        - status
+        - detail
+        - evidence
+        - owner
+        - reference
+        - confirmable
+      properties:
+        code:
+          type: string
+          x-extensible-enum:
+            - LEGAL_DOCUMENTS
+            - TAX_RATES_VERIFIED
+            - PAYMENT_CAPABILITIES_LIVE
+            - SMS_SENDER
+            - SUPPORT_CONTACTS
+            - HOLIDAYS_SEEDED
+            - FEE_RULES_AND_PLAN_PRICES
+            - RISK_DEFAULTS
+            - RECONCILIATION_DRY_RUN
+            - TRANSLATIONS_REVIEWED
+            - BACKUP_RESTORE_DRILL
+            - EDGE_CLIENT_ADDRESS
+            - STORE_ACCOUNTS
+        kind:
+          type: string
+          x-extensible-enum:
+            - AUTOMATIC
+            - MANUAL
+        status:
+          type: string
+          x-extensible-enum:
+            - MET
+            - NOT_MET
+            - MANUAL
+            - UNKNOWN
+        detail:
+          type: string
+        evidence:
+          type: string
+        owner:
+          type: string
+        reference:
+          type: string
+          description: Where the gate is described (doc 06 section 4 gate number, runbook), for the person doing it.
+        confirmable:
+          type: boolean
+          description: 'True for a manual gate: staff can record (`PUT`) and withdraw (`DELETE`) a confirmation.'
+        confirmation:
+          $ref: '#/components/schemas/GateConfirmation'
+    MarketReadiness:
+      type: object
+      required:
+        - marketId
+        - marketCode
+        - marketStatus
+        - overall
+        - evaluatedAt
+        - counts
+        - gates
+      properties:
+        marketId:
+          $ref: '#/components/schemas/Uuid'
+        marketCode:
+          type: string
+        marketStatus:
+          type: string
+          x-extensible-enum:
+            - PLANNED
+            - PILOT
+            - LIVE
+            - PAUSED
+            - RETIRED
+        overall:
+          type: string
+          x-extensible-enum:
+            - READY
+            - NOT_READY
+          description: '`READY` only when every gate is `MET`.'
+        evaluatedAt:
+          $ref: '#/components/schemas/Instant'
+        counts:
+          $ref: '#/components/schemas/ReadinessCount'
+        gates:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReadinessGate'
+    GateConfirm:
+      type: object
+      required:
+        - note
+      properties:
+        note:
+          type: string
+          minLength: 3
+          maxLength: 500
+          description: What was checked and where the evidence is.
+    MarketStatusChange:
+      type: object
+      required:
+        - status
+        - reason
+      properties:
+        status:
+          type: string
+          enum:
+            - PILOT
+            - LIVE
+            - PAUSED
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
     FeePolicy:
       type: object
       description: What a market gives back of the platform's fee for one kind of refund (plan 5.4).
@@ -27361,3 +27679,16 @@ components:
       schema:
         type: string
         pattern: ^[A-Za-z0-9_.:-]{8,200}$
+    marketIdParam:
+      name: marketId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Uuid'
+    gateCodeParam:
+      name: gateCode
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Z][A-Z0-9_]{2,63}$
