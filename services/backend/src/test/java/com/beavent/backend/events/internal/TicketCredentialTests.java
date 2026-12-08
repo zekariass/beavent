@@ -581,4 +581,80 @@ class TicketCredentialTests extends EventSalesTestSupport {
                         .asBoolean())
                 .isFalse();
     }
+
+    @Autowired
+    com.beavent.backend.platform.SecretBox secretBox;
+
+    @Test
+    void aTicketCarriesTheEndAndThePlaceAndOnlyTheHolderOfAGoodTicketGetsTheJoinLink() throws Exception {
+        Live live = live("Open Night", false, List.of(admitting("Open door", "FREE", 0, 9, 1)));
+        Person buyer = newPerson();
+        String orderId =
+                place(live, typeId(live, "Open door"), 1, buyer.token()).text("id");
+        String id =
+                myTickets(buyer.token(), "?orderId=" + orderId).get(0).get("id").asString();
+
+        // The end of the date, the doors and the place come with the ticket (no second call for the event page).
+        JsonNode one = myTicket(buyer.token(), id);
+        Instant start = Instant.parse(one.get("event").get("startsAt").asString());
+        assertThat(Instant.parse(one.get("endsAt").asString())).isEqualTo(start.plusSeconds(3 * 3600));
+        assertThat(one.get("format").asString()).isEqualTo("IN_PERSON");
+        assertThat(one.get("place").get("name").asString()).isNotBlank();
+        assertThat(one.get("place").has("area")).isTrue();
+        assertThat(myTickets(buyer.token(), "").get(0).get("endsAt").asString())
+                .isEqualTo(one.get("endsAt").asString());
+
+        // No online part: no join link to give.
+        assertThat(call(get("/v1/me/tickets/" + id + "/online"), null, buyer.token())
+                        .status())
+                .isEqualTo(404);
+
+        // A hybrid event: the link is sealed, never in the ticket, and shown to the holder only.
+        String link = "https://meet.example.test/room/" + UUID.randomUUID();
+        system.execute("UPDATE events.events SET format = 'HYBRID' WHERE id = ?::uuid", live.eventId());
+        system.execute(
+                "INSERT INTO events.online_access (org_id, occurrence_id, provider, join_url_secret_ref, instructions)"
+                        + " SELECT org_id, id, 'ZOOM', ?, 'Enter with your name.' FROM events.occurrences WHERE id = ?::uuid",
+                secretBox.seal(link),
+                live.occurrenceId().toString());
+        assertThat(myTicket(buyer.token(), id).get("format").asString()).isEqualTo("HYBRID");
+        assertThat(call(get("/v1/me/tickets/" + id), null, buyer.token()).raw()).doesNotContain(link);
+        assertThat(call(get("/v1/me/tickets"), null, buyer.token()).raw()).doesNotContain(link);
+        Call join = call(get("/v1/me/tickets/" + id + "/online"), null, buyer.token());
+        assertThat(join.status()).isEqualTo(200);
+        assertThat(join.body().get("available").asBoolean()).isTrue();
+        assertThat(join.body().get("url").asString()).isEqualTo(link);
+        assertThat(join.body().get("provider").asString()).isEqualTo("ZOOM");
+        assertThat(join.body().get("instructions").asString()).isEqualTo("Enter with your name.");
+        assertThat(cacheControl(
+                        get("/v1/me/tickets/" + id + "/online").header("Authorization", "Bearer " + buyer.token())))
+                .contains("no-store");
+        Person stranger = newPerson();
+        assertThat(call(get("/v1/me/tickets/" + id + "/online"), null, stranger.token())
+                        .status())
+                .isEqualTo(404);
+        assertThat(call(get("/v1/me/tickets/" + id + "/online"), null, null).status())
+                .isEqualTo(401);
+
+        // Before the organizer's reveal time: no link, only when.
+        system.execute(
+                "UPDATE events.online_access SET reveal_at = now() + interval '2 days' WHERE occurrence_id = ?::uuid",
+                live.occurrenceId().toString());
+        Call early = call(get("/v1/me/tickets/" + id + "/online"), null, buyer.token());
+        assertThat(early.status()).isEqualTo(200);
+        assertThat(early.body().get("available").asBoolean()).isFalse();
+        assertThat(early.raw()).doesNotContain(link).doesNotContain("Enter with");
+        assertThat(early.body().has("revealAt")).isTrue();
+
+        // A ticket taken back opens nothing.
+        system.execute(
+                "UPDATE events.online_access SET reveal_at = NULL WHERE occurrence_id = ?::uuid",
+                live.occurrenceId().toString());
+        system.execute(
+                "UPDATE events.tickets SET status = 'VOID', voided_at = now(), void_reason = 'x' WHERE id = ?::uuid",
+                id);
+        assertThat(call(get("/v1/me/tickets/" + id + "/online"), null, buyer.token())
+                        .status())
+                .isEqualTo(404);
+    }
 }

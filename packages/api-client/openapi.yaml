@@ -6766,6 +6766,32 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/me/tickets/{ticketId}/online:
+    get:
+      tags:
+        - Events
+      operationId: getMyTicketOnline
+      summary: How the holder joins an online or hybrid event
+      description: 'The join link and instructions of the date, for the holder of a good ticket only (`404` for anyone else, for a ticket taken back or given away, a date that is over or cancelled, and an event with no online part). Before the organizer''s reveal time the answer has `available: false` and `revealAt`. Never cached, limited per person.'
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketOnlineAccess'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/me/tickets/{ticketId}/transfers:
     post:
       tags:
@@ -20122,6 +20148,18 @@ components:
           $ref: '#/components/schemas/TicketPendingTransfer'
         transferredAway:
           $ref: '#/components/schemas/TicketMoved'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+          description: When the date ends. The pass keeps showing the code until then.
+        doorsOpenAt:
+          $ref: '#/components/schemas/Instant'
+          description: When the doors open, if the organizer said.
+        format:
+          type: string
+          description: 'How the event is held: `IN_PERSON`, `ONLINE` or `HYBRID`. Treat it as an open list: an unknown value is read as in person.'
+        place:
+          $ref: '#/components/schemas/PublicEventPlace'
+          description: Where the date is held, landmark first, with coordinates for directions. Absent for an online-only event. The join link of an online event is never here (see `getMyTicketOnline`).
     TicketList:
       type: object
       required:
@@ -20138,6 +20176,26 @@ components:
       properties:
         valid:
           type: boolean
+    TicketOnlineAccess:
+      type: object
+      description: How the holder of a good ticket joins an online or hybrid event.
+      required:
+        - provider
+        - available
+      properties:
+        provider:
+          type: string
+          description: Where it is held (`ZOOM`, `GOOGLE_MEET`, `YOUTUBE_LIVE` …); an open list.
+        available:
+          type: boolean
+          description: The link is revealed now. When `false`, `url` is absent and `revealAt` says when.
+        url:
+          type: string
+          description: The join link. Only for the holder of a good ticket, never cached, never in a list.
+        instructions:
+          type: string
+        revealAt:
+          $ref: '#/components/schemas/Instant'
     TicketTransferOffer:
       type: object
       description: Whom to give the ticket to, exactly one of `phone` and `email`.
@@ -22852,17 +22910,22 @@ components:
       properties:
         type:
           type: string
-          enum:
+          x-extensible-enum:
             - APPOINTMENT
             - WAITLIST
             - REVIEWS
             - BUSINESS_APPOINTMENT
             - BUSINESS_REVIEWS
             - BUSINESS_PAYOUTS
+            - TICKET
+            - TICKETS
+            - TICKET_OFFER
           description: |
             `APPOINTMENT` a booking of the person's (`id`); `WAITLIST` a waitlist offer (`id` is the waitlist entry);
             `REVIEWS` the person's reviews; `BUSINESS_APPOINTMENT` a booking in a business's calendar (`orgId`, `id`);
-            `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`).
+            `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`); `TICKET` the pass of one
+            ticket (`id`), `TICKETS` the person's tickets, `TICKET_OFFER` a ticket offered to the person (`id` is the offer).
+            New types can appear over time: a client shows an item with an unknown type as no target.
         id:
           $ref: '#/components/schemas/Uuid'
         orgId:

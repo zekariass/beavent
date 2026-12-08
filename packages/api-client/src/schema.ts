@@ -3245,6 +3245,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/tickets/{ticketId}/online": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the holder joins an online or hybrid event
+         * @description The join link and instructions of the date, for the holder of a good ticket only (`404` for anyone else, for a ticket taken back or given away, a date that is over or cancelled, and an event with no online part). Before the organizer's reveal time the answer has `available: false` and `revealAt`. Never cached, limited per person.
+         */
+        get: operations["getMyTicketOnline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/tickets/{ticketId}/transfers": {
         parameters: {
             query?: never;
@@ -9545,12 +9565,31 @@ export interface components {
             transferBlocked?: "NOT_VALID" | "USED" | "STARTED" | "TRANSFERS_OFF" | "TYPE_NOT_TRANSFERABLE" | "LIMIT";
             transfer?: components["schemas"]["TicketPendingTransfer"];
             transferredAway?: components["schemas"]["TicketMoved"];
+            /** @description When the date ends. The pass keeps showing the code until then. */
+            endsAt?: components["schemas"]["Instant"];
+            /** @description When the doors open, if the organizer said. */
+            doorsOpenAt?: components["schemas"]["Instant"];
+            /** @description How the event is held: `IN_PERSON`, `ONLINE` or `HYBRID`. Treat it as an open list: an unknown value is read as in person. */
+            format?: string;
+            /** @description Where the date is held, landmark first, with coordinates for directions. Absent for an online-only event. The join link of an online event is never here (see `getMyTicketOnline`). */
+            place?: components["schemas"]["PublicEventPlace"];
         };
         TicketList: {
             items: components["schemas"]["Ticket"][];
         };
         TicketCheck: {
             valid: boolean;
+        };
+        /** @description How the holder of a good ticket joins an online or hybrid event. */
+        TicketOnlineAccess: {
+            /** @description Where it is held (`ZOOM`, `GOOGLE_MEET`, `YOUTUBE_LIVE` …); an open list. */
+            provider: string;
+            /** @description The link is revealed now. When `false`, `url` is absent and `revealAt` says when. */
+            available: boolean;
+            /** @description The join link. Only for the holder of a good ticket, never cached, never in a list. */
+            url?: string;
+            instructions?: string;
+            revealAt?: components["schemas"]["Instant"];
         };
         /** @description Whom to give the ticket to, exactly one of `phone` and `email`. */
         TicketTransferOffer: {
@@ -10699,10 +10738,11 @@ export interface components {
             /**
              * @description `APPOINTMENT` a booking of the person's (`id`); `WAITLIST` a waitlist offer (`id` is the waitlist entry);
              *     `REVIEWS` the person's reviews; `BUSINESS_APPOINTMENT` a booking in a business's calendar (`orgId`, `id`);
-             *     `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`).
-             * @enum {string}
+             *     `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`); `TICKET` the pass of one
+             *     ticket (`id`), `TICKETS` the person's tickets, `TICKET_OFFER` a ticket offered to the person (`id` is the offer).
+             *     New types can appear over time: a client shows an item with an unknown type as no target.
              */
-            type: "APPOINTMENT" | "WAITLIST" | "REVIEWS" | "BUSINESS_APPOINTMENT" | "BUSINESS_REVIEWS" | "BUSINESS_PAYOUTS";
+            type: string;
             id?: components["schemas"]["Uuid"];
             orgId?: components["schemas"]["Uuid"];
         };
@@ -17744,6 +17784,31 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getMyTicketOnline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOnlineAccess"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     offerMyTicket: {
