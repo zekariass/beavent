@@ -19,6 +19,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 
+import { useVisibleTabs } from "@/access/provider";
 import { useRange, useServiceName, type Visit } from "@/components/visit";
 import { useWorkspace } from "@/hooks/use-workspace";
 
@@ -28,6 +29,13 @@ import { useWorkspace } from "@/hooks/use-workspace";
  * someone who is here now. Refreshes whenever the tab comes into view.
  */
 export default function TodayScreen() {
+  const { tabs, known } = useVisibleTabs();
+  // A person who works only at the door is sent to Check-in by the tab bar; nothing of the business shows meanwhile.
+  if (known && !tabs.includes("index")) return null;
+  return <TodayContent />;
+}
+
+function TodayContent() {
   const { api, t, language, colors } = useApp();
   const router = useRouter();
   const [attempt, setAttempt] = useState(0);

@@ -1,0 +1,163 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+
+import {
+  canAtEvent,
+  dateToWork,
+  homeTab,
+  isDoorOnly,
+  organizerRights,
+  visibleTabs,
+  type AccessView,
+  type MembershipView,
+} from "../src/logic/access.ts";
+
+const member = (extra: Partial<MembershipView> = {}): MembershipView => ({
+  orgId: "org-1",
+  orgName: "Salon",
+  isOwner: false,
+  capabilities: ["APPOINTMENTS", "EVENTS"],
+  permissions: [],
+  ...extra,
+});
+const access = (m: MembershipView[], assignments: AccessView["assignments"] = []): AccessView => ({
+  memberships: m,
+  assignments,
+});
+const checkIn = {
+  orgId: "org-1",
+  eventId: "ev-1",
+  role: "CHECK_IN",
+  permissions: ["events.checkin"],
+} as const;
+
+describe("which tabs a person sees", () => {
+  test("an owner sees every tab", () => {
+    const owner = access([member({ isOwner: true })]);
+    assert.deepEqual(visibleTabs(owner, { paired: false }), [
+      "index",
+      "calendar",
+      "checkin",
+      "sales",
+      "more",
+    ]);
+  });
+
+  test("door staff with an assignment and no organization permission see Check-in and More only", () => {
+    const door = access([member()], [checkIn]);
+    assert.equal(isDoorOnly(door), true);
+    const tabs = visibleTabs(door, { paired: false });
+    assert.deepEqual(tabs, ["checkin", "more"]);
+    assert.equal(homeTab(tabs), "checkin");
+  });
+
+  test("an EVENT_STAFF member with nothing assigned yet sees only More (and pairing works with a paired phone)", () => {
+    const idle = access([member()]);
+    assert.deepEqual(visibleTabs(idle, { paired: false }), ["more"]);
+    assert.deepEqual(visibleTabs(idle, { paired: true }), ["checkin", "more"]);
+  });
+
+  test("a receptionist sees the calendar and the till, not the door; a cashier no calendar capability filter beyond permissions", () => {
+    const reception = access([
+      member({ permissions: ["calendar.view_all", "appointments.manage", "pos.sell"] }),
+    ]);
+    // pos.sell with the EVENTS capability opens Check-in (the box office), as the role allows selling tickets.
+    assert.deepEqual(visibleTabs(reception, { paired: false }), [
+      "index",
+      "calendar",
+      "checkin",
+      "sales",
+      "more",
+    ]);
+    const noEvents = access([
+      member({ capabilities: ["APPOINTMENTS"], permissions: ["calendar.view_all", "pos.sell"] }),
+    ]);
+    assert.deepEqual(visibleTabs(noEvents, { paired: false }), [
+      "index",
+      "calendar",
+      "sales",
+      "more",
+    ]);
+  });
+
+  test("the calendar needs the appointments capability as well as a calendar permission", () => {
+    const eventsOnly = access([
+      member({ capabilities: ["EVENTS"], permissions: ["events.manage", "calendar.view_all"] }),
+    ]);
+    assert.equal(visibleTabs(eventsOnly, { paired: false }).includes("calendar"), false);
+    assert.equal(visibleTabs(eventsOnly, { paired: false }).includes("checkin"), true);
+  });
+
+  test("a person in no business is not door-only and gets the neutral tabs", () => {
+    const nobody = access([]);
+    assert.equal(isDoorOnly(nobody), false);
+    assert.deepEqual(visibleTabs(nobody, { paired: false }), ["index", "more"]);
+  });
+
+  test("with several businesses, one real role is enough to show Today", () => {
+    const both = access([member(), member({ orgId: "org-2", permissions: ["calendar.view_own"] })]);
+    assert.equal(isDoorOnly(both), false);
+    assert.deepEqual(visibleTabs(both, { paired: false }), ["index", "calendar", "more"]);
+  });
+});
+
+describe("rights at one event", () => {
+  const door = access([member()], [checkIn, { ...checkIn, eventId: "ev-2", occurrenceId: "d-9" }]);
+  test("an assignment to the whole event, or to the date asked about, grants; another date does not", () => {
+    assert.equal(
+      canAtEvent(door, { orgId: "org-1", eventId: "ev-1", occurrenceId: "d-1" }, "events.checkin"),
+      true,
+    );
+    assert.equal(
+      canAtEvent(door, { orgId: "org-1", eventId: "ev-2", occurrenceId: "d-9" }, "events.checkin"),
+      true,
+    );
+    assert.equal(
+      canAtEvent(door, { orgId: "org-1", eventId: "ev-2", occurrenceId: "d-8" }, "events.checkin"),
+      false,
+    );
+    assert.equal(canAtEvent(door, { orgId: "org-1", eventId: "ev-1" }, "pos.sell"), false);
+    assert.equal(canAtEvent(door, { orgId: "org-2", eventId: "ev-1" }, "events.checkin"), false);
+  });
+  test("the organization role grants for every event of that business", () => {
+    const manager = access([member({ permissions: ["events.manage"] })]);
+    assert.equal(canAtEvent(manager, { orgId: "org-1", eventId: "any" }, "events.manage"), true);
+    assert.equal(canAtEvent(manager, { orgId: "org-2", eventId: "any" }, "events.manage"), false);
+  });
+});
+
+describe("what an organizer may do", () => {
+  test("lists need events.manage; lifecycle events.publish; refunds refunds.create; owners may all", () => {
+    assert.deepEqual(organizerRights(undefined), {
+      list: false,
+      attendees: false,
+      sales: false,
+      lifecycle: false,
+      voidTicket: false,
+      refunds: false,
+    });
+    const manager = organizerRights(member({ permissions: ["events.manage", "reports.view"] }));
+    assert.equal(manager.list, true);
+    assert.equal(manager.sales, true);
+    assert.equal(manager.lifecycle, false);
+    assert.equal(manager.refunds, false);
+    assert.equal(organizerRights(member({ isOwner: true })).lifecycle, true);
+    assert.equal(organizerRights(member({ permissions: ["reports.view"] })).list, false);
+    assert.equal(organizerRights(member({ permissions: ["reports.view"] })).sales, true);
+  });
+});
+
+describe("which date to work", () => {
+  const T = Date.parse("2026-12-06T12:00:00Z");
+  const d = (id: string, from: number, to: number) => ({
+    id,
+    startsAt: new Date(T + from * 3_600_000).toISOString(),
+    endsAt: new Date(T + to * 3_600_000).toISOString(),
+  });
+  test("the one under way, else the next, else the last", () => {
+    assert.equal(dateToWork([d("a", -5, -2), d("b", -1, 2), d("c", 20, 22)], T)?.id, "b");
+    assert.equal(dateToWork([d("a", -5, -2), d("c", 20, 22), d("e", 40, 42)], T)?.id, "c");
+    assert.equal(dateToWork([d("a", -9, -7), d("b", -5, -2)], T)?.id, "b");
+    assert.equal(dateToWork([], T), undefined);
+  });
+});
