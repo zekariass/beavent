@@ -44,7 +44,11 @@ public interface Events {
             List<Person> lineup,
             List<Faq> faqs,
             List<Map<String, String>> highlights,
-            List<Link> links) {}
+            List<Link> links,
+            List<Cohost> cohosts) {}
+
+    /** Someone the organizer hosts the event with: a name as free text and an optional web link (plan 6.1). */
+    record Cohost(String name, String url) {}
 
     record AgendaItem(String time, Map<String, String> title, Map<String, String> description) {}
 

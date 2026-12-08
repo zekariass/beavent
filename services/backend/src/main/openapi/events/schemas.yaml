@@ -99,6 +99,18 @@ EventLink:
     url:
       type: string
       maxLength: 310
+EventCohost:
+  type: object
+  description: Someone the organizer hosts the event with, shown as "Hosted with ..." (free text, not an account).
+  required: [name]
+  properties:
+    name:
+      type: string
+      maxLength: 80
+    url:
+      type: string
+      maxLength: 310
+      description: An optional web link (http or https).
 EventContent:
   type: object
   description: What the event page shows besides the description. At most 50 of each; every text is per language.
@@ -123,6 +135,11 @@ EventContent:
       type: array
       items:
         $ref: '#/EventLink'
+    cohosts:
+      type: array
+      description: At most 10.
+      items:
+        $ref: '#/EventCohost'
 EventSettings:
   type: object
   required: [refundPolicy, maxTicketsPerOrder, waitlist, transfers, askMarketingConsent]
