@@ -50,6 +50,12 @@ final class AuthDtos {
             @NotNull @Pattern(regexp = "^[0-9]{4,8}$") String code,
             @Valid DeviceInfo device) {}
 
+    record OAuthNonceRequestBody(
+            @NotNull @Pattern(regexp = "google|apple") String provider,
+            @NotNull @Pattern(regexp = CLIENT_APP) String clientApp) {}
+
+    record OAuthNonceBody(String nonce, Instant expiresAt) {}
+
     record OAuthLoginBody(
             @NotBlank String idToken,
             @NotBlank String nonce,

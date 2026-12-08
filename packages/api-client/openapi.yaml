@@ -1589,12 +1589,38 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /v1/auth/oauth/nonce:
+    post:
+      tags:
+        - Auth
+      operationId: issueOAuthNonce
+      summary: Get a single-use nonce for a Google or Apple sign-in
+      description: The app puts the nonce into the provider sign-in request (Google as is, Apple as its SHA-256 hex) and then sends the same value with the ID token to `/v1/auth/oauth/{provider}`. The nonce is chosen by the server, lives five minutes, belongs to one provider and one client app, and works once. Rate limited per IP.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OAuthNonceRequest'
+      responses:
+        '201':
+          description: Nonce issued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OAuthNonce'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/auth/oauth/{provider}:
     post:
       tags:
         - Auth
       operationId: signInWithProvider
       summary: Sign in with Google or Apple
+      description: The `nonce` must be one issued by `/v1/auth/oauth/nonce` for this provider and client app, still unused and unexpired; it is used up by this call, successful or not. Otherwise `401`.
       security: []
       parameters:
         - name: provider
@@ -6782,6 +6808,32 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/me/tickets/{ticketId}/online:
+    get:
+      tags:
+        - Events
+      operationId: getMyTicketOnline
+      summary: How the holder joins an online or hybrid event
+      description: 'The join link and instructions of the date, for the holder of a good ticket only (`404` for anyone else, for a ticket taken back or given away, a date that is over or cancelled, and an event with no online part). Before the organizer''s reveal time the answer has `available: false` and `revealAt`. Never cached, limited per person.'
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketOnlineAccess'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/me/tickets/{ticketId}/transfers:
     post:
       tags:
@@ -15137,6 +15189,31 @@ components:
           type: boolean
         user:
           $ref: '#/components/schemas/Me'
+    OAuthNonceRequest:
+      type: object
+      required:
+        - provider
+        - clientApp
+      properties:
+        provider:
+          type: string
+          enum:
+            - google
+            - apple
+        clientApp:
+          $ref: '#/components/schemas/ClientApp'
+    OAuthNonce:
+      type: object
+      required:
+        - nonce
+        - expiresAt
+      properties:
+        nonce:
+          type: string
+          description: Single use, bound to the provider and client app it was issued for.
+        expiresAt:
+          type: string
+          format: date-time
     OAuthLogin:
       type: object
       required:
@@ -15149,6 +15226,7 @@ components:
           description: ID token from Google or Apple, verified server-side (issuer, audience, signature, nonce).
         nonce:
           type: string
+          description: The nonce issued by `/v1/auth/oauth/nonce` and sent to the provider; used up by this call.
         clientApp:
           $ref: '#/components/schemas/ClientApp'
         device:
@@ -20837,6 +20915,18 @@ components:
           $ref: '#/components/schemas/TicketPendingTransfer'
         transferredAway:
           $ref: '#/components/schemas/TicketMoved'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+          description: When the date ends. The pass keeps showing the code until then.
+        doorsOpenAt:
+          $ref: '#/components/schemas/Instant'
+          description: When the doors open, if the organizer said.
+        format:
+          type: string
+          description: 'How the event is held: `IN_PERSON`, `ONLINE` or `HYBRID`. Treat it as an open list: an unknown value is read as in person.'
+        place:
+          $ref: '#/components/schemas/PublicEventPlace'
+          description: Where the date is held, landmark first, with coordinates for directions. Absent for an online-only event. The join link of an online event is never here (see `getMyTicketOnline`).
     TicketList:
       type: object
       required:
@@ -20925,6 +21015,26 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MyDoorAssignment'
+    TicketOnlineAccess:
+      type: object
+      description: How the holder of a good ticket joins an online or hybrid event.
+      required:
+        - provider
+        - available
+      properties:
+        provider:
+          type: string
+          description: Where it is held (`ZOOM`, `GOOGLE_MEET`, `YOUTUBE_LIVE` …); an open list.
+        available:
+          type: boolean
+          description: The link is revealed now. When `false`, `url` is absent and `revealAt` says when.
+        url:
+          type: string
+          description: The join link. Only for the holder of a good ticket, never cached, never in a list.
+        instructions:
+          type: string
+        revealAt:
+          $ref: '#/components/schemas/Instant'
     TicketTransferOffer:
       type: object
       description: Whom to give the ticket to, exactly one of `phone` and `email`.

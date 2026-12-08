@@ -2,7 +2,7 @@
  * Response headers for every page of the web platform (ASVS V14.4, docs/security/asvs-l2-review.md). They need no
  * nonce and break nothing: no framing (clickjacking), no MIME sniffing, no plugins, no changed <base>, referrers
  * trimmed to the origin across sites, HTTPS only once seen, and no camera, microphone or payment prompts from pages
- * or third-party frames. A script policy (CSP with nonces) is a later, separate step.
+ * or third-party frames. The script policy needs a nonce per request, so it is set by `proxy.ts` (see `csp.ts`).
  */
 export const securityHeaders: { key: string; value: string }[] = [
   { key: "X-Content-Type-Options", value: "nosniff" },

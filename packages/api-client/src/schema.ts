@@ -935,6 +935,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/oauth/nonce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get a single-use nonce for a Google or Apple sign-in
+         * @description The app puts the nonce into the provider sign-in request (Google as is, Apple as its SHA-256 hex) and then sends the same value with the ID token to `/v1/auth/oauth/{provider}`. The nonce is chosen by the server, lives five minutes, belongs to one provider and one client app, and works once. Rate limited per IP.
+         */
+        post: operations["issueOAuthNonce"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/oauth/{provider}": {
         parameters: {
             query?: never;
@@ -944,7 +964,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign in with Google or Apple */
+        /**
+         * Sign in with Google or Apple
+         * @description The `nonce` must be one issued by `/v1/auth/oauth/nonce` for this provider and client app, still unused and unexpired; it is used up by this call, successful or not. Otherwise `401`.
+         */
         post: operations["signInWithProvider"];
         delete?: never;
         options?: never;
@@ -3257,6 +3280,26 @@ export interface paths {
          * @description `qrSecret` is the text the QR code carries and is what the door scans; it is shown to the holder only, never cached, and absent once the ticket was taken back. `404` for a ticket the person does not hold.
          */
         get: operations["getMyTicket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/tickets/{ticketId}/online": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the holder joins an online or hybrid event
+         * @description The join link and instructions of the date, for the holder of a good ticket only (`404` for anyone else, for a ticket taken back or given away, a date that is over or cancelled, and an event with no online part). Before the organizer's reveal time the answer has `available: false` and `revealAt`. Never cached, limited per person.
+         */
+        get: operations["getMyTicketOnline"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7632,9 +7675,21 @@ export interface components {
             isNewUser: boolean;
             user: components["schemas"]["Me"];
         };
+        OAuthNonceRequest: {
+            /** @enum {string} */
+            provider: "google" | "apple";
+            clientApp: components["schemas"]["ClientApp"];
+        };
+        OAuthNonce: {
+            /** @description Single use, bound to the provider and client app it was issued for. */
+            nonce: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         OAuthLogin: {
             /** @description ID token from Google or Apple, verified server-side (issuer, audience, signature, nonce). */
             idToken: string;
+            /** @description The nonce issued by `/v1/auth/oauth/nonce` and sent to the provider; used up by this call. */
             nonce: string;
             clientApp: components["schemas"]["ClientApp"];
             device?: components["schemas"]["DeviceInfo"];
@@ -9845,6 +9900,14 @@ export interface components {
             transferBlocked?: "NOT_VALID" | "USED" | "STARTED" | "TRANSFERS_OFF" | "TYPE_NOT_TRANSFERABLE" | "LIMIT";
             transfer?: components["schemas"]["TicketPendingTransfer"];
             transferredAway?: components["schemas"]["TicketMoved"];
+            /** @description When the date ends. The pass keeps showing the code until then. */
+            endsAt?: components["schemas"]["Instant"];
+            /** @description When the doors open, if the organizer said. */
+            doorsOpenAt?: components["schemas"]["Instant"];
+            /** @description How the event is held: `IN_PERSON`, `ONLINE` or `HYBRID`. Treat it as an open list: an unknown value is read as in person. */
+            format?: string;
+            /** @description Where the date is held, landmark first, with coordinates for directions. Absent for an online-only event. The join link of an online event is never here (see `getMyTicketOnline`). */
+            place?: components["schemas"]["PublicEventPlace"];
         };
         TicketList: {
             items: components["schemas"]["Ticket"][];
@@ -9879,6 +9942,17 @@ export interface components {
         };
         MyDoorAssignmentList: {
             items: components["schemas"]["MyDoorAssignment"][];
+        };
+        /** @description How the holder of a good ticket joins an online or hybrid event. */
+        TicketOnlineAccess: {
+            /** @description Where it is held (`ZOOM`, `GOOGLE_MEET`, `YOUTUBE_LIVE` …); an open list. */
+            provider: string;
+            /** @description The link is revealed now. When `false`, `url` is absent and `revealAt` says when. */
+            available: boolean;
+            /** @description The join link. Only for the holder of a good ticket, never cached, never in a list. */
+            url?: string;
+            instructions?: string;
+            revealAt?: components["schemas"]["Instant"];
         };
         /** @description Whom to give the ticket to, exactly one of `phone` and `email`. */
         TicketTransferOffer: {
@@ -13531,6 +13605,32 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    issueOAuthNonce: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OAuthNonceRequest"];
+            };
+        };
+        responses: {
+            /** @description Nonce issued. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthNonce"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -18301,6 +18401,31 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getMyTicketOnline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOnlineAccess"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     offerMyTicket: {

@@ -1,10 +1,10 @@
 import { useApp } from "@beavent/native";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { walletApi } from "./api.ts";
 import { walletStore } from "./kv.ts";
-import type { WalletEntry } from "./model.ts";
+import { stepsOf, type Step, type WalletEntry } from "./model.ts";
 import { syncOne } from "./sync.ts";
 
 export interface Pass {
@@ -82,4 +82,25 @@ export function usePass(id: string): Pass {
   );
 
   return { entry, loading, gone, offline, error, refreshed, now, refresh };
+}
+
+/**
+ * Where a ticket sits among the others bought with it (same order and date), from the copy on the phone: no request, so
+ * it works offline. `null` when it is the only one still good. Read again whenever the pass is refreshed.
+ */
+export function useSteps(ticketId: string, refreshedAt: number): Step | null {
+  const [step, setStep] = useState<Step | null>(null);
+  useEffect(() => {
+    let live = true;
+    void walletStore
+      .load()
+      .then((saved) => {
+        if (live) setStep(saved ? stepsOf(saved.entries, ticketId, Date.now()) : null);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [ticketId, refreshedAt]);
+  return step;
 }
