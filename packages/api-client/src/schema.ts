@@ -935,6 +935,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/oauth/nonce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get a single-use nonce for a Google or Apple sign-in
+         * @description The app puts the nonce into the provider sign-in request (Google as is, Apple as its SHA-256 hex) and then sends the same value with the ID token to `/v1/auth/oauth/{provider}`. The nonce is chosen by the server, lives five minutes, belongs to one provider and one client app, and works once. Rate limited per IP.
+         */
+        post: operations["issueOAuthNonce"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/oauth/{provider}": {
         parameters: {
             query?: never;
@@ -944,7 +964,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign in with Google or Apple */
+        /**
+         * Sign in with Google or Apple
+         * @description The `nonce` must be one issued by `/v1/auth/oauth/nonce` for this provider and client app, still unused and unexpired; it is used up by this call, successful or not. Otherwise `401`.
+         */
         post: operations["signInWithProvider"];
         delete?: never;
         options?: never;
@@ -7652,9 +7675,21 @@ export interface components {
             isNewUser: boolean;
             user: components["schemas"]["Me"];
         };
+        OAuthNonceRequest: {
+            /** @enum {string} */
+            provider: "google" | "apple";
+            clientApp: components["schemas"]["ClientApp"];
+        };
+        OAuthNonce: {
+            /** @description Single use, bound to the provider and client app it was issued for. */
+            nonce: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         OAuthLogin: {
             /** @description ID token from Google or Apple, verified server-side (issuer, audience, signature, nonce). */
             idToken: string;
+            /** @description The nonce issued by `/v1/auth/oauth/nonce` and sent to the provider; used up by this call. */
             nonce: string;
             clientApp: components["schemas"]["ClientApp"];
             device?: components["schemas"]["DeviceInfo"];
@@ -13537,6 +13572,32 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    issueOAuthNonce: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OAuthNonceRequest"];
+            };
+        };
+        responses: {
+            /** @description Nonce issued. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthNonce"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             429: components["responses"]["TooManyRequests"];
         };
     };

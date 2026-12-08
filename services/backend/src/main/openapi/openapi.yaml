@@ -163,6 +163,8 @@ paths:
     $ref: ./identity/paths.yaml#/otpRequest
   /v1/auth/otp/verify:
     $ref: ./identity/paths.yaml#/otpVerify
+  /v1/auth/oauth/nonce:
+    $ref: ./identity/paths.yaml#/oauthNonce
   /v1/auth/oauth/{provider}:
     $ref: ./identity/paths.yaml#/oauthLogin
   /v1/auth/refresh:
