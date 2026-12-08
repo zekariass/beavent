@@ -67,11 +67,34 @@ What the business app keeps (`apps/business-mobile/src/door/storage.ts`, `engine
 | Manifest | one file, the app's private document folder | ticket ids, QR hashes, serials, statuses, the dates | on revoke, expiry (a day after the last date) and unpair; a manifest found without a pairing when the app starts |
 | Scan records (the outbox) | one file per scan, same folder | hash or typed serial, times, gate, the phone's and the server's results; **never the QR text, never the holder's name** (shown once on screen, not written) | 36 hours after the server answered; queued ones when sent |
 
-The files are **not encrypted by the app**: there is no cipher in it without a new dependency, and none is written by
-hand. They rely on the phone's own storage encryption and the app sandbox. Android backup is off for the business app
-(`android.allowBackup: false`). What would add a layer, for the owner to approve: a cipher module (`expo-crypto` if its
-SDK 58 version has AES-GCM, else `react-native-quick-crypto`) sealing both files with a random per-install key kept in
-the keystore; excluding the folder from iCloud backup and from Android 12+ device-to-device transfer (a config plugin).
+The files are **not encrypted by the app** yet. They rely on the phone's own storage encryption and the app sandbox.
+Android backup is off for the business app (`android.allowBackup: false`).
+
+**Checked for encryption at rest (9 Dec 2026, owner decision: encrypt both).** Expo SDK 58 (`expo` 58.0.26) offers
+AES-GCM in **`expo-crypto` 58.0.8** (`bundledNativeModules.json` lists `~58.0.8`; its `build/aes` types export
+`AESEncryptionKey`, `AESSealedData`, `aesEncryptAsync`, `aesDecryptAsync`, with a random nonce, a 16-byte tag and
+`combined()` output of IV + ciphertext + tag). **But `expo-crypto` is not installed** in the repository (no workspace
+lists it, it is not in the lockfile), and no installed Expo module has an AES API (`expo-secure-store`,
+`expo-file-system`, `expo-modules-core` do not). It is not among the dependencies AGENTS.md item 12 pre-approves, so it
+was **not added**. `expo-secure-store` is installed and holds the key.
+
+Needed from the owner: approval to run `npx expo install expo-crypto` in `apps/business-mobile` (native module: needs a
+new development build; the web build used for visual QA has a SubtleCrypto fallback). Recommended design once approved,
+all inside `src/door/storage.ts` (the `DoorStorage` blob seam, so `engine.ts` does not change):
+
+- A random 256-bit key per install (`EncryptionKey.generate`), kept in the keystore under the same
+  `WHEN_UNLOCKED_THIS_DEVICE_ONLY` options as the credential; never in a file.
+- `writeBlob` writes `version byte 0x01 | IV (12, random per write) | ciphertext | tag (16)`, base64, with the blob's
+  name as additional authenticated data so a scan file cannot be swapped for the manifest.
+- `readBlob` of a file that starts with the version byte decrypts; **a file that is old plaintext JSON is read as is and
+  rewritten sealed once** (migration), so no queued scan is lost. A sealed file that cannot be decrypted (key lost, file
+  damaged): a manifest is dropped and downloaded again (`since=0`); **a scan record is never deleted**: it is kept
+  aside under a `bad-` name and reported to the door manager, because an unsynced scan is a person at a door.
+- Unit tests with a fake cipher for the wrapper (format, migration, wrong key, swapped name); the real module is native
+  and can only be checked on a device.
+
+Also for the owner to approve: excluding the folder from iCloud backup and from Android 12+ device-to-device transfer
+(a config plugin).
 
 A serial is not a secret (staff may type one to admit an unused ticket), so a leaked manifest is a list of the event's
 serials; the server judges every scan, a second use of a ticket is refused or recorded as a conflict (§3.3).
