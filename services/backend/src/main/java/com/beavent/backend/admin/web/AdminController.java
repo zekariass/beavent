@@ -10,6 +10,8 @@ import com.beavent.backend.admin.internal.EventReview;
 import com.beavent.backend.admin.internal.FeePolicyDesk;
 import com.beavent.backend.admin.internal.Flags;
 import com.beavent.backend.admin.internal.Kyb;
+import com.beavent.backend.admin.internal.MarketLifecycle;
+import com.beavent.backend.admin.internal.MarketReadiness;
 import com.beavent.backend.admin.internal.MarketplaceReview;
 import com.beavent.backend.admin.internal.PayoutDesk;
 import com.beavent.backend.admin.internal.PayoutReview;
@@ -28,6 +30,7 @@ import java.util.List;
 import java.util.TreeSet;
 import java.util.UUID;
 import org.jooq.DSLContext;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -55,6 +58,8 @@ class AdminController {
     private final ReconciliationDesk reconciliationDesk;
     private final AuditTrail auditTrail;
     private final Flags flags;
+    private final MarketReadiness marketReadiness;
+    private final MarketLifecycle marketLifecycle;
     private final DSLContext system;
 
     AdminController(
@@ -73,6 +78,8 @@ class AdminController {
             ReconciliationDesk reconciliationDesk,
             AuditTrail auditTrail,
             Flags flags,
+            MarketReadiness marketReadiness,
+            MarketLifecycle marketLifecycle,
             @SystemDb DSLContext system) {
         this.directory = directory;
         this.userDesk = userDesk;
@@ -89,6 +96,8 @@ class AdminController {
         this.reconciliationDesk = reconciliationDesk;
         this.auditTrail = auditTrail;
         this.flags = flags;
+        this.marketReadiness = marketReadiness;
+        this.marketLifecycle = marketLifecycle;
         this.system = system;
     }
 
@@ -314,6 +323,36 @@ class AdminController {
     @PostMapping("/v1/admin/orgs/{orgId}/prefunds")
     AdminBodies.Receivable prefund(@PathVariable UUID orgId, @Valid @RequestBody AdminBodies.RecoveryTransfer body) {
         return receivablesDesk.prefund(StaffAccess.current(), orgId, body);
+    }
+
+    @GetMapping("/v1/admin/markets")
+    AdminBodies.Items<AdminBodies.MarketSummary> markets() {
+        return new AdminBodies.Items<>(marketReadiness.markets(StaffAccess.current()));
+    }
+
+    @GetMapping("/v1/admin/markets/{marketId}/readiness")
+    AdminBodies.MarketReadiness marketReadiness(@PathVariable UUID marketId) {
+        return marketReadiness.readiness(StaffAccess.current(), marketId);
+    }
+
+    @PutMapping("/v1/admin/markets/{marketId}/readiness/{gateCode}/confirmation")
+    AdminBodies.ReadinessGate confirmGate(
+            @PathVariable UUID marketId,
+            @PathVariable String gateCode,
+            @Valid @RequestBody AdminBodies.GateConfirm body) {
+        return marketReadiness.confirm(StaffAccess.current(), marketId, gateCode, body.note());
+    }
+
+    @DeleteMapping("/v1/admin/markets/{marketId}/readiness/{gateCode}/confirmation")
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    void clearGate(@PathVariable UUID marketId, @PathVariable String gateCode, @RequestParam String reason) {
+        marketReadiness.clear(StaffAccess.current(), marketId, gateCode, reason);
+    }
+
+    @PutMapping("/v1/admin/markets/{marketId}/status")
+    AdminBodies.MarketSummary changeMarketStatus(
+            @PathVariable UUID marketId, @Valid @RequestBody AdminBodies.MarketStatusChange body) {
+        return marketLifecycle.change(StaffAccess.current(), marketId, body);
     }
 
     @GetMapping("/v1/admin/fee-refund-policies")

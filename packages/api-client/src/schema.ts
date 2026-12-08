@@ -6375,6 +6375,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/markets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The markets the staff member manages, with their ids
+         * @description Needs `admin.markets.manage`; only markets in the staff member's scope are listed.
+         */
+        get: operations["listAdminMarkets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/markets/{marketId}/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The market-readiness view (plan 9.5)
+         * @description Every activation gate of the market (doc 06 section 4) with what the software found, and `overall`, which is `READY` only when every gate is `MET` (a manual gate counts once a staff member confirmed it). Needs `admin.markets.manage` in the market; a market outside the staff member's scope answers 404.
+         */
+        get: operations["getMarketReadiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/markets/{marketId}/readiness/{gateCode}/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record that a manual gate is met (step-up, audited)
+         * @description Needs `admin.markets.manage` in the market and a fresh code. Only gates with `confirmable: true` whose automatic part is in place (status `MANUAL`) can be confirmed; others answer 422. Confirming again replaces the note.
+         */
+        put: operations["confirmMarketGate"];
+        post?: never;
+        /**
+         * Withdraw the confirmation of a manual gate (step-up, audited)
+         * @description Needs `admin.markets.manage` in the market and a fresh code. Answers 204 whether or not a confirmation existed.
+         */
+        delete: operations["clearMarketGate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/markets/{marketId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Move a market to PILOT, LIVE or PAUSED (step-up, audited)
+         * @description Needs `admin.markets.manage` in the market and a fresh code. `LIVE` is refused with 422 unless the market-readiness view says `READY` (property `beavent.markets.require-readiness-for-live`, on by default); the first move to `LIVE` sets `launchedAt`. A planned market opens as `PILOT` first; a retired market stays retired (409).
+         */
+        put: operations["changeMarketStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/fee-refund-policies": {
         parameters: {
             query?: never;
@@ -12277,6 +12361,62 @@ export interface components {
             amountMinor: number;
             reference: string;
         };
+        MarketSummary: {
+            id: components["schemas"]["Uuid"];
+            code: string;
+            name: string;
+            status: string;
+            defaultCurrency: components["schemas"]["CurrencyCode"];
+            launchedAt?: components["schemas"]["Instant"];
+        };
+        MarketSummaryList: {
+            items: components["schemas"]["MarketSummary"][];
+        };
+        ReadinessCount: {
+            met: number;
+            notMet: number;
+            manual: number;
+            unknown: number;
+        };
+        /** @description Who confirmed a manual gate, when, and what they checked. */
+        GateConfirmation: {
+            checkedBy: components["schemas"]["Uuid"];
+            checkedAt: components["schemas"]["Instant"];
+            note: string;
+        };
+        /** @description One activation gate. `code` is stable and extensible (a client shows an unknown gate as a plain row with its `detail`). `status` is `MET`, `NOT_MET`, `MANUAL` (a person has to confirm it; not yet) or `UNKNOWN` (the check could not run); a confirmed manual gate reads `MET` and carries `confirmation`. `detail` says what was found, `evidence` which table or property was read. */
+        ReadinessGate: {
+            code: string;
+            kind: string;
+            status: string;
+            detail: string;
+            evidence: string;
+            owner: string;
+            /** @description Where the gate is described (doc 06 section 4 gate number, runbook), for the person doing it. */
+            reference: string;
+            /** @description True for a manual gate: staff can record (`PUT`) and withdraw (`DELETE`) a confirmation. */
+            confirmable: boolean;
+            confirmation?: components["schemas"]["GateConfirmation"];
+        };
+        MarketReadiness: {
+            marketId: components["schemas"]["Uuid"];
+            marketCode: string;
+            marketStatus: string;
+            /** @description `READY` only when every gate is `MET`. */
+            overall: string;
+            evaluatedAt: components["schemas"]["Instant"];
+            counts: components["schemas"]["ReadinessCount"];
+            gates: components["schemas"]["ReadinessGate"][];
+        };
+        GateConfirm: {
+            /** @description What was checked and where the evidence is. */
+            note: string;
+        };
+        MarketStatusChange: {
+            /** @enum {string} */
+            status: "PILOT" | "LIVE" | "PAUSED";
+            reason: string;
+        };
         /** @description What a market gives back of the platform's fee for one kind of refund (plan 5.4). */
         FeePolicy: {
             marketCode: string;
@@ -12712,6 +12852,8 @@ export interface components {
         DeviceId: components["schemas"]["Uuid"];
         /** @description Unique per logical request (8-200 characters). Retries must reuse it with the same body. */
         IdempotencyKey: string;
+        marketIdParam: components["schemas"]["Uuid"];
+        gateCodeParam: string;
     };
     requestBodies: never;
     headers: never;
@@ -23941,6 +24083,138 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listAdminMarkets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketSummaryList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getMarketReadiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                marketId: components["parameters"]["marketIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketReadiness"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    confirmMarketGate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                marketId: components["parameters"]["marketIdParam"];
+                gateCode: components["parameters"]["gateCodeParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GateConfirm"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadinessGate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    clearMarketGate: {
+        parameters: {
+            query: {
+                reason: string;
+            };
+            header?: never;
+            path: {
+                marketId: components["parameters"]["marketIdParam"];
+                gateCode: components["parameters"]["gateCodeParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: components["responses"]["NoContent"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    changeMarketStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                marketId: components["parameters"]["marketIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketStatusChange"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketSummary"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     listFeeRefundPolicies: {

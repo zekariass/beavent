@@ -684,6 +684,142 @@ FeePolicyChange:
       type: string
       minLength: 5
       maxLength: 500
+MarketSummary:
+  type: object
+  required: [id, code, name, status, defaultCurrency]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    code:
+      type: string
+    name:
+      type: string
+    status:
+      type: string
+      x-extensible-enum: [PLANNED, PILOT, LIVE, PAUSED, RETIRED]
+    defaultCurrency:
+      $ref: ../common/schemas.yaml#/CurrencyCode
+    launchedAt:
+      $ref: ../common/schemas.yaml#/Instant
+MarketSummaryList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/MarketSummary'
+MarketStatusChange:
+  type: object
+  required: [status, reason]
+  properties:
+    status:
+      type: string
+      enum: [PILOT, LIVE, PAUSED]
+    reason:
+      type: string
+      minLength: 5
+      maxLength: 500
+GateConfirmation:
+  type: object
+  description: Who confirmed a manual gate, when, and what they checked.
+  required: [checkedBy, checkedAt, note]
+  properties:
+    checkedBy:
+      $ref: ../common/schemas.yaml#/Uuid
+    checkedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    note:
+      type: string
+GateConfirm:
+  type: object
+  required: [note]
+  properties:
+    note:
+      type: string
+      minLength: 3
+      maxLength: 500
+      description: What was checked and where the evidence is.
+ReadinessGate:
+  type: object
+  description: >-
+    One activation gate. `code` is stable and extensible (a client shows an unknown gate as a plain row with its
+    `detail`). `status` is `MET`, `NOT_MET`, `MANUAL` (a person has to confirm it; not yet) or `UNKNOWN` (the check could
+    not run); a confirmed manual gate reads `MET` and carries `confirmation`. `detail` says what was found, `evidence`
+    which table or property was read.
+  required: [code, kind, status, detail, evidence, owner, reference, confirmable]
+  properties:
+    code:
+      type: string
+      x-extensible-enum:
+        - LEGAL_DOCUMENTS
+        - TAX_RATES_VERIFIED
+        - PAYMENT_CAPABILITIES_LIVE
+        - SMS_SENDER
+        - SUPPORT_CONTACTS
+        - HOLIDAYS_SEEDED
+        - FEE_RULES_AND_PLAN_PRICES
+        - RISK_DEFAULTS
+        - RECONCILIATION_DRY_RUN
+        - TRANSLATIONS_REVIEWED
+        - BACKUP_RESTORE_DRILL
+        - EDGE_CLIENT_ADDRESS
+        - STORE_ACCOUNTS
+    kind:
+      type: string
+      x-extensible-enum: [AUTOMATIC, MANUAL]
+    status:
+      type: string
+      x-extensible-enum: [MET, NOT_MET, MANUAL, UNKNOWN]
+    detail:
+      type: string
+    evidence:
+      type: string
+    owner:
+      type: string
+    reference:
+      type: string
+      description: Where the gate is described (doc 06 section 4 gate number, runbook), for the person doing it.
+    confirmable:
+      type: boolean
+      description: 'True for a manual gate: staff can record (`PUT`) and withdraw (`DELETE`) a confirmation.'
+    confirmation:
+      $ref: '#/GateConfirmation'
+ReadinessCount:
+  type: object
+  required: [met, notMet, manual, unknown]
+  properties:
+    met:
+      type: integer
+    notMet:
+      type: integer
+    manual:
+      type: integer
+    unknown:
+      type: integer
+MarketReadiness:
+  type: object
+  required: [marketId, marketCode, marketStatus, overall, evaluatedAt, counts, gates]
+  properties:
+    marketId:
+      $ref: ../common/schemas.yaml#/Uuid
+    marketCode:
+      type: string
+    marketStatus:
+      type: string
+      x-extensible-enum: [PLANNED, PILOT, LIVE, PAUSED, RETIRED]
+    overall:
+      type: string
+      x-extensible-enum: [READY, NOT_READY]
+      description: '`READY` only when every gate is `MET`.'
+    evaluatedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    counts:
+      $ref: '#/ReadinessCount'
+    gates:
+      type: array
+      items:
+        $ref: '#/ReadinessGate'
 ReconciliationAccount:
   type: object
   required: [id, provider, name, environment, currency]

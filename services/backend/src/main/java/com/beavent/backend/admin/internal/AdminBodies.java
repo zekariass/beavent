@@ -334,4 +334,41 @@ public final class AdminBodies {
             @NotBlank @Size(min = 10, max = 1000) String evidence) {}
 
     public record Suspension(@NotBlank @Size(max = 500) String reason) {}
+
+    /** A market in the staff member's scope (plan 9.5). */
+    public record MarketSummary(
+            UUID id, String code, String name, String status, String defaultCurrency, Instant launchedAt) {}
+
+    /** Who confirmed a manual gate, when, and what they checked. */
+    public record GateConfirmation(UUID checkedBy, Instant checkedAt, String note) {}
+
+    /** One activation gate of a market (doc 06 section 4) and what the software found. */
+    public record ReadinessGate(
+            String code,
+            String kind,
+            String status,
+            String detail,
+            String evidence,
+            String owner,
+            String reference,
+            boolean confirmable,
+            GateConfirmation confirmation) {}
+
+    public record ReadinessCount(int met, int notMet, int manual, int unknown) {}
+
+    public record MarketReadiness(
+            UUID marketId,
+            String marketCode,
+            String marketStatus,
+            String overall,
+            Instant evaluatedAt,
+            ReadinessCount counts,
+            List<ReadinessGate> gates) {}
+
+    public record GateConfirm(
+            @NotBlank @Size(min = 3, max = 500) String note) {}
+
+    public record MarketStatusChange(
+            @NotBlank @Size(max = 20) String status,
+            @NotBlank @Size(min = 5, max = 500) String reason) {}
 }

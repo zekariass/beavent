@@ -958,6 +958,156 @@ adminFeeRefundPolicy:
       '404':
         $ref: ../common/responses.yaml#/NotFound
 
+adminMarkets:
+  get:
+    tags: [Admin]
+    operationId: listAdminMarkets
+    summary: The markets the staff member manages, with their ids
+    description: Needs `admin.markets.manage`; only markets in the staff member's scope are listed.
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/MarketSummaryList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+adminMarketReadiness:
+  get:
+    tags: [Admin]
+    operationId: getMarketReadiness
+    summary: The market-readiness view (plan 9.5)
+    description: >-
+      Every activation gate of the market (doc 06 section 4) with what the software found, and `overall`, which is
+      `READY` only when every gate is `MET` (a manual gate counts once a staff member confirmed it). Needs
+      `admin.markets.manage` in the market; a market outside the staff member's scope answers 404.
+    parameters:
+      - $ref: '#/marketIdParam'
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/MarketReadiness
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+adminMarketGateConfirmation:
+  put:
+    tags: [Admin]
+    operationId: confirmMarketGate
+    summary: Record that a manual gate is met (step-up, audited)
+    description: >-
+      Needs `admin.markets.manage` in the market and a fresh code. Only gates with `confirmable: true` whose automatic
+      part is in place (status `MANUAL`) can be confirmed; others answer 422. Confirming again replaces the note.
+    parameters:
+      - $ref: '#/marketIdParam'
+      - $ref: '#/gateCodeParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/GateConfirm
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/ReadinessGate
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+  delete:
+    tags: [Admin]
+    operationId: clearMarketGate
+    summary: Withdraw the confirmation of a manual gate (step-up, audited)
+    description: Needs `admin.markets.manage` in the market and a fresh code. Answers 204 whether or not a confirmation existed.
+    parameters:
+      - $ref: '#/marketIdParam'
+      - $ref: '#/gateCodeParam'
+      - name: reason
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 3
+          maxLength: 500
+    responses:
+      '204':
+        $ref: ../common/responses.yaml#/NoContent
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+adminMarketStatus:
+  put:
+    tags: [Admin]
+    operationId: changeMarketStatus
+    summary: Move a market to PILOT, LIVE or PAUSED (step-up, audited)
+    description: >-
+      Needs `admin.markets.manage` in the market and a fresh code. `LIVE` is refused with 422 unless the market-readiness
+      view says `READY` (property `beavent.markets.require-readiness-for-live`, on by default); the first move to `LIVE`
+      sets `launchedAt`. A planned market opens as `PILOT` first; a retired market stays retired (409).
+    parameters:
+      - $ref: '#/marketIdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/MarketStatusChange
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/MarketSummary
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+marketIdParam:
+  name: marketId
+  in: path
+  required: true
+  schema:
+    $ref: ../common/schemas.yaml#/Uuid
+gateCodeParam:
+  name: gateCode
+  in: path
+  required: true
+  schema:
+    type: string
+    pattern: '^[A-Z][A-Z0-9_]{2,63}$'
 adminReconciliationAccounts:
   get:
     tags: [Admin]
