@@ -1,6 +1,7 @@
 import { isLanguage, negotiateLanguage } from "@beavent/i18n";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { OPS_INTERNAL, adminBase } from "@/lib/admin-path";
+import { CSP_REPORT_ONLY_HEADER, CSP_REPORT_PATH, createNonce, scriptPolicy } from "@/lib/csp";
 
 const API_URL =
   process.env.BEAVENT_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
@@ -87,8 +88,12 @@ function writeCookies(
   });
 }
 
+// Every response that renders a page forwards the request headers, so the page sees the nonce (see `lib/csp.ts`).
 const notFound = (request: NextRequest) =>
-  NextResponse.rewrite(new URL("/_not-found-ops", request.url), { status: 404 });
+  NextResponse.rewrite(new URL("/_not-found-ops", request.url), {
+    status: 404,
+    request: { headers: request.headers },
+  });
 
 /** Admin console: `/<secret>/…` is rewritten to the internal route; staff sessions are kept alive; never indexed. */
 async function admin(request: NextRequest, base: string) {
@@ -109,7 +114,7 @@ async function admin(request: NextRequest, base: string) {
     response = NextResponse.rewrite(target, { request: { headers: request.headers } });
     writeCookies(response, OPS, rotated);
   } else {
-    response = NextResponse.rewrite(target);
+    response = NextResponse.rewrite(target, { request: { headers: request.headers } });
   }
   response.headers.set("X-Robots-Tag", "noindex, nofollow");
   response.headers.set("Cache-Control", "no-store");
@@ -123,7 +128,7 @@ async function admin(request: NextRequest, base: string) {
  * 3. Everything else lives under a language prefix (/am, /en, /om): requests without one are redirected to the
  *    remembered choice or the browser's languages (Amharic by default); business-console sessions are kept alive.
  */
-export async function proxy(request: NextRequest) {
+async function route(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
   if (pathname === OPS_INTERNAL || pathname.startsWith(`${OPS_INTERNAL}/`))
@@ -153,9 +158,7 @@ export async function proxy(request: NextRequest) {
       request.cookies.set(session.refresh, rotated.refreshToken);
     }
   }
-  const response = results.some(([, r]) => r && r !== "failed")
-    ? NextResponse.next({ request: { headers: request.headers } })
-    : NextResponse.next();
+  const response = NextResponse.next({ request: { headers: request.headers } });
   for (const [session, rotated] of results) {
     if (rotated === "failed") {
       response.cookies.delete(session.access);
@@ -169,6 +172,23 @@ export async function proxy(request: NextRequest) {
     maxAge: 60 * 60 * 24 * 365,
     sameSite: "lax",
   });
+  return response;
+}
+
+/**
+ * Wraps `route` with the script policy (SEC-12): a fresh nonce per request goes to the page in the request headers
+ * (Next.js reads it from the policy header and puts it on its scripts) and the policy goes to the browser as
+ * `Content-Security-Policy-Report-Only`. Report-only until the reports have been reviewed (see `lib/csp.ts`).
+ */
+export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === CSP_REPORT_PATH) return NextResponse.next();
+  const nonce = createNonce();
+  const policy = scriptPolicy(nonce, process.env.NODE_ENV === "development");
+  const headers = new Headers(request.headers);
+  headers.set("x-nonce", nonce);
+  headers.set(CSP_REPORT_ONLY_HEADER, policy);
+  const response = await route(new NextRequest(request, { headers }));
+  response.headers.set(CSP_REPORT_ONLY_HEADER, policy);
   return response;
 }
 
