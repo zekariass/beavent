@@ -1486,6 +1486,25 @@ doorDevice:
               $ref: ./schemas.yaml#/DoorDeviceSelf
       '401':
         $ref: ../common/responses.yaml#/Unauthorized
+myDoorAssignments:
+  get:
+    tags: [Door]
+    operationId: listMyDoorAssignments
+    summary: "The events the signed-in person is assigned to work at the door"
+    description: >-
+      The person's current event assignments (`CHECK_IN`, `BOX_OFFICE`, `EVENT_MANAGER`, ...) in every organization they
+      belong to: only those that hold now, for an event that is not over, with the dates still to work (a day's grace
+      after the end; cancelled dates left out), soonest first, up to 50. It does not list what the person's organization
+      role already reaches (an owner or a manager sees every event through the organizer's events list). Not cached.
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/MyDoorAssignmentList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
 myTickets:
   get:
     tags: [Events]

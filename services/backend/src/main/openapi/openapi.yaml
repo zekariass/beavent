@@ -412,6 +412,8 @@ paths:
     $ref: ./events/paths.yaml#/guestEventOrderTickets
   /v1/public/tickets/{serial}:
     $ref: ./events/paths.yaml#/publicTicketCheck
+  /v1/me/door-assignments:
+    $ref: ./events/paths.yaml#/myDoorAssignments
   /v1/me/tickets:
     $ref: ./events/paths.yaml#/myTickets
   /v1/me/tickets/{ticketId}:

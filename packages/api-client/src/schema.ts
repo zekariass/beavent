@@ -3205,6 +3205,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/door-assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The events the signed-in person is assigned to work at the door
+         * @description The person's current event assignments (`CHECK_IN`, `BOX_OFFICE`, `EVENT_MANAGER`, ...) in every organization they belong to: only those that hold now, for an event that is not over, with the dates still to work (a day's grace after the end; cancelled dates left out), soonest first, up to 50. It does not list what the person's organization role already reaches (an owner or a manager sees every event through the organizer's events list). Not cached.
+         */
+        get: operations["listMyDoorAssignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/tickets": {
         parameters: {
             query?: never;
@@ -7370,6 +7390,8 @@ export interface components {
             roleName: string;
             isOwner: boolean;
             capabilities: string[];
+            /** @description The organization-level permission codes the person holds in this organization (an owner holds all of them). What an assignment to one event or date adds for that event only is not here; see `GET /v1/me/door-assignments`. */
+            permissions: string[];
         };
         Me: {
             id: components["schemas"]["Uuid"];
@@ -9551,6 +9573,34 @@ export interface components {
         };
         TicketCheck: {
             valid: boolean;
+        };
+        MyDoorDate: {
+            occurrenceId: components["schemas"]["Uuid"];
+            startsAt: components["schemas"]["Instant"];
+            endsAt: components["schemas"]["Instant"];
+            /** @description IANA time zone of the date. */
+            timezone: string;
+            status: string;
+        };
+        MyDoorAssignment: {
+            id: components["schemas"]["Uuid"];
+            orgId: components["schemas"]["Uuid"];
+            orgName: string;
+            eventId: components["schemas"]["Uuid"];
+            eventTitle?: string;
+            eventStatus: string;
+            /** @description The one date the assignment is for; absent for every date of the event. */
+            occurrenceId?: components["schemas"]["Uuid"];
+            /** @description The event role (`EVENT_MANAGER`, `CHECK_IN`, `BOX_OFFICE`, `SUPPORT`, `HOST`; may grow). */
+            role: string;
+            /** @description What the role allows for this event (organization permission codes). */
+            permissions: string[];
+            validFrom?: components["schemas"]["Instant"];
+            validUntil?: components["schemas"]["Instant"];
+            dates: components["schemas"]["MyDoorDate"][];
+        };
+        MyDoorAssignmentList: {
+            items: components["schemas"]["MyDoorAssignment"][];
         };
         /** @description Whom to give the ticket to, exactly one of `phone` and `email`. */
         TicketTransferOffer: {
@@ -17694,6 +17744,27 @@ export interface operations {
                 };
             };
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listMyDoorAssignments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyDoorAssignmentList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
         };
     };
     listMyTickets: {

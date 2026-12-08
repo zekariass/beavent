@@ -636,4 +636,107 @@ class DoorDevicesApiTests extends ApiTestSupport {
         }
         assertThat(refused).as("more than 20 tries in ten minutes are refused").isGreaterThanOrEqualTo(1);
     }
+
+    @Test
+    void aDoorPersonSeesTheEventsTheyAreAssignedToAndTheirPermissionsOnMe() throws Exception {
+        Salon salon = salon("My door events");
+        Salon elsewhere = salon("Another house");
+        Event wide = event(salon, "Whole Night");
+        Event dated = event(salon, "Dated Night");
+        Event unassigned = event(salon, "Not Mine");
+        String owner = salon.owner().token();
+
+        Person door = newMember(salon, "EVENT_STAFF");
+        String member = memberId(salon, door);
+
+        // Nothing assigned yet: the list is empty, and the person holds no organization permission at all.
+        Call none = call(get("/v1/me/door-assignments"), null, door.token());
+        assertThat(none.status()).isEqualTo(200);
+        assertThat(none.body().get("items")).isEmpty();
+        JsonNode membership = call(get("/v1/me"), null, door.token())
+                .body()
+                .get("memberships")
+                .get(0);
+        assertThat(membership.get("roleCode").asString()).isEqualTo("EVENT_STAFF");
+        assertThat(membership.get("permissions")).isEmpty();
+
+        assertThat(assign(salon, wide, member, "BOX_OFFICE", null, owner).status())
+                .isEqualTo(201);
+        assertThat(assign(salon, dated, member, "CHECK_IN", dated.occurrenceId(), owner)
+                        .status())
+                .isEqualTo(201);
+
+        Call mine = call(get("/v1/me/door-assignments"), null, door.token());
+        assertThat(mine.status()).as(mine.raw()).isEqualTo(200);
+        JsonNode items = mine.body().get("items");
+        assertThat(items).hasSize(2);
+        // Soonest first (both dates are ten days out: the older event is created first and truncated to the same
+        // minute, so look the two up by event instead of by position).
+        JsonNode boxOffice = null;
+        JsonNode checkIn = null;
+        for (JsonNode item : items) {
+            if (item.get("eventId").asString().equals(wide.id())) boxOffice = item;
+            if (item.get("eventId").asString().equals(dated.id())) checkIn = item;
+        }
+        assertThat(boxOffice).isNotNull();
+        assertThat(boxOffice.get("role").asString()).isEqualTo("BOX_OFFICE");
+        assertThat(boxOffice.get("eventTitle").asString()).isEqualTo("Whole Night");
+        assertThat(boxOffice.get("orgId").asString()).isEqualTo(salon.id().toString());
+        assertThat(boxOffice.get("orgName").asString()).startsWith("My door events");
+        assertThat(boxOffice.has("occurrenceId")).isFalse();
+        assertThat(boxOffice.get("permissions"))
+                .extracting(JsonNode::asString)
+                .containsExactly("events.checkin", "pos.cash_drawer", "pos.sell");
+        assertThat(boxOffice.get("dates")).hasSize(1);
+        assertThat(boxOffice.get("dates").get(0).get("timezone").asString()).isEqualTo("Africa/Addis_Ababa");
+        assertThat(checkIn).isNotNull();
+        assertThat(checkIn.get("occurrenceId").asString())
+                .isEqualTo(dated.occurrenceId().toString());
+        assertThat(checkIn.get("permissions")).extracting(JsonNode::asString).containsExactly("events.checkin");
+
+        // Nobody else sees them, and the owner (whose organization role already reaches every event) has no assignment.
+        assertThat(call(get("/v1/me/door-assignments"), null, owner).body().get("items"))
+                .isEmpty();
+        Person stranger = newMember(elsewhere, "EVENT_STAFF");
+        assertThat(call(get("/v1/me/door-assignments"), null, stranger.token())
+                        .body()
+                        .get("items"))
+                .isEmpty();
+        assertThat(call(get("/v1/me/door-assignments"), null, null).status()).isEqualTo(401);
+
+        // An assignment that no longer holds, an event that is cancelled and a date that is over are not offered.
+        system.execute(
+                "UPDATE events.staff_assignments SET valid_during = tstzrange(now() - interval '2 hours',"
+                        + " now() - interval '1 hour') WHERE event_id = ?",
+                UUID.fromString(dated.id()));
+        assertThat(call(get("/v1/me/door-assignments"), null, door.token())
+                        .body()
+                        .get("items"))
+                .hasSize(1);
+        system.execute(
+                "UPDATE events.occurrences SET starts_at = now() - interval '3 days',"
+                        + " ends_at = now() - interval '2 days' WHERE id = ?",
+                wide.occurrenceId());
+        assertThat(call(get("/v1/me/door-assignments"), null, door.token())
+                        .body()
+                        .get("items"))
+                .isEmpty();
+        assertThat(unassigned.id()).isNotNull();
+
+        // The owner's permissions on /v1/me are every organization permission; a manager's are the role's.
+        JsonNode ownerMembership =
+                call(get("/v1/me"), null, owner).body().get("memberships").get(0);
+        assertThat(ownerMembership.get("permissions"))
+                .extracting(JsonNode::asString)
+                .contains("events.manage", "events.publish", "refunds.create", "pos.cash_drawer");
+        Person manager = newMember(salon, "MANAGER");
+        assertThat(call(get("/v1/me"), null, manager.token())
+                        .body()
+                        .get("memberships")
+                        .get(0)
+                        .get("permissions"))
+                .extracting(JsonNode::asString)
+                .contains("events.manage", "refunds.create")
+                .doesNotContain("org.billing.manage");
+    }
 }

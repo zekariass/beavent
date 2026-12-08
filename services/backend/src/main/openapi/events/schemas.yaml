@@ -1706,6 +1706,64 @@ DoorTicketHitList:
       type: array
       items:
         $ref: '#/DoorTicketHit'
+MyDoorDate:
+  type: object
+  required: [occurrenceId, startsAt, endsAt, timezone, status]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+      description: IANA time zone of the date.
+    status:
+      type: string
+MyDoorAssignment:
+  type: object
+  required: [id, orgId, orgName, eventId, eventStatus, role, permissions, dates]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    orgId:
+      $ref: ../common/schemas.yaml#/Uuid
+    orgName:
+      type: string
+    eventId:
+      $ref: ../common/schemas.yaml#/Uuid
+    eventTitle:
+      type: string
+    eventStatus:
+      type: string
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: The one date the assignment is for; absent for every date of the event.
+    role:
+      type: string
+      description: The event role (`EVENT_MANAGER`, `CHECK_IN`, `BOX_OFFICE`, `SUPPORT`, `HOST`; may grow).
+    permissions:
+      type: array
+      description: What the role allows for this event (organization permission codes).
+      items:
+        type: string
+    validFrom:
+      $ref: ../common/schemas.yaml#/Instant
+    validUntil:
+      $ref: ../common/schemas.yaml#/Instant
+    dates:
+      type: array
+      items:
+        $ref: '#/MyDoorDate'
+MyDoorAssignmentList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/MyDoorAssignment'
 DoorConflictScan:
   type: object
   required: [scanId, deviceId, deviceName, scannedAt, receivedAt]

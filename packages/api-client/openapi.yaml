@@ -6712,6 +6712,22 @@ paths:
                 $ref: '#/components/schemas/TicketCheck'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /v1/me/door-assignments:
+    get:
+      tags:
+        - Door
+      operationId: listMyDoorAssignments
+      summary: The events the signed-in person is assigned to work at the door
+      description: 'The person''s current event assignments (`CHECK_IN`, `BOX_OFFICE`, `EVENT_MANAGER`, ...) in every organization they belong to: only those that hold now, for an event that is not over, with the dates still to work (a day''s grace after the end; cancelled dates left out), soonest first, up to 50. It does not list what the person''s organization role already reaches (an owner or a manager sees every event through the organizer''s events list). Not cached.'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyDoorAssignmentList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /v1/me/tickets:
     get:
       tags:
@@ -14498,6 +14514,7 @@ components:
         - roleName
         - isOwner
         - capabilities
+        - permissions
       properties:
         orgId:
           $ref: '#/components/schemas/Uuid'
@@ -14513,6 +14530,11 @@ components:
           type: boolean
         capabilities:
           type: array
+          items:
+            type: string
+        permissions:
+          type: array
+          description: The organization-level permission codes the person holds in this organization (an owner holds all of them). What an assignment to one event or date adds for that event only is not here; see `GET /v1/me/door-assignments`.
           items:
             type: string
     Me:
@@ -20138,6 +20160,78 @@ components:
       properties:
         valid:
           type: boolean
+    MyDoorDate:
+      type: object
+      required:
+        - occurrenceId
+        - startsAt
+        - endsAt
+        - timezone
+        - status
+      properties:
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+          description: IANA time zone of the date.
+        status:
+          type: string
+    MyDoorAssignment:
+      type: object
+      required:
+        - id
+        - orgId
+        - orgName
+        - eventId
+        - eventStatus
+        - role
+        - permissions
+        - dates
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        orgId:
+          $ref: '#/components/schemas/Uuid'
+        orgName:
+          type: string
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        eventTitle:
+          type: string
+        eventStatus:
+          type: string
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+          description: The one date the assignment is for; absent for every date of the event.
+        role:
+          type: string
+          description: The event role (`EVENT_MANAGER`, `CHECK_IN`, `BOX_OFFICE`, `SUPPORT`, `HOST`; may grow).
+        permissions:
+          type: array
+          description: What the role allows for this event (organization permission codes).
+          items:
+            type: string
+        validFrom:
+          $ref: '#/components/schemas/Instant'
+        validUntil:
+          $ref: '#/components/schemas/Instant'
+        dates:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyDoorDate'
+    MyDoorAssignmentList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyDoorAssignment'
     TicketTransferOffer:
       type: object
       description: Whom to give the ticket to, exactly one of `phone` and `email`.
