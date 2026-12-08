@@ -21,6 +21,7 @@ ALTER TABLE marketing.campaign_recipients
   ADD COLUMN channel       text NOT NULL DEFAULT 'SMS' CHECK (channel IN ('SMS','EMAIL','PUSH','WHATSAPP','TELEGRAM')),
   ADD COLUMN queued_at     timestamptz NOT NULL DEFAULT now(),
   ADD COLUMN cost_minor    bigint,
+  ADD COLUMN cost_currency char(3) REFERENCES ref.currencies(code),
   ADD COLUMN segments      integer,
   ADD COLUMN automation_id uuid,
   ADD COLUMN period_key    text;

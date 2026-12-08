@@ -308,8 +308,11 @@ class Outreach {
                 """
                 INSERT INTO marketing.campaign_recipients
                   (id, org_id, campaign_id, automation_id, period_key, customer_id, user_id, destination_hash, token,
-                   channel, queued_at, cost_minor, segments)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::timestamptz, ?, ?) ON CONFLICT DO NOTHING
+                   channel, queued_at, cost_minor, cost_currency, segments)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::timestamptz, ?,
+                        (SELECT m.default_currency FROM tenant.organizations o
+                           JOIN ref.markets m ON m.id = o.home_market_id WHERE o.id = ?), ?)
+                ON CONFLICT DO NOTHING
                 """,
                 recipient,
                 orgId,
@@ -323,6 +326,7 @@ class Outreach {
                 channel,
                 now.toString(),
                 unitCost(channel, segments),
+                orgId,
                 "SMS".equals(channel) ? segments : null);
         if (inserted == 0) {
             return false;
