@@ -287,4 +287,71 @@ flush first). (2) **New finding:** for an organizer whose first event has not ta
 per-organizer advisory lock for the pre-event sales cap (`PreEventCap`, docs/04 §3) and keeps it to the commit of the checkout,
 so that organizer's orders are placed one at a time: 37 % of the checkout samples above were waits for it and "place order"
 averaged 3.5 s. It does not apply to an organizer who has held an event; the same remedy (take the lock as late as possible)
-would apply.
+would apply. Fixed in section 8.
+
+
+## 8. A new organizer's orders are placed concurrently (L11, 8 Dec 2026, branch `perf/pre-event-cap-lock`)
+
+**Where the 3.5 s went.** Two things made one organizer's orders queue, and the cap lock hid the second.
+
+1. The pre-event sales cap (`PreEventCap`, docs/04 §3) took its per-organizer advisory lock **before** the pricing and kept it to
+   the commit: about 30 statements of the checkout (order, lines, fees, forms, stock, payment plan, announcement) ran one organizer
+   at a time. `pg_stat_activity` sampled every 0.2 s during `onsale-paid` (`--capacity 400 --buyers 150 --vus 30`): **39 of 145
+   active samples (27 %) were waits for that advisory lock**.
+2. Behind it, the legal entity's order counter row (`commerce.document_sequences`, numbers are gapless, so the row is locked from
+   `next_document_number` to the commit) was taken as the order's first write. It serialises every organizer's orders, cap or not,
+   from the number to the commit. Removing only the cap lock would have moved the queue to this row.
+
+The exposure sum itself is not the cost (one statement; the plan 6.4 definition: orders waiting for payment or confirmed, not box
+office, for dates still to come, after refunds). It grows with the organizer's orders, which is why it must not run early under a
+lock.
+
+**What changed (no migration; what counts toward the cap is exactly as before).**
+
+- `PreEventCap.check` is the unlocked first look (price check, and the start of the checkout, so that once the cap is reached a
+  buyer costs nothing). `PreEventCap.settle` is the guarantee: called as one of the **last** statements of the order's transaction,
+  after the order and its reservation are written, it takes the per-organizer advisory lock, sums the organizer's exposure (this
+  order included, it is in the same transaction) and refuses with `PRE_EVENT_SALES_CAP` when that is over the cap; the
+  transaction rolls back (stock, order, number). Settlers go one at a time and each sees what the ones before it committed, so a
+  burst admits at most what fits (`floor(cap / price)` for equal orders) and the rest get `PRE_EVENT_SALES_CAP`. The lock is held
+  for one statement plus the commit and it is a leaf of the lock order (nothing is waited for while holding it), so it cannot join
+  a deadlock; different organizers never meet.
+- The checkout writes the order under a provisional number (`~<order id>`, never visible: it is replaced in the same transaction)
+  and takes the order counter (`Orders.assignNumber`) just before the stock, after the forms, access codes, payment plan and
+  announcement. The lock order is unchanged where it matters (counter, then stock rows in bucket order). An order that uses a
+  promotion is numbered at once, because the promotion's row is locked to the commit too and the two must be taken in the same
+  order as in box office (counter, then promotion). Box office and bookings are untouched.
+- Idempotent retries are unchanged (they are answered before the order is placed); a refused order leaves nothing behind (numbers
+  stay gapless, tested).
+
+**Measured** (the same `onsale-paid` settings, a new organizer each time, API on its own database; the host was loaded by other
+work, load average 34 to 67 before and 22 to 48 after, so wall-clock numbers are **not** comparable):
+
+| Run                          | Samples waiting for a lock (of active or idle-in-transaction) | Of them, the cap's advisory lock | Place order p50 / p95 (client) | Quote p50 / p95 (not touched by the change) |
+| ---------------------------- | ------------------------------------------------------------- | -------------------------------- | ------------------------------ | ------------------------------------------- |
+| Before                       | 40 of 145 (28 %)                                              | 39                               | 5.2 s / 10.6 s                 | 0.6 s / 4.3 s                               |
+| After                        | 9 of 162 (6 %)                                                | 0                                | 7.6 s / 12.9 s                 | 2.8 s / 5.6 s                               |
+
+The lock waits fell by four fifths and the cap lock is no longer waited for at all; the remaining waits are the counter row (held
+for about 6 statements instead of about 30) and, for the very first orders of a new organizer, the insert of its counter row.
+The wall-clock numbers did not improve in this run: the quote, which the change does not touch, was four times slower in the
+second run, so the host, not the code, set them (relative to the quote, place order went from 8.4 times to 2.7 times at the median
+and stayed at about 2.3 to 2.5 times at p95). One request in the second run failed with a Redis timeout in the rate limiter of
+the quote (host overload), which is why that run's harness check on server errors reads FAIL; every data invariant held in both
+runs. **The 3.5 s is to be re-measured on quieter hardware**; the test `PreEventCapTests` shows the guarantee, not the speed.
+
+**Options weighed.**
+
+- *An incremental per-organizer exposure counter* (`UPDATE ... SET exposure = exposure + ? WHERE exposure + ? <= cap`). Not taken:
+  the definition depends on time (an order stops counting when its date ends, with no event to hook), on refunds of single lines,
+  on cancel, expiry, expiry sweeps, bulk cancel, reschedules and box-office returns, so every missed place leaks cap
+  permanently, and a nightly repair would be needed anyway. The sum is always right by construction.
+- *An index for the sum* (`commerce.orders (org_id) WHERE status IN ('PENDING_PAYMENT','CONFIRMED')`). Not added: the sum now runs
+  for one statement under a lock that nothing else waits behind; revisit if one organizer has tens of thousands of orders before
+  their first event (expired orders accumulate).
+- *Taking only the cap lock late* (leaving the number first). The measured queue just moves to the counter row.
+- *Reserving the stock before the number.* Would invert the counter-then-stock order that box office uses: a deadlock.
+
+**Left.** The counter row is still taken per legal entity from just before the stock to the commit, so one organizer's orders
+overlap everywhere except in their last statements; if that binds, a deferred number at commit (as for the manifest, V9_07) would
+remove it. The per-promotion row (orders with a promotion code) is unchanged.

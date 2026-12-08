@@ -63,14 +63,19 @@ class PreEventCap {
                         """, orgId, now.toString()).fetchOne(0, Boolean.class);
     }
 
-    Status status(DSLContext db, UUID orgId, Instant now) {
-        if (tookPlace(db, orgId, now)) return new Status(false, 0, 0);
+    /** The organizer's limit: their own in {@code trust.risk_profiles} when the platform set one, else the default. */
+    private long limit(UUID orgId) {
         // The platform's own limit for the organizer: a table the organizer's role cannot read.
         Long own = system.resultQuery(
                         "SELECT max_outstanding_receivable_minor FROM trust.risk_profiles WHERE org_id = ?", orgId)
                 .fetchOptional(0, Long.class)
                 .orElse(null);
-        long sold = db.resultQuery("""
+        return own != null ? own : defaultCapMinor;
+    }
+
+    /** What is paid or waiting for payment for dates still to come, after refunds (the order being placed included). */
+    private static long exposure(DSLContext db, UUID orgId, Instant now) {
+        return db.resultQuery("""
                         SELECT coalesce(sum(o.total_minor - coalesce((SELECT sum(l.refunded_minor)
                                   FROM commerce.order_lines l WHERE l.order_id = o.id), 0)), 0)
                           FROM commerce.orders o
@@ -80,31 +85,49 @@ class PreEventCap {
                                         WHERE l.order_id = o.id AND l.line_type = 'TICKET'
                                           AND occ.ends_at > ?::timestamptz)
                         """, orgId, now.toString()).fetchOne(0, Long.class);
-        return new Status(true, own != null ? own : defaultCapMinor, sold);
+    }
+
+    Status status(DSLContext db, UUID orgId, Instant now) {
+        if (tookPlace(db, orgId, now)) return new Status(false, 0, 0);
+        return new Status(true, limit(orgId), exposure(db, orgId, now));
     }
 
     /**
-     * Refuses an order that would take the organizer's online sales over the cap. Runs in the order's transaction: for an
-     * organizer the cap holds for it first waits for the orders placed at the same moment, so two cannot both fit.
+     * Turns away an order that would already take the organizer's online sales over the cap, without waiting for anyone
+     * and without reserving anything: for a price check, and as the first look of a checkout, so that a buyer who cannot
+     * be served costs nothing once the cap is reached. It is not the guarantee; {@link #settle} is.
      *
      * @throws ApiException {@code CONFLICT} with {@code reason = PRE_EVENT_SALES_CAP}
      */
-    void require(DSLContext db, UUID orgId, long orderTotalMinor, Instant now) {
-        check(db, orgId, orderTotalMinor, now, true);
+    void check(DSLContext db, UUID orgId, long orderTotalMinor, Instant now) {
+        if (orderTotalMinor <= 0 || tookPlace(db, orgId, now)) return;
+        Status status = status(db, orgId, now);
+        if (status.applies() && status.soldMinor() + orderTotalMinor > status.capMinor()) throw paused();
     }
 
-    /** As {@link #require} but without waiting for orders being placed (for a price check, which reserves nothing). */
-    void check(DSLContext db, UUID orgId, long orderTotalMinor, Instant now, boolean lock) {
+    /**
+     * The guarantee: called in the order's own transaction <em>after</em> the order and its reservation are written, as
+     * one of its last statements. It waits, under a per-organizer advisory lock, for the orders being settled at the same
+     * moment, then sums what the organizer has sold, this order included (written by this transaction, so it is seen),
+     * and refuses (the transaction rolls back) when that is over the cap. Settling one at a time, each seeing what the
+     * ones before it committed, means a burst can never take the total over the cap. The lock is held for this one
+     * statement and the commit: the placement itself (pricing, lines, fees, stock) runs concurrently, the lock is the
+     * last thing taken and nothing is waited for while holding it (a leaf of the lock order), and different organizers
+     * never meet.
+     *
+     * @throws ApiException {@code CONFLICT} with {@code reason = PRE_EVENT_SALES_CAP}
+     */
+    void settle(DSLContext db, UUID orgId, long orderTotalMinor, Instant now) {
         if (orderTotalMinor <= 0 || tookPlace(db, orgId, now)) return;
-        if (lock) {
-            db.execute("select pg_advisory_xact_lock(hashtextextended(?, 0))", "events.sales-cap:" + orgId);
-        }
-        Status status = status(db, orgId, now);
-        if (status.applies() && status.soldMinor() + orderTotalMinor > status.capMinor()) {
-            throw new ApiException(
-                    ProblemCode.CONFLICT,
-                    "Online ticket sales for this event are paused for now.",
-                    Map.of("reason", REASON));
-        }
+        long cap = limit(orgId);
+        db.execute("select pg_advisory_xact_lock(hashtextextended(?, 0))", "events.sales-cap:" + orgId);
+        if (exposure(db, orgId, now) > cap) throw paused();
+    }
+
+    private static ApiException paused() {
+        return new ApiException(
+                ProblemCode.CONFLICT,
+                "Online ticket sales for this event are paused for now.",
+                Map.of("reason", REASON));
     }
 }
