@@ -1161,6 +1161,10 @@ class EventsService implements Events, EventPages {
             // A draft has sold nothing: its capacity buckets, ticket types and dates go, and with them the instructor
             // and room a class held (their reservations are the dates' own).
             system.execute("DELETE FROM events.inventory_buckets WHERE event_id = ?", eventId);
+            // What buyers are asked, the codes and the add-ons of a draft (plan 6.4) go with it.
+            system.execute("DELETE FROM events.event_questions WHERE event_id = ?", eventId);
+            system.execute("DELETE FROM events.access_codes WHERE event_id = ?", eventId);
+            system.execute("DELETE FROM events.extras WHERE event_id = ?", eventId);
             system.execute("DELETE FROM events.ticket_types WHERE event_id = ?", eventId);
             system.execute("DELETE FROM events.occurrences WHERE event_id = ?", eventId);
             system.execute("DELETE FROM events.events WHERE id = ?", eventId);

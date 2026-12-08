@@ -21,6 +21,9 @@ public interface Attendees {
      *     (the organizer took it back)
      * @param checkIn {@code NOT_ARRIVED}, {@code INSIDE} or {@code LEFT}
      * @param phone the holder's phone number, only when the caller may see contact details (so is {@code email})
+     * @param answers what the buyer answered to the organizer's questions: the ones for the whole order, and the ones for
+     *     this ticket
+     * @param extras the add-ons the order bought, to hand over at the event; listed with the first ticket of the order
      */
     record Attendee(
             UUID ticketId,
@@ -41,7 +44,22 @@ public interface Attendees {
             String checkIn,
             int entryCount,
             Instant firstAdmittedAt,
-            Instant issuedAt) {}
+            Instant issuedAt,
+            List<Answer> answers,
+            List<Extra> extras) {}
+
+    /** An add-on of the order to hand over: what it is and how many. */
+    record Extra(UUID extraId, Map<String, String> name, int quantity) {}
+
+    /**
+     * One answer to a question.
+     *
+     * @param scope {@code ORDER} or {@code ATTENDEE}
+     * @param text what was typed, for a text question
+     * @param choice the answer chosen, in each language, for a choice question
+     */
+    record Answer(
+            UUID questionId, Map<String, String> question, String scope, String text, Map<String, String> choice) {}
 
     /**
      * @param occurrenceId one date; every date when absent
@@ -124,8 +142,25 @@ public interface Attendees {
             Money money,
             List<TypeSales> types) {}
 
+    /**
+     * The cap on online ticket sales before the organizer's first event is over (docs/04 §3): what may be sold, and what
+     * has been paid or is waiting for payment for dates still to come.
+     *
+     * @param reached no more paid tickets are sold online until an event takes place or the cap is raised
+     */
+    record SalesCap(long capMinor, long soldMinor, boolean reached) {}
+
+    /**
+     * @param salesCap present while the cap holds for the organizer (it has no event that took place yet)
+     */
     record SalesReport(
-            String currency, int orders, int ticketsSold, int checkedIn, Money money, List<DateSales> dates) {}
+            String currency,
+            int orders,
+            int ticketsSold,
+            int checkedIn,
+            Money money,
+            List<DateSales> dates,
+            SalesCap salesCap) {}
 
     SalesReport sales(UUID orgId, UUID eventId);
 }

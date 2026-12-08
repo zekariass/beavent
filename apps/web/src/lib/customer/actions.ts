@@ -17,7 +17,8 @@ import {
   takePendingTokens,
 } from "@/lib/customer/session";
 
-export type Result<T> = { ok: true; value: T } | { ok: false; code?: string; message: string };
+export type Result<T> =
+  { ok: true; value: T } | { ok: false; code?: string; message: string; reason?: string };
 
 /** Step 1 of signing in on the public site: a code to the phone. */
 export async function sendSignInCode(

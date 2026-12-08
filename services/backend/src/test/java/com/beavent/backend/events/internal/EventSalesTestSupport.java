@@ -61,6 +61,11 @@ abstract class EventSalesTestSupport extends ApiTestSupport {
     Live live(String title, boolean paymentsReady, List<Map<String, Object>> types) throws Exception {
         Salon salon = newSalon("Checkout " + UUID.randomUUID().toString().substring(0, 6));
         if (paymentsReady) makePaymentsReady(salon);
+        return liveIn(salon, title, types);
+    }
+
+    /** A published event of an organization that exists: its first goes through review, a later one is approved too. */
+    Live liveIn(Salon salon, String title, List<Map<String, Object>> types) throws Exception {
         String orgSlug = system.resultQuery("SELECT slug::text FROM tenant.organizations WHERE id = ?", salon.id())
                 .fetchOne(0, String.class);
         String token = salon.owner().token();
@@ -102,12 +107,14 @@ abstract class EventSalesTestSupport extends ApiTestSupport {
         assertThat(call(post(path(salon, "/" + id + "/submit")), Map.of(), token)
                         .status())
                 .isEqualTo(200);
-        assertThat(call(
-                                post("/v1/admin/events/" + id + "/decision"),
-                                Map.of("decision", "APPROVE", "reason", "Clear and complete."),
-                                staff())
-                        .status())
-                .isEqualTo(200);
+        if (!call(get(path(salon, "/" + id)), null, token).text("status").equals("PUBLISHED")) {
+            assertThat(call(
+                                    post("/v1/admin/events/" + id + "/decision"),
+                                    Map.of("decision", "APPROVE", "reason", "Clear and complete."),
+                                    staff())
+                            .status())
+                    .isEqualTo(200);
+        }
         JsonNode event = call(get(path(salon, "/" + id)), null, token).body();
         assertThat(event.get("status").asString()).isEqualTo("PUBLISHED");
         return new Live(

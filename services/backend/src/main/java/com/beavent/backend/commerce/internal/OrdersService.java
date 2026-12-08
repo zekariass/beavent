@@ -92,29 +92,39 @@ class OrdersService implements Orders {
         return place(orgId, basket, status, expiresAt, actorUserId, null, null);
     }
 
-    /** What a ticket line sells, by its index in the basket. */
-    record TicketRef(UUID ticketTypeId, UUID occurrenceId) {}
+    /** What a line of an event order sells, by its index in the basket: a ticket type, or an add-on. */
+    record TicketRef(UUID ticketTypeId, UUID occurrenceId, UUID extraId) {}
 
     @Override
     public Quote quoteTickets(UUID orgId, TicketBasket basket) {
         Basket plain = plain(basket);
-        return toQuote(price(
-                orgId,
-                plain,
-                entitySeller(basket.legalEntityId()),
-                ticketItems(
-                        plain.lines(),
-                        basket.lines().stream().map(TicketLine::ticketTypeId).toList())));
+        return toQuote(
+                price(orgId, plain, entitySeller(basket.legalEntityId()), ticketItems(plain.lines(), refsOf(basket))));
+    }
+
+    /** What each line of the basket sells: the tickets, then the add-ons, in the order of the basket's lines. */
+    private static Map<Integer, TicketRef> refsOf(TicketBasket basket) {
+        Map<Integer, TicketRef> refs = new HashMap<>();
+        int i = 0;
+        for (TicketLine line : basket.lines()) {
+            refs.put(i++, new TicketRef(line.ticketTypeId(), line.occurrenceId(), null));
+        }
+        for (ExtraLine extra : basket.extras()) {
+            refs.put(i++, new TicketRef(null, extra.occurrenceId(), extra.extraId()));
+        }
+        return refs;
     }
 
     @Override
     public Placed placeTickets(UUID orgId, TicketBasket basket, String status, Instant expiresAt, UUID actorUserId) {
-        Map<Integer, TicketRef> refs = new HashMap<>();
-        for (int i = 0; i < basket.lines().size(); i++) {
-            TicketLine line = basket.lines().get(i);
-            refs.put(i, new TicketRef(line.ticketTypeId(), line.occurrenceId()));
-        }
-        return place(orgId, plain(basket), status, expiresAt, actorUserId, entitySeller(basket.legalEntityId()), refs);
+        return place(
+                orgId,
+                plain(basket),
+                status,
+                expiresAt,
+                actorUserId,
+                entitySeller(basket.legalEntityId()),
+                refsOf(basket));
     }
 
     /** A ticket basket as the pricing code knows baskets: lines of type {@code TICKET} without a catalogue item. */
@@ -124,11 +134,15 @@ class OrdersService implements Orders {
             lines.add(
                     new LineInput("TICKET", null, null, null, null, l.description(), l.quantity(), l.unitPriceMinor()));
         }
+        // Add-ons come after the tickets, each belonging to the first ticket line.
+        for (ExtraLine x : b.extras()) {
+            lines.add(new LineInput("EXTRA", null, null, null, 0, x.description(), x.quantity(), x.unitPriceMinor()));
+        }
         return new Basket(
                 null, b.customerId(), b.buyerUserId(), b.channel(), b.currency(), lines, b.promoCode(), null, b.at());
     }
 
-    private List<OrderPricing.Item> ticketItems(List<LineInput> lines, List<UUID> ticketTypeIds) {
+    private List<OrderPricing.Item> ticketItems(List<LineInput> lines, Map<Integer, TicketRef> refs) {
         List<OrderPricing.Item> items = new ArrayList<>();
         for (int i = 0; i < lines.size(); i++) {
             LineInput in = lines.get(i);
@@ -136,10 +150,14 @@ class OrdersService implements Orders {
                 throw new ApiException(
                         ProblemCode.VALIDATION_FAILED, "Quantities are positive and prices not negative.");
             }
-            String category = dsl.select(TICKET_TYPES.TAX_CATEGORY_CODE)
-                    .from(TICKET_TYPES)
-                    .where(TICKET_TYPES.ID.eq(ticketTypeIds.get(i)))
-                    .fetchOne(TICKET_TYPES.TAX_CATEGORY_CODE);
+            TicketRef ref = refs.get(i);
+            String category = ref.extraId() != null
+                    ? dsl.fetchOne("SELECT tax_category_code FROM events.extras WHERE id = ?", ref.extraId())
+                            .get(0, String.class)
+                    : dsl.select(TICKET_TYPES.TAX_CATEGORY_CODE)
+                            .from(TICKET_TYPES)
+                            .where(TICKET_TYPES.ID.eq(ref.ticketTypeId()))
+                            .fetchOne(TICKET_TYPES.TAX_CATEGORY_CODE);
             if (category == null) throw new ApiException(ProblemCode.NOT_FOUND, "Unknown ticket type.");
             items.add(new OrderPricing.Item(in, null, null, category));
         }
@@ -183,18 +201,8 @@ class OrdersService implements Orders {
         if (status.equals("PENDING_PAYMENT") && expiresAt == null) {
             throw new IllegalArgumentException("A pending order needs expiresAt");
         }
-        Priced priced = entity == null
-                ? price(orgId, basket)
-                : price(
-                        orgId,
-                        basket,
-                        entity,
-                        ticketItems(
-                                basket.lines(),
-                                java.util.stream.IntStream.range(
-                                                0, basket.lines().size())
-                                        .mapToObj(i -> refs.get(i).ticketTypeId())
-                                        .toList()));
+        Priced priced =
+                entity == null ? price(orgId, basket) : price(orgId, basket, entity, ticketItems(basket.lines(), refs));
         // The buyer saw a price with their code in it: never place at another price without telling them.
         if (priced.promo() != null && !priced.promo().status().equals("APPLIED")) {
             throw new ApiException(
@@ -380,6 +388,7 @@ class OrdersService implements Orders {
                     .set(ORDER_LINES.GIFT_CARD_PROGRAM_ID, in == null ? null : in.giftCardProgramId())
                     .set(ORDER_LINES.PRODUCT_VARIANT_ID, in == null ? null : in.productVariantId())
                     .set(ORDER_LINES.TICKET_TYPE_ID, ref == null ? null : ref.ticketTypeId())
+                    .set(ORDER_LINES.EXTRA_ID, ref == null ? null : ref.extraId())
                     .set(ORDER_LINES.OCCURRENCE_ID, ref == null ? null : ref.occurrenceId())
                     .set(ORDER_LINES.STAFF_ID, in == null ? null : in.staffId())
                     .set(ORDER_LINES.DESCRIPTION, line.description())
