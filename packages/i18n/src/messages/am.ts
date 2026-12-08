@@ -2564,4 +2564,9 @@ export const am: Catalogue = {
   "door.conflicts.decision.SECOND_STANDS": "ሁለተኛው መግቢያ ይጸናል",
   "door.conflicts.decided": "{decision} · {name}",
   "door.event.numbers": "የሽያጭ ቁጥሮች",
+  "portal.calendar.class": "ክፍል",
+  "portal.calendar.classSubstitute": "ምትክ",
+  "portal.calendar.classOpen": "ይህን ክፍል ይክፈቱ፦ {title}",
+  "events.class.checkOutsideHours":
+    "ምንም አይጋጭም፤ ነገር ግን አሠልጣኙ ከእነዚህ ቀኖች ውስጥ በ{count} ቀን አይሠሩም (የሥራ ሰዓታቸውን ይመልከቱ)። አሁንም ማስቀመጥ ይችላሉ።",
 };

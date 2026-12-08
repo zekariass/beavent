@@ -2682,6 +2682,11 @@ export const en = {
   "door.conflicts.decision.SECOND_STANDS": "Second entry stands",
   "door.conflicts.decided": "{decision} · {name}",
   "door.event.numbers": "Sales numbers",
+  "portal.calendar.class": "Class",
+  "portal.calendar.classSubstitute": "Substitute",
+  "portal.calendar.classOpen": "Open this class: {title}",
+  "events.class.checkOutsideHours":
+    "Nothing clashes, but the instructor is not working on {count} of these dates (see their working hours). You can still save.",
 } as const;
 
 export type MessageKey = keyof typeof en;

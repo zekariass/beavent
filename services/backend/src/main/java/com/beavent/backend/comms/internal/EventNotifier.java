@@ -25,15 +25,20 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Tells the people holding tickets when an organizer cancels an event or one of its dates, or moves a date (plan 6.6).
- * One message to each order's buyer, in their language, by the channels they have; the text says what happens to their
- * money or tickets. A redelivered announcement adds nothing: each message has a dedupe key.
+ * Tells the people holding tickets when an organizer cancels an event or one of its dates, or moves a date (plan 6.6),
+ * and when one date of a class has another instructor or room (plan 6.7). One message to each order's buyer (a class
+ * date: one to each person, whatever the number of their orders or tickets), in their language, by the channels they
+ * have; the text says what happens to their money or tickets. A redelivered announcement adds nothing: each message
+ * has a dedupe key. A class date that is moved or cancelled is told by the two messages above; nothing more is sent.
  */
 @Component
 class EventNotifier {
 
     static final String CANCELLED = "EVENT_CANCELLED";
     static final String POSTPONED = "EVENT_POSTPONED";
+    /** One date of a class has another instructor or room (plan 6.7); the tickets stay valid. */
+    static final String CLASS_CHANGED = "EVENT_CLASS_CHANGED";
+
     private static final String CONSUMER = "comms.events";
     private static final TypeReference<Map<String, String>> TEXTS = new TypeReference<>() {};
 
@@ -78,6 +83,20 @@ class EventNotifier {
                             body.has("refundWindowEndsAt")
                                     ? Instant.parse(
                                             body.get("refundWindowEndsAt").asString())
+                                    : null,
+                            Instant.now());
+                case "event.class_date_changed" ->
+                    classChanged(
+                            orgId,
+                            eventId,
+                            actionId,
+                            UUID.fromString(body.get("occurrenceId").asString()),
+                            body.has("instructorStaffId")
+                                    ? UUID.fromString(
+                                            body.get("instructorStaffId").asString())
+                                    : null,
+                            body.has("roomResourceId")
+                                    ? UUID.fromString(body.get("roomResourceId").asString())
                                     : null,
                             Instant.now());
                 default -> {}
@@ -186,6 +205,73 @@ class EventNotifier {
                 data.put("refundUntil", refundUntil.toString());
             }
             tell(orgId, POSTPONED, actionId, order, data, now);
+        }
+    }
+
+    /**
+     * Runs in a system transaction. One message to each person holding a valid ticket for the date (the buyer of the
+     * order, a guest by the phone or email on the order, and whoever a ticket was passed to), whatever the number of
+     * orders or tickets; deduped by the change and the person.
+     */
+    void classChanged(
+            UUID orgId, UUID eventId, UUID actionId, UUID occurrenceId, UUID staffId, UUID roomId, Instant now) {
+        Record date = system.resultQuery(
+                        "SELECT starts_at, timezone, status FROM events.occurrences WHERE id = ? AND event_id = ?",
+                        occurrenceId,
+                        eventId)
+                .fetchOne();
+        if (date == null || "CANCELLED".equals(date.get("status", String.class))) return; // the cancellation says it
+        Map<String, Object> data = new LinkedHashMap<>(about(orgId, eventId));
+        data.put(
+                "startsAt",
+                date.get("starts_at", OffsetDateTime.class).toInstant().toString());
+        data.put("timezone", date.get("timezone", String.class));
+        if (staffId != null) {
+            data.put(
+                    "instructorName",
+                    system.resultQuery(
+                                    "SELECT display_name FROM team.staff WHERE id = ? AND org_id = ?", staffId, orgId)
+                            .fetchOne(0, String.class));
+        }
+        if (roomId != null) {
+            data.put(
+                    "roomName",
+                    system.resultQuery("SELECT name FROM catalog.resources WHERE id = ? AND org_id = ?", roomId, orgId)
+                            .fetchOne(0, String.class));
+        }
+        // People, not tickets: a buyer with an account (or a guest's customer), and a holder a ticket was passed to.
+        Map<String, Record> people = new LinkedHashMap<>();
+        for (Record r : system.resultQuery("""
+                        SELECT DISTINCT o.buyer_user_id AS user_id,
+                               CASE WHEN o.buyer_user_id IS NULL THEN o.customer_id END AS customer_id
+                          FROM events.tickets t JOIN commerce.orders o ON o.id = t.order_id
+                         WHERE t.occurrence_id = ? AND t.status = 'VALID' AND o.org_id = ?
+                           AND o.status IN ('CONFIRMED','COMPLETED')
+                           AND (o.buyer_user_id IS NOT NULL OR o.customer_id IS NOT NULL)
+                        UNION
+                        SELECT DISTINCT t.holder_user_id, NULL::uuid
+                          FROM events.tickets t
+                         WHERE t.occurrence_id = ? AND t.status = 'VALID' AND t.org_id = ?
+                           AND t.holder_user_id IS NOT NULL
+                        """, occurrenceId, orgId, occurrenceId, orgId)
+                .fetch()) {
+            UUID user = r.get("user_id", UUID.class);
+            UUID customer = r.get("customer_id", UUID.class);
+            people.putIfAbsent(user != null ? "u:" + user : "c:" + customer, r);
+        }
+        for (Map.Entry<String, Record> p : people.entrySet()) {
+            system.insertInto(NOTIFICATIONS)
+                    .set(NOTIFICATIONS.ID, Ids.newId())
+                    .set(NOTIFICATIONS.ORG_ID, orgId)
+                    .set(NOTIFICATIONS.RECIPIENT_USER_ID, p.getValue().get("user_id", UUID.class))
+                    .set(NOTIFICATIONS.RECIPIENT_CUSTOMER_ID, p.getValue().get("customer_id", UUID.class))
+                    .set(NOTIFICATIONS.CATEGORY, "TRANSACTIONAL")
+                    .set(NOTIFICATIONS.TEMPLATE_CODE, CLASS_CHANGED)
+                    .set(NOTIFICATIONS.DATA, JSONB.valueOf(json.writeValueAsString(data)))
+                    .set(NOTIFICATIONS.DEDUPE_KEY, CLASS_CHANGED + ":" + actionId + ":" + p.getKey())
+                    .set(NOTIFICATIONS.SEND_AFTER, now.atOffset(ZoneOffset.UTC))
+                    .onConflictDoNothing()
+                    .execute();
         }
     }
 }

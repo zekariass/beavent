@@ -4861,7 +4861,7 @@ export interface paths {
         put?: never;
         /**
          * Look for clashes of a class setup without saving it
-         * @description Needs `events.manage`. Answers `ok` or the `clashes` that saving the same setup would meet, against the dates the event has now.
+         * @description Needs `events.manage`. Answers `ok` or the `clashes` that saving the same setup would meet, against the dates the event has now, and `outsideHours`: the dates when the instructor is not working, a warning that does not stop a save.
          */
         post: operations["checkClass"];
         delete?: never;
@@ -8752,6 +8752,30 @@ export interface components {
             reason: "BREAK" | "MEETING" | "TRAINING" | "TIME_OFF" | "PERSONAL" | "MAINTENANCE" | "OTHER";
             title?: string | null;
         };
+        /** @description One date of a class in the calendar. Changing it is done on the event's Class step. */
+        CalendarClass: {
+            /**
+             * @description An open text; `CLASS` today. Clients show what they know and ignore the rest.
+             * @example CLASS
+             */
+            kind: string;
+            occurrenceId: components["schemas"]["Uuid"];
+            eventId: components["schemas"]["Uuid"];
+            /** @description The class event's status (`DRAFT` also holds the time). An open text. */
+            eventStatus: string;
+            /** @description The class's title per language. */
+            title: {
+                [key: string]: string;
+            };
+            staffId: components["schemas"]["Uuid"];
+            /** Format: uuid */
+            roomId?: string | null;
+            roomName?: string | null;
+            start: components["schemas"]["Instant"];
+            end: components["schemas"]["Instant"];
+            /** @description This date's instructor or room differs from the series' own. */
+            substitute: boolean;
+        };
         Calendar: {
             locationId: components["schemas"]["Uuid"];
             timezone: string;
@@ -8762,6 +8786,8 @@ export interface components {
             staff: components["schemas"]["CalendarColumn"][];
             appointments: components["schemas"]["CalendarAppointment"][];
             blocks: components["schemas"]["CalendarBlock"][];
+            /** @description Class dates (plan 6.7) in their instructor's column, read-only; each class date is one item, not one for the instructor and one for the room. Optional: older servers do not send it. */
+            classes?: components["schemas"]["CalendarClass"][];
         };
         AppointmentStatus: {
             /** @enum {string} */
@@ -11012,9 +11038,16 @@ export interface components {
             label?: string;
             otherEventId?: components["schemas"]["Uuid"];
         };
+        ClassOutsideHours: {
+            occurrenceId: components["schemas"]["Uuid"];
+            startsAt: components["schemas"]["Instant"];
+            endsAt: components["schemas"]["Instant"];
+        };
         ClassCheck: {
             ok: boolean;
             clashes: components["schemas"]["ClassClash"][];
+            /** @description Dates still to come when the instructor has no working time (rota pattern and shifts, less time off). A warning only: it does not make `ok` false and the class can still be saved. */
+            outsideHours?: components["schemas"]["ClassOutsideHours"][];
         };
         /** @description What one date changes. Whatever is left out stays as it is. */
         ClassChange: {
