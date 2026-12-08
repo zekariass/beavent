@@ -92,7 +92,7 @@ The date being worked is, in order: the device's own date (a device paired to on
 - **Offline double admission.** Two devices that were offline both let the person in and both said `ADMITTED`. Whichever reaches the server second (and the one that did not know: `offline` and `deviceResult: ADMITTED`, admission already made by another device) is recorded as `CONFLICT`, `detail: OFFLINE_DOUBLE_ADMISSION`, and a row in `events.scan_conflicts` (both scans, the ticket, the date) is written. **The person stays inside**, once (`entry_count` does not rise); nothing is reversed. The door manager lists them with `GET /v1/orgs/{orgId}/events/{eventId}/door/conflicts`. A device that knew (it sends `deviceResult: ALREADY_INSIDE`) gives a plain duplicate, not a conflict.
 - **Re-entry** is a property of the date (`events.occurrences.allow_reentry`, default off). An `OUT` scan sets `OUTSIDE`; an `IN` then gives `READMITTED` when allowed, else `ALREADY_INSIDE` with `REENTRY_NOT_ALLOWED`.
 
-### 3.3a Resolving a double entry (7.3, added 8 Dec 2026, migration `V7_05`)
+### 3.3a Resolving a double entry (7.3, added 8 Dec 2026, migration `V9_02`)
 
 `POST /v1/orgs/{orgId}/events/{eventId}/door/conflicts/{conflictId}/resolve` with `{ decision, note }` records **which of the two admissions stands** and why. The rules are deliberately conservative:
 
