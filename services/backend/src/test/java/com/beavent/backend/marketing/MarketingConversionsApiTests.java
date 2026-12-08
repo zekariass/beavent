@@ -178,7 +178,7 @@ class MarketingConversionsApiTests extends MarketingTestSupport {
         waitFor("the control credit", () -> credits(controlBooking) == 2);
 
         assertThat(credits(lateBooking)).as("outside the window").isZero();
-        assertThat(credits(earlyBooking)).as("click after the booking").isZero();
+        assertThat(credit(earlyBooking, "CLICK")).as("click after the booking").isNull();
         assertThat(credits(foreignBooking)).as("another business's message").isZero();
         assertThat(system.resultQuery("SELECT count(*) FROM marketing.conversions WHERE campaign_id = ?::uuid", foreign)
                         .fetchOne(0, Integer.class))

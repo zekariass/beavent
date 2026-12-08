@@ -22,6 +22,7 @@ import org.jooq.Record;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 @Component
@@ -32,12 +33,19 @@ class SegmentService implements MarketingSegments {
     private static final Pattern LANGUAGE = Pattern.compile("[a-z]{2,3}");
 
     private final DSLContext system;
+    private final TransactionTemplate transactions;
     private final JsonMapper json;
     private final Audit audit;
     private final Outreach outreach;
 
-    SegmentService(@SystemDb DSLContext system, JsonMapper json, Audit audit, Outreach outreach) {
+    SegmentService(
+            @SystemDb DSLContext system,
+            @SystemDb TransactionTemplate transactions,
+            JsonMapper json,
+            Audit audit,
+            Outreach outreach) {
         this.system = system;
+        this.transactions = transactions;
         this.json = json;
         this.audit = audit;
         this.outreach = outreach;
@@ -212,27 +220,29 @@ class SegmentService implements MarketingSegments {
         }
         UUID id = Ids.newId();
         try {
-            system.execute(
-                    "INSERT INTO marketing.segments (id, org_id, name, kind, definition, created_by)"
-                            + " VALUES (?, ?, ?, 'DYNAMIC', ?::jsonb, ?)",
-                    id,
-                    orgId,
-                    name.strip(),
-                    json.writeValueAsString(ok),
-                    userId);
+            transactions.executeWithoutResult(t -> {
+                system.execute(
+                        "INSERT INTO marketing.segments (id, org_id, name, kind, definition, created_by)"
+                                + " VALUES (?, ?, ?, 'DYNAMIC', ?::jsonb, ?)",
+                        id,
+                        orgId,
+                        name.strip(),
+                        json.writeValueAsString(ok),
+                        userId);
+                audit.record(new Audit.Entry(
+                        Audit.Actor.USER,
+                        userId,
+                        orgId,
+                        "segment.created",
+                        "marketing.segment",
+                        id.toString(),
+                        null,
+                        null,
+                        null));
+            });
         } catch (DuplicateKeyException e) {
             throw new ApiException(ProblemCode.CONFLICT, "There is already a segment with that name.");
         }
-        audit.record(new Audit.Entry(
-                Audit.Actor.USER,
-                userId,
-                orgId,
-                "segment.created",
-                "marketing.segment",
-                id.toString(),
-                null,
-                null,
-                null));
         return require(orgId, id);
     }
 

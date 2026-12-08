@@ -299,7 +299,7 @@ class MarketingSegmentsApiTests extends MarketingTestSupport {
                 .as("same name, other case")
                 .isEqualTo(409);
         assertThat(saveSegment(shop, "Nothing", Map.of()).status()).isEqualTo(400);
-        assertThat(saveSegment(shop, "Zero days", Map.of("lastVisitOlderThanDays", 0))
+        assertThat(saveSegment(shop, "Contradiction", Map.of("lastVisitOlderThanDays", 30, "lastVisitWithinDays", 60))
                         .status())
                 .isEqualTo(400);
         assertThat(saveSegment(shop, "Backwards", Map.of("visitsAtLeast", 5, "visitsAtMost", 2))

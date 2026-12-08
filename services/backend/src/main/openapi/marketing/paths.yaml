@@ -44,6 +44,8 @@ marketingAudience:
         $ref: ../common/responses.yaml#/Unauthorized
       '403':
         $ref: ../common/responses.yaml#/Forbidden
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
 marketingCampaigns:
   get:
     tags: [Marketing]
@@ -699,6 +701,8 @@ marketingAutomation:
         $ref: ../common/responses.yaml#/Unauthorized
       '403':
         $ref: ../common/responses.yaml#/Forbidden
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
 marketingAutomationMessages:
   get:
     tags: [Marketing]
