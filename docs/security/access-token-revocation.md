@@ -116,7 +116,7 @@ place for it.
 
 Plan 9.2, 8 December 2026. Code: `identity/AccountControl` (public API), `identity/internal/AccountControlService`,
 `PhoneChange`, `IdentifierChanges`; `admin/internal/UserDesk`; notices `platform/SecurityNotices` (written by
-`comms/internal/SecurityNoticeWriter`, texts in `SecurityTexts`). Migration `V9_09__account_actions.sql`.
+`comms/internal/SecurityNoticeWriter`, texts in `SecurityTexts`). Migration `V9_10__account_actions.sql`.
 
 | Action | Who | Needs | What happens |
 | --- | --- | --- | --- |
