@@ -2,9 +2,40 @@
 
 Source: plan 9.5, doc 06 §4. Owners use doc 06's names. Status is what the repo shows on 8 Dec 2026.
 
-**How to check:** the software checks none of these gates. The admin console shows only the **Markets** page (status, features) and, for some gates, other pages named below. Everything else is a manual check. "Seed" means a migration inserts rows; a seed row is not proof that the gate is met.
+**How to check:** since 8 Dec 2026 the backend computes most gates: `GET /v1/admin/markets/{marketId}/readiness` (permission `admin.markets.manage` in the market; market ids from `GET /v1/admin/markets`). There is no console screen for it yet, so staff call the API until one is built. The section "What the software checks now" below says what each gate reads. The "How to check" column of the tables is still the manual way and the source of what the checks read. "Seed" means a migration inserts rows; a seed row is not proof that the gate is met.
 
 Status words: **done**, **waiting on D-number**, **not started**, **not verified**.
+
+## What the software checks now
+
+`GET /v1/admin/markets/{marketId}/readiness` answers, for one market, 13 gates. Each has a `status`: `MET`, `NOT_MET`, `MANUAL` (a person has to confirm it; not yet) or `UNKNOWN` (the check could not run), a plain `detail` (what was found), `evidence` (the table or property read), the owner and the reference. `overall` is `READY` only when every gate is `MET`. Gate codes are stable.
+
+| Code | Checked by the software | `MET` when |
+| --- | --- | --- |
+| `LEGAL_DOCUMENTS` | `ref.legal_documents` and `ref.legal_document_versions`, the market's own rows or the global ones (`market_id` null) | Consumer terms, partner terms, privacy notice, refund policy and merchant agreement each have a version with `published_at` and `effective_at` in the past, in the market's default language and in English |
+| `TAX_RATES_VERIFIED` | `ref.tax_rates` for the market's country | At least one rate is in force today, none of the rates in force or still to come has `is_verified = false`, none has an empty `source_reference` |
+| `PAYMENT_CAPABILITIES_LIVE` | `payments.provider_capabilities` for the provider the deployment is set to (`beavent.payments.provider`, ArifPay by default, not always Chapa), the market's country and currency | At least one way to collect is `LIVE` with `verified_at`, and none is left `SANDBOX` or `SUSPENDED` (`PLANNED` ones are ignored). The detail says how many ways can refund through the provider's API and pay out. Proof of a real payment, refund and payout is what the finance **Provider** page demands before it flips a provider to `LIVE` |
+| `SMS_SENDER` | `beavent.sms.provider`, `comms.provider_accounts` (SMS), `comms.templates` (SMS) | The provider is not `log`, an `ACTIVE` SMS sender account exists for the market (or global), and active platform SMS templates exist in the default language and in English. `UNKNOWN` if the property is empty. A real code reaching a real phone is still yours to try |
+| `SUPPORT_CONTACTS` | `ref.markets.support_contacts` and `iam.user_staff_roles` | `phone`, `email`, `hours` and `escalation` are set (see the assumption below) and at least one staff member holds an active role scoped to the market |
+| `HOLIDAYS_SEEDED` | `ref.public_holidays` for the country | At least one holiday in the current year and one in the next (market time zone) |
+| `FEE_RULES_AND_PLAN_PRICES` | `billing.fee_rules`, `billing.plan_prices` | Active platform-wide rules in force now in the market currency for `MARKETPLACE_NEW_CLIENT`, `TICKET_SERVICE_FEE`, `PAYMENT_PROCESSING` and `PAYOUT_FEE`, and a price in force for every active public paid plan |
+| `RECONCILIATION_DRY_RUN` | `payments.provider_accounts` (platform, `LIVE`, `ACTIVE`), `payments.provider_statements`, `payments.statement_lines` | There is at least one such account, each has a `RECONCILED` statement, and none has an unmatched, mismatched or missing line left. No live account is `NOT_MET` |
+
+Gates only a person can judge. They show their facts and are `MANUAL` until staff confirm them (`PUT /v1/admin/markets/{marketId}/readiness/{gateCode}/confirmation` with a note; fresh code; audited; `DELETE` with a reason withdraws it). A confirmation is refused, and does not count, while the automatic part fails.
+
+| Code | Owner | What the software shows | What the person confirms |
+| --- | --- | --- | --- |
+| `RISK_DEFAULTS` | Finance, product, risk | The platform defaults in force (payout delay, approval threshold, refund exposure cap, pre-event sales cap; `NOT_MET` if one is zero or negative) | The figures are the ones agreed, and reserves in each business's profile. There is no per-market risk table; `trust.risk_profiles` is per business |
+| `TRANSLATIONS_REVIEWED` | Product | `ref.market_languages.status` (the default language and English must be `ENABLED`, else `NOT_MET`) | A native speaker reviewed every Amharic string and signed the list |
+| `BACKUP_RESTORE_DRILL` | Engineering | Instructions only | A drill on a production backup was done ([runbook](../ops/runbooks/backup-restore.md)) |
+| `EDGE_CLIENT_ADDRESS` | Engineering with hosting | Instructions only | SEC-07 done and tried (see "Manual launch checks")  |
+| `STORE_ACCOUNTS` | Ops | Instructions only | D11 items are in hand ([release.md](../release.md)) |
+
+**The guard.** `PUT /v1/admin/markets/{marketId}/status` moves a market to `PILOT`, `LIVE` or `PAUSED` (permission `admin.markets.manage` in the market, fresh code, reason, audited). Going `LIVE` is refused (422, listing the gates not met) unless `overall` is `READY`, while `beavent.markets.require-readiness-for-live` is `true` (default; environment variable `MARKETS_REQUIRE_READINESS_FOR_LIVE`). Setting it to `false` lets a market go live without the gates; the audit entry records which way the guard was set. `PILOT` stays as seeded: `ET` is already `PILOT`, and sign-up opens for `PILOT` and `LIVE`. A planned market opens as `PILOT` first; a retired market stays retired. The first move to `LIVE` sets `launched_at`.
+
+**Not in the view** (not in the plan's list; still tracked below): doc 06 gates 1, 4, 6, 13 and 15, the metrics endpoint, the paging path, sign-in providers (D12), sign-in code limits, script policy, the pen test and real-device checks.
+
+**Assumptions the owner should confirm:** terms may be global (`market_id` null) or per market; "each of the market's languages" is read as the market's default language plus English (Ethiopia: Amharic and English), not every language row; the keys in `support_contacts` are `phone`, `email`, `hours` and `escalation` (nothing reads that column yet); the four fee codes are the minimum for the pilot; plan prices are needed for every public paid plan.
 
 ## The nine plan gates
 
