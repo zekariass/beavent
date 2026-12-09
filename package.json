@@ -26,7 +26,9 @@
     "api:types": "openapi-typescript",
     "api:spec": "npm run api:lint && npm run api:bundle && npm run api:types",
     "e2e": "npm run e2e -w @beavent/e2e",
-    "loadtest": "node tools/loadtest/run.mjs"
+    "loadtest": "node tools/loadtest/run.mjs",
+    "i18n:review": "node tools/i18n-review/sheets.mjs",
+    "i18n:review:test": "node --test \"tools/i18n-review/test/*.test.mjs\""
   },
   "devDependencies": {
     "@redocly/cli": "^2.84.0",

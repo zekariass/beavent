@@ -37,3 +37,12 @@ Then run `npm run typecheck -w @beavent/i18n` and `npm test -w @beavent/i18n`.
 ## Tests
 
 `node --test "tools/i18n-review/test/*.test.mjs"`
+
+## Review sheets (the owner's handout)
+
+`npm run i18n:review` (`tools/i18n-review/sheets.mjs`) writes one CSV and one Markdown table per batch, plus `SUMMARY.md`,
+into `docs/i18n-review/` (see the README there for the reviewer's instructions). It adds, per key: the area (from the key
+prefix, or from where the key is used when the prefix is shared), `used_in` (apps and packages that reference the key; "(dynamic
+or unused)" when only built keys reach it), placeholders, plural forms, `new` (key first added in the last 14 days, from one
+`git log -p` pass), and `flags` from the automatic checks in `checks.mjs` (E = likely defect, W = look at it). Tests:
+`npm run i18n:review:test`.
