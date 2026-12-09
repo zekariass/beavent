@@ -196,5 +196,4 @@ export async function addRecentSearch(text: string, scope: Scope = DEFAULT_SCOPE
   await write(recentKey(scope), JSON.stringify(next));
 }
 
-export const clearRecentSearches = (scope: Scope = DEFAULT_SCOPE) =>
-  write(recentKey(scope), "[]");
+export const clearRecentSearches = (scope: Scope = DEFAULT_SCOPE) => write(recentKey(scope), "[]");
