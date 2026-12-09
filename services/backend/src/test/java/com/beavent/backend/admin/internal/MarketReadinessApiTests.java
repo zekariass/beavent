@@ -541,13 +541,13 @@ class MarketReadinessApiTests extends ApiTestSupport {
 
             long confirmedEntries = system.fetchOne(
                             "select count(*) from platform.audit_log where action = 'market_gate.confirmed' and target_id = ?"
-                                    + " and occurred_at >= ?",
+                                    + " and occurred_at >= ?::timestamptz",
                             s.code() + ":TRANSLATIONS_REVIEWED",
                             began)
                     .get(0, Long.class);
             long clearedEntries = system.fetchOne(
                             "select count(*) from platform.audit_log where action = 'market_gate.cleared' and target_id = ?"
-                                    + " and occurred_at >= ?",
+                                    + " and occurred_at >= ?::timestamptz",
                             s.code() + ":TRANSLATIONS_REVIEWED",
                             began)
                     .get(0, Long.class);
