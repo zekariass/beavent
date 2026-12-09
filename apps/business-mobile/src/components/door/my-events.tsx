@@ -12,7 +12,7 @@ import {
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback } from "react";
 
-import { useAccess, type DoorAssignment } from "@/access/provider";
+import { useAccess, type DoorAssignment, type DoorEventRow } from "@/access/provider";
 import { useNow } from "@/door/use-now";
 import { dateToWork } from "@/logic/access";
 import { whenOf } from "@/lib/when";
@@ -30,9 +30,66 @@ export function eventsOf(assignments: readonly DoorAssignment[]) {
   return [...byEvent.values()];
 }
 
+/** What a row needs, whether it came from the business's door list or from an assignment alone. */
+export interface DoorEntry {
+  key: string;
+  orgId: string;
+  eventId: string;
+  title?: string;
+  /** Door permission codes held for the event (`events.checkin`, `pos.sell` …). */
+  permissions: readonly string[];
+  /** `ORGANIZATION`, `EVENT`, `DATES` (may grow). */
+  scope: string;
+  dates: readonly { startsAt: string; endsAt: string; timezone: string }[];
+}
+
+/** The door permissions in the words of what the person does with them (a sentence of verbs, never a badge row). */
+const DOOR_ACTIONS: readonly (readonly [string, MessageKey])[] = [
+  ["events.manage", "door.events.can.manage"],
+  ["events.checkin", "door.events.can.scan"],
+  ["pos.sell", "door.events.can.sell"],
+  ["pos.cash_drawer", "door.events.can.drawer"],
+];
+
+/** The events a person works, from the businesses' door lists, plus any event only an assignment names. */
+export function entriesOf(
+  doorEvents: readonly DoorEventRow[],
+  assignments: readonly DoorAssignment[],
+): DoorEntry[] {
+  const entries: DoorEntry[] = doorEvents.map(({ orgId, event }) => ({
+    key: `${orgId}/${event.id}`,
+    orgId,
+    eventId: event.id,
+    title: event.title,
+    permissions: event.permissions,
+    scope: event.scope,
+    dates: event.dates,
+  }));
+  const seen = new Set(entries.map((e) => e.key));
+  for (const { first, roles } of eventsOf(assignments)) {
+    const key = `${first.orgId}/${first.eventId}`;
+    if (seen.has(key)) continue;
+    const held = assignments.filter(
+      (a) => a.orgId === first.orgId && a.eventId === first.eventId && roles.includes(a.role),
+    );
+    entries.push({
+      key,
+      orgId: first.orgId,
+      eventId: first.eventId,
+      title: first.eventTitle,
+      permissions: [...new Set(held.flatMap((a) => a.permissions))],
+      scope: "EVENT",
+      dates: first.dates,
+    });
+  }
+  return entries;
+}
+
 /**
- * "My door events" (plan 7.1, B-3): the events and dates the signed-in person is assigned to work, soonest first; one
- * opens the event's door screen. People whose business role manages events also get "All events" (the organizer's list).
+ * "My door events" (plan 7.1, B-3): every event the signed-in person may run the door for, by their role in the
+ * business or by an assignment (`GET /v1/orgs/{orgId}/door-events`), soonest first, each with its next date in the
+ * event's own zone, what the person may do there and how they hold it. One opens the event's door screen. People whose
+ * business role manages events also get "All events" (the organizer's list).
  */
 export function MyDoorEvents() {
   const { t, display } = useApp();
@@ -57,34 +114,66 @@ export function MyDoorEvents() {
       </Section>
     );
 
-  const events = eventsOf(value.assignments);
+  const entries = entriesOf(value.doorEvents, value.assignments);
   const organizes = value.access.memberships.some(
     (m) => m.isOwner || m.permissions.includes("events.manage"),
   );
-  if (events.length === 0 && !organizes)
+  const businesses = new Set(value.access.memberships.map((m) => m.orgId)).size;
+  const partial = value.doorEventsFailed ? (
+    <>
+      <Banner tone="warning">{t("door.mine.partial")}</Banner>
+      <Button variant="secondary" label={t("action.retry")} onPress={reload} />
+    </>
+  ) : null;
+  if (entries.length === 0 && !organizes)
     return (
       <Section title={t("door.mine.title")}>
-        <EmptyState title={t("door.mine.empty.title")} body={t("door.mine.empty.body")} />
+        {partial ?? (
+          <EmptyState title={t("door.mine.empty.title")} body={t("door.mine.empty.body")} />
+        )}
       </Section>
     );
 
   return (
     <Section title={t("door.mine.title")}>
+      {partial}
       <Group>
-        {events.map(({ first, roles }) => {
-          const date = dateToWork(first.dates, now);
+        {entries.map((e) => {
+          const date = dateToWork(e.dates, now);
           const when = date ? whenOf(date.startsAt, display, date.timezone) : null;
-          const roleText = roles.map((r) => t(`door.mine.role.${r}` as MessageKey)).join(" · ");
+          const later = date
+            ? e.dates.filter((d) => d !== date && Date.parse(d.startsAt) > now).length
+            : 0;
+          const can = DOOR_ACTIONS.filter(([code]) => e.permissions.includes(code))
+            .map(([, key]) => t(key))
+            .join(" · ");
+          const how =
+            e.scope === "DATES"
+              ? t("door.events.scope.DATES", { count: e.dates.length })
+              : e.scope === "EVENT"
+                ? t("door.events.scope.EVENT")
+                : e.scope === "ORGANIZATION"
+                  ? t("door.events.scope.ORGANIZATION")
+                  : "";
+          const business =
+            businesses > 1
+              ? (value.access.memberships.find((m) => m.orgId === e.orgId)?.orgName ?? "")
+              : "";
+          const lines = [
+            [when?.line, later > 0 ? t("door.events.more", { count: later }) : ""]
+              .filter(Boolean)
+              .join(" · "),
+            [can, how].filter(Boolean).join(" · "),
+            business,
+          ].filter(Boolean);
           return (
             <ListRow
-              key={`${first.orgId}/${first.eventId}`}
-              title={first.eventTitle ?? t("door.mine.untitled")}
-              subtitle={[when?.line, roleText].filter(Boolean).join(" · ")}
+              key={e.key}
+              title={e.title ?? t("door.mine.untitled")}
+              subtitle={lines.join("\n")}
               chevron
-              accessibilityLabel={[first.eventTitle, when?.line, roleText]
-                .filter(Boolean)
-                .join(", ")}
-              onPress={() => router.push(`/event/${first.orgId}/${first.eventId}`)}
+              accessibilityLabel={[e.title, ...lines].filter(Boolean).join(", ")}
+              onPress={() => router.push(`/event/${e.orgId}/${e.eventId}`)}
             />
           );
         })}

@@ -27,6 +27,8 @@ export const IV_BYTES = 12;
 export const TAG_BYTES = 16;
 export const KEY_SECRET = "beavent.door.blobkey";
 export const UNREADABLE_PREFIX = "bad-";
+/** What a scan file that could not be opened is called after being set aside (`bad-scan-<id>`). Never listed as scans. */
+export const UNREADABLE_SCAN_PREFIX = `${UNREADABLE_PREFIX}scan-`;
 
 export function sealedStorage(
   inner: DoorStorage,

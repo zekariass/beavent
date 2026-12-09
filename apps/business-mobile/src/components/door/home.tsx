@@ -1,4 +1,3 @@
-import { formatDualDate, formatDualTime } from "@beavent/calendar";
 import {
   BottomSheet,
   Banner,
@@ -19,6 +18,7 @@ import { View } from "react-native";
 import { useEventOrg } from "@/access/use-event-org";
 import { useDoor, useDoorEngine } from "@/door/provider";
 import { useNow } from "@/door/use-now";
+import { whenOf } from "@/lib/when";
 
 import { LiveCounters } from "./live-counters";
 import { ageText, ConnectionLine, DoorNotices } from "./status";
@@ -31,8 +31,10 @@ export function DoorHome() {
   const door = useDoor();
   const [confirming, setConfirming] = useState(false);
   const occurrence = door.occurrence;
-  const day = occurrence ? formatDualDate(occurrence.startsAt, display, { weekday: true }) : null;
-  const start = occurrence ? formatDualTime(occurrence.startsAt, display) : null;
+  // Shown in the zone of the date's place (display only: the times stay UTC everywhere else).
+  const when = occurrence ? whenOf(occurrence.startsAt, display, occurrence.timezone) : null;
+  const day = when?.day ?? null;
+  const start = when?.time ?? null;
   const manifest = door.manifest;
   const now = useNow();
   const orgId = useEventOrg(door.event?.id);

@@ -42,11 +42,20 @@ export function useEvent(orgId: string, eventId: string) {
         : [],
     [value, orgId, eventId],
   );
+  // The door's own list (also for door staff with no assignment, who may not read the event itself). A manager of the
+  // business reads the whole event instead: the list holds only the dates still to work.
+  const listed = useMemo(() => {
+    if (value.state !== "ready") return undefined;
+    const member = value.access.memberships.find((m) => m.orgId === orgId);
+    if (member && (member.isOwner || member.permissions.includes("events.manage")))
+      return undefined;
+    return value.doorEvents.find((r) => r.orgId === orgId && r.event.id === eventId)?.event;
+  }, [value, orgId, eventId]);
   const accessLoading = value.state === "loading";
 
   useEffect(() => {
     if (accessLoading) return;
-    if (assigned.length > 0) return;
+    if (assigned.length > 0 || listed) return;
     let cancelled = false;
     void (async () => {
       try {
@@ -80,7 +89,7 @@ export function useEvent(orgId: string, eventId: string) {
     return () => {
       cancelled = true;
     };
-  }, [api, language, orgId, eventId, accessLoading, assigned.length, attempt]);
+  }, [api, language, orgId, eventId, accessLoading, assigned.length, listed, attempt]);
 
   const state: EventState = useMemo(() => {
     if (assigned.length > 0) {
@@ -104,8 +113,22 @@ export function useEvent(orgId: string, eventId: string) {
         },
       };
     }
+    if (listed)
+      return {
+        state: "ready",
+        info: {
+          title: listed.title ?? "",
+          status: listed.status,
+          dates: listed.dates.map((d) => ({
+            id: d.occurrenceId,
+            startsAt: d.startsAt,
+            endsAt: d.endsAt,
+            timezone: d.timezone,
+          })),
+        },
+      };
     return accessLoading ? { state: "loading" } : fetched;
-  }, [assigned, accessLoading, fetched]);
+  }, [assigned, listed, accessLoading, fetched]);
 
   const can = (permission: string, occurrenceId?: string) =>
     value.state === "ready" &&

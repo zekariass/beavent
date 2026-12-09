@@ -21,11 +21,29 @@ import {
 
 export type DoorAssignment = Schemas["MyDoorAssignment"];
 
+/** One event the person may run the door for in one of their businesses (`GET /v1/orgs/{orgId}/door-events`). */
+export interface DoorEventRow {
+  orgId: string;
+  orgName: string;
+  event: Schemas["DoorEvent"];
+}
+
+/** Pages of door events asked for per business (50 each): a business with more than 200 live events is not a door's job. */
+const DOOR_EVENT_PAGES = 4;
+
 export type AccessState =
   | { state: "signed-out" }
   | { state: "loading" }
   | { state: "error" }
-  | { state: "ready"; access: AccessView; assignments: readonly DoorAssignment[] };
+  | {
+      state: "ready";
+      access: AccessView;
+      assignments: readonly DoorAssignment[];
+      /** The events the person may run the door for, by role or by assignment, soonest first (all their businesses). */
+      doorEvents: readonly DoorEventRow[];
+      /** At least one business's list could not be loaded (the rows of the others are shown). */
+      doorEventsFailed: boolean;
+    };
 
 interface AccessValue {
   value: AccessState;
@@ -43,7 +61,14 @@ const AccessContext = createContext<AccessValue | null>(null);
 export function AccessProvider({ children }: { children: ReactNode }) {
   const { api, signedIn } = useApp();
   const [loaded, setLoaded] = useState<
-    | { for: number; kind: "ready"; access: AccessView; assignments: readonly DoorAssignment[] }
+    | {
+        for: number;
+        kind: "ready";
+        access: AccessView;
+        assignments: readonly DoorAssignment[];
+        doorEvents: readonly DoorEventRow[];
+        doorEventsFailed: boolean;
+      }
     | { for: number; kind: "error" }
     | null
   >(null);
@@ -72,9 +97,49 @@ export function AccessProvider({ children }: { children: ReactNode }) {
           capabilities: m.capabilities,
           permissions: m.permissions,
         }));
+        // The events each business lets this person work the door of, by role or by assignment (also for door staff
+        // with no assignment, who cannot list the business's events). A business whose list fails is reported.
+        let doorEventsFailed = false;
+        const lists = await Promise.all(
+          me.data.memberships
+            .filter((m) => m.capabilities.includes("EVENTS"))
+            .map(async (m): Promise<DoorEventRow[]> => {
+              const rows: DoorEventRow[] = [];
+              let cursor: string | undefined;
+              try {
+                for (let page = 0; page < DOOR_EVENT_PAGES; page += 1) {
+                  const { data } = await api.GET("/v1/orgs/{orgId}/door-events", {
+                    params: {
+                      path: { orgId: m.orgId },
+                      query: { limit: 50, ...(cursor ? { cursor } : {}) },
+                    },
+                  });
+                  if (!data) {
+                    doorEventsFailed = true;
+                    break;
+                  }
+                  for (const event of data.items)
+                    rows.push({ orgId: m.orgId, orgName: m.orgName, event });
+                  cursor = data.nextCursor ?? undefined;
+                  if (!cursor) break;
+                }
+              } catch {
+                doorEventsFailed = true;
+              }
+              return rows;
+            }),
+        );
+        if (cancelled) return;
+        const doorEvents = lists
+          .flat()
+          .sort((a, b) =>
+            (a.event.dates[0]?.startsAt ?? "9").localeCompare(b.event.dates[0]?.startsAt ?? "9"),
+          );
         setLoaded({
           for: attempt,
           kind: "ready",
+          doorEvents,
+          doorEventsFailed,
           assignments: mine.data.items,
           access: {
             memberships,
@@ -105,7 +170,13 @@ export function AccessProvider({ children }: { children: ReactNode }) {
           ? { state: "loading" }
           : loaded.kind === "error"
             ? { state: "error" }
-            : { state: "ready", access: loaded.access, assignments: loaded.assignments };
+            : {
+                state: "ready",
+                access: loaded.access,
+                assignments: loaded.assignments,
+                doorEvents: loaded.doorEvents,
+                doorEventsFailed: loaded.doorEventsFailed,
+              };
     return { value: state, reload };
   }, [signedIn, loaded, reload]);
   return <AccessContext.Provider value={value}>{children}</AccessContext.Provider>;

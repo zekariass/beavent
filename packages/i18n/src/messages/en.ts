@@ -2872,6 +2872,87 @@ export const en = {
   "account.devices.app.WEB_MARKETPLACE": "Beavent website",
   "account.devices.app.PARTNER_PORTAL": "Business console",
   "account.devices.app.ADMIN_CONSOLE": "Admin console",
+  // The consumer app's ticket checkout, event states and ticket pass states (frames B4-B6, EV1-EV5, ST7-ST8)
+  "tickets.select.allIn": "{price}, all-in",
+  "tickets.select.dates": "Valid on {count} dates",
+  "tickets.bar.get": "Get tickets",
+  "tickets.state.notYet.title": "Tickets go on sale on {time}",
+  "tickets.state.notYet.titlePlain": "Tickets aren't on sale yet",
+  "tickets.state.notYet.body": "Come back then to choose your tickets.",
+  "tickets.state.soldOut.title": "Sold out",
+  "tickets.state.soldOut.body":
+    "All tickets for this date are sold out. Check back: tickets that were not paid for go back on sale.",
+  "tickets.state.cancelled.title": "This event was cancelled by the organizer",
+  "tickets.state.cancelled.body": "Tickets can't be bought for it any more.",
+  "tickets.state.cancelled.yours":
+    "Your tickets were cancelled. If you paid, the money goes back the way you paid.",
+  "tickets.state.cancelled.track": "Track my refund",
+  "tickets.state.cancelled.explore": "Explore other events",
+  "tickets.state.postponed.title": "Moved to {time}",
+  "tickets.state.postponed.titlePlain": "This event was postponed",
+  "tickets.state.postponed.body":
+    "Your tickets stay valid for the new date. If you can't make it, you can ask for a refund.",
+  "tickets.state.postponed.keep": "Keep my tickets",
+  "tickets.state.postponed.refund": "Ask for a refund",
+  "tickets.state.postponed.ask":
+    "Ask for your money back? Your tickets for this order stop working.",
+  "tickets.state.postponed.confirm": "Yes, refund my order",
+  "tickets.state.postponed.done": "Your refund of {amount} is on its way.",
+  "tickets.state.postponed.closed":
+    "The time to ask for a refund has passed, or this order can't be refunded.",
+  "tickets.review.title": "Review and pay",
+  "tickets.review.change": "Change",
+  "tickets.review.signIn": "Sign in to buy",
+  "tickets.conflict.title": "Those tickets were just taken",
+  "tickets.conflict.body": "Someone bought them a moment ago. Choose again to see what is left.",
+  "tickets.order.title": "Your order",
+  "tickets.order.tickets": "Your tickets",
+  "tickets.order.heldFor": "Your tickets are held for {time}",
+  "tickets.order.refundNote": "If you paid, the money goes back the way you paid.",
+  "tickets.order.backToEvent": "Back to the event",
+  "tickets.pass.notValid": "Not valid",
+  "tickets.pass.viewOrder": "View order and refund",
+  // Door and box office screens from the owner's Figma (BZ3 to BZ11, BST3, BST4); Amharic for native review.
+  "door.unreadable":
+    "{count, plural, one {# scan record on this phone could not be opened and was set aside.} other {# scan records on this phone could not be opened and were set aside.}} They are kept, not deleted. Tell the organizer, so those tickets can be checked by hand.",
+  "door.offline.list":
+    "Using the list saved at {time}. {count, plural, one {# ticket} other {# tickets}} on the list. {waiting, plural, =0 {Nothing is waiting to sync.} one {# scan will sync when you are back online.} other {# scans will sync when you are back online.}}",
+  "door.offline.noList":
+    "This phone has no saved ticket list, so it can't check tickets until the connection is back.",
+  "door.detail.offlineAdmit":
+    "Checked against the saved list. A second phone could have scanned this ticket.",
+  "door.result.admittedOffline": "Admitted (offline)",
+  "door.camera.byName": "Find a ticket by name instead",
+  "door.sell.drawerOpen": "The cash drawer is open",
+  "door.mine.partial": "Some of your events could not be loaded. Try again.",
+  "door.events.can.manage": "Manage",
+  "door.events.can.scan": "Scan",
+  "door.events.can.sell": "Sell",
+  "door.events.can.drawer": "Cash drawer",
+  "door.events.scope.ORGANIZATION": "Through your role",
+  "door.events.scope.EVENT": "Assigned to this event",
+  "door.events.scope.DATES":
+    "{count, plural, one {Assigned to # date} other {Assigned to # dates}}",
+  "door.events.more": "{count, plural, one {# more date} other {# more dates}}",
+  "door.pair.where.title": "Where is the code?",
+  "door.pair.where.1": "Open the event in the business console.",
+  "door.pair.where.2": "Go to Devices and add a scanner.",
+  "door.pair.where.3": "Show the pairing code on screen.",
+  "door.refund.body2":
+    "Choose the tickets to give back. The cash comes out of the date's drawer, and those tickets stop working at the door.",
+  "door.refund.choose": "Tickets to give back",
+  "door.refund.line": "Sold {sold} · given back {back} · {amount} each",
+  "door.refund.lineDone":
+    "{count, plural, one {This ticket was already given back} other {All # tickets were already given back}}",
+  "door.refund.less": "Give back one fewer {name}",
+  "door.refund.more": "Give back one more {name}",
+  "door.refund.of": "{count} of {total}",
+  "door.refund.totalAll":
+    "Everything that is left: {count, plural, one {# ticket} other {# tickets}}, {amount}",
+  "door.refund.totalPart":
+    "Part of the sale: {count, plural, one {# ticket} other {# tickets}}, {amount}. The exact amount is shown once the cash is given back.",
+  "door.refund.nothingLeft": "Everything in this sale has already been given back.",
+  "door.refund.repeated": "This was already given back. Nothing more was taken from the drawer.",
 } as const;
 
 export type MessageKey = keyof typeof en;
