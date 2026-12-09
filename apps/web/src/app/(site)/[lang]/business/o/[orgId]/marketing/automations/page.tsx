@@ -2,6 +2,7 @@ import Link from "next/link";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
 import { Section, formatPrice, listClass } from "@/components/business/ui";
+import { Conversions } from "../Conversions";
 import { AutomationForm } from "./AutomationForm";
 
 /** Automatic messages: book again after a visit, win-back, birthday. Off until turned on (plan 8.5). */
@@ -15,6 +16,9 @@ export default async function AutomationsPage({
   const automations = unwrap(
     await api.GET("/v1/orgs/{orgId}/marketing/automations", { params: { path: { orgId } } }),
   ).items;
+  const segments = unwrap(
+    await api.GET("/v1/orgs/{orgId}/marketing/segments", { params: { path: { orgId } } }),
+  ).items.map((s) => ({ id: s.id, name: s.name }));
   const recent = await Promise.all(
     automations.map(async (a) => ({
       trigger: a.trigger,
@@ -49,7 +53,7 @@ export default async function AutomationsPage({
         return (
           <Section key={a.trigger} title={t(label(""))}>
             <p className="bv-type-body max-w-2xl text-fg-muted">{t(label(".desc"))}</p>
-            <AutomationForm language={language} orgId={orgId} automation={a} />
+            <AutomationForm language={language} orgId={orgId} automation={a} segments={segments} />
             {a.report.queued > 0 ? (
               <p className="bv-type-caption text-fg-muted">
                 {t("portal.marketing.auto.report", {
@@ -59,6 +63,16 @@ export default async function AutomationsPage({
                   cost: formatPrice(a.report.costMinor, a.report.costCurrency, language),
                 })}
               </p>
+            ) : null}
+            {a.report.queued > 0 ? (
+              <Conversions
+                language={language}
+                conversions={a.report.conversions}
+                revenueMinor={a.report.revenueMinor}
+                currency={a.report.revenueCurrency}
+                receivedConversions={a.report.receivedConversions}
+                receivedRevenueMinor={a.report.receivedRevenueMinor}
+              />
             ) : null}
             <h3 className="bv-type-label">{t("portal.marketing.auto.recent")}</h3>
             {items.length === 0 ? (

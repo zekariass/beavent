@@ -2996,6 +2996,90 @@ export const en = {
   "mobile.client.errorBody": "The client's notes are safe. Check your connection and try again.",
   "mobile.client.answered": "Answered {date}",
   "mobile.client.consentHint": "Consent and intake forms the client has answered.",
+  "portal.marketing.segments": "Segments",
+  "portal.marketing.segments.teaser":
+    "Save a group of your clients chosen by what they did (last visit, visits, spending, tags) and use it to narrow a campaign or an automation.",
+  "portal.marketing.segments.open": "Open segments",
+  "portal.marketing.segments.intro":
+    "A segment is a saved group of your clients chosen by rules. It only narrows who a campaign or an automation reaches: people still need to have agreed to hear from you on that channel, and anyone who stopped is left out.",
+  "portal.marketing.segments.new": "New segment",
+  "portal.marketing.segments.empty": "No segments yet.",
+  "portal.marketing.segments.rules": "{count, plural, one {# rule} other {# rules}}",
+  "portal.marketing.segments.counted":
+    "{count, plural, one {# client} other {# clients}} on {date}",
+  "portal.marketing.segments.notCounted": "Not counted yet",
+  "portal.marketing.segments.lastCount":
+    "Last count: {count, plural, one {# client} other {# clients}}.",
+  "portal.marketing.segments.rulesHint":
+    "A client must meet every rule you fill in. Leave a field empty to not use that rule. At least one rule is needed.",
+  "portal.marketing.segments.group.visits": "Visits",
+  "portal.marketing.segments.group.spend": "Spending",
+  "portal.marketing.segments.group.tags": "Tags",
+  "portal.marketing.segments.group.record": "Client record",
+  "portal.marketing.segments.group.agreement": "Agreement",
+  "portal.marketing.segments.rule.lastVisitOlderThanDays":
+    "Last visit was more than this many days ago",
+  "portal.marketing.segments.rule.lastVisitOlderThanDays.hint":
+    "Clients who never came are not included.",
+  "portal.marketing.segments.rule.lastVisitWithinDays": "Last visit was within this many days",
+  "portal.marketing.segments.rule.visitsAtLeast": "At least this many visits",
+  "portal.marketing.segments.rule.visitsAtMost": "At most this many visits",
+  "portal.marketing.segments.rule.visitsAtMost.hint": "Use 0 for clients who never came.",
+  "portal.marketing.segments.rule.upcoming": "Upcoming booking",
+  "portal.marketing.segments.rule.upcoming.any": "Does not matter",
+  "portal.marketing.segments.rule.upcoming.yes": "Has an upcoming booking",
+  "portal.marketing.segments.rule.upcoming.no": "Has no upcoming booking",
+  "portal.marketing.segments.rule.spend": "Has paid at least ({currency})",
+  "portal.marketing.segments.rule.spend.hint": "What they paid so far, minus refunds.",
+  "portal.marketing.segments.rule.tagsIn": "Has any of these tags",
+  "portal.marketing.segments.rule.tagsNotIn": "Has none of these tags",
+  "portal.marketing.segments.noTags": "You have no tags yet. Add them on a client's page.",
+  "portal.marketing.segments.rule.createdAfter": "Added on or after",
+  "portal.marketing.segments.rule.createdBefore": "Added before",
+  "portal.marketing.segments.rule.languages": "Language",
+  "portal.marketing.segments.rule.agreedChannels": "Agreed to hear from you by",
+  "portal.marketing.segments.rule.agreedChannels.hint":
+    "Their latest recorded answer is yes on every channel you tick.",
+  "portal.marketing.segments.save": "Save",
+  "portal.marketing.segments.saved": "Saved. The count is updated.",
+  "portal.marketing.segments.delete": "Delete segment",
+  "portal.marketing.segments.inUse":
+    "This segment cannot be deleted while a campaign that is not sent yet or an automation uses it. Remove it there first.",
+  "portal.marketing.segments.needName": "Give the segment a name.",
+  "portal.marketing.segments.needRule": "Fill in at least one rule.",
+  "portal.marketing.segments.badNumber":
+    "Check the numbers: use whole numbers, and an amount like 1500 or 1500.50.",
+  "portal.marketing.segments.preview": "Who it selects",
+  "portal.marketing.segments.preview.saveFirst":
+    "Save the segment to see how many clients it selects.",
+  "portal.marketing.segments.preview.dirty":
+    "You changed the rules. The count below is for the saved rules; save to update it.",
+  "portal.marketing.segments.preview.loading": "Counting clients",
+  "portal.marketing.segments.preview.offline": "Could not reach the server. Check your connection.",
+  "portal.marketing.segments.preview.retry": "Try again",
+  "portal.marketing.segments.matching":
+    "{count, plural, one {# client matches} other {# clients match}}",
+  "portal.marketing.segments.matching.hint":
+    "Whether or not they agreed to hear from you. A message reaches only those who did, shown below.",
+  "portal.marketing.segments.samples": "A few of them",
+  "portal.marketing.segments.samples.none": "Nobody matches yet.",
+  "portal.marketing.segments.visits": "{count, plural, one {# visit} other {# visits}}",
+  "portal.marketing.segments.lastVisit": "last visit {date}",
+  "portal.marketing.segment": "Segment",
+  "portal.marketing.segment.none": "Everyone in the audience",
+  "portal.marketing.segment.hint":
+    "Narrows the audience to the clients of a saved segment. Agreement and stops are still respected.",
+  "portal.marketing.segment.autoHint": "Only clients in this segment get the message.",
+  "portal.marketing.segment.named": "Segment: {name}",
+  "portal.marketing.conv.title": "Bookings and tickets after the message",
+  "portal.marketing.conv.clicked": "After they opened the link",
+  "portal.marketing.conv.reached": "Also reached",
+  "portal.marketing.conv.count":
+    "{count, plural, one {# booking or order} other {# bookings and orders}}",
+  "portal.marketing.conv.channelLine":
+    "{count, plural, one {# booking or order} other {# bookings and orders}}, {revenue}",
+  "portal.marketing.conv.note":
+    "Counted when someone books or buys within a few days after opening the link in a message; the last link they opened gets the credit. Also reached counts the bookings of people who were sent a message in that time, opened or not, so it is less certain. Refunds and cancellations are not subtracted.",
   "booking.time.with": "With",
   "booking.taken.title": "That time was just taken",
   "booking.taken.body": "Someone booked {time} a moment ago. Here are the closest times.",
