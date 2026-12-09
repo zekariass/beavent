@@ -3483,6 +3483,9 @@ export const en = {
   "form.sentBody": "Your answers are saved with your booking.",
   "form.signedOut": "Sign in to fill in this form.",
   "form.gone": "We couldn't find this form.",
+  "mobile.calendar.classPlaces": "{left} of {capacity} places left",
+  "mobile.calendar.classWith": "With {name}",
+  "mobile.calendar.dayItems": "{count, plural, one {# item} other {# items}}",
   // Event reviews (8.3): the prompt on a ticket, the review screen, the lists.
   "eventReviews.prompt.write": "Review this event",
   "eventReviews.prompt.hint": "You were there. Tell others how it was.",
