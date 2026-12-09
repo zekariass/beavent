@@ -54,6 +54,9 @@ export function RefundForm({
   const [pending, start] = useTransition();
   const key = useMemo(() => crypto.randomUUID(), []);
 
+  // A sale with a series pass (the answer carries a note): its lines are given back whole, for what the answer says
+  // they give back now (the dates still to come); part of the price is given as an amount instead.
+  const wholeOnly = refundable.refundableNote != null;
   const chosen = refundable.lines.filter((l) => (quantities[l.id] ?? 0) > 0);
   const total =
     mode === "amount"
@@ -62,6 +65,7 @@ export function RefundForm({
           const q = quantities[l.id] ?? 0;
           const leftQ = l.quantity - l.refundedQuantity;
           const leftM = l.totalMinor - l.refundedMinor;
+          if (wholeOnly) return sum + Math.min(leftM, l.refundableMinor ?? leftM);
           return sum + (q === leftQ ? leftM : Math.floor((leftM * q) / leftQ));
         }, 0);
   const cashDue = refundable.drawerOpen || destination === "CREDIT";
@@ -153,19 +157,42 @@ export function RefundForm({
           {refundable.lines.map((l) => {
             const left = l.quantity - l.refundedQuantity;
             const q = quantities[l.id] ?? 0;
+            const balance = l.totalMinor - l.refundedMinor;
+            const now = Math.min(balance, l.refundableMinor ?? balance);
             return (
               <li key={l.id} className="flex flex-col gap-2 py-3">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 flex-col">
                     <span className="bv-type-body">{l.description}</span>
                     <span className="bv-type-caption text-fg-muted">
-                      {t("refund.line.sub", {
-                        amount: money(l.totalMinor - l.refundedMinor),
-                        count: String(left),
-                      })}
+                      {wholeOnly
+                        ? now < balance
+                          ? t("refund.line.wholeLess", {
+                              amount: money(now),
+                              balance: money(balance),
+                            })
+                          : t("refund.line.whole", { amount: money(now) })
+                        : t("refund.line.sub", {
+                            amount: money(balance),
+                            count: String(left),
+                          })}
                     </span>
                   </div>
-                  {left > 0 ? (
+                  {wholeOnly ? (
+                    left > 0 && now > 0 ? (
+                      <label className="flex min-h-12 shrink-0 items-center gap-3">
+                        <input
+                          type="checkbox"
+                          checked={q > 0}
+                          onChange={(e) =>
+                            setQuantities({ ...quantities, [l.id]: e.target.checked ? left : 0 })
+                          }
+                          className="size-5 accent-primary"
+                        />
+                        <span className="bv-type-label">{t("refund.line.giveWhole")}</span>
+                      </label>
+                    ) : null
+                  ) : left > 0 ? (
                     <div className="flex shrink-0 items-center gap-2">
                       <button
                         type="button"
@@ -213,6 +240,11 @@ export function RefundForm({
             onChange={(e) => setAmount(e.target.value)}
             className={inputClass}
           />
+          {wholeOnly ? (
+            <span className="bv-type-caption text-fg-muted">
+              {t("refund.amount.upTo", { amount: money(refundable.refundableMinor) })}
+            </span>
+          ) : null}
         </label>
       )}
 
