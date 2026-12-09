@@ -8,8 +8,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ResultPanel } from "@/components/door/result-panel";
 import { failureCopy, outcomeCopy, type ResultCopy } from "@/components/door/result-copy";
-import { ConnectionLine, DoorNotices } from "@/components/door/status";
+import { ConnectionLine, DoorNotices, OfflineList } from "@/components/door/status";
 import { useDoor, useDoorEngine } from "@/door/provider";
+import { whenOf } from "@/lib/when";
 
 /** The same code is not read again for this long, so a ticket held still in front of the camera counts once. */
 const SAME_CODE_MS = 3_000;
@@ -34,6 +35,11 @@ export default function ScanScreen() {
   const working = useRef(false);
   const { width } = useWindowDimensions();
   const guide = Math.min(width - layout.gutter * 4, 280);
+  // Under the title: the gate this phone works and when the date starts, in the zone of the date's place (BZ3).
+  const startsAt = door.occurrence
+    ? whenOf(door.occurrence.startsAt, display, door.occurrence.timezone).time.primary
+    : null;
+  const where = [door.device?.gateName, startsAt].filter(Boolean).join(" · ");
 
   const onCode = useCallback(
     ({ data }: BarcodeScanningResult) => {
@@ -63,12 +69,13 @@ export default function ScanScreen() {
     setShown(null);
   }, []);
 
-  const byHand = (
+  // Without the camera the way in is the lookup, so it is offered in words of its own (BST4).
+  const byHand = (permissionState: boolean) => (
     <Button
-      variant="secondary"
+      variant={permissionState ? "tertiary" : "secondary"}
       size="lg"
       block
-      label={t("door.scan.byHand")}
+      label={t(permissionState ? "door.camera.byName" : "door.scan.byHand")}
       onPress={() => router.replace("/door/lookup")}
     />
   );
@@ -101,13 +108,19 @@ export default function ScanScreen() {
         </Pressable>
         <View style={{ flex: 1, gap: space[1] }}>
           <Text role="title2" accessibilityRole="header" lines={1}>
-            {t("door.scan.title")}
+            {door.event?.title ?? t("door.scan.title")}
           </Text>
+          {where ? (
+            <Text role="label" tone="muted" numeric lines={1}>
+              {where}
+            </Text>
+          ) : null}
           <ConnectionLine />
         </View>
       </View>
 
-      <View style={{ paddingHorizontal: layout.gutter }}>
+      <View style={{ paddingHorizontal: layout.gutter, gap: space[3] }}>
+        <OfflineList />
         <DoorNotices withConflicts={false} />
       </View>
 
@@ -138,7 +151,7 @@ export default function ScanScreen() {
               }}
             />
           )}
-          {byHand}
+          {byHand(true)}
         </View>
       ) : (
         <>
@@ -195,7 +208,7 @@ export default function ScanScreen() {
                 />
               </View>
             ) : null}
-            {byHand}
+            {byHand(false)}
           </View>
         </>
       )}

@@ -132,6 +132,29 @@ describe("what the phone keeps (SEC-13)", () => {
   });
 });
 
+describe("scan files that could not be opened", () => {
+  test("are counted for the door manager, never opened, moved or deleted", async () => {
+    const { storage, engine } = setup();
+    const door = engine();
+    await door.start();
+    assert.equal(door.getSnapshot().unreadableScans, 0);
+
+    // The sealed storage keeps a file it cannot open as `bad-<name>`; the scan ledger lists by `scan-` and skips it.
+    storage.blobs.set("bad-scan-1", "AQID");
+    storage.blobs.set("bad-scan-2", "AQID");
+    storage.blobs.set("bad-manifest.json", "AQID");
+    const again = engine();
+    await again.start();
+    assert.equal(again.getSnapshot().unreadableScans, 2);
+    assert.equal(again.getSnapshot().waiting, 0);
+    assert.deepEqual([...storage.blobs.keys()].sort(), [
+      "bad-manifest.json",
+      "bad-scan-1",
+      "bad-scan-2",
+    ]);
+  });
+});
+
 describe("manifest", () => {
   test("a tampered slice, a wrong key and a replayed slice are discarded and the old list is kept", async () => {
     const { server, door } = await paired();

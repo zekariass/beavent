@@ -89,6 +89,14 @@ export function Pairing() {
           returnKeyType="go"
           onSubmitEditing={() => void pair()}
         />
+        <View style={{ gap: space[2] }}>
+          <Text role="label">{t("door.pair.where.title")}</Text>
+          {([1, 2, 3] as const).map((n) => (
+            <Text key={n} role="label" tone="muted">
+              {`${n}. ${t(`door.pair.where.${n}`)}`}
+            </Text>
+          ))}
+        </View>
         <Button
           label={t("door.pair.submit")}
           size="lg"

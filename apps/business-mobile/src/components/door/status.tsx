@@ -4,6 +4,7 @@ import { View } from "react-native";
 
 import { useDoor, useDoorEngine } from "@/door/provider";
 import { useNow } from "@/door/use-now";
+import { whenOf } from "@/lib/when";
 import type { Translate } from "@beavent/i18n";
 
 /** "2 hours ago" for a past time, in the person's language. */
@@ -47,6 +48,25 @@ export function ConnectionLine() {
 }
 
 /**
+ * Offline scanning (BST3): which saved ticket list the phone is using (when it was saved, how many tickets) and how many
+ * scans wait to be sent; with no saved list it says the phone cannot check tickets. Nothing when online.
+ */
+export function OfflineList() {
+  const { t, display } = useApp();
+  const door = useDoor();
+  if (door.connection !== "offline") return null;
+  const { state, syncedAt, count } = door.manifest;
+  if (state !== "ready" || syncedAt === undefined)
+    return <Banner tone="warning">{t("door.offline.noList")}</Banner>;
+  const saved = whenOf(new Date(syncedAt).toISOString(), display, door.occurrence?.timezone);
+  return (
+    <Banner tone="info">
+      {t("door.offline.list", { time: saved.time.primary, count, waiting: door.waiting })}
+    </Banner>
+  );
+}
+
+/**
  * The things staff must know before they scan: the ticket list is old or refused, the phone's clock is wrong, scans could
  * not be sent, two phones let one ticket in. Each is a banner with its own way out.
  */
@@ -79,6 +99,9 @@ export function DoorNotices({ withConflicts = true }: { withConflicts?: boolean 
         <Banner tone="warning">
           {t("door.manifest.stale", { age: ageText(door.manifest.syncedAt, now, t) })}
         </Banner>
+      )}
+      {door.unreadableScans > 0 && (
+        <Banner tone="warning">{t("door.unreadable", { count: door.unreadableScans })}</Banner>
       )}
       {skewMinutes >= 2 && (
         <Banner tone="warning">{t("door.clock", { minutes: skewMinutes })}</Banner>
