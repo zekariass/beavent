@@ -10715,7 +10715,7 @@ paths:
       operationId: previewSegmentRules
       summary: The same answer for rules that are not saved yet (the builder while rules are typed)
       description: |
-        Needs `marketing.manage`. The rules are checked as for a save (at least one rule, ranges, the business's own tags)
+        Needs `marketing.manage`. The rules are checked as for a save (at least one rule, ranges, the business's own tags: another business's tag is 422)
         and nothing is saved: no segment is created and no segment's `lastCount` changes. Same answer as the preview of a
         saved segment, same masked samples, reads at most 20,000 clients. Limited to 60 calls a minute per person. Nothing
         that identifies a client is logged.
@@ -10742,6 +10742,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /v1/orgs/{orgId}/marketing/segments/{segmentId}:

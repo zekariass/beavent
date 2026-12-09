@@ -6,6 +6,7 @@ import { calendarLanguage, ratingLabel, ratingNumber, STARS } from "@beavent/ven
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
+import { ReportReviewSheet } from "./report-review-sheet";
 import { StarRow } from "./star-row";
 
 type Summary = Schemas["ReviewSummary"];
@@ -81,13 +82,16 @@ export function RatingSummary({ summary }: { summary: Summary }) {
   );
 }
 
-/** One published review of an event: stars, who and which day they came, the words and the organizer's reply. */
+/** One published review of an event: stars, who and which day they came, the words and the organizer's reply, and with `onReport` a small Report action. */
 export function EventReviewItem({
   review,
   organizerName,
+  onReport,
 }: {
   review: EventReview;
   organizerName: string;
+  /** Shows a small "Report" action under the review; the list opens the report sheet for this review. */
+  onReport?: (review: EventReview) => void;
 }) {
   const { t, language } = useApp();
   let attended: string | null = null;
@@ -121,6 +125,15 @@ export function EventReviewItem({
             <Text>{review.response.body}</Text>
           </View>
         ) : null}
+        {onReport ? (
+          <Button
+            variant="tertiary"
+            size="sm"
+            label={t("eventReviews.report.action")}
+            accessibilityLabel={t("eventReviews.report.actionLabel")}
+            onPress={() => onReport(review)}
+          />
+        ) : null}
       </View>
       <Divider inset={0} />
     </View>
@@ -131,7 +144,8 @@ export function EventReviewItem({
  * The reviews of a public event, for the event page to embed: heading, `RatingSummary` (average, count, star spread),
  * the newest reviews (`GET /v1/public/events/{organizerSlug}/{eventSlug}/reviews`) with "Show more", and the organizer's
  * reply under each review. Has its own loading skeleton and empty text; if the list cannot be loaded it shows a short
- * message with Retry rather than disappearing. There is no report action: the API lets only the organizer report a review.
+ * message with Retry rather than disappearing. Each review has a small tertiary "Report" action that opens `ReportReviewSheet`
+ * (reasons, optional note; sign-in inline when signed out).
  *
  * Props:
  * - `organizerSlug`, `eventSlug`: the event's path, as in `/e/{organizerSlug}/{eventSlug}`.
@@ -159,6 +173,7 @@ export function EventReviewsList({
   const [page, setPage] = useState<Page | null | "error">(null);
   const [more, setMore] = useState(false);
   const [round, setRound] = useState(0);
+  const [reporting, setReporting] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -223,7 +238,12 @@ export function EventReviewsList({
           {page.items.length > 0 ? (
             <View>
               {page.items.map((review) => (
-                <EventReviewItem key={review.id} review={review} organizerName={organizerName} />
+                <EventReviewItem
+                  key={review.id}
+                  review={review}
+                  organizerName={organizerName}
+                  onReport={(r) => setReporting(r.id)}
+                />
               ))}
             </View>
           ) : null}
@@ -239,6 +259,13 @@ export function EventReviewsList({
           ) : null}
         </>
       )}
+      <ReportReviewSheet
+        visible={reporting !== null}
+        onClose={() => setReporting(null)}
+        organizerSlug={organizerSlug}
+        eventSlug={eventSlug}
+        reviewId={reporting}
+      />
     </View>
   );
 }

@@ -3072,10 +3072,6 @@ export const en = {
   "portal.marketing.segments.badNumber":
     "Check the numbers: use whole numbers, and an amount like 1500 or 1500.50.",
   "portal.marketing.segments.preview": "Who it selects",
-  "portal.marketing.segments.preview.saveFirst":
-    "Save the segment to see how many clients it selects.",
-  "portal.marketing.segments.preview.dirty":
-    "You changed the rules. The count below is for the saved rules; save to update it.",
   "portal.marketing.segments.preview.loading": "Counting clients",
   "portal.marketing.segments.preview.offline": "Could not reach the server. Check your connection.",
   "portal.marketing.segments.preview.retry": "Try again",
@@ -3613,6 +3609,30 @@ export const en = {
   "eventPage.share.message": "{title} on Beavent",
   "eventPage.tickets.error": "We couldn't load the tickets. Please try again.",
   "eventPage.order": "Order {number}",
+  "portal.marketing.segments.preview.live":
+    "Counted from the fields as they are now. Nothing is saved until you save.",
+  "portal.marketing.segments.preview.needRule": "Add a rule to see who it selects.",
+  "portal.marketing.segments.preview.badNumber":
+    "Check the numbers in the rules to see who it selects.",
+  "portal.marketing.segments.preview.updating": "Updating the count",
+  "eventReviews.report.action": "Report",
+  "eventReviews.report.actionLabel": "Report this review",
+  "eventReviews.report.title": "Report this review",
+  "eventReviews.report.intro":
+    "Tell us what is wrong. Beavent staff look at every report. The person who wrote the review is not told who reported it.",
+  "eventReviews.report.reason.SPAM": "It is spam or an advertisement",
+  "eventReviews.report.reason.OFFENSIVE": "It is offensive or abusive",
+  "eventReviews.report.reason.NOT_ABOUT_EVENT": "It is not about this event",
+  "eventReviews.report.reason.OTHER": "Something else",
+  "eventReviews.report.note": "More detail (optional)",
+  "eventReviews.report.send": "Send report",
+  "eventReviews.report.sent": "Thank you. We will look at this review.",
+  "eventReviews.report.already": "You already reported this review. We are looking at it.",
+  "eventReviews.report.own": "You cannot report your own review.",
+  "eventReviews.report.error": "The report could not be sent. Please try again.",
+  "eventReviews.report.offline": "No connection. The report was not sent.",
+  "eventReviews.report.signIn": "Sign in to report a review.",
+  "eventReviews.report.close": "Close",
 } as const;
 
 export type MessageKey = keyof typeof en;

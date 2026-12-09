@@ -5378,7 +5378,7 @@ export interface paths {
         put?: never;
         /**
          * The same answer for rules that are not saved yet (the builder while rules are typed)
-         * @description Needs `marketing.manage`. The rules are checked as for a save (at least one rule, ranges, the business's own tags)
+         * @description Needs `marketing.manage`. The rules are checked as for a save (at least one rule, ranges, the business's own tags: another business's tag is 422)
          *     and nothing is saved: no segment is created and no segment's `lastCount` changes. Same answer as the preview of a
          *     saved segment, same masked samples, reads at most 20,000 clients. Limited to 60 calls a minute per person. Nothing
          *     that identifies a client is logged.
@@ -23536,6 +23536,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
         };
     };

@@ -222,7 +222,8 @@ class MarketingSegmentsApiTests extends MarketingTestSupport {
                                 token)
                         .status())
                 .isEqualTo(400);
-        assertThat(call(post(path(shop, "/segments/preview")), Map.of(), token).status())
+        assertThat(callInvalid(post(path(shop, "/segments/preview")), Map.of(), token)
+                        .status())
                 .isEqualTo(400);
         assertThat(call(
                                 post(path(shop, "/segments/preview")),
