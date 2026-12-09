@@ -3436,6 +3436,9 @@ export const am: Catalogue = {
   "portal.events.cover.altEn": "የሥዕሉ መግለጫ በእንግሊዝኛ",
   "portal.events.cover.saveAlt": "መግለጫውን አስቀምጥ",
   "portal.events.cover.altSaved": "የሥዕሉ መግለጫ ተቀምጧል።",
+  "auth.problem.rateLimitedWait": "ሌላ ኮድ ከመጠየቅዎ በፊት ትንሽ ይጠብቁና እንደገና ይሞክሩ።",
+  "auth.problem.rateLimitedDaily":
+    "ዛሬ ወደዚህ ቁጥር ወይም ከዚህ ስልክ ብዙ ኮዶች ተልከዋል። ነገ እንደገና ይሞክሩ፣ ወይም የBeavent ድጋፍን ያግኙ።",
   "eventPage.cancelled": "ተሰርዟል",
   "eventPage.share": "አጋራ",
   "eventPage.share.message": "{title} በቤቨንት",

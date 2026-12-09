@@ -4,6 +4,7 @@ import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.RateLimiter;
 import java.time.Duration;
+import java.util.Map;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
@@ -20,14 +21,20 @@ class RedisRateLimiter implements RateLimiter {
     @Override
     public void hit(String key, int limit, Duration window) {
         long windowSeconds = Math.max(1, window.toSeconds());
-        long index = System.currentTimeMillis() / 1000 / windowSeconds;
+        long nowSeconds = System.currentTimeMillis() / 1000;
+        long index = nowSeconds / windowSeconds;
         String redisKey = "ratelimit:" + key + ":" + index;
         Long count = redis.opsForValue().increment(redisKey);
         if (count != null && count == 1) {
             redis.expire(redisKey, Duration.ofSeconds(windowSeconds + 1));
         }
         if (count != null && count > limit) {
-            throw new ApiException(ProblemCode.RATE_LIMITED);
+            // The window ends at the next multiple of its length: that is when the count starts again.
+            long retryAfter = Math.max(1, (index + 1) * windowSeconds - nowSeconds);
+            throw new ApiException(
+                    ProblemCode.RATE_LIMITED,
+                    ProblemCode.RATE_LIMITED.defaultDetail(),
+                    Map.of("retryAfterSeconds", retryAfter));
         }
     }
 }
