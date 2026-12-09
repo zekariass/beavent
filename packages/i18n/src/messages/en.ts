@@ -3078,8 +3078,6 @@ export const en = {
     "{count, plural, one {# booking or order} other {# bookings and orders}}",
   "portal.marketing.conv.channelLine":
     "{count, plural, one {# booking or order} other {# bookings and orders}}, {revenue}",
-  "portal.marketing.conv.note":
-    "Counted when someone books or buys within a few days after opening the link in a message; the last link they opened gets the credit. Also reached counts the bookings of people who were sent a message in that time, opened or not, so it is less certain. Refunds and cancellations are not subtracted.",
   "booking.time.with": "With",
   "booking.taken.title": "That time was just taken",
   "booking.taken.body": "Someone booked {time} a moment ago. Here are the closest times.",
@@ -3575,6 +3573,10 @@ export const en = {
   "door.who.byName": "by {name}",
   "door.pair.staff": "Your name (optional)",
   "door.pair.staffHelp": "Shown to your team when you let someone in. For example Abel T.",
+  "portal.marketing.conv.netNote":
+    "Counted when someone books or buys within a few days after opening the link in a message; the last link they opened gets the credit. Also reached counts the bookings of people who were sent a message in that time, opened or not, so it is less certain. The amounts are after refunds; a refunded order still counts as a booking or order.",
+  "portal.marketing.conv.grossLine": "Before refunds {gross}, refunded {refunded}",
+  "portal.marketing.conv.grossOnly": "Before refunds {gross}",
   "portal.embed.stepUp.why":
     "Changing the websites that may show your booking form needs a fresh code, so nobody else can add theirs.",
   "portal.embed.confirm": "Confirm and save",

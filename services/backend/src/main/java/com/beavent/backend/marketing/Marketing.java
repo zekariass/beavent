@@ -76,7 +76,8 @@ public interface Marketing {
 
     /**
      * What became of a campaign's messages on one channel. {@code conversions} and {@code revenueMinor}: bookings and
-     * ticket orders credited to this channel's messages by click (see {@link Stats}).
+     * ticket orders credited to this channel's messages by click (see {@link Stats}); {@code revenueMinor} is net of
+     * refunds, {@code grossRevenueMinor} is what was credited and {@code refundedMinor} what was returned of it.
      */
     record ChannelStats(
             String channel,
@@ -87,7 +88,9 @@ public interface Marketing {
             int clicks,
             long costMinor,
             int conversions,
-            long revenueMinor) {}
+            long revenueMinor,
+            long grossRevenueMinor,
+            long refundedMinor) {}
 
     /**
      * What became of a campaign's messages. {@code suppressed}: not sent because the person stopped or has no
@@ -96,10 +99,13 @@ public interface Marketing {
      *
      * <p>Conversions: a booking made or a ticket order placed by a person within the attribution window
      * ({@code beavent.marketing.attribution-window-days}, 7) after they last clicked the link of one of this
-     * campaign's messages (the last click wins). {@code revenueMinor} is what was booked or ordered, in
-     * {@code revenueCurrency} (the business's currency); refunds and later cancellations do not reduce it.
-     * {@code receivedConversions} and {@code receivedRevenueMinor} are the same count for people who were sent the
-     * message within the window whether or not they clicked (a wider, less certain figure).
+     * campaign's messages (the last click wins). {@code conversions} counts them all: a refunded order is still
+     * a conversion. {@code revenueMinor} is what was booked or ordered NET of refunds and of later cancellations whose
+     * money was returned (decided by the refunded amount, never by status), in {@code revenueCurrency} (the business's
+     * currency); {@code grossRevenueMinor} is the credited amount and {@code refundedMinor} what was returned of it
+     * ({@code revenueMinor = grossRevenueMinor - refundedMinor}). {@code receivedConversions},
+     * {@code receivedRevenueMinor} (net) and {@code receivedGrossRevenueMinor} are the same for people who were sent
+     * the message within the window whether or not they clicked (a wider, less certain figure).
      */
     record Stats(
             int recipients,
@@ -115,7 +121,10 @@ public interface Marketing {
             long revenueMinor,
             String revenueCurrency,
             int receivedConversions,
-            long receivedRevenueMinor) {}
+            long receivedRevenueMinor,
+            long grossRevenueMinor,
+            long refundedMinor,
+            long receivedGrossRevenueMinor) {}
 
     record Campaign(
             UUID id,

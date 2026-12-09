@@ -25885,6 +25885,8 @@ components:
         - costMinor
         - conversions
         - revenueMinor
+        - grossRevenueMinor
+        - refundedMinor
       properties:
         channel:
           $ref: '#/components/schemas/MarketingChannel'
@@ -25908,7 +25910,17 @@ components:
         revenueMinor:
           type: integer
           format: int64
-          description: What those bookings and orders came to, in minor units of the business's currency.
+          description: |
+            What those bookings and orders came to, net of refunds, in minor units of the business's currency
+            (`grossRevenueMinor - refundedMinor`).
+        grossRevenueMinor:
+          type: integer
+          format: int64
+          description: What was credited before refunds, in minor units of the business's currency.
+        refundedMinor:
+          type: integer
+          format: int64
+          description: What has been refunded of the credited amount, in minor units of the business's currency.
     CampaignStats:
       type: object
       required:
@@ -25923,17 +25935,23 @@ components:
         - byChannel
         - conversions
         - revenueMinor
+        - grossRevenueMinor
+        - refundedMinor
         - revenueCurrency
         - receivedConversions
         - receivedRevenueMinor
+        - receivedGrossRevenueMinor
       description: |
         What became of a campaign's messages. **Conversions**: a booking made, or tickets bought, by a person within the
         attribution window (7 days by default, `beavent.marketing.attribution-window-days`) after they last clicked the
         link of one of this campaign's messages; when they clicked several campaigns' links, the latest click wins.
-        `revenueMinor` is what was booked or ordered (an order's total, a booking's quoted prices), added up in
-        `revenueCurrency`; refunds and later cancellations do not reduce it. `receivedConversions` and
-        `receivedRevenueMinor` count the same for people who were sent a message in the window whether or not they clicked
-        (wider, less certain).
+        `conversions` counts every credited booking or order: a refunded order is still a conversion.
+        `revenueMinor` is what was booked or ordered (an order's total, a booking's quoted prices) NET of refunds,
+        added up in `revenueCurrency`; a booking cancelled with its money returned nets to 0, one cancelled with no refund
+        keeps its amount (decided by the refunded amount, never by status). `grossRevenueMinor` is what was credited and
+        `refundedMinor` what has been returned of it (`revenueMinor = grossRevenueMinor - refundedMinor`).
+        `receivedConversions`, `receivedRevenueMinor` (net) and `receivedGrossRevenueMinor` count the same for people who
+        were sent a message in the window whether or not they clicked (wider, less certain).
       properties:
         conversions:
           type: integer
@@ -25941,6 +25959,15 @@ components:
         revenueMinor:
           type: integer
           format: int64
+          description: Revenue by click, net of refunds (`grossRevenueMinor - refundedMinor`), in `revenueCurrency`.
+        grossRevenueMinor:
+          type: integer
+          format: int64
+          description: What was credited by click before refunds, in `revenueCurrency`.
+        refundedMinor:
+          type: integer
+          format: int64
+          description: What has been refunded of the credited amounts (by click), in `revenueCurrency`.
         revenueCurrency:
           type: string
         receivedConversions:
@@ -25949,6 +25976,11 @@ components:
         receivedRevenueMinor:
           type: integer
           format: int64
+          description: The same by receipt, net of refunds.
+        receivedGrossRevenueMinor:
+          type: integer
+          format: int64
+          description: The same by receipt, before refunds.
         capped:
           type: integer
           description: People left out because the campaign's or the day's message limit was reached.
@@ -26307,9 +26339,12 @@ components:
         - costCurrency
         - conversions
         - revenueMinor
+        - grossRevenueMinor
+        - refundedMinor
         - revenueCurrency
         - receivedConversions
         - receivedRevenueMinor
+        - receivedGrossRevenueMinor
       properties:
         conversions:
           type: integer
@@ -26317,6 +26352,15 @@ components:
         revenueMinor:
           type: integer
           format: int64
+          description: Revenue by click, net of refunds (`grossRevenueMinor - refundedMinor`), in `revenueCurrency`.
+        grossRevenueMinor:
+          type: integer
+          format: int64
+          description: What was credited by click before refunds.
+        refundedMinor:
+          type: integer
+          format: int64
+          description: What has been refunded of the credited amounts (by click).
         revenueCurrency:
           type: string
         receivedConversions:
@@ -26324,6 +26368,11 @@ components:
         receivedRevenueMinor:
           type: integer
           format: int64
+          description: Revenue by receipt, net of refunds.
+        receivedGrossRevenueMinor:
+          type: integer
+          format: int64
+          description: Revenue by receipt, before refunds.
         queued:
           type: integer
         sent:

@@ -2926,8 +2926,6 @@ export const am: Catalogue = {
   "portal.marketing.conv.count": "{count, plural, one {# ቀጠሮ ወይም ትዕዛዝ} other {# ቀጠሮዎች ወይም ትዕዛዞች}}",
   "portal.marketing.conv.channelLine":
     "{count, plural, one {# ቀጠሮ ወይም ትዕዛዝ} other {# ቀጠሮዎች ወይም ትዕዛዞች}}፣ {revenue}",
-  "portal.marketing.conv.note":
-    "አንድ ሰው በመልዕክት ውስጥ ያለውን አገናኝ ከከፈተ በኋላ በጥቂት ቀናት ውስጥ ቀጠሮ ሲይዝ ወይም ሲገዛ ይቆጠራል፤ ዋጋው የሚሰጠው ለመጨረሻ ለከፈቱት አገናኝ ነው። «መልዕክቱ የደረሳቸውም» በዚያ ጊዜ መልዕክት የተላከላቸው ሰዎችን ቀጠሮዎች ይቆጥራል፤ ቢከፍቱም ባይከፍቱም፤ ስለዚህ ያነሰ እርግጠኛ ነው። የተመለሰ ገንዘብና የተሰረዙ ቀጠሮዎች አይቀነሱም።",
   "booking.time.with": "ከማን ጋር",
   "booking.taken.title": "ያ ሰዓት አሁን ተያዘ",
   "booking.taken.body": "{time} ላይ አንድ ሰው አሁን ቀጠሮ ይዟል። ቅርብ የሆኑ ሰዓቶች እነሆ።",
@@ -3404,6 +3402,10 @@ export const am: Catalogue = {
   "door.who.byName": "ያስገባው {name}",
   "door.pair.staff": "ስምዎ (አማራጭ)",
   "door.pair.staffHelp": "ሰው ሲያስገቡ ለቡድንዎ ይታያል። ለምሳሌ አበበ ከ።",
+  "portal.marketing.conv.netNote":
+    "አንድ ሰው በመልዕክት ውስጥ ያለውን አገናኝ ከከፈተ በኋላ በጥቂት ቀናት ውስጥ ቀጠሮ ሲይዝ ወይም ሲገዛ ይቆጠራል፤ ዋጋው የሚሰጠው ለመጨረሻ ለከፈቱት አገናኝ ነው። «መልዕክቱ የደረሳቸውም» በዚያ ጊዜ መልዕክት የተላከላቸው ሰዎችን ቀጠሮዎች ይቆጥራል፤ ቢከፍቱም ባይከፍቱም፤ ስለዚህ ያነሰ እርግጠኛ ነው። መጠኖቹ የተመለሰ ገንዘብ ከተቀነሰ በኋላ ናቸው፤ ገንዘቡ የተመለሰለት ትዕዛዝም አሁንም እንደ ቀጠሮ ወይም ትዕዛዝ ይቆጠራል።",
+  "portal.marketing.conv.grossLine": "ከመመለስ በፊት {gross}፣ የተመለሰ {refunded}",
+  "portal.marketing.conv.grossOnly": "ከመመለስ በፊት {gross}",
   "portal.embed.stepUp.why":
     "ቅጹን እንዲያሳዩ የተፈቀደላቸውን ድረ-ገጾች መለወጥ አዲስ ኮድ ይጠይቃል፤ ይህም ሌላ ሰው የራሱን እንዳይጨምር ነው።",
   "portal.embed.confirm": "አረጋግጥና አስቀምጥ",

@@ -103,6 +103,82 @@ class MarketingConversionsApiTests extends MarketingTestSupport {
                 .fetchOne(0, Long.class);
     }
 
+    /**
+     * What a succeeded refund does to the order a booking was paid with (the payments triggers keep these columns
+     * in step): the order has been paid and {@code refunded} of it has been returned. A pay-later booking has no
+     * order, so one is attached (a draft, which the totals check leaves alone; only the money columns matter here).
+     */
+    void refund(String appointmentId, long paid, long refunded) {
+        String payment = refunded >= paid ? "REFUNDED" : "PARTIALLY_REFUNDED";
+        Object order = system.resultQuery(
+                        "SELECT order_id FROM scheduling.appointments WHERE id = ?::uuid", appointmentId)
+                .fetchOne(0);
+        if (order == null) {
+            UUID id = UUID.randomUUID();
+            system.execute(
+                    "INSERT INTO commerce.orders (id, org_id, legal_entity_id, number, customer_id, channel, status,"
+                            + " currency_code, prices_include_tax, paid_minor, refunded_minor, payment_status)"
+                            + " SELECT ?, a.org_id, (SELECT le.id FROM tenant.legal_entities le WHERE le.org_id = a.org_id LIMIT 1),"
+                            + " ?, a.customer_id, 'MARKETPLACE_APP', 'DRAFT',"
+                            + " (SELECT i.currency_code FROM scheduling.appointment_items i WHERE i.appointment_id = a.id"
+                            + " ORDER BY i.seq LIMIT 1), false, ?, ?, ?"
+                            + " FROM scheduling.appointments a WHERE a.id = ?::uuid",
+                    id,
+                    "T-" + id.toString().substring(0, 12),
+                    paid,
+                    refunded,
+                    payment,
+                    appointmentId);
+            assertThat(system.execute(
+                            "UPDATE scheduling.appointments SET order_id = ? WHERE id = ?::uuid", id, appointmentId))
+                    .isEqualTo(1);
+        } else {
+            system.execute(
+                    "UPDATE commerce.orders SET paid_minor = ?, refunded_minor = ?, payment_status = ? WHERE id = ?",
+                    paid,
+                    refunded,
+                    payment,
+                    order);
+        }
+    }
+
+    /** A booking credited to a clicked campaign on both bases; returns the appointment and the campaign. */
+    String[] credited(Shop shop, String name, String hhmm) throws Exception {
+        Person ana = newPerson();
+        String campaign = draft(shop, name);
+        message(shop, campaign, ana, "SMS", ago(2), ago(1));
+        String appointment = book(shop, ana, hhmm);
+        waitFor("both credits", () -> credits(appointment) == 2);
+        return new String[] {appointment, campaign};
+    }
+
+    void assertRevenue(
+            JsonNode stats,
+            int conversions,
+            long net,
+            long gross,
+            long refunded,
+            long receivedNet,
+            long receivedGross) {
+        assertThat(stats.get("conversions").asInt())
+                .as("a refunded booking is still a conversion")
+                .isEqualTo(conversions);
+        assertThat(stats.get("revenueMinor").asLong()).as("net").isEqualTo(net);
+        assertThat(stats.get("grossRevenueMinor").asLong()).as("gross").isEqualTo(gross);
+        assertThat(stats.get("refundedMinor").asLong()).as("refunded").isEqualTo(refunded);
+        assertThat(stats.get("receivedRevenueMinor").asLong())
+                .as("received net")
+                .isEqualTo(receivedNet);
+        assertThat(stats.get("receivedGrossRevenueMinor").asLong())
+                .as("received gross")
+                .isEqualTo(receivedGross);
+        JsonNode channel = stats.get("byChannel").get(0);
+        assertThat(channel.get("conversions").asInt()).isEqualTo(conversions);
+        assertThat(channel.get("revenueMinor").asLong()).isEqualTo(net);
+        assertThat(channel.get("grossRevenueMinor").asLong()).isEqualTo(gross);
+        assertThat(channel.get("refundedMinor").asLong()).isEqualTo(refunded);
+    }
+
     // --- tests ------------------------------------------------------------------------------------------------
 
     @Test
@@ -197,5 +273,50 @@ class MarketingConversionsApiTests extends MarketingTestSupport {
                 .isEqualTo(1);
         // By receipt: those whose message was sent in the window (unclicked, early and the control).
         assertThat(stats.get("receivedConversions").asInt()).isEqualTo(3);
+    }
+
+    @Test
+    void aPartRefundLowersTheRevenueButNotTheCount() throws Exception {
+        Shop shop = shop();
+        String[] made = credited(shop, "Part refund", "10:00");
+        long amount = price(made[0]);
+        assertThat(amount).isGreaterThan(3);
+        JsonNode before = campaignOf(shop, made[1]).get("stats");
+        assertRevenue(before, 1, amount, amount, 0, amount, amount);
+
+        long returned = amount / 3;
+        refund(made[0], amount, returned);
+        JsonNode after = campaignOf(shop, made[1]).get("stats");
+        assertRevenue(after, 1, amount - returned, amount, returned, amount - returned, amount);
+        assertThat(credit(made[0], "CLICK").get("amount"))
+                .as("the credited amount is kept as it was")
+                .isEqualTo(String.valueOf(amount));
+    }
+
+    @Test
+    void aFullRefundLeavesNothingNetAndTheGrossAsItWas() throws Exception {
+        Shop shop = shop();
+        String[] made = credited(shop, "Full refund", "11:00");
+        long amount = price(made[0]);
+        assertThat(amount).isPositive();
+
+        // Cancelled and the money returned: net 0, still counted, gross kept.
+        refund(made[0], amount, amount);
+        system.execute(
+                "UPDATE scheduling.appointments SET status = 'CANCELLED', cancelled_at = now() WHERE id = ?::uuid",
+                made[0]);
+        assertRevenue(campaignOf(shop, made[1]).get("stats"), 1, 0, amount, amount, 0, amount);
+    }
+
+    @Test
+    void aCancelledBookingWithNoRefundKeepsItsAmount() throws Exception {
+        Shop shop = shop();
+        String[] made = credited(shop, "No refund", "12:00");
+        long amount = price(made[0]);
+        system.execute(
+                "UPDATE scheduling.appointments SET status = 'CANCELLED', cancelled_at = now() WHERE id = ?::uuid",
+                made[0]);
+        // Decided by what was returned, never by status: the business kept the money (a late cancellation).
+        assertRevenue(campaignOf(shop, made[1]).get("stats"), 1, amount, amount, 0, amount, amount);
     }
 }

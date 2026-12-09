@@ -145,12 +145,15 @@ class MarketingService implements Marketing {
         long cost = 0;
         Map<String, Conv> conversions = conversionsOf("campaign_id", campaignId, currency);
         int conversionCount = 0, receivedCount = 0;
-        long revenue = 0, receivedRevenue = 0;
+        long revenue = 0, gross = 0, refunded = 0, receivedRevenue = 0, receivedGross = 0;
         for (Conv conv : conversions.values()) {
             conversionCount += conv.clicked();
             revenue += conv.clickedMinor();
+            gross += conv.clickedGrossMinor();
+            refunded += conv.clickedRefundedMinor();
             receivedCount += conv.received();
             receivedRevenue += conv.receivedMinor();
+            receivedGross += conv.receivedGrossMinor();
         }
         for (Record r : system.resultQuery("""
                         SELECT channel, count(*) AS n,
@@ -172,7 +175,9 @@ class MarketingService implements Marketing {
                     r.get("clicks", Integer.class),
                     r.get("cost", Long.class),
                     conv.clicked(),
-                    conv.clickedMinor());
+                    conv.clickedMinor(),
+                    conv.clickedGrossMinor(),
+                    conv.clickedRefundedMinor());
             byChannel.add(c);
             recipients += c.recipients();
             sent += c.sent();
@@ -201,24 +206,62 @@ class MarketingService implements Marketing {
                 revenue,
                 currency,
                 receivedCount,
-                receivedRevenue);
+                receivedRevenue,
+                gross,
+                refunded,
+                receivedGross);
     }
 
-    /** Bookings and orders credited per channel, on both bases (see {@link com.beavent.backend.marketing.MarketingConversions}). */
-    record Conv(int clicked, long clickedMinor, int received, long receivedMinor) {
-        static final Conv NONE = new Conv(0, 0, 0, 0);
+    /**
+     * Bookings and orders credited per channel, on both bases (see {@link com.beavent.backend.marketing.MarketingConversions}).
+     * Amounts are gross (what was credited) and refunded (what has been returned of it); the net figures are derived.
+     */
+    record Conv(
+            int clicked,
+            long clickedGrossMinor,
+            long clickedRefundedMinor,
+            int received,
+            long receivedGrossMinor,
+            long receivedRefundedMinor) {
+        static final Conv NONE = new Conv(0, 0, 0, 0, 0, 0);
+
+        /** Revenue by click, net of refunds. */
+        long clickedMinor() {
+            return clickedGrossMinor - clickedRefundedMinor;
+        }
+
+        /** Revenue by receipt, net of refunds. */
+        long receivedMinor() {
+            return receivedGrossMinor - receivedRefundedMinor;
+        }
     }
 
-    /** What a campaign or an automation ({@code column}) brought, by channel; revenue is added up in {@code currency} only. */
+    /**
+     * What a campaign or an automation ({@code column}) brought, by channel; amounts are added up in {@code currency}
+     * only. The refunded part is computed now from what the credited order has had refunded (a booking's order is the
+     * one it was paid with; a booking without one has nothing refunded), never more than the credited amount, so a
+     * cancelled booking whose money was returned nets to 0 and one with no refund stays gross.
+     */
     Map<String, Conv> conversionsOf(String column, UUID id, String currency) {
         Map<String, Conv> out = new LinkedHashMap<>();
+        String refunded = "LEAST(c.amount_minor, coalesce(o.refunded_minor, 0))";
         for (Record r : system.resultQuery(
-                        "SELECT channel,"
-                                + " count(*) FILTER (WHERE basis = 'CLICK') AS clicked,"
-                                + " coalesce(sum(amount_minor) FILTER (WHERE basis = 'CLICK' AND currency_code = ?), 0) AS clicked_minor,"
-                                + " count(*) FILTER (WHERE basis = 'RECEIVED') AS received,"
-                                + " coalesce(sum(amount_minor) FILTER (WHERE basis = 'RECEIVED' AND currency_code = ?), 0) AS received_minor"
-                                + " FROM marketing.conversions WHERE " + column + " = ? GROUP BY channel",
+                        "SELECT c.channel,"
+                                + " count(*) FILTER (WHERE c.basis = 'CLICK') AS clicked,"
+                                + " coalesce(sum(c.amount_minor) FILTER (WHERE c.basis = 'CLICK' AND c.currency_code = ?), 0) AS clicked_gross,"
+                                + " coalesce(sum(" + refunded
+                                + ") FILTER (WHERE c.basis = 'CLICK' AND c.currency_code = ?), 0) AS clicked_refunded,"
+                                + " count(*) FILTER (WHERE c.basis = 'RECEIVED') AS received,"
+                                + " coalesce(sum(c.amount_minor) FILTER (WHERE c.basis = 'RECEIVED' AND c.currency_code = ?), 0) AS received_gross,"
+                                + " coalesce(sum(" + refunded
+                                + ") FILTER (WHERE c.basis = 'RECEIVED' AND c.currency_code = ?), 0) AS received_refunded"
+                                + " FROM marketing.conversions c"
+                                + " LEFT JOIN scheduling.appointments a ON a.org_id = c.org_id AND a.id = c.appointment_id"
+                                + " LEFT JOIN commerce.orders o ON o.org_id = c.org_id AND o.id = coalesce(c.order_id, a.order_id)"
+                                + " AND o.currency_code = c.currency_code"
+                                + " WHERE c." + column + " = ? GROUP BY c.channel",
+                        currency,
+                        currency,
                         currency,
                         currency,
                         id)
@@ -227,9 +270,11 @@ class MarketingService implements Marketing {
                     r.get("channel", String.class),
                     new Conv(
                             r.get("clicked", Integer.class),
-                            r.get("clicked_minor", Long.class),
+                            r.get("clicked_gross", Long.class),
+                            r.get("clicked_refunded", Long.class),
                             r.get("received", Integer.class),
-                            r.get("received_minor", Long.class)));
+                            r.get("received_gross", Long.class),
+                            r.get("received_refunded", Long.class)));
         }
         return out;
     }

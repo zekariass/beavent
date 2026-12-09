@@ -11,8 +11,10 @@ import java.util.UUID;
  * latest click wins. The same booking is also credited on a second basis, "received" (the latest message that was
  * sent to the person in the window, clicked or not), reported apart. Written once per booking and basis from the
  * announcements {@code appointment.booked}, {@code appointment.accepted} and {@code ticket.issued}; a repeated
- * announcement adds nothing, and another business's messages are never considered. Refunds and later cancellations do
- * not reduce what was credited.
+ * announcement adds nothing, and another business's messages are never considered. The credited amount is kept as it
+ * was (gross); refunds are not written into it but computed when a report is read, from what the credited order has
+ * had refunded, so reports show revenue net of refunds with the gross and the refunded amount beside it. A refunded
+ * order is still a conversion (the count does not change).
  */
 public interface MarketingConversions {
 
