@@ -435,6 +435,10 @@ class MarketReadinessApiTests extends ApiTestSupport {
 
     @Test
     void staffSeeAndConfirmOnlyTheirOwnMarketsWithAFreshCodeAndEveryChangeIsAudited() throws Exception {
+        // The audit log is append-only and a scratch market's code is one of only 52 (a later test can draw the code of
+        // an earlier one), so count the entries made since this test began, not every entry that ever named the target.
+        java.time.OffsetDateTime began =
+                system.fetchOne("select clock_timestamp()").get(0, java.time.OffsetDateTime.class);
         Scratch s = scratch("PILOT");
         Scratch other = scratch("PILOT");
         try {
@@ -536,12 +540,16 @@ class MarketReadinessApiTests extends ApiTestSupport {
                     .isEqualTo("MANUAL");
 
             long confirmedEntries = system.fetchOne(
-                            "select count(*) from platform.audit_log where action = 'market_gate.confirmed' and target_id = ?",
-                            s.code() + ":TRANSLATIONS_REVIEWED")
+                            "select count(*) from platform.audit_log where action = 'market_gate.confirmed' and target_id = ?"
+                                    + " and occurred_at >= ?::timestamptz",
+                            s.code() + ":TRANSLATIONS_REVIEWED",
+                            began)
                     .get(0, Long.class);
             long clearedEntries = system.fetchOne(
-                            "select count(*) from platform.audit_log where action = 'market_gate.cleared' and target_id = ?",
-                            s.code() + ":TRANSLATIONS_REVIEWED")
+                            "select count(*) from platform.audit_log where action = 'market_gate.cleared' and target_id = ?"
+                                    + " and occurred_at >= ?::timestamptz",
+                            s.code() + ":TRANSLATIONS_REVIEWED",
+                            began)
                     .get(0, Long.class);
             assertThat(confirmedEntries).isEqualTo(1);
             assertThat(clearedEntries)
