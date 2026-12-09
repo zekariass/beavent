@@ -19,6 +19,12 @@ export interface Place {
   name: string;
 }
 
+/** A saved segment offered on a campaign or an automation. */
+export interface SegmentChoice {
+  id: string;
+  name: string;
+}
+
 /**
  * A campaign draft: who gets it (with how many that is, as the choice is made), where the link opens, and the message
  * in each language with its length in text messages.
@@ -28,17 +34,20 @@ export function CampaignForm({
   orgId,
   campaignId,
   places,
+  segments,
   initial,
 }: {
   language: Language;
   orgId: string;
   campaignId: string | null;
   places: Place[];
+  segments: SegmentChoice[];
   initial?: {
     name: string;
     audience: MarketingAudience;
     days?: number;
     locationId?: string;
+    segmentId?: string;
     en: string;
     am: string;
     channels: string[];
@@ -59,7 +68,11 @@ export function CampaignForm({
   const [counts, setCounts] = useState<Record<string, { reachable: number; suppressed: number }>>(
     {},
   );
+  const [segmentId, setSegmentId] = useState(initial?.segmentId ?? "");
   const withDays = audience === "PAST_CLIENTS" || audience === "LAPSED_CLIENTS";
+  // A segment narrows a clients' audience; the API refuses it with followers.
+  const withSegment = audience !== "FOLLOWERS" && segments.length > 0;
+  const chosenSegment = withSegment ? segmentId : "";
 
   useEffect(() => {
     let cancelled = false;
@@ -72,6 +85,7 @@ export function CampaignForm({
           audience,
           withDays && Number.isInteger(n) && n > 0 ? n : undefined,
           channel,
+          chosenSegment || undefined,
         ).then((c) => {
           if (!cancelled && c) setCounts((all) => ({ ...all, [channel]: c }));
         });
@@ -81,7 +95,7 @@ export function CampaignForm({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [language, orgId, audience, days, withDays, channels]);
+  }, [language, orgId, audience, days, withDays, channels, chosenSegment]);
 
   const toggle = (channel: string) =>
     setChannels((all) =>
@@ -162,6 +176,23 @@ export function CampaignForm({
             onChange={(e) => setDays(e.target.value)}
             className={inputClass}
           />
+        </Field>
+      ) : null}
+      {withSegment ? (
+        <Field label={t("portal.marketing.segment")} hint={t("portal.marketing.segment.hint")}>
+          <select
+            name="segmentId"
+            value={segmentId}
+            onChange={(e) => setSegmentId(e.target.value)}
+            className={inputClass}
+          >
+            <option value="">{t("portal.marketing.segment.none")}</option>
+            {segments.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
         </Field>
       ) : null}
       <ul role="status" className="flex flex-col gap-1">
