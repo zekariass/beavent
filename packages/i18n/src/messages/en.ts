@@ -3617,6 +3617,10 @@ export const en = {
   "saved.ev.past": "Past events",
   "saved.ev.removed": "Removed from saved",
   "saved.ev.undo": "Undo",
+  "auth.problem.rateLimitedWait":
+    "Please wait a moment before asking for another code, then try again.",
+  "auth.problem.rateLimitedDaily":
+    "Too many codes have been sent to this number or from this phone today. Try again tomorrow, or contact Beavent support.",
   "eventPage.cancelled": "Cancelled",
   "eventPage.share": "Share",
   "eventPage.share.message": "{title} on Beavent",

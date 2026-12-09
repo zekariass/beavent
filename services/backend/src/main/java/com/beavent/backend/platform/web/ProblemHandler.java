@@ -30,7 +30,12 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> handleApi(ApiException exception) {
         ProblemDetail problem = problem(exception.code(), exception.getMessage());
         exception.extensions().forEach(problem::setProperty);
-        return respond(problem);
+        ResponseEntity.BodyBuilder response = ResponseEntity.status(problem.getStatus());
+        if (exception.code() == ProblemCode.RATE_LIMITED
+                && exception.extensions().get("retryAfterSeconds") instanceof Number seconds) {
+            response.header(HttpHeaders.RETRY_AFTER, String.valueOf(seconds.longValue()));
+        }
+        return response.body(problem);
     }
 
     @ExceptionHandler(DataAccessException.class)

@@ -3444,6 +3444,9 @@ export const am: Catalogue = {
   "saved.ev.past": "ያለፉ ዝግጅቶች",
   "saved.ev.removed": "ከተቀመጡት ተወግዷል",
   "saved.ev.undo": "ቀልብስ",
+  "auth.problem.rateLimitedWait": "ሌላ ኮድ ከመጠየቅዎ በፊት ትንሽ ይጠብቁና እንደገና ይሞክሩ።",
+  "auth.problem.rateLimitedDaily":
+    "ዛሬ ወደዚህ ቁጥር ወይም ከዚህ ስልክ ብዙ ኮዶች ተልከዋል። ነገ እንደገና ይሞክሩ፣ ወይም የBeavent ድጋፍን ያግኙ።",
   "eventPage.cancelled": "ተሰርዟል",
   "eventPage.share": "አጋራ",
   "eventPage.share.message": "{title} በቤቨንት",
