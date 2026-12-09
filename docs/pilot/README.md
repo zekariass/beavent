@@ -8,6 +8,7 @@ For the people who run the pilot (plan Stage 10) and the Ethiopia activation (pl
 | [partner-onboarding.md](partner-onboarding.md) | Onboard one business or organizer by hand |
 | [support-playbook.md](support-playbook.md) | Run daily support and the weekly rhythm |
 | [pilot-exit.md](pilot-exit.md) | Measure the exit criteria and log feedback |
+| [dry-run-checklist.md](dry-run-checklist.md) | Test everything on real phones and a real scanner before the pilot (owner) |
 
 Related: [on-call](../ops/on-call.md), [runbooks](../ops/runbooks/), [release](../release.md), [security review](../security/asvs-l2-review.md), [plan Stage 9 and 10](../07-implementation-plan.md).
 
