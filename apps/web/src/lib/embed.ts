@@ -6,8 +6,12 @@
  * - A page may be framed by exactly the origins the business listed (`frame-ancestors`), nobody else; none listed (or
  *   the list cannot be read) means no framing at all. There is no wildcard and no "any https".
  * - The widget uses no cookies: it works inside a third-party frame where browsers block them.
- * - It tells the page around it only two things, `resize` and `booked`, with `postMessage` to one explicit origin (a
- *   listed origin that is the frame's parent), never `*`. It listens to no messages at all.
+ * - It tells the page around it only two things, `resize` and `booked` (the ticket widget says `purchased`), with
+ *   `postMessage` to one explicit origin (a listed origin that is the frame's parent), never `*`. It listens to no
+ *   messages at all.
+ * - The ticket widget (`/embed/tickets/<organizer>/<event>`) follows the same rules, and an organizer's list governs
+ *   only the events of that organizer: the event is read under the organizer's slug, so another organizer's event is
+ *   simply not found there.
  */
 
 /** The origins the widget accepts: https with a full host name, or plain http on localhost for testing. */
@@ -61,7 +65,30 @@ export type EmbedMessage =
       /** CONFIRMED, REQUESTED (the business still has to accept) or PENDING_PAYMENT (a deposit is due). */
       status: string;
       reference: string;
+    }
+  | {
+      source: typeof EMBED_SOURCE;
+      version: 1;
+      type: "purchased";
+      /** CONFIRMED (free, or paid), PENDING_PAYMENT (the buyer is on the payment page). */
+      status: string;
+      /** The order number; no name, phone or ticket secret. */
+      reference: string;
     };
+
+/** The widget pages: `/embed/book/<business>/<location>` and `/embed/tickets/<organizer>/<event>`. */
+const EMBED_PAGE = /^\/embed\/(?:book|tickets)\/([^/]+)\/[^/]+\/?$/;
+
+/** The slug whose settings govern who may frame this path (a business, or an event's organizer); null for any other path. */
+export function embedOwnerOf(pathname: string): string | null {
+  const match = EMBED_PAGE.exec(pathname);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]!);
+  } catch {
+    return null;
+  }
+}
 
 /**
  * The one origin the widget may talk to: the frame's parent, and only when the business listed it. `ancestorOrigins`
@@ -96,7 +123,10 @@ const attr = (value: string) =>
 export function embedSnippet(input: {
   /** Origin of this platform, for example `https://beavent.com`. */
   siteOrigin: string;
+  /** `book` (default): the business and one of its places. `tickets`: the organizer and one of its events. */
+  kind?: "book" | "tickets";
   business: string;
+  /** The place's slug, or the event's slug for `tickets`. */
   location: string;
   language: EmbedLanguage | null;
   colorMode: EmbedColorMode;
@@ -105,15 +135,17 @@ export function embedSnippet(input: {
   const query = new URLSearchParams();
   if (input.language) query.set("lang", input.language);
   if (input.colorMode !== "AUTO") query.set("mode", input.colorMode.toLowerCase());
-  const src = `${input.siteOrigin}/embed/book/${encodeURIComponent(input.business)}/${encodeURIComponent(input.location)}${
+  const kind = input.kind ?? "book";
+  const frameId = kind === "tickets" ? "beavent-tickets" : "beavent-booking";
+  const src = `${input.siteOrigin}/embed/${kind}/${encodeURIComponent(input.business)}/${encodeURIComponent(input.location)}${
     query.size > 0 ? `?${query}` : ""
   }`;
-  return `<iframe id="beavent-booking" src="${attr(src)}" title="${attr(input.title)}"
+  return `<iframe id="${frameId}" src="${attr(src)}" title="${attr(input.title)}"
   style="width:100%;height:640px;border:0" loading="lazy"
   referrerpolicy="origin"></iframe>
 <script>
   window.addEventListener("message", function (e) {
-    var f = document.getElementById("beavent-booking");
+    var f = document.getElementById(${JSON.stringify(frameId)});
     if (e.origin !== ${JSON.stringify(input.siteOrigin)} || !f || e.source !== f.contentWindow) return;
     var m = e.data;
     if (m && m.source === "beavent-embed" && m.type === "resize" && typeof m.height === "number")

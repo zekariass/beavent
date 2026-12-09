@@ -3452,4 +3452,20 @@ export const am: Catalogue = {
   "eventPage.share.message": "{title} በቤቨንት",
   "eventPage.tickets.error": "ትኬቶቹን መጫን አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
   "eventPage.order": "ትዕዛዝ {number}",
+  // --- 8.6 embeddable ticket widget (partner websites) ---
+  "embed.tickets.error.title": "ትኬቶቹን መጫን አልተቻለም",
+  "embed.tickets.unavailable.title": "ትኬቶች እዚህ አይገኙም",
+  "embed.tickets.unavailable.body": "ይህ ዝግጅት አሁን በዚህ ገጽ አይሸጥም። ያለውን ለማየት በ{name} ላይ ይክፈቱት።",
+  "embed.tickets.poweredBy": "ትኬት በ{name}",
+  "embed.tickets.done.body":
+    "ትኬቶችዎን በጽሑፍ መልእክት ወደ ስልክዎ ልከናል። መልእክቱን ያስቀምጡ፤ ትኬቶችዎን በማንኛውም ጊዜ ይከፍታል።",
+  "embed.tickets.pay.body":
+    "በክፍያ ገጹ ላይ ይክፈሉ፤ በአዲስ ትር ይከፈታል። ትኬቶችዎ ለጥቂት ደቂቃዎች ተይዘዋል። ከከፈሉ በኋላ ወደዚህ ይመለሱ።",
+  "embed.tickets.pay.unavailable": "የክፍያ ገጹ አልተከፈተም። እባክዎ እንደገና ይሞክሩ።",
+  "portal.embed.tickets.title": "በድር ጣቢያዎ ላይ ትኬት መሸጥ",
+  "portal.embed.tickets.hint":
+    "ከዝግጅቶችዎ አንዱን ከትኬቶቹ ጋር በራስዎ ድር ጣቢያ ላይ ያሳዩ። ከላይ ያሉትን ድር ጣቢያዎች፣ ቋንቋ እና ቀለሞች ይጠቀማል። ገዢው በክፍያ ገጹ ላይ ይከፍላል፤ ትዕዛዙም እንደ ሁልጊዜው በትዕዛዞችዎ ውስጥ ይታያል።",
+  "portal.embed.tickets.event": "ዝግጅት",
+  "portal.embed.tickets.none": "መጀመሪያ ዝግጅት ያትሙ፤ ከዚያ ኮዱ እዚህ ይታያል።",
+  "portal.embed.tickets.frameTitle": "የ{event} ትኬቶች",
 };
