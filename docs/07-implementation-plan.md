@@ -126,6 +126,21 @@ provider (D4), payment-provider sandboxes and written terms (D1, D2), legal sign
 plan prices (D8), Apple and Google developer accounts (D11), native Amharic review of every string agents wrote, testing on real
 phones and a real scanner, and a decision on whether to keep three moderate `minimatch` findings (they need an Expo update).
 
+**Status on 9 Dec 2026 (end of the overnight run).** Lanes L1 to L11 and L13 are merged (pull requests 56 to 98), L12 is
+partly done. Built since the table was written: email change; marketing conversions and segments (API and console);
+door and box-office API gaps and the business-app door screens; series-pass whole-refund-future-dates rule; configurable
+support settings (`docs/ops/configuration.md`) and the sign-in code alert that follows the ceiling; AES-GCM sealing of the door
+files (`expo-crypto`, needs a new dev build); consumer-app ticket checkout, order, ticket pass states, booking flow, reschedule,
+waitlist, account security, event reviews; business-app Today, Calendar (with classes), Checkout, Client; console verification page,
+refund note, market readiness, support settings, people actions; the partner booking widget (8.6); flaky-test fixes; Amharic
+review sheets (`docs/i18n-review/`). **Still open:** the ticket widget (8.6); organization co-hosts (the `events.event_cohosts`
+table has no code: needs an owner decision on rights); shared-venue merge; cover-image alt text (needs a backend field); a
+customer report-a-review action; a manager override and "who entered" on a used ticket (needs a backend field); pre-funding
+page for organizers (no organizer-facing API); a live (unsaved) segment preview; the desktop console screens from the missing
+Figma frames (export again after about 14 Dec 2026); the owner's own consumer-app Explore, Saved and event page, which
+are still uncommitted in the main checkout. **No screen built this week has been checked on a device**, and the Amharic text
+that agents wrote has not been read by a native speaker.
+
 **Rules for the unattended run:** agents never push or merge; the orchestrator merges only own and Dependabot pull requests with
 all checks green; no CI check, rate limit or permission is loosened to get green (a needed exception is recorded and left to the
 owner); a product or policy decision that is not in the docs gets the most conservative default behind a configuration
