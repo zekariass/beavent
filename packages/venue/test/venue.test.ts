@@ -13,6 +13,7 @@ import {
   pick,
   policySentences,
   priceText,
+  termsSentences,
   QUIET_PRESETS,
   smsSegments,
   quietChoice,
@@ -175,6 +176,22 @@ test("policies read as plain sentences", () => {
       en,
     ),
     ["Payment in full is needed to book"],
+  );
+});
+
+test("booking terms read with the exact end of free cancellation and the late fee", () => {
+  const terms = {
+    cancellationWindowMinutes: 1440,
+    freeCancellationUntil: "2026-12-05T10:00:00Z",
+    lateCancelFeePercent: 50,
+  };
+  const [until, fee, ...rest] = termsSentences(terms, "Africa/Addis_Ababa", "en", en);
+  assert.match(until!, /^Free cancellation until .*1:00 PM/);
+  assert.equal(fee, "After that, a late cancellation fee of 50% applies.");
+  assert.equal(rest.length, 0);
+  assert.deepEqual(
+    termsSentences({ ...terms, cancellationWindowMinutes: 0 }, "Africa/Addis_Ababa", "en", en),
+    [],
   );
 });
 
