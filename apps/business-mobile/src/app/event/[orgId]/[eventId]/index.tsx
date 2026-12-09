@@ -105,6 +105,8 @@ export default function EventScreen() {
           name: Device.deviceName ?? Device.modelName ?? t("door.event.pair.deviceName"),
           occurrenceId: date,
           offlineEnabled: true,
+          // This phone is the signed-in person's own: their name goes on the entries they scan.
+          forMe: true,
         },
       });
       if (!data) {

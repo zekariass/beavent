@@ -337,13 +337,18 @@ class ScanningService implements Scanning {
         ScanResult[] results = new ScanResult[scans.size()];
         // The gate every scan of this device is counted at (plan 7.4): the name given to the gate, else the device's
         // own.
-        String deviceGate = system.resultQuery(
-                        "SELECT coalesce(gate_name, name) FROM events.checkin_devices WHERE id = ?", session.deviceId())
-                .fetchOne(0, String.class);
+        Record device = system.resultQuery(
+                        "SELECT coalesce(gate_name, name) AS gate, staff_name FROM events.checkin_devices"
+                                + " WHERE id = ?",
+                        session.deviceId())
+                .fetchOne();
+        String deviceGate = device.get("gate", String.class);
+        String deviceStaff = device.get("staff_name", String.class);
         Set<UUID> changed = new LinkedHashSet<>();
         for (int i : order) {
             ScanInput in = scans.get(i);
-            results[i] = transactions.execute(status -> judge(session, eventId, occurrences, in, deviceGate, changed));
+            results[i] = transactions.execute(
+                    status -> judge(session, eventId, occurrences, in, deviceGate, deviceStaff, changed));
         }
         system.execute("UPDATE events.checkin_devices SET last_sync_at = now() WHERE id = ?", session.deviceId());
         if (!changed.isEmpty()) {
@@ -365,6 +370,7 @@ class ScanningService implements Scanning {
             Map<UUID, Occ> occurrences,
             ScanInput in,
             String deviceGate,
+            String deviceStaff,
             Set<UUID> changed) {
         UUID orgId = session.orgId();
         ScanResult earlier = stored(session, in.clientScanId());
@@ -375,7 +381,8 @@ class ScanningService implements Scanning {
         Instant effective = in.offline() ? in.scannedAt() : received;
         Occ occ = worked(session, in, occurrences, effective);
         if (occ == null) {
-            return new ScanResult(in.clientScanId(), null, null, null, false, "OCCURRENCE_UNKNOWN", null, null, 0);
+            return new ScanResult(
+                    in.clientScanId(), null, null, null, false, "OCCURRENCE_UNKNOWN", null, null, 0, null);
         }
 
         String hash = in.credentialHash();
@@ -403,10 +410,12 @@ class ScanningService implements Scanning {
         if (ticketId != null) {
             admission = system.resultQuery(
                             "SELECT a.id, a.state, a.entry_count, a.first_admitted_at, a.last_scan_id,"
-                                    + " (SELECT s.device_id FROM events.scans s"
-                                    + "   WHERE s.id = coalesce(a.first_scan_id, a.last_scan_id)) AS first_device,"
+                                    + " fs.device_id AS first_device, fs.gate AS first_gate,"
+                                    + " fs.staff_name AS first_staff,"
                                     + " coalesce(a.first_scan_id, a.last_scan_id) AS first_scan"
-                                    + " FROM events.admissions a WHERE a.ticket_id = ? AND a.occurrence_id = ?"
+                                    + " FROM events.admissions a"
+                                    + " LEFT JOIN events.scans fs ON fs.id = coalesce(a.first_scan_id, a.last_scan_id)"
+                                    + " WHERE a.ticket_id = ? AND a.occurrence_id = ?"
                                     + " AND a.session_id IS NULL",
                             ticketId,
                             occ.id())
@@ -461,9 +470,10 @@ class ScanningService implements Scanning {
 
         UUID scanId = system.resultQuery(
                         "INSERT INTO events.scans (org_id, device_id, client_scan_id, occurrence_id, ticket_id, direction,"
-                                + " gate, scanned_at, received_at, was_offline, result, device_result, detail, lookup)"
+                                + " gate, scanned_at, received_at, was_offline, result, device_result, detail, lookup,"
+                                + " staff_name)"
                                 + " VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, ?::uuid, ?, ?, ?::timestamptz, ?::timestamptz,"
-                                + " ?::boolean, ?, ?, ?, ?)"
+                                + " ?::boolean, ?, ?, ?, ?, ?)"
                                 + " ON CONFLICT (device_id, client_scan_id) DO NOTHING RETURNING id",
                         orgId,
                         session.deviceId(),
@@ -480,7 +490,8 @@ class ScanningService implements Scanning {
                         result,
                         in.deviceResult(),
                         detail,
-                        serial != null ? "SERIAL" : "HASH")
+                        serial != null ? "SERIAL" : "HASH",
+                        deviceStaff)
                 .fetchOne(0, UUID.class);
         if (scanId == null) {
             // The same scan arrived at the same moment from the same device: the first answer stands.
@@ -550,7 +561,22 @@ class ScanningService implements Scanning {
                 null,
                 ticket == null ? null : ticketView(ticket),
                 firstAdmitted,
-                entries);
+                entries,
+                admission != null && ("ALREADY_INSIDE".equals(result) || "CONFLICT".equals(result))
+                        ? earlier(admission, occ.timezone())
+                        : null);
+    }
+
+    /** When, where and by whom the ticket first came in, from the admission row read with {@code first_*} columns. */
+    private static EarlierAdmission earlier(Record admission, String timezone) {
+        Instant at = instant(admission, "first_admitted_at");
+        return at == null
+                ? null
+                : new EarlierAdmission(
+                        at,
+                        timezone,
+                        admission.get("first_gate", String.class),
+                        admission.get("first_staff", String.class));
     }
 
     private ScannedTicket ticketView(Record t) {
@@ -570,12 +596,15 @@ class ScanningService implements Scanning {
                         "SELECT s.id, s.result, s.detail, s.ticket_id, s.occurrence_id,"
                                 + " t.serial, t.status, t.holder_name, t.admission_index, t.occurrence_id AS ticket_occ,"
                                 + " tt.name_i18n::text AS type_name,"
-                                + " a.entry_count, a.first_admitted_at"
+                                + " a.entry_count, a.first_admitted_at, fs.gate AS first_gate,"
+                                + " fs.staff_name AS first_staff, so.timezone AS tz"
                                 + " FROM events.scans s"
                                 + " LEFT JOIN events.tickets t ON t.id = s.ticket_id"
                                 + " LEFT JOIN events.ticket_types tt ON tt.id = t.ticket_type_id"
                                 + " LEFT JOIN events.admissions a ON a.ticket_id = s.ticket_id"
                                 + "   AND a.occurrence_id = s.occurrence_id AND a.session_id IS NULL"
+                                + " LEFT JOIN events.scans fs ON fs.id = coalesce(a.first_scan_id, a.last_scan_id)"
+                                + " LEFT JOIN events.occurrences so ON so.id = s.occurrence_id"
                                 + " WHERE s.org_id = ? AND s.device_id = ? AND s.client_scan_id = ?",
                         session.orgId(),
                         session.deviceId(),
@@ -596,6 +625,7 @@ class ScanningService implements Scanning {
                     s.get("admission_index", Integer.class));
         }
         Integer entries = s.get("entry_count", Integer.class);
+        String result = s.get("result", String.class);
         return new ScanResult(
                 clientScanId,
                 s.get("id", UUID.class),
@@ -605,7 +635,10 @@ class ScanningService implements Scanning {
                 null,
                 ticket,
                 instant(s, "first_admitted_at"),
-                entries == null ? 0 : entries);
+                entries == null ? 0 : entries,
+                "ALREADY_INSIDE".equals(result) || "CONFLICT".equals(result)
+                        ? earlier(s, s.get("tz", String.class))
+                        : null);
     }
 
     // --- 7.3 manual lookup and conflicts --------------------------------------------------------------------------
@@ -645,10 +678,15 @@ class ScanningService implements Scanning {
         }
         StringBuilder sql = new StringBuilder("""
                 SELECT t.id, t.serial, t.status, t.holder_name, t.holder_phone_e164, t.occurrence_id,
-                       tt.name_i18n::text AS type_name, a.state, a.entry_count, a.first_admitted_at
+                       tt.name_i18n::text AS type_name, a.state, a.entry_count, a.first_admitted_at,
+                       a.first_gate, a.first_staff, a.tz
                   FROM events.tickets t
                   JOIN events.ticket_types tt ON tt.id = t.ticket_type_id
-                  LEFT JOIN LATERAL (SELECT x.state, x.entry_count, x.first_admitted_at FROM events.admissions x
+                  LEFT JOIN LATERAL (SELECT x.state, x.entry_count, x.first_admitted_at, fs.gate AS first_gate,
+                                            fs.staff_name AS first_staff, xo.timezone AS tz
+                                       FROM events.admissions x
+                                       LEFT JOIN events.scans fs ON fs.id = coalesce(x.first_scan_id, x.last_scan_id)
+                                       LEFT JOIN events.occurrences xo ON xo.id = x.occurrence_id
                                       WHERE x.ticket_id = t.id ORDER BY x.updated_at DESC LIMIT 1) a ON true
                  WHERE t.org_id = ? AND t.event_id = ? AND (""");
         sql.append(String.join(" OR ", clauses)).append(")");
@@ -675,7 +713,8 @@ class ScanningService implements Scanning {
                     r.get("occurrence_id", UUID.class),
                     state == null ? "NONE" : state,
                     entries == null ? 0 : entries,
-                    instant(r, "first_admitted_at"));
+                    instant(r, "first_admitted_at"),
+                    earlier(r, r.get("tz", String.class)));
         });
     }
 
@@ -695,7 +734,9 @@ class ScanningService implements Scanning {
                             (SELECT o.timezone FROM events.occurrences o WHERE o.event_id = c.event_id
                               ORDER BY o.starts_at LIMIT 1)) AS tz,
                    f.id AS f_id, f.device_id AS f_device, fd.name AS f_name, f.scanned_at AS f_at, f.received_at AS f_rec,
+                   f.gate AS f_gate, f.staff_name AS f_staff,
                    s.id AS s_id, s.device_id AS s_device, sd.name AS s_name, s.scanned_at AS s_at, s.received_at AS s_rec,
+                   s.gate AS s_gate, s.staff_name AS s_staff,
                    r.decision AS r_decision, r.note AS r_note, r.resolved_at AS r_at, r.resolved_by AS r_by
               FROM events.scan_conflicts c
               JOIN events.tickets t ON t.id = c.ticket_id
@@ -721,13 +762,17 @@ class ScanningService implements Scanning {
                         r.get("f_device", UUID.class),
                         r.get("f_name", String.class),
                         instant(r, "f_at"),
-                        instant(r, "f_rec")),
+                        instant(r, "f_rec"),
+                        r.get("f_gate", String.class),
+                        r.get("f_staff", String.class)),
                 new ConflictScan(
                         r.get("s_id", UUID.class),
                         r.get("s_device", UUID.class),
                         r.get("s_name", String.class),
                         instant(r, "s_at"),
-                        instant(r, "s_rec")),
+                        instant(r, "s_rec"),
+                        r.get("s_gate", String.class),
+                        r.get("s_staff", String.class)),
                 by == null
                         ? null
                         : new ConflictResolution(

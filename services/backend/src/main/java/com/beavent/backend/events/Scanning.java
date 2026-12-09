@@ -129,6 +129,17 @@ public interface Scanning {
             int admissionIndex) {}
 
     /**
+     * The admission that came first for a ticket: when, where and by whom ("who entered, at which gate"). Every part but
+     * the time is optional, because a scan from before the staff name was kept has no name, and a gate may be unnamed.
+     *
+     * @param at when the person was let in (UTC; the device's clock for a scan made offline)
+     * @param timezone the IANA zone of the date's place, to show {@code at}
+     * @param gate the gate (or the device's name) the scan was made at
+     * @param staffName the staff member as the door team shows a name ("Abel T."); never a phone number or an address
+     */
+    record EarlierAdmission(Instant at, String timezone, String gate, String staffName) {}
+
+    /**
      * The server's decision.
      *
      * @param result one of {@code ADMITTED}, {@code READMITTED}, {@code EXITED}, {@code ALREADY_INSIDE} (a duplicate:
@@ -137,6 +148,8 @@ public interface Scanning {
      * @param detail the reason when the result alone does not say it
      * @param replay this scan was received before; the answer is the first one
      * @param error the scan could not be judged and was not recorded ({@code OCCURRENCE_UNKNOWN})
+     * @param earlierAdmission for {@code ALREADY_INSIDE} and {@code CONFLICT}: the admission that came first; absent
+     *     otherwise
      */
     record ScanResult(
             UUID clientScanId,
@@ -147,7 +160,8 @@ public interface Scanning {
             String error,
             ScannedTicket ticket,
             Instant firstAdmittedAt,
-            int entryCount) {}
+            int entryCount,
+            EarlierAdmission earlierAdmission) {}
 
     record ScanReport(List<ScanResult> results, Instant serverTime) {}
 
@@ -160,6 +174,7 @@ public interface Scanning {
     /**
      * @param phoneHint the last digits of the phone only
      * @param admission {@code NONE}, {@code INSIDE} or {@code OUTSIDE}
+     * @param firstAdmission when, where and by whom the ticket first came in; absent when it never did
      */
     record TicketHit(
             UUID ticketId,
@@ -171,7 +186,8 @@ public interface Scanning {
             UUID occurrenceId,
             String admission,
             int entryCount,
-            Instant firstAdmittedAt) {}
+            Instant firstAdmittedAt,
+            EarlierAdmission firstAdmission) {}
 
     /**
      * Tickets of the event by a part of the holder's name, the end of the phone number, or the serial.
@@ -180,7 +196,18 @@ public interface Scanning {
      */
     List<TicketHit> search(UUID orgId, UUID eventId, Set<UUID> onlyOccurrences, String query, int limit);
 
-    record ConflictScan(UUID scanId, UUID deviceId, String deviceName, Instant scannedAt, Instant receivedAt) {}
+    /**
+     * @param gate the gate the scan was made at; absent for a scan recorded before gates were kept
+     * @param staffName who scanned, as the door team shows a name; absent when not known
+     */
+    record ConflictScan(
+            UUID scanId,
+            UUID deviceId,
+            String deviceName,
+            Instant scannedAt,
+            Instant receivedAt,
+            String gate,
+            String staffName) {}
 
     /**
      * What the door manager decided about a conflict: which of the two admissions stands, and why. A record only: it

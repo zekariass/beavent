@@ -1026,4 +1026,139 @@ class DoorScanningTests extends EventSalesTestSupport {
                 owner(live));
         assertThat(assigned.status()).as(assigned.raw()).isEqualTo(201);
     }
+
+    // --- who entered, at which gate (owner decision, 9 Dec 2026) -------------------------------------------------
+
+    /** A gate set up the way a phone is: registered with the given fields, then paired with the given fields. */
+    Gate gateWho(Live live, String name, Map<String, Object> register, Map<String, Object> pair) throws Exception {
+        Map<String, Object> body = new HashMap<>(register);
+        body.put("name", name);
+        body.put("offlineEnabled", true);
+        Call registered = call(post(path(live.salon(), "/" + live.eventId() + "/devices")), body, owner(live));
+        assertThat(registered.status()).as(registered.raw()).isEqualTo(201);
+        Map<String, Object> pairing = new HashMap<>(pair);
+        pairing.put("code", registered.text("pairingCode"));
+        pairing.put("installationId", "installation-" + UUID.randomUUID());
+        pairing.put("platform", "ANDROID");
+        Call paired = call(
+                post("/v1/door/pair").with(r -> {
+                    r.setRemoteAddr(ip);
+                    return r;
+                }),
+                pairing,
+                null);
+        assertThat(paired.status()).as(paired.raw()).isEqualTo(200);
+        return new Gate(
+                paired.text("credential"),
+                registered.body().get("device").get("id").asString());
+    }
+
+    static boolean absent(JsonNode node) {
+        return node == null || node.isMissingNode() || node.isNull();
+    }
+
+    @Test
+    void aDuplicateAnswerSaysWhenWhereAndByWhomTheTicketFirstCameIn() throws Exception {
+        Live live = live("Who Entered");
+        open(live);
+        List<Ticket> tickets = issue(live, "General", 3);
+        String ownerPhone = live.salon().owner().phone();
+        // The staff name is a given name and an initial; the registering person's contact details never appear.
+        system.execute(
+                "INSERT INTO iam.user_profiles (user_id, first_name, last_name, display_name)"
+                        + " SELECT id, 'Sara', 'Mekonnen', 'Sara Mekonnen' FROM iam.users WHERE phone_e164 = ?"
+                        + " ON CONFLICT (user_id) DO UPDATE SET first_name = 'Sara', last_name = 'Mekonnen'",
+                ownerPhone);
+        Gate north = gateWho(live, "Phone 1", Map.of("gateName", "North gate"), Map.of("staffName", "Abel T."));
+        Gate mine = gateWho(live, "Phone 2", Map.of("forMe", true), Map.of());
+        Gate unnamed = gateWho(live, "Phone 3", Map.of(), Map.of());
+        String zone = system.resultQuery("SELECT timezone FROM events.occurrences WHERE id = ?", live.occurrenceId())
+                .fetchOne(0, String.class);
+
+        Ticket t = tickets.get(0);
+        JsonNode first = scanOne(north, scanQr(t, "IN"));
+        assertThat(first.get("result").asString()).isEqualTo("ADMITTED");
+        assertThat(absent(first.path("earlierAdmission"))).isTrue();
+        Instant admittedAt = system.resultQuery(
+                        "SELECT first_admitted_at FROM events.admissions WHERE ticket_id = ?::uuid", t.id())
+                .fetchOne(0, java.time.OffsetDateTime.class)
+                .toInstant();
+
+        Map<String, Object> again = scanQr(t, "IN");
+        JsonNode dup = scanOne(mine, again);
+        assertThat(dup.get("result").asString()).isEqualTo("ALREADY_INSIDE");
+        JsonNode earlier = dup.get("earlierAdmission");
+        assertThat(earlier.get("gate").asString()).isEqualTo("North gate");
+        assertThat(earlier.get("staffName").asString()).isEqualTo("Abel T.");
+        assertThat(earlier.get("timezone").asString()).isEqualTo(zone);
+        assertThat(Instant.parse(earlier.get("at").asString()).truncatedTo(ChronoUnit.MICROS))
+                .isEqualTo(admittedAt.truncatedTo(ChronoUnit.MICROS));
+        // Sending the same scan again returns the first answer, with the same details.
+        JsonNode replay = scanOne(mine, again);
+        assertThat(replay.get("replay").asBoolean()).isTrue();
+        assertThat(replay.get("earlierAdmission").get("staffName").asString()).isEqualTo("Abel T.");
+        assertThat(dup.toString() + replay).doesNotContain(ownerPhone);
+
+        // A phone registered "for me" carries the registering person's short name onto its own scans.
+        Ticket second = tickets.get(1);
+        assertThat(scanOne(mine, scanQr(second, "IN")).get("result").asString()).isEqualTo("ADMITTED");
+        JsonNode byMine = scanOne(north, scanQr(second, "IN")).get("earlierAdmission");
+        assertThat(byMine.get("staffName").asString()).isEqualTo("Sara M.");
+        assertThat(byMine.get("gate").asString()).isEqualTo("Phone 2");
+
+        // A phone with no staff name still answers when and where; the name is simply absent.
+        Ticket third = tickets.get(2);
+        assertThat(scanOne(unnamed, scanQr(third, "IN")).get("result").asString())
+                .isEqualTo("ADMITTED");
+        JsonNode noName = scanOne(north, scanQr(third, "IN")).get("earlierAdmission");
+        assertThat(absent(noName.path("staffName"))).isTrue();
+        assertThat(noName.get("gate").asString()).isEqualTo("Phone 3");
+
+        // The door lookup and the attendee list carry the same facts.
+        JsonNode hit = call(
+                        get(path(live.salon(), "/" + live.eventId() + "/door/tickets?q=" + t.serial())),
+                        null,
+                        owner(live))
+                .body()
+                .get("items")
+                .get(0);
+        assertThat(hit.get("firstAdmission").get("gate").asString()).isEqualTo("North gate");
+        assertThat(hit.get("firstAdmission").get("staffName").asString()).isEqualTo("Abel T.");
+        JsonNode attendee = null;
+        for (JsonNode a : call(get(path(live.salon(), "/" + live.eventId() + "/attendees")), null, owner(live))
+                .body()
+                .get("items")) {
+            if (a.get("ticketId").asString().equals(t.id())) attendee = a;
+        }
+        assertThat(attendee).isNotNull();
+        assertThat(attendee.get("firstAdmittedGate").asString()).isEqualTo("North gate");
+        assertThat(attendee.get("firstAdmittedBy").asString()).isEqualTo("Abel T.");
+    }
+
+    @Test
+    void aDoubleEntryNamesTheGateAndStaffOfBothScans() throws Exception {
+        Live live = live("Who Double");
+        open(live);
+        Ticket t = issue(live, "General", 1).get(0);
+        Gate left = gateWho(live, "Left phone", Map.of("gateName", "Left door"), Map.of("staffName", "Abel T."));
+        Gate right = gateWho(live, "Right phone", Map.of("gateName", "Right door"), Map.of("staffName", "Hana B."));
+        Map<String, Object> a = scan(t, "IN", Instant.now().minus(8, ChronoUnit.MINUTES), true);
+        a.put("deviceResult", "ADMITTED");
+        Map<String, Object> b = scan(t, "IN", Instant.now().minus(7, ChronoUnit.MINUTES), true);
+        b.put("deviceResult", "ADMITTED");
+        scanOne(left, a);
+        JsonNode flagged = scanOne(right, b);
+        assertThat(flagged.get("result").asString()).isEqualTo("CONFLICT");
+        assertThat(flagged.get("earlierAdmission").get("gate").asString()).isEqualTo("Left door");
+        assertThat(flagged.get("earlierAdmission").get("staffName").asString()).isEqualTo("Abel T.");
+
+        JsonNode item = call(get(path(live.salon(), "/" + live.eventId() + "/door/conflicts")), null, owner(live))
+                .body()
+                .get("items")
+                .get(0);
+        assertThat(item.get("first").get("gate").asString()).isEqualTo("Left door");
+        assertThat(item.get("first").get("staffName").asString()).isEqualTo("Abel T.");
+        assertThat(item.get("second").get("gate").asString()).isEqualTo("Right door");
+        assertThat(item.get("second").get("staffName").asString()).isEqualTo("Hana B.");
+    }
 }

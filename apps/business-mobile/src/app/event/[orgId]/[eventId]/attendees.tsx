@@ -23,6 +23,7 @@ import { View } from "react-native";
 import { useEvent } from "@/access/use-event";
 import { useGuarded } from "@/components/guarded";
 import { Line } from "@/components/line";
+import { enteredLine } from "@/door/entered";
 import { whenOf } from "@/lib/when";
 import { problemText } from "@/lib/money";
 
@@ -251,8 +252,18 @@ function TicketSheet({
     onVoided,
     t("events.ops.stepUp.why"),
   );
+  // When, where and by whom the ticket first came in, in the zone of the date's place.
   const first = attendee.firstAdmittedAt
-    ? whenOf(attendee.firstAdmittedAt, display, attendee.timezone)
+    ? enteredLine(
+        {
+          at: attendee.firstAdmittedAt,
+          gate: attendee.firstAdmittedGate,
+          staffName: attendee.firstAdmittedBy,
+        },
+        t,
+        display,
+        attendee.timezone,
+      )
     : null;
 
   return (
@@ -314,8 +325,12 @@ function TicketSheet({
             {attendee.status === "VALID"
               ? t(`events.ops.checkIn.${attendee.checkIn}` as MessageKey)
               : t(`events.ops.status.${attendee.status}` as MessageKey)}
-            {first ? ` · ${first.time.primary}` : ""}
           </Text>
+          {first ? (
+            <Text role="label" tone="muted">
+              {first}
+            </Text>
+          ) : null}
           {attendee.voidReason ? (
             <Text role="label" tone="muted">
               {attendee.voidReason}

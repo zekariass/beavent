@@ -11419,6 +11419,8 @@ export interface components {
             createdAt: components["schemas"]["Instant"];
             /** @description The gate the device works ("North gate"); devices with the same name count together on the door counters. */
             gateName?: string;
+            /** @description Who works this phone, as the door team shows a name ("Abel T."); absent when not known. Never contact details. */
+            staffName?: string;
         };
         DoorDeviceList: {
             items: components["schemas"]["DoorDevice"][];
@@ -11431,6 +11433,10 @@ export interface components {
             offlineEnabled?: boolean;
             /** @description The gate the device works, for the door counters. The phone can also say it when it pairs. */
             gateName?: string;
+            /** @description Who will work the phone ("Abel T."), shown to the door team when this phone lets someone in. */
+            staffName?: string;
+            /** @description The person registering the phone is the one who will scan with it: their given name and the initial of their father's name are kept as the staff member. `staffName` wins when both are given. */
+            forMe?: boolean;
         };
         DoorDeviceRegistration: {
             device: components["schemas"]["DoorDevice"];
@@ -11478,6 +11484,8 @@ export interface components {
             appVersion?: string;
             /** @description The gate the person at the door says this phone is at; kept only when registering did not name one. */
             gateName?: string;
+            /** @description Who works this phone ("Abel T."); kept only when registering did not name one. */
+            staffName?: string;
         };
         DoorEventSummary: {
             id: components["schemas"]["Uuid"];
@@ -11610,6 +11618,16 @@ export interface components {
             occurrenceId?: components["schemas"]["Uuid"];
             admissionIndex: number;
         };
+        /** @description When, where and by whom a ticket first came in. Only the time is always there: a scan from before the staff name was kept has no name, and a gate may be unnamed. Never a phone number or an address. */
+        DoorEarlierAdmission: {
+            at: components["schemas"]["Instant"];
+            /** @description The IANA time zone of the date's place, to show `at`. */
+            timezone?: string;
+            /** @description The gate (or the device's name) the scan was made at. */
+            gate?: string;
+            /** @description The staff member who scanned, as the door team shows a name ("Abel T."). */
+            staffName?: string;
+        };
         DoorScanResult: {
             clientScanId: components["schemas"]["Uuid"];
             scanId?: components["schemas"]["Uuid"];
@@ -11623,6 +11641,8 @@ export interface components {
             ticket?: components["schemas"]["DoorScannedTicket"];
             firstAdmittedAt?: components["schemas"]["Instant"];
             entryCount: number;
+            /** @description For `ALREADY_INSIDE` and `CONFLICT`: the admission that came first. Absent otherwise. */
+            earlierAdmission?: components["schemas"]["DoorEarlierAdmission"];
         };
         DoorScanReport: {
             results: components["schemas"]["DoorScanResult"][];
@@ -11691,6 +11711,8 @@ export interface components {
             admission: "NONE" | "INSIDE" | "OUTSIDE";
             entryCount: number;
             firstAdmittedAt?: components["schemas"]["Instant"];
+            /** @description When, where and by whom the ticket first came in; absent when it never did. */
+            firstAdmission?: components["schemas"]["DoorEarlierAdmission"];
         };
         DoorTicketHitList: {
             items: components["schemas"]["DoorTicketHit"][];
@@ -11701,6 +11723,10 @@ export interface components {
             deviceName: string;
             scannedAt: components["schemas"]["Instant"];
             receivedAt: components["schemas"]["Instant"];
+            /** @description The gate the scan was made at; absent for a scan recorded before gates were kept. */
+            gate?: string;
+            /** @description Who scanned, as the door team shows a name ("Abel T."); absent when not known. */
+            staffName?: string;
         };
         /** @description What the door manager decided: which of the two admissions stands, and why. A record only; it changes no ticket, admission or count. */
         DoorConflictResolution: {
@@ -12047,6 +12073,10 @@ export interface components {
             checkIn: "NOT_ARRIVED" | "INSIDE" | "LEFT";
             entryCount: number;
             firstAdmittedAt?: components["schemas"]["Instant"];
+            /** @description The gate the first entry was scanned at; absent when never admitted or not known. */
+            firstAdmittedGate?: string;
+            /** @description The staff member who scanned the first entry, as the door team shows a name; absent when not known. */
+            firstAdmittedBy?: string;
             issuedAt: components["schemas"]["Instant"];
             /** @description What the buyer answered to the organizer's questions - those for the whole order, and those for this ticket. */
             answers: components["schemas"]["AttendeeAnswer"][];
