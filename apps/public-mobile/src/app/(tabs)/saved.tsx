@@ -1,60 +1,42 @@
 import {
+  Banner,
   Button,
   Divider,
   EmptyState,
   Screen,
   ScopeTabs,
   ScreenTitle,
+  Section,
   SkeletonRows,
   useApp,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
-import type { SavedEntry } from "@beavent/venue";
-import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import type { SearchItem } from "@beavent/venue";
+import { useRouter } from "expo-router";
+import { Fragment, useMemo } from "react";
 import { View } from "react-native";
 
+import { EventResultRow } from "../../components/marketplace/event-result-row";
 import { VenueResultRow } from "../../components/marketplace/venue-result-row";
+import { useEventSaving, useSavedList, type SavedList } from "../../hooks/use-saved-events";
 import { useSaved } from "../../hooks/use-saved";
 import { useScope } from "../../hooks/use-scope";
-
-type Load =
-  { status: "loading" } | { status: "error" } | { status: "ready"; entries: SavedEntry[] };
+import { splitSavedEvents } from "../../saved/events";
 
 /**
- * Saved (C-3): the places the person saved, newest first; the heart takes one off (it stays on screen, unsaved, until
- * the screen is left). Signed out: why to sign in, and the sign-in.
+ * Saved (C-3): Beauty shows the places the person saved, Events the events (soonest first, the ones that are over in a
+ * "Past" group at the end). Newest save first for places. The heart takes one off; the row stays, with Undo, until the
+ * tab is left. Signed out: why to sign in, and the sign-in.
  */
 export default function SavedScreen() {
-  const { t, api, signedIn } = useApp();
+  const { t, signedIn } = useApp();
   const router = useRouter();
-  const saved = useSaved();
   const [scope, setScope] = useScope();
-  const [load, setLoad] = useState<Load>({ status: "loading" });
+  const { load, retry } = useSavedList();
+  const events = scope === "events";
 
-  const reload = useCallback(
-    (isCurrent: () => boolean) => {
-      api
-        .GET("/v1/me/saved")
-        .then(({ data }) => {
-          if (isCurrent())
-            setLoad(data ? { status: "ready", entries: data.items } : { status: "error" });
-        })
-        .catch(() => isCurrent() && setLoad({ status: "error" }));
-    },
-    [api],
-  );
-
-  useFocusEffect(
-    useCallback(() => {
-      if (!signedIn) return;
-      let cancelled = false;
-      reload(() => !cancelled);
-      return () => {
-        cancelled = true;
-      };
-    }, [reload, signedIn]),
-  );
+  const explore = () => router.push("/");
+  const exploreLink = <Button variant="tertiary" label={t("saved.explore")} onPress={explore} />;
 
   return (
     <Screen inTabs>
@@ -68,62 +50,46 @@ export default function SavedScreen() {
           { value: "events", label: t("explore.scope.events") },
         ]}
       />
-      {scope === "events" ? (
-        // Saving events needs the API to take them (it saves places only today); until then this says so.
-        <EmptyState
-          title={t("saved.events.empty.title")}
-          body={t("saved.events.empty.body")}
-          action={{
-            label: t("saved.events.empty.action"),
-            onPress: () => router.push("/bookings"),
-          }}
-        />
-      ) : signedIn === null ? (
+      {signedIn === null ? (
         <SkeletonRows />
       ) : !signedIn ? (
-        <EmptyState
-          title={t("saved.signedOut.title")}
-          body={t("saved.signedOut.body")}
-          action={{
-            label: t("nav.signIn"),
-            variant: "primary",
-            onPress: () => router.push("/sign-in"),
-          }}
-        />
+        <View style={{ gap: space[2], alignItems: "flex-start" }}>
+          <EmptyState
+            title={t(events ? "saved.ev.signedOut.title" : "saved.signedOut.title")}
+            body={t(events ? "saved.ev.signedOut.body" : "saved.signedOut.body")}
+            action={{
+              label: t("nav.signIn"),
+              variant: "primary",
+              onPress: () => router.push("/sign-in"),
+            }}
+          />
+          {exploreLink}
+        </View>
       ) : load.status === "loading" ? (
         <SkeletonRows count={4} />
       ) : load.status === "error" ? (
         <EmptyState
-          title={t("results.error")}
-          action={{
-            label: t("action.retry"),
-            onPress: () => {
-              setLoad({ status: "loading" });
-              reload(() => true);
-            },
-          }}
-        />
-      ) : load.entries.length === 0 ? (
-        <EmptyState
-          title={t("saved.empty.title")}
-          body={t("saved.empty.body")}
-          action={{ label: t("saved.explore"), onPress: () => router.push("/") }}
+          title={t("saved.error")}
+          action={{ label: t("action.retry"), onPress: retry }}
         />
       ) : (
-        <View>
-          {load.entries.map(({ place }) => (
-            <VenueResultRow
-              key={place.id}
-              item={{ ...place, menu: [] }}
-              onOpen={() => router.push(`/b/${place.businessSlug}/${place.locationSlug}`)}
-              onBook={() => undefined}
-              heart={{
-                saved: saved.isSaved(place.locationId),
-                onToggle: () => saved.toggle(place.locationId),
-              }}
+        <>
+          {load.stale ? (
+            <Banner tone="warning">
+              {t(load.stale === "offline" ? "saved.offline" : "saved.stale")}
+            </Banner>
+          ) : null}
+          {events ? (
+            <SavedEvents
+              list={load.list}
+              at={load.at}
+              frozen={load.stale !== null}
+              onExplore={explore}
             />
-          ))}
-        </View>
+          ) : (
+            <SavedPlaces list={load.list} onExplore={explore} />
+          )}
+        </>
       )}
       {signedIn ? (
         <View style={{ gap: space[2] }}>
@@ -138,3 +104,92 @@ export default function SavedScreen() {
     </Screen>
   );
 }
+
+function SavedPlaces({ list, onExplore }: { list: SavedList; onExplore: () => void }) {
+  const { t } = useApp();
+  const router = useRouter();
+  const saved = useSaved();
+  if (list.places.length === 0)
+    return (
+      <EmptyState
+        title={t("saved.empty.title")}
+        body={t("saved.empty.body")}
+        action={{ label: t("saved.explore"), onPress: onExplore }}
+      />
+    );
+  return (
+    <View>
+      {list.places.map(({ place }) => (
+        <VenueResultRow
+          key={place.id}
+          item={{ ...place, menu: [] }}
+          onOpen={() => router.push(`/b/${place.businessSlug}/${place.locationSlug}`)}
+          onBook={() => undefined}
+          heart={{
+            saved: saved.isSaved(place.locationId),
+            onToggle: () => saved.toggle(place.locationId),
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
+/** `frozen`: the list on screen is an old one (no connection), so saving and removing wait. */
+function SavedEvents({
+  list,
+  at,
+  frozen,
+  onExplore,
+}: {
+  list: SavedList;
+  /** When the list was loaded: what is "past" is judged from then. */
+  at: number;
+  frozen: boolean;
+  onExplore: () => void;
+}) {
+  const { t } = useApp();
+  const router = useRouter();
+  const saving = useEventSaving();
+  const { upcoming, past } = useMemo(() => splitSavedEvents(list.events, at), [list.events, at]);
+
+  if (list.events.length === 0)
+    return (
+      <EmptyState
+        title={t("saved.ev.empty.title")}
+        body={t("saved.ev.empty.body")}
+        action={{ label: t("saved.explore"), onPress: onExplore }}
+      />
+    );
+
+  const rows = (entries: typeof upcoming, isPast: boolean) => (
+    <View>
+      {entries.map(({ event }, index) => (
+        <Fragment key={event.id}>
+          {index > 0 ? <Divider inset={0} /> : null}
+          <EventResultRow
+            item={event}
+            past={isPast}
+            removed={saving.removed.has(event.eventId ?? "")}
+            onOpen={() => open(router, event)}
+            heart={{
+              saved: !saving.removed.has(event.eventId ?? ""),
+              onToggle: () => event.eventId && !frozen && saving.toggle(event.eventId),
+            }}
+          />
+        </Fragment>
+      ))}
+    </View>
+  );
+
+  return (
+    <>
+      {saving.failed ? <Banner tone="danger">{t("error.generic")}</Banner> : null}
+      {upcoming.length > 0 ? rows(upcoming, false) : null}
+      {past.length > 0 ? <Section title={t("saved.ev.past")}>{rows(past, true)}</Section> : null}
+    </>
+  );
+}
+
+const open = (router: ReturnType<typeof useRouter>, event: SearchItem) =>
+  router.push(`/e/${event.businessSlug}/${event.eventSlug ?? ""}`);

@@ -2456,9 +2456,6 @@ export const en = {
   "results.end.events": "You've seen all {count, plural, one {# event} other {# events}}",
   "results.empty.events.title": "No events match",
   "results.empty.events.body": "Try another date or category, or search for something else.",
-  "saved.events.empty.title": "No saved events yet",
-  "saved.events.empty.body": "Saving events is coming soon. The tickets you buy are in Bookings.",
-  "saved.events.empty.action": "Open Bookings",
   "event.page.error": "We couldn't open this event.",
   "event.page.notFound": "This event isn't available.",
   "event.page.buyOnWeb": "Buy tickets",
@@ -3610,6 +3607,18 @@ export const en = {
   "portal.events.cover.altEn": "Picture description in English",
   "portal.events.cover.saveAlt": "Save description",
   "portal.events.cover.altSaved": "Picture description saved.",
+  // Saved tab: events (Beauty and Events scopes)
+  "saved.error": "We couldn't load your saved list.",
+  "saved.offline":
+    "You are offline. This is your list from your last visit; saving and removing need a connection.",
+  "saved.stale": "We could not refresh your list. Saving and removing are paused until it loads.",
+  "saved.ev.signedOut.title": "Save events you like",
+  "saved.ev.signedOut.body": "Sign in to keep the events you like and find them here.",
+  "saved.ev.empty.title": "No saved events yet",
+  "saved.ev.empty.body": "Tap the heart on any event to save it here.",
+  "saved.ev.past": "Past events",
+  "saved.ev.removed": "Removed from saved",
+  "saved.ev.undo": "Undo",
 } as const;
 
 export type MessageKey = keyof typeof en;
