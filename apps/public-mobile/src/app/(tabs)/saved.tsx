@@ -3,6 +3,7 @@ import {
   Divider,
   EmptyState,
   Screen,
+  ScopeTabs,
   ScreenTitle,
   SkeletonRows,
   useApp,
@@ -15,6 +16,7 @@ import { View } from "react-native";
 
 import { VenueResultRow } from "../../components/marketplace/venue-result-row";
 import { useSaved } from "../../hooks/use-saved";
+import { useScope } from "../../hooks/use-scope";
 
 type Load =
   { status: "loading" } | { status: "error" } | { status: "ready"; entries: SavedEntry[] };
@@ -27,6 +29,7 @@ export default function SavedScreen() {
   const { t, api, signedIn } = useApp();
   const router = useRouter();
   const saved = useSaved();
+  const [scope, setScope] = useScope();
   const [load, setLoad] = useState<Load>({ status: "loading" });
 
   const reload = useCallback(
@@ -56,7 +59,26 @@ export default function SavedScreen() {
   return (
     <Screen inTabs>
       <ScreenTitle>{t("saved.title")}</ScreenTitle>
-      {signedIn === null ? (
+      <ScopeTabs
+        label={t("explore.scope.label")}
+        value={scope}
+        onChange={setScope}
+        tabs={[
+          { value: "beauty", label: t("explore.scope.beauty") },
+          { value: "events", label: t("explore.scope.events") },
+        ]}
+      />
+      {scope === "events" ? (
+        // Saving events needs the API to take them (it saves places only today); until then this says so.
+        <EmptyState
+          title={t("saved.events.empty.title")}
+          body={t("saved.events.empty.body")}
+          action={{
+            label: t("saved.events.empty.action"),
+            onPress: () => router.push("/bookings"),
+          }}
+        />
+      ) : signedIn === null ? (
         <SkeletonRows />
       ) : !signedIn ? (
         <EmptyState

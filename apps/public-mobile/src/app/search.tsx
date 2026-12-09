@@ -1,5 +1,5 @@
 import type { Schemas } from "@beavent/api-client";
-import { Button, Chip, ListRow, Text, SearchField, useApp } from "@beavent/native";
+import { Button, Chip, ListRow, ScopeTabs, SearchField, Text, useApp } from "@beavent/native";
 import { layout, space } from "@beavent/ui";
 import { pick } from "@beavent/venue";
 import { useRouter } from "expo-router";
@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useScope } from "../hooks/use-scope";
 import {
   addRecentSearch,
   clearRecentSearches,
@@ -27,23 +28,27 @@ const GEEZ = /[ሀ-ፗ]/;
 export default function SearchScreen() {
   const { api, t, language, colors } = useApp();
   const router = useRouter();
+  const [scope, setScope] = useScope();
+  const events = scope === "events";
   const [text, setText] = useState("");
   const [recent, setRecent] = useState<string[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [loaded, setLoaded] = useState<{ scope: string; list: Category[] }>({ scope, list: [] });
+  // The other scope's categories are never shown, even for a moment.
+  const categories = loaded.scope === scope ? loaded.list : [];
   const [suggested, setSuggested] = useState<{ text: string; value: Suggestions } | undefined>();
   const typed = text.trim();
   const active = typed.length >= (GEEZ.test(typed) ? 1 : 2);
 
   useEffect(() => {
     let cancelled = false;
-    recentSearches().then((list) => !cancelled && setRecent(list));
-    fetchCategories(api)
-      .then((list) => !cancelled && setCategories(list))
+    recentSearches(scope).then((list) => !cancelled && setRecent(list));
+    fetchCategories(api, events ? "EVENT" : "SERVICE")
+      .then((list) => !cancelled && setLoaded({ scope, list }))
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [api]);
+  }, [api, scope, events]);
 
   useEffect(() => {
     if (!active) return;
@@ -67,11 +72,20 @@ export default function SearchScreen() {
     router.dismiss();
     router.push(href);
   };
+  // Results are for one scope; the Beauty scope is the route's default, so only Events is named.
+  const scoped = (params: Record<string, string>) => ({
+    pathname: "/results" as const,
+    params: events ? { ...params, scope: "events" } : params,
+  });
   const submit = (q: string) => {
-    void addRecentSearch(q);
-    go({ pathname: "/results", params: { q } });
+    void addRecentSearch(q, scope);
+    go(scoped({ q }));
   };
   const suggestions = active && suggested ? suggested.value : undefined;
+  // Categories of the other scope are not offered: the two are never mixed.
+  const suggestedCategories = (suggestions?.categories ?? []).filter(
+    (c) => (c.kind === "EVENT") === events,
+  );
   const heading = (label: string) => (
     <Text role="labelStrong" tone="muted" accessibilityRole="header">
       {label}
@@ -93,7 +107,7 @@ export default function SearchScreen() {
         <View style={{ flex: 1 }}>
           <SearchField
             autoFocus
-            placeholder={t("search.placeholder")}
+            placeholder={t(events ? "search.placeholder.events" : "search.placeholder")}
             value={text}
             onChangeText={setText}
             onSubmit={() => typed && submit(typed)}
@@ -105,6 +119,25 @@ export default function SearchScreen() {
           size="sm"
           label={t("search.cancel")}
           onPress={() => router.back()}
+        />
+      </View>
+      <View
+        style={{
+          alignSelf: "center",
+          width: "100%",
+          maxWidth: layout.maxContentWidth,
+          paddingHorizontal: layout.gutter,
+          paddingTop: space[2],
+        }}
+      >
+        <ScopeTabs
+          label={t("explore.scope.label")}
+          value={scope}
+          onChange={setScope}
+          tabs={[
+            { value: "beauty", label: t("explore.scope.beauty") },
+            { value: "events", label: t("explore.scope.events") },
+          ]}
         />
       </View>
       <ScrollView
@@ -121,20 +154,20 @@ export default function SearchScreen() {
         {active ? (
           <>
             <ListRow title={t("search.for", { q: typed })} onPress={() => submit(typed)} chevron />
-            {suggestions && suggestions.categories.length > 0 ? (
+            {suggestedCategories.length > 0 ? (
               <View style={{ gap: space[1] }}>
                 {heading(t("search.categories"))}
-                {suggestions.categories.map((c) => (
+                {suggestedCategories.map((c) => (
                   <ListRow
                     key={`${c.kind}-${c.code}`}
                     title={pick(c.name, language)}
-                    onPress={() => go({ pathname: "/results", params: { category: c.code } })}
+                    onPress={() => go(scoped({ category: c.code }))}
                     chevron
                   />
                 ))}
               </View>
             ) : null}
-            {suggestions && suggestions.places.length > 0 ? (
+            {!events && suggestions && suggestions.places.length > 0 ? (
               <View style={{ gap: space[1] }}>
                 {heading(t("search.places"))}
                 {suggestions.places.map((p) => (
@@ -150,6 +183,26 @@ export default function SearchScreen() {
                 ))}
               </View>
             ) : null}
+            {events && suggestions && suggestions.events.length > 0 ? (
+              <View style={{ gap: space[1] }}>
+                {heading(t("explore.scope.events"))}
+                {suggestions.events.map((e) => {
+                  const slug = e.eventSlug;
+                  if (!slug) return null;
+                  return (
+                    <ListRow
+                      key={e.id}
+                      title={e.title}
+                      subtitle={[pick(e.category, language), pick(e.area, language)]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      onPress={() => go(`/e/${e.businessSlug}/${slug}`)}
+                      chevron
+                    />
+                  );
+                })}
+              </View>
+            ) : null}
           </>
         ) : (
           <>
@@ -163,7 +216,7 @@ export default function SearchScreen() {
                     label={t("search.clearRecent")}
                     onPress={() => {
                       setRecent([]);
-                      void clearRecentSearches();
+                      void clearRecentSearches(scope);
                     }}
                   />
                 </View>
@@ -181,7 +234,7 @@ export default function SearchScreen() {
                       key={c.id}
                       label={pick(c.name, language)}
                       selected={false}
-                      onPress={() => go({ pathname: "/results", params: { category: c.code } })}
+                      onPress={() => go(scoped({ category: c.code }))}
                     />
                   ))}
                 </View>

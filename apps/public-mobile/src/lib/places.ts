@@ -91,21 +91,35 @@ export async function fetchBookAgain(
   });
 }
 
-let categories: Promise<Category[]> | undefined;
-/** Service categories (the chips), loaded once per app session. */
-export function fetchCategories(api: ApiClient): Promise<Category[]> {
-  categories ??= api
-    .GET("/v1/ref/categories", { params: { query: { kind: "SERVICE" } } })
-    .then(({ data }) => {
-      if (!data) throw new Error("categories");
-      return data.items;
-    })
-    .catch((error) => {
-      categories = undefined;
-      throw error;
-    });
-  return categories;
+const categoryLists = new Map<string, Promise<Category[]>>();
+/** Service (Beauty) or event categories (the chips), loaded once per kind per app session. */
+export function fetchCategories(
+  api: ApiClient,
+  kind: "SERVICE" | "EVENT" = "SERVICE",
+): Promise<Category[]> {
+  let list = categoryLists.get(kind);
+  if (!list) {
+    list = api
+      .GET("/v1/ref/categories", { params: { query: { kind } } })
+      .then(({ data }) => {
+        if (!data) throw new Error("categories");
+        return data.items;
+      })
+      .catch((error) => {
+        categoryLists.delete(kind);
+        throw error;
+      });
+    categoryLists.set(kind, list);
+  }
+  return list;
 }
+
+/** One page of events (the Events scope): the same search, asked for `EVENT` listings, soonest first. */
+export const fetchEvents = (
+  api: ApiClient,
+  filters: Filters,
+  options: Parameters<typeof fetchPlaces>[2] = {},
+): Promise<SearchPage> => fetchPlaces(api, { ...filters, scope: "events" }, options);
 
 let city: Promise<{ city: AdminArea; areas: AdminArea[] }> | undefined;
 /** The market's city and the areas inside it, loaded once per app session. */
@@ -150,25 +164,37 @@ async function write(key: string, value: string): Promise<void> {
 }
 
 const AREA = "beavent.area";
+const SCOPE = "beavent.scope";
 const RECENT = "beavent.recentSearches";
+const recentKey = (scope: Scope) => (scope === "events" ? `${RECENT}.events` : RECENT);
+
+/** Which of the two things the person browses: Beauty (places) or Events. They are never mixed. */
+export type Scope = "beauty" | "events";
+export const DEFAULT_SCOPE: Scope = "beauty";
+
+export async function rememberedScope(): Promise<Scope> {
+  return (await read(SCOPE)) === "events" ? "events" : DEFAULT_SCOPE;
+}
+export const rememberScope = (scope: Scope) => write(SCOPE, scope);
 
 export const rememberedArea = () => read(AREA);
 export const rememberArea = (code: string) => write(AREA, code);
 
-export async function recentSearches(): Promise<string[]> {
+export async function recentSearches(scope: Scope = DEFAULT_SCOPE): Promise<string[]> {
   try {
-    const parsed: unknown = JSON.parse((await read(RECENT)) ?? "[]");
+    const parsed: unknown = JSON.parse((await read(recentKey(scope))) ?? "[]");
     return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
   } catch {
     return [];
   }
 }
 
-export async function addRecentSearch(text: string): Promise<void> {
+export async function addRecentSearch(text: string, scope: Scope = DEFAULT_SCOPE): Promise<void> {
   const word = text.trim();
   if (!word) return;
-  const next = [word, ...(await recentSearches()).filter((x) => x !== word)].slice(0, 8);
-  await write(RECENT, JSON.stringify(next));
+  const next = [word, ...(await recentSearches(scope)).filter((x) => x !== word)].slice(0, 8);
+  await write(recentKey(scope), JSON.stringify(next));
 }
 
-export const clearRecentSearches = () => write(RECENT, "[]");
+export const clearRecentSearches = (scope: Scope = DEFAULT_SCOPE) =>
+  write(recentKey(scope), "[]");
