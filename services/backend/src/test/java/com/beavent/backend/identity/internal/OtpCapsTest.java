@@ -56,6 +56,26 @@ class OtpCapsTest {
     }
 
     @Test
+    void theConfiguredCeilingsArePublishedAsGauges() {
+        caps(3, 4, 5, 7777);
+        assertThat(meters.get("beavent.otp.ceiling")
+                        .tag("limit", "total_day")
+                        .gauge()
+                        .value())
+                .isEqualTo(7777);
+        assertThat(meters.get("beavent.otp.ceiling")
+                        .tag("limit", "destination_day")
+                        .gauge()
+                        .value())
+                .isEqualTo(3);
+        assertThat(meters.get("beavent.otp.ceiling")
+                        .tag("limit", "foreign_prefix_day")
+                        .gauge()
+                        .value())
+                .isEqualTo(5);
+    }
+
+    @Test
     void aNumberGetsOnlyItsDailyShareOfCodesAndTheRefusalIsCounted() {
         OtpCaps caps = caps(3, 100, 100, 100);
         for (int i = 0; i < 3; i++) {

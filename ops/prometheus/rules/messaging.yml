@@ -41,12 +41,14 @@ groups:
 
       # Sign-in codes cost money (SEC-14). The counters come from the code-request limits (identity `OtpCaps`).
       - alert: SignInCodeVolumeHigh
-        expr: sum(increase(beavent_otp_codes_requested_total[24h])) > 3000
+        expr: |
+          sum(increase(beavent_otp_codes_requested_total[24h]))
+            / max(beavent_otp_ceiling{limit="total_day"}) > 0.7
         for: 10m
         labels: { severity: sev3, area: messaging }
         annotations:
-          summary: "Over 3,000 sign-in codes were sent in the last 24 hours"
-          description: "The daily ceiling for all codes is beavent.auth.otp.total-per-day (default 5,000). Look for one address, number or foreign prefix behind it (the refused counter by reason says which limit is working) and check the SMS provider's bill."
+          summary: "Sign-in codes sent in the last 24 hours passed 70% of the daily ceiling"
+          description: 'The ceiling for all codes is beavent.auth.otp.total-per-day (default 5,000), published as beavent_otp_ceiling{limit="total_day"}, so this alert follows the configuration. Look for one address, number or foreign prefix behind it (the refused counter by reason says which limit is working) and check the SMS provider''s bill.'
           runbook: docs/ops/runbooks/sms-provider-failure.md#sign-in-code-volume
           dashboard: beavent-messaging
 

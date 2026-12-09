@@ -124,3 +124,34 @@ tests:
               description: "It may be offline (it still scans from its manifest), switched off or out of battery."
               runbook: docs/ops/runbooks/scanner-offline-at-the-door.md
               dashboard: beavent-door
+
+  - name: sign-in code volume alerts at 70% of the configured ceiling, whatever the ceiling is
+    interval: 1m
+    input_series:
+      # 4,000 codes in a day: 80% of 5,000, but only 40% of 10,000.
+      - series: 'beavent_otp_codes_requested_total{channel="SMS", origin="home", instance="a"}'
+        values: "0+3x1440 4320x120"
+      - series: 'beavent_otp_ceiling{limit="total_day", instance="a"}'
+        values: "5000x1560"
+    alert_rule_test:
+      - eval_time: 24h30m
+        alertname: SignInCodeVolumeHigh
+        exp_alerts:
+          - exp_labels: { severity: sev3, area: messaging }
+            exp_annotations:
+              summary: "Sign-in codes sent in the last 24 hours passed 70% of the daily ceiling"
+              description: 'The ceiling for all codes is beavent.auth.otp.total-per-day (default 5,000), published as beavent_otp_ceiling{limit="total_day"}, so this alert follows the configuration. Look for one address, number or foreign prefix behind it (the refused counter by reason says which limit is working) and check the SMS provider''s bill.'
+              runbook: docs/ops/runbooks/sms-provider-failure.md#sign-in-code-volume
+              dashboard: beavent-messaging
+
+  - name: the same volume does not alert when the ceiling was raised
+    interval: 1m
+    input_series:
+      - series: 'beavent_otp_codes_requested_total{channel="SMS", origin="home", instance="a"}'
+        values: "0+3x1440 4320x120"
+      - series: 'beavent_otp_ceiling{limit="total_day", instance="a"}'
+        values: "10000x1560"
+    alert_rule_test:
+      - eval_time: 24h30m
+        alertname: SignInCodeVolumeHigh
+        exp_alerts: []

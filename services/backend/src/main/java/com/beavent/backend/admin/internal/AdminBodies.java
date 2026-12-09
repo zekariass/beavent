@@ -365,6 +365,22 @@ public final class AdminBodies {
             ReadinessCount counts,
             List<ReadinessGate> gates) {}
 
+    /** Support hours are local times ({@code HH:mm-HH:mm}) in {@code timezone}; response targets are ISO-8601 durations. */
+    public record SupportHours(String normal, String eventDay, String normalDays) {}
+
+    public record SupportFirstResponse(String sev1, String sev2, String sev2EventDay, String sev3) {}
+
+    public record SupportPilotPace(int businessesPerWeek, int organizersPerWeek, int pilotMinWeeks) {}
+
+    /** The effective values of {@code beavent.support.*} (read only). */
+    public record SupportSettings(
+            String contact,
+            String timezone,
+            SupportHours hours,
+            SupportFirstResponse firstResponse,
+            String weeklyReviewDay,
+            SupportPilotPace pilotPace) {}
+
     public record GateConfirm(
             @NotBlank @Size(min = 3, max = 500) String note) {}
 

@@ -58,7 +58,7 @@ Record the start and end time, the error, how many messages were delayed or fail
 
 ## Sign-in code volume
 
-Alerts `SignInCodeVolumeHigh` and `SignInCodeCeilingReached` (SEC-14). Every code request counts in `beavent_otp_codes_requested_total` (by channel, and by `origin` home or foreign) and every refusal in `beavent_otp_requests_refused_total` (by `reason`: `destination_hour`, `destination_day`, `ip_hour`, `ip_day`, `foreign_prefix_day`, `total_day`).
+Alerts `SignInCodeVolumeHigh` and `SignInCodeCeilingReached` (SEC-14). `SignInCodeVolumeHigh` fires when the codes sent in the last 24 hours pass **70% of `beavent.auth.otp.total-per-day`** (default 5,000, so 3,500); it reads the configured ceiling from the gauge `beavent_otp_ceiling{limit="total_day"}` (one series per limit: `destination_hour`, `destination_day`, `ip_hour`, `ip_day`, `foreign_prefix_day`, `total_day`), so it follows a changed ceiling without editing the rule. Every code request counts in `beavent_otp_codes_requested_total` (by channel, and by `origin` home or foreign) and every refusal in `beavent_otp_requests_refused_total` (by `reason`: `destination_hour`, `destination_day`, `ip_hour`, `ip_day`, `foreign_prefix_day`, `total_day`).
 
 1. Look at the refused counter by reason. Many `destination_*` refusals on one number are somebody locking a person out of code sign-in (the person can use email or Google or Apple); many `ip_*` refusals are one address, which behind the edge may be a shared address (SEC-07). `foreign_prefix_day` or `total_day` refusals mean the ceilings stopped a cost run.
 2. Check the SMS provider's usage page for the same hours. A spike to numbers outside +251 is the usual SMS-pumping pattern.

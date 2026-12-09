@@ -281,7 +281,38 @@ class MarketReadinessApiTests extends ApiTestSupport {
                     "update ref.markets set support_contacts = ?::jsonb where id = ?",
                     "{\"phone\":\"+251111\",\"email\":\"help@example.test\",\"hours\":\"8-18\",\"escalation\":\"Ops\"}",
                     s.id());
+            // Hours are optional on the market: the platform default (beavent.support.hours.normal) applies. Phone,
+            // email
+            // and escalation stay required.
+            system.execute(
+                    "update ref.markets set support_contacts = ?::jsonb where id = ?",
+                    "{\"phone\":\"+251111\",\"email\":\"help@example.test\",\"escalation\":\"Ops\"}",
+                    s.id());
             staffUser(newPerson(), "SUPPORT_AGENT", s.id());
+            assertThat(gate(r.evaluate(s.id()), MarketReadiness.SUPPORT_CONTACTS)
+                            .detail())
+                    .doesNotContain("Missing")
+                    .contains("08:00-18:00");
+            MarketReadiness tuned = new MarketReadiness(
+                    system,
+                    transactions,
+                    audit,
+                    new MockEnvironment().withProperty("beavent.support.hours.normal", "07:00-19:00"),
+                    Clock.systemUTC());
+            assertThat(gate(tuned.evaluate(s.id()), MarketReadiness.SUPPORT_CONTACTS)
+                            .detail())
+                    .contains("07:00-19:00");
+            system.execute(
+                    "update ref.markets set support_contacts = ?::jsonb where id = ?",
+                    "{\"phone\":\"+251111\",\"email\":\"help@example.test\",\"hours\":\"8-18\"}",
+                    s.id());
+            assertThat(gate(r.evaluate(s.id()), MarketReadiness.SUPPORT_CONTACTS)
+                            .detail())
+                    .contains("Missing support contact fields: escalation");
+            system.execute(
+                    "update ref.markets set support_contacts = ?::jsonb where id = ?",
+                    "{\"phone\":\"+251111\",\"email\":\"help@example.test\",\"hours\":\"8-18\",\"escalation\":\"Ops\"}",
+                    s.id());
             assertThat(gate(r.evaluate(s.id()), MarketReadiness.SUPPORT_CONTACTS)
                             .status())
                     .isEqualTo("MET");

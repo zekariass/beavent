@@ -86,6 +86,7 @@ public class MarketReadiness {
     private final Audit audit;
     private final Environment env;
     private final Clock clock;
+    private final SupportProperties support;
     private final List<Def> defs;
 
     @Autowired
@@ -100,6 +101,8 @@ public class MarketReadiness {
         this.audit = audit;
         this.env = env;
         this.clock = clock;
+        this.support = org.springframework.boot.context.properties.bind.Binder.get(env)
+                .bindOrCreate("beavent.support", SupportProperties.class);
         this.defs = List.of(
                 new Def(LEGAL_DOCUMENTS, false, "Counsel", "Doc 06 section 4, gate 2", this::legalDocuments),
                 new Def(
@@ -548,8 +551,14 @@ public class MarketReadiness {
                         + " from ref.markets where id = ?",
                 m.id());
         List<String> missing = new ArrayList<>();
+        boolean hoursFromConfiguration = false;
         for (String key : SUPPORT_KEYS) {
             String value = r.get(key, String.class);
+            if ((value == null || value.isBlank()) && key.equals("hours")) {
+                // The market's own hours are optional: the platform default (beavent.support.hours.normal) applies.
+                hoursFromConfiguration = true;
+                continue;
+            }
             if (value == null || value.isBlank()) missing.add(key);
         }
         long staff = count(
@@ -557,7 +566,11 @@ public class MarketReadiness {
                         + " and (expires_at is null or expires_at > now())",
                 m.id());
         String detail = (missing.isEmpty()
-                        ? "All support contact fields are set."
+                        ? "All support contact fields are set"
+                                + (hoursFromConfiguration
+                                        ? " (hours: the platform default "
+                                                + support.hours().normal() + ", beavent.support.hours.normal)."
+                                        : ".")
                         : "Missing support contact fields: " + String.join(", ", missing) + ".")
                 + " " + staff + " staff member(s) hold a role scoped to this market.";
         return missing.isEmpty() && staff > 0 ? met(detail, evidence) : notMet(detail, evidence);
