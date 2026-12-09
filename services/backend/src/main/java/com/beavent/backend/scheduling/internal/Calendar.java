@@ -147,7 +147,11 @@ public class Calendar {
             String roomName,
             Instant start,
             Instant end,
-            boolean substitute) {}
+            boolean substitute,
+            String instructorName,
+            Integer capacity,
+            Integer attendeeCount,
+            Integer placesLeft) {}
 
     public record Body(
             UUID locationId,
@@ -409,7 +413,9 @@ public class Calendar {
                                upper(r.during) AS e, oa.is_substitute,
                                (SELECT json_object_agg(t.language_code, t.title)::text
                                   FROM events.event_translations t WHERE t.event_id = ev.id) AS titles,
-                               m.resource_id, rs.name AS room_name
+                               m.resource_id, rs.name AS room_name, st.display_name AS instructor_name,
+                               b.capacity AS bucket_capacity, b.sold AS bucket_sold,
+                               b.reserved AS bucket_reserved, b.held AS bucket_held
                           FROM scheduling.schedule_reservations r
                           JOIN scheduling.occurrence_assignments oa ON oa.id = r.occurrence_assignment_id
                            AND oa.role = 'INSTRUCTOR'
@@ -419,6 +425,8 @@ public class Calendar {
                                               WHERE a.occurrence_id = oc.id AND a.role = 'ROOM'
                                               ORDER BY a.resource_unit LIMIT 1) m ON true
                           LEFT JOIN catalog.resources rs ON rs.id = m.resource_id
+                          LEFT JOIN team.staff st ON st.id = r.staff_id
+                          LEFT JOIN events.inventory_buckets b ON b.occurrence_id = oc.id AND b.scope = 'OCCURRENCE'
                          WHERE r.location_id = ? AND r.kind = 'STAFF' AND r.status = 'CONFIRMED'
                            AND r.during && tstzrange(?::timestamptz, ?::timestamptz)
                         """ + scope + " ORDER BY lower(r.during), oa.occurrence_id", binds.toArray())
@@ -435,7 +443,18 @@ public class Calendar {
                         r.get("room_name", String.class),
                         r.get("s", OffsetDateTime.class).toInstant(),
                         r.get("e", OffsetDateTime.class).toInstant(),
-                        r.get("is_substitute", Boolean.class)));
+                        r.get("is_substitute", Boolean.class),
+                        r.get("instructor_name", String.class),
+                        r.get("bucket_capacity", Integer.class),
+                        r.get("bucket_sold", Integer.class),
+                        r.get("bucket_capacity", Integer.class) == null
+                                ? null
+                                : Math.max(
+                                        0,
+                                        r.get("bucket_capacity", Integer.class)
+                                                - r.get("bucket_sold", Integer.class)
+                                                - r.get("bucket_reserved", Integer.class)
+                                                - r.get("bucket_held", Integer.class))));
     }
 
     /** Each series visit's place in its series (active visits, in time order). */
