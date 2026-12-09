@@ -3486,6 +3486,43 @@ export const en = {
   "mobile.calendar.classPlaces": "{left} of {capacity} places left",
   "mobile.calendar.classWith": "With {name}",
   "mobile.calendar.dayItems": "{count, plural, one {# item} other {# items}}",
+  // Event reviews (8.3): the prompt on a ticket, the review screen, the lists.
+  "eventReviews.prompt.write": "Review this event",
+  "eventReviews.prompt.hint": "You were there. Tell others how it was.",
+  "eventReviews.prompt.done": "Your review of this event",
+  "eventReviews.page.title": "Review this event",
+  "eventReviews.signedOut": "Sign in to review events you went to.",
+  "eventReviews.offline.title": "No connection",
+  "eventReviews.offline.body": "Connect to the internet to write or see your review.",
+  "eventReviews.error.title": "We couldn't load your review",
+  "eventReviews.error.body": "Something went wrong on our side. Please try again.",
+  "eventReviews.error.exists": "You already reviewed this event.",
+  "eventReviews.error.notAllowed":
+    "This event can't be reviewed now. Only people who were admitted at the door can, within {days} days after the date ended.",
+  "eventReviews.error.offline": "No connection. Your review was not sent.",
+  "eventReviews.rules.title": "Who can review",
+  "eventReviews.rules.body":
+    "Only people who were admitted at the door can review an event, once the date they came to has ended and for {days} days after. You can write one review per event. You can change or delete it while it shows; if you delete it you can write it again in that time.",
+  "eventReviews.rate.title": "How was the event?",
+  "eventReviews.rate.left": "{count, plural, one {# character left} other {# characters left}}",
+  "eventReviews.done.title": "You reviewed this event",
+  "eventReviews.no.notYet.title": "You can review after the event",
+  "eventReviews.no.notYet.body":
+    "Reviews open once the date you came to has ended, if you were admitted at the door.",
+  "eventReviews.no.notAdmitted.title": "This event can't be reviewed",
+  "eventReviews.no.notAdmitted.body":
+    "Only people who were admitted at the door can review an event, within {days} days after the date ended.",
+  "eventReviews.no.noTicket.title": "We couldn't find your ticket",
+  "eventReviews.no.noTicket.body":
+    "Only the person who holds a ticket and was admitted at the door can review the event.",
+  "eventReviews.delete.confirm":
+    "Delete this review? You can write a new one within {days} days after the event.",
+  "eventReviews.attended": "Went on {date}",
+  "eventReviews.list.noneHint": "Reviews come from people who were admitted at the door.",
+  "eventReviews.list.error": "The reviews could not be loaded.",
+  "eventReviews.section.title": "Event reviews",
+  "eventReviews.pending.title": "Events waiting for your review",
+  "eventReviews.mine.title": "Your event reviews",
 } as const;
 
 export type MessageKey = keyof typeof en;

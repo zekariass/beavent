@@ -1,4 +1,15 @@
-import { Button, EmptyState, Screen, Section, SkeletonRows, Text, useApp } from "@beavent/native";
+import {
+  Banner,
+  Button,
+  Divider,
+  EmptyState,
+  ListRow,
+  Screen,
+  Section,
+  SkeletonRows,
+  Text,
+  useApp,
+} from "@beavent/native";
 import { space } from "@beavent/ui";
 import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
 import {
@@ -12,6 +23,9 @@ import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert, View } from "react-native";
 
+import { useMyEventReviews } from "../hooks/use-my-event-reviews";
+
+import { MyEventReviewView } from "../components/reviews/my-event-review";
 import { ReviewForm } from "../components/reviews/review-form";
 import { StarRow } from "../components/reviews/star-row";
 
@@ -39,6 +53,8 @@ export default function ReviewsScreen() {
     }, [api, signedIn, reload]),
   );
   const refresh = () => setReload((n) => n + 1);
+  const events = useMyEventReviews();
+  const eventData = events.state.kind === "ready" ? events.state.data : null;
 
   const remove = (review: MyReview) =>
     Alert.alert(t("reviews.rate.delete"), t("reviews.rate.deleteConfirm"), [
@@ -74,7 +90,11 @@ export default function ReviewsScreen() {
           title={t("results.error")}
           action={{ label: t("action.retry"), onPress: refresh }}
         />
-      ) : data.pending.length === 0 && data.reviews.length === 0 ? (
+      ) : data.pending.length === 0 &&
+        data.reviews.length === 0 &&
+        events.state.kind === "ready" &&
+        eventData?.pending.length === 0 &&
+        eventData.reviews.length === 0 ? (
         <EmptyState title={t("reviews.empty.title")} body={t("reviews.empty.body")} />
       ) : (
         <>
@@ -156,6 +176,50 @@ export default function ReviewsScreen() {
               </View>
             </Section>
           ) : null}
+          {events.state.kind === "loading" ? (
+            <SkeletonRows count={2} />
+          ) : eventData === null ? (
+            <Section title={t("eventReviews.section.title")}>
+              <Banner tone="danger">{t("eventReviews.list.error")}</Banner>
+              <View style={{ flexDirection: "row" }}>
+                <Button variant="secondary" label={t("action.retry")} onPress={events.refresh} />
+              </View>
+            </Section>
+          ) : (
+            <>
+              {eventData.pending.length > 0 ? (
+                <Section title={t("eventReviews.pending.title")}>
+                  <View style={{ marginHorizontal: -space[4] }}>
+                    {eventData.pending.map((p, k) => (
+                      <View key={p.eventId}>
+                        {k > 0 && <Divider />}
+                        <ListRow
+                          title={p.title ?? t("eventReviews.page.title")}
+                          subtitle={t("reviews.pending.until", {
+                            date: formatDualDate(p.canReviewUntil, prefs, { year: false }).primary,
+                          })}
+                          chevron
+                          onPress={() => router.push(`/event-review/${p.eventId}`)}
+                        />
+                      </View>
+                    ))}
+                  </View>
+                </Section>
+              ) : null}
+              {eventData.reviews.length > 0 ? (
+                <Section title={t("eventReviews.mine.title")}>
+                  <View style={{ gap: space[6] }}>
+                    {eventData.reviews.map((r) => (
+                      <View key={r.id} style={{ gap: space[2] }}>
+                        <Text role="bodyStrong">{r.title}</Text>
+                        <MyEventReviewView review={r} onChanged={events.refresh} />
+                      </View>
+                    ))}
+                  </View>
+                </Section>
+              ) : null}
+            </>
+          )}
         </>
       )}
     </Screen>

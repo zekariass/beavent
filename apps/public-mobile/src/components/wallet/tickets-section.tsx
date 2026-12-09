@@ -13,9 +13,16 @@ import { space } from "@beavent/ui";
 import { useRouter } from "expo-router";
 import { View } from "react-native";
 
+import { ReviewPrompt } from "@/components/reviews/review-prompt";
 import { eventWhenLine, momentText } from "@/wallet/format.ts";
-import { groupByDate, splitTickets, stateKey } from "@/wallet/model.ts";
+import { groupByDate, splitTickets, stateKey, type WalletEntry } from "@/wallet/model.ts";
 import type { Wallet } from "@/wallet/use-wallet.ts";
+
+/** One prompt per event: offered when any ticket of the group can be reviewed, "your review" when one already was. */
+const reviewState = (group: WalletEntry[]): string | undefined => {
+  const states = group.map((e) => e.ticket.review?.state);
+  return states.includes("ELIGIBLE") ? "ELIGIBLE" : states.includes("DONE") ? "DONE" : undefined;
+};
 
 /**
  * The tickets part of Bookings: tickets other people offered, then the person's own, upcoming or past, grouped by event
@@ -100,6 +107,7 @@ export function TicketsSection({ wallet, past }: { wallet: Wallet; past: boolean
                       />
                     </View>
                   ))}
+                  <ReviewPrompt eventId={event.eventId} state={reviewState(group)} leadingDivider />
                 </View>
               </View>
             );
