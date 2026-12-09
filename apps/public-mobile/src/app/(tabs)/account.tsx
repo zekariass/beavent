@@ -1,4 +1,5 @@
 import {
+  Banner,
   Button,
   Group,
   ListRow,
@@ -6,7 +7,7 @@ import {
   Screen,
   ScreenTitle,
   Section,
-  SignedInSummary,
+  Skeleton,
   Text,
   openWeb,
   useApp,
@@ -16,6 +17,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
+import { useMe } from "../../hooks/use-me";
 import { disablePush } from "../../lib/push";
 
 /** Account (C-5): who is signed in, display preferences (MARKETPLACE_NAVIGATION.md §7), business link, sign out. */
@@ -24,6 +26,8 @@ export default function AccountScreen() {
   const { t, signedIn } = app;
   const router = useRouter();
   const [unread, setUnread] = useState(0);
+  const { state: me, retry } = useMe();
+  const loaded = me.status === "ready" ? me.me : null;
 
   // The number of unread messages on the Inbox row; asked again whenever the tab is shown.
   useFocusEffect(
@@ -53,7 +57,68 @@ export default function AccountScreen() {
           <Button label={t("nav.signIn")} onPress={() => router.push("/sign-in")} />
         </View>
       )}
-      <SignedInSummary />
+
+      {signedIn && (
+        <View style={{ gap: space[3] }}>
+          {me.status === "loading" ? (
+            <Skeleton width="50%" height={24} />
+          ) : loaded ? (
+            <View style={{ gap: space[1] }}>
+              <Text role="title2">
+                {loaded.displayName ?? loaded.firstName ?? t("account.signedIn")}
+              </Text>
+              {loaded.phone || loaded.email ? (
+                <Text role="label" tone="muted" numeric>
+                  {loaded.phone ?? loaded.email}
+                </Text>
+              ) : null}
+            </View>
+          ) : (
+            <>
+              <Banner tone={me.status === "offline" ? "warning" : "danger"}>
+                {me.status === "offline" ? t("error.offline") : t("account.profile.error")}
+              </Banner>
+              <View style={{ alignItems: "flex-start" }}>
+                <Button variant="secondary" size="sm" label={t("action.retry")} onPress={retry} />
+              </View>
+            </>
+          )}
+        </View>
+      )}
+
+      {signedIn && (
+        <Section title={t("account.security.title")}>
+          <Group>
+            {/* Changing a sign-in needs the API (a code is sent), so offline the rows stay and say why. */}
+            <ListRow
+              title={t("account.phone.row")}
+              subtitle={loaded ? undefined : t("account.security.needsConnection")}
+              trailing={loaded ? (loaded.phone ?? t("account.phone.none")) : undefined}
+              chevron={!!loaded}
+              onPress={loaded ? () => router.push("/security/phone") : undefined}
+            />
+            <ListRow
+              title={loaded && !loaded.email ? t("account.email.add") : t("account.email.row")}
+              subtitle={
+                !loaded
+                  ? t("account.security.needsConnection")
+                  : loaded.email
+                    ? loaded.emailVerified
+                      ? loaded.email
+                      : `${loaded.email}. ${t("account.email.unverified")}`
+                    : undefined
+              }
+              chevron={!!loaded}
+              onPress={loaded ? () => router.push("/security/email") : undefined}
+            />
+            <ListRow
+              title={t("account.devices.row")}
+              chevron
+              onPress={() => router.push("/security/devices")}
+            />
+          </Group>
+        </Section>
+      )}
 
       {signedIn && (
         <Section>
