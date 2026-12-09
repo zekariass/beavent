@@ -280,12 +280,20 @@ export default function TicketPassScreen() {
         </View>
       ) : kind === "taken" ? (
         <View style={{ gap: space[3] }}>
+          <Text role="title2" tone="danger" accessibilityRole="header">
+            {t("tickets.pass.notValid")}
+          </Text>
           <Banner tone="danger">
             {t(`events.ticket.void.${ticket.status as "REFUNDED" | "CANCELLED" | "VOID"}`)}
           </Banner>
           <Text role="label" tone="muted">
             {t("events.ticket.serial")} {ticket.serial}
           </Text>
+          <Button
+            variant="secondary"
+            label={t("tickets.pass.viewOrder")}
+            onPress={() => router.push(`/event-order/${ticket.orderId}`)}
+          />
         </View>
       ) : kind === "over" ? (
         <View style={{ gap: space[2] }}>
@@ -383,7 +391,11 @@ export default function TicketPassScreen() {
           </>
         ) : null}
         <Divider />
-        <ListRow title={t("events.ticket.order", { number: ticket.orderNumber })} />
+        <ListRow
+          title={t("events.ticket.order", { number: ticket.orderNumber })}
+          chevron
+          onPress={() => router.push(`/event-order/${ticket.orderId}`)}
+        />
         {directions ? (
           <>
             <Divider />

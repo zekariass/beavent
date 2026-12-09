@@ -66,6 +66,11 @@ function Shell() {
           name="b/[business]/[location]/book"
           options={{ presentation: "fullScreenModal" }}
         />
+        {/* Buying tickets is a full-screen flow over the event page (DD4); the order it makes pushes over the event. */}
+        <Stack.Screen
+          name="checkout/[organizer]/[event]/index"
+          options={{ presentation: "fullScreenModal" }}
+        />
       </Stack>
     </ThemeProvider>
   );
