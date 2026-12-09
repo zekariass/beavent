@@ -7365,8 +7365,15 @@ export interface components {
             /** @enum {string} */
             code: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "STEP_UP_REQUIRED" | "NOT_FOUND" | "CONFLICT" | "SLOT_TAKEN" | "HOLD_EXPIRED" | "SOLD_OUT" | "IMMUTABLE" | "CONCURRENT_UPDATE" | "IDEMPOTENCY_IN_PROGRESS" | "PRECONDITION_FAILED" | "IDEMPOTENCY_KEY_REUSED" | "REFERENCE_NOT_FOUND" | "CONSTRAINT_VIOLATION" | "PATCH_TEST_REQUIRED" | "PRECONDITION_REQUIRED" | "RATE_LIMITED" | "PAYMENT_UNAVAILABLE" | "INTERNAL";
             requestId?: string;
-            /** @description Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then. */
+            /** @description Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then. Sign-in codes: with `RATE_LIMITED`, which limit was reached: `TOO_MANY_REQUESTS_DESTINATION` (one number or address asked too often, or a code was asked again before the resend time), `TOO_MANY_REQUESTS_IP` (one client address), `DAILY_CEILING` (a per-day limit of the number, the address or all codes together) or `FOREIGN_PREFIX_CEILING` (the per-day limit of one foreign country prefix); with `FORBIDDEN`, `STEP_UP_HOLD` (the 24-hour hold after a phone or email change; see `holdUntil`); with `UNAUTHENTICATED`, `WRONG_CODE_LIMIT` (the code has no tries left: ask for a new one). The set is open: show the generic sentence for a value you do not know. */
             reason?: string;
+            /** @description With `RATE_LIMITED` (also sent as the `Retry-After` header) and with the `STEP_UP_HOLD` reason: seconds until the request can be tried again, when known. */
+            retryAfterSeconds?: number;
+            /**
+             * Format: date-time
+             * @description With the `STEP_UP_HOLD` reason, the time (UTC) from which sensitive actions are allowed again.
+             */
+            holdUntil?: string;
             /** @description With `SLOT_TAKEN` for a class: what the instructor, the room or the place is already doing at the time of the class's dates (an appointment, a block, another class, time off, a closure). */
             clashes?: {
                 /** @enum {string} */
@@ -9656,6 +9663,16 @@ export interface components {
             attendeeCount?: number | null;
             /** @description Places a buyer can still take (capacity less sold, kept for a buyer and held back). */
             placesLeft?: number | null;
+            /**
+             * @description This date's own state. `CANCELLED` dates stay in the list where they were (they no longer hold the instructor or the room, so they are not busy time anywhere else); a `POSTPONED` date is shown at its new time. Clients show what they know and treat a value they do not know like `SCHEDULED`. Optional: older servers do not send it.
+             * @example SCHEDULED
+             */
+            state?: string;
+            /**
+             * @description The IANA time zone of this date (the event's own). Optional: older servers do not send it, then use the answer's `timezone`.
+             * @example Africa/Addis_Ababa
+             */
+            timezone?: string;
         };
         Calendar: {
             locationId: components["schemas"]["Uuid"];

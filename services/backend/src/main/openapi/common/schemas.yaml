@@ -131,6 +131,32 @@ Problem:
       description: >-
         Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused
         because the organizer has not held an event yet and has reached the cap on what may be sold online before then.
+        Sign-in codes: with `RATE_LIMITED`, which limit was reached: `TOO_MANY_REQUESTS_DESTINATION` (one number or
+        address asked too often, or a code was asked again before the resend time), `TOO_MANY_REQUESTS_IP` (one client
+        address), `DAILY_CEILING` (a per-day limit of the number, the address or all codes together) or
+        `FOREIGN_PREFIX_CEILING` (the per-day limit of one foreign country prefix); with `FORBIDDEN`, `STEP_UP_HOLD`
+        (the 24-hour hold after a phone or email change; see `holdUntil`); with `UNAUTHENTICATED`, `WRONG_CODE_LIMIT`
+        (the code has no tries left: ask for a new one). The set is open: show the generic sentence for a value you do
+        not know.
+      x-extensible-enum:
+        - PRE_EVENT_SALES_CAP
+        - TOO_MANY_REQUESTS_DESTINATION
+        - TOO_MANY_REQUESTS_IP
+        - DAILY_CEILING
+        - FOREIGN_PREFIX_CEILING
+        - STEP_UP_HOLD
+        - WRONG_CODE_LIMIT
+    retryAfterSeconds:
+      type: integer
+      minimum: 1
+      description: >-
+        With `RATE_LIMITED` (also sent as the `Retry-After` header) and with the `STEP_UP_HOLD` reason: seconds until the
+        request can be tried again, when known.
+    holdUntil:
+      type: string
+      format: date-time
+      description: >-
+        With the `STEP_UP_HOLD` reason, the time (UTC) from which sensitive actions are allowed again.
     clashes:
       type: array
       description: >-

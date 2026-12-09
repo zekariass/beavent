@@ -31,14 +31,19 @@ class OtpCapsTest {
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
 
     private OtpCaps caps(int perPhoneDay, int perIpDay, int perForeignDay, int totalDay) {
+        return caps(perPhoneDay, perIpDay, perForeignDay, totalDay, 100, 100);
+    }
+
+    private OtpCaps caps(
+            int perPhoneDay, int perIpDay, int perForeignDay, int totalDay, int perPhoneHour, int perIpHour) {
         return new OtpCaps(
                 new IdentityProperties.Otp(
                         6,
                         Duration.ofMinutes(5),
                         5,
                         Duration.ofSeconds(30),
-                        100,
-                        100,
+                        perPhoneHour,
+                        perIpHour,
                         perPhoneDay,
                         perIpDay,
                         "+251",
@@ -122,6 +127,33 @@ class OtpCapsTest {
         caps.check("c", null, null);
         assertThatThrownBy(() -> caps.check("d", "+251911000004", "10.0.0.9")).isInstanceOf(ApiException.class);
         assertThat(refused("total_day")).isEqualTo(1);
+    }
+
+    @Test
+    void aRefusalSaysWhichLimitWasReachedSoAppsCanWordItApart() {
+        assertThat(reasonOf(caps(100, 100, 100, 100, 1, 100), "a", "+251911000001", "10.1.0.1", 2))
+                .isEqualTo("TOO_MANY_REQUESTS_DESTINATION");
+        assertThat(reasonOf(caps(100, 100, 100, 100, 100, 1), "b", "+251911000002", "10.1.0.2", 2))
+                .isEqualTo("TOO_MANY_REQUESTS_IP");
+        assertThat(reasonOf(caps(1, 100, 100, 100), "c", "+251911000003", "10.1.0.3", 2))
+                .isEqualTo("DAILY_CEILING");
+        assertThat(reasonOf(caps(100, 1, 100, 100), "d", "+251911000004", "10.1.0.4", 2))
+                .isEqualTo("DAILY_CEILING");
+        assertThat(reasonOf(caps(100, 100, 100, 1), "e", "+251911000005", "10.1.0.5", 2))
+                .isEqualTo("DAILY_CEILING");
+        assertThat(reasonOf(caps(100, 100, 1, 100), "f", "+447700900006", "10.1.0.6", 2))
+                .isEqualTo("FOREIGN_PREFIX_CEILING");
+    }
+
+    private static String reasonOf(OtpCaps caps, String destination, String phone, String ip, int times) {
+        try {
+            for (int i = 0; i < times; i++) {
+                caps.check(destination, phone, ip);
+            }
+        } catch (ApiException e) {
+            return (String) e.extensions().get("reason");
+        }
+        return null;
     }
 
     @Test

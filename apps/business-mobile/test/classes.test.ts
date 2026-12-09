@@ -119,6 +119,18 @@ describe("state", () => {
   test("an unknown state (an open text) is ignored, not shown raw", () => {
     assert.equal(stateOf({ eventStatus: "SOMETHING_NEW" }), null);
   });
+  test("the date's own state wins over the event's status; without it the status is used", () => {
+    assert.equal(stateOf({ eventStatus: "PUBLISHED", state: "CANCELLED" }), "CANCELLED");
+    assert.equal(stateOf({ eventStatus: "PUBLISHED", state: "POSTPONED" }), "POSTPONED");
+    assert.equal(stateOf({ eventStatus: "PUBLISHED", state: "SCHEDULED" }), null);
+    assert.equal(stateOf({ eventStatus: "SALES_PAUSED", state: "SCHEDULED" }), "SALES_PAUSED");
+    assert.equal(stateOf({ eventStatus: "PUBLISHED", state: "SOMETHING_NEW" }), null);
+    assert.equal(stateOf({ eventStatus: "CANCELLED" }), "CANCELLED");
+  });
+  test("a cancelled date of a published series takes no places", () => {
+    assert.equal(takesPlaces({ eventStatus: "PUBLISHED", state: "CANCELLED" }), false);
+    assert.equal(takesPlaces({ eventStatus: "PUBLISHED", state: "SCHEDULED" }), true);
+  });
   test("a cancelled or postponed date takes no places", () => {
     assert.equal(takesPlaces({ eventStatus: "CANCELLED" }), false);
     assert.equal(takesPlaces({ eventStatus: "POSTPONED" }), false);
