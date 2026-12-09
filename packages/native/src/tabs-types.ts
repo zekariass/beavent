@@ -11,6 +11,8 @@ export interface TabSpec {
   sf: string | { default?: string; selected: string };
   /** Material symbol (Android). */
   md: string;
+  /** The person may not use this tab (the app filters its tabs by capability, DD13): it is left out of the bar. */
+  hidden?: boolean;
 }
 
 export interface BeaventTabsProps {

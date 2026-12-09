@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -24,6 +25,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -824,6 +826,250 @@ class ClassSeriesApiTests extends SchedulingTestSupport {
         assertThat(info.get("dates").get(1).get("spotsLeft").asInt()).isZero();
         assertThat(info.get("dates").get(2).get("spotsLeft").asInt()).isEqualTo(3);
         assertThat(page.body().get("place").get("landmark").asString()).isEqualTo("Near Edna Mall");
+    }
+
+    @Test
+    void aClassOutsideTheInstructorsWorkingHoursIsWarnedAboutNotRefused() throws Exception {
+        Shop shop = shop();
+        Room studio = room(shop, "Studio", 1, 10);
+        String owner = shop.salon().owner().token();
+        // The instructor works 09:00-18:00: ten o'clock is inside, eleven at night is not.
+        String inside = classEvent(shop.salon(), "Morning yoga");
+        assertThat(daily(shop.salon(), inside, day(), 2, "10:00", 60).status()).isEqualTo(200);
+        String late = classEvent(shop.salon(), "Late yoga");
+        assertThat(daily(shop.salon(), late, day(), 2, "23:00", 60).status()).isEqualTo(200);
+        Map<String, Object> setup = Map.of(
+                "locationId", shop.salon().location1(),
+                "instructorStaffId", shop.abebe(),
+                "roomResourceId", studio.id());
+
+        Call fine = call(post(path(shop.salon(), "/" + inside + "/class/check")), setup, owner);
+        assertThat(fine.status()).as(String.valueOf(fine.body())).isEqualTo(200);
+        assertThat(fine.body().get("ok").asBoolean()).isTrue();
+        assertThat(fine.body().get("outsideHours")).isEmpty();
+
+        Call warned = call(post(path(shop.salon(), "/" + late + "/class/check")), setup, owner);
+        assertThat(warned.status()).as(String.valueOf(warned.body())).isEqualTo(200);
+        assertThat(warned.body().get("ok").asBoolean())
+                .as("a warning, not a clash")
+                .isTrue();
+        assertThat(warned.body().get("outsideHours")).hasSize(2);
+        // And it can still be saved.
+        assertThat(saveClass(shop.salon(), owner, late, shop.abebe(), studio, null)
+                        .status())
+                .isEqualTo(200);
+    }
+
+    @Test
+    void theBusinessCalendarShowsClassDatesInTheInstructorsColumnAndHearsAboutEveryChange() throws Exception {
+        Shop shop = shop();
+        Room studio = room(shop, "Studio", 1, 10);
+        LocalDate day = day();
+        String owner = shop.salon().owner().token();
+        MvcResult stream = mvc.perform(get(shop.salon()
+                                .path("/calendar/stream?locationId="
+                                        + shop.salon().location1()))
+                        .header("Authorization", "Bearer " + owner))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+        CalendarStreamTests.waitUntil(
+                "ready", () -> CalendarStreamTests.content(stream).contains("event:ready"));
+
+        // Holding the dates reaches every screen watching the location.
+        String id = heldClass(shop, "Morning yoga", shop.abebe(), studio, day, 2, "10:00", 60);
+        publish(shop, id);
+        CalendarStreamTests.waitUntil(
+                "the class", () -> CalendarStreamTests.content(stream).contains("calendar.class_changed"));
+
+        // One item for each date, in the instructor's column, with the room: not one for the instructor and one for
+        // the room, and no appointment or block made of it.
+        Call read = call(
+                get(shop.salon().path("/calendar?locationId=" + shop.salon().location1() + "&from=" + day)),
+                null,
+                owner);
+        assertThat(read.status()).as(String.valueOf(read.body())).isEqualTo(200);
+        JsonNode classes = read.body().get("classes");
+        assertThat(classes).hasSize(1);
+        assertThat(classes.get(0).get("kind").asString()).isEqualTo("CLASS");
+        assertThat(classes.get(0).get("staffId").asString()).isEqualTo(shop.abebe());
+        assertThat(classes.get(0).get("roomName").asString()).isEqualTo("Studio");
+        assertThat(classes.get(0).get("eventId").asString()).isEqualTo(id);
+        assertThat(classes.get(0).get("title").get("en")).isNotNull();
+        assertThat(read.body().get("appointments")).isEmpty();
+        assertThat(read.body().get("blocks")).isEmpty();
+        // What the business app's block needs: who teaches, the places and how many are taken.
+        assertThat(classes.get(0).get("instructorName").asString()).isNotBlank();
+        assertThat(classes.get(0).get("capacity").asInt()).isPositive();
+        assertThat(classes.get(0).get("attendeeCount").asInt()).isZero();
+        assertThat(classes.get(0).get("placesLeft").asInt())
+                .isEqualTo(classes.get(0).get("capacity").asInt());
+        int capacity = classes.get(0).get("capacity").asInt();
+        String firstDate =
+                classOf(shop, id).get("dates").get(0).get("occurrenceId").asString();
+        Call bought = call(
+                post("/v1/me/event-orders"),
+                Map.of(
+                        "organizerSlug", organizerSlug(shop),
+                        "eventSlug", slug(shop, id),
+                        "occurrenceId", firstDate,
+                        "items", List.of(Map.of("ticketTypeId", dropIn(shop, id), "quantity", 2))),
+                newPerson().token());
+        assertThat(bought.status()).as(String.valueOf(bought.body())).isEqualTo(201);
+        JsonNode taken = call(
+                        get(shop.salon()
+                                .path("/calendar?locationId=" + shop.salon().location1() + "&from=" + day)),
+                        null,
+                        owner)
+                .body()
+                .get("classes")
+                .get(0);
+        assertThat(taken.get("capacity").asInt()).isEqualTo(capacity);
+        assertThat(taken.get("placesLeft").asInt()).isEqualTo(capacity - 2);
+        // The next day has the second date; a day with no class has none.
+        assertThat(call(
+                                get(shop.salon()
+                                        .path("/calendar?locationId="
+                                                + shop.salon().location1() + "&from=" + day.plusDays(1))),
+                                null,
+                                owner)
+                        .body()
+                        .get("classes"))
+                .hasSize(1);
+        assertThat(call(
+                                get(shop.salon()
+                                        .path("/calendar?locationId="
+                                                + shop.salon().location1() + "&from=" + day.plusDays(2))),
+                                null,
+                                owner)
+                        .body()
+                        .get("classes"))
+                .isEmpty();
+
+        // A substitute moves the date to the other column, and tells the screens.
+        String first = classOf(shop, id).get("dates").get(0).get("occurrenceId").asString();
+        int heard = CalendarStreamTests.content(stream).split("calendar.class_changed", -1).length;
+        assertThat(call(
+                                put(path(shop.salon(), "/" + id + "/class/dates/" + first)),
+                                Map.of("instructorStaffId", shop.sara()),
+                                owner)
+                        .status())
+                .isEqualTo(200);
+        CalendarStreamTests.waitUntil(
+                "the substitute",
+                () -> CalendarStreamTests.content(stream).split("calendar.class_changed", -1).length > heard);
+        JsonNode after = call(
+                        get(shop.salon()
+                                .path("/calendar?locationId=" + shop.salon().location1() + "&from=" + day)),
+                        null,
+                        owner)
+                .body()
+                .get("classes");
+        assertThat(after).hasSize(1);
+        assertThat(after.get(0).get("staffId").asString()).isEqualTo(shop.sara());
+        assertThat(after.get(0).get("substitute").asBoolean()).isTrue();
+
+        // Cancelling the date takes it off the calendar (and tells the screens).
+        int heardAgain = CalendarStreamTests.content(stream).split("calendar.class_changed", -1).length;
+        Call cancelled = call(
+                post(path(shop.salon(), "/" + id + "/cancel")),
+                Map.of("occurrenceId", first, "reason", "The studio is closed."),
+                stepUp(shop.salon().owner()));
+        assertThat(cancelled.status()).as(String.valueOf(cancelled.body())).isEqualTo(200);
+        CalendarStreamTests.waitUntil(
+                "the cancellation",
+                () -> CalendarStreamTests.content(stream).split("calendar.class_changed", -1).length > heardAgain);
+        assertThat(call(
+                                get(shop.salon()
+                                        .path("/calendar?locationId="
+                                                + shop.salon().location1() + "&from=" + day)),
+                                null,
+                                owner)
+                        .body()
+                        .get("classes"))
+                .isEmpty();
+    }
+
+    @Test
+    void theHoldersOfADateAreToldOnceWhenItsInstructorOrRoomChangesAndNotWhenNothingChanged() throws Exception {
+        Shop shop = shop();
+        Room studio = room(shop, "Studio", 1, 10);
+        Room loft = room(shop, "Loft", 1, 12);
+        String id = heldClass(shop, "Morning yoga", shop.abebe(), studio, day(), 3, "10:00", 60);
+        publish(shop, id);
+        JsonNode dates = classOf(shop, id).get("dates");
+        String first = dates.get(0).get("occurrenceId").asString();
+        String second = dates.get(1).get("occurrenceId").asString();
+        String ticket = dropIn(shop, id);
+        Person holder = newPerson();
+        Person other = newPerson();
+        // The holder has two orders (three tickets) for the second date; the other person holds the first date.
+        for (int quantity : new int[] {2, 1}) {
+            Call order = call(
+                    post("/v1/me/event-orders"),
+                    Map.of(
+                            "organizerSlug", organizerSlug(shop),
+                            "eventSlug", slug(shop, id),
+                            "occurrenceId", second,
+                            "items", List.of(Map.of("ticketTypeId", ticket, "quantity", quantity))),
+                    holder.token());
+            assertThat(order.status()).as(String.valueOf(order.body())).isEqualTo(201);
+        }
+        assertThat(call(
+                                post("/v1/me/event-orders"),
+                                Map.of(
+                                        "organizerSlug", organizerSlug(shop),
+                                        "eventSlug", slug(shop, id),
+                                        "occurrenceId", first,
+                                        "items", List.of(Map.of("ticketTypeId", ticket, "quantity", 1))),
+                                other.token())
+                        .status())
+                .isEqualTo(201);
+        String url = path(shop.salon(), "/" + id + "/class/dates/" + second);
+        String owner = shop.salon().owner().token();
+        String sql = "SELECT count(*) FROM comms.notifications WHERE template_code = 'EVENT_CLASS_CHANGED'"
+                + " AND org_id = ?::uuid AND recipient_user_id = (SELECT id FROM iam.users WHERE phone_e164 = ?)";
+        UUID org = shop.salon().id();
+
+        assertThat(call(put(url), Map.of("instructorStaffId", shop.sara()), owner)
+                        .status())
+                .isEqualTo(200);
+        awaitCount(sql, 1, org, holder.phone());
+        String text = system.resultQuery(
+                        "SELECT data::text FROM comms.notifications WHERE template_code = 'EVENT_CLASS_CHANGED'"
+                                + " AND org_id = ?::uuid AND recipient_user_id = (SELECT id FROM iam.users"
+                                + " WHERE phone_e164 = ?)",
+                        org,
+                        holder.phone())
+                .fetchOne(0, String.class);
+        assertThat(text).contains("Morning yoga").contains("Sara").doesNotContain("roomName");
+
+        // The same change again changes nothing and tells nobody; the person of another date was never told.
+        assertThat(call(put(url), Map.of("instructorStaffId", shop.sara()), owner)
+                        .status())
+                .isEqualTo(200);
+        // A different change is told again, once, for the three tickets of two orders.
+        assertThat(call(put(url), Map.of("roomResourceId", loft.id()), owner).status())
+                .isEqualTo(200);
+        awaitCount(sql, 2, org, holder.phone());
+        Thread.sleep(500);
+        assertThat(count(sql, org, holder.phone())).isEqualTo(2);
+        assertThat(count(sql, org, other.phone())).isZero();
+        assertThat(system.resultQuery(
+                                "SELECT count(*) FROM platform.outbox WHERE event_type = 'event.class_date_changed'"
+                                        + " AND payload ->> 'eventId' = ?",
+                                id)
+                        .fetchOne(0, Integer.class))
+                .isEqualTo(2);
+    }
+
+    int count(String sql, Object... binds) {
+        return system.resultQuery(sql, binds).fetchOne(0, Integer.class);
+    }
+
+    /** Waits (bounded) for the messaging worker to have written the rows. */
+    void awaitCount(String sql, int expected, Object... binds) throws InterruptedException {
+        for (int i = 0; i < 100 && count(sql, binds) < expected; i++) Thread.sleep(100);
+        assertThat(count(sql, binds)).isEqualTo(expected);
     }
 
     // --- who may ------------------------------------------------------------------------------------------------

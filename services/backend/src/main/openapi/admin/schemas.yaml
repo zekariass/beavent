@@ -218,14 +218,16 @@ Org360:
         $ref: '#/AuditEntry'
 UserSummary:
   type: object
-  required: [id, status, createdAt, isStaff, membershipCount]
+  required: [id, status, createdAt, isStaff, membershipCount, activeSessions, organizations]
   properties:
     id:
       $ref: ../common/schemas.yaml#/Uuid
     phone:
       type: string
+      description: Masked, for example `+251•••••4567`.
     email:
       type: string
+      description: Masked, for example `a•••@example.com`.
     displayName:
       type: string
     status:
@@ -239,6 +241,38 @@ UserSummary:
     isStaff:
       type: boolean
     membershipCount:
+      type: integer
+    activeSessions:
+      type: integer
+      description: Sessions (devices) signed in now.
+    organizations:
+      type: array
+      description: Organizations the person belongs to (up to 10), owners first.
+      items:
+        $ref: '#/UserOrganization'
+    phoneChangedAt:
+      $ref: ../common/schemas.yaml#/Instant
+      description: When the person last changed their phone number or email, if ever (a change holds sensitive actions for 24 hours).
+UserOrganization:
+  type: object
+  required: [orgId, displayName, isOwner]
+  properties:
+    orgId:
+      $ref: ../common/schemas.yaml#/Uuid
+    displayName:
+      type: string
+    isOwner:
+      type: boolean
+AccountAction:
+  type: object
+  required: [userId, status, sessionsEnded]
+  properties:
+    userId:
+      $ref: ../common/schemas.yaml#/Uuid
+    status:
+      type: string
+      description: The account status afterwards (extensible).
+    sessionsEnded:
       type: integer
 UserSummaryPage:
   type: object
@@ -650,6 +684,142 @@ FeePolicyChange:
       type: string
       minLength: 5
       maxLength: 500
+MarketSummary:
+  type: object
+  required: [id, code, name, status, defaultCurrency]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    code:
+      type: string
+    name:
+      type: string
+    status:
+      type: string
+      x-extensible-enum: [PLANNED, PILOT, LIVE, PAUSED, RETIRED]
+    defaultCurrency:
+      $ref: ../common/schemas.yaml#/CurrencyCode
+    launchedAt:
+      $ref: ../common/schemas.yaml#/Instant
+MarketSummaryList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/MarketSummary'
+MarketStatusChange:
+  type: object
+  required: [status, reason]
+  properties:
+    status:
+      type: string
+      enum: [PILOT, LIVE, PAUSED]
+    reason:
+      type: string
+      minLength: 5
+      maxLength: 500
+GateConfirmation:
+  type: object
+  description: Who confirmed a manual gate, when, and what they checked.
+  required: [checkedBy, checkedAt, note]
+  properties:
+    checkedBy:
+      $ref: ../common/schemas.yaml#/Uuid
+    checkedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    note:
+      type: string
+GateConfirm:
+  type: object
+  required: [note]
+  properties:
+    note:
+      type: string
+      minLength: 3
+      maxLength: 500
+      description: What was checked and where the evidence is.
+ReadinessGate:
+  type: object
+  description: >-
+    One activation gate. `code` is stable and extensible (a client shows an unknown gate as a plain row with its
+    `detail`). `status` is `MET`, `NOT_MET`, `MANUAL` (a person has to confirm it; not yet) or `UNKNOWN` (the check could
+    not run); a confirmed manual gate reads `MET` and carries `confirmation`. `detail` says what was found, `evidence`
+    which table or property was read.
+  required: [code, kind, status, detail, evidence, owner, reference, confirmable]
+  properties:
+    code:
+      type: string
+      x-extensible-enum:
+        - LEGAL_DOCUMENTS
+        - TAX_RATES_VERIFIED
+        - PAYMENT_CAPABILITIES_LIVE
+        - SMS_SENDER
+        - SUPPORT_CONTACTS
+        - HOLIDAYS_SEEDED
+        - FEE_RULES_AND_PLAN_PRICES
+        - RISK_DEFAULTS
+        - RECONCILIATION_DRY_RUN
+        - TRANSLATIONS_REVIEWED
+        - BACKUP_RESTORE_DRILL
+        - EDGE_CLIENT_ADDRESS
+        - STORE_ACCOUNTS
+    kind:
+      type: string
+      x-extensible-enum: [AUTOMATIC, MANUAL]
+    status:
+      type: string
+      x-extensible-enum: [MET, NOT_MET, MANUAL, UNKNOWN]
+    detail:
+      type: string
+    evidence:
+      type: string
+    owner:
+      type: string
+    reference:
+      type: string
+      description: Where the gate is described (doc 06 section 4 gate number, runbook), for the person doing it.
+    confirmable:
+      type: boolean
+      description: 'True for a manual gate: staff can record (`PUT`) and withdraw (`DELETE`) a confirmation.'
+    confirmation:
+      $ref: '#/GateConfirmation'
+ReadinessCount:
+  type: object
+  required: [met, notMet, manual, unknown]
+  properties:
+    met:
+      type: integer
+    notMet:
+      type: integer
+    manual:
+      type: integer
+    unknown:
+      type: integer
+MarketReadiness:
+  type: object
+  required: [marketId, marketCode, marketStatus, overall, evaluatedAt, counts, gates]
+  properties:
+    marketId:
+      $ref: ../common/schemas.yaml#/Uuid
+    marketCode:
+      type: string
+    marketStatus:
+      type: string
+      x-extensible-enum: [PLANNED, PILOT, LIVE, PAUSED, RETIRED]
+    overall:
+      type: string
+      x-extensible-enum: [READY, NOT_READY]
+      description: '`READY` only when every gate is `MET`.'
+    evaluatedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    counts:
+      $ref: '#/ReadinessCount'
+    gates:
+      type: array
+      items:
+        $ref: '#/ReadinessGate'
 ReconciliationAccount:
   type: object
   required: [id, provider, name, environment, currency]
@@ -922,6 +1092,14 @@ StaffReview:
       type: string
     placeName:
       type: string
+      description: The place, or for a review of an event the event's title.
+    subject:
+      type: string
+      x-extensible-enum: [PLACE, EVENT]
+      description: What the review is about.
+    eventId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: The event, for a review of an event.
     rating:
       type: integer
     body:
@@ -1019,3 +1197,151 @@ EventDecision:
       type: string
       minLength: 5
       maxLength: 500
+
+AdminVenue:
+  type: object
+  description: A shared public venue organizers can pick for their events (plan 6.1).
+  required: [id, marketCode, name, landmark, accessibility, timezone, status, liveEvents, updatedAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    marketCode:
+      type: string
+    name:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    landmark:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    addressLine:
+      type: string
+    city:
+      type: string
+    areaId:
+      $ref: ../common/schemas.yaml#/Uuid
+    areaName:
+      type: string
+    latitude:
+      type: number
+      format: double
+    longitude:
+      type: number
+      format: double
+    capacity:
+      type: integer
+    accessibility:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    timezone:
+      type: string
+    status:
+      type: string
+      description: "`ACTIVE` or `ARCHIVED` (off the picker; events already held there keep it)."
+      examples: [ACTIVE]
+    liveEvents:
+      type: integer
+      description: Published, scheduled, paused or postponed events with a date still to come held at this venue.
+    updatedAt:
+      $ref: ../common/schemas.yaml#/Instant
+AdminVenuePage:
+  type: object
+  required: [items, page]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/AdminVenue'
+    page:
+      $ref: ../common/schemas.yaml#/PageInfo
+AdminVenueInput:
+  type: object
+  required: [name]
+  properties:
+    marketCode:
+      type: string
+      description: Required when creating; the venue's country and time zone come from the market.
+    name:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    landmark:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    addressLine:
+      type: string
+      maxLength: 200
+    city:
+      type: string
+      maxLength: 80
+    areaId:
+      $ref: ../common/schemas.yaml#/Uuid
+    latitude:
+      type: number
+      format: double
+      minimum: -90
+      maximum: 90
+    longitude:
+      type: number
+      format: double
+      minimum: -180
+      maximum: 180
+    capacity:
+      type: integer
+      minimum: 1
+      maximum: 1000000
+    accessibility:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    confirmLiveEvents:
+      type: boolean
+      description: Needed to change the name, place or coordinates while `liveEvents` is above zero.
+AdminVenueReason:
+  type: object
+  required: [reason]
+  properties:
+    reason:
+      type: string
+      minLength: 5
+      maxLength: 500
+SupportSettings:
+  type: object
+  required: [contact, timezone, hours, firstResponse, weeklyReviewDay, pilotPace]
+  properties:
+    contact:
+      type: string
+      description: The contact named in security notices; empty when none is set.
+    timezone:
+      type: string
+      description: IANA zone of the hours.
+    hours:
+      type: object
+      required: [normal, eventDay, normalDays]
+      properties:
+        normal:
+          type: string
+          description: Local `HH:mm-HH:mm`.
+        eventDay:
+          type: string
+          description: Local `HH:mm-HH:mm`, while an event is on sale or running.
+        normalDays:
+          type: string
+          description: A range such as `MON-SAT`.
+    firstResponse:
+      type: object
+      description: ISO-8601 durations, counted inside support hours.
+      required: [sev1, sev2, sev2EventDay, sev3]
+      properties:
+        sev1:
+          type: string
+        sev2:
+          type: string
+        sev2EventDay:
+          type: string
+        sev3:
+          type: string
+    weeklyReviewDay:
+      type: string
+      description: An English day name such as `MONDAY`.
+    pilotPace:
+      type: object
+      required: [businessesPerWeek, organizersPerWeek, pilotMinWeeks]
+      properties:
+        businessesPerWeek:
+          type: integer
+        organizersPerWeek:
+          type: integer
+        pilotMinWeeks:
+          type: integer

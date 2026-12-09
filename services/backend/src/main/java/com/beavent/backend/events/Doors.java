@@ -21,6 +21,7 @@ public interface Doors {
      *     another), {@code ACTIVE}, {@code EXPIRED} (the credential ran out) or {@code REVOKED}
      * @param occurrenceId the one date the device works; {@code null} = every date of the event
      * @param gateName the gate it works ("North gate"), if one was given; devices with the same gate count together
+     * @param staffName who works this phone, as the door team shows a name ("Abel T."); {@code null} when not known
      */
     record Device(
             UUID id,
@@ -39,9 +40,16 @@ public interface Doors {
             String revokeReason,
             UUID registeredBy,
             Instant createdAt,
-            String gateName) {}
+            String gateName,
+            String staffName) {}
 
-    record NewDevice(String name, UUID occurrenceId, Boolean offlineEnabled, String gateName) {}
+    /**
+     * @param staffName who will work the phone, typed by the person registering it; wins over {@code forMe}
+     * @param forMe the person registering the phone is the one who will scan with it: their short name (given name and
+     *     an initial) is kept as the staff member
+     */
+    record NewDevice(
+            String name, UUID occurrenceId, Boolean offlineEnabled, String gateName, String staffName, Boolean forMe) {}
 
     /** A device just registered, or given a new code: the code is in no other answer. */
     record Registration(Device device, String pairingCode, Instant pairingExpiresAt) {}
@@ -51,13 +59,24 @@ public interface Doors {
      *
      * @param gateName the gate the person at the door says this phone is at; kept only when the registration did not
      *     name one
+     * @param staffName who works this phone, as typed on it ("Abel T."); kept only when the registration did not name one
      */
-    record Pairing(String code, String installationId, String platform, String appVersion, String gateName) {}
+    record Pairing(
+            String code,
+            String installationId,
+            String platform,
+            String appVersion,
+            String gateName,
+            String staffName) {}
 
     /** What the device gets: the credential is shown once. */
     record Paired(Device device, String credential, Instant credentialExpiresAt, EventSummary event) {}
 
-    record EventSummary(UUID id, String title) {}
+    /**
+     * @param timezone the IANA zone of the event's place: the zone of the device's own date, else of the date under way
+     *     or next (an event of several dates has one zone in practice); times elsewhere in the answers stay UTC
+     */
+    record EventSummary(UUID id, String title, String timezone) {}
 
     /** An authenticated device: where it works. Outside this scope it may do nothing. */
     record DeviceSession(
@@ -129,6 +148,72 @@ public interface Doors {
             Instant createdAt) {}
 
     List<Assignment> staff(UUID orgId, UUID eventId);
+
+    /** One date an assignment reaches. */
+    record MyDate(UUID occurrenceId, Instant startsAt, Instant endsAt, String timezone, String status) {}
+
+    /**
+     * What one assignment gives the signed-in person: where, as which role, and which dates are still to work.
+     *
+     * @param occurrenceId the one date the assignment is for; {@code null} = every date of the event
+     * @param permissions what the role allows for this event (the organization's permission codes)
+     * @param validUntil when the assignment stops holding; {@code null} = until removed
+     * @param dates the dates it reaches that are not over (a day's grace after the end) or cancelled, soonest first
+     */
+    record MyAssignment(
+            UUID id,
+            UUID orgId,
+            String orgName,
+            UUID eventId,
+            String eventTitle,
+            String eventStatus,
+            UUID occurrenceId,
+            String role,
+            List<String> permissions,
+            Instant validFrom,
+            Instant validUntil,
+            List<MyDate> dates) {}
+
+    /**
+     * The events the person is assigned to work right now ({@code my door events}), in every organization they belong
+     * to: only assignments that hold now, for an event that is not over, with at least one date left. Soonest first.
+     */
+    List<MyAssignment> myAssignments(UUID userId, Instant now);
+
+    /**
+     * An event of the organization the person may run the door for.
+     *
+     * @param status the event's status ({@code PUBLISHED}, {@code SALES_PAUSED}, {@code COMPLETED}; may grow)
+     * @param timezone the IANA zone of the first date listed
+     * @param scope how the right is held: {@code ORGANIZATION} (by the organization role), {@code EVENT} (assigned to
+     *     the whole event) or {@code DATES} (assigned to some dates only; may grow)
+     * @param permissions the door permissions held for it ({@code events.manage}, {@code events.checkin}, {@code
+     *     pos.sell}, {@code pos.cash_drawer}), sorted
+     * @param dates the dates the person may work that are not over (a day's grace after the end) or cancelled, soonest
+     *     first (up to 14)
+     */
+    record DoorEvent(
+            UUID id,
+            String title,
+            String status,
+            String timezone,
+            String scope,
+            List<String> permissions,
+            List<MyDate> dates) {}
+
+    record DoorEventPage(List<DoorEvent> items, String nextCursor) {}
+
+    /**
+     * The events of the organization the caller may run the door for, by organization role or by assignment: published
+     * (on sale or sales paused) with a date not over, or any event with a date within a day before to a day after
+     * {@code now}. Never drafts, cancelled events, other organizations' events or events the caller holds no door
+     * permission for. Soonest first.
+     *
+     * @param access the caller's verified access to the organization
+     * @param limit at most this many events (1 to 100)
+     * @param cursor from the previous page, or {@code null}
+     */
+    DoorEventPage doorEvents(com.beavent.backend.tenancy.OrgAccess access, Instant now, int limit, String cursor);
 
     Assignment assign(UUID orgId, UUID userId, UUID eventId, NewAssignment assignment);
 

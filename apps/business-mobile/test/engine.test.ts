@@ -92,6 +92,69 @@ describe("pairing", () => {
   });
 });
 
+describe("what the phone keeps (SEC-13)", () => {
+  test("revoking, unpairing and a left-over manifest leave no list on the phone", async () => {
+    const { server, storage, door, engine } = await paired();
+    server.issue();
+    await door.syncManifest();
+    assert.ok(storage.blobs.has("manifest.json"));
+    server.revoked = true;
+    await door.syncNow();
+    assert.equal(door.getSnapshot().phase, "unpaired");
+    assert.ok(!storage.blobs.has("manifest.json"));
+    assert.ok(!storage.secrets.has("beavent.door.credential"));
+
+    // A manifest file without its pairing (the app stopped half-way) is removed when the app starts.
+    storage.blobs.set("manifest.json", "{}");
+    await engine().start();
+    assert.ok(!storage.blobs.has("manifest.json"));
+  });
+
+  test("the holder's name is shown once and never written to the phone", async () => {
+    const { server, storage, door, engine } = await paired();
+    const t = server.issue();
+    const online = outcome(await door.scan({ qr: t.qr }));
+    assert.equal(online.holderName, "Selam Bekele");
+    // Offline scans get the name from the server's answer when they are sent: not kept either.
+    const u = server.issue();
+    await door.syncManifest();
+    server.online = false;
+    outcome(await door.scan({ qr: u.qr }));
+    server.online = true;
+    await door.flush();
+    const files = [...storage.blobs.values()];
+    assert.ok(files.length > 0);
+    assert.ok(files.every((text) => !text.includes("Selam")));
+    // The record itself survives a restart, without the name.
+    const again = engine();
+    await again.start();
+    assert.equal(again.getSnapshot().counters.admitted, 2);
+  });
+});
+
+describe("scan files that could not be opened", () => {
+  test("are counted for the door manager, never opened, moved or deleted", async () => {
+    const { storage, engine } = setup();
+    const door = engine();
+    await door.start();
+    assert.equal(door.getSnapshot().unreadableScans, 0);
+
+    // The sealed storage keeps a file it cannot open as `bad-<name>`; the scan ledger lists by `scan-` and skips it.
+    storage.blobs.set("bad-scan-1", "AQID");
+    storage.blobs.set("bad-scan-2", "AQID");
+    storage.blobs.set("bad-manifest.json", "AQID");
+    const again = engine();
+    await again.start();
+    assert.equal(again.getSnapshot().unreadableScans, 2);
+    assert.equal(again.getSnapshot().waiting, 0);
+    assert.deepEqual([...storage.blobs.keys()].sort(), [
+      "bad-manifest.json",
+      "bad-scan-1",
+      "bad-scan-2",
+    ]);
+  });
+});
+
 describe("manifest", () => {
   test("a tampered slice, a wrong key and a replayed slice are discarded and the old list is kept", async () => {
     const { server, door } = await paired();

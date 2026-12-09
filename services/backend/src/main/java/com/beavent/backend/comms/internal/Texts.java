@@ -26,11 +26,17 @@ final class Texts {
 
     static Message render(String code, String preferred, Map<String, Object> data) {
         String lang = language(preferred);
+        if (code.startsWith("SECURITY_")) {
+            return SecurityTexts.render(code, lang, data);
+        }
         if (code.equals(Notifier.PAYOUT_CHANGED)) {
             return payoutChanged(lang, data);
         }
         if (code.equals(TicketNotifier.ISSUED) || code.equals(TicketNotifier.TRANSFER_OFFER)) {
             return TicketTexts.render(code, lang, data);
+        }
+        if (code.equals(EventNotifier.CLASS_CHANGED)) {
+            return classChanged(lang, data);
         }
         if (code.equals(EventNotifier.CANCELLED) || code.equals(EventNotifier.POSTPONED)) {
             return eventNotice(code, lang, data);
@@ -39,7 +45,9 @@ final class Texts {
             return giftCardReceived(lang, data);
         }
         if (code.equals(Notifier.MARKETING_CAMPAIGN)) {
-            return new Message(String.valueOf(data.get("business")), String.valueOf(data.get("text")));
+            return new Message(
+                    String.valueOf(data.getOrDefault("subject", data.get("business"))),
+                    String.valueOf(data.get("text")));
         }
         if (code.startsWith("BOOKING_")) {
             return forBusiness(code, lang, data);
@@ -245,6 +253,19 @@ final class Texts {
                                 business + ": a new " + rating + "-star review for " + place + ". Read and reply: "
                                         + link);
             }
+            case Notifier.REVIEW_EVENT_RECEIVED -> {
+                String link = data.get("web") + "/" + lang + "/business/o/" + data.get("orgId") + "/reviews";
+                String rating = String.valueOf(data.get("rating"));
+                yield am
+                        ? new Message(
+                                business + " · አዲስ የዝግጅት ግምገማ",
+                                business + "፦ ለዝግጅቱ «" + place + "» አዲስ የ" + rating + " ኮከብ ግምገማ ደርሷል። ያንብቡና ይመልሱ፦ "
+                                        + link)
+                        : new Message(
+                                business + " · new event review",
+                                business + ": a new " + rating + "-star review of the event \"" + place
+                                        + "\". Read and reply: " + link);
+            }
             case Notifier.REVIEW_REMOVED ->
                 am
                         ? new Message(
@@ -416,6 +437,41 @@ final class Texts {
                                         ? ""
                                         : " Cannot come? You can ask for your money back until " + until + ".")
                                 + " " + link);
+    }
+
+    /** One date of a class has another instructor or room; the tickets stay valid (plan 6.7). */
+    @SuppressWarnings("unchecked")
+    private static Message classChanged(String lang, Map<String, Object> data) {
+        boolean am = lang.equals("am");
+        String business = String.valueOf(data.get("business"));
+        Map<String, Object> titles = (Map<String, Object>) data.get("titles");
+        Object title = titles.get(lang);
+        if (title == null) title = titles.get(String.valueOf(data.get("sourceLanguage")));
+        if (title == null) title = titles.values().iterator().next();
+        ZonedDateTime start = Instant.parse(String.valueOf(data.get("startsAt")))
+                .atZone(ZoneId.of(String.valueOf(data.get("timezone"))));
+        String when = date(start, lang) + (am ? "፣ " : ", ") + time(start.toLocalTime(), lang);
+        String link = String.valueOf(data.get("eventUrl")).replace("{lang}", lang);
+        Object instructor = data.get("instructorName");
+        Object room = data.get("roomName");
+        String change;
+        if (instructor != null && room != null) {
+            change = am
+                    ? "አስተማሪው " + instructor + "፣ ክፍሉ " + room + " ነው"
+                    : "is taught by " + instructor + " in " + room;
+        } else if (instructor != null) {
+            change = am ? "አስተማሪው " + instructor + " ነው" : "is taught by " + instructor;
+        } else {
+            change = am ? "ክፍሉ " + room + " ነው" : "is in " + room;
+        }
+        return am
+                ? new Message(
+                        business + " · የክፍል ለውጥ",
+                        business + "፦ «" + title + "» (" + when + ") " + change + "። ትኬትዎ አሁንም ያገለግላል። " + link)
+                : new Message(
+                        business + " · class change",
+                        business + ": \"" + title + "\" on " + when + " " + change + ". Your ticket stays valid. "
+                                + link);
     }
 
     private static Message receiptSent(String lang, Map<String, Object> data) {

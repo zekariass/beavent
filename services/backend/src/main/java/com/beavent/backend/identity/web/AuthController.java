@@ -3,6 +3,8 @@ package com.beavent.backend.identity.web;
 import com.beavent.backend.identity.Assurance;
 import com.beavent.backend.identity.internal.Accounts;
 import com.beavent.backend.identity.internal.ClientContext;
+import com.beavent.backend.identity.internal.IdentifierChanges;
+import com.beavent.backend.identity.internal.OAuthNonces;
 import com.beavent.backend.identity.internal.Otps;
 import com.beavent.backend.identity.internal.Profiles;
 import com.beavent.backend.identity.internal.Sessions;
@@ -39,6 +41,8 @@ class AuthController {
     private final Profiles profiles;
     private final TransactionTemplate transactions;
     private final RateLimiter rateLimiter;
+    private final OAuthNonces oauthNonces;
+    private final IdentifierChanges identifierChanges;
 
     AuthController(
             Otps otps,
@@ -47,7 +51,9 @@ class AuthController {
             Accounts accounts,
             Profiles profiles,
             @IdentityDb TransactionTemplate transactions,
-            RateLimiter rateLimiter) {
+            RateLimiter rateLimiter,
+            OAuthNonces oauthNonces,
+            IdentifierChanges identifierChanges) {
         this.otps = otps;
         this.signIn = signIn;
         this.sessions = sessions;
@@ -55,6 +61,8 @@ class AuthController {
         this.profiles = profiles;
         this.transactions = transactions;
         this.rateLimiter = rateLimiter;
+        this.oauthNonces = oauthNonces;
+        this.identifierChanges = identifierChanges;
     }
 
     @PostMapping("/v1/auth/otp/request")
@@ -76,6 +84,8 @@ class AuthController {
                     throw new ApiException(ProblemCode.UNAUTHENTICATED);
                 }
                 userId = UUID.fromString(jwt.getSubject());
+                // Right after a phone number or email change no fresh codes are given (and none are sent).
+                identifierChanges.requireNoHold(userId);
                 var user = transactions.execute(s -> accounts.byId(UUID.fromString(jwt.getSubject()))
                         .orElseThrow(() -> new ApiException(ProblemCode.UNAUTHENTICATED)));
                 boolean ownPhone = body.phone() != null
@@ -139,6 +149,15 @@ class AuthController {
         return result(outcome);
     }
 
+    /** A single-use nonce for a Google or Apple sign-in (SEC-10); the app gives it to the provider and back to us. */
+    @PostMapping("/v1/auth/oauth/nonce")
+    ResponseEntity<OAuthNonceBody> issueOAuthNonce(
+            @Valid @RequestBody OAuthNonceRequestBody body, HttpServletRequest request) {
+        rateLimiter.hit("oauth:nonce:ip:" + request.getRemoteAddr(), 60, Duration.ofHours(1));
+        OAuthNonces.Issued issued = oauthNonces.issue(body.provider(), body.clientApp());
+        return ResponseEntity.status(HttpStatus.CREATED).body(new OAuthNonceBody(issued.nonce(), issued.expiresAt()));
+    }
+
     @PostMapping("/v1/auth/oauth/{provider}")
     TokensBody signInWithProvider(
             @PathVariable String provider, @Valid @RequestBody OAuthLoginBody body, HttpServletRequest request) {
@@ -181,6 +200,7 @@ class AuthController {
             @Valid @RequestBody StepUpBody body, @AuthenticationPrincipal Jwt jwt, HttpServletRequest request) {
         UUID userId = UUID.fromString(jwt.getSubject());
         UUID familyId = UUID.fromString(jwt.getClaimAsString(Assurance.SESSION_CLAIM));
+        identifierChanges.requireNoHold(userId);
         Otps.Verified verified = otps.verify(body.challengeId(), body.code(), "STEP_UP");
         if (!userId.equals(verified.userId())) {
             throw new ApiException(ProblemCode.UNAUTHENTICATED, "The code is incorrect or has expired.");

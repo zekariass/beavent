@@ -5,12 +5,21 @@ Audience:
     `FOLLOWERS`: people who follow the business and keep "news and offers" on. `CLIENTS`: clients with a phone number
     and a recorded agreement to hear from the business. `PAST_CLIENTS`: those clients who came within `days` (default
     365). `LAPSED_CLIENTS`: those whose last visit was longer than `days` ago (default 90).
+MarketingChannel:
+  type: string
+  x-extensible-enum: [SMS, EMAIL, PUSH]
+  description: |
+    How a message reaches a person: `SMS` (text message), `EMAIL`, `PUSH` (the Beavent phone app). Others (WhatsApp,
+    Telegram) can appear later: a client must show an unknown channel by its name, not fail. A request that names a
+    channel the platform cannot send on yet is `VALIDATION_FAILED`.
 AudienceCount:
   type: object
-  required: [audience, reachable, suppressed]
+  required: [audience, channel, reachable, suppressed]
   properties:
     audience:
       $ref: '#/Audience'
+    channel:
+      $ref: '#/MarketingChannel'
     reachable:
       type: integer
       description: People a campaign would reach.
@@ -27,10 +36,29 @@ CampaignTexts:
     en:
       type: string
       maxLength: 960
+CampaignSubjects:
+  type: object
+  description: The email subject and the push title per language; the business's name when empty.
+  properties:
+    am:
+      type: string
+      maxLength: 80
+    en:
+      type: string
+      maxLength: 80
 CampaignInput:
   type: object
   required: [name, audience, texts]
   properties:
+    channels:
+      type: array
+      description: Where the campaign goes out; text message only when absent. Push texts must be under 240 characters.
+      items:
+        type: string
+        maxLength: 20
+        description: One of `SMS`, `EMAIL`, `PUSH`.
+    subjects:
+      $ref: '#/CampaignSubjects'
     name:
       type: string
       maxLength: 80
@@ -45,10 +73,123 @@ CampaignInput:
       description: The place the link in the message opens; the first active place when absent.
     texts:
       $ref: '#/CampaignTexts'
+    segmentId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: |
+        A saved segment that narrows a clients' audience (`CLIENTS`, `PAST_CLIENTS`, `LAPSED_CLIENTS`) to the clients
+        matching its rules. It never widens it: who may be messaged is still decided by the agreement recorded per
+        channel. Not allowed with `FOLLOWERS` (`VALIDATION_FAILED`); a segment of another business is `REFERENCE_NOT_FOUND`.
+ChannelStats:
+  type: object
+  required:
+    [channel, recipients, sent, failed, suppressed, clicks, costMinor, conversions, revenueMinor, grossRevenueMinor, refundedMinor]
+  properties:
+    channel:
+      $ref: '#/MarketingChannel'
+    recipients:
+      type: integer
+    sent:
+      type: integer
+    failed:
+      type: integer
+    suppressed:
+      type: integer
+    clicks:
+      type: integer
+    costMinor:
+      type: integer
+      format: int64
+      description: Estimated cost of what was sent, in minor units of `costCurrency` (from the configured unit prices).
+    conversions:
+      type: integer
+      description: Bookings and ticket orders credited to this channel's messages by click (see `CampaignStats`).
+    revenueMinor:
+      type: integer
+      format: int64
+      description: |
+        What those bookings and orders came to, net of refunds, in minor units of the business's currency
+        (`grossRevenueMinor - refundedMinor`).
+    grossRevenueMinor:
+      type: integer
+      format: int64
+      description: What was credited before refunds, in minor units of the business's currency.
+    refundedMinor:
+      type: integer
+      format: int64
+      description: What has been refunded of the credited amount, in minor units of the business's currency.
 CampaignStats:
   type: object
-  required: [recipients, sent, failed, suppressed, clicks]
+  required:
+    - recipients
+    - sent
+    - failed
+    - suppressed
+    - clicks
+    - capped
+    - costMinor
+    - costCurrency
+    - byChannel
+    - conversions
+    - revenueMinor
+    - grossRevenueMinor
+    - refundedMinor
+    - revenueCurrency
+    - receivedConversions
+    - receivedRevenueMinor
+    - receivedGrossRevenueMinor
+  description: |
+    What became of a campaign's messages. **Conversions**: a booking made, or tickets bought, by a person within the
+    attribution window (7 days by default, `beavent.marketing.attribution-window-days`) after they last clicked the
+    link of one of this campaign's messages; when they clicked several campaigns' links, the latest click wins.
+    `conversions` counts every credited booking or order: a refunded order is still a conversion.
+    `revenueMinor` is what was booked or ordered (an order's total, a booking's quoted prices) NET of refunds,
+    added up in `revenueCurrency`; a booking cancelled with its money returned nets to 0, one cancelled with no refund
+    keeps its amount (decided by the refunded amount, never by status). `grossRevenueMinor` is what was credited and
+    `refundedMinor` what has been returned of it (`revenueMinor = grossRevenueMinor - refundedMinor`).
+    `receivedConversions`, `receivedRevenueMinor` (net) and `receivedGrossRevenueMinor` count the same for people who
+    were sent a message in the window whether or not they clicked (wider, less certain).
   properties:
+    conversions:
+      type: integer
+      description: Bookings and ticket orders credited to the campaign by click (the primary figure).
+    revenueMinor:
+      type: integer
+      format: int64
+      description: Revenue by click, net of refunds (`grossRevenueMinor - refundedMinor`), in `revenueCurrency`.
+    grossRevenueMinor:
+      type: integer
+      format: int64
+      description: What was credited by click before refunds, in `revenueCurrency`.
+    refundedMinor:
+      type: integer
+      format: int64
+      description: What has been refunded of the credited amounts (by click), in `revenueCurrency`.
+    revenueCurrency:
+      type: string
+    receivedConversions:
+      type: integer
+      description: Bookings and orders by people who were sent a message in the window, clicked or not.
+    receivedRevenueMinor:
+      type: integer
+      format: int64
+      description: The same by receipt, net of refunds.
+    receivedGrossRevenueMinor:
+      type: integer
+      format: int64
+      description: The same by receipt, before refunds.
+    capped:
+      type: integer
+      description: People left out because the campaign's or the day's message limit was reached.
+    costMinor:
+      type: integer
+      format: int64
+      description: Estimated cost of what was sent, in minor units of `costCurrency`.
+    costCurrency:
+      type: string
+    byChannel:
+      type: array
+      items:
+        $ref: '#/ChannelStats'
     recipients:
       type: integer
     sent:
@@ -63,12 +204,18 @@ CampaignStats:
       description: People who opened the link in the message.
 Campaign:
   type: object
-  required: [id, name, audience, texts, status, stats, createdAt]
+  required: [id, name, audience, texts, channels, subjects, status, stats, createdAt]
   properties:
     id:
       $ref: ../common/schemas.yaml#/Uuid
     name:
       type: string
+    channels:
+      type: array
+      items:
+        $ref: '#/MarketingChannel'
+    subjects:
+      $ref: '#/CampaignSubjects'
     audience:
       $ref: '#/Audience'
     days:
@@ -88,6 +235,9 @@ Campaign:
       $ref: '#/CampaignStats'
     createdAt:
       $ref: ../common/schemas.yaml#/Instant
+    segmentId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: The segment that narrows the audience, when there is one.
 CampaignList:
   type: object
   required: [items]
@@ -99,8 +249,13 @@ CampaignList:
 MessagePreview:
   type: object
   description: A message as a person will read it, with the link and the stop line.
-  required: [language, text, characters, segments]
+  required: [channel, language, text, characters, segments]
   properties:
+    channel:
+      $ref: '#/MarketingChannel'
+    subject:
+      type: string
+      description: The email subject or the push title (absent for a text message).
     language:
       type: string
       enum: [am, en]
@@ -110,7 +265,7 @@ MessagePreview:
       type: integer
     segments:
       type: integer
-      description: How many text messages it takes (160 characters in one for Latin text, 70 once Amharic is in it).
+      description: How many text messages it takes (160 characters in one for Latin text, 70 once Amharic is in it); 0 for email and push.
 MessagePreviewList:
   type: object
   required: [items]
@@ -174,30 +329,373 @@ LinkTarget:
       type: object
       additionalProperties:
         type: string
+TestInput:
+  type: object
+  properties:
+    channel:
+      type: string
+      maxLength: 20
+      description: Which channel to test on (`SMS`, `EMAIL`, `PUSH`); the campaign's first one when absent.
 MarketingConsent:
   type: object
-  description: Whether the client agreed to hear from the business by text message.
-  required: [granted]
+  description: Whether the client agreed to hear from the business on a channel.
+  required: [channel, granted]
   properties:
+    channel:
+      $ref: '#/MarketingChannel'
     granted:
       type: boolean
     at:
       $ref: ../common/schemas.yaml#/Instant
     source:
       type: string
+MarketingConsentList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/MarketingConsent'
 MarketingConsentInput:
   type: object
   required: [granted]
   properties:
     granted:
       type: boolean
+    channel:
+      type: string
+      maxLength: 20
+      description: '`SMS` (default), `EMAIL` or `PUSH`.'
     note:
       type: string
       maxLength: 300
       description: How the client agreed (kept as evidence).
+MarketingAgreement:
+  type: object
+  description: |
+    The optional, never pre-ticked box "Send me news and offers from the business" at booking and at checkout.
+    `agreed: true` records the customer's agreement on the channels they gave (a phone number: text message; an email
+    address: email), with the time, the source `CHECKOUT` and the wording shown. `agreed: false` or leaving this out
+    records nothing (it never withdraws an earlier agreement).
+  required: [agreed]
+  properties:
+    agreed:
+      type: boolean
+    wording:
+      type: string
+      maxLength: 300
+      description: The sentence the customer was shown next to the box, kept as evidence.
+AutomationTrigger:
+  type: string
+  x-extensible-enum: [REBOOK_DUE, LAPSED_CUSTOMER, BIRTHDAY]
+  description: |
+    `REBOOK_DUE`: a message some days after a visit asking the client to book again. `LAPSED_CUSTOMER`: a win-back
+    message to a client who has not come for some days. `BIRTHDAY`: a message on the client's recorded birthday.
+    More can appear over time: a client must show an unknown one by its name, not fail.
+AutomationReport:
+  type: object
+  description: What an automation sent, in total. The cost is an estimate from the configured unit prices.
+  required:
+    - queued
+    - sent
+    - failed
+    - suppressed
+    - clicks
+    - costMinor
+    - costCurrency
+    - conversions
+    - revenueMinor
+    - grossRevenueMinor
+    - refundedMinor
+    - revenueCurrency
+    - receivedConversions
+    - receivedRevenueMinor
+    - receivedGrossRevenueMinor
+  properties:
+    conversions:
+      type: integer
+      description: Bookings and ticket orders credited to the automation's messages by click (same model as a campaign's).
+    revenueMinor:
+      type: integer
+      format: int64
+      description: Revenue by click, net of refunds (`grossRevenueMinor - refundedMinor`), in `revenueCurrency`.
+    grossRevenueMinor:
+      type: integer
+      format: int64
+      description: What was credited by click before refunds.
+    refundedMinor:
+      type: integer
+      format: int64
+      description: What has been refunded of the credited amounts (by click).
+    revenueCurrency:
+      type: string
+    receivedConversions:
+      type: integer
+    receivedRevenueMinor:
+      type: integer
+      format: int64
+      description: Revenue by receipt, net of refunds.
+    receivedGrossRevenueMinor:
+      type: integer
+      format: int64
+      description: Revenue by receipt, before refunds.
+    queued:
+      type: integer
+    sent:
+      type: integer
+    failed:
+      type: integer
+    suppressed:
+      type: integer
+      description: Not sent because the person stopped first.
+    clicks:
+      type: integer
+    costMinor:
+      type: integer
+      format: int64
+    costCurrency:
+      type: string
+Automation:
+  type: object
+  required: [trigger, enabled, channels, texts, subjects, customText, report]
+  properties:
+    trigger:
+      $ref: '#/AutomationTrigger'
+    enabled:
+      type: boolean
+      description: Off until the business turns it on.
+    days:
+      type: integer
+      description: '`REBOOK_DUE`: days after the visit. `LAPSED_CUSTOMER`: days without a visit. Absent for a birthday.'
+    channels:
+      type: array
+      description: In the business's order of preference; a client gets one message, on the first channel they agreed to.
+      items:
+        $ref: '#/MarketingChannel'
+    texts:
+      $ref: '#/CampaignTexts'
+    subjects:
+      $ref: '#/CampaignSubjects'
+    customText:
+      type: boolean
+      description: False while `texts` are the platform's default template.
+    report:
+      $ref: '#/AutomationReport'
+    updatedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    segmentId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: When set, the automation only reaches clients matching this segment (and who agreed).
+AutomationList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/Automation'
+AutomationInput:
+  type: object
+  required: [enabled]
+  properties:
+    enabled:
+      type: boolean
+    days:
+      type: integer
+      minimum: 1
+      maximum: 730
+    channels:
+      type: array
+      items:
+        type: string
+        maxLength: 20
+        description: One of `SMS`, `EMAIL`, `PUSH`.
+    texts:
+      $ref: '#/CampaignTexts'
+      description: The template per language; empty means the platform's default.
+    subjects:
+      $ref: '#/CampaignSubjects'
+    segmentId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: Narrow the automation to the clients of a saved segment; absent clears it.
+AutomationMessage:
+  type: object
+  required: [client, channel, status, clicked, queuedAt]
+  properties:
+    customerId:
+      $ref: ../common/schemas.yaml#/Uuid
+    client:
+      type: string
+    channel:
+      $ref: '#/MarketingChannel'
+    status:
+      type: string
+      description: '`QUEUED`, `SENT`, `DELIVERED`, `FAILED`, `SUPPRESSED_NO_CONSENT` or `SUPPRESSED_OPTED_OUT`.'
+    clicked:
+      type: boolean
+    queuedAt:
+      $ref: ../common/schemas.yaml#/Instant
+AutomationMessageList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/AutomationMessage'
 StopPage:
   type: object
   required: [business]
   properties:
     business:
       type: string
+SegmentRules:
+  type: object
+  description: |
+    Every rule that is present must hold (AND); at least one must be present. Clients are the business's own, active
+    and not blocked. A "visit" is a completed appointment.
+  properties:
+    lastVisitOlderThanDays:
+      type: integer
+      minimum: 1
+      maximum: 3650
+      description: Last visit longer than this many days ago (a client who never came does not match).
+    lastVisitWithinDays:
+      type: integer
+      minimum: 1
+      maximum: 3650
+      description: Last visit within this many days.
+    visitsAtLeast:
+      type: integer
+      minimum: 0
+    visitsAtMost:
+      type: integer
+      minimum: 0
+      description: At most this many visits (0 = never came).
+    totalSpendAtLeastMinor:
+      type: integer
+      format: int64
+      minimum: 0
+      description: Paid so far, net of refunds, in the business's currency (minor units), at least.
+    hasUpcomingBooking:
+      type: boolean
+      description: '`true`: has a requested or confirmed booking in the future; `false`: has none.'
+    tagsIn:
+      type: array
+      maxItems: 20
+      description: Has at least one of these tags (ids of the business's tags).
+      items:
+        $ref: ../common/schemas.yaml#/Uuid
+    tagsNotIn:
+      type: array
+      maxItems: 20
+      description: Has none of these tags.
+      items:
+        $ref: ../common/schemas.yaml#/Uuid
+    createdAfter:
+      $ref: ../common/schemas.yaml#/Instant
+      description: The client record was created after this time.
+    createdBefore:
+      $ref: ../common/schemas.yaml#/Instant
+      description: The client record was created before this time.
+    languages:
+      type: array
+      maxItems: 5
+      description: The client's language is one of these (`am`, `en`).
+      items:
+        type: string
+        maxLength: 3
+    agreedChannels:
+      type: array
+      description: The client's latest recorded agreement is "yes" on each of these channels.
+      items:
+        $ref: '#/MarketingChannel'
+SegmentInput:
+  type: object
+  required: [name, rules]
+  properties:
+    name:
+      type: string
+      maxLength: 80
+      description: Unique in the business (case ignored).
+    rules:
+      $ref: '#/SegmentRules'
+Segment:
+  type: object
+  description: |
+    A saved audience: rules over the business's clients. A segment only narrows a campaign's or an automation's
+    audience; the agreement recorded per channel still decides who may be messaged.
+  required: [id, name, rules, createdAt, updatedAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      type: string
+    rules:
+      $ref: '#/SegmentRules'
+    lastCount:
+      type: integer
+      description: Clients that matched when the segment was last previewed (absent before the first preview or after an edit).
+    countedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+    updatedAt:
+      $ref: ../common/schemas.yaml#/Instant
+SegmentList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/Segment'
+SegmentSample:
+  type: object
+  description: A client the segment selects, masked.
+  required: [customerId, visits]
+  properties:
+    customerId:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      type: string
+      description: Given name and the first letter of the last name.
+    phone:
+      type: string
+      description: Country code and last four digits only.
+    email:
+      type: string
+      description: First letter and the domain only.
+    visits:
+      type: integer
+    lastVisitAt:
+      $ref: ../common/schemas.yaml#/Instant
+SegmentReach:
+  type: object
+  required: [channel, reachable, suppressed]
+  properties:
+    channel:
+      $ref: '#/MarketingChannel'
+    reachable:
+      type: integer
+      description: Matching clients a message on this channel would reach (agreement recorded, address on file, not stopped).
+    suppressed:
+      type: integer
+      description: Matching clients with an agreement who stopped.
+SegmentPreview:
+  type: object
+  required: [matching, byChannel, samples]
+  properties:
+    matching:
+      type: integer
+      description: Clients who match the rules, whether or not they agreed to hear from the business.
+    byChannel:
+      type: array
+      items:
+        $ref: '#/SegmentReach'
+    samples:
+      type: array
+      description: A few matching clients, masked; never full contact details.
+      items:
+        $ref: '#/SegmentSample'

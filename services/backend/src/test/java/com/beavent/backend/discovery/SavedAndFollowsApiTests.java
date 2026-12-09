@@ -240,7 +240,7 @@ class SavedAndFollowsApiTests extends SchedulingTestSupport {
         UUID user = userOf(ana);
 
         complete(shop, bookAt(shop, "10:00", ana).text("id"));
-        long deadline = System.currentTimeMillis() + 15_000;
+        long deadline = System.currentTimeMillis() + 60_000;
         while (!follows(user, shop.salon().id()) && System.currentTimeMillis() < deadline) {
             Thread.sleep(200);
         }

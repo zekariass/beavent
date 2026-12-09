@@ -24,11 +24,13 @@ export function CampaignActions({
   orgId,
   campaignId,
   status,
+  channels,
 }: {
   language: Language;
   orgId: string;
   campaignId: string;
   status: string;
+  channels: string[];
 }) {
   const t = translator(language);
   const [message, setMessage] = useState<MarketingState>({});
@@ -58,14 +60,19 @@ export function CampaignActions({
           >
             {t("portal.marketing.sendLater")}
           </button>
-          <button
-            type="button"
-            disabled={pending}
-            className={secondaryButtonClass}
-            onClick={() => run(() => testCampaign(language, orgId, campaignId))}
-          >
-            {t("portal.marketing.test")}
-          </button>
+          {channels.map((channel) => (
+            <button
+              key={channel}
+              type="button"
+              disabled={pending}
+              className={secondaryButtonClass}
+              onClick={() => run(() => testCampaign(language, orgId, campaignId, channel))}
+            >
+              {t("portal.marketing.testOn", {
+                channel: t(`portal.marketing.channel.${channel}` as "portal.marketing.channel.SMS"),
+              })}
+            </button>
+          ))}
           <button
             type="button"
             disabled={pending}

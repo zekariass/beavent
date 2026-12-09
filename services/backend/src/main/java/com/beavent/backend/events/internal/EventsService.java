@@ -1,5 +1,6 @@
 package com.beavent.backend.events.internal;
 
+import com.beavent.backend.discovery.EventReviews;
 import com.beavent.backend.discovery.Listings;
 import com.beavent.backend.events.EventPages;
 import com.beavent.backend.events.Events;
@@ -61,6 +62,7 @@ class EventsService implements Events, EventPages {
     private final Listings listings;
     private final TicketsService tickets;
     private final ClassService classes;
+    private final EventReviews eventReviews;
 
     EventsService(
             @SystemDb DSLContext system,
@@ -72,7 +74,9 @@ class EventsService implements Events, EventPages {
             SecretBox secrets,
             Listings listings,
             TicketsService tickets,
-            ClassService classes) {
+            ClassService classes,
+            EventReviews eventReviews) {
+        this.eventReviews = eventReviews;
         this.system = system;
         this.transactions = transactions;
         this.json = json;
@@ -108,7 +112,7 @@ class EventsService implements Events, EventPages {
             SELECT e.id, e.org_id, e.slug::text AS slug, e.status, e.kind, e.format, e.source_language, e.currency_code,
                    e.category_id, c.code AS category_code, e.content, e.refund_policy, e.refund_policy_text, e.min_age,
                    e.max_tickets_per_order, e.waitlist_enabled, e.transfers_enabled, e.ask_marketing_consent,
-                   e.cover_file_id, e.location_id, e.publish_at, e.published_at, e.submitted_at, e.review_note,
+                   e.cover_file_id, e.cover_alt_text_i18n, e.location_id, e.publish_at, e.published_at, e.submitted_at, e.review_note,
                    e.created_at
               FROM events.events e JOIN ref.categories c ON c.id = e.category_id
             """;
@@ -333,6 +337,7 @@ class EventsService implements Events, EventPages {
             }
         }
         Settings s = d.settings();
+        var reviews = eventReviews.summaryOf(d.id());
         return Optional.of(new PublicEvent(
                 d.id(),
                 d.slug(),
@@ -348,6 +353,7 @@ class EventsService implements Events, EventPages {
                 new PublicSettings(s.refundPolicy(), s.refundPolicyText(), s.minAge(), s.maxTicketsPerOrder()),
                 cover,
                 variants,
+                d.coverFileId() == null ? Map.of() : d.coverAltText(),
                 d.schedule(),
                 d.pattern(),
                 d.occurrenceCount(),
@@ -358,7 +364,9 @@ class EventsService implements Events, EventPages {
                 d.venue() == null ? null : d.venue().onlineProvider(),
                 new Organizer(org.get("slug", String.class), org.get("display_name", String.class)),
                 d.publishedAt(),
-                classes.publicView(d.id(), Instant.now())));
+                classes.publicView(d.id(), Instant.now()),
+                reviews.count() == 0 ? null : reviews.average(),
+                reviews.count() == 0 ? null : reviews.count()));
     }
 
     private Detail detail(Record e) {
@@ -392,7 +400,8 @@ class EventsService implements Events, EventPages {
                     parsed.lineup() == null ? List.of() : parsed.lineup(),
                     parsed.faqs() == null ? List.of() : parsed.faqs(),
                     parsed.highlights() == null ? List.of() : parsed.highlights(),
-                    parsed.links() == null ? List.of() : parsed.links());
+                    parsed.links() == null ? List.of() : parsed.links(),
+                    parsed.cohosts() == null ? List.of() : parsed.cohosts());
         }
         Settings settings = new Settings(
                 e.get("refund_policy", String.class),
@@ -481,6 +490,7 @@ class EventsService implements Events, EventPages {
                 settings,
                 cover,
                 coverUrl(cover),
+                cover == null ? Map.of() : texts(e.get("cover_alt_text_i18n", JSONB.class)),
                 schedule,
                 pattern,
                 occurrenceCount,
@@ -751,8 +761,29 @@ class EventsService implements Events, EventPages {
         return get(orgId, eventId).orElseThrow();
     }
 
+    private static final int MAX_ALT_TEXT = 300;
+    private static final java.util.regex.Pattern ALT_LANGUAGE = java.util.regex.Pattern.compile("^[a-z]{2,3}$");
+
+    /** The alternative text per language as the gallery items carry it: at most 300 characters each, blanks dropped. */
+    private static Map<String, String> coverAlt(Map<String, String> text) {
+        Map<String, String> clean = new LinkedHashMap<>();
+        if (text == null) return clean;
+        if (text.size() > 20) throw invalid("altText has too many languages.");
+        text.forEach((language, value) -> {
+            if (language == null
+                    || !ALT_LANGUAGE.matcher(language).matches()
+                    || value == null
+                    || value.length() > MAX_ALT_TEXT) {
+                throw invalid("Invalid altText (" + language + ").");
+            }
+            if (!value.isBlank()) clean.put(language, value.strip());
+        });
+        return clean;
+    }
+
     @Override
-    public Detail saveCover(UUID orgId, UUID userId, UUID eventId, UUID fileId) {
+    public Detail saveCover(UUID orgId, UUID userId, UUID eventId, UUID fileId, Map<String, String> altText) {
+        String alt = json.writeValueAsString(fileId == null ? Map.of() : coverAlt(altText));
         if (fileId != null) {
             boolean ours =
                     files.publicImage(fileId).map(i -> orgId.equals(i.orgId())).orElse(false);
@@ -765,7 +796,11 @@ class EventsService implements Events, EventPages {
         transactions.executeWithoutResult(s -> {
             editable(lock(orgId, eventId), false);
             system.execute(
-                    "UPDATE events.events SET cover_file_id = ?, updated_at = now() WHERE id = ?", fileId, eventId);
+                    "UPDATE events.events SET cover_file_id = ?, cover_alt_text_i18n = ?::jsonb, updated_at = now()"
+                            + " WHERE id = ?",
+                    fileId,
+                    alt,
+                    eventId);
             changed(orgId, userId, eventId, "cover_saved", Map.of("set", fileId != null));
         });
         return get(orgId, eventId).orElseThrow();
@@ -1161,6 +1196,10 @@ class EventsService implements Events, EventPages {
             // A draft has sold nothing: its capacity buckets, ticket types and dates go, and with them the instructor
             // and room a class held (their reservations are the dates' own).
             system.execute("DELETE FROM events.inventory_buckets WHERE event_id = ?", eventId);
+            // What buyers are asked, the codes and the add-ons of a draft (plan 6.4) go with it.
+            system.execute("DELETE FROM events.event_questions WHERE event_id = ?", eventId);
+            system.execute("DELETE FROM events.access_codes WHERE event_id = ?", eventId);
+            system.execute("DELETE FROM events.extras WHERE event_id = ?", eventId);
             system.execute("DELETE FROM events.ticket_types WHERE event_id = ?", eventId);
             system.execute("DELETE FROM events.occurrences WHERE event_id = ?", eventId);
             system.execute("DELETE FROM events.events WHERE id = ?", eventId);

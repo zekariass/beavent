@@ -13,6 +13,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
+import { useAccess } from "@/access/provider";
 import { useWorkspace } from "@/hooks/use-workspace";
 
 /** More (B-5): who is signed in, "My schedule", display preferences, sign out. Customers and messages join later. */
@@ -21,6 +22,14 @@ export default function MoreScreen() {
   const { t, signedIn } = app;
   const router = useRouter();
   const workspace = useWorkspace();
+  const { value: access } = useAccess();
+  // Organizers (events.manage for a business) find the events list here as well as in Check-in.
+  const organizes =
+    access.state === "ready" &&
+    access.access.memberships.some((m) => m.isOwner || m.permissions.includes("events.manage"));
+  // People who run a door (by role or assignment) find their events here, whichever tab they started on.
+  const doorEvents =
+    access.state === "ready" && (access.doorEvents.length > 0 || access.assignments.length > 0);
   // How many refund requests wait for an answer (only those who may answer them are told).
   const [waiting, setWaiting] = useState<{ count: number } | null>(null);
   useEffect(() => {
@@ -48,6 +57,16 @@ export default function MoreScreen() {
             chevron
             onPress={() => router.push("/schedule")}
           />
+          {doorEvents ? (
+            <ListRow
+              title={t("door.mine.title")}
+              chevron
+              onPress={() => router.push("/door/events")}
+            />
+          ) : null}
+          {organizes ? (
+            <ListRow title={t("events.app.title")} chevron onPress={() => router.push("/events")} />
+          ) : null}
           {waiting ? (
             <ListRow
               title={

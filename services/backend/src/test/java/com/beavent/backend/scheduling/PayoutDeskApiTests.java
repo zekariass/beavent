@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.beavent.backend.ledger.Ledger.Code;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -33,13 +35,12 @@ class PayoutDeskApiTests extends PayoutTestSupport {
         return new Waiting(shop, payoutOf(shop), when);
     }
 
-    private JsonNode queue(Person staff, String name) throws Exception {
-        return call(get("/v1/admin/payouts?queue=" + name), null, staff.token())
-                .body()
-                .get("items");
+    /** The whole queue: it is paged and the tests share one database. */
+    private List<JsonNode> queue(Person staff, String name) throws Exception {
+        return allItems("/v1/admin/payouts?queue=" + name, staff.token());
     }
 
-    private JsonNode find(JsonNode items, UUID id) {
+    private JsonNode find(Iterable<JsonNode> items, UUID id) {
         for (JsonNode item : items) if (item.get("id").asString().equals(id.toString())) return item;
         return null;
     }
@@ -62,18 +63,35 @@ class PayoutDeskApiTests extends PayoutTestSupport {
 
         JsonNode statement = call(get(w.shop().salon().path("/statement")), null, owner.token())
                 .body();
+        // The lines are ordered by transaction id, newest first. Ids are time-ordered only to the millisecond (the
+        // random part orders the rest), so the payment and its fees, posted in the same millisecond, can come in either
+        // order: assert the order the API promises (descending ids), not which of two same-millisecond lines is first.
         assertThat(statement.get("items").size()).isEqualTo(3);
-        assertThat(statement.get("items").get(0).get("kind").asString()).isEqualTo("PAYOUT_INITIATED");
-        assertThat(statement.get("items").get(0).get("amountMinor").asLong()).isEqualTo(-8_850);
+        List<String> ids = new ArrayList<>();
+        List<String> kinds = new ArrayList<>();
+        for (JsonNode line : statement.get("items")) {
+            ids.add(line.get("transactionId").asString());
+            kinds.add(line.get("kind").asString());
+            if (line.get("kind").asString().equals("PAYOUT_INITIATED"))
+                assertThat(line.get("amountMinor").asLong()).isEqualTo(-8_850);
+        }
+        assertThat(ids).as("newest transaction first").isSortedAccordingTo(Comparator.reverseOrder());
+        assertThat(kinds).containsExactlyInAnyOrder("PAYOUT_INITIATED", "FEES_ASSESSED", "PAYMENT_CAPTURED");
         assertThat(statement.get("page").get("nextCursor").isNull()).isTrue();
-        // Paging: one line at a time.
-        JsonNode first = call(get(w.shop().salon().path("/statement?limit=1")), null, owner.token())
-                .body();
-        assertThat(first.get("items").size()).isEqualTo(1);
-        String cursor = first.get("page").get("nextCursor").asString();
-        JsonNode second = call(get(w.shop().salon().path("/statement?limit=1&cursor=" + cursor)), null, owner.token())
-                .body();
-        assertThat(second.get("items").get(0).get("kind").asString()).isEqualTo("FEES_ASSESSED");
+        // Paging: one line at a time gives the same lines in the same order.
+        List<String> paged = new ArrayList<>();
+        String cursor = null;
+        for (int i = 0; i < 3; i++) {
+            String query = "/statement?limit=1" + (cursor == null ? "" : "&cursor=" + cursor);
+            JsonNode one =
+                    call(get(w.shop().salon().path(query)), null, owner.token()).body();
+            assertThat(one.get("items").size()).isEqualTo(1);
+            paged.add(one.get("items").get(0).get("transactionId").asString());
+            JsonNode next = one.get("page").get("nextCursor");
+            cursor = next.isNull() ? null : next.asString();
+            assertThat(cursor == null).as("no page after line " + i).isEqualTo(i == 2);
+        }
+        assertThat(paged).isEqualTo(ids);
         assertThat(callInvalid(get(w.shop().salon().path("/statement?cursor=nope")), null, owner.token())
                         .status())
                 .isEqualTo(400);

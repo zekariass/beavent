@@ -44,7 +44,11 @@ public interface Events {
             List<Person> lineup,
             List<Faq> faqs,
             List<Map<String, String>> highlights,
-            List<Link> links) {}
+            List<Link> links,
+            List<Cohost> cohosts) {}
+
+    /** Someone the organizer hosts the event with: a name as free text and an optional web link (plan 6.1). */
+    record Cohost(String name, String url) {}
 
     record AgendaItem(String time, Map<String, String> title, Map<String, String> description) {}
 
@@ -148,6 +152,7 @@ public interface Events {
             Settings settings,
             UUID coverFileId,
             String coverUrl,
+            Map<String, String> coverAltText,
             ScheduleView schedule,
             Pattern pattern,
             int occurrenceCount,
@@ -221,8 +226,11 @@ public interface Events {
 
     Detail saveSettings(UUID orgId, UUID userId, UUID eventId, Settings settings);
 
-    /** Sets or takes away the cover (an uploaded image of the organization). */
-    Detail saveCover(UUID orgId, UUID userId, UUID eventId, UUID fileId);
+    /**
+     * Sets or takes away the cover (an uploaded image of the organization) with its optional alternative text per
+     * language; taking the cover away drops the text too.
+     */
+    Detail saveCover(UUID orgId, UUID userId, UUID eventId, UUID fileId, Map<String, String> altText);
 
     /** Changes when the event is; only while it is a draft. */
     Detail saveSchedule(UUID orgId, UUID userId, UUID eventId, Schedule schedule, Instant now);

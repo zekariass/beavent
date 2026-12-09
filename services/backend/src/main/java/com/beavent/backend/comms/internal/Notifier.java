@@ -76,6 +76,9 @@ class Notifier {
     /** Reviews and the marketplace: to the business, or to the author of a review (plans 8.3 and 8.1). */
     static final String REVIEW_RECEIVED = "REVIEW_RECEIVED";
 
+    /** A review of an event arrived: to the organizer. */
+    static final String REVIEW_EVENT_RECEIVED = "REVIEW_EVENT_RECEIVED";
+
     static final String REVIEW_REMOVED = "REVIEW_REMOVED";
     static final String REVIEW_RESTORED = "REVIEW_RESTORED";
     static final String REVIEW_REPORT_OUTCOME = "REVIEW_REPORT_OUTCOME";

@@ -71,7 +71,7 @@ orgEventClassCheck:
     summary: "Look for clashes of a class setup without saving it"
     description: >-
       Needs `events.manage`. Answers `ok` or the `clashes` that saving the same setup would meet, against the dates the
-      event has now.
+      event has now, and `outsideHours`: the dates when the instructor is not working, a warning that does not stop a save.
     parameters:
       - $ref: ../common/parameters.yaml#/OrgId
       - $ref: '#/parameters/EventId'

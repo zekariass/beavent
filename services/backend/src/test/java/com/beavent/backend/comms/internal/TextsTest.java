@@ -35,6 +35,39 @@ class TextsTest {
     }
 
     @Test
+    void aChangeOfInstructorOrRoomForOneClassDateIsToldInBothLanguages() {
+        Map<String, Object> data = Map.of(
+                "business", "Abeba Beauty",
+                "titles", Map.of("en", "Morning yoga", "am", "የጠዋት ዮጋ"),
+                "sourceLanguage", "en",
+                "startsAt", "2026-11-27T07:00:00Z",
+                "timezone", "Africa/Addis_Ababa",
+                "instructorName", "Sara",
+                "roomName", "Studio",
+                "eventUrl", "https://beavent.test/{lang}/e/abeba/yoga");
+        Texts.Message en = Texts.render(EventNotifier.CLASS_CHANGED, "en", data);
+        assertThat(en.text())
+                .contains("Morning yoga")
+                .contains("Sara")
+                .contains("Studio")
+                .contains("stays valid")
+                .contains("https://beavent.test/en/e/abeba/yoga");
+        Texts.Message am = Texts.render(EventNotifier.CLASS_CHANGED, "am", data);
+        assertThat(am.text())
+                .contains("የጠዋት ዮጋ")
+                .contains("Sara")
+                .contains("Studio")
+                .contains("https://beavent.test/am/e/abeba/yoga");
+        assertThat(am.text()).isNotEqualTo(en.text());
+        // Only the room changed: the instructor is not named.
+        Map<String, Object> roomOnly = new java.util.HashMap<>(data);
+        roomOnly.remove("instructorName");
+        assertThat(Texts.render(EventNotifier.CLASS_CHANGED, "en", roomOnly).text())
+                .contains("is in Studio")
+                .doesNotContain("Sara");
+    }
+
+    @Test
     void theAnswerToARefundRequestIsToldInBothLanguages() {
         Map<String, Object> approved = new java.util.HashMap<>(DATA);
         approved.putAll(Map.of("decision", "APPROVED", "refundMinor", 5_000L, "note", ""));
@@ -111,6 +144,7 @@ class TextsTest {
                 "DELISTED");
         for (String code : new String[] {
             Notifier.REVIEW_RECEIVED,
+            Notifier.REVIEW_EVENT_RECEIVED,
             Notifier.REVIEW_REMOVED,
             Notifier.REVIEW_RESTORED,
             Notifier.REVIEW_REPORT_OUTCOME,
@@ -125,6 +159,9 @@ class TextsTest {
         }
         assertThat(Texts.render(Notifier.REVIEW_RECEIVED, "en", review).text())
                 .contains("2-star review for Bole")
+                .contains("https://beavent.example/en/business/o/org-1/reviews");
+        assertThat(Texts.render(Notifier.REVIEW_EVENT_RECEIVED, "en", review).text())
+                .contains("2-star review of the event \"Bole\"")
                 .contains("https://beavent.example/en/business/o/org-1/reviews");
         assertThat(Texts.render(Notifier.REVIEW_REMOVED, "en", review).text()).contains("Reason: Insults the staff.");
         for (String status : new String[] {"LISTED", "DELISTED", "HIDDEN"}) {
@@ -263,5 +300,24 @@ class TextsTest {
         offer.remove("fromName");
         assertThat(Texts.render(TicketNotifier.TRANSFER_OFFER, "en", offer).text())
                 .contains("Someone sent you a ticket");
+    }
+
+    @Test
+    void ticketMessagesOpenThePassOrTheOfferInTheAppFromAPush() {
+        String ticket = "22222222-2222-2222-2222-222222222222";
+        String transfer = "11111111-1111-1111-1111-111111111111";
+        // One ticket opens its pass, several open the list; an offer opens the offer screen.
+        assertThat(Dispatcher.route(TicketNotifier.ISSUED, Map.of("ticketId", ticket)))
+                .isEqualTo(Map.of("route", "/ticket/" + ticket));
+        assertThat(Dispatcher.route(TicketNotifier.ISSUED, Map.of())).isEqualTo(Map.of("route", "/bookings"));
+        assertThat(Dispatcher.route(TicketNotifier.TRANSFER_OFFER, Map.of("transferId", transfer)))
+                .isEqualTo(Map.of("route", "/ticket-offer/" + transfer));
+        assertThat(Dispatcher.route(TicketNotifier.TRANSFER_OFFER, Map.of())).isEmpty();
+
+        // Inbox targets for tickets wait for the next one-time contract acknowledgement: no target for now.
+        assertThat(InboxService.target(TicketNotifier.ISSUED, Map.of("ticketId", ticket)))
+                .isNull();
+        assertThat(InboxService.target(TicketNotifier.TRANSFER_OFFER, Map.of("transferId", transfer)))
+                .isNull();
     }
 }

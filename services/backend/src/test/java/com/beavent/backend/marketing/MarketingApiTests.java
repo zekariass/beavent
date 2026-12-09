@@ -1,117 +1,20 @@
 package com.beavent.backend.marketing;
 
-import static com.beavent.db.iam.Tables.USERS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
-import com.beavent.backend.scheduling.SchedulingTestSupport;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
-import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
 
 /** SMS campaigns, counted links and stopping (plan step 8.5). */
-class MarketingApiTests extends SchedulingTestSupport {
-
-    @Autowired
-    Marketing marketing;
-
-    // --- helpers ----------------------------------------------------------------------------------------------
-
-    static void waitFor(String what, BooleanSupplier condition) throws InterruptedException {
-        Instant deadline = Instant.now().plus(Duration.ofSeconds(25));
-        while (!condition.getAsBoolean()) {
-            if (Instant.now().isAfter(deadline)) {
-                throw new AssertionError("timed out waiting for " + what);
-            }
-            Thread.sleep(100);
-        }
-    }
-
-    String slug(Shop shop) {
-        return system.resultQuery(
-                        "SELECT slug::text FROM tenant.organizations WHERE id = ?",
-                        shop.salon().id())
-                .fetchOne(0, String.class);
-    }
-
-    UUID userOf(Person person) {
-        return system.select(USERS.ID)
-                .from(USERS)
-                .where(USERS.PHONE_E164.eq(person.phone()))
-                .fetchSingle(USERS.ID);
-    }
-
-    String path(Shop shop, String rest) {
-        return shop.salon().path("/marketing" + rest);
-    }
-
-    Map<String, Object> campaign(String name, String audience, String en, String am) {
-        Map<String, Object> body = new HashMap<>();
-        body.put("name", name);
-        body.put("audience", audience);
-        Map<String, String> texts = new HashMap<>();
-        if (en != null) texts.put("en", en);
-        if (am != null) texts.put("am", am);
-        body.put("texts", texts);
-        return body;
-    }
-
-    Call follow(Shop shop, Person person, boolean notifications) throws Exception {
-        Call c = call(put("/v1/me/follows/" + slug(shop)), Map.of("notifications", notifications), person.token());
-        assertThat(c.status()).as(String.valueOf(c.body())).isEqualTo(200);
-        return c;
-    }
-
-    String create(Shop shop, Map<String, Object> body) throws Exception {
-        Call c = call(post(path(shop, "/campaigns")), body, shop.salon().owner().token());
-        assertThat(c.status()).as(String.valueOf(c.body())).isEqualTo(201);
-        return c.text("id");
-    }
-
-    Call schedule(Shop shop, String id, Instant at) throws Exception {
-        return call(
-                post(path(shop, "/campaigns/" + id + "/schedule")),
-                at == null ? Map.of() : Map.of("at", at.toString()),
-                shop.salon().owner().token());
-    }
-
-    JsonNode campaignOf(Shop shop, String id) throws Exception {
-        Call c = call(
-                get(path(shop, "/campaigns/" + id)), null, shop.salon().owner().token());
-        assertThat(c.status()).isEqualTo(200);
-        return c.body();
-    }
-
-    /** One number from a campaign's stats, for waiting on (no checked exceptions). */
-    int stat(Shop shop, String id, String field) {
-        try {
-            return campaignOf(shop, id).get("stats").get(field).asInt();
-        } catch (Exception e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    boolean received(Person person, String fragment) {
-        return sms.messagesTo(person.phone()).stream().anyMatch(m -> m.contains(fragment));
-    }
-
-    String tokenOf(String campaignId, Person person) {
-        return system.resultQuery(
-                        "SELECT token FROM marketing.campaign_recipients WHERE campaign_id = ?::uuid AND user_id = ?",
-                        campaignId,
-                        userOf(person))
-                .fetchOne(0, String.class);
-    }
+class MarketingApiTests extends MarketingTestSupport {
 
     // --- audiences and the campaign itself --------------------------------------------------------------------
 
@@ -148,17 +51,20 @@ class MarketingApiTests extends SchedulingTestSupport {
 
         // A test message goes to the sender's own phone only.
         Person owner = shop.salon().owner();
-        Call test = call(post(path(shop, "/campaigns/" + id + "/test")), null, owner.token());
+        Call test = call(post(path(shop, "/campaigns/" + id + "/test")), Map.of(), owner.token());
         assertThat(test.status()).as(String.valueOf(test.body())).isEqualTo(200);
         assertThat(received(owner, "[Test]")).isTrue();
         assertThat(received(ana, "we are open again")).isFalse();
 
         // Nothing goes until it is scheduled.
-        assertThat(marketing.sendDue(Instant.now())).isZero();
+        marketing.sendDue(Instant.now());
+        assertThat(received(ana, "we are open again")).isFalse();
         Call scheduled = schedule(shop, id, null);
         assertThat(scheduled.status()).as(String.valueOf(scheduled.body())).isEqualTo(200);
         assertThat(scheduled.text("status")).isEqualTo("SCHEDULED");
-        assertThat(marketing.sendDue(Instant.now().plusSeconds(2))).isEqualTo(1);
+        // What a sweep answers counts every campaign due in the database; the effect on this campaign is asserted
+        // below.
+        marketing.sendDue(Instant.now().plusSeconds(2));
 
         waitFor(
                 "the followers to be texted",
@@ -198,7 +104,7 @@ class MarketingApiTests extends SchedulingTestSupport {
         follow(shop, ben, true);
         String id = create(shop, campaign("Offer", "FOLLOWERS", "Half price braids this week.", null));
         assertThat(schedule(shop, id, null).status()).isEqualTo(200);
-        assertThat(marketing.sendDue(Instant.now().plusSeconds(2))).isEqualTo(1);
+        marketing.sendDue(Instant.now().plusSeconds(2));
         waitFor("both texted", () -> received(ana, "braids") && received(ben, "braids"));
 
         String token = tokenOf(id, ana);
@@ -229,7 +135,7 @@ class MarketingApiTests extends SchedulingTestSupport {
         String first = create(shop, campaign("First", "FOLLOWERS", "First offer for you.", null));
         Instant later = Instant.now().plus(Duration.ofHours(1));
         assertThat(schedule(shop, first, later).status()).isEqualTo(200);
-        assertThat(marketing.sendDue(Instant.now().plus(Duration.ofHours(2)))).isEqualTo(1);
+        marketing.sendDue(Instant.now().plus(Duration.ofHours(2)));
         String token = tokenOf(first, ana);
 
         // The stop link: a page that names the business (it stops nothing), then the stop.
@@ -274,7 +180,7 @@ class MarketingApiTests extends SchedulingTestSupport {
                         .asInt())
                 .isEqualTo(1);
         assertThat(schedule(shop, second, null).status()).isEqualTo(200);
-        assertThat(marketing.sendDue(Instant.now().plusSeconds(2))).isEqualTo(1);
+        marketing.sendDue(Instant.now().plusSeconds(2));
         waitFor("him again", () -> received(ben, "Second offer"));
         assertThat(received(ana, "Second offer")).isFalse();
     }
@@ -385,7 +291,7 @@ class MarketingApiTests extends SchedulingTestSupport {
                         .status())
                 .isEqualTo(200);
         assertThat(schedule(shop, id, null).status()).isEqualTo(200);
-        assertThat(marketing.sendDue(Instant.now().plusSeconds(2))).isEqualTo(1);
+        marketing.sendDue(Instant.now().plusSeconds(2));
         waitFor(
                 "Selam to be texted",
                 () -> sms.messagesTo(phones[0]).stream().anyMatch(m -> m.contains("We miss you")));
@@ -500,7 +406,12 @@ class MarketingApiTests extends SchedulingTestSupport {
         assertThat(cancelled.status()).as(String.valueOf(cancelled.body())).isEqualTo(200);
         assertThat(cancelled.text("status")).isEqualTo("CANCELLED");
         // The other two (scheduled for now) start; the cancelled one does not.
-        assertThat(marketing.sendDue(Instant.now().plusSeconds(5))).isEqualTo(2);
+        marketing.sendDue(Instant.now().plusSeconds(5));
+        assertThat(system.fetchValue(
+                        "select count(*) from marketing.campaigns where org_id = ? and status = 'SCHEDULED'",
+                        shop.salon().id()))
+                .as("the two scheduled for now started")
+                .isEqualTo(0L);
         assertThat(campaignOf(shop, id).get("status").asString()).isEqualTo("CANCELLED");
         assertThat(campaignOf(shop, id).get("stats").get("recipients").asInt())
                 .as("a cancelled campaign is not started")

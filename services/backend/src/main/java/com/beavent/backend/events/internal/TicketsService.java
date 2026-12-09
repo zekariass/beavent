@@ -53,18 +53,24 @@ class TicketsService implements Tickets {
     private final JsonMapper json;
     private final Audit audit;
     private final Listings listings;
+    private final AccessCodeService accessCodes;
+    private final PreEventCap salesCap;
 
     TicketsService(
             @SystemDb DSLContext system,
             @SystemDb TransactionTemplate transactions,
             JsonMapper json,
             Audit audit,
-            Listings listings) {
+            Listings listings,
+            AccessCodeService accessCodes,
+            PreEventCap salesCap) {
         this.system = system;
         this.transactions = transactions;
         this.json = json;
         this.audit = audit;
         this.listings = listings;
+        this.accessCodes = accessCodes;
+        this.salesCap = salesCap;
     }
 
     // --- shared -----------------------------------------------------------------------------------------------
@@ -97,7 +103,7 @@ class TicketsService implements Tickets {
     /** The event, locked for the change that follows. */
     private Record lock(UUID orgId, UUID eventId) {
         Record e = system.resultQuery(
-                        "SELECT id, status, currency_code, capacity_total, capacity_pools::text AS pools,"
+                        "SELECT id, status, kind, currency_code, capacity_total, capacity_pools::text AS pools,"
                                 + " max_tickets_per_order FROM events.events WHERE org_id = ? AND id = ? FOR UPDATE",
                         orgId,
                         eventId)
@@ -170,7 +176,7 @@ class TicketsService implements Tickets {
                         SELECT t.id, t.name_i18n, t.description_i18n, t.pricing, t.price_minor, t.min_price_minor,
                                t.currency_code, t.visibility, t.quantity, t.min_per_order, t.max_per_order,
                                t.sales_start_at, t.sales_end_at, t.release_after_ticket_type_id, t.is_transferable,
-                               t.requires_attendee_details, t.fee_handling, t.admissions_per_unit, t.status,
+                               t.requires_attendee_details, t.fee_handling, t.admissions_per_unit, t.status, t.validity,
                                coalesce(sum(b.sold), 0) AS sold, coalesce(sum(b.reserved), 0) AS reserved,
                                coalesce(sum(b.held), 0) AS held
                           FROM events.ticket_types t
@@ -207,7 +213,8 @@ class TicketsService implements Tickets {
                     new Stock(
                             t.get("sold", Integer.class),
                             t.get("reserved", Integer.class),
-                            t.get("held", Integer.class))));
+                            t.get("held", Integer.class)),
+                    t.get("validity", String.class)));
         }
         return out;
     }
@@ -253,7 +260,8 @@ class TicketsService implements Tickets {
             int admissionsPerUnit,
             String visibility,
             String status,
-            List<PhaseInput> phases) {}
+            List<PhaseInput> phases,
+            String validity) {}
 
     private Checked check(Record event, TicketTypeInput in) {
         if (in == null) {
@@ -348,6 +356,25 @@ class TicketsService implements Tickets {
                 }
             }
         }
+        String validity = in.validity() == null ? SeriesPass.SINGLE : in.validity();
+        if (!validity.equals(SeriesPass.SINGLE) && !validity.equals(SeriesPass.VALIDITY)) {
+            throw invalid("A ticket is for one date, or a pass for every date of a class series.");
+        }
+        if (validity.equals(SeriesPass.VALIDITY)) {
+            // A series pass (plan 6.7): what is refunded date by date must be a plain price for one person a date.
+            if (!"CLASS_SERIES".equals(event.get("kind", String.class))) {
+                throw invalid("A pass for every date is for a class series.");
+            }
+            if (!pricing.equals("PAID") && !pricing.equals("FREE")) {
+                throw invalid("A pass is paid or free.");
+            }
+            if (!phases.isEmpty()) {
+                throw invalid("A pass has one price, without phases.");
+            }
+            if (admissions != 1) {
+                throw invalid("A pass admits one person.");
+            }
+        }
         return new Checked(
                 in,
                 min,
@@ -358,7 +385,8 @@ class TicketsService implements Tickets {
                 admissions,
                 visibility,
                 status,
-                phases);
+                phases,
+                validity);
     }
 
     /** A type may wait for another of the same event, and the waiting never goes round in a circle. */
@@ -426,8 +454,8 @@ class TicketsService implements Tickets {
                     INSERT INTO events.ticket_types (id, org_id, event_id, name_i18n, description_i18n, pricing, visibility,
                       currency_code, price_minor, min_price_minor, fee_handling, min_per_order, max_per_order, sales_start_at,
                       sales_end_at, release_after_ticket_type_id, is_transferable, requires_attendee_details,
-                      admissions_per_unit, status, quantity, sort_order)
-                    VALUES (?, ?, ?, ?::jsonb, ?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?, ?::timestamptz, ?::timestamptz, ?, ?, ?, ?, ?, ?,
+                      admissions_per_unit, status, quantity, validity, sort_order)
+                    VALUES (?, ?, ?, ?::jsonb, ?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?, ?::timestamptz, ?::timestamptz, ?, ?, ?, ?, ?, ?, ?,
                       (SELECT coalesce(max(sort_order), 0) + 1 FROM events.ticket_types WHERE event_id = ?))
                     """,
                     id[0],
@@ -451,6 +479,7 @@ class TicketsService implements Tickets {
                     c.admissionsPerUnit(),
                     c.status(),
                     input.quantity(),
+                    c.validity(),
                     eventId);
             writePhases(orgId, id[0], c.phases());
             sync(orgId, eventId);
@@ -468,7 +497,8 @@ class TicketsService implements Tickets {
             Record e = lock(orgId, eventId);
             status[0] = e.get("status", String.class);
             Record old = system.resultQuery(
-                            "SELECT pricing, admissions_per_unit FROM events.ticket_types WHERE event_id = ? AND id = ?",
+                            "SELECT pricing, admissions_per_unit, validity FROM events.ticket_types"
+                                    + " WHERE event_id = ? AND id = ?",
                             eventId,
                             typeId)
                     .fetchOne();
@@ -484,9 +514,10 @@ class TicketsService implements Tickets {
                     .fetchOne(0, Integer.class);
             if (taken > 0
                     && (!old.get("pricing", String.class).equals(input.pricing())
-                            || old.get("admissions_per_unit", Integer.class) != c.admissionsPerUnit())) {
-                throw conflict("Tickets of this type are already sold or held: its kind of price and how many people"
-                        + " one ticket admits cannot change. Archive it and make a new one.");
+                            || old.get("admissions_per_unit", Integer.class) != c.admissionsPerUnit()
+                            || !old.get("validity", String.class).equals(c.validity()))) {
+                throw conflict("Tickets of this type are already sold or held: its kind of price, how many people"
+                        + " one ticket admits and whether it is a pass cannot change. Archive it and make a new one.");
             }
             system.execute(
                     """
@@ -494,7 +525,7 @@ class TicketsService implements Tickets {
                       visibility = ?, price_minor = ?, min_price_minor = ?, fee_handling = ?, min_per_order = ?,
                       max_per_order = ?, sales_start_at = ?::timestamptz, sales_end_at = ?::timestamptz,
                       release_after_ticket_type_id = ?, is_transferable = ?, requires_attendee_details = ?,
-                      admissions_per_unit = ?, status = ?, quantity = ?, updated_at = now()
+                      admissions_per_unit = ?, status = ?, quantity = ?, validity = ?, updated_at = now()
                      WHERE event_id = ? AND id = ?
                     """,
                     write(compact(input.name())),
@@ -514,6 +545,7 @@ class TicketsService implements Tickets {
                     c.admissionsPerUnit(),
                     c.status(),
                     input.quantity(),
+                    c.validity(),
                     eventId,
                     typeId);
             writePhases(orgId, typeId, c.phases());
@@ -686,6 +718,15 @@ class TicketsService implements Tickets {
                 quantities.put(t.get("id", UUID.class), t.get("quantity", Integer.class));
             }
         }
+        // Add-ons with a stock for each date (plan 6.4): their buckets are made here, with the tickets'.
+        Map<UUID, Integer> extraStock = new LinkedHashMap<>();
+        for (Record x : system.resultQuery(
+                        "SELECT id, quantity FROM events.extras WHERE event_id = ? AND quantity IS NOT NULL"
+                                + " ORDER BY sort_order, id",
+                        eventId)
+                .fetch()) {
+            extraStock.put(x.get("id", UUID.class), x.get("quantity", Integer.class));
+        }
         Set<UUID> typeIds =
                 new HashSet<>(system.resultQuery("SELECT id FROM events.ticket_types WHERE event_id = ?", eventId)
                         .fetch(r -> r.get(0, UUID.class)));
@@ -693,16 +734,19 @@ class TicketsService implements Tickets {
 
         Map<String, Bucket> existing = new HashMap<>();
         for (Record b : system.resultQuery("""
-                        SELECT b.id, b.occurrence_id, b.scope, b.ticket_type_id, b.pool_name, b.capacity,
+                        SELECT b.id, b.occurrence_id, b.scope, b.ticket_type_id, b.extra_id, b.pool_name, b.capacity,
                                b.sold + b.reserved + b.held AS used,
                                EXISTS (SELECT 1 FROM events.inventory_movements m WHERE m.bucket_id = b.id) AS moved
-                          FROM events.inventory_buckets b WHERE b.event_id = ? AND b.scope IN ('OCCURRENCE','TICKET_TYPE','POOL')
+                          FROM events.inventory_buckets b
+                         WHERE b.event_id = ? AND b.scope IN ('OCCURRENCE','TICKET_TYPE','POOL','EXTRA')
                         """, eventId).fetch()) {
             existing.put(
                     key(
                             b.get("occurrence_id", UUID.class),
                             b.get("scope", String.class),
-                            b.get("ticket_type_id", UUID.class),
+                            b.get("scope", String.class).equals("EXTRA")
+                                    ? b.get("extra_id", UUID.class)
+                                    : b.get("ticket_type_id", UUID.class),
                             b.get("pool_name", String.class)),
                     new Bucket(
                             b.get("id", UUID.class),
@@ -734,16 +778,31 @@ class TicketsService implements Tickets {
             for (Pool pool : pools) {
                 want(orgId, eventId, occurrence, "POOL", null, pool.name(), pool.quantity(), existing, wanted, inserts);
             }
+            for (Map.Entry<UUID, Integer> x : extraStock.entrySet()) {
+                want(orgId, eventId, occurrence, "EXTRA", x.getKey(), null, x.getValue(), existing, wanted, inserts);
+            }
         }
         for (int from = 0; from < inserts.size(); from += 300) {
             List<Object[]> chunk = inserts.subList(from, Math.min(inserts.size(), from + 300));
             StringBuilder sql = new StringBuilder(
                     "INSERT INTO events.inventory_buckets (id, org_id, event_id, occurrence_id, scope, ticket_type_id,"
-                            + " pool_name, capacity) VALUES ");
+                            + " extra_id, pool_name, capacity) VALUES ");
             List<Object> binds = new ArrayList<>();
             for (int i = 0; i < chunk.size(); i++) {
-                sql.append(i == 0 ? "" : ", ").append("(?, ?, ?, ?, ?, ?, ?, ?)");
-                binds.addAll(java.util.Arrays.asList(chunk.get(i)));
+                sql.append(i == 0 ? "" : ", ").append("(?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                Object[] row = chunk.get(i);
+                // The type slot of an add-on's bucket holds the add-on: it goes in its own column.
+                boolean extra = "EXTRA".equals(row[4]);
+                binds.addAll(java.util.Arrays.asList(
+                        row[0],
+                        row[1],
+                        row[2],
+                        row[3],
+                        row[4],
+                        extra ? null : row[5],
+                        extra ? row[5] : null,
+                        row[6],
+                        row[7]));
             }
             system.execute(sql.toString(), binds.toArray());
         }
@@ -995,8 +1054,14 @@ class TicketsService implements Tickets {
 
     @Override
     public Optional<TicketOptions> options(String organizerSlug, String eventSlug, UUID occurrenceId, Instant now) {
+        return options(organizerSlug, eventSlug, occurrenceId, now, null);
+    }
+
+    @Override
+    public Optional<TicketOptions> options(
+            String organizerSlug, String eventSlug, UUID occurrenceId, Instant now, String accessCode) {
         Record e = system.resultQuery(
-                        "SELECT e.id, e.status, e.currency_code FROM events.events e"
+                        "SELECT e.id, e.org_id, e.status, e.currency_code FROM events.events e"
                                 + " JOIN tenant.organizations o ON o.id = e.org_id"
                                 + " WHERE o.slug = ?::citext AND e.slug = ?::citext"
                                 + " AND o.status IN ('ACTIVE','ONBOARDING') AND e.visibility IN ('PUBLIC','UNLISTED')",
@@ -1024,7 +1089,17 @@ class TicketsService implements Tickets {
         if (occurrence == null) {
             return Optional.empty();
         }
-        return Optional.of(build(e, eventId, occurrence, now, false));
+        boolean typed = accessCode != null && !accessCode.isBlank();
+        AccessCodeService.Unlock unlock = typed ? accessCodes.resolve(eventId, accessCode, now) : null;
+        return Optional.of(build(
+                e,
+                eventId,
+                occurrence,
+                now,
+                false,
+                unlock == null ? Set.of() : unlock.ticketTypeIds(),
+                typed ? (unlock == null ? "NOT_VALID" : "APPLIED") : null,
+                salesCap.status(system, e.get("org_id", UUID.class), now).reached()));
     }
 
     /**
@@ -1050,10 +1125,20 @@ class TicketsService implements Tickets {
                         eventId,
                         occurrenceId)
                 .fetchOne();
-        return occurrence == null ? Optional.empty() : Optional.of(build(e, eventId, occurrence, now, true));
+        return occurrence == null
+                ? Optional.empty()
+                : Optional.of(build(e, eventId, occurrence, now, true, Set.of(), null, false));
     }
 
-    private TicketOptions build(Record e, UUID eventId, Record occurrence, Instant now, boolean boxOffice) {
+    private TicketOptions build(
+            Record e,
+            UUID eventId,
+            Record occurrence,
+            Instant now,
+            boolean boxOffice,
+            Set<UUID> unlockedTypes,
+            String accessCodeStatus,
+            boolean salesPaused) {
         UUID occ = occurrence.get("id", UUID.class);
         boolean eventPaused = !e.get("status", String.class).equals("PUBLISHED");
 
@@ -1108,12 +1193,15 @@ class TicketsService implements Tickets {
                 boolean transferable,
                 String fees,
                 int admissions,
-                boolean paused) {}
+                boolean attendeeDetails,
+                boolean paused,
+                boolean pass) {}
         Map<UUID, Type> types = new LinkedHashMap<>();
         for (Record t : system.resultQuery(
                         "SELECT id, name_i18n, description_i18n, pricing, price_minor, min_price_minor, visibility,"
                                 + " min_per_order, max_per_order, sales_start_at, sales_end_at,"
-                                + " release_after_ticket_type_id, is_transferable, fee_handling, admissions_per_unit, status"
+                                + " release_after_ticket_type_id, is_transferable, fee_handling, admissions_per_unit, status,"
+                                + " requires_attendee_details, validity"
                                 + " FROM events.ticket_types WHERE event_id = ? AND status <> 'ARCHIVED'"
                                 + " ORDER BY sort_order, created_at, id",
                         eventId)
@@ -1136,7 +1224,9 @@ class TicketsService implements Tickets {
                             t.get("is_transferable", Boolean.class),
                             t.get("fee_handling", String.class),
                             t.get("admissions_per_unit", Integer.class),
-                            t.get("status", String.class).equals("PAUSED")));
+                            t.get("requires_attendee_details", Boolean.class),
+                            t.get("status", String.class).equals("PAUSED"),
+                            SeriesPass.VALIDITY.equals(t.get("validity", String.class))));
         }
         Map<UUID, List<PhaseInput>> phases = new HashMap<>();
         for (Record p : system.resultQuery(
@@ -1159,7 +1249,13 @@ class TicketsService implements Tickets {
         Instant occEnd = instant(occurrence, "ends_at");
         Map<UUID, TicketRules.State> parentStates = new HashMap<>();
         final Integer total = totalLeft;
+        // A series pass (plan 6.7) is the same offer on every date: the dates it covers if bought now, the fewest
+        // places left on any of them, sold until the last of them starts, priced for the dates it covers.
+        boolean anyPass = types.values().stream().anyMatch(Type::pass);
+        SeriesPass.Coverage coverage = anyPass ? SeriesPass.coverage(system, eventId, now) : null;
+        Map<UUID, Integer> passLeft = anyPass ? passLeft(coverage.dates()) : Map.of();
         java.util.function.Function<Type, Integer> leftOf = t -> {
+            if (t.pass()) return passLeft.get(t.id());
             List<Integer> lefts = new ArrayList<>();
             lefts.add(total);
             lefts.add(typeLeft.get(t.id()));
@@ -1169,11 +1265,16 @@ class TicketsService implements Tickets {
             return TicketRules.least(lefts);
         };
         java.util.function.Function<Type, Instant> endOf = t -> {
+            if (t.pass()) {
+                Instant last = coverage.empty() ? now : coverage.starts().getLast();
+                return t.salesEnd() != null && t.salesEnd().isBefore(last) ? t.salesEnd() : last;
+            }
             if (boxOffice) return occEnd; // at the door, sales go on until the date is over
             Instant end = occSalesEnd != null && occSalesEnd.isBefore(occEnd) ? occSalesEnd : occEnd;
             return t.salesEnd() != null && t.salesEnd().isBefore(end) ? t.salesEnd() : end;
         };
         java.util.function.Function<Type, Instant> startOf = t -> {
+            if (t.pass()) return t.salesStart();
             if (t.salesStart() == null) return occStart;
             if (occStart == null) return t.salesStart();
             return t.salesStart().isAfter(occStart) ? t.salesStart() : occStart;
@@ -1195,22 +1296,31 @@ class TicketsService implements Tickets {
             Integer left = leftOf.apply(t);
             TicketRules.State state = TicketRules.state(
                     now, t.paused() || eventPaused, startOf.apply(t), endOf.apply(t), left, parentDone);
+            boolean unlocked = !boxOffice && unlockedTypes.contains(t.id());
+            if (t.pass() && boxOffice) {
+                continue; // a pass is bought online: the counter sells the date in front of it
+            }
             if (boxOffice
                     ? t.visibility().equals("INVITE_ONLY")
-                    : t.visibility().equals("HIDDEN")
-                            || (t.visibility().equals("HIDDEN_WHEN_UNAVAILABLE")
-                                    && state != TicketRules.State.ON_SALE)) {
+                    : !unlocked
+                            && (t.visibility().equals("HIDDEN")
+                                    || (t.visibility().equals("HIDDEN_WHEN_UNAVAILABLE")
+                                            && state != TicketRules.State.ON_SALE))) {
                 continue;
             }
             PhaseInput phase = TicketRules.currentPhase(
                     phases.getOrDefault(t.id(), List.of()), now, typeSold.getOrDefault(t.id(), 0));
             Instant startsAt = startOf.apply(t);
+            long price = phase == null ? t.price() : phase.priceMinor();
+            if (t.pass()) {
+                price = SeriesPass.price(t.price(), coverage.dates().size(), coverage.total());
+            }
             items.add(new TicketOption(
                     t.id(),
                     t.name(),
                     t.description(),
                     t.pricing(),
-                    phase == null ? t.price() : phase.priceMinor(),
+                    price,
                     t.minPrice(),
                     e.get("currency_code", String.class),
                     phase == null ? null : phase.name(),
@@ -1221,8 +1331,37 @@ class TicketsService implements Tickets {
                     Math.min(t.max(), left == null ? t.max() : Math.max(left, 0)),
                     t.admissions(),
                     t.transferable(),
-                    t.fees()));
+                    t.fees(),
+                    t.attendeeDetails(),
+                    unlocked,
+                    t.pass() ? SeriesPass.VALIDITY : SeriesPass.SINGLE,
+                    t.pass() ? coverage.dates().size() : null));
         }
-        return new TicketOptions(occ, instant(occurrence, "starts_at"), items);
+        return new TicketOptions(occ, instant(occurrence, "starts_at"), items, accessCodeStatus, salesPaused);
+    }
+
+    /**
+     * For each pass type of the event, the fewest places left on any of the dates it would cover (the date's total, the
+     * type's own and the pools it is in); no entry (or {@code null}) where none of them has a limit.
+     */
+    private Map<UUID, Integer> passLeft(List<UUID> dates) {
+        Map<UUID, Integer> out = new HashMap<>();
+        if (dates.isEmpty()) return out;
+        for (Record r : system.resultQuery("""
+                        SELECT t.id AS type_id, b.capacity, b.sold + b.reserved + b.held AS used
+                          FROM events.ticket_types t
+                          JOIN events.inventory_buckets b ON b.event_id = t.event_id
+                         WHERE t.validity = 'ALL_OCCURRENCES' AND b.occurrence_id IN %s
+                           AND (b.scope = 'OCCURRENCE'
+                                OR (b.scope = 'TICKET_TYPE' AND b.ticket_type_id = t.id)
+                                OR (b.scope = 'POOL' AND EXISTS (SELECT 1 FROM events.pool_ticket_types p
+                                                                  WHERE p.bucket_id = b.id AND p.ticket_type_id = t.id)))
+                        """.formatted(SeriesPass.in(dates)), dates.toArray())
+                .fetch()) {
+            UUID type = r.get("type_id", UUID.class);
+            Integer left = TicketRules.left(r.get("capacity", Integer.class), r.get("used", Integer.class));
+            out.put(type, TicketRules.least(java.util.Arrays.asList(out.get(type), left)));
+        }
+        return out;
     }
 }

@@ -10,6 +10,8 @@ import com.beavent.backend.admin.internal.EventReview;
 import com.beavent.backend.admin.internal.FeePolicyDesk;
 import com.beavent.backend.admin.internal.Flags;
 import com.beavent.backend.admin.internal.Kyb;
+import com.beavent.backend.admin.internal.MarketLifecycle;
+import com.beavent.backend.admin.internal.MarketReadiness;
 import com.beavent.backend.admin.internal.MarketplaceReview;
 import com.beavent.backend.admin.internal.PayoutDesk;
 import com.beavent.backend.admin.internal.PayoutReview;
@@ -18,6 +20,9 @@ import com.beavent.backend.admin.internal.ReconciliationDesk;
 import com.beavent.backend.admin.internal.RefundDesk;
 import com.beavent.backend.admin.internal.ReviewModeration;
 import com.beavent.backend.admin.internal.StaffAccess;
+import com.beavent.backend.admin.internal.SupportSettings;
+import com.beavent.backend.admin.internal.UserDesk;
+import com.beavent.backend.admin.internal.VenueDesk;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.SystemDb;
@@ -26,6 +31,7 @@ import java.util.List;
 import java.util.TreeSet;
 import java.util.UUID;
 import org.jooq.DSLContext;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -39,6 +45,7 @@ import org.springframework.web.bind.annotation.RestController;
 class AdminController {
 
     private final Directory directory;
+    private final UserDesk userDesk;
     private final Kyb kyb;
     private final PayoutReview payouts;
     private final MarketplaceReview marketplaceReview;
@@ -48,13 +55,18 @@ class AdminController {
     private final RefundDesk refundDesk;
     private final ReceivablesDesk receivablesDesk;
     private final FeePolicyDesk feePolicyDesk;
+    private final VenueDesk venueDesk;
     private final ReconciliationDesk reconciliationDesk;
     private final AuditTrail auditTrail;
     private final Flags flags;
+    private final MarketReadiness marketReadiness;
+    private final SupportSettings supportSettings;
+    private final MarketLifecycle marketLifecycle;
     private final DSLContext system;
 
     AdminController(
             Directory directory,
+            UserDesk userDesk,
             Kyb kyb,
             PayoutReview payouts,
             MarketplaceReview marketplaceReview,
@@ -64,11 +76,16 @@ class AdminController {
             RefundDesk refundDesk,
             ReceivablesDesk receivablesDesk,
             FeePolicyDesk feePolicyDesk,
+            VenueDesk venueDesk,
             ReconciliationDesk reconciliationDesk,
             AuditTrail auditTrail,
             Flags flags,
+            MarketReadiness marketReadiness,
+            SupportSettings supportSettings,
+            MarketLifecycle marketLifecycle,
             @SystemDb DSLContext system) {
         this.directory = directory;
+        this.userDesk = userDesk;
         this.kyb = kyb;
         this.payouts = payouts;
         this.marketplaceReview = marketplaceReview;
@@ -78,9 +95,13 @@ class AdminController {
         this.refundDesk = refundDesk;
         this.receivablesDesk = receivablesDesk;
         this.feePolicyDesk = feePolicyDesk;
+        this.venueDesk = venueDesk;
         this.reconciliationDesk = reconciliationDesk;
         this.auditTrail = auditTrail;
         this.flags = flags;
+        this.marketReadiness = marketReadiness;
+        this.supportSettings = supportSettings;
+        this.marketLifecycle = marketLifecycle;
         this.system = system;
     }
 
@@ -119,7 +140,22 @@ class AdminController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer limit) {
-        return directory.searchUsers(StaffAccess.current(), q, cursor, limit(limit));
+        return userDesk.search(StaffAccess.current(), q, cursor, limit(limit));
+    }
+
+    @PostMapping("/v1/admin/users/{userId}/sessions/revoke")
+    AdminBodies.AccountAction endUserSessions(@PathVariable UUID userId, @Valid @RequestBody AdminBodies.Reason body) {
+        return userDesk.endSessions(StaffAccess.current(), userId, body.reason());
+    }
+
+    @PostMapping("/v1/admin/users/{userId}/suspension")
+    AdminBodies.AccountAction suspendUser(@PathVariable UUID userId, @Valid @RequestBody AdminBodies.Reason body) {
+        return userDesk.suspend(StaffAccess.current(), userId, body.reason());
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/v1/admin/users/{userId}/suspension")
+    AdminBodies.AccountAction restoreUser(@PathVariable UUID userId, @Valid @RequestBody AdminBodies.Reason body) {
+        return userDesk.restore(StaffAccess.current(), userId, body.reason());
     }
 
     @GetMapping("/v1/admin/verification-cases")
@@ -293,6 +329,41 @@ class AdminController {
         return receivablesDesk.prefund(StaffAccess.current(), orgId, body);
     }
 
+    @GetMapping("/v1/admin/support-settings")
+    AdminBodies.SupportSettings supportSettings() {
+        return supportSettings.view(StaffAccess.current());
+    }
+
+    @GetMapping("/v1/admin/markets")
+    AdminBodies.Items<AdminBodies.MarketSummary> markets() {
+        return new AdminBodies.Items<>(marketReadiness.markets(StaffAccess.current()));
+    }
+
+    @GetMapping("/v1/admin/markets/{marketId}/readiness")
+    AdminBodies.MarketReadiness marketReadiness(@PathVariable UUID marketId) {
+        return marketReadiness.readiness(StaffAccess.current(), marketId);
+    }
+
+    @PutMapping("/v1/admin/markets/{marketId}/readiness/{gateCode}/confirmation")
+    AdminBodies.ReadinessGate confirmGate(
+            @PathVariable UUID marketId,
+            @PathVariable String gateCode,
+            @Valid @RequestBody AdminBodies.GateConfirm body) {
+        return marketReadiness.confirm(StaffAccess.current(), marketId, gateCode, body.note());
+    }
+
+    @DeleteMapping("/v1/admin/markets/{marketId}/readiness/{gateCode}/confirmation")
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    void clearGate(@PathVariable UUID marketId, @PathVariable String gateCode, @RequestParam String reason) {
+        marketReadiness.clear(StaffAccess.current(), marketId, gateCode, reason);
+    }
+
+    @PutMapping("/v1/admin/markets/{marketId}/status")
+    AdminBodies.MarketSummary changeMarketStatus(
+            @PathVariable UUID marketId, @Valid @RequestBody AdminBodies.MarketStatusChange body) {
+        return marketLifecycle.change(StaffAccess.current(), marketId, body);
+    }
+
     @GetMapping("/v1/admin/fee-refund-policies")
     AdminBodies.Items<AdminBodies.FeePolicy> feePolicies() {
         return new AdminBodies.Items<>(feePolicyDesk.list(StaffAccess.current()));
@@ -304,6 +375,41 @@ class AdminController {
             @PathVariable String cause,
             @Valid @RequestBody AdminBodies.FeePolicyChange body) {
         return feePolicyDesk.change(StaffAccess.current(), marketCode, cause, body);
+    }
+
+    @GetMapping("/v1/admin/venues")
+    AdminBodies.Page<AdminBodies.Venue> venues(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String cursor,
+            @RequestParam(required = false) Integer limit) {
+        return venueDesk.list(StaffAccess.current(), q, status, cursor, limit(limit));
+    }
+
+    @PostMapping("/v1/admin/venues")
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.CREATED)
+    AdminBodies.Venue createVenue(@Valid @RequestBody AdminBodies.VenueInput body) {
+        return venueDesk.create(StaffAccess.current(), body);
+    }
+
+    @GetMapping("/v1/admin/venues/{venueId}")
+    AdminBodies.Venue venue(@PathVariable UUID venueId) {
+        return venueDesk.get(StaffAccess.current(), venueId);
+    }
+
+    @PutMapping("/v1/admin/venues/{venueId}")
+    AdminBodies.Venue updateVenue(@PathVariable UUID venueId, @Valid @RequestBody AdminBodies.VenueInput body) {
+        return venueDesk.update(StaffAccess.current(), venueId, body);
+    }
+
+    @PostMapping("/v1/admin/venues/{venueId}/archive")
+    AdminBodies.Venue archiveVenue(@PathVariable UUID venueId, @Valid @RequestBody AdminBodies.VenueArchive body) {
+        return venueDesk.archive(StaffAccess.current(), venueId, body.reason());
+    }
+
+    @PostMapping("/v1/admin/venues/{venueId}/restore")
+    AdminBodies.Venue restoreVenue(@PathVariable UUID venueId, @Valid @RequestBody AdminBodies.VenueArchive body) {
+        return venueDesk.restore(StaffAccess.current(), venueId, body.reason());
     }
 
     @GetMapping("/v1/admin/reconciliation/accounts")

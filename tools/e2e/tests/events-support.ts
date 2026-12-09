@@ -78,6 +78,10 @@ export async function seedPublishedEvent(
     phases?: object[];
     /** How many people one ticket admits (a table for 8). */
     admissions?: number;
+    /** Hidden types are unlocked with an access code (plan 6.4). */
+    visibility?: "VISIBLE" | "HIDDEN" | "HIDDEN_WHEN_UNAVAILABLE";
+    /** The buyer names the person each ticket is for. */
+    attendeeDetails?: boolean;
   }[],
   /** A service fee on tickets, paid by the buyer, in basis points (the price then shows "includes … fee"). */
   options: { buyerFeeBps?: number } = {},
@@ -138,6 +142,8 @@ export async function seedPublishedEvent(
         ...(x.salesStartAt ? { salesStartAt: x.salesStartAt } : {}),
         ...(x.phases ? { phases: x.phases } : {}),
         ...(x.admissions ? { admissionsPerUnit: x.admissions } : {}),
+        ...(x.visibility ? { visibility: x.visibility } : {}),
+        ...(x.attendeeDetails ? { requiresAttendeeDetails: true } : {}),
       },
       salon.token,
     );
@@ -190,6 +196,13 @@ export async function guestOrderViaApi(
   event: SeededEvent,
   items: { ticketTypeId: string; quantity: number }[],
   name = "Meron Tesfaye",
+  /** What the order says besides the tickets: add-ons, the people's names, answers, an access code (plan 6.4). */
+  more: {
+    extras?: { extraId: string; quantity: number }[];
+    holders?: { ticketTypeId: string; unit: number; name: string }[];
+    answers?: object[];
+    accessCode?: string;
+  } = {},
 ): Promise<{ id: string; key: string; cookie: string; phone: string }> {
   const phone = newPhone();
   const seen = codeCount(phone);
@@ -209,6 +222,7 @@ export async function guestOrderViaApi(
       code: await codeFor(phone, seen),
       occurrenceId: listed.occurrenceId,
       items,
+      ...more,
     },
   );
   return {

@@ -16,16 +16,20 @@ export type EventQuote = Schemas["EventQuote"];
 export type EventOrder = Schemas["EventOrder"];
 /** Whose order it is: the signed-in person's, or a guest's (opened with the key kept on this browser). */
 export type OrderMode = "me" | "guest";
+export type CheckoutHolder = Schemas["CheckoutHolder"];
+export type CheckoutAnswer = Schemas["CheckoutAnswer"];
+export type CheckoutExtra = Schemas["CheckoutExtra"];
 export interface TicketChoice {
   ticketTypeId: string;
   quantity: number;
   amountMinor?: number;
 }
 
-const fail = (error: unknown): { ok: false; code?: string; message: string } => ({
+const fail = (error: unknown): { ok: false; code?: string; message: string; reason?: string } => ({
   ok: false,
   code: problemCode(error),
   message: problemText(error, ""),
+  reason: (error as { reason?: string } | null | undefined)?.reason,
 });
 
 /** The all-in price of the tickets chosen. Public; nothing is reserved. */
@@ -33,7 +37,13 @@ export async function quoteTickets(
   language: string,
   organizer: string,
   event: string,
-  input: { occurrenceId: string; items: TicketChoice[]; promoCode?: string },
+  input: {
+    occurrenceId: string;
+    items: TicketChoice[];
+    promoCode?: string;
+    accessCode?: string;
+    extras?: CheckoutExtra[];
+  },
 ): Promise<Result<EventQuote>> {
   const { data, error } = await publicApi(language).POST(
     "/v1/public/events/{organizerSlug}/{eventSlug}/quote",
@@ -43,6 +53,8 @@ export async function quoteTickets(
         occurrenceId: input.occurrenceId,
         items: input.items,
         ...(input.promoCode?.trim() ? { promoCode: input.promoCode.trim() } : {}),
+        ...(input.accessCode?.trim() ? { accessCode: input.accessCode.trim() } : {}),
+        ...(input.extras?.length ? { extras: input.extras } : {}),
       },
     },
   );
@@ -55,7 +67,17 @@ export async function placeMemberOrder(
   language: string,
   organizer: string,
   event: string,
-  input: { occurrenceId: string; items: TicketChoice[]; promoCode?: string },
+  input: {
+    occurrenceId: string;
+    items: TicketChoice[];
+    promoCode?: string;
+    accessCode?: string;
+    extras?: CheckoutExtra[];
+    holders?: CheckoutHolder[];
+    answers?: CheckoutAnswer[];
+    /** The wording of the box, when the buyer ticked "send me news and offers". */
+    marketingWording?: string;
+  },
 ): Promise<Result<EventOrder>> {
   const api = await customerApi(language);
   if (!api) return { ok: false, code: "UNAUTHENTICATED", message: "" };
@@ -66,6 +88,13 @@ export async function placeMemberOrder(
       occurrenceId: input.occurrenceId,
       items: input.items,
       ...(input.promoCode?.trim() ? { promoCode: input.promoCode.trim() } : {}),
+      ...(input.accessCode?.trim() ? { accessCode: input.accessCode.trim() } : {}),
+      ...(input.extras?.length ? { extras: input.extras } : {}),
+      ...(input.holders?.length ? { holders: input.holders } : {}),
+      ...(input.answers?.length ? { answers: input.answers } : {}),
+      ...(input.marketingWording
+        ? { marketingAgreement: { agreed: true, wording: input.marketingWording } }
+        : {}),
     },
   });
   if (!data) return fail(error);
@@ -100,6 +129,11 @@ export async function placeGuestOrder(
     occurrenceId: string;
     items: TicketChoice[];
     promoCode?: string;
+    accessCode?: string;
+    extras?: CheckoutExtra[];
+    holders?: CheckoutHolder[];
+    answers?: CheckoutAnswer[];
+    marketingWording?: string;
     name: string;
     challengeId: string;
     code: string;
@@ -116,6 +150,13 @@ export async function placeGuestOrder(
         occurrenceId: input.occurrenceId,
         items: input.items,
         ...(input.promoCode?.trim() ? { promoCode: input.promoCode.trim() } : {}),
+        ...(input.accessCode?.trim() ? { accessCode: input.accessCode.trim() } : {}),
+        ...(input.extras?.length ? { extras: input.extras } : {}),
+        ...(input.holders?.length ? { holders: input.holders } : {}),
+        ...(input.answers?.length ? { answers: input.answers } : {}),
+        ...(input.marketingWording
+          ? { marketingAgreement: { agreed: true, wording: input.marketingWording } }
+          : {}),
       },
     },
   );
@@ -253,4 +294,30 @@ export async function claimGuestOrders(
   await forgetGuestKeys(orderIds.filter((id) => held.has(id)));
   revalidatePath(`/${language}/tickets`, "layout");
   return { ok: true, value: { claimed: data.claimed, orderIds } };
+}
+
+/**
+ * The ticket list with an access code typed: the hidden ticket types it unlocks come back marked `unlocked`. A code that
+ * does not work comes back as not valid and nothing more.
+ */
+export async function unlockTickets(
+  language: string,
+  organizer: string,
+  event: string,
+  occurrenceId: string,
+  code: string,
+): Promise<Result<Schemas["TicketOptions"]>> {
+  const { data, error } = await publicApi(language).GET(
+    "/v1/public/events/{organizerSlug}/{eventSlug}/tickets",
+    {
+      params: {
+        path: { organizerSlug: organizer, eventSlug: event },
+        query: { occurrenceId },
+        header: { "X-Access-Code": code.trim() },
+      },
+      cache: "no-store",
+    },
+  );
+  if (!data) return fail(error);
+  return { ok: true, value: data };
 }

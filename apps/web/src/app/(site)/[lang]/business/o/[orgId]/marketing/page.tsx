@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
-import { Section, buttonClass, listClass } from "@/components/business/ui";
+import { Section, buttonClass, listClass, secondaryButtonClass } from "@/components/business/ui";
 import { DeleteLink, NewLink } from "./LinkForms";
 
 /** Text message campaigns and counted links (plan 8.5). */
@@ -46,6 +46,12 @@ export default async function MarketingPage({
                   </span>
                   <span className="bv-type-caption text-fg-muted">
                     {t(`portal.marketing.audience.${c.audience}`)}
+                    {" · "}
+                    {c.channels
+                      .map((ch) =>
+                        t(`portal.marketing.channel.${ch}` as "portal.marketing.channel.SMS"),
+                      )
+                      .join(language === "am" ? "፣ " : ", ")}
                     {c.stats.recipients > 0
                       ? ` · ${t("portal.marketing.stat.sent")} ${c.stats.sent}/${c.stats.recipients} · ${t("portal.marketing.stat.clicks")} ${c.stats.clicks}`
                       : ""}
@@ -55,6 +61,22 @@ export default async function MarketingPage({
             ))}
           </ul>
         )}
+      </Section>
+
+      <Section title={t("portal.marketing.segments")}>
+        <p className="bv-type-body max-w-2xl text-fg-muted">
+          {t("portal.marketing.segments.teaser")}
+        </p>
+        <Link href={`${base}/segments`} className={`self-start ${secondaryButtonClass}`}>
+          {t("portal.marketing.segments.open")}
+        </Link>
+      </Section>
+
+      <Section title={t("portal.marketing.automations")}>
+        <p className="bv-type-body max-w-2xl text-fg-muted">{t("portal.marketing.auto.teaser")}</p>
+        <Link href={`${base}/automations`} className={`self-start ${secondaryButtonClass}`}>
+          {t("portal.marketing.auto.open")}
+        </Link>
       </Section>
 
       <Section title={t("portal.marketing.links")}>

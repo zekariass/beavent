@@ -935,6 +935,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/oauth/nonce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get a single-use nonce for a Google or Apple sign-in
+         * @description The app puts the nonce into the provider sign-in request (Google as is, Apple as its SHA-256 hex) and then sends the same value with the ID token to `/v1/auth/oauth/{provider}`. The nonce is chosen by the server, lives five minutes, belongs to one provider and one client app, and works once. Rate limited per IP.
+         */
+        post: operations["issueOAuthNonce"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/oauth/{provider}": {
         parameters: {
             query?: never;
@@ -944,7 +964,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign in with Google or Apple */
+        /**
+         * Sign in with Google or Apple
+         * @description The `nonce` must be one issued by `/v1/auth/oauth/nonce` for this provider and client app, still unused and unexpired; it is used up by this call, successful or not. Otherwise `401`.
+         */
         post: operations["signInWithProvider"];
         delete?: never;
         options?: never;
@@ -997,7 +1020,7 @@ export interface paths {
         put?: never;
         /**
          * Re-confirm identity before a sensitive action
-         * @description Returns an access token with assurance STEP_UP valid for 5 minutes (payout account changes, large refunds, exports).
+         * @description Returns an access token with assurance STEP_UP valid for 5 minutes (payout account changes, large refunds, exports). Answers `403` for 24 hours after the person changed their phone number or email (`POST /v1/me/phone-change`, `POST /v1/me/email-change`).
          */
         post: operations["stepUp"];
         delete?: never;
@@ -1070,6 +1093,86 @@ export interface paths {
         post?: never;
         /** Sign out one session */
         delete: operations["revokeSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/phone-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start changing the phone number that signs you in
+         * @description Step 1 of 2. Needs a step-up token (a fresh code on the number or email you sign in with now: `403 STEP_UP_REQUIRED` otherwise). Sends a one-time code to the NEW number (10 minutes, 5 tries, counts towards the sign-in code limits). The new number must not belong to another account (`409`). Staff accounts cannot use it. For 24 hours after a change the platform gives no step-up tokens (`403`), so a second change or any action that needs a fresh code waits.
+         */
+        post: operations["requestPhoneChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/phone-change/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish changing the phone number with the code sent to the new number
+         * @description Step 2 of 2, from the same session that asked. Changes the number, signs the person out of every OTHER session, tells the old number and the verified email what happened, and holds actions that need a fresh code for 24 hours. A code works once: sending it again answers `401` and changes nothing.
+         */
+        post: operations["confirmPhoneChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/email-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start adding or changing the email address that signs you in
+         * @description Step 1 of 2. Needs a step-up token (a fresh code on the phone or verified email you sign in with now: `403 STEP_UP_REQUIRED` otherwise). Sends a one-time code to the NEW address (10 minutes, 5 tries, counts towards the sign-in code limits and the per-person and per-address limits of this route). The address is trimmed and lower-cased; it must be plain ASCII, at most 254 characters, with a real domain and no `+tag` (`400`; a `+` is refused so one inbox cannot sit on two accounts). It must not be the verified address of another account (`409`; compared without any `+tag` the other address carries). An unverified copy typed into another profile does not block it. Staff accounts cannot use it (`403`). For 24 hours after a change of the phone number or the email the platform gives no step-up tokens (`403`), so a second change or any action that needs a fresh code waits.
+         */
+        post: operations["requestEmailChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/email-change/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish adding or changing the email address with the code sent to the new address
+         * @description Step 2 of 2, from the same session that asked. Sets the address (verified now), signs the person out of every OTHER session, tells the old verified email and the verified phone what happened, and holds actions that need a fresh code for 24 hours. A code works once: sending it again answers `401` and changes nothing.
+         */
+        post: operations["confirmEmailChange"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1209,6 +1312,56 @@ export interface paths {
         get?: never;
         /** Update a legal entity */
         put: operations["updateLegalEntity"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/embed-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Settings of the embeddable booking widget (allowed origins, language, colour mode)
+         * @description Any member may read. The default is no allowed origin, so embedding is denied.
+         */
+        get: operations["getEmbedSettings"];
+        /**
+         * Replace the settings of the embeddable booking widget
+         * @description Needs `org.settings.manage`. The origins are the only websites that may show the widget in a frame (they become the
+         *     page's `frame-ancestors`). Each is an exact origin (`https://www.example.com`, optional port): no wildcard, no
+         *     path, no plain http (`http://localhost` only where the deployment allows it for testing); at most ten. Origins are
+         *     lower-cased and de-duplicated. A bad origin refuses the whole list (`400`). Changing the list to a different non-empty one
+         *     also needs a fresh one-time code (step-up; `403 STEP_UP_REQUIRED` without one); a language or colour-mode change alone
+         *     and an empty list (embedding off) do not.
+         */
+        put: operations["setEmbedSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/embed/{businessSlug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The embed settings of a business, for the widget page
+         * @description Public. What the widget page of the web platform puts into its `frame-ancestors` header, so the list is not secret.
+         *     Never cached. An unknown or closed business is `404`.
+         */
+        get: operations["getPublicEmbedSettings"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2950,6 +3103,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/saved/events/{eventId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save an event (saving it again changes nothing)
+         * @description The event must be listed on the marketplace (`NOT_FOUND` otherwise). The id is `eventId` of a search row.
+         */
+        put: operations["saveEvent"];
+        post?: never;
+        /** Take an event off the saved list */
+        delete: operations["unsaveEvent"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/followed-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the organizers the person follows have coming up, soonest first
+         * @description Public events that are on sale or to come, from organizers followed with `PUT /v1/me/follows/{businessSlug}`
+         *     (the same follow serves places and organizers). Search rows of kind `EVENT`.
+         */
+        get: operations["listFollowedEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/follows": {
         parameters: {
             query?: never;
@@ -3205,6 +3400,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/door-assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The events the signed-in person is assigned to work at the door
+         * @description The person's current event assignments (`CHECK_IN`, `BOX_OFFICE`, `EVENT_MANAGER`, ...) in every organization they belong to: only those that hold now, for an event that is not over, with the dates still to work (a day's grace after the end; cancelled dates left out), soonest first, up to 50. It does not list what the person's organization role already reaches (an owner or a manager sees every event through the organizer's events list). Not cached.
+         */
+        get: operations["listMyDoorAssignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/tickets": {
         parameters: {
             query?: never;
@@ -3237,6 +3452,26 @@ export interface paths {
          * @description `qrSecret` is the text the QR code carries and is what the door scans; it is shown to the holder only, never cached, and absent once the ticket was taken back. `404` for a ticket the person does not hold.
          */
         get: operations["getMyTicket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/tickets/{ticketId}/online": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the holder joins an online or hybrid event
+         * @description The join link and instructions of the date, for the holder of a good ticket only (`404` for anyone else, for a ticket taken back or given away, a date that is over or cancelled, and an event with no online part). Before the organizer's reveal time the answer has `available: false` and `revealAt`. Never cached, limited per person.
+         */
+        get: operations["getMyTicketOnline"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3661,7 +3896,7 @@ export interface paths {
         get?: never;
         /**
          * Set or take away the cover picture
-         * @description Needs `events.manage`. The picture is one the organization uploaded and that is ready (`REFERENCE_NOT_FOUND` otherwise).
+         * @description Needs `events.manage`. The picture is one the organization uploaded and that is ready (`REFERENCE_NOT_FOUND` otherwise). The optional `altText` (per language, at most 300 characters each) is read back as `coverAltText` next to the cover URL on the organizer's and the public event.
          */
         put: operations["saveEventCover"];
         post?: never;
@@ -3836,12 +4071,196 @@ export interface paths {
         };
         /**
          * The ticket types a buyer sees on one date of an event
-         * @description Public. The next date when `occurrenceId` is absent. Prices are the ones that apply now. Hidden ticket types are not listed; one hidden when unavailable shows only while it is on sale.
+         * @description Public. The next date when `occurrenceId` is absent. Prices are the ones that apply now. Hidden ticket types are not listed (an access code in `X-Access-Code` lists the ones it unlocks); one hidden when unavailable shows only while it is on sale. Nothing here tells whether a hidden ticket type exists.
          */
         get: operations["getPublicEventTickets"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/events/{organizerSlug}/{eventSlug}/extras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The add-ons a buyer can add to tickets
+         * @description Public. The organizer's active add-ons (merchandise for pickup at the event) with how many are left on the date. The next date when `occurrenceId` is absent. They are bought with tickets: send them in `extras` of the quote and the order.
+         */
+        get: operations["getPublicEventExtras"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/access-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The event's access codes
+         * @description Needs `events.manage`. The codes that unlock hidden ticket types, newest first, with how many orders used each.
+         */
+        get: operations["listAccessCodes"];
+        put?: never;
+        /**
+         * Add an access code
+         * @description Needs `events.manage`. A code unlocks one or more ticket types whose visibility is `HIDDEN`; it may have a limit on the orders that use it and a window in which it works. Unique within the event whatever its case (`CONFLICT`). Up to 50.
+         */
+        post: operations["createAccessCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/access-codes/{codeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change an access code
+         * @description Needs `events.manage`. The whole code is replaced. A code orders already used cannot be renamed (`CONFLICT`).
+         */
+        put: operations["saveAccessCode"];
+        post?: never;
+        /**
+         * Remove an access code
+         * @description Needs `events.manage`. A code no order used is deleted; any other is disabled and the orders keep their record.
+         */
+        delete: operations["deleteAccessCode"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/extras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The event's add-ons
+         * @description Needs `events.manage`. Merchandise for pickup at the event, with what has been sold and reserved.
+         */
+        get: operations["listExtras"];
+        put?: never;
+        /**
+         * Add an add-on
+         * @description Needs `events.manage`. A name, a price, an optional stock for each date, the most one order may take and a note on where to collect it. Up to 30. The stock is counted by inventory movements like tickets, so it cannot be oversold.
+         */
+        post: operations["createExtra"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/extras/{extraId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change an add-on
+         * @description Needs `events.manage`. The whole add-on is replaced. The stock cannot go below what is taken (`CONFLICT`); a new price is for later orders.
+         */
+        put: operations["saveExtra"];
+        post?: never;
+        /**
+         * Remove an add-on
+         * @description Needs `events.manage`. An add-on no order bought is deleted; any other is archived and the orders keep their lines.
+         */
+        delete: operations["deleteExtra"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/events/{organizerSlug}/{eventSlug}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a buyer is asked at checkout
+         * @description Public. The organizer's active questions, in order. A question with scope `ATTENDEE` is asked for each ticket of a ticket type whose `requiresAttendeeDetails` is true.
+         */
+        get: operations["getPublicEventQuestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The questions asked of buyers
+         * @description Needs `events.manage`. Active ones first, then archived ones (answered, then taken off), with how many answers each has.
+         */
+        get: operations["listEventQuestions"];
+        put?: never;
+        /**
+         * Ask buyers a question
+         * @description Needs `events.manage`. A text or a choice (two to twenty answers), required or not, asked once for the order or for each ticket of a type that has `requiresAttendeeDetails`. Up to 20 active questions.
+         */
+        post: operations["createEventQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/questions/{questionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a question
+         * @description Needs `events.manage`. The whole question is replaced. Once buyers answered it, its kind and scope stay and an answer they chose cannot be removed (`CONFLICT`).
+         */
+        put: operations["saveEventQuestion"];
+        post?: never;
+        /**
+         * Take a question away
+         * @description Needs `events.manage`. A question nobody answered is deleted; any other is archived and stays in the answers already given.
+         */
+        delete: operations["deleteEventQuestion"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3901,6 +4320,26 @@ export interface paths {
          * @description Needs `events.publish`.
          */
         post: operations["withdrawEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/door-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The events of the organization the caller may run the door for
+         * @description For door staff whose role is the organization's (`CHECK_IN_STAFF`, `BOX_OFFICE`) or who are assigned to events, and who cannot list events (`GET /events` needs `events.manage`). Lists the organization's events that are `PUBLISHED` or `SALES_PAUSED` with a date not over (a day's grace), and `COMPLETED` events with a date within a day of now, for which the caller holds a door permission (`events.manage`, `events.checkin`, `pos.sell`, `pos.cash_drawer`) by role or by assignment (an assignment to some dates lists those dates only). Never drafts, cancelled events or another organization's. Soonest first; a member with no door right gets an empty list. Not cached.
+         */
+        get: operations["listDoorEvents"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4164,11 +4603,31 @@ export interface paths {
         };
         /**
          * Tickets two devices both admitted
-         * @description Needs `events.checkin` or `events.manage` (the same rights as the ticket search). Each entry is a ticket that two devices let in without knowing of each other (offline); the person stays inside, both scans are kept. Newest first, up to 200. Not cached.
+         * @description Needs `events.checkin` or `events.manage` (the same rights as the ticket search). Each entry is a ticket that two devices let in without knowing of each other (offline); the person stays inside, both scans are kept. Newest first, up to 200. `resolution` is there once a door manager decided which admission stands. Not cached.
          */
         get: operations["listDoorConflicts"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/door/conflicts/{conflictId}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide which of two admissions of one ticket stands
+         * @description Needs `events.manage` for the event, or for the date of the double entry through an assignment (seeing the list needs only `events.checkin`). Records the decision and the reason with the person's name, and audits it (`door.conflict_resolved`). It is a record only: it changes no ticket, admission or count (taking the ticket back is the void of 6.6). One decision per double entry: the same decision again returns the first; the other one is `409`.
+         */
+        post: operations["resolveDoorConflict"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4510,7 +4969,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel an event, or one date of it
-         * @description Needs `events.publish` and a fresh one-time code (step-up; `403 STEP_UP_REQUIRED` without one); the one code covers the refunds the cancellation starts. Takes every ticket of the event (or the date) back at once, stops orders waiting for payment, tells the holders and gives everyone who paid their money back through the refund machinery of Stage 5 (fees included, the business's doing). When Beavent would have to front money it does not hold for the organizer the refunds wait (`AWAITING_PREFUND`) until the shortfall is paid in advance. Repeating it changes nothing and needs no code (`repeated`).
+         * @description Needs `events.publish` and a fresh one-time code (step-up; `403 STEP_UP_REQUIRED` without one); the one code covers the refunds the cancellation starts. Takes every ticket of the event (or the date) back at once, stops orders waiting for payment, tells the holders and gives everyone who paid their money back through the refund machinery of Stage 5 (fees included, the business's doing). When Beavent would have to front money it does not hold for the organizer the refunds wait (`AWAITING_PREFUND`) until the shortfall is paid in advance. A series pass (ticket type `validity: ALL_OCCURRENCES`) loses only its tickets for the cancelled dates and gets back each date's share of what it cost (equal shares, the remainder on the last date), once; its other dates stay valid and keep their places. Repeating it changes nothing and needs no code (`repeated`).
          */
         post: operations["cancelEvent"];
         delete?: never;
@@ -4594,7 +5053,7 @@ export interface paths {
         put?: never;
         /**
          * Look for clashes of a class setup without saving it
-         * @description Needs `events.manage`. Answers `ok` or the `clashes` that saving the same setup would meet, against the dates the event has now.
+         * @description Needs `events.manage`. Answers `ok` or the `clashes` that saving the same setup would meet, against the dates the event has now, and `outsideHours`: the dates when the instructor is not working, a warning that does not stop a save.
          */
         post: operations["checkClass"];
         delete?: never;
@@ -4694,7 +5153,7 @@ export interface paths {
         put?: never;
         /**
          * Ask for the money back because the date was postponed
-         * @description The signed-in buyer of the order, inside the time the organizer gave (`refundWindowEndsAt` of the postponement). The whole order is refunded the way a cancellation is (fees included) and its tickets are taken back. Repeating it changes nothing. `409` when the date was not postponed, the time has passed, or the order does not stand.
+         * @description The signed-in buyer of the order, inside the time the organizer gave (`refundWindowEndsAt` of the postponement). The whole order is refunded the way a cancellation is (fees included) and its tickets are taken back; for a series pass only the moved dates whose time to ask is open are given up, each giving back its share of the pass, and the other dates stay valid. Repeating it changes nothing. `409` when the date was not postponed, the time has passed, or the order does not stand.
          */
         post: operations["askPostponementRefund"];
         delete?: never;
@@ -4825,8 +5284,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Send the message to your own confirmed phone
-         * @description Needs `marketing.manage`. Ten test messages a day per person (`RATE_LIMITED` after).
+         * Send the message to your own confirmed phone, email address or phone app
+         * @description Needs `marketing.manage`. Goes to the caller's own confirmed phone number, confirmed email address or phone
+         *     with the app set up, on the channel asked for (the campaign's first one by default). Ten test messages a day
+         *     per person (`RATE_LIMITED` after). `CONSTRAINT_VIOLATION` when the caller has no such address.
          */
         post: operations["testCampaign"];
         delete?: never;
@@ -4846,8 +5307,11 @@ export interface paths {
         put?: never;
         /**
          * Send the campaign now or at a time
-         * @description Needs `marketing.manage`. Messages go between 08:00 and 20:00 in the place's time, by text message, and never to
-         *     someone who asked to stop. At most 3 campaigns a day (`CONSTRAINT_VIOLATION`), and not to an empty audience.
+         * @description Needs `marketing.manage`. Messages go between 08:00 and 20:00 in the place's time, on the channels the campaign
+         *     chose, and never to someone who asked to stop (push also keeps the person's own quiet hours and choice). At most
+         *     3 campaigns a day, and a daily limit of messages for the business (`beavent.marketing.max-messages-per-day`;
+         *     `CONSTRAINT_VIOLATION`), and not to an empty audience. A campaign is cut at `beavent.marketing.max-messages-per-campaign`
+         *     messages; the people left out are counted in `stats.capped`.
          */
         post: operations["scheduleCampaign"];
         delete?: never;
@@ -4870,6 +5334,149 @@ export interface paths {
          * @description Needs `marketing.manage`.
          */
         post: operations["cancelCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/marketing/segments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The business's saved segments
+         * @description Needs `marketing.manage`. By name.
+         */
+        get: operations["listSegments"];
+        put?: never;
+        /**
+         * Save an audience as rules over the business's clients
+         * @description Needs `marketing.manage`. All rules must hold; at least one is required. A segment only narrows a campaign's
+         *     or an automation's audience: people are still reached only with a recorded agreement on the channel.
+         *     `VALIDATION_FAILED` for no rule or a value out of range, `REFERENCE_NOT_FOUND` for a tag that is not the
+         *     business's, `CONFLICT` for a name already used, `CONSTRAINT_VIOLATION` past 100 segments.
+         */
+        post: operations["createSegment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/marketing/segments/{segmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One segment
+         * @description Needs `marketing.manage`.
+         */
+        get: operations["getSegment"];
+        /**
+         * Change a segment's name or rules
+         * @description Needs `marketing.manage`. Campaigns and automations that use it pick up the new rules when they next run.
+         */
+        put: operations["updateSegment"];
+        post?: never;
+        /**
+         * Delete a segment
+         * @description Needs `marketing.manage`. `CONFLICT` while a campaign that is not sent yet or an automation uses it (an
+         *     audience is never widened by a delete).
+         */
+        delete: operations["deleteSegment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/marketing/segments/{segmentId}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many clients a segment selects and who a message would reach, with a few masked samples
+         * @description Needs `marketing.manage`. `matching` counts clients who match the rules; `byChannel` how many of them a message
+         *     on each channel would reach (recorded agreement, an address, not stopped). Samples are masked (name and initial,
+         *     last digits of the phone), never full contact details. Keeps the count on the segment (`lastCount`).
+         */
+        get: operations["previewSegment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/marketing/automations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The automatic messages a business can turn on, with what each has sent
+         * @description Needs `marketing.manage`. Always the same three (`REBOOK_DUE`, `LAPSED_CUSTOMER`, `BIRTHDAY`), off until turned on,
+         *     each with a template in Amharic and English that can be edited.
+         */
+        get: operations["listAutomations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/marketing/automations/{trigger}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Turn an automation on or off and edit its template
+         * @description Needs `marketing.manage`. Automations go only to clients with a recorded agreement on the channel (a birthday
+         *     only for a client with a recorded birthday), one message per client per period, between 08:00 and 20:00 in the
+         *     place's time and within the business's daily message limit. A client who comes back or is already booked is not
+         *     messaged. Turning one on does not reach back over old visits: only visits within two weeks (rebook) or a month
+         *     (win-back) of the chosen number of days are counted.
+         */
+        put: operations["saveAutomation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/marketing/automations/{trigger}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What an automation sent lately
+         * @description Needs `marketing.manage`. Newest first.
+         */
+        get: operations["listAutomationMessages"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4928,8 +5535,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Whether the client agreed to hear from the business by text message
-         * @description Needs `marketing.manage`.
+         * Whether the client agreed to hear from the business on a channel
+         * @description Needs `marketing.manage`. Text message unless `channel` is given.
          */
         get: operations["getMarketingConsent"];
         /**
@@ -4938,6 +5545,26 @@ export interface paths {
          *     as evidence and the change is audited. A client who stops from a message's stop link is recorded the same way.
          */
         put: operations["recordMarketingConsent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/customers/{customerId}/marketing-consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the client agreed to, on every channel
+         * @description Needs `marketing.manage`. One entry per channel (`SMS`, `EMAIL`, `PUSH`), with when and where it was given.
+         */
+        get: operations["listMarketingConsents"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -5239,6 +5866,155 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/events/{organizerSlug}/{eventSlug}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Published reviews of an event, newest first
+         * @description Public. Reviews that Beavent took down are left out. `summary` counts all published reviews, not just this page.
+         */
+        get: operations["listEventReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/event-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Events waiting for a review, and the event reviews the person wrote
+         * @description An event can be reviewed by a person who was admitted at the door with a ticket they hold, once the date they came
+         *     to has ended and for 90 days after it.
+         */
+        get: operations["listMyEventReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/event-reviews/{reviewId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the rating or text of the person's own event review
+         * @description The organizer's answer stays. A review that Beavent took down cannot be changed (`CONFLICT`).
+         */
+        put: operations["editEventReview"];
+        post?: never;
+        /** Delete the person's own event review */
+        delete: operations["deleteEventReview"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/events/{eventId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review an event the person was admitted to
+         * @description One review per event. `NOT_FOUND` when there is no such public event; `CONFLICT` when it is already reviewed;
+         *     `CONSTRAINT_VIOLATION` when the person was not admitted, the date they came to has not ended, or it ended more
+         *     than 90 days ago. The event's rating in search and on its page changes at once. The ticket answer's `review.state`
+         *     says when to offer it.
+         */
+        post: operations["writeEventReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/event-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The reviews of the organization's events, newest first
+         * @description Needs `reviews.respond`. `eventId` narrows to one event; `unanswered` keeps published reviews not yet answered.
+         */
+        get: operations["listOrgEventReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/event-reviews/{reviewId}/response": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Answer a published event review, or replace the answer
+         * @description Needs `reviews.respond`. The answer shows under the review for everyone.
+         */
+        put: operations["answerEventReview"];
+        post?: never;
+        /**
+         * Take the answer back
+         * @description Needs `reviews.respond`.
+         */
+        delete: operations["removeEventReviewAnswer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/event-reviews/{reviewId}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask platform staff to look at an event review
+         * @description Needs `reviews.respond`. Reporting a review that already has an open report changes nothing. Staff decide in the same queue as place reviews (`GET /v1/admin/reviews`).
+         */
+        post: operations["reportEventReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/files": {
         parameters: {
             query?: never;
@@ -5416,11 +6192,58 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search people by phone, email, name or id */
+        /**
+         * Find a person for support (masked, audited, rate limited)
+         * @description Needs `admin.users.manage` or `admin.support`; staff see people of their own markets. `q` is needed and has at least 4 characters (`400` otherwise): the end of a phone number, the start of an email, part of a name, or an id. Phone numbers and emails come back masked, never a code or a token. Every person shown is written to the audit log (`admin.user_viewed`; the search text is not kept). At most 25 per page; 60 searches per 10 minutes.
+         */
         get: operations["searchUsers"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{userId}/sessions/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign a person out of every device (audited, step-up)
+         * @description Needs `admin.users.manage` in the person's market and a fresh code. Every refresh token and access token of the person stops working at once. The person is told by text, push and inbox. Never for a staff account or your own.
+         */
+        post: operations["endUserSessions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{userId}/suspension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspend an account and end its sessions (audited, step-up)
+         * @description ACTIVE or LOCKED to SUSPENDED. The person cannot sign in or refresh until restored, and is told. Same rules as ending sessions. Repeating it changes nothing (`409` for a closed or merged account).
+         */
+        post: operations["suspendUser"];
+        /**
+         * Restore a suspended account (audited, step-up)
+         * @description SUSPENDED to ACTIVE; the person signs in again with a code and is told. Needs a reason in the body.
+         */
+        delete: operations["restoreUser"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5931,6 +6754,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/markets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The markets the staff member manages, with their ids
+         * @description Needs `admin.markets.manage`; only markets in the staff member's scope are listed.
+         */
+        get: operations["listAdminMarkets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/markets/{marketId}/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The market-readiness view (plan 9.5)
+         * @description Every activation gate of the market (doc 06 section 4) with what the software found, and `overall`, which is `READY` only when every gate is `MET` (a manual gate counts once a staff member confirmed it). Needs `admin.markets.manage` in the market; a market outside the staff member's scope answers 404.
+         */
+        get: operations["getMarketReadiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/markets/{marketId}/readiness/{gateCode}/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record that a manual gate is met (step-up, audited)
+         * @description Needs `admin.markets.manage` in the market and a fresh code. Only gates with `confirmable: true` whose automatic part is in place (status `MANUAL`) can be confirmed; others answer 422. Confirming again replaces the note.
+         */
+        put: operations["confirmMarketGate"];
+        post?: never;
+        /**
+         * Withdraw the confirmation of a manual gate (step-up, audited)
+         * @description Needs `admin.markets.manage` in the market and a fresh code. Answers 204 whether or not a confirmation existed.
+         */
+        delete: operations["clearMarketGate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/markets/{marketId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Move a market to PILOT, LIVE or PAUSED (step-up, audited)
+         * @description Needs `admin.markets.manage` in the market and a fresh code. `LIVE` is refused with 422 unless the market-readiness view says `READY` (property `beavent.markets.require-readiness-for-live`, on by default); the first move to `LIVE` sets `launchedAt`. A planned market opens as `PILOT` first; a retired market stays retired (409).
+         */
+        put: operations["changeMarketStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/fee-refund-policies": {
         parameters: {
             query?: never;
@@ -5965,6 +6872,93 @@ export interface paths {
          */
         put: operations["setFeeRefundPolicy"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/venues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shared public venues in your markets (newest first)
+         * @description Needs `admin.content.manage`, in the venue's market. `q` matches name, landmark, city and address.
+         */
+        get: operations["listSharedVenues"];
+        put?: never;
+        /**
+         * Add a shared public venue (audited)
+         * @description Needs `admin.content.manage` in the market named in the body.
+         */
+        post: operations["createSharedVenue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/venues/{venueId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One shared public venue
+         * @description Needs `admin.content.manage` in the venue's market.
+         */
+        get: operations["getSharedVenue"];
+        /**
+         * Change a shared public venue (audited)
+         * @description Events keep a reference to the venue, so a corrected name, address or point shows on every event held there. While live events are held at the venue (`liveEvents`), changing those fields needs `confirmLiveEvents` (`CONFLICT` otherwise). The market cannot change.
+         */
+        put: operations["updateSharedVenue"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/venues/{venueId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a shared venue off the picker (audited)
+         * @description Events already held there keep it. Repeating it changes nothing.
+         */
+        post: operations["archiveSharedVenue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/venues/{venueId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put an archived shared venue back on the picker (audited) */
+        post: operations["restoreSharedVenue"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6126,6 +7120,26 @@ export interface paths {
         };
         /** Audit log, newest first */
         get: operations["searchAuditLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/support-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Support hours, first-response targets and pilot pace (read only; configuration)
+         * @description The effective values of `beavent.support.*` (defaults are the recommended values of the support playbook). Needs `admin.support` or `admin.markets.manage`.
+         */
+        get: operations["getSupportSettings"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6308,6 +7322,8 @@ export interface components {
             /** @enum {string} */
             code: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "STEP_UP_REQUIRED" | "NOT_FOUND" | "CONFLICT" | "SLOT_TAKEN" | "HOLD_EXPIRED" | "SOLD_OUT" | "IMMUTABLE" | "CONCURRENT_UPDATE" | "IDEMPOTENCY_IN_PROGRESS" | "PRECONDITION_FAILED" | "IDEMPOTENCY_KEY_REUSED" | "REFERENCE_NOT_FOUND" | "CONSTRAINT_VIOLATION" | "PATCH_TEST_REQUIRED" | "PRECONDITION_REQUIRED" | "RATE_LIMITED" | "PAYMENT_UNAVAILABLE" | "INTERNAL";
             requestId?: string;
+            /** @description Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then. */
+            reason?: string;
             /** @description With `SLOT_TAKEN` for a class: what the instructor, the room or the place is already doing at the time of the class's dates (an appointment, a block, another class, time off, a closure). */
             clashes?: {
                 /** @enum {string} */
@@ -6827,6 +7843,15 @@ export interface components {
             amountMinor?: number;
             note?: string;
         };
+        /** @description Why `Refundable.refundableMinor` is less than what is left of the sale's lines. */
+        RefundableNote: {
+            /** @description `PASS_FUTURE_DATES_ONLY`: a series pass is given back only for the dates that have not started and where nobody checked in; the dates already started or attended are not given back. New codes can appear: show an unknown one as the amount alone. */
+            code: string;
+            /** @description How many dates of the pass are still given back. */
+            itemsLeft: number;
+            /** @description How many dates the pass has. */
+            itemsTotal: number;
+        };
         RefundableLine: {
             id: components["schemas"]["Uuid"];
             type: string;
@@ -6837,6 +7862,11 @@ export interface components {
             totalMinor: number;
             /** Format: int64 */
             refundedMinor: number;
+            /**
+             * Format: int64
+             * @description What a refund of the whole of this line gives back now: what is left of it (`totalMinor` less `refundedMinor`), or less when `Refundable.refundableNote` says so (a series pass gives back only the dates still to come). A client that does not read it can use the balance as before.
+             */
+            refundableMinor?: number;
             /** @description A product can go back on the shelf. */
             product: boolean;
         };
@@ -6862,9 +7892,11 @@ export interface components {
             refundedMinor: number;
             /**
              * Format: int64
-             * @description What is left to give back (tips are not given back here).
+             * @description What is left to give back (tips are not given back here). For a series pass it is only the dates still to come (see `refundableNote`); an `amountMinor` up to what is left of the lines is still accepted as a goodwill amount, and an amount equal to this one is the whole refund of the pass (its future dates' tickets are taken back).
              */
             refundableMinor: number;
+            /** @description Why `refundableMinor` is less than the balance of the lines, or null when it is not. */
+            refundableNote?: components["schemas"]["RefundableNote"] | null;
             drawerOpen: boolean;
             /** @description The sale has a client, so the money can be kept as credit. */
             canCredit: boolean;
@@ -7370,6 +8402,8 @@ export interface components {
             roleName: string;
             isOwner: boolean;
             capabilities: string[];
+            /** @description The organization-level permission codes the person holds in this organization (an owner holds all of them). What an assignment to one event or date adds for that event only is not here; see `GET /v1/me/door-assignments`. */
+            permissions: string[];
         };
         Me: {
             id: components["schemas"]["Uuid"];
@@ -7404,9 +8438,21 @@ export interface components {
             isNewUser: boolean;
             user: components["schemas"]["Me"];
         };
+        OAuthNonceRequest: {
+            /** @enum {string} */
+            provider: "google" | "apple";
+            clientApp: components["schemas"]["ClientApp"];
+        };
+        OAuthNonce: {
+            /** @description Single use, bound to the provider and client app it was issued for. */
+            nonce: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         OAuthLogin: {
             /** @description ID token from Google or Apple, verified server-side (issuer, audience, signature, nonce). */
             idToken: string;
+            /** @description The nonce issued by `/v1/auth/oauth/nonce` and sent to the provider; used up by this call. */
             nonce: string;
             clientApp: components["schemas"]["ClientApp"];
             device?: components["schemas"]["DeviceInfo"];
@@ -7461,6 +8507,43 @@ export interface components {
         };
         SessionList: {
             items: components["schemas"]["Session"][];
+        };
+        PhoneChangeRequest: {
+            /** @description The new number, E.164. */
+            phone: string;
+            /** @description Language of the text message with the code (`am` or `en`). */
+            language?: string;
+        };
+        PhoneChangeConfirm: {
+            challengeId: components["schemas"]["Uuid"];
+            code: string;
+        };
+        PhoneChangeResult: {
+            user: components["schemas"]["Me"];
+            /** @description Other devices signed out by the change. */
+            otherSessionsEnded: number;
+            /** @description Until when actions that need a fresh code (step-up) are refused. Absent when no hold applies. */
+            sensitiveActionsHeldUntil?: components["schemas"]["Instant"];
+        };
+        EmailChangeRequest: {
+            /**
+             * Format: email
+             * @description The new address. Trimmed and lower-cased; no `+tag`, ASCII only.
+             */
+            email: string;
+            /** @description Language of the email with the code (`am` or `en`). */
+            language?: string;
+        };
+        EmailChangeConfirm: {
+            challengeId: components["schemas"]["Uuid"];
+            code: string;
+        };
+        EmailChangeResult: {
+            user: components["schemas"]["Me"];
+            /** @description Other devices signed out by the change. */
+            otherSessionsEnded: number;
+            /** @description Until when actions that need a fresh code (step-up) are refused. Absent when no hold applies. */
+            sensitiveActionsHeldUntil?: components["schemas"]["Instant"];
         };
         DeviceRegistration: {
             installationId: string;
@@ -7598,6 +8681,36 @@ export interface components {
             taxRegime: "VAT" | "TOT" | "PRESUMPTIVE" | "EXEMPT";
             registeredAddress?: components["schemas"]["Address"];
             isDefault?: boolean;
+        };
+        EmbedSettings: {
+            allowedOrigins: string[];
+            /** @description am or en, null for the business's own default (more may follow). */
+            language?: string | null;
+            /** @description AUTO, LIGHT or DARK (more may follow). */
+            colorMode: string;
+            /** Format: date-time */
+            updatedAt?: string | null;
+        };
+        EmbedSettingsInput: {
+            /** @description Exact origins that may frame the widget, for example `https://www.example.com`. Empty denies embedding. */
+            allowedOrigins: string[];
+            /**
+             * @description Language the widget opens in; leave out for the business's own default.
+             * @enum {string}
+             */
+            language?: "am" | "en";
+            /**
+             * @description AUTO follows the visitor's device.
+             * @enum {string}
+             */
+            colorMode: "AUTO" | "LIGHT" | "DARK";
+        };
+        PublicEmbedSettings: {
+            allowedOrigins: string[];
+            /** @description am or en, null for the business's own default (more may follow). */
+            language?: string | null;
+            /** @description AUTO, LIGHT or DARK (more may follow). */
+            colorMode: string;
         };
         OpeningHours: {
             isoWeekday: number;
@@ -8469,6 +9582,38 @@ export interface components {
             reason: "BREAK" | "MEETING" | "TRAINING" | "TIME_OFF" | "PERSONAL" | "MAINTENANCE" | "OTHER";
             title?: string | null;
         };
+        /** @description One date of a class in the calendar. Changing it is done on the event's Class step. */
+        CalendarClass: {
+            /**
+             * @description An open text; `CLASS` today. Clients show what they know and ignore the rest.
+             * @example CLASS
+             */
+            kind: string;
+            occurrenceId: components["schemas"]["Uuid"];
+            eventId: components["schemas"]["Uuid"];
+            /** @description The class event's status (`DRAFT` also holds the time). An open text. */
+            eventStatus: string;
+            /** @description The class's title per language. */
+            title: {
+                [key: string]: string;
+            };
+            staffId: components["schemas"]["Uuid"];
+            /** Format: uuid */
+            roomId?: string | null;
+            roomName?: string | null;
+            start: components["schemas"]["Instant"];
+            end: components["schemas"]["Instant"];
+            /** @description This date's instructor or room differs from the series' own. */
+            substitute: boolean;
+            /** @description The instructor's display name (the column's name, repeated so a block stands alone). */
+            instructorName?: string | null;
+            /** @description Places on this date (null when the date has no inventory yet). */
+            capacity?: number | null;
+            /** @description Places sold for this date (a series pass holds one on each date). */
+            attendeeCount?: number | null;
+            /** @description Places a buyer can still take (capacity less sold, kept for a buyer and held back). */
+            placesLeft?: number | null;
+        };
         Calendar: {
             locationId: components["schemas"]["Uuid"];
             timezone: string;
@@ -8479,6 +9624,8 @@ export interface components {
             staff: components["schemas"]["CalendarColumn"][];
             appointments: components["schemas"]["CalendarAppointment"][];
             blocks: components["schemas"]["CalendarBlock"][];
+            /** @description Class dates (plan 6.7) in their instructor's column, read-only; each class date is one item, not one for the instructor and one for the room. Optional: older servers do not send it. */
+            classes?: components["schemas"]["CalendarClass"][];
         };
         AppointmentStatus: {
             /** @enum {string} */
@@ -8850,12 +9997,24 @@ export interface components {
         MyAppointmentList: {
             items: components["schemas"]["MyAppointment"][];
         };
+        /**
+         * @description The optional, never pre-ticked box "Send me news and offers from the business" at booking and at checkout.
+         *     `agreed: true` records the customer's agreement on the channels they gave (a phone number: text message; an email
+         *     address: email), with the time, the source `CHECKOUT` and the wording shown. `agreed: false` or leaving this out
+         *     records nothing (it never withdraws an earlier agreement).
+         */
+        MarketingAgreement: {
+            agreed: boolean;
+            /** @description The sentence the customer was shown next to the box, kept as evidence. */
+            wording?: string;
+        };
         BookInput: {
             locationId: components["schemas"]["Uuid"];
             holdId: components["schemas"]["Uuid"];
             holderKey: string;
             /** @description For the business ("first time, sensitive scalp"). */
             note?: string;
+            marketingAgreement?: components["schemas"]["MarketingAgreement"];
         };
         Appointment: {
             id: components["schemas"]["Uuid"];
@@ -9062,6 +10221,8 @@ export interface components {
             id: components["schemas"]["Uuid"];
             /** @description Places only. The id the save endpoints take. */
             locationId?: components["schemas"]["Uuid"];
+            /** @description Events only. The id the save-event endpoints and the event's review endpoints take. */
+            eventId?: components["schemas"]["Uuid"];
             kind: components["schemas"]["SearchKind"];
             title: string;
             summary: components["schemas"]["LocalizedText"];
@@ -9162,8 +10323,18 @@ export interface components {
             savedAt: components["schemas"]["Instant"];
             place: components["schemas"]["SearchItem"];
         };
+        SavedEventEntry: {
+            savedAt: components["schemas"]["Instant"];
+            event: components["schemas"]["SearchItem"];
+        };
         SavedList: {
+            /** @description Saved places. */
             items: components["schemas"]["SavedEntry"][];
+            /** @description Saved events that are still on sale or to come, newest saved first. */
+            events?: components["schemas"]["SavedEventEntry"][];
+        };
+        FollowedEventList: {
+            items: components["schemas"]["SearchItem"][];
         };
         Followed: {
             businessSlug: string;
@@ -9259,6 +10430,12 @@ export interface components {
             label: string;
             url: string;
         };
+        /** @description Someone the organizer hosts the event with, shown as "Hosted with ..." (free text, not an account). */
+        EventCohost: {
+            name: string;
+            /** @description An optional web link (http or https). */
+            url?: string;
+        };
         /** @description What the event page shows besides the description. At most 50 of each; every text is per language. */
         EventContent: {
             agenda?: components["schemas"]["AgendaItem"][];
@@ -9266,6 +10443,8 @@ export interface components {
             faqs?: components["schemas"]["EventFaq"][];
             highlights?: components["schemas"]["LocalizedTexts"][];
             links?: components["schemas"]["EventLink"][];
+            /** @description At most 10. */
+            cohosts?: components["schemas"]["EventCohost"][];
         };
         PublicEventSettings: {
             /** @enum {string} */
@@ -9381,6 +10560,8 @@ export interface components {
             coverVariants: {
                 [key: string]: string;
             };
+            /** @description Alternative text of the cover per language; empty when there is none. */
+            coverAltText?: components["schemas"]["LocalizedText"];
             schedule?: components["schemas"]["EventScheduleView"];
             pattern?: components["schemas"]["EventPattern"];
             occurrenceCount: number;
@@ -9392,6 +10573,10 @@ export interface components {
             organizer: components["schemas"]["PublicEventOrganizer"];
             publishedAt?: components["schemas"]["Instant"];
             classInfo?: components["schemas"]["PublicClass"];
+            /** @description The average of the event's published reviews, two decimals. Absent when it has none. */
+            rating?: number;
+            /** @description How many published reviews the event has. Absent when none. */
+            ratingCount?: number;
         };
         CheckoutItem: {
             ticketTypeId: components["schemas"]["Uuid"];
@@ -9402,16 +10587,46 @@ export interface components {
              */
             amountMinor?: number;
         };
+        CheckoutExtra: {
+            extraId: components["schemas"]["Uuid"];
+            quantity: number;
+        };
+        CheckoutHolder: {
+            ticketTypeId: components["schemas"]["Uuid"];
+            /** @description Which of the tickets of that type, from 1 to the quantity bought. */
+            unit: number;
+            name: string;
+        };
+        CheckoutAnswer: {
+            questionId: components["schemas"]["Uuid"];
+            /** @description A question asked for each ticket: the type of the ticket the answer is about. */
+            ticketTypeId?: components["schemas"]["Uuid"];
+            /** @description A question asked for each ticket: which of that type's tickets. */
+            unit?: number;
+            /** @description The answer to a text question. */
+            text?: string;
+            /** @description The `key` of the answer chosen of a choice question. */
+            choiceKey?: string;
+        };
         EventQuoteRequest: {
             /** @description The date. Needed when the event has several dates still to come. */
             occurrenceId?: components["schemas"]["Uuid"];
             items: components["schemas"]["CheckoutItem"][];
             promoCode?: string;
+            /** @description An access code that unlocks hidden ticket types. Tries are limited; a code that does not work changes nothing except that the hidden types stay unavailable. */
+            accessCode?: string;
+            /** @description Add-ons for pickup at the event (`GET …/extras`). */
+            extras?: components["schemas"]["CheckoutExtra"][];
+            /** @description The name of each person the tickets are for, for each ticket of a type that has `requiresAttendeeDetails`. */
+            holders?: components["schemas"]["CheckoutHolder"][];
+            /** @description Answers to the organizer's questions (`GET …/questions`). */
+            answers?: components["schemas"]["CheckoutAnswer"][];
         };
         EventOrderLine: {
-            /** @description `TICKET`, or `BUYER_FEE` for a fee on the tickets. */
+            /** @description `TICKET`, `EXTRA` (an add-on for pickup), or `BUYER_FEE` for a fee on them. */
             type: string;
             ticketTypeId?: components["schemas"]["Uuid"];
+            extraId?: components["schemas"]["Uuid"];
             description: string;
             quantity: number;
             /** Format: int64 */
@@ -9449,6 +10664,15 @@ export interface components {
             occurrenceId?: components["schemas"]["Uuid"];
             items: components["schemas"]["CheckoutItem"][];
             promoCode?: string;
+            /** @description An access code that unlocks hidden ticket types. Tries are limited; a code that does not work changes nothing except that the hidden types stay unavailable. */
+            accessCode?: string;
+            /** @description Add-ons for pickup at the event (`GET …/extras`). */
+            extras?: components["schemas"]["CheckoutExtra"][];
+            /** @description The name of each person the tickets are for, for each ticket of a type that has `requiresAttendeeDetails`. */
+            holders?: components["schemas"]["CheckoutHolder"][];
+            /** @description Answers to the organizer's questions (`GET …/questions`). */
+            answers?: components["schemas"]["CheckoutAnswer"][];
+            marketingAgreement?: components["schemas"]["MarketingAgreement"];
         };
         EventOrderEvent: {
             eventId: components["schemas"]["Uuid"];
@@ -9475,6 +10699,12 @@ export interface components {
             /** Format: uri */
             redirectUrl?: string | null;
         };
+        EventPickup: {
+            extraId: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedTexts"];
+            pickupNote: components["schemas"]["LocalizedTexts"];
+            quantity: number;
+        };
         EventOrder: {
             id: components["schemas"]["Uuid"];
             number: string;
@@ -9490,6 +10720,8 @@ export interface components {
             event?: components["schemas"]["EventOrderEvent"];
             lines: components["schemas"]["EventOrderLine"][];
             payment?: components["schemas"]["EventOrderPayment"];
+            /** @description The add-ons the order bought, to collect at the event. */
+            pickups: components["schemas"]["EventPickup"][];
         };
         EventGuestOrder: {
             /** @description Given once. Send it as `X-Order-Key` to see, pay or cancel the order. It stops working when the order is claimed by an account. */
@@ -9515,6 +10747,11 @@ export interface components {
             at: components["schemas"]["Instant"];
             /** @description The new holder's given name. */
             toName?: string;
+        };
+        /** @description Whether the holder can review the event, so the app can offer it. Absent for a guest's order, a box-office ticket and a ticket given away. */
+        TicketReviewPrompt: {
+            /** @description `ELIGIBLE`: admitted, the date has ended, in time: `POST /v1/me/events/{eventId}/review`. `DONE`: already reviewed. `NOT_YET`: a good ticket for a date that has not ended. `NOT_ELIGIBLE`: never admitted, the ticket was taken back, or the time to review passed. Read it as an open list. */
+            state: string;
         };
         /** @description One admission (docs/09-ticket-credential-contract.md). */
         Ticket: {
@@ -9545,12 +10782,60 @@ export interface components {
             transferBlocked?: "NOT_VALID" | "USED" | "STARTED" | "TRANSFERS_OFF" | "TYPE_NOT_TRANSFERABLE" | "LIMIT";
             transfer?: components["schemas"]["TicketPendingTransfer"];
             transferredAway?: components["schemas"]["TicketMoved"];
+            /** @description When the date ends. The pass keeps showing the code until then. */
+            endsAt?: components["schemas"]["Instant"];
+            /** @description When the doors open, if the organizer said. */
+            doorsOpenAt?: components["schemas"]["Instant"];
+            /** @description How the event is held: `IN_PERSON`, `ONLINE` or `HYBRID`. Treat it as an open list: an unknown value is read as in person. */
+            format?: string;
+            /** @description Where the date is held, landmark first, with coordinates for directions. Absent for an online-only event. The join link of an online event is never here (see `getMyTicketOnline`). */
+            place?: components["schemas"]["PublicEventPlace"];
+            review?: components["schemas"]["TicketReviewPrompt"];
         };
         TicketList: {
             items: components["schemas"]["Ticket"][];
         };
         TicketCheck: {
             valid: boolean;
+        };
+        MyDoorDate: {
+            occurrenceId: components["schemas"]["Uuid"];
+            startsAt: components["schemas"]["Instant"];
+            endsAt: components["schemas"]["Instant"];
+            /** @description IANA time zone of the date. */
+            timezone: string;
+            status: string;
+        };
+        MyDoorAssignment: {
+            id: components["schemas"]["Uuid"];
+            orgId: components["schemas"]["Uuid"];
+            orgName: string;
+            eventId: components["schemas"]["Uuid"];
+            eventTitle?: string;
+            eventStatus: string;
+            /** @description The one date the assignment is for; absent for every date of the event. */
+            occurrenceId?: components["schemas"]["Uuid"];
+            /** @description The event role (`EVENT_MANAGER`, `CHECK_IN`, `BOX_OFFICE`, `SUPPORT`, `HOST`; may grow). */
+            role: string;
+            /** @description What the role allows for this event (organization permission codes). */
+            permissions: string[];
+            validFrom?: components["schemas"]["Instant"];
+            validUntil?: components["schemas"]["Instant"];
+            dates: components["schemas"]["MyDoorDate"][];
+        };
+        MyDoorAssignmentList: {
+            items: components["schemas"]["MyDoorAssignment"][];
+        };
+        /** @description How the holder of a good ticket joins an online or hybrid event. */
+        TicketOnlineAccess: {
+            /** @description Where it is held (`ZOOM`, `GOOGLE_MEET`, `YOUTUBE_LIVE` …); an open list. */
+            provider: string;
+            /** @description The link is revealed now. When `false`, `url` is absent and `revealAt` says when. */
+            available: boolean;
+            /** @description The join link. Only for the holder of a good ticket, never cached, never in a list. */
+            url?: string;
+            instructions?: string;
+            revealAt?: components["schemas"]["Instant"];
         };
         /** @description Whom to give the ticket to, exactly one of `phone` and `email`. */
         TicketTransferOffer: {
@@ -9622,6 +10907,15 @@ export interface components {
             occurrenceId?: components["schemas"]["Uuid"];
             items: components["schemas"]["CheckoutItem"][];
             promoCode?: string;
+            /** @description An access code that unlocks hidden ticket types. Tries are limited; a code that does not work changes nothing except that the hidden types stay unavailable. */
+            accessCode?: string;
+            /** @description Add-ons for pickup at the event (`GET …/extras`). */
+            extras?: components["schemas"]["CheckoutExtra"][];
+            /** @description The name of each person the tickets are for, for each ticket of a type that has `requiresAttendeeDetails`. */
+            holders?: components["schemas"]["CheckoutHolder"][];
+            /** @description Answers to the organizer's questions (`GET …/questions`). */
+            answers?: components["schemas"]["CheckoutAnswer"][];
+            marketingAgreement?: components["schemas"]["MarketingAgreement"];
         };
         SharedVenue: {
             id: components["schemas"]["Uuid"];
@@ -9707,6 +11001,8 @@ export interface components {
             settings: components["schemas"]["EventSettings"];
             coverFileId?: components["schemas"]["Uuid"];
             coverUrl?: string;
+            /** @description Alternative text of the cover per language; empty when there is none. */
+            coverAltText?: components["schemas"]["LocalizedText"];
             schedule?: components["schemas"]["EventScheduleView"];
             pattern?: components["schemas"]["EventPattern"];
             /** @description How many dates (slots) the event has. */
@@ -9730,8 +11026,10 @@ export interface components {
             machineTranslated?: boolean;
         };
         EventCover: {
-            /** @description An uploaded, processed image of the organization; absent takes the cover away. */
+            /** @description An uploaded, processed image of the organization; absent takes the cover away (and its alt text). */
             fileId?: components["schemas"]["Uuid"];
+            /** @description Optional alternative text of the picture per language (at most 300 characters each; blank ones are dropped), as a gallery item carries it. Replaces the earlier text: leaving it out takes it away. */
+            altText?: components["schemas"]["LocalizedText"];
         };
         EventScheduleInput: {
             startsAt: components["schemas"]["Instant"];
@@ -9754,6 +11052,8 @@ export interface components {
             reserved: number;
             held: number;
         };
+        /** @description Which dates a ticket of the type admits to: `SINGLE_OCCURRENCE` one date, `ALL_OCCURRENCES` a series pass (every date of a class still to come when it was bought; one ticket is issued for each date). New values can appear: show an unknown one as a ticket of one date. */
+        TicketValidity: string;
         TicketType: {
             id: components["schemas"]["Uuid"];
             name: components["schemas"]["LocalizedTexts"];
@@ -9780,6 +11080,7 @@ export interface components {
             status: "ACTIVE" | "PAUSED" | "ARCHIVED";
             phases: components["schemas"]["TicketPhaseView"][];
             stock: components["schemas"]["TicketStock"];
+            validity: components["schemas"]["TicketValidity"];
         };
         TicketTypeList: {
             items: components["schemas"]["TicketType"][];
@@ -9831,6 +11132,11 @@ export interface components {
             /** @enum {string} */
             status?: "ACTIVE" | "PAUSED" | "ARCHIVED";
             phases?: components["schemas"]["TicketPhase"][];
+            /**
+             * @description `SINGLE_OCCURRENCE` (the default): a ticket for one date. `ALL_OCCURRENCES`: a series pass of a `CLASS_SERIES` event, one purchase for every date still to come, priced in `priceMinor` for all of them; paid or free, one person, no price phases. Cannot change once tickets of the type were sold or held.
+             * @enum {string}
+             */
+            validity?: "SINGLE_OCCURRENCE" | "ALL_OCCURRENCES";
         };
         TicketPool: {
             name: string;
@@ -9892,11 +11198,164 @@ export interface components {
             admissionsPerUnit: number;
             transferable: boolean;
             feeHandling: string;
+            /** @description The buyer names the person each ticket of this type is for (`holders` of the order) and answers the questions asked for each ticket. */
+            requiresAttendeeDetails: boolean;
+            /** @description Hidden ticket type shown because the access code the buyer typed unlocks it. */
+            unlocked: boolean;
+            validity: components["schemas"]["TicketValidity"];
+            /** @description A series pass: how many dates it admits to if bought now (those not cancelled that have not started). Its `priceMinor` is for all of them, `left` is the fewest places left on any of them, and the order's date is the first of them. Absent for a ticket of one date. */
+            datesCovered?: number;
         };
         TicketOptions: {
             occurrenceId: components["schemas"]["Uuid"];
             startsAt: components["schemas"]["Instant"];
             items: components["schemas"]["TicketOption"][];
+            /** @description When an access code was sent: `APPLIED` (its hidden ticket types are listed, marked `unlocked`) or `NOT_VALID`. A code that does not work says no more than that: not whether it exists, ran out, or has not started. */
+            accessCodeStatus?: string;
+            /** @description Online sales of paid tickets are paused for now: the organizer has not held an event yet and has reached the cap on what may be sold online before then. Free tickets can still be taken. */
+            salesPaused: boolean;
+        };
+        ExtraOffer: {
+            id: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedTexts"];
+            description: components["schemas"]["LocalizedTexts"];
+            pickupNote: components["schemas"]["LocalizedTexts"];
+            /** Format: int64 */
+            priceMinor: number;
+            currency: string;
+            /** @description The most one order may take now (never more than are left). */
+            maxPerOrder: number;
+            /** @description `ON_SALE` or `SOLD_OUT`. */
+            state: string;
+            /** @description How many are left on this date; no limit when absent. */
+            left?: number;
+        };
+        ExtraOffers: {
+            occurrenceId: components["schemas"]["Uuid"];
+            items: components["schemas"]["ExtraOffer"][];
+        };
+        AccessCode: {
+            id: components["schemas"]["Uuid"];
+            code: string;
+            label?: string;
+            maxUses?: number;
+            /** @description Orders that used it and still stand (waiting for payment, or confirmed). */
+            uses: number;
+            validFrom?: components["schemas"]["Instant"];
+            validUntil?: components["schemas"]["Instant"];
+            /** @enum {string} */
+            status: "ACTIVE" | "DISABLED";
+            ticketTypeIds: components["schemas"]["Uuid"][];
+            createdAt: components["schemas"]["Instant"];
+        };
+        AccessCodeList: {
+            items: components["schemas"]["AccessCode"][];
+        };
+        AccessCodeInput: {
+            /** @description Unique within the event, whatever its case. */
+            code: string;
+            /** @description The organizer's own note ("Sponsor's guests"). */
+            label?: string;
+            /** @description How many orders may use it; no limit when absent. */
+            maxUses?: number;
+            validFrom?: components["schemas"]["Instant"];
+            validUntil?: components["schemas"]["Instant"];
+            /** @enum {string} */
+            status?: "ACTIVE" | "DISABLED";
+            /** @description The hidden ticket types of the event the code unlocks. */
+            ticketTypeIds: components["schemas"]["Uuid"][];
+        };
+        Extra: {
+            id: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedTexts"];
+            description: components["schemas"]["LocalizedTexts"];
+            pickupNote: components["schemas"]["LocalizedTexts"];
+            /** Format: int64 */
+            priceMinor: number;
+            currency: string;
+            quantity?: number;
+            maxPerOrder: number;
+            /** @enum {string} */
+            status: "ACTIVE" | "PAUSED" | "ARCHIVED";
+            /** @description What has been taken, over every date of the event. */
+            stock: {
+                sold: number;
+                reserved: number;
+            };
+            createdAt: components["schemas"]["Instant"];
+        };
+        ExtraList: {
+            items: components["schemas"]["Extra"][];
+        };
+        ExtraInput: {
+            name: components["schemas"]["LocalizedTexts"];
+            description?: components["schemas"]["LocalizedTexts"];
+            pickupNote?: components["schemas"]["LocalizedTexts"];
+            /**
+             * Format: int64
+             * @description What one costs, in the event's currency (tax is taken as for goods).
+             */
+            priceMinor: number;
+            /** @description How many are for sale on each date; no limit of its own when absent. */
+            quantity?: number;
+            /** @description The most one order may take; 10 when absent. */
+            maxPerOrder?: number;
+            /** @enum {string} */
+            status?: "ACTIVE" | "PAUSED" | "ARCHIVED";
+        };
+        QuestionChoice: {
+            key: string;
+            label: components["schemas"]["LocalizedTexts"];
+        };
+        AskedQuestion: {
+            id: components["schemas"]["Uuid"];
+            label: components["schemas"]["LocalizedTexts"];
+            /** @enum {string} */
+            scope: "ORDER" | "ATTENDEE";
+            /** @enum {string} */
+            kind: "TEXT" | "CHOICE";
+            required: boolean;
+            choices: components["schemas"]["QuestionChoice"][];
+        };
+        AskedQuestionList: {
+            items: components["schemas"]["AskedQuestion"][];
+        };
+        Question: {
+            id: components["schemas"]["Uuid"];
+            label: components["schemas"]["LocalizedTexts"];
+            /** @enum {string} */
+            scope: "ORDER" | "ATTENDEE";
+            /** @enum {string} */
+            kind: "TEXT" | "CHOICE";
+            required: boolean;
+            choices: components["schemas"]["QuestionChoice"][];
+            /** @enum {string} */
+            status: "ACTIVE" | "ARCHIVED";
+            /** @description How many answers buyers gave. */
+            answers: number;
+            sortOrder: number;
+            createdAt: components["schemas"]["Instant"];
+        };
+        QuestionList: {
+            items: components["schemas"]["Question"][];
+        };
+        QuestionChoiceInput: {
+            /** @description Send the key of an answer that already exists to keep it; the server makes one for a new answer. */
+            key?: string;
+            label: components["schemas"]["LocalizedTexts"];
+        };
+        QuestionInput: {
+            label: components["schemas"]["LocalizedTexts"];
+            /**
+             * @description `ORDER`: asked once. `ATTENDEE`: asked for each ticket of a type that has `requiresAttendeeDetails`.
+             * @enum {string}
+             */
+            scope: "ORDER" | "ATTENDEE";
+            /** @enum {string} */
+            kind: "TEXT" | "CHOICE";
+            required?: boolean;
+            /** @description Two to twenty answers to choose from, for a `CHOICE`; none for a `TEXT`. */
+            choices?: components["schemas"]["QuestionChoiceInput"][];
         };
         OnlineAccessInput: {
             /** @enum {string} */
@@ -9915,6 +11374,25 @@ export interface components {
         EventSubmit: {
             /** @description When to publish after any review; now when absent. */
             publishAt?: components["schemas"]["Instant"];
+        };
+        DoorEvent: {
+            id: components["schemas"]["Uuid"];
+            title?: string;
+            /** @description The event's status (`PUBLISHED`, `SALES_PAUSED`, `COMPLETED`; may grow). */
+            status: string;
+            /** @description IANA time zone of the first date listed. */
+            timezone?: string;
+            /** @description How the door right is held (`ORGANIZATION`, `EVENT`, `DATES`; may grow). */
+            scope: string;
+            /** @description The door permissions held for the event (`events.manage`, `events.checkin`, `pos.sell`, `pos.cash_drawer`). */
+            permissions: string[];
+            /** @description The dates the person may work that are not over (a day's grace) or cancelled, soonest first, up to 14. */
+            dates: components["schemas"]["MyDoorDate"][];
+        };
+        DoorEventList: {
+            items: components["schemas"]["DoorEvent"][];
+            /** @description Pass as `cursor` to get the next page; null on the last page. */
+            nextCursor?: string | null;
         };
         DoorDevice: {
             id: components["schemas"]["Uuid"];
@@ -9941,6 +11419,8 @@ export interface components {
             createdAt: components["schemas"]["Instant"];
             /** @description The gate the device works ("North gate"); devices with the same name count together on the door counters. */
             gateName?: string;
+            /** @description Who works this phone, as the door team shows a name ("Abel T."); absent when not known. Never contact details. */
+            staffName?: string;
         };
         DoorDeviceList: {
             items: components["schemas"]["DoorDevice"][];
@@ -9953,6 +11433,10 @@ export interface components {
             offlineEnabled?: boolean;
             /** @description The gate the device works, for the door counters. The phone can also say it when it pairs. */
             gateName?: string;
+            /** @description Who will work the phone ("Abel T."), shown to the door team when this phone lets someone in. */
+            staffName?: string;
+            /** @description The person registering the phone is the one who will scan with it: their given name and the initial of their father's name are kept as the staff member. `staffName` wins when both are given. */
+            forMe?: boolean;
         };
         DoorDeviceRegistration: {
             device: components["schemas"]["DoorDevice"];
@@ -10000,10 +11484,14 @@ export interface components {
             appVersion?: string;
             /** @description The gate the person at the door says this phone is at; kept only when registering did not name one. */
             gateName?: string;
+            /** @description Who works this phone ("Abel T."); kept only when registering did not name one. */
+            staffName?: string;
         };
         DoorEventSummary: {
             id: components["schemas"]["Uuid"];
             title?: string;
+            /** @description The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
         };
         DoorPaired: {
             device: components["schemas"]["DoorDevice"];
@@ -10033,6 +11521,8 @@ export interface components {
             doorsOpenAt?: components["schemas"]["Instant"];
             allowReentry: boolean;
             status: string;
+            /** @description The IANA time zone of the date's place; for showing times only, not part of the signed digest line (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
         };
         DoorManifestEntry: {
             ticketId: components["schemas"]["Uuid"];
@@ -10128,6 +11618,16 @@ export interface components {
             occurrenceId?: components["schemas"]["Uuid"];
             admissionIndex: number;
         };
+        /** @description When, where and by whom a ticket first came in. Only the time is always there: a scan from before the staff name was kept has no name, and a gate may be unnamed. Never a phone number or an address. */
+        DoorEarlierAdmission: {
+            at: components["schemas"]["Instant"];
+            /** @description The IANA time zone of the date's place, to show `at`. */
+            timezone?: string;
+            /** @description The gate (or the device's name) the scan was made at. */
+            gate?: string;
+            /** @description The staff member who scanned, as the door team shows a name ("Abel T."). */
+            staffName?: string;
+        };
         DoorScanResult: {
             clientScanId: components["schemas"]["Uuid"];
             scanId?: components["schemas"]["Uuid"];
@@ -10141,6 +11641,8 @@ export interface components {
             ticket?: components["schemas"]["DoorScannedTicket"];
             firstAdmittedAt?: components["schemas"]["Instant"];
             entryCount: number;
+            /** @description For `ALREADY_INSIDE` and `CONFLICT`: the admission that came first. Absent otherwise. */
+            earlierAdmission?: components["schemas"]["DoorEarlierAdmission"];
         };
         DoorScanReport: {
             results: components["schemas"]["DoorScanResult"][];
@@ -10177,6 +11679,8 @@ export interface components {
             occurrenceId: components["schemas"]["Uuid"];
             startsAt: components["schemas"]["Instant"];
             endsAt: components["schemas"]["Instant"];
+            /** @description The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
             status: string;
             slotLabel?: string;
             totals: components["schemas"]["DoorCounts"];
@@ -10186,6 +11690,8 @@ export interface components {
         DoorCountersSnapshot: {
             eventId: components["schemas"]["Uuid"];
             generatedAt: components["schemas"]["Instant"];
+            /** @description The IANA time zone of the first date shown; each date also carries its own (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
             totals: components["schemas"]["DoorCounts"];
             dates: components["schemas"]["DoorDateCounts"][];
         };
@@ -10205,6 +11711,8 @@ export interface components {
             admission: "NONE" | "INSIDE" | "OUTSIDE";
             entryCount: number;
             firstAdmittedAt?: components["schemas"]["Instant"];
+            /** @description When, where and by whom the ticket first came in; absent when it never did. */
+            firstAdmission?: components["schemas"]["DoorEarlierAdmission"];
         };
         DoorTicketHitList: {
             items: components["schemas"]["DoorTicketHit"][];
@@ -10215,6 +11723,18 @@ export interface components {
             deviceName: string;
             scannedAt: components["schemas"]["Instant"];
             receivedAt: components["schemas"]["Instant"];
+            /** @description The gate the scan was made at; absent for a scan recorded before gates were kept. */
+            gate?: string;
+            /** @description Who scanned, as the door team shows a name ("Abel T."); absent when not known. */
+            staffName?: string;
+        };
+        /** @description What the door manager decided: which of the two admissions stands, and why. A record only; it changes no ticket, admission or count. */
+        DoorConflictResolution: {
+            /** @description `FIRST_STANDS` or `SECOND_STANDS` (may grow). */
+            decision: string;
+            note: string;
+            resolvedAt: components["schemas"]["Instant"];
+            resolvedByName: string;
         };
         DoorConflict: {
             id: components["schemas"]["Uuid"];
@@ -10222,12 +11742,21 @@ export interface components {
             serial: string;
             holderName?: string;
             occurrenceId: components["schemas"]["Uuid"];
+            /** @description The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
             detectedAt: components["schemas"]["Instant"];
             first: components["schemas"]["DoorConflictScan"];
             second: components["schemas"]["DoorConflictScan"];
+            resolution?: components["schemas"]["DoorConflictResolution"];
         };
         DoorConflictList: {
             items: components["schemas"]["DoorConflict"][];
+        };
+        DoorConflictResolveRequest: {
+            /** @enum {string} */
+            decision: "FIRST_STANDS" | "SECOND_STANDS";
+            /** @description Why, in the manager's words (kept with the decision). */
+            note: string;
         };
         /** @description A session of the box office drawer of one date (the cash drawer of Stage 4, tied to the date, not to a location). */
         BoxOfficeDrawerSession: {
@@ -10302,9 +11831,28 @@ export interface components {
             buyerName?: string;
             soldBy: components["schemas"]["Uuid"];
             soldAt: components["schemas"]["Instant"];
+            /** @description The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
         };
         BoxOfficeSaleList: {
             items: components["schemas"]["BoxOfficeSaleRow"][];
+        };
+        BoxOfficeSaleLine: {
+            id: components["schemas"]["Uuid"];
+            ticketTypeId?: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedTexts"];
+            quantity: number;
+            /** Format: int64 */
+            unitPriceMinor: number;
+            /** Format: int64 */
+            totalMinor: number;
+            refundedQuantity: number;
+            /** Format: int64 */
+            refundedMinor: number;
+            /** @description Tickets of the line that can still be given back. */
+            refundableQuantity: number;
+            /** Format: int64 */
+            refundableMinor: number;
         };
         /** @description A sale at the door. `tickets` carry their QR texts here, to print or show: a retry with the same key returns them again, and no other answer for the seller does. */
         BoxOfficeSold: {
@@ -10326,6 +11874,10 @@ export interface components {
             /** @enum {string} */
             sms: "NOT_ASKED" | "SENT" | "FAILED";
             soldAt: components["schemas"]["Instant"];
+            /** @description The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
+            /** @description The ticket lines of the sale, to choose what to give back (`BoxOfficeRefundRequest.lines`). */
+            lines?: components["schemas"]["BoxOfficeSaleLine"][];
         };
         BoxOfficeRefundRequest: {
             /** @description Which ticket lines of the sale to give back, and how many units of each; all that is left when absent. */
@@ -10352,6 +11904,8 @@ export interface components {
             repeated: boolean;
         };
         BoxOfficeDrawerState: {
+            /** @description The IANA time zone of the date's place, to show the times of the movements (`Africa/Addis_Ababa`); times in the answer stay UTC. */
+            timezone?: string;
             current?: components["schemas"]["BoxOfficeDrawerSession"];
             history: components["schemas"]["BoxOfficeDrawerSession"][];
         };
@@ -10463,14 +12017,36 @@ export interface components {
             label?: string;
             otherEventId?: components["schemas"]["Uuid"];
         };
+        ClassOutsideHours: {
+            occurrenceId: components["schemas"]["Uuid"];
+            startsAt: components["schemas"]["Instant"];
+            endsAt: components["schemas"]["Instant"];
+        };
         ClassCheck: {
             ok: boolean;
             clashes: components["schemas"]["ClassClash"][];
+            /** @description Dates still to come when the instructor has no working time (rota pattern and shifts, less time off). A warning only: it does not make `ok` false and the class can still be saved. */
+            outsideHours?: components["schemas"]["ClassOutsideHours"][];
         };
         /** @description What one date changes. Whatever is left out stays as it is. */
         ClassChange: {
             instructorStaffId?: components["schemas"]["Uuid"];
             roomResourceId?: components["schemas"]["Uuid"];
+        };
+        AttendeeAnswer: {
+            questionId: components["schemas"]["Uuid"];
+            question: components["schemas"]["LocalizedTexts"];
+            /** @enum {string} */
+            scope: "ORDER" | "ATTENDEE";
+            /** @description What was typed, for a text question. */
+            text?: string;
+            /** @description The answer chosen, in each language, for a choice question. */
+            choice?: components["schemas"]["LocalizedTexts"];
+        };
+        AttendeeExtra: {
+            extraId: components["schemas"]["Uuid"];
+            name: components["schemas"]["LocalizedTexts"];
+            quantity: number;
         };
         Attendee: {
             ticketId: components["schemas"]["Uuid"];
@@ -10497,7 +12073,15 @@ export interface components {
             checkIn: "NOT_ARRIVED" | "INSIDE" | "LEFT";
             entryCount: number;
             firstAdmittedAt?: components["schemas"]["Instant"];
+            /** @description The gate the first entry was scanned at; absent when never admitted or not known. */
+            firstAdmittedGate?: string;
+            /** @description The staff member who scanned the first entry, as the door team shows a name; absent when not known. */
+            firstAdmittedBy?: string;
             issuedAt: components["schemas"]["Instant"];
+            /** @description What the buyer answered to the organizer's questions - those for the whole order, and those for this ticket. */
+            answers: components["schemas"]["AttendeeAnswer"][];
+            /** @description The add-ons the order bought, to hand over at the event; listed with the first ticket of the order only. */
+            extras: components["schemas"]["AttendeeExtra"][];
         };
         AttendeePage: {
             items: components["schemas"]["Attendee"][];
@@ -10551,6 +12135,14 @@ export interface components {
             money: components["schemas"]["SalesMoney"];
             types: components["schemas"]["TypeSales"][];
         };
+        /** @description Present while none of the organizer's events has taken place. Online sales of paid tickets cannot go over `capMinor` (what is paid, or waiting for payment, for dates still to come, after refunds); once `reached`, buyers are told sales are paused. The platform can raise the cap for an organizer. */
+        SalesCap: {
+            /** Format: int64 */
+            capMinor: number;
+            /** Format: int64 */
+            soldMinor: number;
+            reached: boolean;
+        };
         SalesReport: {
             currency: string;
             orders: number;
@@ -10558,6 +12150,7 @@ export interface components {
             checkedIn: number;
             money: components["schemas"]["SalesMoney"];
             dates: components["schemas"]["DateSales"][];
+            salesCap?: components["schemas"]["SalesCap"];
         };
         PostponementRefund: {
             orderId: components["schemas"]["Uuid"];
@@ -10572,19 +12165,113 @@ export interface components {
          * @enum {string}
          */
         Audience: "FOLLOWERS" | "CLIENTS" | "PAST_CLIENTS" | "LAPSED_CLIENTS";
+        /**
+         * @description How a message reaches a person: `SMS` (text message), `EMAIL`, `PUSH` (the Beavent phone app). Others (WhatsApp,
+         *     Telegram) can appear later: a client must show an unknown channel by its name, not fail. A request that names a
+         *     channel the platform cannot send on yet is `VALIDATION_FAILED`.
+         */
+        MarketingChannel: string;
         AudienceCount: {
             audience: components["schemas"]["Audience"];
+            channel: components["schemas"]["MarketingChannel"];
             /** @description People a campaign would reach. */
             reachable: number;
             /** @description People left out because they asked to stop. */
             suppressed: number;
+        };
+        /** @description The email subject and the push title per language; the business's name when empty. */
+        CampaignSubjects: {
+            am?: string;
+            en?: string;
         };
         /** @description The message per language; a person gets their language's text, or the other one when it is empty. `{name}` is replaced by the person's given name. */
         CampaignTexts: {
             am?: string;
             en?: string;
         };
+        ChannelStats: {
+            channel: components["schemas"]["MarketingChannel"];
+            recipients: number;
+            sent: number;
+            failed: number;
+            suppressed: number;
+            clicks: number;
+            /**
+             * Format: int64
+             * @description Estimated cost of what was sent, in minor units of `costCurrency` (from the configured unit prices).
+             */
+            costMinor: number;
+            /** @description Bookings and ticket orders credited to this channel's messages by click (see `CampaignStats`). */
+            conversions: number;
+            /**
+             * Format: int64
+             * @description What those bookings and orders came to, net of refunds, in minor units of the business's currency
+             *     (`grossRevenueMinor - refundedMinor`).
+             */
+            revenueMinor: number;
+            /**
+             * Format: int64
+             * @description What was credited before refunds, in minor units of the business's currency.
+             */
+            grossRevenueMinor: number;
+            /**
+             * Format: int64
+             * @description What has been refunded of the credited amount, in minor units of the business's currency.
+             */
+            refundedMinor: number;
+        };
+        /**
+         * @description What became of a campaign's messages. **Conversions**: a booking made, or tickets bought, by a person within the
+         *     attribution window (7 days by default, `beavent.marketing.attribution-window-days`) after they last clicked the
+         *     link of one of this campaign's messages; when they clicked several campaigns' links, the latest click wins.
+         *     `conversions` counts every credited booking or order: a refunded order is still a conversion.
+         *     `revenueMinor` is what was booked or ordered (an order's total, a booking's quoted prices) NET of refunds,
+         *     added up in `revenueCurrency`; a booking cancelled with its money returned nets to 0, one cancelled with no refund
+         *     keeps its amount (decided by the refunded amount, never by status). `grossRevenueMinor` is what was credited and
+         *     `refundedMinor` what has been returned of it (`revenueMinor = grossRevenueMinor - refundedMinor`).
+         *     `receivedConversions`, `receivedRevenueMinor` (net) and `receivedGrossRevenueMinor` count the same for people who
+         *     were sent a message in the window whether or not they clicked (wider, less certain).
+         */
         CampaignStats: {
+            /** @description Bookings and ticket orders credited to the campaign by click (the primary figure). */
+            conversions: number;
+            /**
+             * Format: int64
+             * @description Revenue by click, net of refunds (`grossRevenueMinor - refundedMinor`), in `revenueCurrency`.
+             */
+            revenueMinor: number;
+            /**
+             * Format: int64
+             * @description What was credited by click before refunds, in `revenueCurrency`.
+             */
+            grossRevenueMinor: number;
+            /**
+             * Format: int64
+             * @description What has been refunded of the credited amounts (by click), in `revenueCurrency`.
+             */
+            refundedMinor: number;
+            revenueCurrency: string;
+            /** @description Bookings and orders by people who were sent a message in the window, clicked or not. */
+            receivedConversions: number;
+            /**
+             * Format: int64
+             * @description The same by receipt, net of refunds.
+             */
+            receivedRevenueMinor: number;
+            /**
+             * Format: int64
+             * @description The same by receipt, before refunds.
+             */
+            receivedGrossRevenueMinor: number;
+            /** @description People left out because the campaign's or the day's message limit was reached. */
+            capped: number;
+            /**
+             * Format: int64
+             * @description Estimated cost of what was sent, in minor units of `costCurrency`.
+             */
+            costMinor: number;
+            costCurrency: string;
+            byChannel: components["schemas"]["ChannelStats"][];
             recipients: number;
             sent: number;
             failed: number;
@@ -10596,6 +12283,8 @@ export interface components {
         Campaign: {
             id: components["schemas"]["Uuid"];
             name: string;
+            channels: components["schemas"]["MarketingChannel"][];
+            subjects: components["schemas"]["CampaignSubjects"];
             audience: components["schemas"]["Audience"];
             days?: number;
             locationId?: components["schemas"]["Uuid"];
@@ -10606,33 +12295,220 @@ export interface components {
             sentAt?: components["schemas"]["Instant"];
             stats: components["schemas"]["CampaignStats"];
             createdAt: components["schemas"]["Instant"];
+            /** @description The segment that narrows the audience, when there is one. */
+            segmentId?: components["schemas"]["Uuid"];
         };
         CampaignList: {
             items: components["schemas"]["Campaign"][];
         };
         CampaignInput: {
+            /** @description Where the campaign goes out; text message only when absent. Push texts must be under 240 characters. */
+            channels?: string[];
+            subjects?: components["schemas"]["CampaignSubjects"];
             name: string;
             audience: components["schemas"]["Audience"];
             days?: number;
             /** @description The place the link in the message opens; the first active place when absent. */
             locationId?: components["schemas"]["Uuid"];
             texts: components["schemas"]["CampaignTexts"];
+            /**
+             * @description A saved segment that narrows a clients' audience (`CLIENTS`, `PAST_CLIENTS`, `LAPSED_CLIENTS`) to the clients
+             *     matching its rules. It never widens it: who may be messaged is still decided by the agreement recorded per
+             *     channel. Not allowed with `FOLLOWERS` (`VALIDATION_FAILED`); a segment of another business is `REFERENCE_NOT_FOUND`.
+             */
+            segmentId?: components["schemas"]["Uuid"];
         };
         /** @description A message as a person will read it, with the link and the stop line. */
         MessagePreview: {
+            channel: components["schemas"]["MarketingChannel"];
+            /** @description The email subject or the push title (absent for a text message). */
+            subject?: string;
             /** @enum {string} */
             language: "am" | "en";
             text: string;
             characters: number;
-            /** @description How many text messages it takes (160 characters in one for Latin text, 70 once Amharic is in it). */
+            /** @description How many text messages it takes (160 characters in one for Latin text, 70 once Amharic is in it); 0 for email and push. */
             segments: number;
         };
         MessagePreviewList: {
             items: components["schemas"]["MessagePreview"][];
         };
+        TestInput: {
+            /** @description Which channel to test on (`SMS`, `EMAIL`, `PUSH`); the campaign's first one when absent. */
+            channel?: string;
+        };
         ScheduleInput: {
             /** @description When to send; now when absent. Messages go between 08:00 and 20:00 in the place's time. */
             at?: components["schemas"]["Instant"];
+        };
+        /**
+         * @description Every rule that is present must hold (AND); at least one must be present. Clients are the business's own, active
+         *     and not blocked. A "visit" is a completed appointment.
+         */
+        SegmentRules: {
+            /** @description Last visit longer than this many days ago (a client who never came does not match). */
+            lastVisitOlderThanDays?: number;
+            /** @description Last visit within this many days. */
+            lastVisitWithinDays?: number;
+            visitsAtLeast?: number;
+            /** @description At most this many visits (0 = never came). */
+            visitsAtMost?: number;
+            /**
+             * Format: int64
+             * @description Paid so far, net of refunds, in the business's currency (minor units), at least.
+             */
+            totalSpendAtLeastMinor?: number;
+            /** @description `true`: has a requested or confirmed booking in the future; `false`: has none. */
+            hasUpcomingBooking?: boolean;
+            /** @description Has at least one of these tags (ids of the business's tags). */
+            tagsIn?: components["schemas"]["Uuid"][];
+            /** @description Has none of these tags. */
+            tagsNotIn?: components["schemas"]["Uuid"][];
+            /** @description The client record was created after this time. */
+            createdAfter?: components["schemas"]["Instant"];
+            /** @description The client record was created before this time. */
+            createdBefore?: components["schemas"]["Instant"];
+            /** @description The client's language is one of these (`am`, `en`). */
+            languages?: string[];
+            /** @description The client's latest recorded agreement is "yes" on each of these channels. */
+            agreedChannels?: components["schemas"]["MarketingChannel"][];
+        };
+        /**
+         * @description A saved audience: rules over the business's clients. A segment only narrows a campaign's or an automation's
+         *     audience; the agreement recorded per channel still decides who may be messaged.
+         */
+        Segment: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            rules: components["schemas"]["SegmentRules"];
+            /** @description Clients that matched when the segment was last previewed (absent before the first preview or after an edit). */
+            lastCount?: number;
+            countedAt?: components["schemas"]["Instant"];
+            createdAt: components["schemas"]["Instant"];
+            updatedAt: components["schemas"]["Instant"];
+        };
+        SegmentList: {
+            items: components["schemas"]["Segment"][];
+        };
+        SegmentInput: {
+            /** @description Unique in the business (case ignored). */
+            name: string;
+            rules: components["schemas"]["SegmentRules"];
+        };
+        SegmentReach: {
+            channel: components["schemas"]["MarketingChannel"];
+            /** @description Matching clients a message on this channel would reach (agreement recorded, address on file, not stopped). */
+            reachable: number;
+            /** @description Matching clients with an agreement who stopped. */
+            suppressed: number;
+        };
+        /** @description A client the segment selects, masked. */
+        SegmentSample: {
+            customerId: components["schemas"]["Uuid"];
+            /** @description Given name and the first letter of the last name. */
+            name?: string;
+            /** @description Country code and last four digits only. */
+            phone?: string;
+            /** @description First letter and the domain only. */
+            email?: string;
+            visits: number;
+            lastVisitAt?: components["schemas"]["Instant"];
+        };
+        SegmentPreview: {
+            /** @description Clients who match the rules, whether or not they agreed to hear from the business. */
+            matching: number;
+            byChannel: components["schemas"]["SegmentReach"][];
+            /** @description A few matching clients, masked; never full contact details. */
+            samples: components["schemas"]["SegmentSample"][];
+        };
+        /**
+         * @description `REBOOK_DUE`: a message some days after a visit asking the client to book again. `LAPSED_CUSTOMER`: a win-back
+         *     message to a client who has not come for some days. `BIRTHDAY`: a message on the client's recorded birthday.
+         *     More can appear over time: a client must show an unknown one by its name, not fail.
+         */
+        AutomationTrigger: string;
+        /** @description What an automation sent, in total. The cost is an estimate from the configured unit prices. */
+        AutomationReport: {
+            /** @description Bookings and ticket orders credited to the automation's messages by click (same model as a campaign's). */
+            conversions: number;
+            /**
+             * Format: int64
+             * @description Revenue by click, net of refunds (`grossRevenueMinor - refundedMinor`), in `revenueCurrency`.
+             */
+            revenueMinor: number;
+            /**
+             * Format: int64
+             * @description What was credited by click before refunds.
+             */
+            grossRevenueMinor: number;
+            /**
+             * Format: int64
+             * @description What has been refunded of the credited amounts (by click).
+             */
+            refundedMinor: number;
+            revenueCurrency: string;
+            receivedConversions: number;
+            /**
+             * Format: int64
+             * @description Revenue by receipt, net of refunds.
+             */
+            receivedRevenueMinor: number;
+            /**
+             * Format: int64
+             * @description Revenue by receipt, before refunds.
+             */
+            receivedGrossRevenueMinor: number;
+            queued: number;
+            sent: number;
+            failed: number;
+            /** @description Not sent because the person stopped first. */
+            suppressed: number;
+            clicks: number;
+            /** Format: int64 */
+            costMinor: number;
+            costCurrency: string;
+        };
+        Automation: {
+            trigger: components["schemas"]["AutomationTrigger"];
+            /** @description Off until the business turns it on. */
+            enabled: boolean;
+            /** @description `REBOOK_DUE`: days after the visit. `LAPSED_CUSTOMER`: days without a visit. Absent for a birthday. */
+            days?: number;
+            /** @description In the business's order of preference; a client gets one message, on the first channel they agreed to. */
+            channels: components["schemas"]["MarketingChannel"][];
+            texts: components["schemas"]["CampaignTexts"];
+            subjects: components["schemas"]["CampaignSubjects"];
+            /** @description False while `texts` are the platform's default template. */
+            customText: boolean;
+            report: components["schemas"]["AutomationReport"];
+            updatedAt?: components["schemas"]["Instant"];
+            /** @description When set, the automation only reaches clients matching this segment (and who agreed). */
+            segmentId?: components["schemas"]["Uuid"];
+        };
+        AutomationList: {
+            items: components["schemas"]["Automation"][];
+        };
+        AutomationInput: {
+            enabled: boolean;
+            days?: number;
+            channels?: string[];
+            /** @description The template per language; empty means the platform's default. */
+            texts?: components["schemas"]["CampaignTexts"];
+            subjects?: components["schemas"]["CampaignSubjects"];
+            /** @description Narrow the automation to the clients of a saved segment; absent clears it. */
+            segmentId?: components["schemas"]["Uuid"];
+        };
+        AutomationMessage: {
+            customerId?: components["schemas"]["Uuid"];
+            client: string;
+            channel: components["schemas"]["MarketingChannel"];
+            /** @description `QUEUED`, `SENT`, `DELIVERED`, `FAILED`, `SUPPRESSED_NO_CONSENT` or `SUPPRESSED_OPTED_OUT`. */
+            status: string;
+            clicked: boolean;
+            queuedAt: components["schemas"]["Instant"];
+        };
+        AutomationMessageList: {
+            items: components["schemas"]["AutomationMessage"][];
         };
         TrackingLink: {
             id: components["schemas"]["Uuid"];
@@ -10652,16 +12528,22 @@ export interface components {
             name: string;
             locationId?: components["schemas"]["Uuid"];
         };
-        /** @description Whether the client agreed to hear from the business by text message. */
+        /** @description Whether the client agreed to hear from the business on a channel. */
         MarketingConsent: {
+            channel: components["schemas"]["MarketingChannel"];
             granted: boolean;
             at?: components["schemas"]["Instant"];
             source?: string;
         };
         MarketingConsentInput: {
             granted: boolean;
+            /** @description `SMS` (default), `EMAIL` or `PUSH`. */
+            channel?: string;
             /** @description How the client agreed (kept as evidence). */
             note?: string;
+        };
+        MarketingConsentList: {
+            items: components["schemas"]["MarketingConsent"][];
         };
         /** @description Where a counted link leads, as a path on the web platform (without the language) and the campaign parameters to add. */
         LinkTarget: {
@@ -10793,6 +12675,82 @@ export interface components {
             /** @enum {string} */
             reason: "INAPPROPRIATE" | "HARASSMENT" | "MISLEADING_PRICE" | "UNSAFE" | "OTHER";
             details?: string;
+        };
+        /** @description A published review of an event. The author is shown by given name and the initial of the father's name ("Hana T."); absent when the person gave no name. */
+        EventReviewItem: {
+            id: components["schemas"]["Uuid"];
+            rating: number;
+            body?: string;
+            /** @description The language the review was written in (`am`, `en`), when the author said. */
+            language?: string;
+            authorName?: string;
+            /**
+             * Format: date
+             * @description The day of the date the author came to, in the event's time zone.
+             */
+            attendedOn?: string;
+            createdAt: components["schemas"]["Instant"];
+            response?: components["schemas"]["ReviewResponse"];
+        };
+        PublicEventReviewPage: {
+            summary: components["schemas"]["ReviewSummary"];
+            items: components["schemas"]["EventReviewItem"][];
+            nextCursor?: string;
+        };
+        /** @description An event the person was admitted to that has no review yet and can still get one. */
+        PendingEventReview: {
+            eventId: components["schemas"]["Uuid"];
+            businessSlug: string;
+            eventSlug: string;
+            title?: string;
+            /** @description When the latest date they were admitted to ended. */
+            attendedAt: components["schemas"]["Instant"];
+            canReviewUntil: components["schemas"]["Instant"];
+        };
+        MyEventReview: {
+            id: components["schemas"]["Uuid"];
+            eventId: components["schemas"]["Uuid"];
+            businessSlug: string;
+            eventSlug: string;
+            title?: string;
+            rating: number;
+            body?: string;
+            language?: string;
+            /** @description `HIDDEN`: Beavent took the review down; it no longer counts and cannot be changed. */
+            status: string;
+            createdAt: components["schemas"]["Instant"];
+            response?: components["schemas"]["ReviewResponse"];
+        };
+        MyEventReviews: {
+            pending: components["schemas"]["PendingEventReview"][];
+            reviews: components["schemas"]["MyEventReview"][];
+        };
+        EventReviewInput: {
+            rating: number;
+            body?: string;
+            /** @description The language the review is written in (`am`, `en`). */
+            language?: string;
+        };
+        OrganizerEventReview: {
+            id: components["schemas"]["Uuid"];
+            rating: number;
+            body?: string;
+            language?: string;
+            authorName?: string;
+            eventId: components["schemas"]["Uuid"];
+            eventTitle?: string;
+            /** Format: date */
+            attendedOn?: string;
+            createdAt: components["schemas"]["Instant"];
+            status: string;
+            response?: components["schemas"]["ReviewResponse"];
+            /** @description A report is waiting for staff. */
+            reported: boolean;
+        };
+        OrganizerEventReviewPage: {
+            summary: components["schemas"]["ReviewSummary"];
+            items: components["schemas"]["OrganizerEventReview"][];
+            nextCursor?: string;
         };
         /**
          * @description What the file is for; decides who may upload and read it, allowed types and size, and how it is served.
@@ -10934,9 +12892,16 @@ export interface components {
             /** @description Empty without the audit permission. */
             recentAudit: components["schemas"]["AuditEntry"][];
         };
+        UserOrganization: {
+            orgId: components["schemas"]["Uuid"];
+            displayName: string;
+            isOwner: boolean;
+        };
         UserSummary: {
             id: components["schemas"]["Uuid"];
+            /** @description Masked, for example `+251•••••4567`. */
             phone?: string;
+            /** @description Masked, for example `a•••@example.com`. */
             email?: string;
             displayName?: string;
             status: string;
@@ -10945,10 +12910,25 @@ export interface components {
             lastLoginAt?: components["schemas"]["Instant"];
             isStaff: boolean;
             membershipCount: number;
+            /** @description Sessions (devices) signed in now. */
+            activeSessions: number;
+            /** @description Organizations the person belongs to (up to 10), owners first. */
+            organizations: components["schemas"]["UserOrganization"][];
+            /** @description When the person last changed their phone number or email, if ever (a change holds sensitive actions for 24 hours). */
+            phoneChangedAt?: components["schemas"]["Instant"];
         };
         UserSummaryPage: {
             items: components["schemas"]["UserSummary"][];
             page: components["schemas"]["PageInfo"];
+        };
+        AdminVenueReason: {
+            reason: string;
+        };
+        AccountAction: {
+            userId: components["schemas"]["Uuid"];
+            /** @description The account status afterwards (extensible). */
+            status: string;
+            sessionsEnded: number;
         };
         CaseSummaryPage: {
             items: components["schemas"]["CaseSummary"][];
@@ -11055,7 +13035,12 @@ export interface components {
             id: components["schemas"]["Uuid"];
             orgId: components["schemas"]["Uuid"];
             businessName: string;
+            /** @description The place, or for a review of an event the event's title. */
             placeName: string;
+            /** @description What the review is about. */
+            subject?: string;
+            /** @description The event, for a review of an event. */
+            eventId?: components["schemas"]["Uuid"];
             rating: number;
             body?: string;
             authorName?: string;
@@ -11223,6 +13208,62 @@ export interface components {
             amountMinor: number;
             reference: string;
         };
+        MarketSummary: {
+            id: components["schemas"]["Uuid"];
+            code: string;
+            name: string;
+            status: string;
+            defaultCurrency: components["schemas"]["CurrencyCode"];
+            launchedAt?: components["schemas"]["Instant"];
+        };
+        MarketSummaryList: {
+            items: components["schemas"]["MarketSummary"][];
+        };
+        ReadinessCount: {
+            met: number;
+            notMet: number;
+            manual: number;
+            unknown: number;
+        };
+        /** @description Who confirmed a manual gate, when, and what they checked. */
+        GateConfirmation: {
+            checkedBy: components["schemas"]["Uuid"];
+            checkedAt: components["schemas"]["Instant"];
+            note: string;
+        };
+        /** @description One activation gate. `code` is stable and extensible (a client shows an unknown gate as a plain row with its `detail`). `status` is `MET`, `NOT_MET`, `MANUAL` (a person has to confirm it; not yet) or `UNKNOWN` (the check could not run); a confirmed manual gate reads `MET` and carries `confirmation`. `detail` says what was found, `evidence` which table or property was read. */
+        ReadinessGate: {
+            code: string;
+            kind: string;
+            status: string;
+            detail: string;
+            evidence: string;
+            owner: string;
+            /** @description Where the gate is described (doc 06 section 4 gate number, runbook), for the person doing it. */
+            reference: string;
+            /** @description True for a manual gate: staff can record (`PUT`) and withdraw (`DELETE`) a confirmation. */
+            confirmable: boolean;
+            confirmation?: components["schemas"]["GateConfirmation"];
+        };
+        MarketReadiness: {
+            marketId: components["schemas"]["Uuid"];
+            marketCode: string;
+            marketStatus: string;
+            /** @description `READY` only when every gate is `MET`. */
+            overall: string;
+            evaluatedAt: components["schemas"]["Instant"];
+            counts: components["schemas"]["ReadinessCount"];
+            gates: components["schemas"]["ReadinessGate"][];
+        };
+        GateConfirm: {
+            /** @description What was checked and where the evidence is. */
+            note: string;
+        };
+        MarketStatusChange: {
+            /** @enum {string} */
+            status: "PILOT" | "LIVE" | "PAUSED";
+            reason: string;
+        };
         /** @description What a market gives back of the platform's fee for one kind of refund (plan 5.4). */
         FeePolicy: {
             marketCode: string;
@@ -11238,6 +13279,53 @@ export interface components {
         FeePolicyChange: {
             returnedBps: number;
             reason: string;
+        };
+        /** @description A shared public venue organizers can pick for their events (plan 6.1). */
+        AdminVenue: {
+            id: components["schemas"]["Uuid"];
+            marketCode: string;
+            name: components["schemas"]["LocalizedText"];
+            landmark: components["schemas"]["LocalizedText"];
+            addressLine?: string;
+            city?: string;
+            areaId?: components["schemas"]["Uuid"];
+            areaName?: string;
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
+            capacity?: number;
+            accessibility: components["schemas"]["LocalizedText"];
+            timezone: string;
+            /**
+             * @description `ACTIVE` or `ARCHIVED` (off the picker; events already held there keep it).
+             * @example ACTIVE
+             */
+            status: string;
+            /** @description Published, scheduled, paused or postponed events with a date still to come held at this venue. */
+            liveEvents: number;
+            updatedAt: components["schemas"]["Instant"];
+        };
+        AdminVenuePage: {
+            items: components["schemas"]["AdminVenue"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        AdminVenueInput: {
+            /** @description Required when creating; the venue's country and time zone come from the market. */
+            marketCode?: string;
+            name: components["schemas"]["LocalizedText"];
+            landmark?: components["schemas"]["LocalizedText"];
+            addressLine?: string;
+            city?: string;
+            areaId?: components["schemas"]["Uuid"];
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
+            capacity?: number;
+            accessibility?: components["schemas"]["LocalizedText"];
+            /** @description Needed to change the name, place or coordinates while `liveEvents` is above zero. */
+            confirmLiveEvents?: boolean;
         };
         ReconciliationAccount: {
             id: components["schemas"]["Uuid"];
@@ -11341,6 +13429,34 @@ export interface components {
         AuditEntryPage: {
             items: components["schemas"]["AuditEntry"][];
             page: components["schemas"]["PageInfo"];
+        };
+        SupportSettings: {
+            /** @description The contact named in security notices; empty when none is set. */
+            contact: string;
+            /** @description IANA zone of the hours. */
+            timezone: string;
+            hours: {
+                /** @description Local `HH:mm-HH:mm`. */
+                normal: string;
+                /** @description Local `HH:mm-HH:mm`, while an event is on sale or running. */
+                eventDay: string;
+                /** @description A range such as `MON-SAT`. */
+                normalDays: string;
+            };
+            /** @description ISO-8601 durations, counted inside support hours. */
+            firstResponse: {
+                sev1: string;
+                sev2: string;
+                sev2EventDay: string;
+                sev3: string;
+            };
+            /** @description An English day name such as `MONDAY`. */
+            weeklyReviewDay: string;
+            pilotPace: {
+                businessesPerWeek: number;
+                organizersPerWeek: number;
+                pilotMinWeeks: number;
+            };
         };
         Flag: {
             code: string;
@@ -11611,6 +13727,8 @@ export interface components {
         DeviceId: components["schemas"]["Uuid"];
         /** @description Unique per logical request (8-200 characters). Retries must reuse it with the same body. */
         IdempotencyKey: string;
+        marketIdParam: components["schemas"]["Uuid"];
+        gateCodeParam: string;
     };
     requestBodies: never;
     headers: never;
@@ -12967,6 +15085,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -12995,6 +15114,32 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    issueOAuthNonce: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OAuthNonceRequest"];
+            };
+        };
+        responses: {
+            /** @description Nonce issued. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthNonce"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -13102,6 +15247,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     getJwks: {
@@ -13209,6 +15355,122 @@ export interface operations {
             204: components["responses"]["NoContent"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    requestPhoneChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Code sent to the new number. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtpChallenge"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    confirmPhoneChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneChangeConfirm"];
+            };
+        };
+        responses: {
+            /** @description The number is changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneChangeResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    requestEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Code sent to the new address. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtpChallenge"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    confirmEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChangeConfirm"];
+            };
+        };
+        responses: {
+            /** @description The address is set. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailChangeResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     registerDevice: {
@@ -13474,6 +15736,85 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["Unprocessable"];
+        };
+    };
+    getEmbedSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbedSettings"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setEmbedSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmbedSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbedSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getPublicEmbedSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicEmbedSettings"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     listLocations: {
@@ -17322,6 +19663,72 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
         };
     };
+    saveEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    unsaveEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Not saved (any more). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    listFollowedEvents: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Upcoming events. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowedEventList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
     listFollowedBusinesses: {
         parameters: {
             query?: never;
@@ -17696,6 +20103,27 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    listMyDoorAssignments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyDoorAssignmentList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
     listMyTickets: {
         parameters: {
             query?: {
@@ -17744,6 +20172,31 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getMyTicketOnline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOnlineAccess"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     offerMyTicket: {
@@ -18770,7 +21223,10 @@ export interface operations {
             query?: {
                 occurrenceId?: components["schemas"]["Uuid"];
             };
-            header?: never;
+            header?: {
+                /** @description An access code. The hidden ticket types it unlocks are listed too, marked `unlocked`; a code that does not work changes nothing but `accessCodeStatus`. Tries are limited (`429`). An answer to a request with a code is never cached. */
+                "X-Access-Code"?: string;
+            };
             path: {
                 organizerSlug: string;
                 eventSlug: string;
@@ -18790,6 +21246,405 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getPublicEventExtras: {
+        parameters: {
+            query?: {
+                occurrenceId?: components["schemas"]["Uuid"];
+            };
+            header?: never;
+            path: {
+                organizerSlug: string;
+                eventSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The add-ons. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtraOffers"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listAccessCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessCodeList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createAccessCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessCodeInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessCode"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    saveAccessCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+                codeId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessCodeInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessCode"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteAccessCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+                codeId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listExtras: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtraList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createExtra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtraInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Extra"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    saveExtra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+                extraId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtraInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Extra"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteExtra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+                extraId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getPublicEventQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizerSlug: string;
+                eventSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The questions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskedQuestionList"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listEventQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createEventQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Question"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    saveEventQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+                questionId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Question"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteEventQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+                questionId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     saveEventVenue: {
@@ -18883,6 +21738,35 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listDoorEvents: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorEventList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     listDoorDevices: {
@@ -19260,7 +22144,10 @@ export interface operations {
     };
     listDoorConflicts: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `OPEN` (nobody decided yet) or `RESOLVED`; all when absent. */
+                state?: "OPEN" | "RESOLVED";
+            };
             header?: never;
             path: {
                 orgId: components["parameters"]["OrgId"];
@@ -19279,9 +22166,43 @@ export interface operations {
                     "application/json": components["schemas"]["DoorConflictList"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    resolveDoorConflict: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["parameters"]["EventId"];
+                conflictId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoorConflictResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description The double entry with its decision. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoorConflict"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     getDoorCounters: {
@@ -20194,6 +23115,10 @@ export interface operations {
             query: {
                 audience: components["schemas"]["Audience"];
                 days?: number;
+                /** @description `SMS` (default), `EMAIL` or `PUSH`: who can be reached on that channel. */
+                channel?: string;
+                /** @description Narrow a clients' audience to a saved segment (never with `FOLLOWERS`). */
+                segmentId?: components["schemas"]["Uuid"];
             };
             header?: never;
             path: {
@@ -20215,6 +23140,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     listCampaigns: {
@@ -20391,7 +23317,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TestInput"];
+            };
+        };
         responses: {
             /** @description OK. */
             200: {
@@ -20467,6 +23397,254 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listSegments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createSegment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentInput"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Segment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    getSegment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                segmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Segment"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateSegment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                segmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Segment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    deleteSegment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                segmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    previewSegment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                segmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentPreview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listAutomations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    saveAutomation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                trigger: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Automation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    listAutomationMessages: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                trigger: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationMessageList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     listTrackingLinks: {
@@ -20549,7 +23727,9 @@ export interface operations {
     };
     getMarketingConsent: {
         parameters: {
-            query?: never;
+            query?: {
+                channel?: string;
+            };
             header?: never;
             path: {
                 orgId: components["parameters"]["OrgId"];
@@ -20601,6 +23781,31 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listMarketingConsents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                customerId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingConsentList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     followLink: {
@@ -21053,6 +24258,258 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    listEventReviews: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                organizerSlug: string;
+                eventSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The reviews. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicEventReviewPage"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listMyEventReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyEventReviews"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    editEventReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventReviewInput"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyEventReview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteEventReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    writeEventReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventReviewInput"];
+            };
+        };
+        responses: {
+            /** @description Published. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyEventReview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    listOrgEventReviews: {
+        parameters: {
+            query?: {
+                eventId?: components["schemas"]["Uuid"];
+                unanswered?: boolean;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerEventReviewPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    answerEventReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                reviewId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewAnswerInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerEventReview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    removeEventReviewAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                reviewId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerEventReview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    reportEventReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                reviewId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewReportInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerEventReview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     createFileUpload: {
         parameters: {
             query?: never;
@@ -21344,6 +24801,102 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    endUserSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVenueReason"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountAction"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    suspendUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVenueReason"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountAction"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    restoreUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVenueReason"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountAction"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     listVerificationQueue: {
@@ -22060,6 +25613,138 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    listAdminMarkets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketSummaryList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getMarketReadiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                marketId: components["parameters"]["marketIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketReadiness"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    confirmMarketGate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                marketId: components["parameters"]["marketIdParam"];
+                gateCode: components["parameters"]["gateCodeParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GateConfirm"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadinessGate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    clearMarketGate: {
+        parameters: {
+            query: {
+                reason: string;
+            };
+            header?: never;
+            path: {
+                marketId: components["parameters"]["marketIdParam"];
+                gateCode: components["parameters"]["gateCodeParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: components["responses"]["NoContent"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    changeMarketStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                marketId: components["parameters"]["marketIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketStatusChange"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketSummary"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
     listFeeRefundPolicies: {
         parameters: {
             query?: never;
@@ -22105,6 +25790,180 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeePolicy"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listSharedVenues: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: "ACTIVE" | "ARCHIVED";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVenuePage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createSharedVenue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVenueInput"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVenue"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    getSharedVenue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVenue"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateSharedVenue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVenueInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVenue"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    archiveSharedVenue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVenueReason"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVenue"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    restoreSharedVenue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVenueReason"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVenue"];
                 };
             };
             400: components["responses"]["BadRequest"];
@@ -22334,6 +26193,28 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getSupportSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportSettings"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     listFeatureFlags: {

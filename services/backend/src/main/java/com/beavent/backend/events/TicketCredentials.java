@@ -35,6 +35,14 @@ public interface TicketCredentials {
      *     {@code STARTED}, {@code TRANSFERS_OFF}, {@code TYPE_NOT_TRANSFERABLE}, {@code LIMIT}), or {@code null} when it can
      * @param transfer the offer waiting for an answer, when the holder has made one
      * @param transferredAway set when the ticket was given to someone else: this person no longer holds it and has no QR
+     * @param endsAt when the date ends (the pass stays until then)
+     * @param doorsOpenAt when the doors open, when the organizer said
+     * @param format {@code IN_PERSON}, {@code ONLINE} or {@code HYBRID} (read it as an open list: an unknown value is
+     *     treated as in person)
+     * @param place where the date is held, landmark first; absent for an online-only event. The join link of an online
+     *     event is never here: it is asked for with {@link #online}
+     * @param review where the holder stands with a review of the event (plan 8.3 for events); absent for a guest's order,
+     *     a box-office ticket and a ticket given away
      */
     record Ticket(
             UUID id,
@@ -53,7 +61,33 @@ public interface TicketCredentials {
             boolean used,
             String transferBlocked,
             PendingTransfer transfer,
-            Moved transferredAway) {}
+            Moved transferredAway,
+            Instant endsAt,
+            Instant doorsOpenAt,
+            String format,
+            EventPages.Place place,
+            ReviewPrompt review) {}
+
+    /**
+     * Whether the holder can review the event, so the app can offer it.
+     *
+     * @param state {@code ELIGIBLE} (admitted, the date ended: write it now), {@code DONE} (already reviewed),
+     *     {@code NOT_YET} (a good ticket for a date that has not ended) or {@code NOT_ELIGIBLE} (never admitted, the
+     *     ticket was taken back, or the time to review passed). Read it as an open list.
+     */
+    record ReviewPrompt(String state) {}
+
+    /**
+     * How a holder joins an online or hybrid event. Only the holder of a good ticket gets the link, and not before the
+     * organizer's reveal time; it is in no list and no log.
+     *
+     * @param provider {@code ZOOM}, {@code GOOGLE_MEET} … (open list)
+     * @param available the link is revealed now; when {@code false} {@code url} is absent
+     * @param url the join link
+     * @param instructions what the organizer wrote for people joining
+     * @param revealAt when the link will show, if it is not yet
+     */
+    record OnlineAccess(String provider, boolean available, String url, String instructions, Instant revealAt) {}
 
     /** An offer of a ticket that nobody has answered yet; {@code to} is the address with its middle hidden. */
     record PendingTransfer(UUID id, String to, Instant expiresAt) {}
@@ -75,6 +109,14 @@ public interface TicketCredentials {
      * @param validOnly only tickets that are good
      */
     List<Ticket> mine(UUID userId, UUID orderId, boolean validOnly);
+
+    /**
+     * How the holder of a good ticket joins its online or hybrid event.
+     *
+     * @throws com.beavent.backend.platform.ApiException {@code NOT_FOUND} for a ticket the person does not hold, one that
+     *     was taken back or given away, a date that is over or cancelled, and an event with no online part
+     */
+    OnlineAccess online(UUID userId, UUID ticketId);
 
     /**
      * One of the person's tickets, with its QR text.

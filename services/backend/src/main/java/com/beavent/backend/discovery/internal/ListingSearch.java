@@ -237,7 +237,7 @@ class ListingSearch implements Search {
         }
         List<Record> rows = transactions.execute(status ->
                 dsl.resultQuery("""
-                        SELECT li.id, li.location_id, li.kind, li.title, li.title_i18n, li.summary_i18n, li.image_url, li.attributes,
+                        SELECT li.id, li.location_id, li.event_id, li.kind, li.title, li.title_i18n, li.summary_i18n, li.image_url, li.attributes,
                                li.price_from_minor, li.currency_code, li.rating_avg, li.rating_count,
                                li.next_available_at, li.next_starts_at, li.last_ends_at, li.is_online, li.listed_since,
                                NULL::double precision AS distance
@@ -274,7 +274,7 @@ class ListingSearch implements Search {
         // Inner query computes the sort key once; the outer one applies the cursor and the page size.
         StringBuilder sql = new StringBuilder("""
                 SELECT * FROM (
-                  SELECT li.id, li.location_id, li.kind, li.title, li.title_i18n, li.summary_i18n, li.image_url, li.attributes,
+                  SELECT li.id, li.location_id, li.event_id, li.kind, li.title, li.title_i18n, li.summary_i18n, li.image_url, li.attributes,
                          li.price_from_minor, li.currency_code, li.rating_avg, li.rating_count, li.next_available_at,
                          li.next_starts_at, li.last_ends_at, li.is_online, li.listed_since,
                 """);
@@ -369,6 +369,7 @@ class ListingSearch implements Search {
         return new Item(
                 row.get("id", UUID.class),
                 row.get("location_id", UUID.class),
+                row.get("event_id", UUID.class),
                 kind,
                 row.get("title", String.class),
                 text(row.get("summary_i18n", JSONB.class)),

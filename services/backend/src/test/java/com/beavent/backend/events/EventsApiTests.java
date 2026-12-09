@@ -2,6 +2,7 @@ package com.beavent.backend.events;
 
 import static com.beavent.db.iam.Tables.USERS;
 import static com.beavent.db.iam.Tables.USER_STAFF_ROLES;
+import static com.beavent.db.platform.Tables.FILES;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -9,9 +10,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.beavent.backend.ApiTestSupport;
+import com.beavent.backend.TestTimes;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
@@ -52,8 +53,7 @@ class EventsApiTests extends ApiTestSupport {
      * because the event then ran past local midnight and counted as two days.
      */
     Instant soon(int days) {
-        ZoneId addis = ZoneId.of("Africa/Addis_Ababa");
-        return LocalDate.now(addis).plusDays(days).atTime(10, 0).atZone(addis).toInstant();
+        return TestTimes.addisMorning(days);
     }
 
     Call schedule(Salon salon, String id, Instant start, Instant end) throws Exception {
@@ -238,7 +238,11 @@ class EventsApiTests extends ApiTestSupport {
                                 "answer",
                                 Map.of("en", "Yes, behind the hall."))),
                 "highlights", List.of(Map.of("en", "Live music")),
-                "links", List.of(Map.of("label", "Instagram", "url", "https://instagram.com/example")));
+                "links", List.of(Map.of("label", "Instagram", "url", "https://instagram.com/example")),
+                "cohosts",
+                        List.of(
+                                Map.of("name", "Fendika Collective", "url", "https://fendika.example"),
+                                Map.of("name", "Radio Fana")));
         Call saved = call(
                 put(path(salon, "/" + id + "/content")), content, salon.owner().token());
         assertThat(saved.status()).as(String.valueOf(saved.body())).isEqualTo(200);
@@ -246,6 +250,25 @@ class EventsApiTests extends ApiTestSupport {
                 .isEqualTo("19:30");
         assertThat(saved.body().get("content").get("lineup").get(0).get("name").asString())
                 .isEqualTo("Hana Tesfaye");
+        assertThat(saved.body().get("content").get("cohosts").get(0).get("name").asString())
+                .isEqualTo("Fendika Collective");
+        assertThat(saved.body().get("content").get("cohosts").get(1).has("url"))
+                .as("a co-host's link is optional")
+                .isFalse();
+        assertThat(call(
+                                put(path(salon, "/" + id + "/content")),
+                                Map.of("cohosts", List.of(Map.of("name", "x", "url", "javascript:alert(1)"))),
+                                salon.owner().token())
+                        .status())
+                .as("a co-host's link is a web link")
+                .isEqualTo(400);
+        assertThat(callInvalid(
+                                put(path(salon, "/" + id + "/content")),
+                                Map.of("cohosts", List.of(Map.of("name", " "))),
+                                salon.owner().token())
+                        .status())
+                .as("a co-host needs a name")
+                .isEqualTo(400);
         assertThat(call(
                                 put(path(salon, "/" + id + "/content")),
                                 Map.of("links", List.of(Map.of("label", "x", "url", "javascript:alert(1)"))),
@@ -309,6 +332,100 @@ class EventsApiTests extends ApiTestSupport {
                                 salon.owner().token())
                         .status())
                 .isEqualTo(200);
+    }
+
+    /** A public, clean picture of the organization, as the cover endpoint wants it. */
+    UUID coverPicture(Salon salon) {
+        UUID id = UUID.randomUUID();
+        system.insertInto(FILES)
+                .set(FILES.ID, id)
+                .set(FILES.ORG_ID, salon.id())
+                .set(FILES.PURPOSE, "COVER")
+                .set(FILES.VISIBILITY, "PUBLIC")
+                .set(FILES.BUCKET, "beavent-public")
+                .set(FILES.STORAGE_KEY, "orgs/" + salon.id() + "/" + id + "/original.jpg")
+                .set(FILES.CONTENT_TYPE, "image/jpeg")
+                .set(FILES.SIZE_BYTES, 1000L)
+                .set(FILES.UPLOADED_AT, OffsetDateTime.now())
+                .set(FILES.SCAN_STATUS, "CLEAN")
+                .execute();
+        return id;
+    }
+
+    @Test
+    void aCoverCarriesItsAltTextPerLanguage_readBackByTheOrganizerAndThePublic_andClearsWithTheCover()
+            throws Exception {
+        Salon salon = newSalon("Alt " + UUID.randomUUID().toString().substring(0, 6));
+        String orgSlug = system.resultQuery("SELECT slug::text FROM tenant.organizations WHERE id = ?", salon.id())
+                .fetchOne(0, String.class);
+        String id = ready(salon, "Alt Text Night");
+        String token = salon.owner().token();
+        UUID picture = coverPicture(salon);
+        String cover = "/" + id + "/cover";
+
+        // No alt text until one is given.
+        assertThat(event(salon, id).get("coverAltText")).isEmpty();
+
+        Call set = call(
+                put(path(salon, cover)),
+                Map.of(
+                        "fileId",
+                        picture.toString(),
+                        "altText",
+                        Map.of("en", "  The band on the courtyard stage  ", "am", "ባንዱ በግቢው መድረክ ላይ", "om", "  ")),
+                token);
+        assertThat(set.status()).as(String.valueOf(set.body())).isEqualTo(200);
+        assertThat(set.body().get("coverAltText").get("en").asString()).isEqualTo("The band on the courtyard stage");
+        assertThat(set.body().get("coverAltText").get("am").asString()).isEqualTo("ባንዱ በግቢው መድረክ ላይ");
+        assertThat(set.body().get("coverAltText").has("om"))
+                .as("a blank text is dropped")
+                .isFalse();
+        assertThat(event(salon, id).get("coverAltText").get("en").asString())
+                .isEqualTo("The band on the courtyard stage");
+
+        // Too long, or a bad language code: refused and nothing changes.
+        assertThat(call(
+                                put(path(salon, cover)),
+                                Map.of("fileId", picture.toString(), "altText", Map.of("en", "x".repeat(301))),
+                                token)
+                        .status())
+                .isEqualTo(400);
+        assertThat(call(
+                                put(path(salon, cover)),
+                                Map.of("fileId", picture.toString(), "altText", Map.of("English", "A band")),
+                                token)
+                        .status())
+                .isEqualTo(400);
+        assertThat(event(salon, id).get("coverAltText").get("en").asString())
+                .isEqualTo("The band on the courtyard stage");
+
+        // Public once the event is.
+        assertThat(submit(salon, id, null).text("status")).isEqualTo("PENDING_REVIEW");
+        assertThat(decide(staff("MODERATOR"), id, "APPROVE", "Clear and complete.")
+                        .status())
+                .isEqualTo(200);
+        String page = "/v1/public/events/" + orgSlug + "/"
+                + event(salon, id).get("slug").asString();
+        Call open = call(get(page), null, null);
+        assertThat(open.status()).as(String.valueOf(open.body())).isEqualTo(200);
+        assertThat(open.body().get("coverUrl").asString()).isNotBlank();
+        assertThat(open.body().get("coverAltText").get("en").asString()).isEqualTo("The band on the courtyard stage");
+
+        // Replacing the picture without a text takes the text away; so does taking the cover away.
+        assertThat(call(put(path(salon, cover)), Map.of("fileId", picture.toString()), token)
+                        .body()
+                        .get("coverAltText"))
+                .isEmpty();
+        assertThat(call(
+                                put(path(salon, cover)),
+                                Map.of("fileId", picture.toString(), "altText", Map.of("en", "Again")),
+                                token)
+                        .status())
+                .isEqualTo(200);
+        Call cleared = call(put(path(salon, cover)), Map.of("altText", Map.of("en", "Orphan")), token);
+        assertThat(cleared.status()).as(String.valueOf(cleared.body())).isEqualTo(200);
+        assertThat(cleared.body().get("coverAltText")).isEmpty();
+        assertThat(call(get(page), null, null).body().get("coverAltText")).isEmpty();
     }
 
     @Test
@@ -526,9 +643,8 @@ class EventsApiTests extends ApiTestSupport {
 
         // Staff see it, with who and when; the wrong staff cannot decide; a reason is needed.
         String moderator = staff("MODERATOR");
-        JsonNode queue = call(get("/v1/admin/events"), null, moderator).body().get("items");
         JsonNode mine = null;
-        for (JsonNode e : queue) {
+        for (JsonNode e : allItems("/v1/admin/events", moderator)) {
             if (e.get("id").asString().equals(first)) mine = e;
         }
         assertThat(mine).as("in the queue").isNotNull();

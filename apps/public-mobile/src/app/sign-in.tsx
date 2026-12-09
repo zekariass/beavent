@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
 
-import { Screen, SignInPanel, Text, useApp } from "@beavent/native";
+import { Screen, SignInPanel, useApp } from "@beavent/native";
 
 /** Sign-in (C-6) as a modal: closes itself once the person is signed in, returning to what they were doing. */
 export default function SignInScreen() {
@@ -12,10 +12,7 @@ export default function SignInScreen() {
   }, [signedIn, router]);
   return (
     <Screen edges={[]}>
-      <Text role="body" tone="muted">
-        {t("mobile.signIn.hint")}
-      </Text>
-      <SignInPanel askName />
+      <SignInPanel askName intro={t("mobile.signIn.hint")} />
     </Screen>
   );
 }

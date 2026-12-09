@@ -10,6 +10,7 @@ import static com.beavent.db.payments.Tables.REFUNDS;
 import static com.beavent.db.tenant.Tables.ORGANIZATIONS;
 
 import com.beavent.backend.commerce.CashDrawers;
+import com.beavent.backend.commerce.RefundScope;
 import com.beavent.backend.payments.Refunds;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.Audit;
@@ -22,6 +23,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.jooq.DSLContext;
@@ -50,7 +52,14 @@ public class OrderRefunds {
             int refundedQuantity,
             long totalMinor,
             long refundedMinor,
+            long refundableMinor,
             boolean product) {}
+
+    /**
+     * Why what is left to give back is less than what is left of the lines (an open code, today {@code
+     * PASS_FUTURE_DATES_ONLY}: a series pass gives back only the dates still to come).
+     */
+    public record RefundableNote(String code, int itemsLeft, int itemsTotal) {}
 
     /** A refund that was made for the order. */
     public record Past(UUID id, long amountMinor, String method, String status, String reason, Instant at) {}
@@ -70,7 +79,8 @@ public class OrderRefunds {
             long feesMinor,
             Map<String, Integer> feeBackBps,
             List<Line> lines,
-            List<Past> refunds) {}
+            List<Past> refunds,
+            RefundableNote refundableNote) {}
 
     public record LineRequest(UUID lineId, int quantity, boolean restock) {}
 
@@ -102,6 +112,7 @@ public class OrderRefunds {
     private final CashDrawers drawers;
     private final Stock stock;
     private final Audit audit;
+    private final List<RefundScope> scopes;
 
     OrderRefunds(
             DSLContext dsl,
@@ -109,13 +120,26 @@ public class OrderRefunds {
             Refunds refunds,
             CashDrawers drawers,
             Stock stock,
-            Audit audit) {
+            Audit audit,
+            List<RefundScope> scopes) {
         this.dsl = dsl;
         this.transactions = transactions;
         this.refunds = refunds;
         this.drawers = drawers;
         this.stock = stock;
         this.audit = audit;
+        this.scopes = scopes;
+    }
+
+    /** What a sale's own module says a refund of the whole of it gives back, with the module that said it. */
+    private record Owned(RefundScope owner, RefundScope.Scope scope) {}
+
+    private Owned scopeOf(UUID orgId, UUID orderId, Instant now) {
+        for (RefundScope owner : scopes) {
+            Optional<RefundScope.Scope> scope = owner.scope(orgId, orderId, now);
+            if (scope.isPresent()) return new Owned(owner, scope.get());
+        }
+        return null;
     }
 
     /** What can be given back for an order. */
@@ -128,7 +152,9 @@ public class OrderRefunds {
         UUID orgId = access.orgId();
         var order = order(access, orderId);
         List<Refunds.Tender> tenders = refunds.tenders(orgId, orderId);
-        List<Line> lines = lines(orderId);
+        Owned owned = scopeOf(orgId, orderId, Instant.now());
+        List<Line> lines =
+                lines(orderId, owned == null ? Map.of() : owned.scope().lineMinor());
         long tenderLeft =
                 tenders.stream().mapToLong(Refunds.Tender::refundableMinor).sum();
         long linesLeft = lines.stream()
@@ -155,13 +181,24 @@ public class OrderRefunds {
                 order.getCustomerId(),
                 paid,
                 refunded,
-                refundableOf(order.getStatus(), tenderLeft, linesLeft),
+                refundableOf(order.getStatus(), tenderLeft, owned == null ? linesLeft : whole(owned, linesLeft)),
                 open,
                 order.getCustomerId() != null,
                 feesOn(orderId),
                 feeBackBps(orgId),
                 lines,
-                past);
+                past,
+                owned == null
+                        ? null
+                        : new RefundableNote(
+                                owned.scope().code(),
+                                owned.scope().itemsLeft(),
+                                owned.scope().itemsTotal()));
+    }
+
+    /** What a refund of the whole of the sale gives back: the scope's amount, never more than is left of the lines. */
+    private static long whole(Owned owned, long linesLeft) {
+        return Math.min(linesLeft, owned.scope().totalMinor());
     }
 
     /** Gives money back for an order, and puts goods back in stock when asked. */
@@ -174,8 +211,15 @@ public class OrderRefunds {
                 : request.key().strip();
         boolean credit = "CREDIT".equals(request.destination());
 
+        // A whole refund of a pass made before under this key gives back nothing more (and settles what a stop left).
+        Repeat again = transactions.execute(status -> repeated(access, orderId, key, now));
+        if (again != null) {
+            again.owner().refunded(orgId, orderId, now);
+            return again.result();
+        }
+
         // 1. What is asked for, checked against what is left, and where each part of it comes from.
-        Plan plan = transactions.execute(status -> plan(access, orderId, request, credit));
+        Plan plan = transactions.execute(status -> plan(access, orderId, request, credit, now));
 
         // A large refund in one action needs a fresh one-time code (SEC-06, plan 9.2); a small one does not, and
         // neither
@@ -201,6 +245,9 @@ public class OrderRefunds {
                     key,
                     now));
         }
+
+        // The parts of a pass this refund paid for are settled and their tickets taken back (safe to repeat).
+        if (plan.settles() != null) plan.settles().refunded(orgId, orderId, now);
 
         // 3. Cash out of the drawer, goods back on the shelf, and the audit trail.
         transactions.executeWithoutResult(status -> {
@@ -236,14 +283,7 @@ public class OrderRefunds {
             }
         });
 
-        long feeBack = transactions.execute(status -> dsl.select(org.jooq.impl.DSL.coalesce(
-                        org.jooq.impl.DSL.sum(FEE_RETURNS.FEE_MINOR.plus(FEE_RETURNS.VAT_MINOR)),
-                        java.math.BigDecimal.ZERO))
-                .from(FEE_RETURNS)
-                .where(FEE_RETURNS.REFUND_ID.in(
-                        done.stream().map(Refunds.Given::refundId).toList()))
-                .fetchSingle(0, java.math.BigDecimal.class)
-                .longValueExact());
+        long feeBack = feeBackOf(done.stream().map(Refunds.Given::refundId).toList());
         long cashBack = 0;
         List<Given> given = new ArrayList<>();
         for (int i = 0; i < done.size(); i++) {
@@ -252,6 +292,51 @@ public class OrderRefunds {
             if (done.get(i).method().equals("CASH")) cashBack += amount;
         }
         return new Result(orderId, plan.totalMinor(), feeBack, cashBack, given);
+    }
+
+    private long feeBackOf(List<UUID> refundIds) {
+        return transactions.execute(status -> dsl.select(org.jooq.impl.DSL.coalesce(
+                        org.jooq.impl.DSL.sum(FEE_RETURNS.FEE_MINOR.plus(FEE_RETURNS.VAT_MINOR)),
+                        java.math.BigDecimal.ZERO))
+                .from(FEE_RETURNS)
+                .where(FEE_RETURNS.REFUND_ID.in(refundIds))
+                .fetchSingle(0, java.math.BigDecimal.class)
+                .longValueExact());
+    }
+
+    private record Repeat(RefundScope owner, Result result) {}
+
+    /**
+     * The answer to a repeated whole refund of a pass: when a refund under {@code key} already gave back a line that
+     * carries the pass's dates, nothing more is given and the answer is what was given then; otherwise null.
+     */
+    private Repeat repeated(OrgAccess access, UUID orderId, String key, Instant now) {
+        UUID orgId = access.orgId();
+        order(access, orderId);
+        Owned owned = scopeOf(orgId, orderId, now);
+        if (owned == null) return null;
+        var rows = dsl.selectFrom(REFUNDS)
+                .where(REFUNDS.ORDER_ID.eq(orderId))
+                .and(REFUNDS.IDEMPOTENCY_KEY.startsWith("order:" + key + ":"))
+                .fetch();
+        if (rows.isEmpty()) return null;
+        var lines = com.beavent.db.payments.Tables.REFUND_LINES;
+        boolean whole = dsl.fetchExists(
+                lines,
+                lines.REFUND_ID
+                        .in(rows.map(r -> r.getId()))
+                        .and(lines.ORDER_LINE_ID.in(owned.scope().itemLines())));
+        if (!whole) return null;
+        List<Given> given = new ArrayList<>();
+        long total = 0;
+        long cash = 0;
+        for (var r : rows) {
+            given.add(new Given(r.getMethod(), r.getAmountMinor(), r.getStatus().equals("SUCCEEDED")));
+            total += r.getAmountMinor();
+            if (r.getMethod().equals("CASH")) cash += r.getAmountMinor();
+        }
+        long feeBack = feeBackOf(rows.map(r -> r.getId()));
+        return new Repeat(owned.owner(), new Result(orderId, total, feeBack, cash, given));
     }
 
     // --- planning --------------------------------------------------------------------------------------------------
@@ -267,9 +352,10 @@ public class OrderRefunds {
             UUID customerId,
             UUID locationId,
             UUID sessionId,
-            String currency) {}
+            String currency,
+            RefundScope settles) {}
 
-    private Plan plan(OrgAccess access, UUID orderId, Request request, boolean credit) {
+    private Plan plan(OrgAccess access, UUID orderId, Request request, boolean credit, Instant now) {
         UUID orgId = access.orgId();
         var order = order(access, orderId);
         if (credit && order.getCustomerId() == null) {
@@ -280,11 +366,14 @@ public class OrderRefunds {
                 .toList();
         long tenderLeft =
                 tenders.stream().mapToLong(Refunds.Tender::refundableMinor).sum();
-        List<Line> lines = lines(orderId);
+        Owned owned = scopeOf(orgId, orderId, now);
+        List<Line> lines =
+                lines(orderId, owned == null ? Map.of() : owned.scope().lineMinor());
         long linesLeft = lines.stream()
                 .mapToLong(l -> l.totalMinor() - l.refundedMinor())
                 .sum();
         long left = refundableOf(order.getStatus(), tenderLeft, linesLeft);
+        boolean wholeScope = false;
 
         // What each requested line comes to: its share of what is left on it.
         List<Refunds.LineShare> wanted = new ArrayList<>();
@@ -302,6 +391,33 @@ public class OrderRefunds {
                 }
                 int remainingQuantity = line.quantity() - line.refundedQuantity();
                 long remainingAmount = line.totalMinor() - line.refundedMinor();
+                if (owned != null && owned.scope().lineMinor().containsKey(line.id())) {
+                    // A line of a pass is given back whole and only for what the pass still owes: the dates to come.
+                    if (lr.quantity() != remainingQuantity) {
+                        throw new ApiException(
+                                ProblemCode.VALIDATION_FAILED,
+                                "A pass is given back whole, for the dates still to come. To give part of its price"
+                                        + " back, give an amount.");
+                    }
+                    long capped =
+                            Math.min(remainingAmount, owned.scope().lineMinor().get(line.id()));
+                    if (capped <= 0
+                            && owned.scope().totalMinor() > 0
+                            && !owned.scope().itemLines().contains(line.id())) {
+                        continue; // a fee line of a pass with nothing to give back is simply left out
+                    }
+                    if (capped <= 0) {
+                        throw new ApiException(
+                                owned.scope().totalMinor() <= 0 ? ProblemCode.CONFLICT : ProblemCode.VALIDATION_FAILED,
+                                owned.scope().totalMinor() <= 0
+                                        ? "There is nothing left to give back."
+                                        : line.description() + " has nothing left to give back.");
+                    }
+                    wanted.add(new Refunds.LineShare(line.id(), 0, capped));
+                    total += capped;
+                    wholeScope |= owned.scope().itemLines().contains(line.id());
+                    continue;
+                }
                 if (lr.quantity() < 1 || lr.quantity() > remainingQuantity) {
                     throw new ApiException(
                             ProblemCode.VALIDATION_FAILED,
@@ -326,6 +442,22 @@ public class OrderRefunds {
             }
         } else {
             total = request.amountMinor();
+            if (owned != null && total > 0 && total == owned.scope().totalMinor()) {
+                // The amount the business was shown as "what is left" of a pass is the whole refund of it.
+                for (Line line : lines) {
+                    long part = Math.min(
+                            line.totalMinor() - line.refundedMinor(),
+                            owned.scope().lineMinor().getOrDefault(line.id(), 0L));
+                    if (part > 0 && owned.scope().lineMinor().containsKey(line.id())) {
+                        wanted.add(new Refunds.LineShare(line.id(), 0, part));
+                        wholeScope |= owned.scope().itemLines().contains(line.id());
+                    }
+                }
+                if (wanted.stream().mapToLong(Refunds.LineShare::amountMinor).sum() != total) {
+                    wanted.clear();
+                    wholeScope = false;
+                }
+            }
         }
         if (total <= 0 || total > left) {
             throw new ApiException(
@@ -383,7 +515,8 @@ public class OrderRefunds {
                 order.getCustomerId(),
                 order.getLocationId(),
                 sessionId,
-                order.getCurrencyCode().trim());
+                order.getCurrencyCode().trim(),
+                wholeScope ? owned.owner() : null);
     }
 
     /** A payment taken online, through the provider (not at the counter, not a gift card or the customer's credit). */
@@ -452,7 +585,8 @@ public class OrderRefunds {
         return o;
     }
 
-    private List<Line> lines(UUID orderId) {
+    /** The lines of a sale; {@code caps} says how much of a line can be given back when that is less than its balance. */
+    private List<Line> lines(UUID orderId, Map<UUID, Long> caps) {
         return dsl.selectFrom(ORDER_LINES)
                 .where(ORDER_LINES.ORDER_ID.eq(orderId))
                 .and(ORDER_LINES.STATUS.eq("ACTIVE"))
@@ -466,6 +600,8 @@ public class OrderRefunds {
                         l.getRefundedQuantity(),
                         l.getTotalMinor(),
                         l.getRefundedMinor(),
+                        Math.min(
+                                l.getTotalMinor() - l.getRefundedMinor(), caps.getOrDefault(l.getId(), Long.MAX_VALUE)),
                         l.getLineType().equals("PRODUCT")));
     }
 }

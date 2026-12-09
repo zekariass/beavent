@@ -9,7 +9,7 @@ import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.RateLimiter;
 import com.beavent.backend.platform.SmsGateway;
 import com.beavent.db.iam.tables.records.AuthChallengesRecord;
-import java.time.Duration;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -47,10 +47,10 @@ public class Otps {
     private final DSLContext dsl;
     private final TransactionTemplate transactions;
     private final Crypto crypto;
-    private final RateLimiter rateLimiter;
     private final SmsGateway sms;
     private final EmailGateway email;
     private final IdentityProperties.Otp config;
+    private final OtpCaps caps;
     private final JsonMapper json;
 
     Otps(
@@ -61,14 +61,15 @@ public class Otps {
             SmsGateway sms,
             EmailGateway email,
             IdentityProperties properties,
+            MeterRegistry meters,
             JsonMapper json) {
         this.dsl = dsl;
         this.transactions = transactions;
         this.crypto = crypto;
-        this.rateLimiter = rateLimiter;
         this.sms = sms;
         this.email = email;
         this.config = properties.otp();
+        this.caps = new OtpCaps(config, rateLimiter, meters);
         this.json = json;
     }
 
@@ -82,16 +83,27 @@ public class Otps {
             String ipAddress,
             String language,
             Map<String, Object> extraContext) {
+        return request(phone, emailAddress, purpose, channel, userId, ipAddress, language, extraContext, config.ttl());
+    }
+
+    /** Like the plain request, with a life of its own for the code (a phone number change allows ten minutes). */
+    public Challenge request(
+            String phone,
+            String emailAddress,
+            String purpose,
+            String channel,
+            UUID userId,
+            String ipAddress,
+            String language,
+            Map<String, Object> extraContext,
+            java.time.Duration ttl) {
         String target = phone != null ? phone : emailAddress.strip().toLowerCase(java.util.Locale.ROOT);
         String destination = crypto.destinationHash(target);
-        rateLimiter.hit("otp:destination:" + destination, config.perPhonePerHour(), Duration.ofHours(1));
-        if (ipAddress != null) {
-            rateLimiter.hit("otp:ip:" + ipAddress, config.perIpPerHour(), Duration.ofHours(1));
-        }
+        caps.check(destination, phone, ipAddress);
         String code = Crypto.randomDigits(config.codeLength());
         UUID id = UUID.randomUUID();
         Instant now = Instant.now();
-        Instant expires = now.plus(config.ttl());
+        Instant expires = now.plus(ttl);
         Map<String, Object> context = new java.util.HashMap<>(extraContext == null ? Map.of() : extraContext);
         context.put(phone != null ? "phone" : "email", target);
         transactions.executeWithoutResult(status -> {
@@ -120,9 +132,11 @@ public class Otps {
         });
         if (phone != null) {
             sms.send(phone, SmsGateway.Channel.valueOf(channel), message(code, language));
+            caps.sent(channel, caps.isForeign(phone));
         } else {
             email.send(
                     target, "am".equals(language) ? "የBeavent ማረጋገጫ ኮድ" : "Your Beavent code", message(code, language));
+            caps.sent(channel, false);
         }
         return new Challenge(id, expires, now.plus(config.resendAfter()), channel, config.codeLength());
     }

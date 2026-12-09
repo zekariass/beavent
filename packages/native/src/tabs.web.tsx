@@ -36,11 +36,13 @@ export function BeaventTabs({ tabs, title }: BeaventTabsProps) {
             <Text role="title2" style={{ marginEnd: "auto", flexShrink: 0 }}>
               {title ?? t("app.name")}
             </Text>
-            {tabs.map((tab) => (
-              <TabTrigger key={tab.name} name={tab.name} href={tab.href as never} asChild>
-                <TabButton>{t(tab.label)}</TabButton>
-              </TabTrigger>
-            ))}
+            {tabs
+              .filter((tab) => !tab.hidden)
+              .map((tab) => (
+                <TabTrigger key={tab.name} name={tab.name} href={tab.href as never} asChild>
+                  <TabButton>{t(tab.label)}</TabButton>
+                </TabTrigger>
+              ))}
           </View>
         </View>
       </TabList>

@@ -13,11 +13,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The signed-in person's saved places (the Saved tab). */
+/** The signed-in person's saved places and events (the Saved tab). */
 @RestController
 class SavedController {
 
-    record SavedList(List<Saved.Entry> items) {}
+    record SavedList(List<Saved.Entry> items, List<Saved.EventEntry> events) {}
 
     private final Saved saved;
 
@@ -27,7 +27,9 @@ class SavedController {
 
     @GetMapping("/v1/me/saved")
     SavedList list(@AuthenticationPrincipal Jwt jwt) {
-        return new SavedList(saved.list(UUID.fromString(jwt.getSubject()), Instant.now()));
+        UUID user = UUID.fromString(jwt.getSubject());
+        Instant now = Instant.now();
+        return new SavedList(saved.list(user, now), saved.events(user, now));
     }
 
     @PutMapping("/v1/me/saved/locations/{locationId}")
@@ -39,6 +41,18 @@ class SavedController {
     @DeleteMapping("/v1/me/saved/locations/{locationId}")
     ResponseEntity<Void> unsave(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID locationId) {
         saved.unsave(UUID.fromString(jwt.getSubject()), locationId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/v1/me/saved/events/{eventId}")
+    ResponseEntity<Void> saveEvent(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID eventId) {
+        saved.saveEvent(UUID.fromString(jwt.getSubject()), eventId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/v1/me/saved/events/{eventId}")
+    ResponseEntity<Void> unsaveEvent(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID eventId) {
+        saved.unsaveEvent(UUID.fromString(jwt.getSubject()), eventId);
         return ResponseEntity.noContent().build();
     }
 }

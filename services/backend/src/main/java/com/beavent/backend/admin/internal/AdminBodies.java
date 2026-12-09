@@ -101,7 +101,16 @@ public final class AdminBodies {
             Instant createdAt,
             Instant lastLoginAt,
             boolean isStaff,
-            int membershipCount) {}
+            int membershipCount,
+            int activeSessions,
+            List<UserOrg> organizations,
+            Instant phoneChangedAt) {}
+
+    /** An organization the person belongs to, so support sees what a suspension would reach. */
+    public record UserOrg(UUID orgId, String displayName, boolean isOwner) {}
+
+    /** What an account action did; the person's status afterwards and how many sessions it ended. */
+    public record AccountAction(UUID userId, String status, int sessionsEnded) {}
 
     public record Decision(
             @NotNull @Pattern(regexp = "APPROVE|REJECT|REQUEST_INFO")
@@ -233,6 +242,41 @@ public final class AdminBodies {
             @Min(1) long amountMinor,
             @NotBlank @Size(max = 120) String reference) {}
 
+    /** A shared public venue organizers can pick for their events (plan 6.1). */
+    public record Venue(
+            UUID id,
+            String marketCode,
+            Map<String, String> name,
+            Map<String, String> landmark,
+            String addressLine,
+            String city,
+            UUID areaId,
+            String areaName,
+            Double latitude,
+            Double longitude,
+            Integer capacity,
+            Map<String, String> accessibility,
+            String timezone,
+            String status,
+            int liveEvents,
+            Instant updatedAt) {}
+
+    public record VenueInput(
+            String marketCode,
+            @NotNull Map<String, String> name,
+            Map<String, String> landmark,
+            @Size(max = 200) String addressLine,
+            @Size(max = 80) String city,
+            UUID areaId,
+            @Min(-90) @Max(90) Double latitude,
+            @Min(-180) @Max(180) Double longitude,
+            @Min(1) @Max(1000000) Integer capacity,
+            Map<String, String> accessibility,
+            Boolean confirmLiveEvents) {}
+
+    public record VenueArchive(
+            @NotBlank @Size(min = 5, max = 500) String reason) {}
+
     /** What a market gives back of the platform's fee for one kind of refund (plan 5.4). */
     public record FeePolicy(String marketCode, String cause, int returnedBps, Instant updatedAt) {}
 
@@ -290,4 +334,57 @@ public final class AdminBodies {
             @NotBlank @Size(min = 10, max = 1000) String evidence) {}
 
     public record Suspension(@NotBlank @Size(max = 500) String reason) {}
+
+    /** A market in the staff member's scope (plan 9.5). */
+    public record MarketSummary(
+            UUID id, String code, String name, String status, String defaultCurrency, Instant launchedAt) {}
+
+    /** Who confirmed a manual gate, when, and what they checked. */
+    public record GateConfirmation(UUID checkedBy, Instant checkedAt, String note) {}
+
+    /** One activation gate of a market (doc 06 section 4) and what the software found. */
+    public record ReadinessGate(
+            String code,
+            String kind,
+            String status,
+            String detail,
+            String evidence,
+            String owner,
+            String reference,
+            boolean confirmable,
+            GateConfirmation confirmation) {}
+
+    public record ReadinessCount(int met, int notMet, int manual, int unknown) {}
+
+    public record MarketReadiness(
+            UUID marketId,
+            String marketCode,
+            String marketStatus,
+            String overall,
+            Instant evaluatedAt,
+            ReadinessCount counts,
+            List<ReadinessGate> gates) {}
+
+    /** Support hours are local times ({@code HH:mm-HH:mm}) in {@code timezone}; response targets are ISO-8601 durations. */
+    public record SupportHours(String normal, String eventDay, String normalDays) {}
+
+    public record SupportFirstResponse(String sev1, String sev2, String sev2EventDay, String sev3) {}
+
+    public record SupportPilotPace(int businessesPerWeek, int organizersPerWeek, int pilotMinWeeks) {}
+
+    /** The effective values of {@code beavent.support.*} (read only). */
+    public record SupportSettings(
+            String contact,
+            String timezone,
+            SupportHours hours,
+            SupportFirstResponse firstResponse,
+            String weeklyReviewDay,
+            SupportPilotPace pilotPace) {}
+
+    public record GateConfirm(
+            @NotBlank @Size(min = 3, max = 500) String note) {}
+
+    public record MarketStatusChange(
+            @NotBlank @Size(max = 20) String status,
+            @NotBlank @Size(min = 5, max = 500) String reason) {}
 }

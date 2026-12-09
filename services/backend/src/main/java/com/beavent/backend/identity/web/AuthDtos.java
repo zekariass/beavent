@@ -50,6 +50,12 @@ final class AuthDtos {
             @NotNull @Pattern(regexp = "^[0-9]{4,8}$") String code,
             @Valid DeviceInfo device) {}
 
+    record OAuthNonceRequestBody(
+            @NotNull @Pattern(regexp = "google|apple") String provider,
+            @NotNull @Pattern(regexp = CLIENT_APP) String clientApp) {}
+
+    record OAuthNonceBody(String nonce, Instant expiresAt) {}
+
     record OAuthLoginBody(
             @NotBlank String idToken,
             @NotBlank String nonce,
@@ -64,6 +70,26 @@ final class AuthDtos {
             @NotNull UUID challengeId,
             @NotNull @Pattern(regexp = "^[0-9]{4,8}$") String code) {}
 
+    record PhoneChangeRequestBody(
+            @NotNull @Pattern(regexp = PHONE) String phone,
+            @Pattern(regexp = "^[a-z]{2}$") String language) {}
+
+    record PhoneChangeConfirmBody(
+            @NotNull UUID challengeId,
+            @NotNull @Pattern(regexp = "^[0-9]{4,8}$") String code) {}
+
+    record PhoneChangeResultBody(MeBody user, int otherSessionsEnded, Instant sensitiveActionsHeldUntil) {}
+
+    record EmailChangeRequestBody(
+            @NotNull @Email @Size(max = 254) String email,
+            @Pattern(regexp = "^[a-z]{2}$") String language) {}
+
+    record EmailChangeConfirmBody(
+            @NotNull UUID challengeId,
+            @NotNull @Pattern(regexp = "^[0-9]{4,8}$") String code) {}
+
+    record EmailChangeResultBody(MeBody user, int otherSessionsEnded, Instant sensitiveActionsHeldUntil) {}
+
     record MembershipBody(
             UUID orgId,
             String orgName,
@@ -71,7 +97,8 @@ final class AuthDtos {
             String roleCode,
             String roleName,
             boolean isOwner,
-            List<String> capabilities) {}
+            List<String> capabilities,
+            List<String> permissions) {}
 
     record MeBody(
             UUID id,

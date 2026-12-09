@@ -24,6 +24,8 @@ otpRequest:
         $ref: ../common/responses.yaml#/BadRequest
       '401':
         $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
       '429':
         $ref: ../common/responses.yaml#/TooManyRequests
 otpVerify:
@@ -53,11 +55,41 @@ otpVerify:
         $ref: ../common/responses.yaml#/Forbidden
       '429':
         $ref: ../common/responses.yaml#/TooManyRequests
+oauthNonce:
+  post:
+    tags: [Auth]
+    operationId: issueOAuthNonce
+    summary: Get a single-use nonce for a Google or Apple sign-in
+    description: >-
+      The app puts the nonce into the provider sign-in request (Google as is, Apple as its SHA-256 hex) and then sends
+      the same value with the ID token to `/v1/auth/oauth/{provider}`. The nonce is chosen by the server, lives five
+      minutes, belongs to one provider and one client app, and works once. Rate limited per IP.
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/OAuthNonceRequest
+    responses:
+      '201':
+        description: Nonce issued.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/OAuthNonce
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
 oauthLogin:
   post:
     tags: [Auth]
     operationId: signInWithProvider
     summary: Sign in with Google or Apple
+    description: >-
+      The `nonce` must be one issued by `/v1/auth/oauth/nonce` for this provider and client app, still unused and
+      unexpired; it is used up by this call, successful or not. Otherwise `401`.
     security: []
     parameters:
       - name: provider
@@ -133,7 +165,9 @@ stepUp:
     tags: [Auth]
     operationId: stepUp
     summary: Re-confirm identity before a sensitive action
-    description: Returns an access token with assurance STEP_UP valid for 5 minutes (payout account changes, large refunds, exports).
+    description: >-
+      Returns an access token with assurance STEP_UP valid for 5 minutes (payout account changes, large refunds,
+      exports). Answers `403` for 24 hours after the person changed their phone number or email (`POST /v1/me/phone-change`, `POST /v1/me/email-change`).
     requestBody:
       required: true
       content:
@@ -151,6 +185,8 @@ stepUp:
         $ref: ../common/responses.yaml#/BadRequest
       '401':
         $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
 jwks:
   get:
     tags: [Auth]
@@ -237,6 +273,141 @@ meSession:
         $ref: ../common/responses.yaml#/Unauthorized
       '404':
         $ref: ../common/responses.yaml#/NotFound
+mePhoneChange:
+  post:
+    tags: [Me]
+    operationId: requestPhoneChange
+    summary: Start changing the phone number that signs you in
+    description: >-
+      Step 1 of 2. Needs a step-up token (a fresh code on the number or email you sign in with now: `403
+      STEP_UP_REQUIRED` otherwise). Sends a one-time code to the NEW number (10 minutes, 5 tries, counts towards the
+      sign-in code limits). The new number must not belong to another account (`409`). Staff accounts cannot use it.
+      For 24 hours after a change the platform gives no step-up tokens (`403`), so a second change or any action that
+      needs a fresh code waits.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/PhoneChangeRequest
+    responses:
+      '202':
+        description: Code sent to the new number.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/OtpChallenge
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+mePhoneChangeConfirm:
+  post:
+    tags: [Me]
+    operationId: confirmPhoneChange
+    summary: Finish changing the phone number with the code sent to the new number
+    description: >-
+      Step 2 of 2, from the same session that asked. Changes the number, signs the person out of every OTHER session,
+      tells the old number and the verified email what happened, and holds actions that need a fresh code for 24
+      hours. A code works once: sending it again answers `401` and changes nothing.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/PhoneChangeConfirm
+    responses:
+      '200':
+        description: The number is changed.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/PhoneChangeResult
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+meEmailChange:
+  post:
+    tags: [Me]
+    operationId: requestEmailChange
+    summary: Start adding or changing the email address that signs you in
+    description: >-
+      Step 1 of 2. Needs a step-up token (a fresh code on the phone or verified email you sign in with now: `403
+      STEP_UP_REQUIRED` otherwise). Sends a one-time code to the NEW address (10 minutes, 5 tries, counts towards the
+      sign-in code limits and the per-person and per-address limits of this route). The address is trimmed and
+      lower-cased; it must be plain ASCII, at most 254 characters, with a real domain and no `+tag` (`400`; a `+` is
+      refused so one inbox cannot sit on two accounts). It must not be the verified address of another account (`409`;
+      compared without any `+tag` the other address carries). An unverified copy typed into another profile does not
+      block it. Staff accounts cannot use it (`403`). For 24 hours after a change of the phone number or the email the
+      platform gives no step-up tokens (`403`), so a second change or any action that needs a fresh code waits.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EmailChangeRequest
+    responses:
+      '202':
+        description: Code sent to the new address.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/OtpChallenge
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+meEmailChangeConfirm:
+  post:
+    tags: [Me]
+    operationId: confirmEmailChange
+    summary: Finish adding or changing the email address with the code sent to the new address
+    description: >-
+      Step 2 of 2, from the same session that asked. Sets the address (verified now), signs the person out of every
+      OTHER session, tells the old verified email and the verified phone what happened, and holds actions that need a
+      fresh code for 24 hours. A code works once: sending it again answers `401` and changes nothing.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EmailChangeConfirm
+    responses:
+      '200':
+        description: The address is set.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EmailChangeResult
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
 meDevices:
   post:
     tags: [Me]

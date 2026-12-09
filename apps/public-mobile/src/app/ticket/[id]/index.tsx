@@ -16,12 +16,15 @@ import {
 import { color, radius, space } from "@beavent/ui";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Linking, Platform, StyleSheet, View } from "react-native";
 
+import { ReviewPrompt } from "@/components/reviews/review-prompt";
 import { QrCode } from "@/components/wallet/qr-code";
+import { calendarUrl, directionsUrl, entryEnd, safeJoinUrl } from "@/wallet/actions.ts";
+import { outcome } from "@/wallet/api.ts";
 import { eventWhen, momentText, placeText } from "@/wallet/format.ts";
-import { hasCode, passKind, staleNotice } from "@/wallet/model.ts";
-import { usePass } from "@/wallet/use-pass.ts";
+import { canJoin, hasCode, passKind, placeOf, staleNotice } from "@/wallet/model.ts";
+import { usePass, useSteps } from "@/wallet/use-pass.ts";
 import { useBrightScreen } from "@/wallet/use-brightness.ts";
 
 /**
@@ -38,8 +41,12 @@ export default function TicketPassScreen() {
   const pass = usePass(id);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [joining, setJoining] = useState(false);
+  const [joinNote, setJoinNote] = useState<{ tone: "info" | "danger"; text: string } | null>(null);
+  const [openProblem, setOpenProblem] = useState<string | null>(null);
 
   const entry = pass.entry;
+  const steps = useSteps(id, pass.now);
   const code = entry ? hasCode(entry, pass.now) : false;
   useBrightScreen(code);
   const header = <Stack.Screen options={{ title: t("wallet.pass.title") }} />;
@@ -100,7 +107,16 @@ export default function TicketPassScreen() {
   const kind = passKind(ticket, pass.now);
   const { event } = ticket;
   const when = eventWhen(event, display);
-  const place = entry.place ? placeText(entry.place, language) : null;
+  const venue = placeOf(ticket);
+  const place = venue ? placeText(venue, language) : null;
+  const upcoming = kind === "valid";
+  const directions =
+    upcoming && venue
+      ? directionsUrl(
+          venue,
+          Platform.OS === "ios" ? "ios" : Platform.OS === "android" ? "android" : "other",
+        )
+      : null;
   const notice = staleNotice(
     { refreshed: pass.refreshed, savedAt: entry.checkedAt ?? null },
     pass.now,
@@ -122,6 +138,69 @@ export default function TicketPassScreen() {
       setProblem(t("events.transfer.offline"));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function openUrl(url: string) {
+    setOpenProblem(null);
+    try {
+      await Linking.openURL(url);
+    } catch {
+      setOpenProblem(t("wallet.pass.open.error"));
+    }
+  }
+
+  function addToCalendar() {
+    void openUrl(
+      calendarUrl({
+        title: event.title,
+        startsAt: event.startsAt,
+        endsAt: entryEnd(ticket),
+        place: venue,
+        details: t("wallet.pass.calendar.details", {
+          type: localized(ticket.ticketType.name, language),
+          serial: ticket.serial,
+          order: ticket.orderNumber,
+        }),
+      }),
+    );
+  }
+
+  // The join link is asked for only when the person taps: it is never saved on the phone, never in a list, never logged.
+  async function join() {
+    setJoining(true);
+    setJoinNote(null);
+    try {
+      const r = await outcome(() =>
+        api.GET("/v1/me/tickets/{ticketId}/online", { params: { path: { ticketId: ticket.id } } }),
+      );
+      if (!r.ok) {
+        setJoinNote({
+          tone: "danger",
+          text: t(
+            r.kind === "notFound" ? "wallet.pass.join.unavailable" : "wallet.pass.join.error",
+          ),
+        });
+        return;
+      }
+      const link = r.value.available ? safeJoinUrl(r.value.url) : null;
+      if (!link) {
+        setJoinNote({
+          tone: "info",
+          text: r.value.revealAt
+            ? t("wallet.pass.join.soon", { time: momentText(r.value.revealAt, display) })
+            : t("wallet.pass.join.unavailable"),
+        });
+        return;
+      }
+      if (r.value.instructions)
+        setJoinNote({
+          tone: "info",
+          text: t("wallet.pass.join.instructions", { text: r.value.instructions }),
+        });
+      await openUrl(link);
+    } finally {
+      setJoining(false);
     }
   }
 
@@ -149,6 +228,46 @@ export default function TicketPassScreen() {
         <DualLine value={when.time} />
       </View>
 
+      {canJoin(ticket, pass.now) ? (
+        <View style={{ gap: space[3] }}>
+          <Button
+            variant="primary"
+            label={t("wallet.pass.join")}
+            loading={joining}
+            disabled={pass.offline}
+            onPress={() => void join()}
+          />
+          {joinNote ? <Banner tone={joinNote.tone}>{joinNote.text}</Banner> : null}
+        </View>
+      ) : null}
+
+      {steps && kind === "valid" ? (
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginHorizontal: -space[2],
+          }}
+        >
+          <Button
+            variant="tertiary"
+            label={t("wallet.pass.step.previous")}
+            disabled={!steps.previous}
+            onPress={() => steps.previous && router.replace(`/ticket/${steps.previous}`)}
+          />
+          <Text role="label" tone="muted" numeric>
+            {t("wallet.pass.step", { n: steps.position, total: steps.total })}
+          </Text>
+          <Button
+            variant="tertiary"
+            label={t("wallet.pass.step.next")}
+            disabled={!steps.next}
+            onPress={() => steps.next && router.replace(`/ticket/${steps.next}`)}
+          />
+        </View>
+      ) : null}
+
       {kind === "away" ? (
         <View style={{ gap: space[2] }}>
           <Text role="title2" accessibilityRole="header">
@@ -168,6 +287,11 @@ export default function TicketPassScreen() {
           <Text role="label" tone="muted">
             {t("events.ticket.serial")} {ticket.serial}
           </Text>
+          <Button
+            variant="secondary"
+            label={t("tickets.pass.viewOrder")}
+            onPress={() => router.push(`/event-order/${ticket.orderId}`)}
+          />
         </View>
       ) : kind === "over" ? (
         <View style={{ gap: space[2] }}>
@@ -265,8 +389,30 @@ export default function TicketPassScreen() {
           </>
         ) : null}
         <Divider />
-        <ListRow title={t("events.ticket.order", { number: ticket.orderNumber })} />
+        <ListRow
+          title={t("events.ticket.order", { number: ticket.orderNumber })}
+          chevron
+          onPress={() => router.push(`/event-order/${ticket.orderId}`)}
+        />
+        <ReviewPrompt eventId={event.eventId} state={ticket.review?.state} leadingDivider />
+        {directions ? (
+          <>
+            <Divider />
+            <ListRow
+              title={t("wallet.pass.directions")}
+              chevron
+              onPress={() => void openUrl(directions)}
+            />
+          </>
+        ) : null}
+        {upcoming ? (
+          <>
+            <Divider />
+            <ListRow title={t("wallet.pass.calendar")} chevron onPress={addToCalendar} />
+          </>
+        ) : null}
       </View>
+      {openProblem ? <Banner tone="danger">{openProblem}</Banner> : null}
 
       {kind === "valid" ? (
         waiting ? (

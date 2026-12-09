@@ -49,6 +49,10 @@ SearchItem:
       allOf:
         - $ref: ../common/schemas.yaml#/Uuid
       description: Places only. The id the save endpoints take.
+    eventId:
+      allOf:
+        - $ref: ../common/schemas.yaml#/Uuid
+      description: Events only. The id the save-event endpoints and the event's review endpoints take.
     kind:
       $ref: '#/SearchKind'
     title:
@@ -237,14 +241,28 @@ SavedEntry:
       $ref: ../common/schemas.yaml#/Instant
     place:
       $ref: '#/SearchItem'
+SavedEventEntry:
+  type: object
+  required: [savedAt, event]
+  properties:
+    savedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    event:
+      $ref: '#/SearchItem'
 SavedList:
   type: object
   required: [items]
   properties:
     items:
       type: array
+      description: Saved places.
       items:
         $ref: '#/SavedEntry'
+    events:
+      type: array
+      description: Saved events that are still on sale or to come, newest saved first.
+      items:
+        $ref: '#/SavedEventEntry'
 Followed:
   type: object
   required: [businessSlug, name, category, since, source, notifications]
@@ -273,6 +291,14 @@ FollowedList:
       type: array
       items:
         $ref: '#/Followed'
+FollowedEventList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/SearchItem'
 Brand:
   type: object
   required: [slug, name, description, category, logoVariants, places, followers]
@@ -500,3 +526,159 @@ ReviewReportInput:
     details:
       type: string
       maxLength: 500
+
+EventReviewItem:
+  type: object
+  description: >-
+    A published review of an event. The author is shown by given name and the initial of the father's name ("Hana T.");
+    absent when the person gave no name.
+  required: [id, rating, createdAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    rating:
+      type: integer
+      minimum: 1
+      maximum: 5
+    body:
+      type: string
+    language:
+      type: string
+      description: The language the review was written in (`am`, `en`), when the author said.
+    authorName:
+      type: string
+    attendedOn:
+      type: string
+      format: date
+      description: The day of the date the author came to, in the event's time zone.
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+    response:
+      $ref: '#/ReviewResponse'
+PublicEventReviewPage:
+  type: object
+  required: [summary, items]
+  properties:
+    summary:
+      $ref: '#/ReviewSummary'
+    items:
+      type: array
+      items:
+        $ref: '#/EventReviewItem'
+    nextCursor:
+      type: string
+PendingEventReview:
+  type: object
+  description: An event the person was admitted to that has no review yet and can still get one.
+  required: [eventId, businessSlug, eventSlug, attendedAt, canReviewUntil]
+  properties:
+    eventId:
+      $ref: ../common/schemas.yaml#/Uuid
+    businessSlug:
+      type: string
+    eventSlug:
+      type: string
+    title:
+      type: string
+    attendedAt:
+      $ref: ../common/schemas.yaml#/Instant
+      description: When the latest date they were admitted to ended.
+    canReviewUntil:
+      $ref: ../common/schemas.yaml#/Instant
+MyEventReview:
+  type: object
+  required: [id, eventId, businessSlug, eventSlug, rating, status, createdAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    eventId:
+      $ref: ../common/schemas.yaml#/Uuid
+    businessSlug:
+      type: string
+    eventSlug:
+      type: string
+    title:
+      type: string
+    rating:
+      type: integer
+    body:
+      type: string
+    language:
+      type: string
+    status:
+      type: string
+      x-extensible-enum: [PUBLISHED, HIDDEN, PENDING_MODERATION, REMOVED]
+      description: "`HIDDEN`: Beavent took the review down; it no longer counts and cannot be changed."
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+    response:
+      $ref: '#/ReviewResponse'
+MyEventReviews:
+  type: object
+  required: [pending, reviews]
+  properties:
+    pending:
+      type: array
+      items:
+        $ref: '#/PendingEventReview'
+    reviews:
+      type: array
+      items:
+        $ref: '#/MyEventReview'
+EventReviewInput:
+  type: object
+  required: [rating]
+  properties:
+    rating:
+      type: integer
+      minimum: 1
+      maximum: 5
+    body:
+      type: string
+      maxLength: 1000
+    language:
+      type: string
+      description: The language the review is written in (`am`, `en`).
+OrganizerEventReview:
+  type: object
+  required: [id, rating, eventId, createdAt, status, reported]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    rating:
+      type: integer
+    body:
+      type: string
+    language:
+      type: string
+    authorName:
+      type: string
+    eventId:
+      $ref: ../common/schemas.yaml#/Uuid
+    eventTitle:
+      type: string
+    attendedOn:
+      type: string
+      format: date
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+    status:
+      type: string
+      x-extensible-enum: [PUBLISHED, HIDDEN, PENDING_MODERATION, REMOVED]
+    response:
+      $ref: '#/ReviewResponse'
+    reported:
+      type: boolean
+      description: A report is waiting for staff.
+OrganizerEventReviewPage:
+  type: object
+  required: [summary, items]
+  properties:
+    summary:
+      $ref: '#/ReviewSummary'
+    items:
+      type: array
+      items:
+        $ref: '#/OrganizerEventReview'
+    nextCursor:
+      type: string

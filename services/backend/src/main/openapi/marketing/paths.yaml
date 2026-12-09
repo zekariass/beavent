@@ -18,6 +18,19 @@ marketingAudience:
           type: integer
           minimum: 1
           maximum: 1095
+      - name: channel
+        in: query
+        required: false
+        description: '`SMS` (default), `EMAIL` or `PUSH`: who can be reached on that channel.'
+        schema:
+          type: string
+          maxLength: 20
+      - name: segmentId
+        in: query
+        required: false
+        description: Narrow a clients' audience to a saved segment (never with `FOLLOWERS`).
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
     responses:
       '200':
         description: OK.
@@ -31,6 +44,8 @@ marketingAudience:
         $ref: ../common/responses.yaml#/Unauthorized
       '403':
         $ref: ../common/responses.yaml#/Forbidden
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
 marketingCampaigns:
   get:
     tags: [Marketing]
@@ -194,8 +209,11 @@ marketingCampaignTest:
   post:
     tags: [Marketing]
     operationId: testCampaign
-    summary: Send the message to your own confirmed phone
-    description: Needs `marketing.manage`. Ten test messages a day per person (`RATE_LIMITED` after).
+    summary: Send the message to your own confirmed phone, email address or phone app
+    description: |
+      Needs `marketing.manage`. Goes to the caller's own confirmed phone number, confirmed email address or phone
+      with the app set up, on the channel asked for (the campaign's first one by default). Ten test messages a day
+      per person (`RATE_LIMITED` after). `CONSTRAINT_VIOLATION` when the caller has no such address.
     parameters:
       - $ref: ../common/parameters.yaml#/OrgId
       - name: campaignId
@@ -203,6 +221,12 @@ marketingCampaignTest:
         required: true
         schema:
           $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/TestInput
     responses:
       '200':
         description: OK.
@@ -226,8 +250,11 @@ marketingCampaignSchedule:
     operationId: scheduleCampaign
     summary: Send the campaign now or at a time
     description: |
-      Needs `marketing.manage`. Messages go between 08:00 and 20:00 in the place's time, by text message, and never to
-      someone who asked to stop. At most 3 campaigns a day (`CONSTRAINT_VIOLATION`), and not to an empty audience.
+      Needs `marketing.manage`. Messages go between 08:00 and 20:00 in the place's time, on the channels the campaign
+      chose, and never to someone who asked to stop (push also keeps the person's own quiet hours and choice). At most
+      3 campaigns a day, and a daily limit of messages for the business (`beavent.marketing.max-messages-per-day`;
+      `CONSTRAINT_VIOLATION`), and not to an empty audience. A campaign is cut at `beavent.marketing.max-messages-per-campaign`
+      messages; the people left out are counted in `stats.capped`.
     parameters:
       - $ref: ../common/parameters.yaml#/OrgId
       - name: campaignId
@@ -361,8 +388,8 @@ marketingConsent:
   get:
     tags: [Marketing]
     operationId: getMarketingConsent
-    summary: Whether the client agreed to hear from the business by text message
-    description: Needs `marketing.manage`.
+    summary: Whether the client agreed to hear from the business on a channel
+    description: Needs `marketing.manage`. Text message unless `channel` is given.
     parameters:
       - $ref: ../common/parameters.yaml#/OrgId
       - name: customerId
@@ -370,6 +397,12 @@ marketingConsent:
         required: true
         schema:
           $ref: ../common/schemas.yaml#/Uuid
+      - name: channel
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 20
     responses:
       '200':
         description: OK.
@@ -416,6 +449,294 @@ marketingConsent:
         $ref: ../common/responses.yaml#/Forbidden
       '404':
         $ref: ../common/responses.yaml#/NotFound
+marketingConsents:
+  get:
+    tags: [Marketing]
+    operationId: listMarketingConsents
+    summary: What the client agreed to, on every channel
+    description: Needs `marketing.manage`. One entry per channel (`SMS`, `EMAIL`, `PUSH`), with when and where it was given.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: customerId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/MarketingConsentList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+marketingSegments:
+  get:
+    tags: [Marketing]
+    operationId: listSegments
+    summary: The business's saved segments
+    description: Needs `marketing.manage`. By name.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/SegmentList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+  post:
+    tags: [Marketing]
+    operationId: createSegment
+    summary: Save an audience as rules over the business's clients
+    description: |
+      Needs `marketing.manage`. All rules must hold; at least one is required. A segment only narrows a campaign's
+      or an automation's audience: people are still reached only with a recorded agreement on the channel.
+      `VALIDATION_FAILED` for no rule or a value out of range, `REFERENCE_NOT_FOUND` for a tag that is not the
+      business's, `CONFLICT` for a name already used, `CONSTRAINT_VIOLATION` past 100 segments.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/SegmentInput
+    responses:
+      '201':
+        description: Created.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/Segment
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+marketingSegment:
+  get:
+    tags: [Marketing]
+    operationId: getSegment
+    summary: One segment
+    description: Needs `marketing.manage`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: segmentId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/Segment
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  put:
+    tags: [Marketing]
+    operationId: updateSegment
+    summary: Change a segment's name or rules
+    description: Needs `marketing.manage`. Campaigns and automations that use it pick up the new rules when they next run.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: segmentId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/SegmentInput
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/Segment
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+  delete:
+    tags: [Marketing]
+    operationId: deleteSegment
+    summary: Delete a segment
+    description: |
+      Needs `marketing.manage`. `CONFLICT` while a campaign that is not sent yet or an automation uses it (an
+      audience is never widened by a delete).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: segmentId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '204':
+        description: Deleted.
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+marketingSegmentPreview:
+  get:
+    tags: [Marketing]
+    operationId: previewSegment
+    summary: How many clients a segment selects and who a message would reach, with a few masked samples
+    description: |
+      Needs `marketing.manage`. `matching` counts clients who match the rules; `byChannel` how many of them a message
+      on each channel would reach (recorded agreement, an address, not stopped). Samples are masked (name and initial,
+      last digits of the phone), never full contact details. Keeps the count on the segment (`lastCount`).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: segmentId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/SegmentPreview
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+marketingAutomations:
+  get:
+    tags: [Marketing]
+    operationId: listAutomations
+    summary: The automatic messages a business can turn on, with what each has sent
+    description: |
+      Needs `marketing.manage`. Always the same three (`REBOOK_DUE`, `LAPSED_CUSTOMER`, `BIRTHDAY`), off until turned on,
+      each with a template in Amharic and English that can be edited.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/AutomationList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+marketingAutomation:
+  put:
+    tags: [Marketing]
+    operationId: saveAutomation
+    summary: Turn an automation on or off and edit its template
+    description: |
+      Needs `marketing.manage`. Automations go only to clients with a recorded agreement on the channel (a birthday
+      only for a client with a recorded birthday), one message per client per period, between 08:00 and 20:00 in the
+      place's time and within the business's daily message limit. A client who comes back or is already booked is not
+      messaged. Turning one on does not reach back over old visits: only visits within two weeks (rebook) or a month
+      (win-back) of the chosen number of days are counted.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: trigger
+        in: path
+        required: true
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/AutomationInput
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/Automation
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+marketingAutomationMessages:
+  get:
+    tags: [Marketing]
+    operationId: listAutomationMessages
+    summary: What an automation sent lately
+    description: Needs `marketing.manage`. Newest first.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: trigger
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 50
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/AutomationMessageList
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
 publicLink:
   get:
     tags: [Marketing]

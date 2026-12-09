@@ -46,7 +46,7 @@ class OrgEventsController {
             @Size(max = 8000) String description,
             Boolean machineTranslated) {}
 
-    record CoverBody(UUID fileId) {}
+    record CoverBody(UUID fileId, java.util.Map<String, String> altText) {}
 
     record ScheduleBody(
             @NotNull Instant startsAt,
@@ -183,7 +183,7 @@ class OrgEventsController {
     @PutMapping("/v1/orgs/{orgId}/events/{eventId}/cover")
     Events.Detail cover(@PathVariable UUID orgId, @PathVariable UUID eventId, @RequestBody CoverBody body) {
         OrgAccess access = manage();
-        return events.saveCover(access.orgId(), access.userId(), eventId, body.fileId());
+        return events.saveCover(access.orgId(), access.userId(), eventId, body.fileId(), body.altText());
     }
 
     @PutMapping("/v1/orgs/{orgId}/events/{eventId}/schedule")

@@ -4,11 +4,13 @@ import com.beavent.backend.events.Doors;
 import com.beavent.backend.identity.People;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.Audit;
+import com.beavent.backend.platform.Cursors;
 import com.beavent.backend.platform.DomainEvent;
 import com.beavent.backend.platform.Outbox;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.SystemDb;
 import com.beavent.backend.tenancy.EventRole;
+import com.beavent.backend.tenancy.OrgAccess;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -17,7 +19,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.EnumSet;
@@ -59,7 +60,7 @@ class DoorService implements Doors {
     private static final String DEVICE_COLUMNS = """
             d.id, d.name, d.event_id, d.occurrence_id, d.status, d.offline_enabled, d.platform, d.app_version,
             d.pairing_code_hash, d.pairing_expires_at, d.paired_at, d.credential_expires_at, d.last_seen_at,
-            d.revoked_at, d.revoke_reason, d.registered_by, d.created_at, d.gate_name
+            d.revoked_at, d.revoke_reason, d.registered_by, d.created_at, d.gate_name, d.staff_name
             """;
 
     private final DSLContext system;
@@ -220,7 +221,18 @@ class DoorService implements Doors {
                 r.get("revoke_reason", String.class),
                 r.get("registered_by", UUID.class),
                 instant(r, "created_at"),
-                r.get("gate_name", String.class));
+                r.get("gate_name", String.class),
+                r.get("staff_name", String.class));
+    }
+
+    /** A staff name as typed, or {@code null} when none was given. */
+    private static String staff(String typed) {
+        if (typed == null || typed.isBlank()) return null;
+        String name = typed.strip();
+        if (name.length() > 60) {
+            throw invalid("A staff name has up to 60 characters.");
+        }
+        return name;
     }
 
     /** A gate name as typed, or {@code null} when none was given. */
@@ -231,6 +243,15 @@ class DoorService implements Doors {
             throw invalid("A gate name has up to 40 characters.");
         }
         return gate;
+    }
+
+    /** The staff member of a new device: the name typed, else the registering person's when the phone is theirs. */
+    private String staffOf(NewDevice input, UUID userId) {
+        String typed = staff(input.staffName());
+        if (typed != null || !Boolean.TRUE.equals(input.forMe())) return typed;
+        return people.find(userId)
+                .map(p -> StaffNames.shortName(p.firstName(), p.lastName(), p.displayName()))
+                .orElse(null);
     }
 
     private Record row(UUID orgId, UUID eventId, UUID deviceId, boolean lock) {
@@ -298,8 +319,8 @@ class DoorService implements Doors {
             Instant expires = now.plus(pairingWindow);
             UUID id = system.resultQuery(
                             "INSERT INTO events.checkin_devices (org_id, name, event_id, occurrence_id, registered_by,"
-                                    + " offline_enabled, pairing_code_hash, pairing_expires_at, gate_name)"
-                                    + " VALUES (?, ?, ?, ?, ?, ?, ?, ?::timestamptz, ?) RETURNING id",
+                                    + " offline_enabled, pairing_code_hash, pairing_expires_at, gate_name, staff_name)"
+                                    + " VALUES (?, ?, ?, ?, ?, ?, ?, ?::timestamptz, ?, ?) RETURNING id",
                             orgId,
                             name,
                             eventId,
@@ -308,7 +329,8 @@ class DoorService implements Doors {
                             input.offlineEnabled() == null || input.offlineEnabled(),
                             hash(normalized(code)),
                             stamp(expires),
-                            gate(input.gateName()))
+                            gate(input.gateName()),
+                            staffOf(input, userId))
                     .fetchOne(0, UUID.class);
             audited(
                     Audit.Actor.USER,
@@ -475,7 +497,8 @@ class DoorService implements Doors {
                     "UPDATE events.checkin_devices SET status = 'ACTIVE', installation_id = ?, platform = ?,"
                             + " app_version = ?, credential_hash = ?, credential_expires_at = ?::timestamptz,"
                             + " paired_at = now(), last_seen_at = now(), pairing_code_hash = NULL,"
-                            + " pairing_expires_at = NULL, gate_name = coalesce(gate_name, ?), updated_at = now()"
+                            + " pairing_expires_at = NULL, gate_name = coalesce(gate_name, ?),"
+                            + " staff_name = coalesce(staff_name, ?), updated_at = now()"
                             + " WHERE id = ?",
                     pairing.installationId(),
                     pairing.platform(),
@@ -483,6 +506,7 @@ class DoorService implements Doors {
                     hash(credential),
                     stamp(expires),
                     gate(pairing.gateName()),
+                    staff(pairing.staffName()),
                     id);
             Map<String, Object> after = new LinkedHashMap<>();
             after.put("eventId", eventId);
@@ -503,18 +527,25 @@ class DoorService implements Doors {
                     view(row(orgId, eventId, id, false), now),
                     credential,
                     expires,
-                    summary(orgId, eventId, event.get("source_language", String.class)));
+                    summary(orgId, eventId, occurrenceId, event.get("source_language", String.class)));
         });
     }
 
-    private EventSummary summary(UUID orgId, UUID eventId, String sourceLanguage) {
+    private EventSummary summary(UUID orgId, UUID eventId, UUID occurrenceId, String sourceLanguage) {
         Record t = system.resultQuery(
                         "SELECT title FROM events.event_translations WHERE event_id = ?"
                                 + " ORDER BY (language_code = ?) DESC LIMIT 1",
                         eventId,
                         sourceLanguage)
                 .fetchOne();
-        return new EventSummary(eventId, t == null ? null : t.get("title", String.class));
+        String zone = system.resultQuery(
+                        "SELECT timezone FROM events.occurrences WHERE org_id = ? AND event_id = ?"
+                                + " ORDER BY (id = ?::uuid) DESC NULLS LAST, (ends_at > now()) DESC, starts_at LIMIT 1",
+                        orgId,
+                        eventId,
+                        occurrenceId == null ? null : occurrenceId.toString())
+                .fetchOne(0, String.class);
+        return new EventSummary(eventId, t == null ? null : t.get("title", String.class), zone);
     }
 
     @Override
@@ -564,7 +595,11 @@ class DoorService implements Doors {
                 .fetchOne();
         return new DeviceSelf(
                 view(row(session.orgId(), session.eventId(), session.deviceId(), false), Instant.now()),
-                summary(session.orgId(), session.eventId(), e == null ? "en" : e.get("source_language", String.class)),
+                summary(
+                        session.orgId(),
+                        session.eventId(),
+                        session.occurrenceId(),
+                        e == null ? "en" : e.get("source_language", String.class)),
                 Instant.now());
     }
 
@@ -587,6 +622,204 @@ class DoorService implements Doors {
                 until,
                 (from == null || !from.isAfter(now)) && (until == null || until.isAfter(now)),
                 instant(r, "created_at"));
+    }
+
+    private static final int MY_ASSIGNMENTS_MAX = 50;
+    private static final int MY_DATES_MAX = 14;
+
+    @Override
+    public List<MyAssignment> myAssignments(UUID userId, Instant now) {
+        List<MyAssignment> found = new ArrayList<>();
+        for (Record a : system.resultQuery("""
+                        SELECT a.id, a.org_id, o.display_name AS org_name, a.event_id, a.occurrence_id, a.role,
+                               lower(a.valid_during) AS valid_from, upper(a.valid_during) AS valid_until, e.status AS event_status,
+                               (SELECT tr.title FROM events.event_translations tr WHERE tr.event_id = e.id
+                                 ORDER BY (tr.language_code = e.source_language) DESC LIMIT 1) AS title
+                          FROM events.staff_assignments a
+                          JOIN tenant.members m ON m.org_id = a.org_id AND m.id = a.member_id
+                          JOIN tenant.organizations o ON o.id = a.org_id
+                          JOIN events.events e ON e.org_id = a.org_id AND e.id = a.event_id
+                         WHERE m.user_id = ? AND m.status = 'ACTIVE' AND o.status <> 'CLOSED'
+                           AND (a.valid_during IS NULL OR a.valid_during @> ?::timestamptz)
+                           AND e.status NOT IN ('CANCELLED', 'COMPLETED', 'ARCHIVED')
+                         LIMIT ?
+                        """, userId, now.toString(), MY_ASSIGNMENTS_MAX)
+                .fetch()) {
+            UUID occurrenceId = a.get("occurrence_id", UUID.class);
+            List<MyDate> dates = system.resultQuery(
+                            """
+                            SELECT id, starts_at, ends_at, timezone, status FROM events.occurrences
+                             WHERE org_id = ? AND event_id = ?""" + (occurrenceId == null ? "" : " AND id = ?") + """
+
+                               AND status <> 'CANCELLED' AND ends_at > ?::timestamptz - interval '1 day'
+                             ORDER BY starts_at LIMIT ?
+                            """,
+                            occurrenceId == null
+                                    ? new Object[] {
+                                        a.get("org_id", UUID.class),
+                                        a.get("event_id", UUID.class),
+                                        now.toString(),
+                                        MY_DATES_MAX
+                                    }
+                                    : new Object[] {
+                                        a.get("org_id", UUID.class),
+                                        a.get("event_id", UUID.class),
+                                        occurrenceId,
+                                        now.toString(),
+                                        MY_DATES_MAX
+                                    })
+                    .fetch(d -> new MyDate(
+                            d.get("id", UUID.class),
+                            instant(d, "starts_at"),
+                            instant(d, "ends_at"),
+                            d.get("timezone", String.class),
+                            d.get("status", String.class)));
+            if (dates.isEmpty()) {
+                continue;
+            }
+            String role = a.get("role", String.class);
+            List<String> permissions;
+            try {
+                permissions =
+                        EventRole.valueOf(role).permissions().stream().sorted().toList();
+            } catch (IllegalArgumentException unknownRole) {
+                continue; // A role this version does not know grants nothing, so it is not offered.
+            }
+            found.add(new MyAssignment(
+                    a.get("id", UUID.class),
+                    a.get("org_id", UUID.class),
+                    a.get("org_name", String.class),
+                    a.get("event_id", UUID.class),
+                    a.get("title", String.class),
+                    a.get("event_status", String.class),
+                    occurrenceId,
+                    role,
+                    permissions,
+                    instant(a, "valid_from"),
+                    instant(a, "valid_until"),
+                    dates));
+        }
+        found.sort(java.util.Comparator.comparing(m -> m.dates().get(0).startsAt()));
+        return found;
+    }
+
+    /** The permissions that make a person a door worker. */
+    static final List<String> DOOR_PERMISSIONS =
+            List.of("events.manage", "events.checkin", "pos.sell", "pos.cash_drawer");
+
+    @Override
+    public DoorEventPage doorEvents(OrgAccess access, Instant now, int limit, String cursor) {
+        int size = Math.max(1, Math.min(limit, 100));
+        UUID orgId = access.orgId();
+        Set<String> orgWide = new java.util.TreeSet<>();
+        for (String p : DOOR_PERMISSIONS) {
+            if (access.can(p)) orgWide.add(p);
+        }
+        boolean everything = !orgWide.isEmpty();
+        // What the assignments give: per event the permissions for the whole event, per date those for the date.
+        Map<UUID, Set<String>> whole = new LinkedHashMap<>();
+        Map<UUID, Set<String>> byDate = new LinkedHashMap<>();
+        Map<UUID, UUID> dateEvent = new LinkedHashMap<>();
+        for (OrgAccess.EventGrant g : access.eventGrants()) {
+            Set<String> door = new java.util.TreeSet<>(g.permissions());
+            door.retainAll(DOOR_PERMISSIONS);
+            if (door.isEmpty()) continue;
+            if (g.occurrenceId() == null) {
+                whole.computeIfAbsent(g.eventId(), k -> new java.util.TreeSet<>())
+                        .addAll(door);
+            } else {
+                byDate.computeIfAbsent(g.occurrenceId(), k -> new java.util.TreeSet<>())
+                        .addAll(door);
+                dateEvent.put(g.occurrenceId(), g.eventId());
+            }
+        }
+        if (!everything && whole.isEmpty() && byDate.isEmpty()) {
+            return new DoorEventPage(List.of(), null);
+        }
+        String wholeIds = "{"
+                + String.join(",", whole.keySet().stream().map(UUID::toString).toList()) + "}";
+        String dateIds = "{"
+                + String.join(",", byDate.keySet().stream().map(UUID::toString).toList()) + "}";
+        // A date the person may work and that is still to work: not cancelled, not over (a day's grace); of an event
+        // that is not on sale any more only when it is within the window.
+        String live = """
+                o.org_id = e.org_id AND o.event_id = e.id AND o.status <> 'CANCELLED'
+                AND o.ends_at > ?::timestamptz - interval '1 day'
+                AND (e.status IN ('PUBLISHED', 'SALES_PAUSED') OR o.starts_at < ?::timestamptz + interval '1 day')
+                AND (?::boolean OR e.id = ANY(?::uuid[]) OR o.id = ANY(?::uuid[]))""";
+        List<Object> binds = new ArrayList<>();
+        StringBuilder sql = new StringBuilder("SELECT * FROM (SELECT e.id, e.status,"
+                + " (SELECT tr.title FROM events.event_translations tr WHERE tr.event_id = e.id"
+                + "   ORDER BY (tr.language_code = e.source_language) DESC LIMIT 1) AS title,"
+                + " (SELECT min(o.starts_at) FROM events.occurrences o WHERE ");
+        sql.append(live)
+                .append(") AS next_start FROM events.events e WHERE e.org_id = ?")
+                .append(" AND e.status IN ('PUBLISHED', 'SALES_PAUSED', 'COMPLETED')")
+                .append(") x WHERE x.next_start IS NOT NULL");
+        String stamp = now.toString();
+        binds.addAll(List.of(stamp, stamp, everything, wholeIds, dateIds, orgId));
+        if (cursor != null) {
+            List<String> after = Cursors.decode(cursor, 2);
+            try {
+                binds.add(Instant.parse(after.get(0)).toString());
+                binds.add(UUID.fromString(after.get(1)));
+            } catch (RuntimeException bad) {
+                throw new ApiException(ProblemCode.VALIDATION_FAILED, "Invalid cursor.");
+            }
+            sql.append(" AND (x.next_start, x.id) > (?::timestamptz, ?)");
+        }
+        sql.append(" ORDER BY x.next_start, x.id LIMIT ?");
+        binds.add(size + 1);
+        List<Record> rows = system.resultQuery(sql.toString(), binds.toArray()).fetch();
+        boolean more = rows.size() > size;
+        List<DoorEvent> items = new ArrayList<>();
+        for (Record r : rows.subList(0, more ? size : rows.size())) {
+            UUID eventId = r.get("id", UUID.class);
+            List<MyDate> dates = new ArrayList<>();
+            Set<String> held = new java.util.TreeSet<>(orgWide);
+            held.addAll(whole.getOrDefault(eventId, Set.of()));
+            for (Record d : system.resultQuery(
+                            "SELECT o.id, o.starts_at, o.ends_at, o.timezone, o.status FROM events.occurrences o"
+                                    + " JOIN events.events e ON e.org_id = o.org_id AND e.id = o.event_id WHERE e.org_id = ? AND e.id = ? AND "
+                                    + live + " ORDER BY o.starts_at, o.id LIMIT ?",
+                            orgId,
+                            eventId,
+                            stamp,
+                            stamp,
+                            everything,
+                            wholeIds,
+                            dateIds,
+                            MY_DATES_MAX)
+                    .fetch()) {
+                UUID occurrenceId = d.get("id", UUID.class);
+                if (!everything && !whole.containsKey(eventId)) {
+                    held.addAll(byDate.getOrDefault(occurrenceId, Set.of()));
+                }
+                dates.add(new MyDate(
+                        occurrenceId,
+                        instant(d, "starts_at"),
+                        instant(d, "ends_at"),
+                        d.get("timezone", String.class),
+                        d.get("status", String.class)));
+            }
+            String scope = everything ? "ORGANIZATION" : whole.containsKey(eventId) ? "EVENT" : "DATES";
+            items.add(new DoorEvent(
+                    eventId,
+                    r.get("title", String.class),
+                    r.get("status", String.class),
+                    dates.isEmpty() ? null : dates.get(0).timezone(),
+                    scope,
+                    List.copyOf(held),
+                    dates));
+        }
+        String next = null;
+        if (more) {
+            Record last = rows.get(size - 1);
+            next = Cursors.encode(
+                    instant(last, "next_start").toString(),
+                    last.get("id", UUID.class).toString());
+        }
+        return new DoorEventPage(items, next);
     }
 
     private static final String ASSIGNMENT_SELECT = """
@@ -625,20 +858,28 @@ class DoorService implements Doors {
         if (!ASSIGNABLE.contains(role)) {
             throw invalid("The role must be EVENT_MANAGER, CHECK_IN or BOX_OFFICE.");
         }
-        // PostgreSQL keeps microseconds; a start taken from a finer clock would be stored a hair later than "now" and
-        // the
-        // answer would call a new assignment not yet active.
-        Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
-        Instant from = input.validFrom() == null ? now : input.validFrom();
-        if (input.validUntil() != null && !input.validUntil().isAfter(from)) {
+        Instant here = Instant.now();
+        if (input.validUntil() != null
+                && !input.validUntil().isAfter(input.validFrom() == null ? here : input.validFrom())) {
             throw invalid("The assignment has to end after it starts.");
         }
-        if (input.validUntil() != null && !input.validUntil().isAfter(now)) {
+        if (input.validUntil() != null && !input.validUntil().isAfter(here)) {
             throw invalid("The assignment has to end in the future.");
         }
         return transactions.execute(status -> {
             lockEvent(orgId, eventId);
             requireOccurrence(orgId, eventId, input.occurrenceId());
+            // Access is checked against the database's now() (tenancy Memberships), so an assignment that starts "now"
+            // starts at the database's now(), the start of this transaction: taken from this machine's clock, a
+            // database clock a few milliseconds behind would answer "not yet" to a person who has just been added.
+            // PostgreSQL keeps microseconds, as does the value it returns.
+            Instant now = system.resultQuery("SELECT now()")
+                    .fetchOne(0, OffsetDateTime.class)
+                    .toInstant();
+            Instant from = input.validFrom() == null ? now : input.validFrom();
+            if (input.validUntil() != null && !input.validUntil().isAfter(from)) {
+                throw invalid("The assignment has to end after it starts.");
+            }
             Record member = system.resultQuery(
                             "SELECT id, status FROM tenant.members WHERE org_id = ? AND id = ?",
                             orgId,

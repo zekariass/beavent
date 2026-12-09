@@ -43,14 +43,19 @@ public interface DoorCounters {
             UUID occurrenceId,
             Instant startsAt,
             Instant endsAt,
+            String timezone,
             String status,
             String slotLabel,
             Counts totals,
             List<TypeCounts> types,
             List<GateCounts> gates) {}
 
-    /** @param totals the sum of the dates shown */
-    record Snapshot(UUID eventId, Instant generatedAt, Counts totals, List<DateCounts> dates) {}
+    /**
+     * @param timezone the IANA zone of the first date shown (each date also carries its own); {@code null} when no date
+     *     is shown
+     * @param totals the sum of the dates shown
+     */
+    record Snapshot(UUID eventId, Instant generatedAt, String timezone, Counts totals, List<DateCounts> dates) {}
 
     /**
      * @param occurrenceId one date, or {@code null} for every date of the event

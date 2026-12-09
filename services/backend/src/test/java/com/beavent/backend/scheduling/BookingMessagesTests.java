@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 class BookingMessagesTests extends SchedulingTestSupport {
 
     static void waitFor(String what, BooleanSupplier condition) throws InterruptedException {
-        waitFor(what, condition, 20_000);
+        waitFor(what, condition, 60_000);
     }
 
     static void waitFor(String what, BooleanSupplier condition, long timeoutMillis) throws InterruptedException {

@@ -217,11 +217,12 @@ export async function removePatchTest(
   revalidatePath(clientPath(language, orgId, customerId));
 }
 
-/** Records that the client agrees (or no longer agrees) to hear from the business by text message (plan 8.5). */
+/** Records that the client agrees (or no longer agrees) to hear from the business on a channel (plan 8.5). */
 export async function saveMarketingConsent(
   language: string,
   orgId: string,
   customerId: string,
+  channel: string,
   granted: boolean,
   _: FormState,
   form: FormData,
@@ -231,7 +232,7 @@ export async function saveMarketingConsent(
     await portalApi(language)
   ).PUT("/v1/orgs/{orgId}/customers/{customerId}/marketing-consent", {
     params: { path: { orgId, customerId } },
-    body: { granted, note: text(form, "note") || undefined },
+    body: { granted, channel, note: text(form, "note") || undefined },
   });
   if (!data) return { error: problemText(error, t("portal.marketing.error")) };
   revalidatePath(clientPath(language, orgId, customerId));

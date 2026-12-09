@@ -36,6 +36,26 @@ final class Messages {
         return personal(text, firstName) + " " + link + " " + (am ? "ለማቆም፦ " : "Stop: ") + stop;
     }
 
+    /** The email body: text, then the counted link, then how to stop (one click, no sign-in). */
+    static String composeEmail(
+            String text, String firstName, String language, String business, String link, String stop) {
+        boolean am = "am".equals(language);
+        return personal(text, firstName) + "\n\n" + link + "\n\n"
+                + (am ? "ከ" + business + " ዜና እና ቅናሾችን መቀበል ለማቆም፦ " : "To stop news and offers from " + business + ": ")
+                + stop;
+    }
+
+    /** The push notification's body: the text alone (the notification opens the app). */
+    static String composePush(String text, String firstName) {
+        return personal(text, firstName);
+    }
+
+    /** The email subject or push title in the person's language, else the other language's, else the business name. */
+    static String subject(Map<String, String> subjects, String language, String business) {
+        String picked = pick(subjects == null ? Map.of() : subjects, language);
+        return picked.isBlank() ? business : picked;
+    }
+
     /** SMS parts: 160 characters in one (153 each when longer) for plain Latin text, 70 (67) once any other script is in it. */
     static int segments(String text) {
         int n = text.codePointCount(0, text.length());

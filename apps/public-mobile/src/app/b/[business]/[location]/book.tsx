@@ -4,6 +4,7 @@ import { formatDuration } from "@beavent/i18n";
 import {
   Banner,
   Button,
+  Chip,
   Divider,
   Icon,
   OptionRow,
@@ -15,10 +16,11 @@ import {
   selectionFeedback,
   useApp,
 } from "@beavent/native";
-import { layout, radius, space } from "@beavent/ui";
+import { radius, space } from "@beavent/ui";
 import {
   addDays,
   calendarLanguage,
+  directionsUrl,
   localDateOf,
   pick,
   price,
@@ -29,17 +31,19 @@ import {
 } from "@beavent/venue";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Linking, Pressable, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Linking, Pressable, ScrollView, View } from "react-native";
 
+import { ACTION_BAR_SPACE, ActionBar } from "@/components/booking/action-bar";
+import { TakenSheet } from "@/components/booking/taken-sheet";
 import { DayStrip, TimeGrid } from "@/components/time-picker";
+import { calendarUrl } from "@/lib/calendar-link";
 
 interface Picked {
   serviceId: string;
   variantId: string;
   addonIds: string[];
 }
-type Step = "services" | "pro" | "time" | "review" | "done";
+type Step = "services" | "time" | "review" | "done";
 type ItemChoice = { variantId: string; addonIds: string[]; staffId?: string };
 
 /**
@@ -92,8 +96,8 @@ function Flow({ venue }: { venue: Venue }) {
   const [busy, setBusy] = useState(false);
 
   const pros = venue.team.filter((p) => picked.every((x) => p.serviceIds.includes(x.serviceId)));
-  const steps: Step[] =
-    pros.length > 1 ? ["services", "pro", "time", "review"] : ["services", "time", "review"];
+  // Who does it is chosen on the time step (Figma B10: "With" above the days), so there is no step of its own.
+  const steps: Step[] = ["services", "time", "review"];
   const index = steps.indexOf(step);
   const choices: ItemChoice[] = picked.map((p) => ({
     variantId: p.variantId,
@@ -128,6 +132,8 @@ function Flow({ venue }: { venue: Venue }) {
     slots: Schemas["AvailabilitySlot"][];
   } | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
+  // The time somebody else booked first (ST8): the sheet offers the closest free ones.
+  const [taken, setTaken] = useState<string | null>(null);
   const choiceKey = JSON.stringify(choices);
   const question = `${choiceKey}|${weekStart}|${attempt}`;
   const slots = loaded?.key === question ? loaded.slots : null;
@@ -193,7 +199,7 @@ function Flow({ venue }: { venue: Venue }) {
       setHold(data);
       go("review");
     } else if (problem && "code" in problem && problem.code === "SLOT_TAKEN") {
-      setError(t("booking.time.taken"));
+      setTaken(chosen);
       setChosen(null);
       setAttempt((n) => n + 1);
     } else setError(t("booking.error"));
@@ -272,6 +278,7 @@ function Flow({ venue }: { venue: Venue }) {
         </Text>
         <Text role="bodyStrong">{t("booking.done.reference", { reference: done.reference })}</Text>
         <View style={{ gap: space[1] }}>
+          <Text role="bodyStrong">{venue.businessName}</Text>
           <Text role="body">
             {dateText(done.booking.start).primary} · {timeText(done.booking.start).primary}
           </Text>
@@ -311,6 +318,38 @@ function Flow({ venue }: { venue: Venue }) {
         <Text role="body" tone="muted">
           {requested ? t("booking.done.requestMessage") : t("booking.done.message")}
         </Text>
+        <View style={{ flexDirection: "row", gap: space[3] }}>
+          <View style={{ flex: 1 }}>
+            <Button
+              block
+              variant="secondary"
+              label={t("booking.done.addToCalendar")}
+              onPress={() =>
+                Linking.openURL(
+                  calendarUrl({
+                    title: `${venue.businessName}: ${done.booking.items.map((i) => itemName(i.variantId, i.serviceName)).join(", ")}`,
+                    start: done.booking.start,
+                    end: done.booking.end,
+                    location: [venue.businessName, venue.addressLine ?? venue.landmark]
+                      .filter(Boolean)
+                      .join(", "),
+                    details: t("booking.done.reference", { reference: done.reference }),
+                  }),
+                ).catch(() => undefined)
+              }
+            />
+          </View>
+          {directionsUrl(venue) ? (
+            <View style={{ flex: 1 }}>
+              <Button
+                block
+                variant="secondary"
+                label={t("venue.directions")}
+                onPress={() => Linking.openURL(directionsUrl(venue)!).catch(() => undefined)}
+              />
+            </View>
+          ) : null}
+        </View>
         <Button
           block
           label={t("booking.done.viewBookings")}
@@ -334,13 +373,42 @@ function Flow({ venue }: { venue: Venue }) {
       ? {
           label: t("booking.continue"),
           disabled: picked.length === 0,
+          loading: false,
           onPress: () => go(steps[index + 1]!),
         }
-      : step === "pro"
-        ? { label: t("booking.continue"), disabled: false, onPress: () => go("time") }
-        : step === "time"
-          ? { label: t("booking.continue"), disabled: !chosen || busy, onPress: holdChosen }
+      : step === "time"
+        ? {
+            label: t("booking.continue"),
+            disabled: !chosen || busy,
+            loading: false,
+            onPress: holdChosen,
+          }
+        : step === "review" && hold && signedIn
+          ? { label: bookLabel, disabled: busy, loading: busy, onPress: confirm }
           : null;
+  // What the bar says beside the button: the chosen time on the time step, what is due now on review, else the total.
+  const barTitle =
+    step === "time" && chosen
+      ? `${dateText(chosen).primary} · ${timeText(chosen).primary}`
+      : step === "review" && hold
+        ? hold.payment
+          ? t("booking.review.dueNow", {
+              amount: price(hold.payment.depositMinor, hold.payment.currency, language),
+            })
+          : price(hold.booking.totalMinor, hold.booking.currency, language)
+        : lines.length > 0
+          ? varies
+            ? t("venue.from", { price: price(total, currency, language) })
+            : price(total, currency, language)
+          : "";
+  const barCaption =
+    step === "time" && chosen
+      ? `${dateText(chosen).secondary} · ${timeText(chosen).secondary}`
+      : step === "review"
+        ? t("booking.review.allIn")
+        : lines.length > 0
+          ? `${t("booking.services.count", { count: lines.length })} · ${formatDuration(minutes, t)}`
+          : t("booking.services.empty");
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -393,36 +461,51 @@ function Flow({ venue }: { venue: Venue }) {
           </View>
         ) : null}
 
-        {step === "pro" ? (
-          <View style={{ gap: space[3] }}>
-            <Text role="title1" accessibilityRole="header">
-              {t("booking.pro.title")}
-            </Text>
-            <View style={{ marginHorizontal: -space[4] }}>
-              <OptionRow
-                title={t("booking.pro.anyone")}
-                subtitle={t("booking.pro.anyoneHint")}
-                selected={staffId === null}
-                onPress={() => setStaffId(null)}
-              />
-              {pros.map((p) => (
-                <OptionRow
-                  key={p.id}
-                  title={p.displayName}
-                  subtitle={p.jobTitle ?? undefined}
-                  selected={staffId === p.id}
-                  onPress={() => setStaffId(p.id)}
-                />
-              ))}
-            </View>
-          </View>
-        ) : null}
-
         {step === "time" ? (
           <View style={{ gap: space[4] }}>
             <Text role="title1" accessibilityRole="header">
               {t("booking.time.title")}
             </Text>
+            <View style={{ gap: space[1] }}>
+              <Text role="bodyStrong">{venue.businessName}</Text>
+              <Text role="label" tone="muted">
+                {[
+                  lines.map((l) => pick(l.service.name, language)).join(", "),
+                  formatDuration(minutes, t),
+                  varies
+                    ? t("venue.from", { price: price(total, currency, language) })
+                    : price(total, currency, language),
+                ].join(" · ")}
+              </Text>
+            </View>
+            {pros.length > 1 ? (
+              <View style={{ gap: space[2] }}>
+                <Text role="label" tone="muted" accessibilityRole="header">
+                  {t("booking.time.with")}
+                </Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: space[2] }}
+                >
+                  {[
+                    { id: null, name: t("booking.pro.anyone") },
+                    ...pros.map((p) => ({ id: p.id, name: p.displayName })),
+                  ].map((p) => (
+                    <Chip
+                      key={p.id ?? "any"}
+                      label={p.name}
+                      selected={staffId === p.id}
+                      onPress={() => {
+                        setStaffId(p.id);
+                        setChosen(null);
+                        setDay(null);
+                      }}
+                    />
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null}
             <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
               <Button
                 variant="tertiary"
@@ -495,11 +578,19 @@ function Flow({ venue }: { venue: Venue }) {
               {t("booking.review.title")}
             </Text>
             <View style={{ gap: space[1] }}>
-              <Text role="bodyStrong">
+              <Text role="bodyStrong">{venue.businessName}</Text>
+              <Text role="body">
                 {dateText(hold.booking.start).primary} · {timeText(hold.booking.start).primary}
               </Text>
               <Text role="caption" tone="muted">
                 {dateText(hold.booking.start).secondary} · {timeText(hold.booking.start).secondary}
+                {" · "}
+                {formatDuration(
+                  Math.round(
+                    (Date.parse(hold.booking.end) - Date.parse(hold.booking.start)) / 60000,
+                  ),
+                  t,
+                )}
               </Text>
             </View>
             <View>
@@ -539,7 +630,7 @@ function Flow({ venue }: { venue: Venue }) {
                   paddingVertical: space[3],
                 }}
               >
-                <Text role="bodyStrong">{t("booking.review.total")}</Text>
+                <Text role="bodyStrong">{t("booking.review.allIn")}</Text>
                 <Text role="bodyStrong" numeric>
                   {price(hold.booking.totalMinor, hold.booking.currency, language)}
                 </Text>
@@ -609,9 +700,7 @@ function Flow({ venue }: { venue: Venue }) {
               onChangeText={setNote}
               multiline
             />
-            {signedIn ? (
-              <Button block loading={busy} label={bookLabel} onPress={confirm} />
-            ) : (
+            {signedIn ? null : (
               <View style={{ gap: space[3] }}>
                 <Text role="body" tone="muted">
                   {t("booking.signIn.intro")}
@@ -621,47 +710,30 @@ function Flow({ venue }: { venue: Venue }) {
             )}
           </View>
         ) : null}
-        <View style={{ height: primaryAction ? 72 : 0 }} />
+        <View style={{ height: primaryAction ? ACTION_BAR_SPACE : 0 }} />
       </Screen>
 
+      <TakenSheet
+        taken={taken}
+        slots={slots}
+        timeZone={venue.timezone}
+        onPick={(start) => {
+          setDay(localDateOf(start, venue.timezone));
+          setChosen(start);
+          setTaken(null);
+        }}
+        onClose={() => setTaken(null)}
+      />
+
       {primaryAction ? (
-        <SafeAreaView
-          edges={["bottom"]}
-          style={{
-            position: "absolute",
-            start: 0,
-            end: 0,
-            bottom: 0,
-            backgroundColor: colors.background,
-            borderTopWidth: 1,
-            borderTopColor: colors.border,
-            paddingHorizontal: layout.gutter,
-            paddingVertical: space[3],
-            flexDirection: "row",
-            alignItems: "center",
-            gap: space[4],
-          }}
-        >
-          <View style={{ flex: 1 }}>
-            <Text role="bodyStrong" numeric>
-              {lines.length > 0
-                ? varies
-                  ? t("venue.from", { price: price(total, currency, language) })
-                  : price(total, currency, language)
-                : ""}
-            </Text>
-            <Text role="caption" tone="muted">
-              {lines.length > 0
-                ? `${t("booking.services.count", { count: lines.length })} · ${formatDuration(minutes, t)}`
-                : t("booking.services.empty")}
-            </Text>
-          </View>
-          <Button
-            label={primaryAction.label}
-            disabled={primaryAction.disabled}
-            onPress={primaryAction.onPress}
-          />
-        </SafeAreaView>
+        <ActionBar
+          title={barTitle}
+          caption={barCaption}
+          label={primaryAction.label}
+          disabled={primaryAction.disabled}
+          loading={primaryAction.loading}
+          onPress={primaryAction.onPress}
+        />
       ) : null}
     </View>
   );

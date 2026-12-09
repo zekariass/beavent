@@ -99,6 +99,18 @@ EventLink:
     url:
       type: string
       maxLength: 310
+EventCohost:
+  type: object
+  description: Someone the organizer hosts the event with, shown as "Hosted with ..." (free text, not an account).
+  required: [name]
+  properties:
+    name:
+      type: string
+      maxLength: 80
+    url:
+      type: string
+      maxLength: 310
+      description: An optional web link (http or https).
 EventContent:
   type: object
   description: What the event page shows besides the description. At most 50 of each; every text is per language.
@@ -123,6 +135,11 @@ EventContent:
       type: array
       items:
         $ref: '#/EventLink'
+    cohosts:
+      type: array
+      description: At most 10.
+      items:
+        $ref: '#/EventCohost'
 EventSettings:
   type: object
   required: [refundPolicy, maxTicketsPerOrder, waitlist, transfers, askMarketingConsent]
@@ -152,7 +169,12 @@ EventCover:
   properties:
     fileId:
       $ref: ../common/schemas.yaml#/Uuid
-      description: An uploaded, processed image of the organization; absent takes the cover away.
+      description: An uploaded, processed image of the organization; absent takes the cover away (and its alt text).
+    altText:
+      $ref: ../common/schemas.yaml#/LocalizedText
+      description: >-
+        Optional alternative text of the picture per language (at most 300 characters each; blank ones are dropped), as
+        a gallery item carries it. Replaces the earlier text: leaving it out takes it away.
 EventScheduleInput:
   type: object
   required: [startsAt, endsAt, timezone]
@@ -349,6 +371,9 @@ EventDetail:
       $ref: ../common/schemas.yaml#/Uuid
     coverUrl:
       type: string
+    coverAltText:
+      $ref: ../common/schemas.yaml#/LocalizedText
+      description: Alternative text of the cover per language; empty when there is none.
     schedule:
       $ref: '#/EventScheduleView'
     pattern:
@@ -517,6 +542,9 @@ PublicEvent:
       description: Smaller sizes by name (w320, w960).
       additionalProperties:
         type: string
+    coverAltText:
+      $ref: ../common/schemas.yaml#/LocalizedText
+      description: Alternative text of the cover per language; empty when there is none.
     schedule:
       $ref: '#/EventScheduleView'
     pattern:
@@ -539,6 +567,12 @@ PublicEvent:
       $ref: ../common/schemas.yaml#/Instant
     classInfo:
       $ref: ../classes/schemas.yaml#/PublicClass
+    rating:
+      type: number
+      description: The average of the event's published reviews, two decimals. Absent when it has none.
+    ratingCount:
+      type: integer
+      description: How many published reviews the event has. Absent when none.
 TicketPhase:
   type: object
   required: [name, priceMinor]
@@ -638,6 +672,13 @@ TicketTypeInput:
       maxItems: 6
       items:
         $ref: '#/TicketPhase'
+    validity:
+      type: string
+      enum: [SINGLE_OCCURRENCE, ALL_OCCURRENCES]
+      description: >-
+        `SINGLE_OCCURRENCE` (the default): a ticket for one date. `ALL_OCCURRENCES`: a series pass of a `CLASS_SERIES`
+        event, one purchase for every date still to come, priced in `priceMinor` for all of them; paid or free, one
+        person, no price phases. Cannot change once tickets of the type were sold or held.
 TicketStock:
   type: object
   required: [sold, reserved, held]
@@ -650,7 +691,7 @@ TicketStock:
       type: integer
 TicketType:
   type: object
-  required: [id, name, description, pricing, priceMinor, currency, visibility, minPerOrder, maxPerOrder, transferable, requiresAttendeeDetails, feeHandling, admissionsPerUnit, status, phases, stock]
+  required: [id, name, description, pricing, priceMinor, currency, visibility, minPerOrder, maxPerOrder, transferable, requiresAttendeeDetails, feeHandling, admissionsPerUnit, status, phases, stock, validity]
   properties:
     id:
       $ref: ../common/schemas.yaml#/Uuid
@@ -700,6 +741,8 @@ TicketType:
         $ref: '#/TicketPhaseView'
     stock:
       $ref: '#/TicketStock'
+    validity:
+      $ref: '#/TicketValidity'
 TicketTypeList:
   type: object
   required: [items]
@@ -782,9 +825,16 @@ EventHoldList:
       type: array
       items:
         $ref: '#/EventHold'
+TicketValidity:
+  type: string
+  x-extensible-enum: [SINGLE_OCCURRENCE, ALL_OCCURRENCES]
+  description: >-
+    Which dates a ticket of the type admits to: `SINGLE_OCCURRENCE` one date, `ALL_OCCURRENCES` a series pass (every
+    date of a class still to come when it was bought; one ticket is issued for each date). New values can appear: show
+    an unknown one as a ticket of one date.
 TicketOption:
   type: object
-  required: [id, name, description, pricing, priceMinor, currency, state, minPerOrder, maxPerOrder, admissionsPerUnit, transferable, feeHandling]
+  required: [id, name, description, pricing, priceMinor, currency, state, minPerOrder, maxPerOrder, admissionsPerUnit, transferable, feeHandling, requiresAttendeeDetails, unlocked, validity]
   properties:
     id:
       $ref: ../common/schemas.yaml#/Uuid
@@ -825,9 +875,25 @@ TicketOption:
       type: boolean
     feeHandling:
       type: string
+    requiresAttendeeDetails:
+      type: boolean
+      description: >-
+        The buyer names the person each ticket of this type is for (`holders` of the order) and answers the questions
+        asked for each ticket.
+    unlocked:
+      type: boolean
+      description: Hidden ticket type shown because the access code the buyer typed unlocks it.
+    validity:
+      $ref: '#/TicketValidity'
+    datesCovered:
+      type: integer
+      description: >-
+        A series pass: how many dates it admits to if bought now (those not cancelled that have not started). Its
+        `priceMinor` is for all of them, `left` is the fewest places left on any of them, and the order's date is the
+        first of them. Absent for a ticket of one date.
 TicketOptions:
   type: object
-  required: [occurrenceId, startsAt, items]
+  required: [occurrenceId, startsAt, items, salesPaused]
   properties:
     occurrenceId:
       $ref: ../common/schemas.yaml#/Uuid
@@ -837,6 +903,16 @@ TicketOptions:
       type: array
       items:
         $ref: '#/TicketOption'
+    accessCodeStatus:
+      type: string
+      description: >-
+        When an access code was sent: `APPLIED` (its hidden ticket types are listed, marked `unlocked`) or `NOT_VALID`.
+        A code that does not work says no more than that: not whether it exists, ran out, or has not started.
+    salesPaused:
+      type: boolean
+      description: >-
+        Online sales of paid tickets are paused for now: the organizer has not held an event yet and has reached the cap
+        on what may be sold online before then. Free tickets can still be taken.
 CheckoutItem:
   type: object
   required: [ticketTypeId, quantity]
@@ -852,6 +928,55 @@ CheckoutItem:
       format: int64
       minimum: 0
       description: Donation and pay-what-you-want only - what is given for each ticket; the suggested amount when absent.
+CheckoutExtra:
+  type: object
+  required: [extraId, quantity]
+  properties:
+    extraId:
+      $ref: ../common/schemas.yaml#/Uuid
+    quantity:
+      type: integer
+      minimum: 1
+      maximum: 100
+CheckoutHolder:
+  type: object
+  required: [ticketTypeId, unit, name]
+  properties:
+    ticketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    unit:
+      type: integer
+      minimum: 1
+      maximum: 500
+      description: Which of the tickets of that type, from 1 to the quantity bought.
+    name:
+      type: string
+      minLength: 1
+      maxLength: 120
+CheckoutAnswer:
+  type: object
+  required: [questionId]
+  properties:
+    questionId:
+      $ref: ../common/schemas.yaml#/Uuid
+    ticketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: >-
+        A question asked for each ticket: the type of the ticket the answer is about.
+    unit:
+      type: integer
+      minimum: 1
+      maximum: 500
+      description: >-
+        A question asked for each ticket: which of that type's tickets.
+    text:
+      type: string
+      maxLength: 500
+      description: The answer to a text question.
+    choiceKey:
+      type: string
+      maxLength: 40
+      description: The `key` of the answer chosen of a choice question.
 EventQuoteRequest:
   type: object
   required: [items]
@@ -868,6 +993,30 @@ EventQuoteRequest:
     promoCode:
       type: string
       maxLength: 40
+    accessCode:
+      type: string
+      maxLength: 40
+      description: >-
+        An access code that unlocks hidden ticket types. Tries are limited; a code that does not work changes nothing
+        except that the hidden types stay unavailable.
+    extras:
+      type: array
+      maxItems: 30
+      description: Add-ons for pickup at the event (`GET …/extras`).
+      items:
+        $ref: '#/CheckoutExtra'
+    holders:
+      type: array
+      maxItems: 500
+      description: The name of each person the tickets are for, for each ticket of a type that has `requiresAttendeeDetails`.
+      items:
+        $ref: '#/CheckoutHolder'
+    answers:
+      type: array
+      maxItems: 1000
+      description: Answers to the organizer's questions (`GET …/questions`).
+      items:
+        $ref: '#/CheckoutAnswer'
 EventOrderRequest:
   type: object
   required: [organizerSlug, eventSlug, items]
@@ -887,6 +1036,32 @@ EventOrderRequest:
     promoCode:
       type: string
       maxLength: 40
+    accessCode:
+      type: string
+      maxLength: 40
+      description: >-
+        An access code that unlocks hidden ticket types. Tries are limited; a code that does not work changes nothing
+        except that the hidden types stay unavailable.
+    extras:
+      type: array
+      maxItems: 30
+      description: Add-ons for pickup at the event (`GET …/extras`).
+      items:
+        $ref: '#/CheckoutExtra'
+    holders:
+      type: array
+      maxItems: 500
+      description: The name of each person the tickets are for, for each ticket of a type that has `requiresAttendeeDetails`.
+      items:
+        $ref: '#/CheckoutHolder'
+    answers:
+      type: array
+      maxItems: 1000
+      description: Answers to the organizer's questions (`GET …/questions`).
+      items:
+        $ref: '#/CheckoutAnswer'
+    marketingAgreement:
+      $ref: ../marketing/schemas.yaml#/MarketingAgreement
 EventGuestOrderRequest:
   type: object
   required: [name, challengeId, code, items]
@@ -913,6 +1088,32 @@ EventGuestOrderRequest:
     promoCode:
       type: string
       maxLength: 40
+    accessCode:
+      type: string
+      maxLength: 40
+      description: >-
+        An access code that unlocks hidden ticket types. Tries are limited; a code that does not work changes nothing
+        except that the hidden types stay unavailable.
+    extras:
+      type: array
+      maxItems: 30
+      description: Add-ons for pickup at the event (`GET …/extras`).
+      items:
+        $ref: '#/CheckoutExtra'
+    holders:
+      type: array
+      maxItems: 500
+      description: The name of each person the tickets are for, for each ticket of a type that has `requiresAttendeeDetails`.
+      items:
+        $ref: '#/CheckoutHolder'
+    answers:
+      type: array
+      maxItems: 1000
+      description: Answers to the organizer's questions (`GET …/questions`).
+      items:
+        $ref: '#/CheckoutAnswer'
+    marketingAgreement:
+      $ref: ../marketing/schemas.yaml#/MarketingAgreement
 EventGuestOrder:
   type: object
   required: [accessKey, order]
@@ -951,8 +1152,10 @@ EventOrderLine:
   properties:
     type:
       type: string
-      description: "`TICKET`, or `BUYER_FEE` for a fee on the tickets."
+      description: "`TICKET`, `EXTRA` (an add-on for pickup), or `BUYER_FEE` for a fee on them."
     ticketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    extraId:
       $ref: ../common/schemas.yaml#/Uuid
     description:
       type: string
@@ -1046,7 +1249,7 @@ EventOrderPayment:
       format: uri
 EventOrder:
   type: object
-  required: [id, number, status, paymentStatus, currency, totalMinor, lines]
+  required: [id, number, status, paymentStatus, currency, totalMinor, lines, pickups]
   properties:
     id:
       $ref: ../common/schemas.yaml#/Uuid
@@ -1075,6 +1278,23 @@ EventOrder:
         $ref: '#/EventOrderLine'
     payment:
       $ref: '#/EventOrderPayment'
+    pickups:
+      type: array
+      description: The add-ons the order bought, to collect at the event.
+      items:
+        $ref: '#/EventPickup'
+EventPickup:
+  type: object
+  required: [extraId, name, pickupNote, quantity]
+  properties:
+    extraId:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      $ref: '#/LocalizedTexts'
+    pickupNote:
+      $ref: '#/LocalizedTexts'
+    quantity:
+      type: integer
 EventOrderSummary:
   type: object
   required: [id, number, status, paymentStatus, currency, totalMinor]
@@ -1149,6 +1369,9 @@ DoorDevice:
     gateName:
       type: string
       description: The gate the device works ("North gate"); devices with the same name count together on the door counters.
+    staffName:
+      type: string
+      description: Who works this phone, as the door team shows a name ("Abel T."); absent when not known. Never contact details.
 DoorDeviceList:
   type: object
   required: [items]
@@ -1175,6 +1398,15 @@ DoorDeviceRequest:
       type: string
       maxLength: 40
       description: The gate the device works, for the door counters. The phone can also say it when it pairs.
+    staffName:
+      type: string
+      maxLength: 60
+      description: Who will work the phone ("Abel T."), shown to the door team when this phone lets someone in.
+    forMe:
+      type: boolean
+      description: >-
+        The person registering the phone is the one who will scan with it: their given name and the initial of their
+        father's name are kept as the staff member. `staffName` wins when both are given.
 DoorDeviceRegistration:
   type: object
   required: [device, pairingCode, pairingExpiresAt]
@@ -1200,6 +1432,9 @@ DoorEventSummary:
       $ref: ../common/schemas.yaml#/Uuid
     title:
       type: string
+    timezone:
+      type: string
+      description: The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC.
 DoorPairRequest:
   type: object
   required: [code, installationId, platform]
@@ -1223,6 +1458,10 @@ DoorPairRequest:
       type: string
       maxLength: 40
       description: The gate the person at the door says this phone is at; kept only when registering did not name one.
+    staffName:
+      type: string
+      maxLength: 60
+      description: Who works this phone ("Abel T."); kept only when registering did not name one.
 DoorPaired:
   type: object
   required: [device, credential, credentialExpiresAt, event]
@@ -1350,6 +1589,56 @@ Ticket:
       $ref: '#/TicketPendingTransfer'
     transferredAway:
       $ref: '#/TicketMoved'
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+      description: When the date ends. The pass keeps showing the code until then.
+    doorsOpenAt:
+      $ref: ../common/schemas.yaml#/Instant
+      description: When the doors open, if the organizer said.
+    format:
+      type: string
+      description: >-
+        How the event is held: `IN_PERSON`, `ONLINE` or `HYBRID`. Treat it as an open list: an unknown value is read as
+        in person.
+    place:
+      $ref: '#/PublicEventPlace'
+      description: >-
+        Where the date is held, landmark first, with coordinates for directions. Absent for an online-only event. The
+        join link of an online event is never here (see `getMyTicketOnline`).
+    review:
+      $ref: '#/TicketReviewPrompt'
+TicketReviewPrompt:
+  type: object
+  description: >-
+    Whether the holder can review the event, so the app can offer it. Absent for a guest's order, a box-office ticket
+    and a ticket given away.
+  required: [state]
+  properties:
+    state:
+      type: string
+      x-extensible-enum: [ELIGIBLE, DONE, NOT_YET, NOT_ELIGIBLE]
+      description: >-
+        `ELIGIBLE`: admitted, the date has ended, in time: `POST /v1/me/events/{eventId}/review`. `DONE`: already
+        reviewed. `NOT_YET`: a good ticket for a date that has not ended. `NOT_ELIGIBLE`: never admitted, the ticket was
+        taken back, or the time to review passed. Read it as an open list.
+TicketOnlineAccess:
+  type: object
+  description: How the holder of a good ticket joins an online or hybrid event.
+  required: [provider, available]
+  properties:
+    provider:
+      type: string
+      description: Where it is held (`ZOOM`, `GOOGLE_MEET`, `YOUTUBE_LIVE` …); an open list.
+    available:
+      type: boolean
+      description: The link is revealed now. When `false`, `url` is absent and `revealAt` says when.
+    url:
+      type: string
+      description: The join link. Only for the holder of a good ticket, never cached, never in a list.
+    instructions:
+      type: string
+    revealAt:
+      $ref: ../common/schemas.yaml#/Instant
 TicketPendingTransfer:
   type: object
   description: An offer of this ticket that nobody has answered yet.
@@ -1515,6 +1804,9 @@ DoorManifestOccurrence:
       type: boolean
     status:
       type: string
+    timezone:
+      type: string
+      description: The IANA time zone of the date's place; for showing times only, not part of the signed digest line (`Africa/Addis_Ababa`); times in the answer stay UTC.
 DoorManifest:
   type: object
   required: [format, keyId, deviceId, eventId, since, version, full, hasMore, generatedAt, occurrences, entries, digest, signature]
@@ -1632,6 +1924,24 @@ DoorScannedTicket:
       $ref: ../common/schemas.yaml#/Uuid
     admissionIndex:
       type: integer
+DoorEarlierAdmission:
+  type: object
+  description: >-
+    When, where and by whom a ticket first came in. Only the time is always there: a scan from before the staff name was
+    kept has no name, and a gate may be unnamed. Never a phone number or an address.
+  required: [at]
+  properties:
+    at:
+      $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+      description: The IANA time zone of the date's place, to show `at`.
+    gate:
+      type: string
+      description: The gate (or the device's name) the scan was made at.
+    staffName:
+      type: string
+      description: The staff member who scanned, as the door team shows a name ("Abel T.").
 DoorScanResult:
   type: object
   required: [clientScanId, replay, entryCount]
@@ -1659,6 +1969,10 @@ DoorScanResult:
       $ref: ../common/schemas.yaml#/Instant
     entryCount:
       type: integer
+    earlierAdmission:
+      allOf:
+        - $ref: '#/DoorEarlierAdmission'
+      description: 'For `ALREADY_INSIDE` and `CONFLICT`: the admission that came first. Absent otherwise.'
 DoorScanReport:
   type: object
   required: [results, serverTime]
@@ -1698,6 +2012,10 @@ DoorTicketHit:
       type: integer
     firstAdmittedAt:
       $ref: ../common/schemas.yaml#/Instant
+    firstAdmission:
+      allOf:
+        - $ref: '#/DoorEarlierAdmission'
+      description: When, where and by whom the ticket first came in; absent when it never did.
 DoorTicketHitList:
   type: object
   required: [items]
@@ -1706,6 +2024,102 @@ DoorTicketHitList:
       type: array
       items:
         $ref: '#/DoorTicketHit'
+MyDoorDate:
+  type: object
+  required: [occurrenceId, startsAt, endsAt, timezone, status]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+      description: IANA time zone of the date.
+    status:
+      type: string
+MyDoorAssignment:
+  type: object
+  required: [id, orgId, orgName, eventId, eventStatus, role, permissions, dates]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    orgId:
+      $ref: ../common/schemas.yaml#/Uuid
+    orgName:
+      type: string
+    eventId:
+      $ref: ../common/schemas.yaml#/Uuid
+    eventTitle:
+      type: string
+    eventStatus:
+      type: string
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: The one date the assignment is for; absent for every date of the event.
+    role:
+      type: string
+      description: The event role (`EVENT_MANAGER`, `CHECK_IN`, `BOX_OFFICE`, `SUPPORT`, `HOST`; may grow).
+    permissions:
+      type: array
+      description: What the role allows for this event (organization permission codes).
+      items:
+        type: string
+    validFrom:
+      $ref: ../common/schemas.yaml#/Instant
+    validUntil:
+      $ref: ../common/schemas.yaml#/Instant
+    dates:
+      type: array
+      items:
+        $ref: '#/MyDoorDate'
+MyDoorAssignmentList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/MyDoorAssignment'
+DoorEvent:
+  type: object
+  required: [id, status, scope, permissions, dates]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    title:
+      type: string
+    status:
+      type: string
+      description: The event's status (`PUBLISHED`, `SALES_PAUSED`, `COMPLETED`; may grow).
+    timezone:
+      type: string
+      description: IANA time zone of the first date listed.
+    scope:
+      type: string
+      description: How the door right is held (`ORGANIZATION`, `EVENT`, `DATES`; may grow).
+    permissions:
+      type: array
+      description: The door permissions held for the event (`events.manage`, `events.checkin`, `pos.sell`, `pos.cash_drawer`).
+      items:
+        type: string
+    dates:
+      type: array
+      description: The dates the person may work that are not over (a day's grace) or cancelled, soonest first, up to 14.
+      items:
+        $ref: '#/MyDoorDate'
+DoorEventList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/DoorEvent'
+    nextCursor:
+      type: [string, 'null']
+      description: Pass as `cursor` to get the next page; null on the last page.
 DoorConflictScan:
   type: object
   required: [scanId, deviceId, deviceName, scannedAt, receivedAt]
@@ -1720,6 +2134,40 @@ DoorConflictScan:
       $ref: ../common/schemas.yaml#/Instant
     receivedAt:
       $ref: ../common/schemas.yaml#/Instant
+    gate:
+      type: string
+      description: The gate the scan was made at; absent for a scan recorded before gates were kept.
+    staffName:
+      type: string
+      description: Who scanned, as the door team shows a name ("Abel T."); absent when not known.
+DoorConflictResolution:
+  type: object
+  description: >-
+    What the door manager decided: which of the two admissions stands, and why. A record only; it changes no ticket,
+    admission or count.
+  required: [decision, note, resolvedAt, resolvedByName]
+  properties:
+    decision:
+      type: string
+      description: "`FIRST_STANDS` or `SECOND_STANDS` (may grow)."
+    note:
+      type: string
+    resolvedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    resolvedByName:
+      type: string
+DoorConflictResolveRequest:
+  type: object
+  required: [decision, note]
+  properties:
+    decision:
+      type: string
+      enum: [FIRST_STANDS, SECOND_STANDS]
+    note:
+      type: string
+      minLength: 3
+      maxLength: 500
+      description: Why, in the manager's words (kept with the decision).
 DoorConflict:
   type: object
   required: [id, ticketId, serial, occurrenceId, detectedAt, first, second]
@@ -1734,12 +2182,17 @@ DoorConflict:
       type: string
     occurrenceId:
       $ref: ../common/schemas.yaml#/Uuid
+    timezone:
+      type: string
+      description: The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC.
     detectedAt:
       $ref: ../common/schemas.yaml#/Instant
     first:
       $ref: '#/DoorConflictScan'
     second:
       $ref: '#/DoorConflictScan'
+    resolution:
+      $ref: '#/DoorConflictResolution'
 DoorConflictList:
   type: object
   required: [items]
@@ -1866,7 +2319,7 @@ PostponementRefund:
       type: string
 Attendee:
   type: object
-  required: [ticketId, serial, orderId, orderNumber, ticketTypeId, ticketType, status, checkIn, entryCount, issuedAt]
+  required: [ticketId, serial, orderId, orderNumber, ticketTypeId, ticketType, status, checkIn, entryCount, issuedAt, answers, extras]
   properties:
     ticketId:
       $ref: ../common/schemas.yaml#/Uuid
@@ -1910,8 +2363,34 @@ Attendee:
       type: integer
     firstAdmittedAt:
       $ref: ../common/schemas.yaml#/Instant
+    firstAdmittedGate:
+      type: string
+      description: The gate the first entry was scanned at; absent when never admitted or not known.
+    firstAdmittedBy:
+      type: string
+      description: The staff member who scanned the first entry, as the door team shows a name; absent when not known.
     issuedAt:
       $ref: ../common/schemas.yaml#/Instant
+    answers:
+      type: array
+      description: What the buyer answered to the organizer's questions - those for the whole order, and those for this ticket.
+      items:
+        $ref: '#/AttendeeAnswer'
+    extras:
+      type: array
+      description: The add-ons the order bought, to hand over at the event; listed with the first ticket of the order only.
+      items:
+        $ref: '#/AttendeeExtra'
+AttendeeExtra:
+  type: object
+  required: [extraId, name, quantity]
+  properties:
+    extraId:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      $ref: '#/LocalizedTexts'
+    quantity:
+      type: integer
 AttendeePage:
   type: object
   required: [items, matching]
@@ -2028,6 +2507,24 @@ SalesReport:
       type: array
       items:
         $ref: '#/DateSales'
+    salesCap:
+      $ref: '#/SalesCap'
+SalesCap:
+  type: object
+  description: >-
+    Present while none of the organizer's events has taken place. Online sales of paid tickets cannot go over `capMinor`
+    (what is paid, or waiting for payment, for dates still to come, after refunds); once `reached`, buyers are told sales
+    are paused. The platform can raise the cap for an organizer.
+  required: [capMinor, soldMinor, reached]
+  properties:
+    capMinor:
+      type: integer
+      format: int64
+    soldMinor:
+      type: integer
+      format: int64
+    reached:
+      type: boolean
 DoorCounts:
   type: object
   description: What is happening at the door, for a date, a ticket type or the whole event.
@@ -2083,6 +2580,9 @@ DoorDateCounts:
       $ref: ../common/schemas.yaml#/Instant
     endsAt:
       $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+      description: The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC.
     status:
       type: string
     slotLabel:
@@ -2105,6 +2605,9 @@ DoorCountersSnapshot:
       $ref: ../common/schemas.yaml#/Uuid
     generatedAt:
       $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+      description: The IANA time zone of the first date shown; each date also carries its own (`Africa/Addis_Ababa`); times in the answer stay UTC.
     totals:
       $ref: '#/DoorCounts'
     dates:
@@ -2252,6 +2755,44 @@ BoxOfficeSold:
       enum: [NOT_ASKED, SENT, FAILED]
     soldAt:
       $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+      description: The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC.
+    lines:
+      type: array
+      description: The ticket lines of the sale, to choose what to give back (`BoxOfficeRefundRequest.lines`).
+      items:
+        $ref: '#/BoxOfficeSaleLine'
+BoxOfficeSaleLine:
+  type: object
+  required:
+    [id, name, quantity, unitPriceMinor, totalMinor, refundedQuantity, refundedMinor, refundableQuantity, refundableMinor]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    ticketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      $ref: '#/LocalizedTexts'
+    quantity:
+      type: integer
+    unitPriceMinor:
+      type: integer
+      format: int64
+    totalMinor:
+      type: integer
+      format: int64
+    refundedQuantity:
+      type: integer
+    refundedMinor:
+      type: integer
+      format: int64
+    refundableQuantity:
+      type: integer
+      description: Tickets of the line that can still be given back.
+    refundableMinor:
+      type: integer
+      format: int64
 BoxOfficeSaleRow:
   type: object
   required: [orderId, orderNumber, status, currency, totalMinor, refundedMinor, tickets, ticketsValid, soldBy, soldAt]
@@ -2280,6 +2821,9 @@ BoxOfficeSaleRow:
       $ref: ../common/schemas.yaml#/Uuid
     soldAt:
       $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+      description: The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC.
 BoxOfficeSaleList:
   type: object
   required: [items]
@@ -2292,6 +2836,9 @@ BoxOfficeDrawerState:
   type: object
   required: [history]
   properties:
+    timezone:
+      type: string
+      description: The IANA time zone of the date's place, to show the times of the movements (`Africa/Addis_Ababa`); times in the answer stay UTC.
     current:
       $ref: '#/BoxOfficeDrawerSession'
     history:
@@ -2351,3 +2898,301 @@ BoxOfficeRefunded:
     repeated:
       type: boolean
       description: The same request (same key) was made before; nothing more was given back.
+
+QuestionChoice:
+  type: object
+  required: [key, label]
+  properties:
+    key:
+      type: string
+    label:
+      $ref: '#/LocalizedTexts'
+QuestionChoiceInput:
+  type: object
+  required: [label]
+  properties:
+    key:
+      type: string
+      maxLength: 40
+      description: Send the key of an answer that already exists to keep it; the server makes one for a new answer.
+    label:
+      $ref: '#/LocalizedTexts'
+QuestionInput:
+  type: object
+  required: [label, scope, kind]
+  properties:
+    label:
+      $ref: '#/LocalizedTexts'
+    scope:
+      type: string
+      enum: [ORDER, ATTENDEE]
+      description: "`ORDER`: asked once. `ATTENDEE`: asked for each ticket of a type that has `requiresAttendeeDetails`."
+    kind:
+      type: string
+      enum: [TEXT, CHOICE]
+    required:
+      type: boolean
+    choices:
+      type: array
+      maxItems: 20
+      description: Two to twenty answers to choose from, for a `CHOICE`; none for a `TEXT`.
+      items:
+        $ref: '#/QuestionChoiceInput'
+Question:
+  type: object
+  required: [id, label, scope, kind, required, choices, status, answers, sortOrder, createdAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    label:
+      $ref: '#/LocalizedTexts'
+    scope:
+      type: string
+      enum: [ORDER, ATTENDEE]
+    kind:
+      type: string
+      enum: [TEXT, CHOICE]
+    required:
+      type: boolean
+    choices:
+      type: array
+      items:
+        $ref: '#/QuestionChoice'
+    status:
+      type: string
+      enum: [ACTIVE, ARCHIVED]
+    answers:
+      type: integer
+      description: How many answers buyers gave.
+    sortOrder:
+      type: integer
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+QuestionList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/Question'
+AskedQuestion:
+  type: object
+  required: [id, label, scope, kind, required, choices]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    label:
+      $ref: '#/LocalizedTexts'
+    scope:
+      type: string
+      enum: [ORDER, ATTENDEE]
+    kind:
+      type: string
+      enum: [TEXT, CHOICE]
+    required:
+      type: boolean
+    choices:
+      type: array
+      items:
+        $ref: '#/QuestionChoice'
+AskedQuestionList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/AskedQuestion'
+AttendeeAnswer:
+  type: object
+  required: [questionId, question, scope]
+  properties:
+    questionId:
+      $ref: ../common/schemas.yaml#/Uuid
+    question:
+      $ref: '#/LocalizedTexts'
+    scope:
+      type: string
+      enum: [ORDER, ATTENDEE]
+    text:
+      type: string
+      description: What was typed, for a text question.
+    choice:
+      $ref: '#/LocalizedTexts'
+      description: The answer chosen, in each language, for a choice question.
+
+AccessCodeInput:
+  type: object
+  required: [code, ticketTypeIds]
+  properties:
+    code:
+      type: string
+      minLength: 3
+      maxLength: 32
+      pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{2,31}$'
+      description: Unique within the event, whatever its case.
+    label:
+      type: string
+      maxLength: 80
+      description: The organizer's own note ("Sponsor's guests").
+    maxUses:
+      type: integer
+      minimum: 1
+      description: How many orders may use it; no limit when absent.
+    validFrom:
+      $ref: ../common/schemas.yaml#/Instant
+    validUntil:
+      $ref: ../common/schemas.yaml#/Instant
+    status:
+      type: string
+      enum: [ACTIVE, DISABLED]
+    ticketTypeIds:
+      type: array
+      minItems: 1
+      maxItems: 30
+      description: The hidden ticket types of the event the code unlocks.
+      items:
+        $ref: ../common/schemas.yaml#/Uuid
+AccessCode:
+  type: object
+  required: [id, code, uses, status, ticketTypeIds, createdAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    code:
+      type: string
+    label:
+      type: string
+    maxUses:
+      type: integer
+    uses:
+      type: integer
+      description: Orders that used it and still stand (waiting for payment, or confirmed).
+    validFrom:
+      $ref: ../common/schemas.yaml#/Instant
+    validUntil:
+      $ref: ../common/schemas.yaml#/Instant
+    status:
+      type: string
+      enum: [ACTIVE, DISABLED]
+    ticketTypeIds:
+      type: array
+      items:
+        $ref: ../common/schemas.yaml#/Uuid
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+AccessCodeList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/AccessCode'
+ExtraInput:
+  type: object
+  required: [name, priceMinor]
+  properties:
+    name:
+      $ref: '#/LocalizedTexts'
+    description:
+      $ref: '#/LocalizedTexts'
+    pickupNote:
+      $ref: '#/LocalizedTexts'
+    priceMinor:
+      type: integer
+      format: int64
+      minimum: 0
+      description: What one costs, in the event's currency (tax is taken as for goods).
+    quantity:
+      type: integer
+      minimum: 0
+      description: How many are for sale on each date; no limit of its own when absent.
+    maxPerOrder:
+      type: integer
+      minimum: 1
+      maximum: 100
+      description: The most one order may take; 10 when absent.
+    status:
+      type: string
+      enum: [ACTIVE, PAUSED, ARCHIVED]
+Extra:
+  type: object
+  required: [id, name, description, pickupNote, priceMinor, currency, maxPerOrder, status, stock, createdAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      $ref: '#/LocalizedTexts'
+    description:
+      $ref: '#/LocalizedTexts'
+    pickupNote:
+      $ref: '#/LocalizedTexts'
+    priceMinor:
+      type: integer
+      format: int64
+    currency:
+      type: string
+    quantity:
+      type: integer
+    maxPerOrder:
+      type: integer
+    status:
+      type: string
+      enum: [ACTIVE, PAUSED, ARCHIVED]
+    stock:
+      type: object
+      description: What has been taken, over every date of the event.
+      required: [sold, reserved]
+      properties:
+        sold:
+          type: integer
+        reserved:
+          type: integer
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+ExtraList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/Extra'
+ExtraOffer:
+  type: object
+  required: [id, name, description, pickupNote, priceMinor, currency, maxPerOrder, state]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      $ref: '#/LocalizedTexts'
+    description:
+      $ref: '#/LocalizedTexts'
+    pickupNote:
+      $ref: '#/LocalizedTexts'
+    priceMinor:
+      type: integer
+      format: int64
+    currency:
+      type: string
+    maxPerOrder:
+      type: integer
+      description: The most one order may take now (never more than are left).
+    state:
+      type: string
+      description: "`ON_SALE` or `SOLD_OUT`."
+    left:
+      type: integer
+      description: How many are left on this date; no limit when absent.
+ExtraOffers:
+  type: object
+  required: [occurrenceId, items]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    items:
+      type: array
+      items:
+        $ref: '#/ExtraOffer'

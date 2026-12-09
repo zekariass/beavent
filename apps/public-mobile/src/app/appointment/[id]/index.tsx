@@ -3,33 +3,49 @@ import { defaultDisplayPreferences, formatDualDate, formatDualTime } from "@beav
 import { formatDuration, localized } from "@beavent/i18n";
 import {
   Banner,
+  BottomSheet,
   Button,
   Divider,
+  EmptyState,
   ListRow,
   Screen,
   Section,
+  SignInPanel,
   SkeletonRows,
   Text,
   useApp,
 } from "@beavent/native";
-import { radius, space } from "@beavent/ui";
-import { calendarLanguage, cancelNotice, price, refundNotice } from "@beavent/venue";
+import { space } from "@beavent/ui";
+import {
+  calendarLanguage,
+  cancelNotice,
+  price,
+  refundNotice,
+  termsSentences,
+} from "@beavent/venue";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, View } from "react-native";
 
+import { PaymentWaiting } from "@/components/booking/payment-waiting";
 import { AskForRefund } from "@/components/refund/ask-for-refund";
 import { ReviewForm } from "@/components/reviews/review-form";
 import { enablePush, pushState, type PushState } from "@/lib/push";
 import { StarRow } from "@/components/reviews/star-row";
 import { useMenuNames } from "@/hooks/use-menu-names";
+import { calendarUrl } from "@/lib/calendar-link";
 
 /** Appointment detail (S-11): status, when and where, what and with whom, the terms, and what can be done now. */
 export default function AppointmentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { api, t, language, colors } = useApp();
+  const { api, t, language, signedIn } = useApp();
   const router = useRouter();
-  const [a, setA] = useState<Schemas["AppointmentDetail"] | null | "error">(null);
+  const [a, setA] = useState<Schemas["AppointmentDetail"] | null | "error" | "offline" | "gone">(
+    null,
+  );
+  const [attempt, setAttempt] = useState(0);
+  const [justCancelled, setJustCancelled] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
   const [forms, setForms] = useState<Schemas["MyFormDue"][]>([]);
   const [reviews, setReviews] = useState<Schemas["MyReviews"] | null>(null);
   const [reviewsAgain, setReviewsAgain] = useState(0);
@@ -44,11 +60,17 @@ export default function AppointmentScreen() {
   useFocusEffect(
     useCallback(() => {
       void reviewsAgain; // asking again after a review was written is the point of this dependency
+      void attempt; // a retry from the error state asks again
+      if (signedIn !== true) return;
       let cancelled = false;
       api
         .GET("/v1/me/appointments/{appointmentId}", { params: { path: { appointmentId: id! } } })
-        .then(({ data }) => !cancelled && setA(data ?? "error"))
-        .catch(() => !cancelled && setA("error"));
+        .then(({ data, response }) => {
+          if (!cancelled) setA(data ?? (response.status === 404 ? "gone" : "error"));
+        })
+        .catch(
+          () => !cancelled && setA((was) => (was && typeof was === "object" ? was : "offline")),
+        );
       // A completed visit can be reviewed here; the answer says whether it still waits or already has a review.
       api
         .GET("/v1/me/reviews")
@@ -64,10 +86,10 @@ export default function AppointmentScreen() {
       return () => {
         cancelled = true;
       };
-    }, [api, id, reviewsAgain]),
+    }, [api, id, reviewsAgain, attempt, signedIn]),
   );
   // While the deposit is unpaid, ask now and then: the person pays on the provider's page, outside the app.
-  const waitingForPayment = a !== null && a !== "error" && a.status === "PENDING_PAYMENT";
+  const waitingForPayment = typeof a === "object" && a !== null && a.status === "PENDING_PAYMENT";
   useFocusEffect(
     useCallback(() => {
       if (!waitingForPayment) return;
@@ -82,13 +104,35 @@ export default function AppointmentScreen() {
       return () => clearInterval(timer);
     }, [api, id, waitingForPayment]),
   );
-  const names = useMenuNames(a && a !== "error" && a.place ? [a.place] : []);
+  const names = useMenuNames(typeof a === "object" && a?.place ? [a.place] : []);
 
-  if (a === "error")
+  if (signedIn === false)
     return (
       <Screen edges={[]}>
         <Stack.Screen options={{ title: t("appointment.title") }} />
-        <Banner tone="danger">{t("error.generic")}</Banner>
+        <Text role="body">{t("appointment.signedOut")}</Text>
+        <SignInPanel />
+      </Screen>
+    );
+  if (a === "error" || a === "offline" || a === "gone")
+    return (
+      <Screen edges={[]}>
+        <Stack.Screen options={{ title: t("appointment.title") }} />
+        <EmptyState
+          title={a === "gone" ? t("appointment.gone") : t("error.generic")}
+          body={a === "offline" ? t("error.offline") : undefined}
+          action={
+            a === "gone"
+              ? undefined
+              : {
+                  label: t("action.retry"),
+                  onPress: () => {
+                    setA(null);
+                    setAttempt((n) => n + 1);
+                  },
+                }
+          }
+        />
       </Screen>
     );
   if (!a)
@@ -107,10 +151,9 @@ export default function AppointmentScreen() {
   const waiting = reviews?.pending.some((p) => p.appointmentId === a.id) ?? false;
   const written = reviews?.reviews.find((r) => r.appointmentId === a.id);
   const finished = ["CANCELLED", "DECLINED", "EXPIRED", "COMPLETED", "NO_SHOW"].includes(a.status);
-  const heldUntil = a.payment?.expiresAt ? formatDualTime(a.payment.expiresAt, prefs).primary : "";
   const banner =
     a.status === "PENDING_PAYMENT" && a.payment?.state !== "EXPIRED"
-      ? { tone: "info" as const, text: t("appointment.payBanner", { time: heldUntil }) }
+      ? null
       : a.status === "REQUESTED"
         ? { tone: "info" as const, text: t("appointment.requested", { name: business }) }
         : a.status === "DECLINED"
@@ -118,16 +161,21 @@ export default function AppointmentScreen() {
           : a.status === "EXPIRED"
             ? { tone: "warning" as const, text: t("appointment.expired") }
             : a.status === "CANCELLED"
-              ? { tone: "info" as const, text: t("appointment.cancelled") }
+              ? justCancelled
+                ? { tone: "success" as const, text: t("appointment.cancelled.done") }
+                : { tone: "info" as const, text: t("appointment.cancelled") }
               : null;
   const refundText = refundNotice(a, language, t);
-  const free = a.booking.policy.freeCancellationUntil;
+  const terms = termsSentences(a.booking.policy, a.timezone, language, t);
+  const paid = a.payment?.paidMinor ?? 0;
+  const cancelInfo = a.cancellation;
+  const money = cancelInfo.currency ?? a.payment?.currency ?? a.booking.currency;
 
   async function pay() {
     setBusy(true);
     setError(null);
     const { data, error: problem } = await api.POST("/v1/me/appointments/{appointmentId}/payment", {
-      params: { path: { appointmentId: a && a !== "error" ? a.id : "" } },
+      params: { path: { appointmentId: typeof a === "object" && a ? a.id : "" } },
       body: { language },
     });
     setBusy(false);
@@ -144,7 +192,7 @@ export default function AppointmentScreen() {
   async function checkPaid() {
     setBusy(true);
     const { data } = await api.POST("/v1/me/appointments/{appointmentId}/payment/check", {
-      params: { path: { appointmentId: a && a !== "error" ? a.id : "" } },
+      params: { path: { appointmentId: typeof a === "object" && a ? a.id : "" } },
     });
     setBusy(false);
     if (data) setA(data);
@@ -152,20 +200,30 @@ export default function AppointmentScreen() {
 
   async function cancel() {
     setBusy(true);
-    const { data } = await api.POST("/v1/me/appointments/{appointmentId}/cancel", {
-      params: { path: { appointmentId: a && a !== "error" ? a.id : "" } },
-      body: {},
-    });
-    setBusy(false);
-    if (data) {
-      setA(data);
-      setAsking(false);
-    } else setError(t("booking.error"));
+    setCancelError(null);
+    try {
+      const { data } = await api.POST("/v1/me/appointments/{appointmentId}/cancel", {
+        params: { path: { appointmentId: typeof a === "object" && a ? a.id : "" } },
+        body: {},
+      });
+      if (data) {
+        setA(data);
+        setAsking(false);
+        setJustCancelled(true);
+      } else setCancelError(t("booking.error"));
+    } catch {
+      setCancelError(t("error.offline"));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <Screen edges={[]}>
       <Stack.Screen options={{ title: t("appointment.title") }} />
+      {a.status === "PENDING_PAYMENT" && a.payment && a.payment.state !== "EXPIRED" ? (
+        <PaymentWaiting payment={a.payment} busy={busy} onPay={pay} onCheck={checkPaid} />
+      ) : null}
       <View style={{ gap: space[1] }}>
         <Text role="label" tone="muted">
           {t(`status.${a.status}`)}
@@ -186,26 +244,6 @@ export default function AppointmentScreen() {
       {banner ? <Banner tone={banner.tone}>{banner.text}</Banner> : null}
       {refundText ? <Banner tone="info">{refundText}</Banner> : null}
       {error ? <Banner tone="danger">{error}</Banner> : null}
-      {a.status === "PENDING_PAYMENT" && a.payment && a.payment.state !== "EXPIRED" ? (
-        <View style={{ gap: space[3] }}>
-          <Button
-            block
-            loading={busy}
-            label={t("payment.payNow", {
-              amount: price(a.payment.dueNowMinor, a.payment.currency, language),
-            })}
-            onPress={pay}
-          />
-          <Button
-            block
-            variant="secondary"
-            disabled={busy}
-            label={t("payment.checkAgain")}
-            onPress={checkPaid}
-          />
-        </View>
-      ) : null}
-
       {a.status !== "PENDING_PAYMENT" && a.status !== "REQUESTED" ? (
         <AskForRefund appointmentId={a.id} business={business} />
       ) : null}
@@ -357,15 +395,37 @@ export default function AppointmentScreen() {
         ) : null}
       </View>
 
-      {!finished && a.booking.policy.cancellationWindowMinutes > 0 ? (
-        <Text role="label">
-          {t("booking.review.freeUntil", {
-            time: `${formatDualDate(free, prefs, { weekday: true }).primary}, ${formatDualTime(free, prefs).primary}`,
-          })}
-        </Text>
+      {!finished && terms.length > 0 ? (
+        <Section title={t("appointment.terms.title")}>
+          <View style={{ gap: space[1] }}>
+            {terms.map((line) => (
+              <Text key={line} role="body">
+                {line}
+              </Text>
+            ))}
+          </View>
+        </Section>
       ) : null}
 
       <View style={{ gap: space[3] }}>
+        {a.status === "CONFIRMED" || a.status === "REQUESTED" ? (
+          <Button
+            block
+            variant="secondary"
+            label={t("booking.done.addToCalendar")}
+            onPress={() =>
+              Linking.openURL(
+                calendarUrl({
+                  title: `${business}: ${a.booking.items.map((i) => i.serviceName).join(", ")}`,
+                  start: a.start,
+                  end: a.end,
+                  location: [business, a.place?.landmark].filter(Boolean).join(", "),
+                  details: t("appointment.reference", { reference: a.reference }),
+                }),
+              ).catch(() => undefined)
+            }
+          />
+        ) : null}
         {a.canReschedule ? (
           <Button
             block
@@ -385,36 +445,10 @@ export default function AppointmentScreen() {
               label={
                 a.status === "REQUESTED" ? t("appointment.cancelRequest") : t("appointment.cancel")
               }
-              onPress={() => setAsking(true)}
-            />
-          </View>
-        ) : null}
-        {asking ? (
-          <View
-            accessibilityRole="alert"
-            style={{
-              gap: space[3],
-              padding: space[4],
-              borderRadius: radius.lg,
-              backgroundColor: colors.surface,
-            }}
-          >
-            <Text role="title2">{t("appointment.cancelTitle")}</Text>
-            <Text role="body">{cancelNotice(a, language, t)}</Text>
-            <Button
-              block
-              variant="destructive"
-              loading={busy}
-              label={
-                a.status === "REQUESTED" ? t("appointment.cancelRequest") : t("appointment.cancel")
-              }
-              onPress={cancel}
-            />
-            <Button
-              block
-              variant="secondary"
-              label={t("appointment.keep")}
-              onPress={() => setAsking(false)}
+              onPress={() => {
+                setCancelError(null);
+                setAsking(true);
+              }}
             />
           </View>
         ) : null}
@@ -428,6 +462,94 @@ export default function AppointmentScreen() {
           />
         ) : null}
       </View>
+      <BottomSheet
+        visible={asking}
+        onClose={() => setAsking(false)}
+        title={t("appointment.cancelTitle")}
+        closeLabel={t("booking.close")}
+        footer={
+          <View style={{ gap: space[2] }}>
+            <Button
+              block
+              variant="destructive"
+              loading={busy}
+              label={
+                a.status === "REQUESTED" ? t("appointment.cancelRequest") : t("appointment.cancel")
+              }
+              onPress={cancel}
+            />
+            <Button
+              block
+              variant="secondary"
+              label={t("appointment.keep")}
+              disabled={busy}
+              onPress={() => setAsking(false)}
+            />
+          </View>
+        }
+      >
+        <View style={{ gap: space[3] }}>
+          <Text role="body">{cancelNotice(a, language, t)}</Text>
+          <View>
+            {paid > 0 ? (
+              <>
+                <MoneyLine
+                  label={t("appointment.cancelSheet.paid")}
+                  amount={price(paid, money, language)}
+                />
+                <MoneyLine
+                  label={t("appointment.cancelSheet.refund")}
+                  amount={price(cancelInfo.refundMinor, money, language)}
+                  strong
+                />
+                {cancelInfo.keptMinor > 0 ? (
+                  <MoneyLine
+                    label={t("appointment.cancelSheet.kept", { business })}
+                    amount={price(cancelInfo.keptMinor, money, language)}
+                  />
+                ) : null}
+              </>
+            ) : cancelInfo.free ? (
+              <Text role="body" tone="muted">
+                {t("appointment.cancelSheet.none")}
+              </Text>
+            ) : (
+              <MoneyLine
+                label={t("appointment.cancelSheet.fee")}
+                amount={price(cancelInfo.feeMinor, money, language)}
+                strong
+              />
+            )}
+          </View>
+          {terms.map((line) => (
+            <Text key={line} role="caption" tone="muted">
+              {line}
+            </Text>
+          ))}
+          {cancelError ? <Banner tone="danger">{cancelError}</Banner> : null}
+        </View>
+      </BottomSheet>
     </Screen>
+  );
+}
+
+/** One line of money in the cancel sheet: what it is, the all-in amount. */
+function MoneyLine({ label, amount, strong }: { label: string; amount: string; strong?: boolean }) {
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        justifyContent: "space-between",
+        gap: space[4],
+        paddingVertical: space[2],
+      }}
+    >
+      <Text role={strong ? "bodyStrong" : "body"} style={{ flex: 1 }}>
+        {label}
+      </Text>
+      <Text role={strong ? "bodyStrong" : "body"} numeric>
+        {amount}
+      </Text>
+    </View>
   );
 }

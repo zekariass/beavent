@@ -31,7 +31,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Component
 class ReviewsService implements Reviews {
 
-    private static final Set<String> REPORT_REASONS =
+    static final Set<String> REPORT_REASONS =
             Set.of("INAPPROPRIATE", "HARASSMENT", "MISLEADING_PRICE", "UNSAFE", "OTHER");
 
     /** The visit's first service and who did it; the review is about the place, these only say what was had. */
@@ -48,7 +48,7 @@ class ReviewsService implements Reviews {
             """;
 
     /** "Hana T.": the given name and the initial of the father's name; null when the person gave no name. */
-    private static final String AUTHOR_NAME = """
+    static final String AUTHOR_NAME = """
             nullif(btrim(coalesce(nullif(btrim(p.first_name), ''), nullif(btrim(p.display_name), ''), '')
                    || CASE WHEN nullif(btrim(p.first_name), '') IS NOT NULL AND nullif(btrim(p.last_name), '') IS NOT NULL
                            THEN ' ' || left(btrim(p.last_name), 1) || '.' ELSE '' END), '')
@@ -91,12 +91,12 @@ class ReviewsService implements Reviews {
         return snapshot == null ? null : Map.of("en", snapshot);
     }
 
-    private static Instant instant(Record r, String field) {
+    static Instant instant(Record r, String field) {
         OffsetDateTime at = r.get(field, OffsetDateTime.class);
         return at == null ? null : at.toInstant();
     }
 
-    private static Response response(Record r) {
+    static Response response(Record r) {
         String body = r.get("response_body", String.class);
         return body == null ? null : new Response(body, instant(r, "responded_at"));
     }
@@ -107,7 +107,7 @@ class ReviewsService implements Reviews {
                 .toLocalDate();
     }
 
-    private static String clean(String text, int max) {
+    static String clean(String text, int max) {
         if (text == null || text.isBlank()) {
             return null;
         }
@@ -118,7 +118,7 @@ class ReviewsService implements Reviews {
         return s;
     }
 
-    private static void checkRating(int rating) {
+    static void checkRating(int rating) {
         if (rating < 1 || rating > 5) {
             throw new ApiException(ProblemCode.VALIDATION_FAILED, "Choose 1 to 5 stars.");
         }
@@ -180,7 +180,7 @@ class ReviewsService implements Reviews {
         }
         UUID orgId = scope.get("org_id", UUID.class);
         UUID locationId = scope.get("location_id", UUID.class);
-        String where = locationId == null ? "r.org_id = ?" : "r.location_id = ?";
+        String where = locationId == null ? "r.org_id = ? AND r.appointment_id IS NOT NULL" : "r.location_id = ?";
         Object scopeId = locationId == null ? orgId : locationId;
         Summary summary = summary(where, scopeId);
 
@@ -419,7 +419,9 @@ class ReviewsService implements Reviews {
 
     private Record ownPublished(UUID userId, UUID reviewId) {
         Record r = system.resultQuery(
-                        "SELECT * FROM discovery.reviews WHERE id = ? AND author_user_id = ?", reviewId, userId)
+                        "SELECT * FROM discovery.reviews WHERE id = ? AND author_user_id = ? AND appointment_id IS NOT NULL",
+                        reviewId,
+                        userId)
                 .fetchOne();
         if (r == null) {
             throw new ApiException(ProblemCode.NOT_FOUND, "There is no such review.");
@@ -496,11 +498,14 @@ class ReviewsService implements Reviews {
                         items.getLast().createdAt().toString(),
                         items.getLast().id().toString())
                 : null;
-        return new BusinessPage(summary("r.org_id = ?", orgId), items, next);
+        return new BusinessPage(summary("r.org_id = ? AND r.appointment_id IS NOT NULL", orgId), items, next);
     }
 
     private Record ownedBy(UUID orgId, UUID reviewId) {
-        Record r = system.resultQuery("SELECT * FROM discovery.reviews WHERE id = ? AND org_id = ?", reviewId, orgId)
+        Record r = system.resultQuery(
+                        "SELECT * FROM discovery.reviews WHERE id = ? AND org_id = ? AND appointment_id IS NOT NULL",
+                        reviewId,
+                        orgId)
                 .fetchOne();
         if (r == null) {
             throw new ApiException(ProblemCode.NOT_FOUND, "There is no such review.");
@@ -631,11 +636,16 @@ class ReviewsService implements Reviews {
         Map<UUID, ForStaff> byId = new HashMap<>();
         for (Record r :
                 system.resultQuery("""
-                        SELECT r.id, r.org_id, o.display_name AS business_name, l.name AS place_name, r.rating, r.body,
-                               r.status, r.created_at, r.response_body, r.responded_at, %s AS author_name
+                        SELECT r.id, r.org_id, o.display_name AS business_name,
+                               coalesce(l.name, (SELECT x.title FROM events.event_translations x WHERE x.event_id = r.event_id
+                                                  ORDER BY (x.language_code = e.source_language) DESC, x.language_code
+                                                  LIMIT 1)) AS place_name,
+                               r.event_id, r.rating, r.body, r.status, r.created_at, r.response_body, r.responded_at,
+                               %s AS author_name
                           FROM discovery.reviews r
                           JOIN tenant.organizations o ON o.id = r.org_id
-                          JOIN tenant.locations l ON l.id = r.location_id
+                          LEFT JOIN tenant.locations l ON l.id = r.location_id
+                          LEFT JOIN events.events e ON e.id = r.event_id
                           LEFT JOIN iam.user_profiles p ON p.user_id = r.author_user_id
                          WHERE r.id = ANY(?::uuid[])
                         """.formatted(AUTHOR_NAME), (Object) ids).fetch()) {
@@ -653,7 +663,9 @@ class ReviewsService implements Reviews {
                             r.get("status", String.class),
                             instant(r, "created_at"),
                             response(r),
-                            reports.getOrDefault(id, List.of())));
+                            reports.getOrDefault(id, List.of()),
+                            r.get("event_id", UUID.class) == null ? "PLACE" : "EVENT",
+                            r.get("event_id", UUID.class)));
         }
         List<ForStaff> out = new ArrayList<>();
         for (UUID id : reviewIds) {
@@ -707,10 +719,19 @@ class ReviewsService implements Reviews {
                     closeReports(reviewId, "DISMISSED", staffUserId);
                 }
             }
-            refreshRating(r.get("location_id", UUID.class));
+            UUID eventId = r.get("event_id", UUID.class);
+            if (eventId == null) {
+                refreshRating(r.get("location_id", UUID.class));
+            } else {
+                ReviewRatings.refreshEvent(system, eventId);
+            }
             Map<String, Object> event = new java.util.HashMap<>();
             event.put("reviewId", reviewId);
-            event.put("locationId", r.get("location_id", UUID.class));
+            if (eventId == null) {
+                event.put("locationId", r.get("location_id", UUID.class));
+            } else {
+                event.put("eventId", eventId);
+            }
             event.put("authorUserId", r.get("author_user_id", UUID.class));
             event.put("decision", decision.name());
             event.put("reported", reported);

@@ -94,7 +94,7 @@ Server-rendered for SEO, localised URLs, and fast on 3G.
 | `/{lang}/checkout/{orderId}` | Checkout (payment method selection, push-prompt waiting screen, manual-transfer instructions) |
 | `/{lang}/account/*` | Orders, tickets, appointments, gift cards, memberships, saved, settings |
 | `/{lang}/c/{collection}` | Curated collections |
-| `/embed/book/{org}` · `/embed/tickets/{event}` | Embeddable booking and checkout widgets for partners' own websites and social links |
+| `/embed/book/{business}/{location}` · `/embed/tickets/{event}` | Embeddable booking (built) and checkout (planned) widgets for partners' own websites and social links; framed only by the origins the business lists (`frame-ancestors` per request), no cookies |
 | Custom domains | `tenant.custom_domains` → middleware rewrites to the org mini-site |
 
 ### 1.3 Partner portal

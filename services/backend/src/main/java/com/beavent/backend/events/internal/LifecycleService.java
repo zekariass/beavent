@@ -57,6 +57,7 @@ class LifecycleService implements Lifecycle {
     private final Payments payments;
     private final TicketIssuance issuance;
     private final ClassLedger classLedger;
+    private final SeriesPass passes;
 
     LifecycleService(
             @SystemDb DSLContext system,
@@ -68,7 +69,8 @@ class LifecycleService implements Lifecycle {
             Recoveries recoveries,
             Payments payments,
             TicketIssuance issuance,
-            ClassLedger classLedger) {
+            ClassLedger classLedger,
+            SeriesPass passes) {
         this.system = system;
         this.transactions = transactions;
         this.audit = audit;
@@ -79,6 +81,7 @@ class LifecycleService implements Lifecycle {
         this.payments = payments;
         this.issuance = issuance;
         this.classLedger = classLedger;
+        this.passes = passes;
     }
 
     // --- shared -----------------------------------------------------------------------------------------------
@@ -538,10 +541,13 @@ class LifecycleService implements Lifecycle {
             List<Object> pendingBinds = new ArrayList<>();
             pendingBinds.add(orgId);
             pendingBinds.addAll(dates);
+            pendingBinds.addAll(dates);
             for (Record o : system.resultQuery(
                             "SELECT DISTINCT o.id FROM commerce.orders o JOIN commerce.order_lines l ON l.order_id = o.id"
                                     + " AND l.line_type = 'TICKET' WHERE o.org_id = ? AND o.status = 'PENDING_PAYMENT'"
-                                    + " AND l.occurrence_id IN " + in(dates) + " ORDER BY o.id",
+                                    + " AND (l.occurrence_id IN " + in(dates)
+                                    + " OR EXISTS (SELECT 1 FROM events.pass_dates d WHERE d.order_line_id = l.id"
+                                    + " AND d.occurrence_id IN " + in(dates) + ")) ORDER BY o.id",
                             pendingBinds.toArray())
                     .fetch()) {
                 UUID orderId = o.get("id", UUID.class);
@@ -560,6 +566,8 @@ class LifecycleService implements Lifecycle {
                     "CANCELLED",
                     occurrenceId == null ? "The event was cancelled" : "The date was cancelled",
                     now);
+            // A series pass lets go of its place on these dates; its other dates keep theirs (plan 6.7).
+            SeriesPass.returnPlaces(system, orgId, dates, userId);
 
             // What has to go back, and whether Beavent holds enough for the organizer to pay it.
             String currency = e.get("currency_code", String.class).trim();
@@ -636,11 +644,15 @@ class LifecycleService implements Lifecycle {
                         """, action.get("event_id", UUID.class)).fetch(r -> r.get("id", UUID.class));
     }
 
-    /** Orders of the dates whose payers are still owed money (cash at a counter is given back there, not here). */
+    /**
+     * Orders of the dates whose payers are still owed money (cash at a counter is given back there, not here). A series
+     * pass is not one of them: its dates are settled one by one ({@link SeriesPass}).
+     */
     private static final String OWED = """
             o.org_id = ? AND o.status IN ('CONFIRMED','COMPLETED')
               AND EXISTS (SELECT 1 FROM commerce.order_lines l WHERE l.order_id = o.id AND l.line_type = 'TICKET'
-                           AND l.occurrence_id IN %s)
+                           AND l.occurrence_id IN %s
+                           AND NOT EXISTS (SELECT 1 FROM events.pass_dates d WHERE d.order_line_id = l.id))
               AND EXISTS (SELECT 1 FROM payments.payment_intents i
                            WHERE i.order_id = o.id AND i.status = 'SUCCEEDED' AND i.captured_minor > 0
                              AND i.captured_minor > coalesce((SELECT sum(r.amount_minor) FROM payments.refunds r
@@ -659,9 +671,11 @@ class LifecycleService implements Lifecycle {
 
     private int candidateCount(UUID orgId, List<UUID> dates) {
         return system.resultQuery(
-                        "SELECT count(*) FROM commerce.orders o WHERE " + OWED.formatted(in(dates), REFUND_STATES),
-                        owedBinds(orgId, dates).toArray())
-                .fetchOne(0, Integer.class);
+                                "SELECT count(*) FROM commerce.orders o WHERE "
+                                        + OWED.formatted(in(dates), REFUND_STATES),
+                                owedBinds(orgId, dates).toArray())
+                        .fetchOne(0, Integer.class)
+                + passes.owedOrders(orgId, dates);
     }
 
     private List<UUID> candidates(UUID orgId, List<UUID> dates, int limit) {
@@ -692,14 +706,15 @@ class LifecycleService implements Lifecycle {
                                               AND a.method_code IN ('CASH','GIFT_CARD','STORE_CREDIT'))
                         """.formatted(REFUND_STATES, OWED.formatted(in(dates), REFUND_STATES)), binds.toArray())
                 .fetchOne(0, Long.class);
-        if (paid == null || paid <= 0) return 0;
+        long passShares = passes.owedMinor(orgId, dates);
+        if (paid == null || paid <= 0) return passShares;
         Long fees = system.resultQuery("""
                         SELECT coalesce(sum(f.amount_minor + f.vat_minor - f.returned_minor), 0)
                           FROM billing.fee_assessments f JOIN commerce.orders o ON o.id = f.order_id
                          WHERE f.status NOT IN ('REVERSED','WAIVED') AND %s
                         """.formatted(OWED.formatted(in(dates), REFUND_STATES)), binds.toArray())
                 .fetchOne(0, Long.class);
-        return Math.max(0, paid - (fees == null ? 0 : fees));
+        return Math.max(0, paid - (fees == null ? 0 : fees)) + passShares;
     }
 
     private long refundedBy(UUID orgId, List<UUID> dates) {
@@ -709,9 +724,10 @@ class LifecycleService implements Lifecycle {
                          WHERE r.org_id = ? AND r.status IN %s AND r.reason = 'EVENT_CANCELLED'
                            AND EXISTS (SELECT 1 FROM commerce.order_lines l WHERE l.order_id = r.order_id
                                         AND l.line_type = 'TICKET' AND l.occurrence_id IN %s)
+                           AND NOT EXISTS (SELECT 1 FROM events.pass_dates d WHERE d.order_id = r.order_id)
                         """.formatted(REFUND_STATES, in(dates)), binds.toArray())
                 .fetchOne(0, Long.class);
-        return sum == null ? 0 : sum;
+        return (sum == null ? 0 : sum) + passes.refundedMinor(orgId, dates, "EVENT_CANCELLED");
     }
 
     /** The sweep: starts what was waiting for the organizer's advance, does the next batch, finishes what is done. */
@@ -746,7 +762,8 @@ class LifecycleService implements Lifecycle {
         UUID orgId = a.get("org_id", UUID.class);
         List<UUID> dates = targetDates(a);
         List<UUID> batch = dates.isEmpty() ? List.of() : candidates(orgId, dates, BATCH);
-        if (batch.isEmpty()) {
+        List<SeriesPass.Due> passDates = passes.due(orgId, dates, BATCH);
+        if (batch.isEmpty() && passDates.isEmpty()) {
             system.execute(
                     "UPDATE events.lifecycle_actions SET state = 'DONE', shortfall_minor = 0,"
                             + " completed_at = ?::timestamptz, updated_at = now() WHERE id = ?",
@@ -776,7 +793,18 @@ class LifecycleService implements Lifecycle {
                 log.warn("Refunding order {} of a cancelled event failed; the sweep tries again", orderId, e);
             }
         }
-        if (candidateCount(orgId, dates) == 0) {
+        for (SeriesPass.Due due : passDates) {
+            try {
+                passes.settle(due, "EVENT_CANCELLED", now);
+                n++;
+            } catch (RuntimeException e) {
+                log.warn(
+                        "Refunding a cancelled date of the pass of order {} failed; the sweep tries again",
+                        due.orderId(),
+                        e);
+            }
+        }
+        if (candidateCount(orgId, dates) == 0 && passes.due(orgId, dates, 1).isEmpty()) {
             system.execute(
                     "UPDATE events.lifecycle_actions SET state = 'DONE', shortfall_minor = 0,"
                             + " completed_at = ?::timestamptz, updated_at = now() WHERE id = ?",
@@ -845,9 +873,14 @@ class LifecycleService implements Lifecycle {
                         SELECT a.id, a.refund_window_ends_at FROM events.lifecycle_actions a
                          WHERE a.kind = 'POSTPONE' AND a.refund_window_ends_at IS NOT NULL
                            AND a.occurrence_id IN (SELECT l.occurrence_id FROM commerce.order_lines l
-                                                    WHERE l.order_id = ? AND l.line_type = 'TICKET')
+                                                    WHERE l.order_id = ? AND l.line_type = 'TICKET'
+                                                      AND NOT EXISTS (SELECT 1 FROM events.pass_dates d
+                                                                       WHERE d.order_line_id = l.id)
+                                                   UNION
+                                                   SELECT d.occurrence_id FROM events.pass_dates d
+                                                    WHERE d.order_id = ? AND d.settlement = 'NONE')
                          ORDER BY a.created_at DESC LIMIT 1
-                        """, orderId).fetchOne();
+                        """, orderId, orderId).fetchOne();
     }
 
     @Override
@@ -869,6 +902,9 @@ class LifecycleService implements Lifecycle {
         }
         UUID orgId = o.get("org_id", UUID.class);
         String currency = o.get("currency_code", String.class).trim();
+        if (SeriesPass.isPass(system, orderId)) {
+            return claimForPass(orgId, orderId, userId, currency, o.get("status", String.class), now);
+        }
         Record claim = system.resultQuery("SELECT 1 FROM events.postponement_refund_claims WHERE order_id = ?", orderId)
                 .fetchOne();
         if (claim == null) {
@@ -902,6 +938,55 @@ class LifecycleService implements Lifecycle {
             });
         }
         refunds.settleOrder(orgId, orderId, now);
+        Long sum = system.resultQuery(
+                        "SELECT coalesce(sum(amount_minor), 0) FROM payments.refunds WHERE order_id = ? AND status IN "
+                                + REFUND_STATES + " AND reason = 'EVENT_POSTPONED'",
+                        orderId)
+                .fetchOne(0, Long.class);
+        return new Claim(orderId, sum == null ? 0 : sum, currency);
+    }
+
+    /**
+     * A series pass (plan 6.7): the holder gives up the dates that were moved and whose time to ask is still open; each
+     * gives back its share of the pass (as a cancelled date does) and its tickets are taken back, the other dates stay
+     * good. Asking again changes nothing.
+     */
+    private Claim claimForPass(UUID orgId, UUID orderId, UUID userId, String currency, String status, Instant now) {
+        List<SeriesPass.Due> moved = system.resultQuery("""
+                        SELECT DISTINCT d.order_line_id, d.occurrence_id FROM events.pass_dates d
+                          JOIN events.lifecycle_actions a ON a.occurrence_id = d.occurrence_id AND a.kind = 'POSTPONE'
+                         WHERE d.order_id = ? AND d.settlement = 'NONE' AND a.refund_window_ends_at > ?::timestamptz
+                         ORDER BY d.order_line_id, d.occurrence_id
+                        """, orderId, at(now))
+                .fetch(r -> new SeriesPass.Due(
+                        orgId, orderId, r.get("order_line_id", UUID.class), r.get("occurrence_id", UUID.class)));
+        boolean claimedBefore = system.resultQuery(
+                        "SELECT EXISTS (SELECT 1 FROM events.pass_dates WHERE order_id = ?"
+                                + " AND settled_reason = 'EVENT_POSTPONED')",
+                        orderId)
+                .fetchOne(0, Boolean.class);
+        if (moved.isEmpty() && !claimedBefore) {
+            throw conflict("No date of this pass was moved with time left to ask for the money back.");
+        }
+        if (!moved.isEmpty() && !List.of("CONFIRMED", "COMPLETED").contains(status)) {
+            throw conflict("This order stands no more.");
+        }
+        for (SeriesPass.Due due : moved) {
+            // The share goes back and the claim is audited in one transaction.
+            transactions.executeWithoutResult(tx -> {
+                passes.settle(due, "EVENT_POSTPONED", now);
+                audit.record(new Audit.Entry(
+                        userId == null ? Audit.Actor.SYSTEM : Audit.Actor.USER,
+                        userId,
+                        orgId,
+                        "event.postponement_refund_claimed",
+                        "commerce.order",
+                        orderId.toString(),
+                        null,
+                        Map.of("occurrenceId", due.occurrenceId().toString()),
+                        null));
+            });
+        }
         Long sum = system.resultQuery(
                         "SELECT coalesce(sum(amount_minor), 0) FROM payments.refunds WHERE order_id = ? AND status IN "
                                 + REFUND_STATES + " AND reason = 'EVENT_POSTPONED'",

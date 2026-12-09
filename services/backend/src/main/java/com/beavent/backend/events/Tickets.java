@@ -26,6 +26,8 @@ public interface Tickets {
      * @param feeHandling {@code PASS_TO_BUYER} or {@code ABSORB}
      * @param admissionsPerUnit a table for 8 sells one unit and admits 8
      * @param status {@code ACTIVE}, {@code PAUSED} or {@code ARCHIVED}
+     * @param validity {@code SINGLE_OCCURRENCE} (a ticket for one date, the default) or {@code ALL_OCCURRENCES} (a series
+     *     pass of a class: one purchase for every date still to come, plan 6.7)
      */
     record TicketTypeInput(
             Map<String, String> name,
@@ -45,7 +47,8 @@ public interface Tickets {
             String feeHandling,
             Integer admissionsPerUnit,
             String status,
-            List<PhaseInput> phases) {}
+            List<PhaseInput> phases,
+            String validity) {}
 
     record PhaseView(
             UUID id,
@@ -79,7 +82,8 @@ public interface Tickets {
             int admissionsPerUnit,
             String status,
             List<PhaseView> phases,
-            Stock stock) {}
+            Stock stock,
+            String validity) {}
 
     /** A pool of capacity several ticket types share: all VIP types together have 200. */
     record Pool(String name, int quantity, List<UUID> ticketTypeIds) {}
@@ -108,7 +112,11 @@ public interface Tickets {
      * @param phaseName the name of that phase, if one applies
      * @param state {@code ON_SALE}, {@code NOT_YET} (see {@code salesStartAt}), {@code ENDED}, {@code SOLD_OUT} or
      *     {@code PAUSED}
-     * @param left how many can still be bought on this date; {@code null} = no limit
+     * @param left how many can still be bought on this date; {@code null} = no limit (for a series pass: on the date
+     *     with the fewest left of those it covers)
+     * @param validity {@code SINGLE_OCCURRENCE} or {@code ALL_OCCURRENCES} (a series pass: {@code priceMinor} is for
+     *     every date it covers)
+     * @param datesCovered a series pass: the dates it admits to if bought now; {@code null} for a ticket of one date
      */
     record TicketOption(
             UUID id,
@@ -126,9 +134,24 @@ public interface Tickets {
             int maxPerOrder,
             int admissionsPerUnit,
             boolean transferable,
-            String feeHandling) {}
+            String feeHandling,
+            boolean requiresAttendeeDetails,
+            boolean unlocked,
+            String validity,
+            Integer datesCovered) {}
 
-    record TicketOptions(UUID occurrenceId, Instant startsAt, List<TicketOption> items) {}
+    /**
+     * @param accessCodeStatus when the buyer typed an access code: {@code APPLIED}, or {@code NOT_VALID} (it says no more:
+     *     not whether the code exists, ran out or is not yet valid, so a guess learns nothing about hidden tickets)
+     * @param salesPaused online sales for paid tickets are paused: the organizer's cap on what may be sold before their
+     *     first event is over has been reached (plan 6.4). Free tickets can still be taken.
+     */
+    record TicketOptions(
+            UUID occurrenceId,
+            Instant startsAt,
+            List<TicketOption> items,
+            String accessCodeStatus,
+            boolean salesPaused) {}
 
     // --- the organizer ----------------------------------------------------------------------------------------
 
@@ -158,4 +181,12 @@ public interface Tickets {
 
     /** The ticket types a buyer can see on a date of a public event; the next date when {@code occurrenceId} is absent. */
     Optional<TicketOptions> options(String organizerSlug, String eventSlug, UUID occurrenceId, Instant now);
+
+    /**
+     * As {@link #options(String, String, UUID, Instant)}, and with an access code the hidden ticket types it unlocks
+     * are listed too (marked {@code unlocked}). A code that is not valid changes nothing but the answer's
+     * {@code accessCodeStatus}.
+     */
+    Optional<TicketOptions> options(
+            String organizerSlug, String eventSlug, UUID occurrenceId, Instant now, String accessCode);
 }

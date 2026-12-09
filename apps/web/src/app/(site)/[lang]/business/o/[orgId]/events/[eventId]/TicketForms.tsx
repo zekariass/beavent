@@ -40,6 +40,8 @@ export interface TicketTypeInitial {
   feeHandling: string;
   admissionsPerUnit: string;
   phases: Record<string, string>[];
+  /** A series pass: one purchase for every date of the class still to come. */
+  pass: boolean;
 }
 
 /** One ticket type: its price, how many there are, when it is on sale and who sees it. */
@@ -51,6 +53,7 @@ export function TicketTypeForm({
   currency,
   initial,
   others,
+  classSeries = false,
 }: {
   language: Language;
   orgId: string;
@@ -60,6 +63,8 @@ export function TicketTypeForm({
   initial: TicketTypeInitial;
   /** The event's other ticket types, for "goes on sale when this one sells out". */
   others: { id: string; label: string }[];
+  /** A class: a ticket type can be a pass for every date. */
+  classSeries?: boolean;
 }) {
   const t = translator(language);
   const [state, action, pending] = useActionState(
@@ -275,6 +280,12 @@ export function TicketTypeForm({
           />
         </Field>
       </div>
+      {classSeries ? (
+        <div className="flex flex-col gap-1">
+          {check("pass", t("portal.events.tickets.pass"), initial.pass)}
+          <p className="bv-type-caption text-fg-muted">{t("portal.events.tickets.passHint")}</p>
+        </div>
+      ) : null}
       {check("transferable", t("portal.events.tickets.transferable"), initial.transferable)}
       {check(
         "requiresAttendeeDetails",

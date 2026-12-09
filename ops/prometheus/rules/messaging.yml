@@ -38,3 +38,26 @@ groups:
           description: "Check the email or push provider's status page and the credentials."
           runbook: docs/ops/runbooks/sms-provider-failure.md#email-and-push
           dashboard: beavent-messaging
+
+      # Sign-in codes cost money (SEC-14). The counters come from the code-request limits (identity `OtpCaps`).
+      - alert: SignInCodeVolumeHigh
+        expr: |
+          sum(increase(beavent_otp_codes_requested_total[24h]))
+            / max(beavent_otp_ceiling{limit="total_day"}) > 0.7
+        for: 10m
+        labels: { severity: sev3, area: messaging }
+        annotations:
+          summary: "Sign-in codes sent in the last 24 hours passed 70% of the daily ceiling"
+          description: 'The ceiling for all codes is beavent.auth.otp.total-per-day (default 5,000), published as beavent_otp_ceiling{limit="total_day"}, so this alert follows the configuration. Look for one address, number or foreign prefix behind it (the refused counter by reason says which limit is working) and check the SMS provider''s bill.'
+          runbook: docs/ops/runbooks/sms-provider-failure.md#sign-in-code-volume
+          dashboard: beavent-messaging
+
+      - alert: SignInCodeCeilingReached
+        expr: sum by (reason) (increase(beavent_otp_requests_refused_total{reason=~"total_day|foreign_prefix_day"}[15m])) > 0
+        for: 0m
+        labels: { severity: sev2, area: messaging }
+        annotations:
+          summary: "Sign-in codes are being refused: the {{ $labels.reason }} ceiling was reached"
+          description: "People may be unable to sign in with a code until the day rolls over. Either this is abuse (a drained SMS budget) or the ceiling is too low for real use; raise it only after looking at where the codes went."
+          runbook: docs/ops/runbooks/sms-provider-failure.md#sign-in-code-volume
+          dashboard: beavent-messaging

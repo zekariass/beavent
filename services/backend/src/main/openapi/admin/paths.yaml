@@ -73,7 +73,12 @@ adminUsers:
   get:
     tags: [Admin]
     operationId: searchUsers
-    summary: Search people by phone, email, name or id
+    summary: Find a person for support (masked, audited, rate limited)
+    description: >-
+      Needs `admin.users.manage` or `admin.support`; staff see people of their own markets. `q` is needed and has at
+      least 4 characters (`400` otherwise): the end of a phone number, the start of an email, part of a name, or an
+      id. Phone numbers and emails come back masked, never a code or a token. Every person shown is written to the
+      audit log (`admin.user_viewed`; the search text is not kept). At most 25 per page; 60 searches per 10 minutes.
     parameters:
       - name: q
         in: query
@@ -95,6 +100,121 @@ adminUsers:
         $ref: ../common/responses.yaml#/Unauthorized
       '403':
         $ref: ../common/responses.yaml#/Forbidden
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+adminUserSessionsRevoke:
+  post:
+    tags: [Admin]
+    operationId: endUserSessions
+    summary: Sign a person out of every device (audited, step-up)
+    description: >-
+      Needs `admin.users.manage` in the person's market and a fresh code. Every refresh token and access token of the
+      person stops working at once. The person is told by text, push and inbox. Never for a staff account or your own.
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/AdminVenueReason
+    responses:
+      '200':
+        description: Done.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/AccountAction
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+adminUserSuspension:
+  post:
+    tags: [Admin]
+    operationId: suspendUser
+    summary: Suspend an account and end its sessions (audited, step-up)
+    description: >-
+      ACTIVE or LOCKED to SUSPENDED. The person cannot sign in or refresh until restored, and is told. Same rules as
+      ending sessions. Repeating it changes nothing (`409` for a closed or merged account).
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/AdminVenueReason
+    responses:
+      '200':
+        description: Done.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/AccountAction
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+  delete:
+    tags: [Admin]
+    operationId: restoreUser
+    summary: Restore a suspended account (audited, step-up)
+    description: >-
+      SUSPENDED to ACTIVE; the person signs in again with a code and is told. Needs a reason in the body.
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/AdminVenueReason
+    responses:
+      '200':
+        description: Done.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/AccountAction
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
 adminCases:
   get:
     tags: [Admin]
@@ -253,6 +373,25 @@ adminAuditLog:
         $ref: ../common/responses.yaml#/Forbidden
       '404':
         $ref: ../common/responses.yaml#/NotFound
+adminSupportSettings:
+  get:
+    tags: [Admin]
+    operationId: getSupportSettings
+    summary: Support hours, first-response targets and pilot pace (read only; configuration)
+    description: >-
+      The effective values of `beavent.support.*` (defaults are the recommended values of the support playbook). Needs
+      `admin.support` or `admin.markets.manage`.
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/SupportSettings
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
 adminFlags:
   get:
     tags: [Admin]
@@ -838,6 +977,156 @@ adminFeeRefundPolicy:
       '404':
         $ref: ../common/responses.yaml#/NotFound
 
+adminMarkets:
+  get:
+    tags: [Admin]
+    operationId: listAdminMarkets
+    summary: The markets the staff member manages, with their ids
+    description: Needs `admin.markets.manage`; only markets in the staff member's scope are listed.
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/MarketSummaryList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+adminMarketReadiness:
+  get:
+    tags: [Admin]
+    operationId: getMarketReadiness
+    summary: The market-readiness view (plan 9.5)
+    description: >-
+      Every activation gate of the market (doc 06 section 4) with what the software found, and `overall`, which is
+      `READY` only when every gate is `MET` (a manual gate counts once a staff member confirmed it). Needs
+      `admin.markets.manage` in the market; a market outside the staff member's scope answers 404.
+    parameters:
+      - $ref: '#/marketIdParam'
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/MarketReadiness
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+adminMarketGateConfirmation:
+  put:
+    tags: [Admin]
+    operationId: confirmMarketGate
+    summary: Record that a manual gate is met (step-up, audited)
+    description: >-
+      Needs `admin.markets.manage` in the market and a fresh code. Only gates with `confirmable: true` whose automatic
+      part is in place (status `MANUAL`) can be confirmed; others answer 422. Confirming again replaces the note.
+    parameters:
+      - $ref: '#/marketIdParam'
+      - $ref: '#/gateCodeParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/GateConfirm
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/ReadinessGate
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+  delete:
+    tags: [Admin]
+    operationId: clearMarketGate
+    summary: Withdraw the confirmation of a manual gate (step-up, audited)
+    description: Needs `admin.markets.manage` in the market and a fresh code. Answers 204 whether or not a confirmation existed.
+    parameters:
+      - $ref: '#/marketIdParam'
+      - $ref: '#/gateCodeParam'
+      - name: reason
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 3
+          maxLength: 500
+    responses:
+      '204':
+        $ref: ../common/responses.yaml#/NoContent
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+adminMarketStatus:
+  put:
+    tags: [Admin]
+    operationId: changeMarketStatus
+    summary: Move a market to PILOT, LIVE or PAUSED (step-up, audited)
+    description: >-
+      Needs `admin.markets.manage` in the market and a fresh code. `LIVE` is refused with 422 unless the market-readiness
+      view says `READY` (property `beavent.markets.require-readiness-for-live`, on by default); the first move to `LIVE`
+      sets `launchedAt`. A planned market opens as `PILOT` first; a retired market stays retired (409).
+    parameters:
+      - $ref: '#/marketIdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/MarketStatusChange
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/MarketSummary
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+marketIdParam:
+  name: marketId
+  in: path
+  required: true
+  schema:
+    $ref: ../common/schemas.yaml#/Uuid
+gateCodeParam:
+  name: gateCode
+  in: path
+  required: true
+  schema:
+    type: string
+    pattern: '^[A-Z][A-Z0-9_]{2,63}$'
 adminReconciliationAccounts:
   get:
     tags: [Admin]
@@ -1209,3 +1498,188 @@ adminEventDecision:
         $ref: ../common/responses.yaml#/NotFound
       '409':
         $ref: ../common/responses.yaml#/Conflict
+
+adminVenues:
+  get:
+    tags: [Admin]
+    operationId: listSharedVenues
+    summary: Shared public venues in your markets (newest first)
+    description: Needs `admin.content.manage`, in the venue's market. `q` matches name, landmark, city and address.
+    parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [ACTIVE, ARCHIVED]
+      - $ref: ../common/parameters.yaml#/Cursor
+      - $ref: ../common/parameters.yaml#/Limit
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/AdminVenuePage
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+  post:
+    tags: [Admin]
+    operationId: createSharedVenue
+    summary: Add a shared public venue (audited)
+    description: Needs `admin.content.manage` in the market named in the body.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/AdminVenueInput
+    responses:
+      '201':
+        description: Created.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/AdminVenue
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+adminVenue:
+  parameters:
+    - name: venueId
+      in: path
+      required: true
+      schema:
+        $ref: ../common/schemas.yaml#/Uuid
+  get:
+    tags: [Admin]
+    operationId: getSharedVenue
+    summary: One shared public venue
+    description: Needs `admin.content.manage` in the venue's market.
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/AdminVenue
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  put:
+    tags: [Admin]
+    operationId: updateSharedVenue
+    summary: Change a shared public venue (audited)
+    description: >-
+      Events keep a reference to the venue, so a corrected name, address or point shows on every event held there. While
+      live events are held at the venue (`liveEvents`), changing those fields needs `confirmLiveEvents` (`CONFLICT`
+      otherwise). The market cannot change.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/AdminVenueInput
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/AdminVenue
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+adminVenueArchive:
+  post:
+    tags: [Admin]
+    operationId: archiveSharedVenue
+    summary: Take a shared venue off the picker (audited)
+    description: Events already held there keep it. Repeating it changes nothing.
+    parameters:
+      - name: venueId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/AdminVenueReason
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/AdminVenue
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+adminVenueRestore:
+  post:
+    tags: [Admin]
+    operationId: restoreSharedVenue
+    summary: Put an archived shared venue back on the picker (audited)
+    parameters:
+      - name: venueId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/AdminVenueReason
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/AdminVenue
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound

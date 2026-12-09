@@ -378,17 +378,17 @@ List of notifications (booking confirmed, reminder, ticket delivered, event chan
 
 ## 6. Business app navigation (`apps/business-mobile`)
 
-A separate app (decision D20): owners, staff and organizers install it and sign in with the same account. People who aren't in a business yet see "Create a business on the web". Implemented tabs today (24 Nov 2026): **Today** (B-1), **Calendar** (B-2) and **More** (B-5: "My schedule", preferences, sign out), plus **Walk-in** from Today and **Client details** (`/client/{id}`, plan 2.6) from a visit; **Check-in** (the door scanner, plan 7.3; routes `/checkin`, `/door/scan` and `/door/lookup` over the tab bar) and Sales are built with their stages. Check-in is shown to everyone until the capability filter below exists.
+A separate app (decision D20): owners, staff and organizers install it and sign in with the same account. People who aren't in a business yet see "Create a business on the web". Implemented tabs today (24 Nov 2026): **Today** (B-1), **Calendar** (B-2) and **More** (B-5: "My schedule", preferences, sign out), plus **Walk-in** from Today and **Client details** (`/client/{id}`, plan 2.6) from a visit; **Check-in** (the door scanner, plan 7.3; routes `/checkin`, `/door/scan` and `/door/lookup` over the tab bar) and Sales are built with their stages. The tabs are filtered by what the person may use (8 Dec 2026): see the table.
 
 | Tab | Shown when | Root |
 |---|---|---|
 | Today (B-1) | Always | Day timeline across staff (or "My schedule" for staff without calendar permissions), arrivals, unpaid balances |
 | Calendar (B-2) | `APPOINTMENTS` capability + calendar permission | Day/week by staff or resource |
-| Check-in (B-3) | `EVENTS` capability + event staff assignment | Event/occurrence picker → scanner |
+| Check-in (B-3) | A paired phone, an event assignment, or an organization role that scans, sells or manages tickets (`EVENTS` capability) | "My door events" (event and date) → the event's screen → scanner, box office, drawer, double entries; organizers also Events (Upcoming · Drafts · Past) |
 | Sales (B-4) | POS permission (Stage 4) | Checkout/POS |
 | More (B-5) | Always | Customers, messages, sales snapshot, own schedule, settings, "Switch to personal" |
 
-Rules: the app has its own tab bar (DD13); a persistent header shows the organization name and location (switchable when the member has several); every Business mode screen shows a thin `primary` 2 px line at the very top of the header so screenshots and staff can tell the mode at a glance; switching back is always in More and in the header's org menu. Door staff with only an event assignment see only Check-in and More. Requirements per screen: [SERVICES §9](SERVICES_MARKETPLACE_DESIGN.md#9-provider-facing-mobile-business-mode) and [EVENTS §9](EVENTS_MARKETPLACE_DESIGN.md#9-organizer-facing-requirements).
+Rules: the app has its own tab bar (DD13); a persistent header shows the organization name and location (switchable when the member has several); every Business mode screen shows a thin `primary` 2 px line at the very top of the header so screenshots and staff can tell the mode at a glance; switching back is always in More and in the header's org menu. Door staff with only an event assignment (the `EVENT_STAFF` role) see only Check-in and More and start on Check-in. Signed out, while rights load and when they could not load, every tab shows. Requirements per screen: [SERVICES §9](SERVICES_MARKETPLACE_DESIGN.md#9-provider-facing-mobile-business-mode) and [EVENTS §9](EVENTS_MARKETPLACE_DESIGN.md#9-organizer-facing-requirements).
 
 ## 7. Account and preferences
 

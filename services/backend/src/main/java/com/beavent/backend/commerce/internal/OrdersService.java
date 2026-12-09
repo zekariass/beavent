@@ -89,32 +89,73 @@ class OrdersService implements Orders {
 
     @Override
     public Placed place(UUID orgId, Basket basket, String status, Instant expiresAt, UUID actorUserId) {
-        return place(orgId, basket, status, expiresAt, actorUserId, null, null);
+        return place(orgId, basket, status, expiresAt, actorUserId, null, null, true);
     }
 
-    /** What a ticket line sells, by its index in the basket. */
-    record TicketRef(UUID ticketTypeId, UUID occurrenceId) {}
+    /** What a line of an event order sells, by its index in the basket: a ticket type, or an add-on. */
+    record TicketRef(UUID ticketTypeId, UUID occurrenceId, UUID extraId) {}
 
     @Override
     public Quote quoteTickets(UUID orgId, TicketBasket basket) {
         Basket plain = plain(basket);
-        return toQuote(price(
-                orgId,
-                plain,
-                entitySeller(basket.legalEntityId()),
-                ticketItems(
-                        plain.lines(),
-                        basket.lines().stream().map(TicketLine::ticketTypeId).toList())));
+        return toQuote(
+                price(orgId, plain, entitySeller(basket.legalEntityId()), ticketItems(plain.lines(), refsOf(basket))));
+    }
+
+    /** What each line of the basket sells: the tickets, then the add-ons, in the order of the basket's lines. */
+    private static Map<Integer, TicketRef> refsOf(TicketBasket basket) {
+        Map<Integer, TicketRef> refs = new HashMap<>();
+        int i = 0;
+        for (TicketLine line : basket.lines()) {
+            refs.put(i++, new TicketRef(line.ticketTypeId(), line.occurrenceId(), null));
+        }
+        for (ExtraLine extra : basket.extras()) {
+            refs.put(i++, new TicketRef(null, extra.occurrenceId(), extra.extraId()));
+        }
+        return refs;
     }
 
     @Override
     public Placed placeTickets(UUID orgId, TicketBasket basket, String status, Instant expiresAt, UUID actorUserId) {
-        Map<Integer, TicketRef> refs = new HashMap<>();
-        for (int i = 0; i < basket.lines().size(); i++) {
-            TicketLine line = basket.lines().get(i);
-            refs.put(i, new TicketRef(line.ticketTypeId(), line.occurrenceId()));
-        }
-        return place(orgId, plain(basket), status, expiresAt, actorUserId, entitySeller(basket.legalEntityId()), refs);
+        return place(
+                orgId,
+                plain(basket),
+                status,
+                expiresAt,
+                actorUserId,
+                entitySeller(basket.legalEntityId()),
+                refsOf(basket),
+                true);
+    }
+
+    @Override
+    public Placed placeTicketsUnnumbered(
+            UUID orgId, TicketBasket basket, String status, Instant expiresAt, UUID actorUserId) {
+        return place(
+                orgId,
+                plain(basket),
+                status,
+                expiresAt,
+                actorUserId,
+                entitySeller(basket.legalEntityId()),
+                refsOf(basket),
+                false);
+    }
+
+    @Override
+    public String assignNumber(UUID orgId, UUID orderId) {
+        var row = dsl.select(ORDERS.LEGAL_ENTITY_ID, ORDERS.NUMBER)
+                .from(ORDERS)
+                .where(ORDERS.ID.eq(orderId), ORDERS.ORG_ID.eq(orgId))
+                .fetchOne();
+        if (row == null) throw new ApiException(ProblemCode.NOT_FOUND, "There is no such order.");
+        if (!row.value2().startsWith("~")) return row.value2(); // numbered at placing (an order with a promotion)
+        String number = nextNumber(orgId, row.value1());
+        dsl.update(ORDERS)
+                .set(ORDERS.NUMBER, number)
+                .where(ORDERS.ID.eq(orderId))
+                .execute();
+        return number;
     }
 
     /** A ticket basket as the pricing code knows baskets: lines of type {@code TICKET} without a catalogue item. */
@@ -124,11 +165,15 @@ class OrdersService implements Orders {
             lines.add(
                     new LineInput("TICKET", null, null, null, null, l.description(), l.quantity(), l.unitPriceMinor()));
         }
+        // Add-ons come after the tickets, each belonging to the first ticket line.
+        for (ExtraLine x : b.extras()) {
+            lines.add(new LineInput("EXTRA", null, null, null, 0, x.description(), x.quantity(), x.unitPriceMinor()));
+        }
         return new Basket(
                 null, b.customerId(), b.buyerUserId(), b.channel(), b.currency(), lines, b.promoCode(), null, b.at());
     }
 
-    private List<OrderPricing.Item> ticketItems(List<LineInput> lines, List<UUID> ticketTypeIds) {
+    private List<OrderPricing.Item> ticketItems(List<LineInput> lines, Map<Integer, TicketRef> refs) {
         List<OrderPricing.Item> items = new ArrayList<>();
         for (int i = 0; i < lines.size(); i++) {
             LineInput in = lines.get(i);
@@ -136,10 +181,14 @@ class OrdersService implements Orders {
                 throw new ApiException(
                         ProblemCode.VALIDATION_FAILED, "Quantities are positive and prices not negative.");
             }
-            String category = dsl.select(TICKET_TYPES.TAX_CATEGORY_CODE)
-                    .from(TICKET_TYPES)
-                    .where(TICKET_TYPES.ID.eq(ticketTypeIds.get(i)))
-                    .fetchOne(TICKET_TYPES.TAX_CATEGORY_CODE);
+            TicketRef ref = refs.get(i);
+            String category = ref.extraId() != null
+                    ? dsl.fetchOne("SELECT tax_category_code FROM events.extras WHERE id = ?", ref.extraId())
+                            .get(0, String.class)
+                    : dsl.select(TICKET_TYPES.TAX_CATEGORY_CODE)
+                            .from(TICKET_TYPES)
+                            .where(TICKET_TYPES.ID.eq(ref.ticketTypeId()))
+                            .fetchOne(TICKET_TYPES.TAX_CATEGORY_CODE);
             if (category == null) throw new ApiException(ProblemCode.NOT_FOUND, "Unknown ticket type.");
             items.add(new OrderPricing.Item(in, null, null, category));
         }
@@ -176,25 +225,16 @@ class OrdersService implements Orders {
             Instant expiresAt,
             UUID actorUserId,
             Seller entity,
-            Map<Integer, TicketRef> refs) {
+            Map<Integer, TicketRef> refs,
+            boolean numberNow) {
         if (!status.equals("PENDING_PAYMENT") && !status.equals("CONFIRMED")) {
             throw new IllegalArgumentException("An order is placed PENDING_PAYMENT or CONFIRMED");
         }
         if (status.equals("PENDING_PAYMENT") && expiresAt == null) {
             throw new IllegalArgumentException("A pending order needs expiresAt");
         }
-        Priced priced = entity == null
-                ? price(orgId, basket)
-                : price(
-                        orgId,
-                        basket,
-                        entity,
-                        ticketItems(
-                                basket.lines(),
-                                java.util.stream.IntStream.range(
-                                                0, basket.lines().size())
-                                        .mapToObj(i -> refs.get(i).ticketTypeId())
-                                        .toList()));
+        Priced priced =
+                entity == null ? price(orgId, basket) : price(orgId, basket, entity, ticketItems(basket.lines(), refs));
         // The buyer saw a price with their code in it: never place at another price without telling them.
         if (priced.promo() != null && !priced.promo().status().equals("APPLIED")) {
             throw new ApiException(
@@ -203,8 +243,13 @@ class OrdersService implements Orders {
         }
         OrderPricing.Result r = priced.result();
         Seller seller = priced.seller();
-        String number = nextNumber(orgId, seller.legalEntityId());
         UUID orderId = Ids.newId();
+        // The counter row stays locked to the commit: a caller that numbers later holds it for less (assignNumber).
+        // An order that claims a promotion takes the counter first, as every order did: the promotion's row is locked
+        // to
+        // the commit as well, and the two must be taken in the same order everywhere.
+        String number =
+                numberNow || !r.promotions().isEmpty() ? nextNumber(orgId, seller.legalEntityId()) : "~" + orderId;
         OffsetDateTime at = basket.at().atOffset(ZoneOffset.UTC);
         dsl.insertInto(ORDERS)
                 .set(ORDERS.ID, orderId)
@@ -380,6 +425,7 @@ class OrdersService implements Orders {
                     .set(ORDER_LINES.GIFT_CARD_PROGRAM_ID, in == null ? null : in.giftCardProgramId())
                     .set(ORDER_LINES.PRODUCT_VARIANT_ID, in == null ? null : in.productVariantId())
                     .set(ORDER_LINES.TICKET_TYPE_ID, ref == null ? null : ref.ticketTypeId())
+                    .set(ORDER_LINES.EXTRA_ID, ref == null ? null : ref.extraId())
                     .set(ORDER_LINES.OCCURRENCE_ID, ref == null ? null : ref.occurrenceId())
                     .set(ORDER_LINES.STAFF_ID, in == null ? null : in.staffId())
                     .set(ORDER_LINES.DESCRIPTION, line.description())

@@ -1559,6 +1559,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /v1/auth/otp/verify:
@@ -1589,12 +1591,38 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /v1/auth/oauth/nonce:
+    post:
+      tags:
+        - Auth
+      operationId: issueOAuthNonce
+      summary: Get a single-use nonce for a Google or Apple sign-in
+      description: The app puts the nonce into the provider sign-in request (Google as is, Apple as its SHA-256 hex) and then sends the same value with the ID token to `/v1/auth/oauth/{provider}`. The nonce is chosen by the server, lives five minutes, belongs to one provider and one client app, and works once. Rate limited per IP.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OAuthNonceRequest'
+      responses:
+        '201':
+          description: Nonce issued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OAuthNonce'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/auth/oauth/{provider}:
     post:
       tags:
         - Auth
       operationId: signInWithProvider
       summary: Sign in with Google or Apple
+      description: The `nonce` must be one issued by `/v1/auth/oauth/nonce` for this provider and client app, still unused and unexpired; it is used up by this call, successful or not. Otherwise `401`.
       security: []
       parameters:
         - name: provider
@@ -1675,7 +1703,7 @@ paths:
         - Auth
       operationId: stepUp
       summary: Re-confirm identity before a sensitive action
-      description: Returns an access token with assurance STEP_UP valid for 5 minutes (payout account changes, large refunds, exports).
+      description: Returns an access token with assurance STEP_UP valid for 5 minutes (payout account changes, large refunds, exports). Answers `403` for 24 hours after the person changed their phone number or email (`POST /v1/me/phone-change`, `POST /v1/me/email-change`).
       requestBody:
         required: true
         content:
@@ -1693,6 +1721,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /.well-known/jwks.json:
     get:
       tags:
@@ -1784,6 +1814,126 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/me/phone-change:
+    post:
+      tags:
+        - Me
+      operationId: requestPhoneChange
+      summary: Start changing the phone number that signs you in
+      description: 'Step 1 of 2. Needs a step-up token (a fresh code on the number or email you sign in with now: `403 STEP_UP_REQUIRED` otherwise). Sends a one-time code to the NEW number (10 minutes, 5 tries, counts towards the sign-in code limits). The new number must not belong to another account (`409`). Staff accounts cannot use it. For 24 hours after a change the platform gives no step-up tokens (`403`), so a second change or any action that needs a fresh code waits.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhoneChangeRequest'
+      responses:
+        '202':
+          description: Code sent to the new number.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtpChallenge'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/me/phone-change/confirm:
+    post:
+      tags:
+        - Me
+      operationId: confirmPhoneChange
+      summary: Finish changing the phone number with the code sent to the new number
+      description: 'Step 2 of 2, from the same session that asked. Changes the number, signs the person out of every OTHER session, tells the old number and the verified email what happened, and holds actions that need a fresh code for 24 hours. A code works once: sending it again answers `401` and changes nothing.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhoneChangeConfirm'
+      responses:
+        '200':
+          description: The number is changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhoneChangeResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/me/email-change:
+    post:
+      tags:
+        - Me
+      operationId: requestEmailChange
+      summary: Start adding or changing the email address that signs you in
+      description: 'Step 1 of 2. Needs a step-up token (a fresh code on the phone or verified email you sign in with now: `403 STEP_UP_REQUIRED` otherwise). Sends a one-time code to the NEW address (10 minutes, 5 tries, counts towards the sign-in code limits and the per-person and per-address limits of this route). The address is trimmed and lower-cased; it must be plain ASCII, at most 254 characters, with a real domain and no `+tag` (`400`; a `+` is refused so one inbox cannot sit on two accounts). It must not be the verified address of another account (`409`; compared without any `+tag` the other address carries). An unverified copy typed into another profile does not block it. Staff accounts cannot use it (`403`). For 24 hours after a change of the phone number or the email the platform gives no step-up tokens (`403`), so a second change or any action that needs a fresh code waits.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailChangeRequest'
+      responses:
+        '202':
+          description: Code sent to the new address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtpChallenge'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/me/email-change/confirm:
+    post:
+      tags:
+        - Me
+      operationId: confirmEmailChange
+      summary: Finish adding or changing the email address with the code sent to the new address
+      description: 'Step 2 of 2, from the same session that asked. Sets the address (verified now), signs the person out of every OTHER session, tells the old verified email and the verified phone what happened, and holds actions that need a fresh code for 24 hours. A code works once: sending it again answers `401` and changes nothing.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailChangeConfirm'
+      responses:
+        '200':
+          description: The address is set.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailChangeResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/me/devices:
     post:
       tags:
@@ -2062,6 +2212,90 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/embed-settings:
+    get:
+      tags:
+        - Organizations
+      operationId: getEmbedSettings
+      summary: Settings of the embeddable booking widget (allowed origins, language, colour mode)
+      description: Any member may read. The default is no allowed origin, so embedding is denied.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      responses:
+        '200':
+          description: The settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmbedSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Organizations
+      operationId: setEmbedSettings
+      summary: Replace the settings of the embeddable booking widget
+      description: |
+        Needs `org.settings.manage`. The origins are the only websites that may show the widget in a frame (they become the
+        page's `frame-ancestors`). Each is an exact origin (`https://www.example.com`, optional port): no wildcard, no
+        path, no plain http (`http://localhost` only where the deployment allows it for testing); at most ten. Origins are
+        lower-cased and de-duplicated. A bad origin refuses the whole list (`400`). Changing the list to a different non-empty one
+        also needs a fresh one-time code (step-up; `403 STEP_UP_REQUIRED` without one); a language or colour-mode change alone
+        and an empty list (embedding off) do not.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmbedSettingsInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmbedSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/public/embed/{businessSlug}:
+    get:
+      tags:
+        - Organizations
+      operationId: getPublicEmbedSettings
+      summary: The embed settings of a business, for the widget page
+      description: |
+        Public. What the widget page of the web platform puts into its `frame-ancestors` header, so the list is not secret.
+        Never cached. An unknown or closed business is `404`.
+      security: []
+      parameters:
+        - name: businessSlug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicEmbedSettings'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/orgs/{orgId}/locations:
     get:
       tags:
@@ -6284,6 +6518,69 @@ paths:
           description: Not saved (any more).
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /v1/me/saved/events/{eventId}:
+    put:
+      tags:
+        - Discovery
+      operationId: saveEvent
+      summary: Save an event (saving it again changes nothing)
+      description: The event must be listed on the marketplace (`NOT_FOUND` otherwise). The id is `eventId` of a search row.
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Saved.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+        - Discovery
+      operationId: unsaveEvent
+      summary: Take an event off the saved list
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Not saved (any more).
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/me/followed-events:
+    get:
+      tags:
+        - Discovery
+      operationId: listFollowedEvents
+      summary: What the organizers the person follows have coming up, soonest first
+      description: |
+        Public events that are on sale or to come, from organizers followed with `PUT /v1/me/follows/{businessSlug}`
+        (the same follow serves places and organizers). Search rows of kind `EVENT`.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: Upcoming events.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowedEventList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /v1/me/follows:
     get:
       tags:
@@ -6712,6 +7009,22 @@ paths:
                 $ref: '#/components/schemas/TicketCheck'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /v1/me/door-assignments:
+    get:
+      tags:
+        - Door
+      operationId: listMyDoorAssignments
+      summary: The events the signed-in person is assigned to work at the door
+      description: 'The person''s current event assignments (`CHECK_IN`, `BOX_OFFICE`, `EVENT_MANAGER`, ...) in every organization they belong to: only those that hold now, for an event that is not over, with the dates still to work (a day''s grace after the end; cancelled dates left out), soonest first, up to 50. It does not list what the person''s organization role already reaches (an owner or a manager sees every event through the organizer''s events list). Not cached.'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyDoorAssignmentList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /v1/me/tickets:
     get:
       tags:
@@ -6766,6 +7079,32 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/me/tickets/{ticketId}/online:
+    get:
+      tags:
+        - Events
+      operationId: getMyTicketOnline
+      summary: How the holder joins an online or hybrid event
+      description: 'The join link and instructions of the date, for the holder of a good ticket only (`404` for anyone else, for a ticket taken back or given away, a date that is over or cancelled, and an event with no online part). Before the organizer''s reveal time the answer has `available: false` and `revealAt`. Never cached, limited per person.'
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketOnlineAccess'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/me/tickets/{ticketId}/transfers:
     post:
       tags:
@@ -7490,7 +7829,7 @@ paths:
         - Events
       operationId: saveEventCover
       summary: Set or take away the cover picture
-      description: Needs `events.manage`. The picture is one the organization uploaded and that is ready (`REFERENCE_NOT_FOUND` otherwise).
+      description: Needs `events.manage`. The picture is one the organization uploaded and that is ready (`REFERENCE_NOT_FOUND` otherwise). The optional `altText` (per language, at most 300 characters each) is read back as `coverAltText` next to the cover URL on the organizer's and the public event.
       parameters:
         - $ref: '#/components/parameters/OrgId'
         - name: eventId
@@ -7897,7 +8236,49 @@ paths:
         - Events
       operationId: getPublicEventTickets
       summary: The ticket types a buyer sees on one date of an event
-      description: Public. The next date when `occurrenceId` is absent. Prices are the ones that apply now. Hidden ticket types are not listed; one hidden when unavailable shows only while it is on sale.
+      description: Public. The next date when `occurrenceId` is absent. Prices are the ones that apply now. Hidden ticket types are not listed (an access code in `X-Access-Code` lists the ones it unlocks); one hidden when unavailable shows only while it is on sale. Nothing here tells whether a hidden ticket type exists.
+      security: []
+      parameters:
+        - name: organizerSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: eventSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: occurrenceId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: X-Access-Code
+          in: header
+          required: false
+          description: An access code. The hidden ticket types it unlocks are listed too, marked `unlocked`; a code that does not work changes nothing but `accessCodeStatus`. Tries are limited (`429`). An answer to a request with a code is never cached.
+          schema:
+            type: string
+            maxLength: 40
+      responses:
+        '200':
+          description: The ticket types.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketOptions'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/public/events/{organizerSlug}/{eventSlug}/extras:
+    get:
+      tags:
+        - Events
+      operationId: getPublicEventExtras
+      summary: The add-ons a buyer can add to tickets
+      description: 'Public. The organizer''s active add-ons (merchandise for pickup at the event) with how many are left on the date. The next date when `occurrenceId` is absent. They are bought with tickets: send them in `extras` of the quote and the order.'
       security: []
       parameters:
         - name: organizerSlug
@@ -7917,15 +8298,439 @@ paths:
             $ref: '#/components/schemas/Uuid'
       responses:
         '200':
-          description: The ticket types.
+          description: The add-ons.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TicketOptions'
+                $ref: '#/components/schemas/ExtraOffers'
         '404':
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /v1/orgs/{orgId}/events/{eventId}/access-codes:
+    get:
+      tags:
+        - Events
+      operationId: listAccessCodes
+      summary: The event's access codes
+      description: Needs `events.manage`. The codes that unlock hidden ticket types, newest first, with how many orders used each.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessCodeList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Events
+      operationId: createAccessCode
+      summary: Add an access code
+      description: Needs `events.manage`. A code unlocks one or more ticket types whose visibility is `HIDDEN`; it may have a limit on the orders that use it and a window in which it works. Unique within the event whatever its case (`CONFLICT`). Up to 50.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessCodeInput'
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessCode'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/access-codes/{codeId}:
+    put:
+      tags:
+        - Events
+      operationId: saveAccessCode
+      summary: Change an access code
+      description: Needs `events.manage`. The whole code is replaced. A code orders already used cannot be renamed (`CONFLICT`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: codeId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessCodeInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessCode'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Events
+      operationId: deleteAccessCode
+      summary: Remove an access code
+      description: Needs `events.manage`. A code no order used is deleted; any other is disabled and the orders keep their record.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: codeId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Done.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/events/{eventId}/extras:
+    get:
+      tags:
+        - Events
+      operationId: listExtras
+      summary: The event's add-ons
+      description: Needs `events.manage`. Merchandise for pickup at the event, with what has been sold and reserved.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExtraList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Events
+      operationId: createExtra
+      summary: Add an add-on
+      description: Needs `events.manage`. A name, a price, an optional stock for each date, the most one order may take and a note on where to collect it. Up to 30. The stock is counted by inventory movements like tickets, so it cannot be oversold.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExtraInput'
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Extra'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/extras/{extraId}:
+    put:
+      tags:
+        - Events
+      operationId: saveExtra
+      summary: Change an add-on
+      description: Needs `events.manage`. The whole add-on is replaced. The stock cannot go below what is taken (`CONFLICT`); a new price is for later orders.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: extraId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExtraInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Extra'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Events
+      operationId: deleteExtra
+      summary: Remove an add-on
+      description: Needs `events.manage`. An add-on no order bought is deleted; any other is archived and the orders keep their lines.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: extraId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Done.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/public/events/{organizerSlug}/{eventSlug}/questions:
+    get:
+      tags:
+        - Events
+      operationId: getPublicEventQuestions
+      summary: What a buyer is asked at checkout
+      description: Public. The organizer's active questions, in order. A question with scope `ATTENDEE` is asked for each ticket of a ticket type whose `requiresAttendeeDetails` is true.
+      security: []
+      parameters:
+        - name: organizerSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: eventSlug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The questions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AskedQuestionList'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/orgs/{orgId}/events/{eventId}/questions:
+    get:
+      tags:
+        - Events
+      operationId: listEventQuestions
+      summary: The questions asked of buyers
+      description: Needs `events.manage`. Active ones first, then archived ones (answered, then taken off), with how many answers each has.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Events
+      operationId: createEventQuestion
+      summary: Ask buyers a question
+      description: Needs `events.manage`. A text or a choice (two to twenty answers), required or not, asked once for the order or for each ticket of a type that has `requiresAttendeeDetails`. Up to 20 active questions.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionInput'
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Question'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/events/{eventId}/questions/{questionId}:
+    put:
+      tags:
+        - Events
+      operationId: saveEventQuestion
+      summary: Change a question
+      description: Needs `events.manage`. The whole question is replaced. Once buyers answered it, its kind and scope stay and an answer they chose cannot be removed (`CONFLICT`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: questionId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Question'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Events
+      operationId: deleteEventQuestion
+      summary: Take a question away
+      description: Needs `events.manage`. A question nobody answered is deleted; any other is archived and stays in the answers already given.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: questionId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Done.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/orgs/{orgId}/events/{eventId}/venue:
     put:
       tags:
@@ -8033,6 +8838,32 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/door-events:
+    get:
+      tags:
+        - Door
+      operationId: listDoorEvents
+      summary: The events of the organization the caller may run the door for
+      description: For door staff whose role is the organization's (`CHECK_IN_STAFF`, `BOX_OFFICE`) or who are assigned to events, and who cannot list events (`GET /events` needs `events.manage`). Lists the organization's events that are `PUBLISHED` or `SALES_PAUSED` with a date not over (a day's grace), and `COMPLETED` events with a date within a day of now, for which the caller holds a door permission (`events.manage`, `events.checkin`, `pos.sell`, `pos.cash_drawer`) by role or by assignment (an assignment to some dates lists those dates only). Never drafts, cancelled events or another organization's. Soonest first; a member with no door right gets an empty list. Not cached.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoorEventList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/orgs/{orgId}/events/{eventId}/devices:
     get:
       tags:
@@ -8426,10 +9257,19 @@ paths:
         - Door
       operationId: listDoorConflicts
       summary: Tickets two devices both admitted
-      description: Needs `events.checkin` or `events.manage` (the same rights as the ticket search). Each entry is a ticket that two devices let in without knowing of each other (offline); the person stays inside, both scans are kept. Newest first, up to 200. Not cached.
+      description: Needs `events.checkin` or `events.manage` (the same rights as the ticket search). Each entry is a ticket that two devices let in without knowing of each other (offline); the person stays inside, both scans are kept. Newest first, up to 200. `resolution` is there once a door manager decided which admission stands. Not cached.
       parameters:
         - $ref: '#/components/parameters/OrgId'
         - $ref: '#/components/parameters/EventId'
+        - name: state
+          in: query
+          required: false
+          description: '`OPEN` (nobody decided yet) or `RESOLVED`; all when absent.'
+          schema:
+            type: string
+            enum:
+              - OPEN
+              - RESOLVED
       responses:
         '200':
           description: OK.
@@ -8437,12 +9277,52 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DoorConflictList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/events/{eventId}/door/conflicts/{conflictId}/resolve:
+    post:
+      tags:
+        - Door
+      operationId: resolveDoorConflict
+      summary: Decide which of two admissions of one ticket stands
+      description: 'Needs `events.manage` for the event, or for the date of the double entry through an assignment (seeing the list needs only `events.checkin`). Records the decision and the reason with the person''s name, and audits it (`door.conflict_resolved`). It is a record only: it changes no ticket, admission or count (taking the ticket back is the void of 6.6). One decision per double entry: the same decision again returns the first; the other one is `409`.'
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/EventId'
+        - name: conflictId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoorConflictResolveRequest'
+      responses:
+        '200':
+          description: The double entry with its decision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoorConflict'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /v1/orgs/{orgId}/events/{eventId}/door/counters:
     get:
       tags:
@@ -9015,7 +9895,7 @@ paths:
         - Events
       operationId: cancelEvent
       summary: Cancel an event, or one date of it
-      description: Needs `events.publish` and a fresh one-time code (step-up; `403 STEP_UP_REQUIRED` without one); the one code covers the refunds the cancellation starts. Takes every ticket of the event (or the date) back at once, stops orders waiting for payment, tells the holders and gives everyone who paid their money back through the refund machinery of Stage 5 (fees included, the business's doing). When Beavent would have to front money it does not hold for the organizer the refunds wait (`AWAITING_PREFUND`) until the shortfall is paid in advance. Repeating it changes nothing and needs no code (`repeated`).
+      description: 'Needs `events.publish` and a fresh one-time code (step-up; `403 STEP_UP_REQUIRED` without one); the one code covers the refunds the cancellation starts. Takes every ticket of the event (or the date) back at once, stops orders waiting for payment, tells the holders and gives everyone who paid their money back through the refund machinery of Stage 5 (fees included, the business''s doing). When Beavent would have to front money it does not hold for the organizer the refunds wait (`AWAITING_PREFUND`) until the shortfall is paid in advance. A series pass (ticket type `validity: ALL_OCCURRENCES`) loses only its tickets for the cancelled dates and gets back each date''s share of what it cost (equal shares, the remainder on the last date), once; its other dates stay valid and keep their places. Repeating it changes nothing and needs no code (`repeated`).'
       parameters:
         - $ref: '#/components/parameters/OrgId'
         - $ref: '#/components/parameters/EventId'
@@ -9168,7 +10048,7 @@ paths:
         - Classes
       operationId: checkClass
       summary: Look for clashes of a class setup without saving it
-      description: Needs `events.manage`. Answers `ok` or the `clashes` that saving the same setup would meet, against the dates the event has now.
+      description: 'Needs `events.manage`. Answers `ok` or the `clashes` that saving the same setup would meet, against the dates the event has now, and `outsideHours`: the dates when the instructor is not working, a warning that does not stop a save.'
       parameters:
         - $ref: '#/components/parameters/OrgId'
         - $ref: '#/components/parameters/EventId'
@@ -9393,7 +10273,7 @@ paths:
         - Events
       operationId: askPostponementRefund
       summary: Ask for the money back because the date was postponed
-      description: The signed-in buyer of the order, inside the time the organizer gave (`refundWindowEndsAt` of the postponement). The whole order is refunded the way a cancellation is (fees included) and its tickets are taken back. Repeating it changes nothing. `409` when the date was not postponed, the time has passed, or the order does not stand.
+      description: The signed-in buyer of the order, inside the time the organizer gave (`refundWindowEndsAt` of the postponement). The whole order is refunded the way a cancellation is (fees included) and its tickets are taken back; for a series pass only the moved dates whose time to ask is open are given up, each giving back its share of the pass, and the other dates stay valid. Repeating it changes nothing. `409` when the date was not postponed, the time has passed, or the order does not stand.
       parameters:
         - name: orderId
           in: path
@@ -9467,6 +10347,19 @@ paths:
             type: integer
             minimum: 1
             maximum: 1095
+        - name: channel
+          in: query
+          required: false
+          description: '`SMS` (default), `EMAIL` or `PUSH`: who can be reached on that channel.'
+          schema:
+            type: string
+            maxLength: 20
+        - name: segmentId
+          in: query
+          required: false
+          description: Narrow a clients' audience to a saved segment (never with `FOLLOWERS`).
+          schema:
+            $ref: '#/components/schemas/Uuid'
       responses:
         '200':
           description: OK.
@@ -9480,6 +10373,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
   /v1/orgs/{orgId}/marketing/campaigns:
     get:
       tags:
@@ -9650,8 +10545,11 @@ paths:
       tags:
         - Marketing
       operationId: testCampaign
-      summary: Send the message to your own confirmed phone
-      description: Needs `marketing.manage`. Ten test messages a day per person (`RATE_LIMITED` after).
+      summary: Send the message to your own confirmed phone, email address or phone app
+      description: |
+        Needs `marketing.manage`. Goes to the caller's own confirmed phone number, confirmed email address or phone
+        with the app set up, on the channel asked for (the campaign's first one by default). Ten test messages a day
+        per person (`RATE_LIMITED` after). `CONSTRAINT_VIOLATION` when the caller has no such address.
       parameters:
         - $ref: '#/components/parameters/OrgId'
         - name: campaignId
@@ -9659,6 +10557,12 @@ paths:
           required: true
           schema:
             $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestInput'
       responses:
         '200':
           description: OK.
@@ -9683,8 +10587,11 @@ paths:
       operationId: scheduleCampaign
       summary: Send the campaign now or at a time
       description: |
-        Needs `marketing.manage`. Messages go between 08:00 and 20:00 in the place's time, by text message, and never to
-        someone who asked to stop. At most 3 campaigns a day (`CONSTRAINT_VIOLATION`), and not to an empty audience.
+        Needs `marketing.manage`. Messages go between 08:00 and 20:00 in the place's time, on the channels the campaign
+        chose, and never to someone who asked to stop (push also keeps the person's own quiet hours and choice). At most
+        3 campaigns a day, and a daily limit of messages for the business (`beavent.marketing.max-messages-per-day`;
+        `CONSTRAINT_VIOLATION`), and not to an empty audience. A campaign is cut at `beavent.marketing.max-messages-per-campaign`
+        messages; the people left out are counted in `stats.capped`.
       parameters:
         - $ref: '#/components/parameters/OrgId'
         - name: campaignId
@@ -9746,6 +10653,279 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/marketing/segments:
+    get:
+      tags:
+        - Marketing
+      operationId: listSegments
+      summary: The business's saved segments
+      description: Needs `marketing.manage`. By name.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SegmentList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - Marketing
+      operationId: createSegment
+      summary: Save an audience as rules over the business's clients
+      description: |
+        Needs `marketing.manage`. All rules must hold; at least one is required. A segment only narrows a campaign's
+        or an automation's audience: people are still reached only with a recorded agreement on the channel.
+        `VALIDATION_FAILED` for no rule or a value out of range, `REFERENCE_NOT_FOUND` for a tag that is not the
+        business's, `CONFLICT` for a name already used, `CONSTRAINT_VIOLATION` past 100 segments.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SegmentInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Segment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/marketing/segments/{segmentId}:
+    get:
+      tags:
+        - Marketing
+      operationId: getSegment
+      summary: One segment
+      description: Needs `marketing.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: segmentId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Segment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Marketing
+      operationId: updateSegment
+      summary: Change a segment's name or rules
+      description: Needs `marketing.manage`. Campaigns and automations that use it pick up the new rules when they next run.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: segmentId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SegmentInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Segment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+    delete:
+      tags:
+        - Marketing
+      operationId: deleteSegment
+      summary: Delete a segment
+      description: |
+        Needs `marketing.manage`. `CONFLICT` while a campaign that is not sent yet or an automation uses it (an
+        audience is never widened by a delete).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: segmentId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/marketing/segments/{segmentId}/preview:
+    get:
+      tags:
+        - Marketing
+      operationId: previewSegment
+      summary: How many clients a segment selects and who a message would reach, with a few masked samples
+      description: |
+        Needs `marketing.manage`. `matching` counts clients who match the rules; `byChannel` how many of them a message
+        on each channel would reach (recorded agreement, an address, not stopped). Samples are masked (name and initial,
+        last digits of the phone), never full contact details. Keeps the count on the segment (`lastCount`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: segmentId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SegmentPreview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/marketing/automations:
+    get:
+      tags:
+        - Marketing
+      operationId: listAutomations
+      summary: The automatic messages a business can turn on, with what each has sent
+      description: |
+        Needs `marketing.manage`. Always the same three (`REBOOK_DUE`, `LAPSED_CUSTOMER`, `BIRTHDAY`), off until turned on,
+        each with a template in Amharic and English that can be edited.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/orgs/{orgId}/marketing/automations/{trigger}:
+    put:
+      tags:
+        - Marketing
+      operationId: saveAutomation
+      summary: Turn an automation on or off and edit its template
+      description: |
+        Needs `marketing.manage`. Automations go only to clients with a recorded agreement on the channel (a birthday
+        only for a client with a recorded birthday), one message per client per period, between 08:00 and 20:00 in the
+        place's time and within the business's daily message limit. A client who comes back or is already booked is not
+        messaged. Turning one on does not reach back over old visits: only visits within two weeks (rebook) or a month
+        (win-back) of the chosen number of days are counted.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: trigger
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AutomationInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Automation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/marketing/automations/{trigger}/messages:
+    get:
+      tags:
+        - Marketing
+      operationId: listAutomationMessages
+      summary: What an automation sent lately
+      description: Needs `marketing.manage`. Newest first.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: trigger
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationMessageList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/orgs/{orgId}/marketing/links:
     get:
       tags:
@@ -9823,8 +11003,8 @@ paths:
       tags:
         - Marketing
       operationId: getMarketingConsent
-      summary: Whether the client agreed to hear from the business by text message
-      description: Needs `marketing.manage`.
+      summary: Whether the client agreed to hear from the business on a channel
+      description: Needs `marketing.manage`. Text message unless `channel` is given.
       parameters:
         - $ref: '#/components/parameters/OrgId'
         - name: customerId
@@ -9832,6 +11012,12 @@ paths:
           required: true
           schema:
             $ref: '#/components/schemas/Uuid'
+        - name: channel
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 20
       responses:
         '200':
           description: OK.
@@ -9879,6 +11065,31 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/customers/{customerId}/marketing-consents:
+    get:
+      tags:
+        - Marketing
+      operationId: listMarketingConsents
+      summary: What the client agreed to, on every channel
+      description: Needs `marketing.manage`. One entry per channel (`SMS`, `EMAIL`, `PUSH`), with when and where it was given.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketingConsentList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/public/links/{code}:
     get:
       tags:
@@ -10338,6 +11549,290 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/public/events/{organizerSlug}/{eventSlug}/reviews:
+    get:
+      tags:
+        - Discovery
+      operationId: listEventReviews
+      summary: Published reviews of an event, newest first
+      description: Public. Reviews that Beavent took down are left out. `summary` counts all published reviews, not just this page.
+      security: []
+      parameters:
+        - name: organizerSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: eventSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Cursor'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        '200':
+          description: The reviews.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicEventReviewPage'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/me/event-reviews:
+    get:
+      tags:
+        - Discovery
+      operationId: listMyEventReviews
+      summary: Events waiting for a review, and the event reviews the person wrote
+      description: |
+        An event can be reviewed by a person who was admitted at the door with a ticket they hold, once the date they came
+        to has ended and for 90 days after it.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyEventReviews'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/me/event-reviews/{reviewId}:
+    put:
+      tags:
+        - Discovery
+      operationId: editEventReview
+      summary: Change the rating or text of the person's own event review
+      description: The organizer's answer stays. A review that Beavent took down cannot be changed (`CONFLICT`).
+      parameters:
+        - name: reviewId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventReviewInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyEventReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Discovery
+      operationId: deleteEventReview
+      summary: Delete the person's own event review
+      parameters:
+        - name: reviewId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/me/events/{eventId}/review:
+    post:
+      tags:
+        - Discovery
+      operationId: writeEventReview
+      summary: Review an event the person was admitted to
+      description: |
+        One review per event. `NOT_FOUND` when there is no such public event; `CONFLICT` when it is already reviewed;
+        `CONSTRAINT_VIOLATION` when the person was not admitted, the date they came to has not ended, or it ended more
+        than 90 days ago. The event's rating in search and on its page changes at once. The ticket answer's `review.state`
+        says when to offer it.
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventReviewInput'
+      responses:
+        '201':
+          description: Published.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyEventReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/event-reviews:
+    get:
+      tags:
+        - Discovery
+      operationId: listOrgEventReviews
+      summary: The reviews of the organization's events, newest first
+      description: Needs `reviews.respond`. `eventId` narrows to one event; `unanswered` keeps published reviews not yet answered.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: eventId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: unanswered
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerEventReviewPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/event-reviews/{reviewId}/response:
+    put:
+      tags:
+        - Discovery
+      operationId: answerEventReview
+      summary: Answer a published event review, or replace the answer
+      description: Needs `reviews.respond`. The answer shows under the review for everyone.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: reviewId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewAnswerInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerEventReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - Discovery
+      operationId: removeEventReviewAnswer
+      summary: Take the answer back
+      description: Needs `reviews.respond`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: reviewId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerEventReview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/event-reviews/{reviewId}/report:
+    post:
+      tags:
+        - Discovery
+      operationId: reportEventReview
+      summary: Ask platform staff to look at an event review
+      description: Needs `reviews.respond`. Reporting a review that already has an open report changes nothing. Staff decide in the same queue as place reviews (`GET /v1/admin/reviews`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: reviewId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewReportInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerEventReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/orgs/{orgId}/files:
     post:
       tags:
@@ -10611,7 +12106,8 @@ paths:
       tags:
         - Admin
       operationId: searchUsers
-      summary: Search people by phone, email, name or id
+      summary: Find a person for support (masked, audited, rate limited)
+      description: 'Needs `admin.users.manage` or `admin.support`; staff see people of their own markets. `q` is needed and has at least 4 characters (`400` otherwise): the end of a phone number, the start of an email, part of a name, or an id. Phone numbers and emails come back masked, never a code or a token. Every person shown is written to the audit log (`admin.user_viewed`; the search text is not kept). At most 25 per page; 60 searches per 10 minutes.'
       parameters:
         - name: q
           in: query
@@ -10633,6 +12129,119 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/admin/users/{userId}/sessions/revoke:
+    post:
+      tags:
+        - Admin
+      operationId: endUserSessions
+      summary: Sign a person out of every device (audited, step-up)
+      description: Needs `admin.users.manage` in the person's market and a fresh code. Every refresh token and access token of the person stops working at once. The person is told by text, push and inbox. Never for a staff account or your own.
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueReason'
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountAction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/admin/users/{userId}/suspension:
+    post:
+      tags:
+        - Admin
+      operationId: suspendUser
+      summary: Suspend an account and end its sessions (audited, step-up)
+      description: ACTIVE or LOCKED to SUSPENDED. The person cannot sign in or refresh until restored, and is told. Same rules as ending sessions. Repeating it changes nothing (`409` for a closed or merged account).
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueReason'
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountAction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags:
+        - Admin
+      operationId: restoreUser
+      summary: Restore a suspended account (audited, step-up)
+      description: SUSPENDED to ACTIVE; the person signs in again with a code and is told. Needs a reason in the body.
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueReason'
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountAction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/admin/verification-cases:
     get:
       tags:
@@ -11466,6 +13075,140 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/admin/markets:
+    get:
+      tags:
+        - Admin
+      operationId: listAdminMarkets
+      summary: The markets the staff member manages, with their ids
+      description: Needs `admin.markets.manage`; only markets in the staff member's scope are listed.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketSummaryList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/markets/{marketId}/readiness:
+    get:
+      tags:
+        - Admin
+      operationId: getMarketReadiness
+      summary: The market-readiness view (plan 9.5)
+      description: Every activation gate of the market (doc 06 section 4) with what the software found, and `overall`, which is `READY` only when every gate is `MET` (a manual gate counts once a staff member confirmed it). Needs `admin.markets.manage` in the market; a market outside the staff member's scope answers 404.
+      parameters:
+        - $ref: '#/components/parameters/marketIdParam'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketReadiness'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/markets/{marketId}/readiness/{gateCode}/confirmation:
+    put:
+      tags:
+        - Admin
+      operationId: confirmMarketGate
+      summary: Record that a manual gate is met (step-up, audited)
+      description: 'Needs `admin.markets.manage` in the market and a fresh code. Only gates with `confirmable: true` whose automatic part is in place (status `MANUAL`) can be confirmed; others answer 422. Confirming again replaces the note.'
+      parameters:
+        - $ref: '#/components/parameters/marketIdParam'
+        - $ref: '#/components/parameters/gateCodeParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GateConfirm'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessGate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+    delete:
+      tags:
+        - Admin
+      operationId: clearMarketGate
+      summary: Withdraw the confirmation of a manual gate (step-up, audited)
+      description: Needs `admin.markets.manage` in the market and a fresh code. Answers 204 whether or not a confirmation existed.
+      parameters:
+        - $ref: '#/components/parameters/marketIdParam'
+        - $ref: '#/components/parameters/gateCodeParam'
+        - name: reason
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 500
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/markets/{marketId}/status:
+    put:
+      tags:
+        - Admin
+      operationId: changeMarketStatus
+      summary: Move a market to PILOT, LIVE or PAUSED (step-up, audited)
+      description: Needs `admin.markets.manage` in the market and a fresh code. `LIVE` is refused with 422 unless the market-readiness view says `READY` (property `beavent.markets.require-readiness-for-live`, on by default); the first move to `LIVE` sets `launchedAt`. A planned market opens as `PILOT` first; a retired market stays retired (409).
+      parameters:
+        - $ref: '#/components/parameters/marketIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarketStatusChange'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
   /v1/admin/fee-refund-policies:
     get:
       tags:
@@ -11522,6 +13265,195 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FeePolicy'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/venues:
+    get:
+      tags:
+        - Admin
+      operationId: listSharedVenues
+      summary: Shared public venues in your markets (newest first)
+      description: Needs `admin.content.manage`, in the venue's market. `q` matches name, landmark, city and address.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - ACTIVE
+              - ARCHIVED
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenuePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - Admin
+      operationId: createSharedVenue
+      summary: Add a shared public venue (audited)
+      description: Needs `admin.content.manage` in the market named in the body.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenue'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/admin/venues/{venueId}:
+    parameters:
+      - name: venueId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Uuid'
+    get:
+      tags:
+        - Admin
+      operationId: getSharedVenue
+      summary: One shared public venue
+      description: Needs `admin.content.manage` in the venue's market.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenue'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Admin
+      operationId: updateSharedVenue
+      summary: Change a shared public venue (audited)
+      description: Events keep a reference to the venue, so a corrected name, address or point shows on every event held there. While live events are held at the venue (`liveEvents`), changing those fields needs `confirmLiveEvents` (`CONFLICT` otherwise). The market cannot change.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenue'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/admin/venues/{venueId}/archive:
+    post:
+      tags:
+        - Admin
+      operationId: archiveSharedVenue
+      summary: Take a shared venue off the picker (audited)
+      description: Events already held there keep it. Repeating it changes nothing.
+      parameters:
+        - name: venueId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueReason'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenue'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/venues/{venueId}/restore:
+    post:
+      tags:
+        - Admin
+      operationId: restoreSharedVenue
+      summary: Put an archived shared venue back on the picker (audited)
+      parameters:
+        - name: venueId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueReason'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenue'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -11756,6 +13688,24 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/admin/support-settings:
+    get:
+      tags:
+        - Admin
+      operationId: getSupportSettings
+      summary: Support hours, first-response targets and pilot pace (read only; configuration)
+      description: The effective values of `beavent.support.*` (defaults are the recommended values of the support playbook). Needs `admin.support` or `admin.markets.manage`.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/admin/feature-flags:
     get:
       tags:
@@ -12038,6 +13988,9 @@ components:
             - INTERNAL
         requestId:
           type: string
+        reason:
+          type: string
+          description: 'Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then.'
         clashes:
           type: array
           description: 'With `SLOT_TAKEN` for a class: what the instructor, the room or the place is already doing at the time of the class''s dates (an appointment, a block, another class, time off, a closure).'
@@ -13263,6 +15216,25 @@ components:
         note:
           type: string
           maxLength: 300
+    RefundableNote:
+      type: object
+      description: Why `Refundable.refundableMinor` is less than what is left of the sale's lines.
+      required:
+        - code
+        - itemsLeft
+        - itemsTotal
+      properties:
+        code:
+          type: string
+          x-extensible-enum:
+            - PASS_FUTURE_DATES_ONLY
+          description: '`PASS_FUTURE_DATES_ONLY`: a series pass is given back only for the dates that have not started and where nobody checked in; the dates already started or attended are not given back. New codes can appear: show an unknown one as the amount alone.'
+        itemsLeft:
+          type: integer
+          description: How many dates of the pass are still given back.
+        itemsTotal:
+          type: integer
+          description: How many dates the pass has.
     RefundableLine:
       type: object
       required:
@@ -13291,6 +15263,10 @@ components:
         refundedMinor:
           type: integer
           format: int64
+        refundableMinor:
+          type: integer
+          format: int64
+          description: 'What a refund of the whole of this line gives back now: what is left of it (`totalMinor` less `refundedMinor`), or less when `Refundable.refundableNote` says so (a series pass gives back only the dates still to come). A client that does not read it can use the balance as before.'
         product:
           type: boolean
           description: A product can go back on the shelf.
@@ -13356,7 +15332,12 @@ components:
         refundableMinor:
           type: integer
           format: int64
-          description: What is left to give back (tips are not given back here).
+          description: What is left to give back (tips are not given back here). For a series pass it is only the dates still to come (see `refundableNote`); an `amountMinor` up to what is left of the lines is still accepted as a goodwill amount, and an amount equal to this one is the whole refund of the pass (its future dates' tickets are taken back).
+        refundableNote:
+          oneOf:
+            - $ref: '#/components/schemas/RefundableNote'
+            - type: 'null'
+          description: Why `refundableMinor` is less than the balance of the lines, or null when it is not.
         drawerOpen:
           type: boolean
         canCredit:
@@ -14498,6 +16479,7 @@ components:
         - roleName
         - isOwner
         - capabilities
+        - permissions
       properties:
         orgId:
           $ref: '#/components/schemas/Uuid'
@@ -14513,6 +16495,11 @@ components:
           type: boolean
         capabilities:
           type: array
+          items:
+            type: string
+        permissions:
+          type: array
+          description: The organization-level permission codes the person holds in this organization (an owner holds all of them). What an assignment to one event or date adds for that event only is not here; see `GET /v1/me/door-assignments`.
           items:
             type: string
     Me:
@@ -14597,6 +16584,31 @@ components:
           type: boolean
         user:
           $ref: '#/components/schemas/Me'
+    OAuthNonceRequest:
+      type: object
+      required:
+        - provider
+        - clientApp
+      properties:
+        provider:
+          type: string
+          enum:
+            - google
+            - apple
+        clientApp:
+          $ref: '#/components/schemas/ClientApp'
+    OAuthNonce:
+      type: object
+      required:
+        - nonce
+        - expiresAt
+      properties:
+        nonce:
+          type: string
+          description: Single use, bound to the provider and client app it was issued for.
+        expiresAt:
+          type: string
+          format: date-time
     OAuthLogin:
       type: object
       required:
@@ -14609,6 +16621,7 @@ components:
           description: ID token from Google or Apple, verified server-side (issuer, audience, signature, nonce).
         nonce:
           type: string
+          description: The nonce issued by `/v1/auth/oauth/nonce` and sent to the provider; used up by this call.
         clientApp:
           $ref: '#/components/schemas/ClientApp'
         device:
@@ -14723,6 +16736,83 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Session'
+    PhoneChangeRequest:
+      type: object
+      required:
+        - phone
+      properties:
+        phone:
+          type: string
+          pattern: ^\+[1-9][0-9]{6,14}$
+          description: The new number, E.164.
+        language:
+          type: string
+          pattern: ^[a-z]{2}$
+          description: Language of the text message with the code (`am` or `en`).
+    PhoneChangeConfirm:
+      type: object
+      required:
+        - challengeId
+        - code
+      properties:
+        challengeId:
+          $ref: '#/components/schemas/Uuid'
+        code:
+          type: string
+          pattern: ^[0-9]{4,8}$
+    PhoneChangeResult:
+      type: object
+      required:
+        - user
+        - otherSessionsEnded
+      properties:
+        user:
+          $ref: '#/components/schemas/Me'
+        otherSessionsEnded:
+          type: integer
+          description: Other devices signed out by the change.
+        sensitiveActionsHeldUntil:
+          $ref: '#/components/schemas/Instant'
+          description: Until when actions that need a fresh code (step-up) are refused. Absent when no hold applies.
+    EmailChangeRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: The new address. Trimmed and lower-cased; no `+tag`, ASCII only.
+        language:
+          type: string
+          pattern: ^[a-z]{2}$
+          description: Language of the email with the code (`am` or `en`).
+    EmailChangeConfirm:
+      type: object
+      required:
+        - challengeId
+        - code
+      properties:
+        challengeId:
+          $ref: '#/components/schemas/Uuid'
+        code:
+          type: string
+          pattern: ^[0-9]{4,8}$
+    EmailChangeResult:
+      type: object
+      required:
+        - user
+        - otherSessionsEnded
+      properties:
+        user:
+          $ref: '#/components/schemas/Me'
+        otherSessionsEnded:
+          type: integer
+          description: Other devices signed out by the change.
+        sensitiveActionsHeldUntil:
+          $ref: '#/components/schemas/Instant'
+          description: Until when actions that need a fresh code (step-up) are refused. Absent when no hold applies.
     DeviceRegistration:
       type: object
       required:
@@ -15100,6 +17190,73 @@ components:
           $ref: '#/components/schemas/Address'
         isDefault:
           type: boolean
+    EmbedSettings:
+      type: object
+      required:
+        - allowedOrigins
+        - colorMode
+      properties:
+        allowedOrigins:
+          type: array
+          items:
+            type: string
+        language:
+          type:
+            - string
+            - 'null'
+          description: am or en, null for the business's own default (more may follow).
+        colorMode:
+          type: string
+          description: AUTO, LIGHT or DARK (more may follow).
+        updatedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+    EmbedSettingsInput:
+      type: object
+      required:
+        - allowedOrigins
+        - colorMode
+      properties:
+        allowedOrigins:
+          type: array
+          maxItems: 10
+          description: Exact origins that may frame the widget, for example `https://www.example.com`. Empty denies embedding.
+          items:
+            type: string
+            maxLength: 255
+        language:
+          type: string
+          enum:
+            - am
+            - en
+          description: Language the widget opens in; leave out for the business's own default.
+        colorMode:
+          type: string
+          enum:
+            - AUTO
+            - LIGHT
+            - DARK
+          description: AUTO follows the visitor's device.
+    PublicEmbedSettings:
+      type: object
+      required:
+        - allowedOrigins
+        - colorMode
+      properties:
+        allowedOrigins:
+          type: array
+          items:
+            type: string
+        language:
+          type:
+            - string
+            - 'null'
+          description: am or en, null for the business's own default (more may follow).
+        colorMode:
+          type: string
+          description: AUTO, LIGHT or DARK (more may follow).
     OpeningHours:
       type: object
       required:
@@ -17381,6 +19538,75 @@ components:
           type:
             - string
             - 'null'
+    CalendarClass:
+      type: object
+      description: One date of a class in the calendar. Changing it is done on the event's Class step.
+      required:
+        - kind
+        - occurrenceId
+        - eventId
+        - eventStatus
+        - title
+        - staffId
+        - start
+        - end
+        - substitute
+      properties:
+        kind:
+          type: string
+          description: An open text; `CLASS` today. Clients show what they know and ignore the rest.
+          examples:
+            - CLASS
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        eventStatus:
+          type: string
+          description: The class event's status (`DRAFT` also holds the time). An open text.
+        title:
+          type: object
+          description: The class's title per language.
+          additionalProperties:
+            type: string
+        staffId:
+          $ref: '#/components/schemas/Uuid'
+        roomId:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        roomName:
+          type:
+            - string
+            - 'null'
+        start:
+          $ref: '#/components/schemas/Instant'
+        end:
+          $ref: '#/components/schemas/Instant'
+        substitute:
+          type: boolean
+          description: This date's instructor or room differs from the series' own.
+        instructorName:
+          type:
+            - string
+            - 'null'
+          description: The instructor's display name (the column's name, repeated so a block stands alone).
+        capacity:
+          type:
+            - integer
+            - 'null'
+          description: Places on this date (null when the date has no inventory yet).
+        attendeeCount:
+          type:
+            - integer
+            - 'null'
+          description: Places sold for this date (a series pass holds one on each date).
+        placesLeft:
+          type:
+            - integer
+            - 'null'
+          description: Places a buyer can still take (capacity less sold, kept for a buyer and held back).
     Calendar:
       type: object
       required:
@@ -17414,6 +19640,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CalendarBlock'
+        classes:
+          type: array
+          description: 'Class dates (plan 6.7) in their instructor''s column, read-only; each class date is one item, not one for the instructor and one for the room. Optional: older servers do not send it.'
+          items:
+            $ref: '#/components/schemas/CalendarClass'
     AppointmentStatus:
       type: object
       required:
@@ -18367,6 +20598,22 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MyAppointment'
+    MarketingAgreement:
+      type: object
+      description: |
+        The optional, never pre-ticked box "Send me news and offers from the business" at booking and at checkout.
+        `agreed: true` records the customer's agreement on the channels they gave (a phone number: text message; an email
+        address: email), with the time, the source `CHECKOUT` and the wording shown. `agreed: false` or leaving this out
+        records nothing (it never withdraws an earlier agreement).
+      required:
+        - agreed
+      properties:
+        agreed:
+          type: boolean
+        wording:
+          type: string
+          maxLength: 300
+          description: The sentence the customer was shown next to the box, kept as evidence.
     BookInput:
       type: object
       required:
@@ -18384,6 +20631,8 @@ components:
           type: string
           maxLength: 500
           description: For the business ("first time, sensitive scalp").
+        marketingAgreement:
+          $ref: '#/components/schemas/MarketingAgreement'
     Appointment:
       type: object
       required:
@@ -18979,6 +21228,10 @@ components:
           allOf:
             - $ref: '#/components/schemas/Uuid'
           description: Places only. The id the save endpoints take.
+        eventId:
+          allOf:
+            - $ref: '#/components/schemas/Uuid'
+          description: Events only. The id the save-event endpoints and the event's review endpoints take.
         kind:
           $ref: '#/components/schemas/SearchKind'
         title:
@@ -19202,6 +21455,16 @@ components:
           $ref: '#/components/schemas/Instant'
         place:
           $ref: '#/components/schemas/SearchItem'
+    SavedEventEntry:
+      type: object
+      required:
+        - savedAt
+        - event
+      properties:
+        savedAt:
+          $ref: '#/components/schemas/Instant'
+        event:
+          $ref: '#/components/schemas/SearchItem'
     SavedList:
       type: object
       required:
@@ -19209,8 +21472,23 @@ components:
       properties:
         items:
           type: array
+          description: Saved places.
           items:
             $ref: '#/components/schemas/SavedEntry'
+        events:
+          type: array
+          description: Saved events that are still on sale or to come, newest saved first.
+          items:
+            $ref: '#/components/schemas/SavedEventEntry'
+    FollowedEventList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchItem'
     Followed:
       type: object
       required:
@@ -19443,6 +21721,19 @@ components:
         url:
           type: string
           maxLength: 310
+    EventCohost:
+      type: object
+      description: Someone the organizer hosts the event with, shown as "Hosted with ..." (free text, not an account).
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          maxLength: 80
+        url:
+          type: string
+          maxLength: 310
+          description: An optional web link (http or https).
     EventContent:
       type: object
       description: What the event page shows besides the description. At most 50 of each; every text is per language.
@@ -19467,6 +21758,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EventLink'
+        cohosts:
+          type: array
+          description: At most 10.
+          items:
+            $ref: '#/components/schemas/EventCohost'
     PublicEventSettings:
       type: object
       required:
@@ -19736,6 +22032,9 @@ components:
           description: Smaller sizes by name (w320, w960).
           additionalProperties:
             type: string
+        coverAltText:
+          $ref: '#/components/schemas/LocalizedText'
+          description: Alternative text of the cover per language; empty when there is none.
         schedule:
           $ref: '#/components/schemas/EventScheduleView'
         pattern:
@@ -19758,6 +22057,12 @@ components:
           $ref: '#/components/schemas/Instant'
         classInfo:
           $ref: '#/components/schemas/PublicClass'
+        rating:
+          type: number
+          description: The average of the event's published reviews, two decimals. Absent when it has none.
+        ratingCount:
+          type: integer
+          description: How many published reviews the event has. Absent when none.
     CheckoutItem:
       type: object
       required:
@@ -19775,6 +22080,59 @@ components:
           format: int64
           minimum: 0
           description: Donation and pay-what-you-want only - what is given for each ticket; the suggested amount when absent.
+    CheckoutExtra:
+      type: object
+      required:
+        - extraId
+        - quantity
+      properties:
+        extraId:
+          $ref: '#/components/schemas/Uuid'
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 100
+    CheckoutHolder:
+      type: object
+      required:
+        - ticketTypeId
+        - unit
+        - name
+      properties:
+        ticketTypeId:
+          $ref: '#/components/schemas/Uuid'
+        unit:
+          type: integer
+          minimum: 1
+          maximum: 500
+          description: Which of the tickets of that type, from 1 to the quantity bought.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+    CheckoutAnswer:
+      type: object
+      required:
+        - questionId
+      properties:
+        questionId:
+          $ref: '#/components/schemas/Uuid'
+        ticketTypeId:
+          $ref: '#/components/schemas/Uuid'
+          description: 'A question asked for each ticket: the type of the ticket the answer is about.'
+        unit:
+          type: integer
+          minimum: 1
+          maximum: 500
+          description: 'A question asked for each ticket: which of that type''s tickets.'
+        text:
+          type: string
+          maxLength: 500
+          description: The answer to a text question.
+        choiceKey:
+          type: string
+          maxLength: 40
+          description: The `key` of the answer chosen of a choice question.
     EventQuoteRequest:
       type: object
       required:
@@ -19792,6 +22150,28 @@ components:
         promoCode:
           type: string
           maxLength: 40
+        accessCode:
+          type: string
+          maxLength: 40
+          description: An access code that unlocks hidden ticket types. Tries are limited; a code that does not work changes nothing except that the hidden types stay unavailable.
+        extras:
+          type: array
+          maxItems: 30
+          description: Add-ons for pickup at the event (`GET …/extras`).
+          items:
+            $ref: '#/components/schemas/CheckoutExtra'
+        holders:
+          type: array
+          maxItems: 500
+          description: The name of each person the tickets are for, for each ticket of a type that has `requiresAttendeeDetails`.
+          items:
+            $ref: '#/components/schemas/CheckoutHolder'
+        answers:
+          type: array
+          maxItems: 1000
+          description: Answers to the organizer's questions (`GET …/questions`).
+          items:
+            $ref: '#/components/schemas/CheckoutAnswer'
     EventOrderLine:
       type: object
       required:
@@ -19804,8 +22184,10 @@ components:
       properties:
         type:
           type: string
-          description: '`TICKET`, or `BUYER_FEE` for a fee on the tickets.'
+          description: '`TICKET`, `EXTRA` (an add-on for pickup), or `BUYER_FEE` for a fee on them.'
         ticketTypeId:
+          $ref: '#/components/schemas/Uuid'
+        extraId:
           $ref: '#/components/schemas/Uuid'
         description:
           type: string
@@ -19897,6 +22279,30 @@ components:
         promoCode:
           type: string
           maxLength: 40
+        accessCode:
+          type: string
+          maxLength: 40
+          description: An access code that unlocks hidden ticket types. Tries are limited; a code that does not work changes nothing except that the hidden types stay unavailable.
+        extras:
+          type: array
+          maxItems: 30
+          description: Add-ons for pickup at the event (`GET …/extras`).
+          items:
+            $ref: '#/components/schemas/CheckoutExtra'
+        holders:
+          type: array
+          maxItems: 500
+          description: The name of each person the tickets are for, for each ticket of a type that has `requiresAttendeeDetails`.
+          items:
+            $ref: '#/components/schemas/CheckoutHolder'
+        answers:
+          type: array
+          maxItems: 1000
+          description: Answers to the organizer's questions (`GET …/questions`).
+          items:
+            $ref: '#/components/schemas/CheckoutAnswer'
+        marketingAgreement:
+          $ref: '#/components/schemas/MarketingAgreement'
     EventOrderEvent:
       type: object
       required:
@@ -19960,6 +22366,22 @@ components:
             - string
             - 'null'
           format: uri
+    EventPickup:
+      type: object
+      required:
+        - extraId
+        - name
+        - pickupNote
+        - quantity
+      properties:
+        extraId:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        pickupNote:
+          $ref: '#/components/schemas/LocalizedTexts'
+        quantity:
+          type: integer
     EventOrder:
       type: object
       required:
@@ -19970,6 +22392,7 @@ components:
         - currency
         - totalMinor
         - lines
+        - pickups
       properties:
         id:
           $ref: '#/components/schemas/Uuid'
@@ -20004,6 +22427,11 @@ components:
             $ref: '#/components/schemas/EventOrderLine'
         payment:
           $ref: '#/components/schemas/EventOrderPayment'
+        pickups:
+          type: array
+          description: The add-ons the order bought, to collect at the event.
+          items:
+            $ref: '#/components/schemas/EventPickup'
     EventGuestOrder:
       type: object
       required:
@@ -20054,6 +22482,20 @@ components:
         toName:
           type: string
           description: The new holder's given name.
+    TicketReviewPrompt:
+      type: object
+      description: Whether the holder can review the event, so the app can offer it. Absent for a guest's order, a box-office ticket and a ticket given away.
+      required:
+        - state
+      properties:
+        state:
+          type: string
+          x-extensible-enum:
+            - ELIGIBLE
+            - DONE
+            - NOT_YET
+            - NOT_ELIGIBLE
+          description: '`ELIGIBLE`: admitted, the date has ended, in time: `POST /v1/me/events/{eventId}/review`. `DONE`: already reviewed. `NOT_YET`: a good ticket for a date that has not ended. `NOT_ELIGIBLE`: never admitted, the ticket was taken back, or the time to review passed. Read it as an open list.'
     Ticket:
       type: object
       description: One admission (docs/09-ticket-credential-contract.md).
@@ -20122,6 +22564,20 @@ components:
           $ref: '#/components/schemas/TicketPendingTransfer'
         transferredAway:
           $ref: '#/components/schemas/TicketMoved'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+          description: When the date ends. The pass keeps showing the code until then.
+        doorsOpenAt:
+          $ref: '#/components/schemas/Instant'
+          description: When the doors open, if the organizer said.
+        format:
+          type: string
+          description: 'How the event is held: `IN_PERSON`, `ONLINE` or `HYBRID`. Treat it as an open list: an unknown value is read as in person.'
+        place:
+          $ref: '#/components/schemas/PublicEventPlace'
+          description: Where the date is held, landmark first, with coordinates for directions. Absent for an online-only event. The join link of an online event is never here (see `getMyTicketOnline`).
+        review:
+          $ref: '#/components/schemas/TicketReviewPrompt'
     TicketList:
       type: object
       required:
@@ -20138,6 +22594,98 @@ components:
       properties:
         valid:
           type: boolean
+    MyDoorDate:
+      type: object
+      required:
+        - occurrenceId
+        - startsAt
+        - endsAt
+        - timezone
+        - status
+      properties:
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+          description: IANA time zone of the date.
+        status:
+          type: string
+    MyDoorAssignment:
+      type: object
+      required:
+        - id
+        - orgId
+        - orgName
+        - eventId
+        - eventStatus
+        - role
+        - permissions
+        - dates
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        orgId:
+          $ref: '#/components/schemas/Uuid'
+        orgName:
+          type: string
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        eventTitle:
+          type: string
+        eventStatus:
+          type: string
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+          description: The one date the assignment is for; absent for every date of the event.
+        role:
+          type: string
+          description: The event role (`EVENT_MANAGER`, `CHECK_IN`, `BOX_OFFICE`, `SUPPORT`, `HOST`; may grow).
+        permissions:
+          type: array
+          description: What the role allows for this event (organization permission codes).
+          items:
+            type: string
+        validFrom:
+          $ref: '#/components/schemas/Instant'
+        validUntil:
+          $ref: '#/components/schemas/Instant'
+        dates:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyDoorDate'
+    MyDoorAssignmentList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyDoorAssignment'
+    TicketOnlineAccess:
+      type: object
+      description: How the holder of a good ticket joins an online or hybrid event.
+      required:
+        - provider
+        - available
+      properties:
+        provider:
+          type: string
+          description: Where it is held (`ZOOM`, `GOOGLE_MEET`, `YOUTUBE_LIVE` …); an open list.
+        available:
+          type: boolean
+          description: The link is revealed now. When `false`, `url` is absent and `revealAt` says when.
+        url:
+          type: string
+          description: The join link. Only for the holder of a good ticket, never cached, never in a list.
+        instructions:
+          type: string
+        revealAt:
+          $ref: '#/components/schemas/Instant'
     TicketTransferOffer:
       type: object
       description: Whom to give the ticket to, exactly one of `phone` and `email`.
@@ -20305,6 +22853,30 @@ components:
         promoCode:
           type: string
           maxLength: 40
+        accessCode:
+          type: string
+          maxLength: 40
+          description: An access code that unlocks hidden ticket types. Tries are limited; a code that does not work changes nothing except that the hidden types stay unavailable.
+        extras:
+          type: array
+          maxItems: 30
+          description: Add-ons for pickup at the event (`GET …/extras`).
+          items:
+            $ref: '#/components/schemas/CheckoutExtra'
+        holders:
+          type: array
+          maxItems: 500
+          description: The name of each person the tickets are for, for each ticket of a type that has `requiresAttendeeDetails`.
+          items:
+            $ref: '#/components/schemas/CheckoutHolder'
+        answers:
+          type: array
+          maxItems: 1000
+          description: Answers to the organizer's questions (`GET …/questions`).
+          items:
+            $ref: '#/components/schemas/CheckoutAnswer'
+        marketingAgreement:
+          $ref: '#/components/schemas/MarketingAgreement'
     SharedVenue:
       type: object
       required:
@@ -20532,6 +23104,9 @@ components:
           $ref: '#/components/schemas/Uuid'
         coverUrl:
           type: string
+        coverAltText:
+          $ref: '#/components/schemas/LocalizedText'
+          description: Alternative text of the cover per language; empty when there is none.
         schedule:
           $ref: '#/components/schemas/EventScheduleView'
         pattern:
@@ -20584,7 +23159,10 @@ components:
       properties:
         fileId:
           $ref: '#/components/schemas/Uuid'
-          description: An uploaded, processed image of the organization; absent takes the cover away.
+          description: An uploaded, processed image of the organization; absent takes the cover away (and its alt text).
+        altText:
+          $ref: '#/components/schemas/LocalizedText'
+          description: 'Optional alternative text of the picture per language (at most 300 characters each; blank ones are dropped), as a gallery item carries it. Replaces the earlier text: leaving it out takes it away.'
     EventScheduleInput:
       type: object
       required:
@@ -20634,6 +23212,12 @@ components:
           type: integer
         held:
           type: integer
+    TicketValidity:
+      type: string
+      x-extensible-enum:
+        - SINGLE_OCCURRENCE
+        - ALL_OCCURRENCES
+      description: 'Which dates a ticket of the type admits to: `SINGLE_OCCURRENCE` one date, `ALL_OCCURRENCES` a series pass (every date of a class still to come when it was bought; one ticket is issued for each date). New values can appear: show an unknown one as a ticket of one date.'
     TicketType:
       type: object
       required:
@@ -20653,6 +23237,7 @@ components:
         - status
         - phases
         - stock
+        - validity
       properties:
         id:
           $ref: '#/components/schemas/Uuid'
@@ -20709,6 +23294,8 @@ components:
             $ref: '#/components/schemas/TicketPhaseView'
         stock:
           $ref: '#/components/schemas/TicketStock'
+        validity:
+          $ref: '#/components/schemas/TicketValidity'
     TicketTypeList:
       type: object
       required:
@@ -20817,6 +23404,12 @@ components:
           maxItems: 6
           items:
             $ref: '#/components/schemas/TicketPhase'
+        validity:
+          type: string
+          enum:
+            - SINGLE_OCCURRENCE
+            - ALL_OCCURRENCES
+          description: '`SINGLE_OCCURRENCE` (the default): a ticket for one date. `ALL_OCCURRENCES`: a series pass of a `CLASS_SERIES` event, one purchase for every date still to come, priced in `priceMinor` for all of them; paid or free, one person, no price phases. Cannot change once tickets of the type were sold or held.'
     TicketPool:
       type: object
       required:
@@ -20921,6 +23514,9 @@ components:
         - admissionsPerUnit
         - transferable
         - feeHandling
+        - requiresAttendeeDetails
+        - unlocked
+        - validity
       properties:
         id:
           $ref: '#/components/schemas/Uuid'
@@ -20970,12 +23566,24 @@ components:
           type: boolean
         feeHandling:
           type: string
+        requiresAttendeeDetails:
+          type: boolean
+          description: The buyer names the person each ticket of this type is for (`holders` of the order) and answers the questions asked for each ticket.
+        unlocked:
+          type: boolean
+          description: Hidden ticket type shown because the access code the buyer typed unlocks it.
+        validity:
+          $ref: '#/components/schemas/TicketValidity'
+        datesCovered:
+          type: integer
+          description: 'A series pass: how many dates it admits to if bought now (those not cancelled that have not started). Its `priceMinor` is for all of them, `left` is the fewest places left on any of them, and the order''s date is the first of them. Absent for a ticket of one date.'
     TicketOptions:
       type: object
       required:
         - occurrenceId
         - startsAt
         - items
+        - salesPaused
       properties:
         occurrenceId:
           $ref: '#/components/schemas/Uuid'
@@ -20985,6 +23593,373 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TicketOption'
+        accessCodeStatus:
+          type: string
+          description: 'When an access code was sent: `APPLIED` (its hidden ticket types are listed, marked `unlocked`) or `NOT_VALID`. A code that does not work says no more than that: not whether it exists, ran out, or has not started.'
+        salesPaused:
+          type: boolean
+          description: 'Online sales of paid tickets are paused for now: the organizer has not held an event yet and has reached the cap on what may be sold online before then. Free tickets can still be taken.'
+    ExtraOffer:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - pickupNote
+        - priceMinor
+        - currency
+        - maxPerOrder
+        - state
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        description:
+          $ref: '#/components/schemas/LocalizedTexts'
+        pickupNote:
+          $ref: '#/components/schemas/LocalizedTexts'
+        priceMinor:
+          type: integer
+          format: int64
+        currency:
+          type: string
+        maxPerOrder:
+          type: integer
+          description: The most one order may take now (never more than are left).
+        state:
+          type: string
+          description: '`ON_SALE` or `SOLD_OUT`.'
+        left:
+          type: integer
+          description: How many are left on this date; no limit when absent.
+    ExtraOffers:
+      type: object
+      required:
+        - occurrenceId
+        - items
+      properties:
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExtraOffer'
+    AccessCode:
+      type: object
+      required:
+        - id
+        - code
+        - uses
+        - status
+        - ticketTypeIds
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        code:
+          type: string
+        label:
+          type: string
+        maxUses:
+          type: integer
+        uses:
+          type: integer
+          description: Orders that used it and still stand (waiting for payment, or confirmed).
+        validFrom:
+          $ref: '#/components/schemas/Instant'
+        validUntil:
+          $ref: '#/components/schemas/Instant'
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - DISABLED
+        ticketTypeIds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Uuid'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+    AccessCodeList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessCode'
+    AccessCodeInput:
+      type: object
+      required:
+        - code
+        - ticketTypeIds
+      properties:
+        code:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_-]{2,31}$
+          description: Unique within the event, whatever its case.
+        label:
+          type: string
+          maxLength: 80
+          description: The organizer's own note ("Sponsor's guests").
+        maxUses:
+          type: integer
+          minimum: 1
+          description: How many orders may use it; no limit when absent.
+        validFrom:
+          $ref: '#/components/schemas/Instant'
+        validUntil:
+          $ref: '#/components/schemas/Instant'
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - DISABLED
+        ticketTypeIds:
+          type: array
+          minItems: 1
+          maxItems: 30
+          description: The hidden ticket types of the event the code unlocks.
+          items:
+            $ref: '#/components/schemas/Uuid'
+    Extra:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - pickupNote
+        - priceMinor
+        - currency
+        - maxPerOrder
+        - status
+        - stock
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        description:
+          $ref: '#/components/schemas/LocalizedTexts'
+        pickupNote:
+          $ref: '#/components/schemas/LocalizedTexts'
+        priceMinor:
+          type: integer
+          format: int64
+        currency:
+          type: string
+        quantity:
+          type: integer
+        maxPerOrder:
+          type: integer
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - PAUSED
+            - ARCHIVED
+        stock:
+          type: object
+          description: What has been taken, over every date of the event.
+          required:
+            - sold
+            - reserved
+          properties:
+            sold:
+              type: integer
+            reserved:
+              type: integer
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+    ExtraList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Extra'
+    ExtraInput:
+      type: object
+      required:
+        - name
+        - priceMinor
+      properties:
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        description:
+          $ref: '#/components/schemas/LocalizedTexts'
+        pickupNote:
+          $ref: '#/components/schemas/LocalizedTexts'
+        priceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: What one costs, in the event's currency (tax is taken as for goods).
+        quantity:
+          type: integer
+          minimum: 0
+          description: How many are for sale on each date; no limit of its own when absent.
+        maxPerOrder:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: The most one order may take; 10 when absent.
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - PAUSED
+            - ARCHIVED
+    QuestionChoice:
+      type: object
+      required:
+        - key
+        - label
+      properties:
+        key:
+          type: string
+        label:
+          $ref: '#/components/schemas/LocalizedTexts'
+    AskedQuestion:
+      type: object
+      required:
+        - id
+        - label
+        - scope
+        - kind
+        - required
+        - choices
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        label:
+          $ref: '#/components/schemas/LocalizedTexts'
+        scope:
+          type: string
+          enum:
+            - ORDER
+            - ATTENDEE
+        kind:
+          type: string
+          enum:
+            - TEXT
+            - CHOICE
+        required:
+          type: boolean
+        choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionChoice'
+    AskedQuestionList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AskedQuestion'
+    Question:
+      type: object
+      required:
+        - id
+        - label
+        - scope
+        - kind
+        - required
+        - choices
+        - status
+        - answers
+        - sortOrder
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        label:
+          $ref: '#/components/schemas/LocalizedTexts'
+        scope:
+          type: string
+          enum:
+            - ORDER
+            - ATTENDEE
+        kind:
+          type: string
+          enum:
+            - TEXT
+            - CHOICE
+        required:
+          type: boolean
+        choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionChoice'
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - ARCHIVED
+        answers:
+          type: integer
+          description: How many answers buyers gave.
+        sortOrder:
+          type: integer
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+    QuestionList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Question'
+    QuestionChoiceInput:
+      type: object
+      required:
+        - label
+      properties:
+        key:
+          type: string
+          maxLength: 40
+          description: Send the key of an answer that already exists to keep it; the server makes one for a new answer.
+        label:
+          $ref: '#/components/schemas/LocalizedTexts'
+    QuestionInput:
+      type: object
+      required:
+        - label
+        - scope
+        - kind
+      properties:
+        label:
+          $ref: '#/components/schemas/LocalizedTexts'
+        scope:
+          type: string
+          enum:
+            - ORDER
+            - ATTENDEE
+          description: '`ORDER`: asked once. `ATTENDEE`: asked for each ticket of a type that has `requiresAttendeeDetails`.'
+        kind:
+          type: string
+          enum:
+            - TEXT
+            - CHOICE
+        required:
+          type: boolean
+        choices:
+          type: array
+          maxItems: 20
+          description: Two to twenty answers to choose from, for a `CHOICE`; none for a `TEXT`.
+          items:
+            $ref: '#/components/schemas/QuestionChoiceInput'
     OnlineAccessInput:
       type: object
       required:
@@ -21024,6 +23999,52 @@ components:
         publishAt:
           $ref: '#/components/schemas/Instant'
           description: When to publish after any review; now when absent.
+    DoorEvent:
+      type: object
+      required:
+        - id
+        - status
+        - scope
+        - permissions
+        - dates
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        title:
+          type: string
+        status:
+          type: string
+          description: The event's status (`PUBLISHED`, `SALES_PAUSED`, `COMPLETED`; may grow).
+        timezone:
+          type: string
+          description: IANA time zone of the first date listed.
+        scope:
+          type: string
+          description: How the door right is held (`ORGANIZATION`, `EVENT`, `DATES`; may grow).
+        permissions:
+          type: array
+          description: The door permissions held for the event (`events.manage`, `events.checkin`, `pos.sell`, `pos.cash_drawer`).
+          items:
+            type: string
+        dates:
+          type: array
+          description: The dates the person may work that are not over (a day's grace) or cancelled, soonest first, up to 14.
+          items:
+            $ref: '#/components/schemas/MyDoorDate'
+    DoorEventList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DoorEvent'
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          description: Pass as `cursor` to get the next page; null on the last page.
     DoorDevice:
       type: object
       required:
@@ -21082,6 +24103,9 @@ components:
         gateName:
           type: string
           description: The gate the device works ("North gate"); devices with the same name count together on the door counters.
+        staffName:
+          type: string
+          description: Who works this phone, as the door team shows a name ("Abel T."); absent when not known. Never contact details.
     DoorDeviceList:
       type: object
       required:
@@ -21110,6 +24134,13 @@ components:
           type: string
           maxLength: 40
           description: The gate the device works, for the door counters. The phone can also say it when it pairs.
+        staffName:
+          type: string
+          maxLength: 60
+          description: Who will work the phone ("Abel T."), shown to the door team when this phone lets someone in.
+        forMe:
+          type: boolean
+          description: 'The person registering the phone is the one who will scan with it: their given name and the initial of their father''s name are kept as the staff member. `staffName` wins when both are given.'
     DoorDeviceRegistration:
       type: object
       required:
@@ -21230,6 +24261,10 @@ components:
           type: string
           maxLength: 40
           description: The gate the person at the door says this phone is at; kept only when registering did not name one.
+        staffName:
+          type: string
+          maxLength: 60
+          description: Who works this phone ("Abel T."); kept only when registering did not name one.
     DoorEventSummary:
       type: object
       required:
@@ -21239,6 +24274,9 @@ components:
           $ref: '#/components/schemas/Uuid'
         title:
           type: string
+        timezone:
+          type: string
+          description: The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC.
     DoorPaired:
       type: object
       required:
@@ -21308,6 +24346,9 @@ components:
           type: boolean
         status:
           type: string
+        timezone:
+          type: string
+          description: The IANA time zone of the date's place; for showing times only, not part of the signed digest line (`Africa/Addis_Ababa`); times in the answer stay UTC.
     DoorManifestEntry:
       type: object
       required:
@@ -21491,6 +24532,23 @@ components:
           $ref: '#/components/schemas/Uuid'
         admissionIndex:
           type: integer
+    DoorEarlierAdmission:
+      type: object
+      description: 'When, where and by whom a ticket first came in. Only the time is always there: a scan from before the staff name was kept has no name, and a gate may be unnamed. Never a phone number or an address.'
+      required:
+        - at
+      properties:
+        at:
+          $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+          description: The IANA time zone of the date's place, to show `at`.
+        gate:
+          type: string
+          description: The gate (or the device's name) the scan was made at.
+        staffName:
+          type: string
+          description: The staff member who scanned, as the door team shows a name ("Abel T.").
     DoorScanResult:
       type: object
       required:
@@ -21529,6 +24587,10 @@ components:
           $ref: '#/components/schemas/Instant'
         entryCount:
           type: integer
+        earlierAdmission:
+          allOf:
+            - $ref: '#/components/schemas/DoorEarlierAdmission'
+          description: 'For `ALREADY_INSIDE` and `CONFLICT`: the admission that came first. Absent otherwise.'
     DoorScanReport:
       type: object
       required:
@@ -21613,6 +24675,9 @@ components:
           $ref: '#/components/schemas/Instant'
         endsAt:
           $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+          description: The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC.
         status:
           type: string
         slotLabel:
@@ -21639,6 +24704,9 @@ components:
           $ref: '#/components/schemas/Uuid'
         generatedAt:
           $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+          description: The IANA time zone of the first date shown; each date also carries its own (`Africa/Addis_Ababa`); times in the answer stay UTC.
         totals:
           $ref: '#/components/schemas/DoorCounts'
         dates:
@@ -21687,6 +24755,10 @@ components:
           type: integer
         firstAdmittedAt:
           $ref: '#/components/schemas/Instant'
+        firstAdmission:
+          allOf:
+            - $ref: '#/components/schemas/DoorEarlierAdmission'
+          description: When, where and by whom the ticket first came in; absent when it never did.
     DoorTicketHitList:
       type: object
       required:
@@ -21715,6 +24787,30 @@ components:
           $ref: '#/components/schemas/Instant'
         receivedAt:
           $ref: '#/components/schemas/Instant'
+        gate:
+          type: string
+          description: The gate the scan was made at; absent for a scan recorded before gates were kept.
+        staffName:
+          type: string
+          description: Who scanned, as the door team shows a name ("Abel T."); absent when not known.
+    DoorConflictResolution:
+      type: object
+      description: 'What the door manager decided: which of the two admissions stands, and why. A record only; it changes no ticket, admission or count.'
+      required:
+        - decision
+        - note
+        - resolvedAt
+        - resolvedByName
+      properties:
+        decision:
+          type: string
+          description: '`FIRST_STANDS` or `SECOND_STANDS` (may grow).'
+        note:
+          type: string
+        resolvedAt:
+          $ref: '#/components/schemas/Instant'
+        resolvedByName:
+          type: string
     DoorConflict:
       type: object
       required:
@@ -21736,12 +24832,17 @@ components:
           type: string
         occurrenceId:
           $ref: '#/components/schemas/Uuid'
+        timezone:
+          type: string
+          description: The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC.
         detectedAt:
           $ref: '#/components/schemas/Instant'
         first:
           $ref: '#/components/schemas/DoorConflictScan'
         second:
           $ref: '#/components/schemas/DoorConflictScan'
+        resolution:
+          $ref: '#/components/schemas/DoorConflictResolution'
     DoorConflictList:
       type: object
       required:
@@ -21751,6 +24852,22 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DoorConflict'
+    DoorConflictResolveRequest:
+      type: object
+      required:
+        - decision
+        - note
+      properties:
+        decision:
+          type: string
+          enum:
+            - FIRST_STANDS
+            - SECOND_STANDS
+        note:
+          type: string
+          minLength: 3
+          maxLength: 500
+          description: Why, in the manager's words (kept with the decision).
     BoxOfficeDrawerSession:
       type: object
       description: A session of the box office drawer of one date (the cash drawer of Stage 4, tied to the date, not to a location).
@@ -21915,6 +25032,9 @@ components:
           $ref: '#/components/schemas/Uuid'
         soldAt:
           $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+          description: The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC.
     BoxOfficeSaleList:
       type: object
       required:
@@ -21924,6 +25044,44 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BoxOfficeSaleRow'
+    BoxOfficeSaleLine:
+      type: object
+      required:
+        - id
+        - name
+        - quantity
+        - unitPriceMinor
+        - totalMinor
+        - refundedQuantity
+        - refundedMinor
+        - refundableQuantity
+        - refundableMinor
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        ticketTypeId:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        quantity:
+          type: integer
+        unitPriceMinor:
+          type: integer
+          format: int64
+        totalMinor:
+          type: integer
+          format: int64
+        refundedQuantity:
+          type: integer
+        refundedMinor:
+          type: integer
+          format: int64
+        refundableQuantity:
+          type: integer
+          description: Tickets of the line that can still be given back.
+        refundableMinor:
+          type: integer
+          format: int64
     BoxOfficeSold:
       type: object
       description: 'A sale at the door. `tickets` carry their QR texts here, to print or show: a retry with the same key returns them again, and no other answer for the seller does.'
@@ -21975,6 +25133,14 @@ components:
             - FAILED
         soldAt:
           $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+          description: The IANA time zone of the event's place (`Africa/Addis_Ababa`); times in the answer stay UTC.
+        lines:
+          type: array
+          description: The ticket lines of the sale, to choose what to give back (`BoxOfficeRefundRequest.lines`).
+          items:
+            $ref: '#/components/schemas/BoxOfficeSaleLine'
     BoxOfficeRefundRequest:
       type: object
       required:
@@ -22035,6 +25201,9 @@ components:
       required:
         - history
       properties:
+        timezone:
+          type: string
+          description: The IANA time zone of the date's place, to show the times of the movements (`Africa/Addis_Ababa`); times in the answer stay UTC.
         current:
           $ref: '#/components/schemas/BoxOfficeDrawerSession'
         history:
@@ -22313,6 +25482,19 @@ components:
           type: string
         otherEventId:
           $ref: '#/components/schemas/Uuid'
+    ClassOutsideHours:
+      type: object
+      required:
+        - occurrenceId
+        - startsAt
+        - endsAt
+      properties:
+        occurrenceId:
+          $ref: '#/components/schemas/Uuid'
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
     ClassCheck:
       type: object
       required:
@@ -22325,6 +25507,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ClassClash'
+        outsideHours:
+          type: array
+          description: 'Dates still to come when the instructor has no working time (rota pattern and shifts, less time off). A warning only: it does not make `ok` false and the class can still be saved.'
+          items:
+            $ref: '#/components/schemas/ClassOutsideHours'
     ClassChange:
       type: object
       description: What one date changes. Whatever is left out stays as it is.
@@ -22333,6 +25520,41 @@ components:
           $ref: '#/components/schemas/Uuid'
         roomResourceId:
           $ref: '#/components/schemas/Uuid'
+    AttendeeAnswer:
+      type: object
+      required:
+        - questionId
+        - question
+        - scope
+      properties:
+        questionId:
+          $ref: '#/components/schemas/Uuid'
+        question:
+          $ref: '#/components/schemas/LocalizedTexts'
+        scope:
+          type: string
+          enum:
+            - ORDER
+            - ATTENDEE
+        text:
+          type: string
+          description: What was typed, for a text question.
+        choice:
+          $ref: '#/components/schemas/LocalizedTexts'
+          description: The answer chosen, in each language, for a choice question.
+    AttendeeExtra:
+      type: object
+      required:
+        - extraId
+        - name
+        - quantity
+      properties:
+        extraId:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          $ref: '#/components/schemas/LocalizedTexts'
+        quantity:
+          type: integer
     Attendee:
       type: object
       required:
@@ -22346,6 +25568,8 @@ components:
         - checkIn
         - entryCount
         - issuedAt
+        - answers
+        - extras
       properties:
         ticketId:
           $ref: '#/components/schemas/Uuid'
@@ -22396,8 +25620,24 @@ components:
           type: integer
         firstAdmittedAt:
           $ref: '#/components/schemas/Instant'
+        firstAdmittedGate:
+          type: string
+          description: The gate the first entry was scanned at; absent when never admitted or not known.
+        firstAdmittedBy:
+          type: string
+          description: The staff member who scanned the first entry, as the door team shows a name; absent when not known.
         issuedAt:
           $ref: '#/components/schemas/Instant'
+        answers:
+          type: array
+          description: What the buyer answered to the organizer's questions - those for the whole order, and those for this ticket.
+          items:
+            $ref: '#/components/schemas/AttendeeAnswer'
+        extras:
+          type: array
+          description: The add-ons the order bought, to hand over at the event; listed with the first ticket of the order only.
+          items:
+            $ref: '#/components/schemas/AttendeeExtra'
     AttendeePage:
       type: object
       required:
@@ -22518,6 +25758,22 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TypeSales'
+    SalesCap:
+      type: object
+      description: Present while none of the organizer's events has taken place. Online sales of paid tickets cannot go over `capMinor` (what is paid, or waiting for payment, for dates still to come, after refunds); once `reached`, buyers are told sales are paused. The platform can raise the cap for an organizer.
+      required:
+        - capMinor
+        - soldMinor
+        - reached
+      properties:
+        capMinor:
+          type: integer
+          format: int64
+        soldMinor:
+          type: integer
+          format: int64
+        reached:
+          type: boolean
     SalesReport:
       type: object
       required:
@@ -22542,6 +25798,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DateSales'
+        salesCap:
+          $ref: '#/components/schemas/SalesCap'
     PostponementRefund:
       type: object
       required:
@@ -22567,21 +25825,44 @@ components:
         `FOLLOWERS`: people who follow the business and keep "news and offers" on. `CLIENTS`: clients with a phone number
         and a recorded agreement to hear from the business. `PAST_CLIENTS`: those clients who came within `days` (default
         365). `LAPSED_CLIENTS`: those whose last visit was longer than `days` ago (default 90).
+    MarketingChannel:
+      type: string
+      x-extensible-enum:
+        - SMS
+        - EMAIL
+        - PUSH
+      description: |
+        How a message reaches a person: `SMS` (text message), `EMAIL`, `PUSH` (the Beavent phone app). Others (WhatsApp,
+        Telegram) can appear later: a client must show an unknown channel by its name, not fail. A request that names a
+        channel the platform cannot send on yet is `VALIDATION_FAILED`.
     AudienceCount:
       type: object
       required:
         - audience
+        - channel
         - reachable
         - suppressed
       properties:
         audience:
           $ref: '#/components/schemas/Audience'
+        channel:
+          $ref: '#/components/schemas/MarketingChannel'
         reachable:
           type: integer
           description: People a campaign would reach.
         suppressed:
           type: integer
           description: People left out because they asked to stop.
+    CampaignSubjects:
+      type: object
+      description: The email subject and the push title per language; the business's name when empty.
+      properties:
+        am:
+          type: string
+          maxLength: 80
+        en:
+          type: string
+          maxLength: 80
     CampaignTexts:
       type: object
       description: The message per language; a person gets their language's text, or the other one when it is empty. `{name}` is replaced by the person's given name.
@@ -22592,6 +25873,54 @@ components:
         en:
           type: string
           maxLength: 960
+    ChannelStats:
+      type: object
+      required:
+        - channel
+        - recipients
+        - sent
+        - failed
+        - suppressed
+        - clicks
+        - costMinor
+        - conversions
+        - revenueMinor
+        - grossRevenueMinor
+        - refundedMinor
+      properties:
+        channel:
+          $ref: '#/components/schemas/MarketingChannel'
+        recipients:
+          type: integer
+        sent:
+          type: integer
+        failed:
+          type: integer
+        suppressed:
+          type: integer
+        clicks:
+          type: integer
+        costMinor:
+          type: integer
+          format: int64
+          description: Estimated cost of what was sent, in minor units of `costCurrency` (from the configured unit prices).
+        conversions:
+          type: integer
+          description: Bookings and ticket orders credited to this channel's messages by click (see `CampaignStats`).
+        revenueMinor:
+          type: integer
+          format: int64
+          description: |
+            What those bookings and orders came to, net of refunds, in minor units of the business's currency
+            (`grossRevenueMinor - refundedMinor`).
+        grossRevenueMinor:
+          type: integer
+          format: int64
+          description: What was credited before refunds, in minor units of the business's currency.
+        refundedMinor:
+          type: integer
+          format: int64
+          description: What has been refunded of the credited amount, in minor units of the business's currency.
     CampaignStats:
       type: object
       required:
@@ -22600,7 +25929,71 @@ components:
         - failed
         - suppressed
         - clicks
+        - capped
+        - costMinor
+        - costCurrency
+        - byChannel
+        - conversions
+        - revenueMinor
+        - grossRevenueMinor
+        - refundedMinor
+        - revenueCurrency
+        - receivedConversions
+        - receivedRevenueMinor
+        - receivedGrossRevenueMinor
+      description: |
+        What became of a campaign's messages. **Conversions**: a booking made, or tickets bought, by a person within the
+        attribution window (7 days by default, `beavent.marketing.attribution-window-days`) after they last clicked the
+        link of one of this campaign's messages; when they clicked several campaigns' links, the latest click wins.
+        `conversions` counts every credited booking or order: a refunded order is still a conversion.
+        `revenueMinor` is what was booked or ordered (an order's total, a booking's quoted prices) NET of refunds,
+        added up in `revenueCurrency`; a booking cancelled with its money returned nets to 0, one cancelled with no refund
+        keeps its amount (decided by the refunded amount, never by status). `grossRevenueMinor` is what was credited and
+        `refundedMinor` what has been returned of it (`revenueMinor = grossRevenueMinor - refundedMinor`).
+        `receivedConversions`, `receivedRevenueMinor` (net) and `receivedGrossRevenueMinor` count the same for people who
+        were sent a message in the window whether or not they clicked (wider, less certain).
       properties:
+        conversions:
+          type: integer
+          description: Bookings and ticket orders credited to the campaign by click (the primary figure).
+        revenueMinor:
+          type: integer
+          format: int64
+          description: Revenue by click, net of refunds (`grossRevenueMinor - refundedMinor`), in `revenueCurrency`.
+        grossRevenueMinor:
+          type: integer
+          format: int64
+          description: What was credited by click before refunds, in `revenueCurrency`.
+        refundedMinor:
+          type: integer
+          format: int64
+          description: What has been refunded of the credited amounts (by click), in `revenueCurrency`.
+        revenueCurrency:
+          type: string
+        receivedConversions:
+          type: integer
+          description: Bookings and orders by people who were sent a message in the window, clicked or not.
+        receivedRevenueMinor:
+          type: integer
+          format: int64
+          description: The same by receipt, net of refunds.
+        receivedGrossRevenueMinor:
+          type: integer
+          format: int64
+          description: The same by receipt, before refunds.
+        capped:
+          type: integer
+          description: People left out because the campaign's or the day's message limit was reached.
+        costMinor:
+          type: integer
+          format: int64
+          description: Estimated cost of what was sent, in minor units of `costCurrency`.
+        costCurrency:
+          type: string
+        byChannel:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChannelStats'
         recipients:
           type: integer
         sent:
@@ -22620,6 +26013,8 @@ components:
         - name
         - audience
         - texts
+        - channels
+        - subjects
         - status
         - stats
         - createdAt
@@ -22628,6 +26023,12 @@ components:
           $ref: '#/components/schemas/Uuid'
         name:
           type: string
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketingChannel'
+        subjects:
+          $ref: '#/components/schemas/CampaignSubjects'
         audience:
           $ref: '#/components/schemas/Audience'
         days:
@@ -22653,6 +26054,9 @@ components:
           $ref: '#/components/schemas/CampaignStats'
         createdAt:
           $ref: '#/components/schemas/Instant'
+        segmentId:
+          $ref: '#/components/schemas/Uuid'
+          description: The segment that narrows the audience, when there is one.
     CampaignList:
       type: object
       required:
@@ -22669,6 +26073,15 @@ components:
         - audience
         - texts
       properties:
+        channels:
+          type: array
+          description: Where the campaign goes out; text message only when absent. Push texts must be under 240 characters.
+          items:
+            type: string
+            maxLength: 20
+            description: One of `SMS`, `EMAIL`, `PUSH`.
+        subjects:
+          $ref: '#/components/schemas/CampaignSubjects'
         name:
           type: string
           maxLength: 80
@@ -22683,15 +26096,27 @@ components:
           description: The place the link in the message opens; the first active place when absent.
         texts:
           $ref: '#/components/schemas/CampaignTexts'
+        segmentId:
+          $ref: '#/components/schemas/Uuid'
+          description: |
+            A saved segment that narrows a clients' audience (`CLIENTS`, `PAST_CLIENTS`, `LAPSED_CLIENTS`) to the clients
+            matching its rules. It never widens it: who may be messaged is still decided by the agreement recorded per
+            channel. Not allowed with `FOLLOWERS` (`VALIDATION_FAILED`); a segment of another business is `REFERENCE_NOT_FOUND`.
     MessagePreview:
       type: object
       description: A message as a person will read it, with the link and the stop line.
       required:
+        - channel
         - language
         - text
         - characters
         - segments
       properties:
+        channel:
+          $ref: '#/components/schemas/MarketingChannel'
+        subject:
+          type: string
+          description: The email subject or the push title (absent for a text message).
         language:
           type: string
           enum:
@@ -22703,7 +26128,7 @@ components:
           type: integer
         segments:
           type: integer
-          description: How many text messages it takes (160 characters in one for Latin text, 70 once Amharic is in it).
+          description: How many text messages it takes (160 characters in one for Latin text, 70 once Amharic is in it); 0 for email and push.
     MessagePreviewList:
       type: object
       required:
@@ -22713,12 +26138,360 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MessagePreview'
+    TestInput:
+      type: object
+      properties:
+        channel:
+          type: string
+          maxLength: 20
+          description: Which channel to test on (`SMS`, `EMAIL`, `PUSH`); the campaign's first one when absent.
     ScheduleInput:
       type: object
       properties:
         at:
           $ref: '#/components/schemas/Instant'
           description: When to send; now when absent. Messages go between 08:00 and 20:00 in the place's time.
+    SegmentRules:
+      type: object
+      description: |
+        Every rule that is present must hold (AND); at least one must be present. Clients are the business's own, active
+        and not blocked. A "visit" is a completed appointment.
+      properties:
+        lastVisitOlderThanDays:
+          type: integer
+          minimum: 1
+          maximum: 3650
+          description: Last visit longer than this many days ago (a client who never came does not match).
+        lastVisitWithinDays:
+          type: integer
+          minimum: 1
+          maximum: 3650
+          description: Last visit within this many days.
+        visitsAtLeast:
+          type: integer
+          minimum: 0
+        visitsAtMost:
+          type: integer
+          minimum: 0
+          description: At most this many visits (0 = never came).
+        totalSpendAtLeastMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Paid so far, net of refunds, in the business's currency (minor units), at least.
+        hasUpcomingBooking:
+          type: boolean
+          description: '`true`: has a requested or confirmed booking in the future; `false`: has none.'
+        tagsIn:
+          type: array
+          maxItems: 20
+          description: Has at least one of these tags (ids of the business's tags).
+          items:
+            $ref: '#/components/schemas/Uuid'
+        tagsNotIn:
+          type: array
+          maxItems: 20
+          description: Has none of these tags.
+          items:
+            $ref: '#/components/schemas/Uuid'
+        createdAfter:
+          $ref: '#/components/schemas/Instant'
+          description: The client record was created after this time.
+        createdBefore:
+          $ref: '#/components/schemas/Instant'
+          description: The client record was created before this time.
+        languages:
+          type: array
+          maxItems: 5
+          description: The client's language is one of these (`am`, `en`).
+          items:
+            type: string
+            maxLength: 3
+        agreedChannels:
+          type: array
+          description: The client's latest recorded agreement is "yes" on each of these channels.
+          items:
+            $ref: '#/components/schemas/MarketingChannel'
+    Segment:
+      type: object
+      description: |
+        A saved audience: rules over the business's clients. A segment only narrows a campaign's or an automation's
+        audience; the agreement recorded per channel still decides who may be messaged.
+      required:
+        - id
+        - name
+        - rules
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          type: string
+        rules:
+          $ref: '#/components/schemas/SegmentRules'
+        lastCount:
+          type: integer
+          description: Clients that matched when the segment was last previewed (absent before the first preview or after an edit).
+        countedAt:
+          $ref: '#/components/schemas/Instant'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        updatedAt:
+          $ref: '#/components/schemas/Instant'
+    SegmentList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Segment'
+    SegmentInput:
+      type: object
+      required:
+        - name
+        - rules
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          description: Unique in the business (case ignored).
+        rules:
+          $ref: '#/components/schemas/SegmentRules'
+    SegmentReach:
+      type: object
+      required:
+        - channel
+        - reachable
+        - suppressed
+      properties:
+        channel:
+          $ref: '#/components/schemas/MarketingChannel'
+        reachable:
+          type: integer
+          description: Matching clients a message on this channel would reach (agreement recorded, address on file, not stopped).
+        suppressed:
+          type: integer
+          description: Matching clients with an agreement who stopped.
+    SegmentSample:
+      type: object
+      description: A client the segment selects, masked.
+      required:
+        - customerId
+        - visits
+      properties:
+        customerId:
+          $ref: '#/components/schemas/Uuid'
+        name:
+          type: string
+          description: Given name and the first letter of the last name.
+        phone:
+          type: string
+          description: Country code and last four digits only.
+        email:
+          type: string
+          description: First letter and the domain only.
+        visits:
+          type: integer
+        lastVisitAt:
+          $ref: '#/components/schemas/Instant'
+    SegmentPreview:
+      type: object
+      required:
+        - matching
+        - byChannel
+        - samples
+      properties:
+        matching:
+          type: integer
+          description: Clients who match the rules, whether or not they agreed to hear from the business.
+        byChannel:
+          type: array
+          items:
+            $ref: '#/components/schemas/SegmentReach'
+        samples:
+          type: array
+          description: A few matching clients, masked; never full contact details.
+          items:
+            $ref: '#/components/schemas/SegmentSample'
+    AutomationTrigger:
+      type: string
+      x-extensible-enum:
+        - REBOOK_DUE
+        - LAPSED_CUSTOMER
+        - BIRTHDAY
+      description: |
+        `REBOOK_DUE`: a message some days after a visit asking the client to book again. `LAPSED_CUSTOMER`: a win-back
+        message to a client who has not come for some days. `BIRTHDAY`: a message on the client's recorded birthday.
+        More can appear over time: a client must show an unknown one by its name, not fail.
+    AutomationReport:
+      type: object
+      description: What an automation sent, in total. The cost is an estimate from the configured unit prices.
+      required:
+        - queued
+        - sent
+        - failed
+        - suppressed
+        - clicks
+        - costMinor
+        - costCurrency
+        - conversions
+        - revenueMinor
+        - grossRevenueMinor
+        - refundedMinor
+        - revenueCurrency
+        - receivedConversions
+        - receivedRevenueMinor
+        - receivedGrossRevenueMinor
+      properties:
+        conversions:
+          type: integer
+          description: Bookings and ticket orders credited to the automation's messages by click (same model as a campaign's).
+        revenueMinor:
+          type: integer
+          format: int64
+          description: Revenue by click, net of refunds (`grossRevenueMinor - refundedMinor`), in `revenueCurrency`.
+        grossRevenueMinor:
+          type: integer
+          format: int64
+          description: What was credited by click before refunds.
+        refundedMinor:
+          type: integer
+          format: int64
+          description: What has been refunded of the credited amounts (by click).
+        revenueCurrency:
+          type: string
+        receivedConversions:
+          type: integer
+        receivedRevenueMinor:
+          type: integer
+          format: int64
+          description: Revenue by receipt, net of refunds.
+        receivedGrossRevenueMinor:
+          type: integer
+          format: int64
+          description: Revenue by receipt, before refunds.
+        queued:
+          type: integer
+        sent:
+          type: integer
+        failed:
+          type: integer
+        suppressed:
+          type: integer
+          description: Not sent because the person stopped first.
+        clicks:
+          type: integer
+        costMinor:
+          type: integer
+          format: int64
+        costCurrency:
+          type: string
+    Automation:
+      type: object
+      required:
+        - trigger
+        - enabled
+        - channels
+        - texts
+        - subjects
+        - customText
+        - report
+      properties:
+        trigger:
+          $ref: '#/components/schemas/AutomationTrigger'
+        enabled:
+          type: boolean
+          description: Off until the business turns it on.
+        days:
+          type: integer
+          description: '`REBOOK_DUE`: days after the visit. `LAPSED_CUSTOMER`: days without a visit. Absent for a birthday.'
+        channels:
+          type: array
+          description: In the business's order of preference; a client gets one message, on the first channel they agreed to.
+          items:
+            $ref: '#/components/schemas/MarketingChannel'
+        texts:
+          $ref: '#/components/schemas/CampaignTexts'
+        subjects:
+          $ref: '#/components/schemas/CampaignSubjects'
+        customText:
+          type: boolean
+          description: False while `texts` are the platform's default template.
+        report:
+          $ref: '#/components/schemas/AutomationReport'
+        updatedAt:
+          $ref: '#/components/schemas/Instant'
+        segmentId:
+          $ref: '#/components/schemas/Uuid'
+          description: When set, the automation only reaches clients matching this segment (and who agreed).
+    AutomationList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Automation'
+    AutomationInput:
+      type: object
+      required:
+        - enabled
+      properties:
+        enabled:
+          type: boolean
+        days:
+          type: integer
+          minimum: 1
+          maximum: 730
+        channels:
+          type: array
+          items:
+            type: string
+            maxLength: 20
+            description: One of `SMS`, `EMAIL`, `PUSH`.
+        texts:
+          $ref: '#/components/schemas/CampaignTexts'
+          description: The template per language; empty means the platform's default.
+        subjects:
+          $ref: '#/components/schemas/CampaignSubjects'
+        segmentId:
+          $ref: '#/components/schemas/Uuid'
+          description: Narrow the automation to the clients of a saved segment; absent clears it.
+    AutomationMessage:
+      type: object
+      required:
+        - client
+        - channel
+        - status
+        - clicked
+        - queuedAt
+      properties:
+        customerId:
+          $ref: '#/components/schemas/Uuid'
+        client:
+          type: string
+        channel:
+          $ref: '#/components/schemas/MarketingChannel'
+        status:
+          type: string
+          description: '`QUEUED`, `SENT`, `DELIVERED`, `FAILED`, `SUPPRESSED_NO_CONSENT` or `SUPPRESSED_OPTED_OUT`.'
+        clicked:
+          type: boolean
+        queuedAt:
+          $ref: '#/components/schemas/Instant'
+    AutomationMessageList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AutomationMessage'
     TrackingLink:
       type: object
       required:
@@ -22768,10 +26541,13 @@ components:
           $ref: '#/components/schemas/Uuid'
     MarketingConsent:
       type: object
-      description: Whether the client agreed to hear from the business by text message.
+      description: Whether the client agreed to hear from the business on a channel.
       required:
+        - channel
         - granted
       properties:
+        channel:
+          $ref: '#/components/schemas/MarketingChannel'
         granted:
           type: boolean
         at:
@@ -22785,10 +26561,23 @@ components:
       properties:
         granted:
           type: boolean
+        channel:
+          type: string
+          maxLength: 20
+          description: '`SMS` (default), `EMAIL` or `PUSH`.'
         note:
           type: string
           maxLength: 300
           description: How the client agreed (kept as evidence).
+    MarketingConsentList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketingConsent'
     LinkTarget:
       type: object
       description: Where a counted link leads, as a path on the web platform (without the language) and the campaign parameters to add.
@@ -23095,6 +26884,195 @@ components:
         details:
           type: string
           maxLength: 500
+    EventReviewItem:
+      type: object
+      description: A published review of an event. The author is shown by given name and the initial of the father's name ("Hana T."); absent when the person gave no name.
+      required:
+        - id
+        - rating
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        body:
+          type: string
+        language:
+          type: string
+          description: The language the review was written in (`am`, `en`), when the author said.
+        authorName:
+          type: string
+        attendedOn:
+          type: string
+          format: date
+          description: The day of the date the author came to, in the event's time zone.
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        response:
+          $ref: '#/components/schemas/ReviewResponse'
+    PublicEventReviewPage:
+      type: object
+      required:
+        - summary
+        - items
+      properties:
+        summary:
+          $ref: '#/components/schemas/ReviewSummary'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventReviewItem'
+        nextCursor:
+          type: string
+    PendingEventReview:
+      type: object
+      description: An event the person was admitted to that has no review yet and can still get one.
+      required:
+        - eventId
+        - businessSlug
+        - eventSlug
+        - attendedAt
+        - canReviewUntil
+      properties:
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        businessSlug:
+          type: string
+        eventSlug:
+          type: string
+        title:
+          type: string
+        attendedAt:
+          $ref: '#/components/schemas/Instant'
+          description: When the latest date they were admitted to ended.
+        canReviewUntil:
+          $ref: '#/components/schemas/Instant'
+    MyEventReview:
+      type: object
+      required:
+        - id
+        - eventId
+        - businessSlug
+        - eventSlug
+        - rating
+        - status
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        businessSlug:
+          type: string
+        eventSlug:
+          type: string
+        title:
+          type: string
+        rating:
+          type: integer
+        body:
+          type: string
+        language:
+          type: string
+        status:
+          type: string
+          x-extensible-enum:
+            - PUBLISHED
+            - HIDDEN
+            - PENDING_MODERATION
+            - REMOVED
+          description: '`HIDDEN`: Beavent took the review down; it no longer counts and cannot be changed.'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        response:
+          $ref: '#/components/schemas/ReviewResponse'
+    MyEventReviews:
+      type: object
+      required:
+        - pending
+        - reviews
+      properties:
+        pending:
+          type: array
+          items:
+            $ref: '#/components/schemas/PendingEventReview'
+        reviews:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyEventReview'
+    EventReviewInput:
+      type: object
+      required:
+        - rating
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        body:
+          type: string
+          maxLength: 1000
+        language:
+          type: string
+          description: The language the review is written in (`am`, `en`).
+    OrganizerEventReview:
+      type: object
+      required:
+        - id
+        - rating
+        - eventId
+        - createdAt
+        - status
+        - reported
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        rating:
+          type: integer
+        body:
+          type: string
+        language:
+          type: string
+        authorName:
+          type: string
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        eventTitle:
+          type: string
+        attendedOn:
+          type: string
+          format: date
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        status:
+          type: string
+          x-extensible-enum:
+            - PUBLISHED
+            - HIDDEN
+            - PENDING_MODERATION
+            - REMOVED
+        response:
+          $ref: '#/components/schemas/ReviewResponse'
+        reported:
+          type: boolean
+          description: A report is waiting for staff.
+    OrganizerEventReviewPage:
+      type: object
+      required:
+        - summary
+        - items
+      properties:
+        summary:
+          $ref: '#/components/schemas/ReviewSummary'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrganizerEventReview'
+        nextCursor:
+          type: string
     FilePurpose:
       type: string
       enum:
@@ -23436,6 +27414,19 @@ components:
           description: Empty without the audit permission.
           items:
             $ref: '#/components/schemas/AuditEntry'
+    UserOrganization:
+      type: object
+      required:
+        - orgId
+        - displayName
+        - isOwner
+      properties:
+        orgId:
+          $ref: '#/components/schemas/Uuid'
+        displayName:
+          type: string
+        isOwner:
+          type: boolean
     UserSummary:
       type: object
       required:
@@ -23444,13 +27435,17 @@ components:
         - createdAt
         - isStaff
         - membershipCount
+        - activeSessions
+        - organizations
       properties:
         id:
           $ref: '#/components/schemas/Uuid'
         phone:
           type: string
+          description: Masked, for example `+251•••••4567`.
         email:
           type: string
+          description: Masked, for example `a•••@example.com`.
         displayName:
           type: string
         status:
@@ -23465,6 +27460,17 @@ components:
           type: boolean
         membershipCount:
           type: integer
+        activeSessions:
+          type: integer
+          description: Sessions (devices) signed in now.
+        organizations:
+          type: array
+          description: Organizations the person belongs to (up to 10), owners first.
+          items:
+            $ref: '#/components/schemas/UserOrganization'
+        phoneChangedAt:
+          $ref: '#/components/schemas/Instant'
+          description: When the person last changed their phone number or email, if ever (a change holds sensitive actions for 24 hours).
     UserSummaryPage:
       type: object
       required:
@@ -23477,6 +27483,29 @@ components:
             $ref: '#/components/schemas/UserSummary'
         page:
           $ref: '#/components/schemas/PageInfo'
+    AdminVenueReason:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+    AccountAction:
+      type: object
+      required:
+        - userId
+        - status
+        - sessionsEnded
+      properties:
+        userId:
+          $ref: '#/components/schemas/Uuid'
+        status:
+          type: string
+          description: The account status afterwards (extensible).
+        sessionsEnded:
+          type: integer
     CaseSummaryPage:
       type: object
       required:
@@ -23780,6 +27809,16 @@ components:
           type: string
         placeName:
           type: string
+          description: The place, or for a review of an event the event's title.
+        subject:
+          type: string
+          x-extensible-enum:
+            - PLACE
+            - EVENT
+          description: What the review is about.
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+          description: The event, for a review of an event.
         rating:
           type: integer
         body:
@@ -24216,6 +28255,190 @@ components:
           type: string
           minLength: 1
           maxLength: 120
+    MarketSummary:
+      type: object
+      required:
+        - id
+        - code
+        - name
+        - status
+        - defaultCurrency
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        code:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          x-extensible-enum:
+            - PLANNED
+            - PILOT
+            - LIVE
+            - PAUSED
+            - RETIRED
+        defaultCurrency:
+          $ref: '#/components/schemas/CurrencyCode'
+        launchedAt:
+          $ref: '#/components/schemas/Instant'
+    MarketSummaryList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketSummary'
+    ReadinessCount:
+      type: object
+      required:
+        - met
+        - notMet
+        - manual
+        - unknown
+      properties:
+        met:
+          type: integer
+        notMet:
+          type: integer
+        manual:
+          type: integer
+        unknown:
+          type: integer
+    GateConfirmation:
+      type: object
+      description: Who confirmed a manual gate, when, and what they checked.
+      required:
+        - checkedBy
+        - checkedAt
+        - note
+      properties:
+        checkedBy:
+          $ref: '#/components/schemas/Uuid'
+        checkedAt:
+          $ref: '#/components/schemas/Instant'
+        note:
+          type: string
+    ReadinessGate:
+      type: object
+      description: One activation gate. `code` is stable and extensible (a client shows an unknown gate as a plain row with its `detail`). `status` is `MET`, `NOT_MET`, `MANUAL` (a person has to confirm it; not yet) or `UNKNOWN` (the check could not run); a confirmed manual gate reads `MET` and carries `confirmation`. `detail` says what was found, `evidence` which table or property was read.
+      required:
+        - code
+        - kind
+        - status
+        - detail
+        - evidence
+        - owner
+        - reference
+        - confirmable
+      properties:
+        code:
+          type: string
+          x-extensible-enum:
+            - LEGAL_DOCUMENTS
+            - TAX_RATES_VERIFIED
+            - PAYMENT_CAPABILITIES_LIVE
+            - SMS_SENDER
+            - SUPPORT_CONTACTS
+            - HOLIDAYS_SEEDED
+            - FEE_RULES_AND_PLAN_PRICES
+            - RISK_DEFAULTS
+            - RECONCILIATION_DRY_RUN
+            - TRANSLATIONS_REVIEWED
+            - BACKUP_RESTORE_DRILL
+            - EDGE_CLIENT_ADDRESS
+            - STORE_ACCOUNTS
+        kind:
+          type: string
+          x-extensible-enum:
+            - AUTOMATIC
+            - MANUAL
+        status:
+          type: string
+          x-extensible-enum:
+            - MET
+            - NOT_MET
+            - MANUAL
+            - UNKNOWN
+        detail:
+          type: string
+        evidence:
+          type: string
+        owner:
+          type: string
+        reference:
+          type: string
+          description: Where the gate is described (doc 06 section 4 gate number, runbook), for the person doing it.
+        confirmable:
+          type: boolean
+          description: 'True for a manual gate: staff can record (`PUT`) and withdraw (`DELETE`) a confirmation.'
+        confirmation:
+          $ref: '#/components/schemas/GateConfirmation'
+    MarketReadiness:
+      type: object
+      required:
+        - marketId
+        - marketCode
+        - marketStatus
+        - overall
+        - evaluatedAt
+        - counts
+        - gates
+      properties:
+        marketId:
+          $ref: '#/components/schemas/Uuid'
+        marketCode:
+          type: string
+        marketStatus:
+          type: string
+          x-extensible-enum:
+            - PLANNED
+            - PILOT
+            - LIVE
+            - PAUSED
+            - RETIRED
+        overall:
+          type: string
+          x-extensible-enum:
+            - READY
+            - NOT_READY
+          description: '`READY` only when every gate is `MET`.'
+        evaluatedAt:
+          $ref: '#/components/schemas/Instant'
+        counts:
+          $ref: '#/components/schemas/ReadinessCount'
+        gates:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReadinessGate'
+    GateConfirm:
+      type: object
+      required:
+        - note
+      properties:
+        note:
+          type: string
+          minLength: 3
+          maxLength: 500
+          description: What was checked and where the evidence is.
+    MarketStatusChange:
+      type: object
+      required:
+        - status
+        - reason
+      properties:
+        status:
+          type: string
+          enum:
+            - PILOT
+            - LIVE
+            - PAUSED
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
     FeePolicy:
       type: object
       description: What a market gives back of the platform's fee for one kind of refund (plan 5.4).
@@ -24266,6 +28489,109 @@ components:
           type: string
           minLength: 5
           maxLength: 500
+    AdminVenue:
+      type: object
+      description: A shared public venue organizers can pick for their events (plan 6.1).
+      required:
+        - id
+        - marketCode
+        - name
+        - landmark
+        - accessibility
+        - timezone
+        - status
+        - liveEvents
+        - updatedAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        marketCode:
+          type: string
+        name:
+          $ref: '#/components/schemas/LocalizedText'
+        landmark:
+          $ref: '#/components/schemas/LocalizedText'
+        addressLine:
+          type: string
+        city:
+          type: string
+        areaId:
+          $ref: '#/components/schemas/Uuid'
+        areaName:
+          type: string
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+        capacity:
+          type: integer
+        accessibility:
+          $ref: '#/components/schemas/LocalizedText'
+        timezone:
+          type: string
+        status:
+          type: string
+          description: '`ACTIVE` or `ARCHIVED` (off the picker; events already held there keep it).'
+          examples:
+            - ACTIVE
+        liveEvents:
+          type: integer
+          description: Published, scheduled, paused or postponed events with a date still to come held at this venue.
+        updatedAt:
+          $ref: '#/components/schemas/Instant'
+    AdminVenuePage:
+      type: object
+      required:
+        - items
+        - page
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminVenue'
+        page:
+          $ref: '#/components/schemas/PageInfo'
+    AdminVenueInput:
+      type: object
+      required:
+        - name
+      properties:
+        marketCode:
+          type: string
+          description: Required when creating; the venue's country and time zone come from the market.
+        name:
+          $ref: '#/components/schemas/LocalizedText'
+        landmark:
+          $ref: '#/components/schemas/LocalizedText'
+        addressLine:
+          type: string
+          maxLength: 200
+        city:
+          type: string
+          maxLength: 80
+        areaId:
+          $ref: '#/components/schemas/Uuid'
+        latitude:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+        capacity:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        accessibility:
+          $ref: '#/components/schemas/LocalizedText'
+        confirmLiveEvents:
+          type: boolean
+          description: Needed to change the name, place or coordinates while `liveEvents` is above zero.
     ReconciliationAccount:
       type: object
       required:
@@ -24538,6 +28864,71 @@ components:
             $ref: '#/components/schemas/AuditEntry'
         page:
           $ref: '#/components/schemas/PageInfo'
+    SupportSettings:
+      type: object
+      required:
+        - contact
+        - timezone
+        - hours
+        - firstResponse
+        - weeklyReviewDay
+        - pilotPace
+      properties:
+        contact:
+          type: string
+          description: The contact named in security notices; empty when none is set.
+        timezone:
+          type: string
+          description: IANA zone of the hours.
+        hours:
+          type: object
+          required:
+            - normal
+            - eventDay
+            - normalDays
+          properties:
+            normal:
+              type: string
+              description: Local `HH:mm-HH:mm`.
+            eventDay:
+              type: string
+              description: Local `HH:mm-HH:mm`, while an event is on sale or running.
+            normalDays:
+              type: string
+              description: A range such as `MON-SAT`.
+        firstResponse:
+          type: object
+          description: ISO-8601 durations, counted inside support hours.
+          required:
+            - sev1
+            - sev2
+            - sev2EventDay
+            - sev3
+          properties:
+            sev1:
+              type: string
+            sev2:
+              type: string
+            sev2EventDay:
+              type: string
+            sev3:
+              type: string
+        weeklyReviewDay:
+          type: string
+          description: An English day name such as `MONDAY`.
+        pilotPace:
+          type: object
+          required:
+            - businessesPerWeek
+            - organizersPerWeek
+            - pilotMinWeeks
+          properties:
+            businessesPerWeek:
+              type: integer
+            organizersPerWeek:
+              type: integer
+            pilotMinWeeks:
+              type: integer
     Flag:
       type: object
       required:
@@ -25192,3 +29583,16 @@ components:
       schema:
         type: string
         pattern: ^[A-Za-z0-9_.:-]{8,200}$
+    marketIdParam:
+      name: marketId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Uuid'
+    gateCodeParam:
+      name: gateCode
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[A-Z][A-Z0-9_]{2,63}$

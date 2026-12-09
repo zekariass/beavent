@@ -158,10 +158,8 @@ class AdminApiTests extends ApiTestSupport {
         Person analystPerson = staff("RISK_ANALYST", "ET");
         String analyst = analystPerson.token();
 
-        JsonNode queue = call(get("/v1/admin/verification-cases?limit=100"), null, analyst)
-                .body()
-                .get("items");
-        assertThat(queue.toString()).contains(org.caseId().toString());
+        assertThat(allItems("/v1/admin/verification-cases?limit=100", analyst).toString())
+                .contains(org.caseId().toString());
         Call detail = call(get("/v1/admin/verification-cases/" + org.caseId()), null, analyst);
         assertThat(detail.body().get("verificationCase").get("orgName").asString())
                 .isEqualTo("Kappa Barbers");
@@ -227,9 +225,7 @@ class AdminApiTests extends ApiTestSupport {
     void staffSeeOnlyTheirMarketsAndCannotDecideForTheirOwnOrganization() throws Exception {
         Org org = orgAwaitingVerification("Lambda Nails");
         String kenya = staffToken("RISK_ANALYST", "KE");
-        assertThat(call(get("/v1/admin/verification-cases?limit=100"), null, kenya)
-                        .body()
-                        .toString())
+        assertThat(allItems("/v1/admin/verification-cases?limit=100", kenya).toString())
                 .doesNotContain(org.caseId().toString());
         assertThat(call(get("/v1/admin/verification-cases/" + org.caseId()), null, kenya)
                         .status())
@@ -268,7 +264,10 @@ class AdminApiTests extends ApiTestSupport {
         String localNumber = "0" + org.owner().phone().substring(4);
         JsonNode people =
                 call(get("/v1/admin/users?q=" + localNumber), null, ops).body().get("items");
-        assertThat(people.toString()).contains(org.owner().phone());
+        assertThat(people.toString())
+                .contains(org.owner().phone().substring(0, 4) + "•••••"
+                        + org.owner().phone().substring(org.owner().phone().length() - 4))
+                .doesNotContain(org.owner().phone());
 
         String code =
                 "TEST_FLAG_" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
@@ -288,5 +287,21 @@ class AdminApiTests extends ApiTestSupport {
         Call enabled = call(put("/v1/admin/feature-flags/" + code), enable, stepUp(superAdmin));
         assertThat(enabled.status()).isEqualTo(200);
         assertThat(enabled.body().get("defaultEnabled").asBoolean()).isTrue();
+    }
+
+    @Test
+    void supportSettingsAreReadableByStaffWhoSupportOrManageMarketsOnly() throws Exception {
+        Call asSupport = call(get("/v1/admin/support-settings"), null, staffToken("SUPPORT_AGENT", null));
+        assertThat(asSupport.status()).isEqualTo(200);
+        assertThat(asSupport.body().get("hours").get("normal").asString()).isEqualTo("08:00-18:00");
+        assertThat(asSupport.body().get("hours").get("eventDay").asString()).isEqualTo("08:00-20:00");
+        assertThat(asSupport.body().get("firstResponse").get("sev1").asString()).isEqualTo("PT5M");
+        assertThat(asSupport.body().get("timezone").asString()).isEqualTo("Africa/Addis_Ababa");
+        assertThat(asSupport.body().get("pilotPace").get("businessesPerWeek").asInt())
+                .isEqualTo(2);
+        assertThat(call(get("/v1/admin/support-settings"), null, staffToken("MODERATOR", null))
+                        .status())
+                .isEqualTo(403);
+        assertThat(call(get("/v1/admin/support-settings"), null, null).status()).isIn(401, 403);
     }
 }

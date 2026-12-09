@@ -4,6 +4,7 @@ import { portalApi, unwrap } from "@/lib/business/session";
 import { routeLanguage, translator } from "@/lib/i18n";
 import type { MessageKey } from "@beavent/i18n";
 import { RefundForm } from "./RefundForm";
+import { refundNoteText } from "./note";
 
 /** Giving money back for a sale (plan 5.1): items or an amount, why, and where the money goes. */
 export default async function RefundPage({
@@ -21,6 +22,7 @@ export default async function RefundPage({
   );
   const money = (minor: number) => formatPrice(minor, refundable.currency, language);
   const base = `/${language}/business/o/${orgId}`;
+  const noteText = refundNoteText(t, refundable.refundableNote);
   return (
     <>
       <h1 className="bv-type-title1">{t("refund.title")}</h1>
@@ -33,6 +35,12 @@ export default async function RefundPage({
           left: money(refundable.refundableMinor),
         })}
       </p>
+
+      {noteText ? (
+        <p role="note" className="bv-type-body max-w-2xl">
+          {noteText}
+        </p>
+      ) : null}
 
       {refundable.refundableMinor > 0 ? (
         <RefundForm language={language} orgId={orgId} refundable={refundable} />

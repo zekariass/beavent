@@ -8,11 +8,20 @@ export { AppProvider, useApp, type Appearance, type ClientApp } from "./app-cont
 export { SignInPanel } from "./sign-in-panel";
 export { StepUpSheet, stepUpRequired } from "./step-up-sheet";
 export { selectionFeedback } from "./haptics";
+export {
+  authProblemText,
+  classifyAuthProblem,
+  whenText,
+  type AuthProblem,
+  type AuthProblemKind,
+} from "./auth-problems";
+export { checkEmail, isPhone, normalizePhone, type EmailCheck } from "./contact";
+export { clockText, useSecondsUntil } from "./hooks/use-countdown";
 export { ETHIOPIC_FAMILY, ETHIOPIC_FONT_FILES } from "./constants/fonts";
 export { TAB_BAR_INSET } from "./constants/layout";
 export { useColorScheme } from "./hooks/use-color-scheme";
 export { useBeaventShell } from "./shell";
 export { PreferencesSections, SignedInSummary } from "./preferences";
-export { openWeb } from "./links";
+export { openWeb, webUrl } from "./links";
 export { BeaventTabs } from "./tabs";
 export type { BeaventTabsProps, TabSpec } from "./tabs-types";

@@ -619,4 +619,214 @@ class BoxOfficeTests extends DoorTestSupport {
                         .status())
                 .isEqualTo(404);
     }
+
+    @Test
+    void aSaleShowsItsLinesAndTicketsAreGivenBackByQuantityOnceEachAndNeverMoreThanSold() throws Exception {
+        Live live = live("Partial Refunds");
+        String token = staff(live, "BOX_OFFICE", null).token();
+        String owner = owner(live);
+        openDrawer(live, token, 50_000);
+        Call made = sell(live, token, idem(), sale(live, "General", 3));
+        assertThat(made.status()).as(made.raw()).isEqualTo(201);
+        String orderId = made.text("orderId");
+        long total = made.body().get("totalMinor").asLong();
+        JsonNode line = made.body().get("lines").get(0);
+        assertThat(made.body().get("lines")).hasSize(1);
+        assertThat(line.get("name").get("en").asString()).isEqualTo("General");
+        assertThat(line.get("quantity").asInt()).isEqualTo(3);
+        assertThat(line.get("unitPriceMinor").asLong()).isEqualTo(50_000);
+        assertThat(line.get("totalMinor").asLong()).isEqualTo(total);
+        assertThat(line.get("refundedQuantity").asInt()).isZero();
+        assertThat(line.get("refundableQuantity").asInt()).isEqualTo(3);
+        assertThat(line.get("refundableMinor").asLong()).isEqualTo(total);
+        String lineId = line.get("id").asString();
+        long afterSale = expected(live, token);
+
+        // One ticket back, by quantity: a third of the line, one ticket voided, the drawer gives that cash.
+        Map<String, Object> one = new HashMap<>(because("One of three"));
+        one.put("lines", List.of(Map.of("orderLineId", lineId, "quantity", 1)));
+        Call first = refund(live, owner, orderId, idem(), one);
+        assertThat(first.status()).as(first.raw()).isEqualTo(200);
+        long back = first.body().get("cashBackMinor").asLong();
+        assertThat(back).isEqualTo(total / 3);
+        assertThat(first.body().get("ticketsTakenBack").asInt()).isEqualTo(1);
+        assertThat(expected(live, token)).isEqualTo(afterSale - back);
+        JsonNode read = call(get(doorPath(live, "/box-office/sales/" + orderId)), null, token)
+                .body()
+                .get("lines")
+                .get(0);
+        assertThat(read.get("refundedQuantity").asInt()).isEqualTo(1);
+        assertThat(read.get("refundableQuantity").asInt()).isEqualTo(2);
+        assertThat(read.get("refundedMinor").asLong()).isEqualTo(back);
+        assertThat(read.get("refundableMinor").asLong()).isEqualTo(total - back);
+        assertThat(sold(live, "General")).isEqualTo(2);
+
+        // More than is left, or a line that is not the sale's, is refused and moves nothing.
+        Map<String, Object> tooMany = new HashMap<>(because("Too many"));
+        tooMany.put("lines", List.of(Map.of("orderLineId", lineId, "quantity", 3)));
+        assertThat(refund(live, owner, orderId, idem(), tooMany).status()).isEqualTo(400);
+        Map<String, Object> stranger = new HashMap<>(because("Not this sale"));
+        stranger.put("lines", List.of(Map.of("orderLineId", UUID.randomUUID().toString(), "quantity", 1)));
+        assertThat(refund(live, owner, orderId, idem(), stranger).status()).isEqualTo(400);
+        assertThat(expected(live, token)).isEqualTo(afterSale - back);
+
+        // The other two, under one key; sending it twice gives back nothing more, even though nothing is left now.
+        String key = idem();
+        Map<String, Object> rest = new HashMap<>(because("The other two"));
+        rest.put("lines", List.of(Map.of("orderLineId", lineId, "quantity", 2)));
+        Call second = refund(live, owner, orderId, key, rest);
+        assertThat(second.status()).as(second.raw()).isEqualTo(200);
+        assertThat(second.body().get("cashBackMinor").asLong()).isEqualTo(total - back);
+        assertThat(second.body().get("repeated").asBoolean()).isFalse();
+        Call again = refund(live, owner, orderId, key, rest);
+        assertThat(again.status()).as(again.raw()).isEqualTo(200);
+        assertThat(again.body().get("repeated").asBoolean()).isTrue();
+        assertThat(again.body().get("cashBackMinor").asLong()).isEqualTo(total - back);
+        assertThat(expected(live, token)).isEqualTo(50_000);
+        assertThat(refund(live, owner, orderId, idem(), rest).status()).isEqualTo(400);
+        assertThat(refund(live, owner, orderId, idem(), because("All of it")).status())
+                .isEqualTo(409);
+        assertThat(sold(live, "General")).isZero();
+        assertThat(system.resultQuery(
+                                "SELECT count(*) FROM events.tickets WHERE order_id = ?::uuid AND status = 'VALID'",
+                                orderId)
+                        .fetchOne(0, Integer.class))
+                .isZero();
+    }
+
+    @Test
+    void theDoorAnswersCarryTheZoneOfTheEvent() throws Exception {
+        Live live = live("Zone Of The Event");
+        system.execute("UPDATE events.occurrences SET timezone = 'Africa/Nairobi' WHERE id = ?", live.occurrenceId());
+        String token = staff(live, "BOX_OFFICE", null).token();
+        String zone = "Africa/Nairobi";
+        openDrawer(live, token, 50_000);
+        assertThat(drawer(live, token).get("timezone").asString()).isEqualTo(zone);
+        Call made = sell(live, token, idem(), sale(live, "General", 1));
+        assertThat(made.status()).as(made.raw()).isEqualTo(201);
+        assertThat(made.body().get("timezone").asString()).isEqualTo(zone);
+        String orderId = made.text("orderId");
+        assertThat(call(get(doorPath(live, "/box-office/sales/" + orderId)), null, token)
+                        .body()
+                        .get("timezone")
+                        .asString())
+                .isEqualTo(zone);
+        Call list = call(get(doorPath(live, "/box-office/sales?occurrenceId=" + live.occurrenceId())), null, token);
+        assertThat(list.body().get("items").get(0).get("timezone").asString()).isEqualTo(zone);
+        Call receipt = call(get(doorPath(live, "/box-office/sales/" + orderId + "/receipt")), null, token);
+        assertThat(receipt.status()).as(receipt.raw()).isEqualTo(200);
+        assertThat(receipt.body().get("timezone").asString()).isEqualTo(zone);
+        assertThat(counters(live, owner(live), "").get("timezone").asString()).isEqualTo(zone);
+        assertThat(counters(live, owner(live), "")
+                        .get("dates")
+                        .get(0)
+                        .get("timezone")
+                        .asString())
+                .isEqualTo(zone);
+
+        Gate gate = gate(live, "Phone", null, null);
+        assertThat(device(get("/v1/door/device"), null, gate.credential())
+                        .body()
+                        .get("event")
+                        .get("timezone")
+                        .asString())
+                .isEqualTo(zone);
+        assertThat(device(get("/v1/door/manifest"), null, gate.credential())
+                        .body()
+                        .get("occurrences")
+                        .get(0)
+                        .get("timezone")
+                        .asString())
+                .isEqualTo(zone);
+        assertThat(device(get("/v1/door/counters"), null, gate.credential())
+                        .body()
+                        .get("dates")
+                        .get(0)
+                        .get("timezone")
+                        .asString())
+                .isEqualTo(zone);
+    }
+
+    JsonNode doorEvents(Live live, String token, String query) throws Exception {
+        Call c = call(get(live.salon().path("/door-events") + query), null, token);
+        assertThat(c.status()).as(c.raw()).isEqualTo(200);
+        return c.body();
+    }
+
+    static boolean lists(JsonNode page, Live live) {
+        for (JsonNode e : page.get("items")) {
+            if (e.get("id").asString().equals(live.eventId().toString())) return true;
+        }
+        return false;
+    }
+
+    @Test
+    void doorStaffWithoutAssignmentsFindTheOrganizationsEventsAndOnlyTheirs() throws Exception {
+        Live live = live("Door Events A");
+        Live second = liveIn(live.salon(), "Door Events B", List.of(type("General", "PAID", 50_000, 10)));
+        Live elsewhere = live("Door Events Elsewhere");
+        Live draft = liveIn(live.salon(), "Door Events Draft", List.of(type("General", "PAID", 50_000, 10)));
+        system.execute("UPDATE events.events SET status = 'DRAFT' WHERE id = ?::uuid", draft.eventId());
+        Live cancelled = liveIn(live.salon(), "Door Events Cancelled", List.of(type("General", "PAID", 50_000, 10)));
+        system.execute("UPDATE events.events SET status = 'CANCELLED' WHERE id = ?::uuid", cancelled.eventId());
+
+        // Organization roles, no assignment: both door roles list the organization's events in this state, nothing
+        // else.
+        for (String role : List.of("CHECK_IN_STAFF", "BOX_OFFICE")) {
+            Person person = newMember(live.salon(), role);
+            JsonNode page = doorEvents(live, person.token(), "");
+            assertThat(lists(page, live)).as(role).isTrue();
+            assertThat(lists(page, second)).as(role).isTrue();
+            assertThat(lists(page, elsewhere)).as(role + " other organization").isFalse();
+            assertThat(lists(page, draft)).as(role + " draft").isFalse();
+            assertThat(lists(page, cancelled)).as(role + " cancelled").isFalse();
+            JsonNode mine = null;
+            for (JsonNode e : page.get("items")) {
+                if (e.get("id").asString().equals(live.eventId().toString())) mine = e;
+            }
+            assertThat(mine.get("scope").asString()).isEqualTo("ORGANIZATION");
+            assertThat(mine.get("timezone").asString()).isEqualTo("Africa/Addis_Ababa");
+            assertThat(mine.get("dates")).hasSize(1);
+            assertThat(mine.get("dates").get(0).get("occurrenceId").asString())
+                    .isEqualTo(live.occurrenceId().toString());
+            assertThat(mine.get("permissions").toString())
+                    .contains(role.equals("BOX_OFFICE") ? "pos.sell" : "events.checkin");
+        }
+
+        // An assignment to one event: that event only, whatever the organization has. One date only: that date.
+        Person assigned = staff(live, "CHECK_IN", null);
+        JsonNode own = doorEvents(live, assigned.token(), "");
+        assertThat(own.get("items")).hasSize(1);
+        assertThat(own.get("items").get(0).get("id").asString())
+                .isEqualTo(live.eventId().toString());
+        assertThat(own.get("items").get(0).get("scope").asString()).isEqualTo("EVENT");
+        Person dated = staff(second, "BOX_OFFICE", second.occurrenceId());
+        JsonNode oneDate = doorEvents(live, dated.token(), "");
+        assertThat(oneDate.get("items")).hasSize(1);
+        assertThat(oneDate.get("items").get(0).get("scope").asString()).isEqualTo("DATES");
+        assertThat(oneDate.get("items").get(0).get("dates")).hasSize(1);
+
+        // Another organization's owner is no member here; the owner of this one sees everything that is on sale.
+        assertThat(call(get(live.salon().path("/door-events")), null, owner(elsewhere))
+                        .status())
+                .isIn(403, 404);
+        assertThat(lists(doorEvents(live, owner(live), "?limit=50"), second)).isTrue();
+
+        // Paged: one at a time, every event once, no draft.
+        List<String> seen = new java.util.ArrayList<>();
+        String cursor = null;
+        for (int i = 0; i < 10; i++) {
+            JsonNode page = doorEvents(live, owner(live), "?limit=1" + (cursor == null ? "" : "&cursor=" + cursor));
+            assertThat(page.get("items").size()).isLessThanOrEqualTo(1);
+            page.get("items").forEach(e -> seen.add(e.get("id").asString()));
+            if (!page.hasNonNull("nextCursor")) break;
+            cursor = page.get("nextCursor").asString();
+        }
+        assertThat(seen)
+                .containsExactlyInAnyOrder(
+                        live.eventId().toString(), second.eventId().toString());
+        assertThat(call(get(live.salon().path("/door-events?cursor=oops")), null, owner(live))
+                        .status())
+                .isEqualTo(400);
+    }
 }

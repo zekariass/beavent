@@ -26,8 +26,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Making and taking back the tickets of an order (plan 6.5; contract: docs/09-ticket-credential-contract.md).
  *
  * <p><b>Issuing</b> makes one ticket for each admission of each ticket line of a confirmed order: a ticket type that
- * admits N people yields N tickets for every unit bought. It is idempotent (the unique key
- * {@code (order_line_id, unit_index, admission_index)} decides), so it runs in the transaction that confirms the order
+ * admits N people yields N tickets for every unit bought, and a series pass one for every date it covers. It is
+ * idempotent (the unique key {@code (order_line_id, unit_index, admission_index, date_index)} decides), so it runs in the transaction that confirms the order
  * and again, harmlessly, when {@code event_order.confirmed} is delivered. <b>Voiding</b> takes back the tickets of units
  * that were refunded, and of an order that was cancelled; it is idempotent too, and meant to be repeated until nothing
  * is left to take back.
@@ -147,43 +147,71 @@ class TicketIssuance {
             UUID lineId = line.get("line_id", UUID.class);
             int quantity = line.get("quantity", Integer.class);
             int admissions = line.get("admissions_per_unit", Integer.class);
+            // The person each unit is for, when the ticket type asked for it: they, not the buyer, hold the ticket.
+            Map<Integer, String> names = new java.util.HashMap<>();
+            for (Record r : db.resultQuery(
+                            "SELECT unit_index, holder_name FROM events.order_attendees WHERE order_line_id = ?",
+                            lineId)
+                    .fetch()) {
+                names.put(r.get("unit_index", Integer.class), r.get("holder_name", String.class));
+            }
             Set<String> have = new HashSet<>();
             for (Record r : db.resultQuery(
-                            "SELECT unit_index, admission_index FROM events.tickets WHERE order_line_id = ?", lineId)
+                            "SELECT unit_index, admission_index, date_index FROM events.tickets WHERE order_line_id = ?",
+                            lineId)
                     .fetch()) {
-                have.add(r.get("unit_index", Integer.class) + ":" + r.get("admission_index", Integer.class));
+                have.add(r.get("unit_index", Integer.class) + ":" + r.get("admission_index", Integer.class) + ":"
+                        + r.get("date_index", Integer.class));
             }
-            for (int unit = 1; unit <= quantity; unit++) {
-                for (int admission = 1; admission <= admissions; admission++) {
-                    if (have.contains(unit + ":" + admission)) continue;
-                    if (insert(db, orderId, line, unit, admission)) made++;
+            // A series pass (plan 6.7) has one ticket for each date it covers, each for its own date; a date already
+            // settled (cancelled, or given up after a postponement) gets none. Any other line has its one date.
+            List<SeriesPass.PassDate> covered = SeriesPass.datesOf(db, lineId);
+            List<SeriesPass.PassDate> dates = covered.isEmpty()
+                    ? List.of(new SeriesPass.PassDate(line.get("occurrence_id", UUID.class), 1, "NONE"))
+                    : covered.stream()
+                            .filter(d -> d.settlement().equals("NONE"))
+                            .toList();
+            for (SeriesPass.PassDate date : dates) {
+                for (int unit = 1; unit <= quantity; unit++) {
+                    for (int admission = 1; admission <= admissions; admission++) {
+                        if (have.contains(unit + ":" + admission + ":" + date.index())) continue;
+                        if (insert(db, orderId, line, unit, admission, date, names.get(unit))) made++;
+                    }
                 }
             }
         }
         return made;
     }
 
-    private boolean insert(DSLContext db, UUID orderId, Record line, int unit, int admission) {
+    private boolean insert(
+            DSLContext db,
+            UUID orderId,
+            Record line,
+            int unit,
+            int admission,
+            SeriesPass.PassDate date,
+            String attendeeName) {
         UUID ticketId = com.beavent.backend.platform.Ids.newId();
         UUID orgId = line.get("org_id", UUID.class);
         String qr = newQrText();
         String serial = freshSerial();
-        UUID occurrenceId = line.get("occurrence_id", UUID.class);
+        UUID occurrenceId = date.occurrenceId();
         UUID eventId = line.get("event_id", UUID.class);
         UUID typeId = line.get("ticket_type_id", UUID.class);
         UUID holder = line.get("buyer_user_id", UUID.class);
         int inserted = db.execute(
-                "INSERT INTO events.tickets (id, org_id, order_id, order_line_id, unit_index, admission_index, event_id,"
-                        + " occurrence_id, ticket_type_id, serial, credential_hash, credential_secret_ref,"
-                        + " holder_user_id, holder_name, holder_email, holder_phone_e164)"
-                        + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::citext, ?)"
-                        + " ON CONFLICT (order_line_id, unit_index, admission_index) DO NOTHING",
+                "INSERT INTO events.tickets (id, org_id, order_id, order_line_id, unit_index, admission_index,"
+                        + " date_index, event_id, occurrence_id, ticket_type_id, serial, credential_hash,"
+                        + " credential_secret_ref, holder_user_id, holder_name, holder_email, holder_phone_e164)"
+                        + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::citext, ?)"
+                        + " ON CONFLICT (order_line_id, unit_index, admission_index, date_index) DO NOTHING",
                 ticketId,
                 orgId,
                 orderId,
                 line.get("line_id", UUID.class),
                 unit,
                 admission,
+                date.index(),
                 eventId,
                 occurrenceId,
                 typeId,
@@ -191,7 +219,7 @@ class TicketIssuance {
                 hashOf(qr),
                 secrets.seal(qr),
                 holder,
-                line.get("holder_name", String.class),
+                attendeeName != null ? attendeeName : line.get("holder_name", String.class),
                 line.get("buyer_email", String.class),
                 line.get("buyer_phone_e164", String.class));
         if (inserted == 0) {

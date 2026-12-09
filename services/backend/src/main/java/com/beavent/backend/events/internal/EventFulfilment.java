@@ -19,9 +19,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * What a captured payment means for an order of tickets (plan 6.4): the reserved tickets are taken (confirmed), and the
- * order's tickets are issued (6.5) and the order is announced. A payment that arrives after the reservation ran out takes
- * the tickets again if they are still there, and goes back to the buyer if they are not (docs/04 §5).
+ * What a captured payment means for an order of tickets (plan 6.4): the order's tickets are issued (6.5), the order is
+ * announced and the reserved tickets are taken (confirmed, last: {@link #takeStock}). A payment that arrives after the
+ * reservation ran out takes the tickets again if they are still there, and goes back to the buyer if they are not
+ * (docs/04 §5).
  */
 @Component
 class EventFulfilment implements PaymentFulfilment {
@@ -54,14 +55,18 @@ class EventFulfilment implements PaymentFulfilment {
         if (OrderInventory.taken(system, orderId)) {
             return Outcome.CONFIRMED; // already taken (a repeated call)
         }
-        if (OrderInventory.holding(system, orderId)) {
-            // Paid in time: the reserved tickets become sold.
-            OrderInventory.confirm(system, orgId, orderId, null);
+        if (!OrderInventory.open(system, orderId).isEmpty()) {
+            // Paid in time: the tickets are issued and the order announced now; the reserved tickets become sold in
+            // takeStock, which the payment calls last, right before its ledger postings.
             announce(orgId, orderId);
             return Outcome.CONFIRMED;
         }
         String status = order.get("status", String.class);
         if (status.equals("CANCELLED")) {
+            return Outcome.REFUND;
+        }
+        // A series pass with a date cancelled since cannot be sold again as it was priced: the money goes back.
+        if (SeriesPass.anyDateCancelled(system, orderId)) {
             return Outcome.REFUND;
         }
         // The reservation was let go (the order expired): the tickets are taken again only if they are still there.
@@ -71,6 +76,22 @@ class EventFulfilment implements PaymentFulfilment {
         }
         log.info("Late payment for ticket order {}: the tickets are gone, refunding", orderId);
         return Outcome.REFUND;
+    }
+
+    /**
+     * The reserved tickets of an order paid in time become sold. The movement locks the date's stock rows (shared by every
+     * order of the on-sale) until the commit, so it is written last, after the tickets were issued (docs/ops/
+     * load-test-report.md §7). It moves nothing between "taken" and "free": reserved goes down by what sold goes up, so
+     * no other order can be refused or let in because of it. The order is locked by the payment, so nothing can release
+     * the reservation between {@code onPaid} and here. Nothing is left to convert after a late payment (its tickets were
+     * sold again in {@code onPaid}) or a repeated call.
+     */
+    @Override
+    public void takeStock(UUID orgId, UUID orderId) {
+        List<OrderInventory.Move> reserved = OrderInventory.open(system, orderId);
+        if (!reserved.isEmpty()) {
+            OrderInventory.confirm(system, orgId, orderId, null, reserved);
+        }
     }
 
     /**
@@ -126,9 +147,30 @@ class EventFulfilment implements PaymentFulfilment {
                 .fetchOne();
     }
 
-    /** The money is released a few days after the date ends (the payout delay counts from it). */
+    /**
+     * The money is released a few days after the date ends (the payout delay counts from it). A series pass is
+     * delivered when its last date is over; it is void only when every date it covers was cancelled.
+     */
     @Override
     public Delivery delivery(UUID orgId, UUID orderId, Instant now) {
+        Record pass = system.resultQuery(
+                        "SELECT max(occ.ends_at) AS ends_at, bool_and(occ.status = 'CANCELLED') AS all_cancelled,"
+                                + " bool_or(occ.status <> 'CANCELLED' AND (occ.status = 'POSTPONED'"
+                                + "   OR occ.ends_at > ?::timestamptz)) AS any_to_come"
+                                + " FROM events.pass_dates d JOIN events.occurrences occ ON occ.id = d.occurrence_id"
+                                + " WHERE d.order_id = ? HAVING count(*) > 0",
+                        now.atOffset(java.time.ZoneOffset.UTC).toString(),
+                        orderId)
+                .fetchOne();
+        if (pass != null) {
+            Instant last = pass.get("ends_at", OffsetDateTime.class).toInstant();
+            DeliveryState state = Boolean.TRUE.equals(pass.get("all_cancelled", Boolean.class))
+                    ? DeliveryState.VOID
+                    : Boolean.TRUE.equals(pass.get("any_to_come", Boolean.class))
+                            ? DeliveryState.PENDING
+                            : DeliveryState.DELIVERED;
+            return new Delivery(state, last);
+        }
         Record occ = occurrenceOf(orderId);
         if (occ == null) {
             return null;
@@ -164,9 +206,15 @@ class EventFulfilment implements PaymentFulfilment {
 
     /**
      * A sale that stands is settled only when the organizer cancelled its date (everything goes back, the fees too) or
-     * the holder asked for the money back after a postponement (plan 6.6); otherwise it is not up for settlement.
+     * the holder asked for the money back after a postponement (plan 6.6); otherwise it is not up for settlement. A
+     * series pass never is as a whole (plan 6.7).
      */
     private Settlement standingOrder(UUID orderId) {
+        // A series pass is settled date by date (SeriesPass#settle): a cancelled or moved date gives back its share,
+        // never the whole order.
+        if (SeriesPass.isPass(system, orderId)) {
+            return null;
+        }
         boolean cancelled = system.resultQuery(
                         "SELECT EXISTS (SELECT 1 FROM commerce.order_lines l JOIN events.occurrences occ"
                                 + " ON occ.id = l.occurrence_id WHERE l.order_id = ? AND l.line_type = 'TICKET'"

@@ -12,6 +12,8 @@ export type DoorScanInput = Schemas["DoorScan"];
 export type DoorScanResult = Schemas["DoorScanResult"];
 export type DoorScanReport = Schemas["DoorScanReport"];
 export type DoorTicketHit = Schemas["DoorTicketHit"];
+/** When, where and by whom a ticket first came in (the server's `earlierAdmission`). */
+export type EarlierAdmission = Schemas["DoorEarlierAdmission"];
 export type DoorCountersSnapshot = Schemas["DoorCountersSnapshot"];
 
 /** What a scan can end as, on the phone or at the server (docs/10 §3.1). */
@@ -58,6 +60,8 @@ export interface ScanRecord {
     replay: boolean;
     entryCount: number;
     firstAdmittedAt?: string;
+    /** For a duplicate or a double entry: who let the ticket in first, where, and when (the name is never written down). */
+    earlierAdmission?: EarlierAdmission;
     ticket?: Schemas["DoorScannedTicket"];
   };
   rejected?: string;
@@ -87,6 +91,8 @@ export interface ScanOutcome {
   ticketType?: Record<string, string>;
   entryCount?: number;
   firstAdmittedAt?: string;
+  /** For a duplicate or a double entry: when, where and by whom the ticket first came in; every part but the time is optional. */
+  earlier?: EarlierAdmission;
   /** This scan has not reached the server yet. */
   queued: boolean;
 }

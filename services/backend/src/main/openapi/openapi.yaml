@@ -163,6 +163,8 @@ paths:
     $ref: ./identity/paths.yaml#/otpRequest
   /v1/auth/otp/verify:
     $ref: ./identity/paths.yaml#/otpVerify
+  /v1/auth/oauth/nonce:
+    $ref: ./identity/paths.yaml#/oauthNonce
   /v1/auth/oauth/{provider}:
     $ref: ./identity/paths.yaml#/oauthLogin
   /v1/auth/refresh:
@@ -179,6 +181,14 @@ paths:
     $ref: ./identity/paths.yaml#/meSessions
   /v1/me/sessions/{sessionId}:
     $ref: ./identity/paths.yaml#/meSession
+  /v1/me/phone-change:
+    $ref: ./identity/paths.yaml#/mePhoneChange
+  /v1/me/phone-change/confirm:
+    $ref: ./identity/paths.yaml#/mePhoneChangeConfirm
+  /v1/me/email-change:
+    $ref: ./identity/paths.yaml#/meEmailChange
+  /v1/me/email-change/confirm:
+    $ref: ./identity/paths.yaml#/meEmailChangeConfirm
   /v1/me/devices:
     $ref: ./identity/paths.yaml#/meDevices
   /v1/me/devices/{installationId}:
@@ -196,6 +206,10 @@ paths:
     $ref: ./tenancy/paths.yaml#/legalEntities
   /v1/orgs/{orgId}/legal-entities/{legalEntityId}:
     $ref: ./tenancy/paths.yaml#/legalEntity
+  /v1/orgs/{orgId}/embed-settings:
+    $ref: ./tenancy/paths.yaml#/embedSettings
+  /v1/public/embed/{businessSlug}:
+    $ref: ./tenancy/paths.yaml#/publicEmbedSettings
   /v1/orgs/{orgId}/locations:
     $ref: ./tenancy/paths.yaml#/locations
   /v1/orgs/{orgId}/locations/{locationId}:
@@ -386,6 +400,10 @@ paths:
     $ref: ./discovery/paths.yaml#/mySaved
   /v1/me/saved/locations/{locationId}:
     $ref: ./discovery/paths.yaml#/mySavedLocation
+  /v1/me/saved/events/{eventId}:
+    $ref: ./discovery/paths.yaml#/mySavedEvent
+  /v1/me/followed-events:
+    $ref: ./discovery/paths.yaml#/myFollowedEvents
   /v1/me/follows:
     $ref: ./discovery/paths.yaml#/myFollows
   /v1/me/follows/{businessSlug}:
@@ -412,10 +430,14 @@ paths:
     $ref: ./events/paths.yaml#/guestEventOrderTickets
   /v1/public/tickets/{serial}:
     $ref: ./events/paths.yaml#/publicTicketCheck
+  /v1/me/door-assignments:
+    $ref: ./events/paths.yaml#/myDoorAssignments
   /v1/me/tickets:
     $ref: ./events/paths.yaml#/myTickets
   /v1/me/tickets/{ticketId}:
     $ref: ./events/paths.yaml#/myTicket
+  /v1/me/tickets/{ticketId}/online:
+    $ref: ./events/paths.yaml#/myTicketOnline
   /v1/me/tickets/{ticketId}/transfers:
     $ref: ./events/paths.yaml#/myTicketTransfers
   /v1/me/ticket-transfers:
@@ -474,12 +496,30 @@ paths:
     $ref: ./events/paths.yaml#/orgEventHold
   /v1/public/events/{organizerSlug}/{eventSlug}/tickets:
     $ref: ./events/paths.yaml#/publicEventTickets
+  /v1/public/events/{organizerSlug}/{eventSlug}/extras:
+    $ref: ./events/paths.yaml#/publicEventExtras
+  /v1/orgs/{orgId}/events/{eventId}/access-codes:
+    $ref: ./events/paths.yaml#/orgEventAccessCodes
+  /v1/orgs/{orgId}/events/{eventId}/access-codes/{codeId}:
+    $ref: ./events/paths.yaml#/orgEventAccessCode
+  /v1/orgs/{orgId}/events/{eventId}/extras:
+    $ref: ./events/paths.yaml#/orgEventExtras
+  /v1/orgs/{orgId}/events/{eventId}/extras/{extraId}:
+    $ref: ./events/paths.yaml#/orgEventExtra
+  /v1/public/events/{organizerSlug}/{eventSlug}/questions:
+    $ref: ./events/paths.yaml#/publicEventQuestions
+  /v1/orgs/{orgId}/events/{eventId}/questions:
+    $ref: ./events/paths.yaml#/orgEventQuestions
+  /v1/orgs/{orgId}/events/{eventId}/questions/{questionId}:
+    $ref: ./events/paths.yaml#/orgEventQuestion
   /v1/orgs/{orgId}/events/{eventId}/venue:
     $ref: ./events/paths.yaml#/orgEventVenue
   /v1/orgs/{orgId}/events/{eventId}/submit:
     $ref: ./events/paths.yaml#/orgEventSubmit
   /v1/orgs/{orgId}/events/{eventId}/withdraw:
     $ref: ./events/paths.yaml#/orgEventWithdraw
+  /v1/orgs/{orgId}/door-events:
+    $ref: ./events/paths.yaml#/orgDoorEvents
   /v1/orgs/{orgId}/events/{eventId}/devices:
     $ref: ./events/paths.yaml#/orgEventDevices
   /v1/orgs/{orgId}/events/{eventId}/devices/{deviceId}/pairing-code:
@@ -506,6 +546,8 @@ paths:
     $ref: ./events/paths.yaml#/orgEventDoorTickets
   /v1/orgs/{orgId}/events/{eventId}/door/conflicts:
     $ref: ./events/paths.yaml#/orgEventDoorConflicts
+  /v1/orgs/{orgId}/events/{eventId}/door/conflicts/{conflictId}/resolve:
+    $ref: ./events/paths.yaml#/orgEventDoorConflictResolve
   /v1/orgs/{orgId}/events/{eventId}/door/counters:
     $ref: ./events/paths.yaml#/orgEventDoorCounters
   /v1/orgs/{orgId}/events/{eventId}/door/counters/stream:
@@ -574,12 +616,26 @@ paths:
     $ref: ./marketing/paths.yaml#/marketingCampaignSchedule
   /v1/orgs/{orgId}/marketing/campaigns/{campaignId}/cancel:
     $ref: ./marketing/paths.yaml#/marketingCampaignCancel
+  /v1/orgs/{orgId}/marketing/segments:
+    $ref: ./marketing/paths.yaml#/marketingSegments
+  /v1/orgs/{orgId}/marketing/segments/{segmentId}:
+    $ref: ./marketing/paths.yaml#/marketingSegment
+  /v1/orgs/{orgId}/marketing/segments/{segmentId}/preview:
+    $ref: ./marketing/paths.yaml#/marketingSegmentPreview
+  /v1/orgs/{orgId}/marketing/automations:
+    $ref: ./marketing/paths.yaml#/marketingAutomations
+  /v1/orgs/{orgId}/marketing/automations/{trigger}:
+    $ref: ./marketing/paths.yaml#/marketingAutomation
+  /v1/orgs/{orgId}/marketing/automations/{trigger}/messages:
+    $ref: ./marketing/paths.yaml#/marketingAutomationMessages
   /v1/orgs/{orgId}/marketing/links:
     $ref: ./marketing/paths.yaml#/marketingLinks
   /v1/orgs/{orgId}/marketing/links/{linkId}:
     $ref: ./marketing/paths.yaml#/marketingLink
   /v1/orgs/{orgId}/customers/{customerId}/marketing-consent:
     $ref: ./marketing/paths.yaml#/marketingConsent
+  /v1/orgs/{orgId}/customers/{customerId}/marketing-consents:
+    $ref: ./marketing/paths.yaml#/marketingConsents
   /v1/public/links/{code}:
     $ref: ./marketing/paths.yaml#/publicLink
   /v1/public/marketing/stop/{token}:
@@ -608,6 +664,20 @@ paths:
     $ref: ./discovery/paths.yaml#/orgReviewResponse
   /v1/orgs/{orgId}/reviews/{reviewId}/report:
     $ref: ./discovery/paths.yaml#/orgReviewReport
+  /v1/public/events/{organizerSlug}/{eventSlug}/reviews:
+    $ref: ./discovery/paths.yaml#/eventReviews
+  /v1/me/event-reviews:
+    $ref: ./discovery/paths.yaml#/myEventReviews
+  /v1/me/event-reviews/{reviewId}:
+    $ref: ./discovery/paths.yaml#/myEventReviewById
+  /v1/me/events/{eventId}/review:
+    $ref: ./discovery/paths.yaml#/myEventReview
+  /v1/orgs/{orgId}/event-reviews:
+    $ref: ./discovery/paths.yaml#/orgEventReviews
+  /v1/orgs/{orgId}/event-reviews/{reviewId}/response:
+    $ref: ./discovery/paths.yaml#/orgEventReviewResponse
+  /v1/orgs/{orgId}/event-reviews/{reviewId}/report:
+    $ref: ./discovery/paths.yaml#/orgEventReviewReport
   # --- files ------------------------------------------------------------------------------------------------
   /v1/orgs/{orgId}/files:
     $ref: ./files/paths.yaml#/orgFiles
@@ -632,6 +702,10 @@ paths:
     $ref: ./admin/paths.yaml#/adminOrg
   /v1/admin/users:
     $ref: ./admin/paths.yaml#/adminUsers
+  /v1/admin/users/{userId}/sessions/revoke:
+    $ref: ./admin/paths.yaml#/adminUserSessionsRevoke
+  /v1/admin/users/{userId}/suspension:
+    $ref: ./admin/paths.yaml#/adminUserSuspension
   /v1/admin/verification-cases:
     $ref: ./admin/paths.yaml#/adminCases
   /v1/admin/verification-cases/{caseId}:
@@ -682,10 +756,26 @@ paths:
     $ref: ./admin/paths.yaml#/adminRecoveryTransfer
   /v1/admin/orgs/{orgId}/prefunds:
     $ref: ./admin/paths.yaml#/adminPrefund
+  /v1/admin/markets:
+    $ref: ./admin/paths.yaml#/adminMarkets
+  /v1/admin/markets/{marketId}/readiness:
+    $ref: ./admin/paths.yaml#/adminMarketReadiness
+  /v1/admin/markets/{marketId}/readiness/{gateCode}/confirmation:
+    $ref: ./admin/paths.yaml#/adminMarketGateConfirmation
+  /v1/admin/markets/{marketId}/status:
+    $ref: ./admin/paths.yaml#/adminMarketStatus
   /v1/admin/fee-refund-policies:
     $ref: ./admin/paths.yaml#/adminFeeRefundPolicies
   /v1/admin/fee-refund-policies/{marketCode}/{cause}:
     $ref: ./admin/paths.yaml#/adminFeeRefundPolicy
+  /v1/admin/venues:
+    $ref: ./admin/paths.yaml#/adminVenues
+  /v1/admin/venues/{venueId}:
+    $ref: ./admin/paths.yaml#/adminVenue
+  /v1/admin/venues/{venueId}/archive:
+    $ref: ./admin/paths.yaml#/adminVenueArchive
+  /v1/admin/venues/{venueId}/restore:
+    $ref: ./admin/paths.yaml#/adminVenueRestore
   /v1/admin/reconciliation/accounts:
     $ref: ./admin/paths.yaml#/adminReconciliationAccounts
   /v1/admin/reconciliation/statements:
@@ -702,6 +792,8 @@ paths:
     $ref: ./admin/paths.yaml#/adminPaymentProviderSuspension
   /v1/admin/audit-log:
     $ref: ./admin/paths.yaml#/adminAuditLog
+  /v1/admin/support-settings:
+    $ref: ./admin/paths.yaml#/adminSupportSettings
   /v1/admin/feature-flags:
     $ref: ./admin/paths.yaml#/adminFlags
   /v1/admin/feature-flags/{code}:

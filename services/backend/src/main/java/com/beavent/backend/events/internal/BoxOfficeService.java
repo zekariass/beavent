@@ -45,6 +45,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * {@link BoxOffice}: a sale at the door is placed, paid, stocked and issued in one transaction, the way the pieces it is
@@ -62,6 +64,7 @@ class BoxOfficeService implements BoxOffice {
     private static final String UNIQUE_VIOLATION = "23505";
     private static final Pattern E164 = Pattern.compile("^\\+[1-9][0-9]{6,14}$");
     private static final Pattern ETHIOPIAN_LOCAL = Pattern.compile("^0([79][0-9]{8})$");
+    private static final TypeReference<Map<String, String>> TEXTS = new TypeReference<>() {};
     private static final Set<String> REASONS = Set.of("CUSTOMER_REQUEST", "GOODWILL", "ORDER_ADJUSTMENT");
     private static final Set<String> MOVEMENTS = Set.of("PAY_IN", "PAY_OUT", "DROP");
 
@@ -80,6 +83,7 @@ class BoxOfficeService implements BoxOffice {
     private final Audit audit;
     private final Outbox outbox;
     private final SmsGateway sms;
+    private final JsonMapper json;
 
     BoxOfficeService(
             DSLContext dsl,
@@ -96,7 +100,8 @@ class BoxOfficeService implements BoxOffice {
             TicketCredentials credentials,
             Audit audit,
             Outbox outbox,
-            SmsGateway sms) {
+            SmsGateway sms,
+            JsonMapper json) {
         this.dsl = dsl;
         this.system = system;
         this.transactions = transactions;
@@ -112,6 +117,7 @@ class BoxOfficeService implements BoxOffice {
         this.audit = audit;
         this.outbox = outbox;
         this.sms = sms;
+        this.json = json;
     }
 
     private static ApiException invalid(String message) {
@@ -292,6 +298,7 @@ class BoxOfficeService implements BoxOffice {
             lines.add(new Checkout.Line(
                     ticket ? "TICKET" : l.type(),
                     ticket ? cart.chosen().get(l.index()).option().id() : null,
+                    null,
                     l.description(),
                     l.quantity(),
                     l.unitPriceMinor(),
@@ -598,7 +605,9 @@ class BoxOfficeService implements BoxOffice {
     private Sold soldOf(UUID orgId, UUID orderId, boolean replayed, boolean withSecret) {
         Record r = system.resultQuery("""
                         SELECT o.number, o.currency_code, o.total_minor, s.occurrence_id, s.cash_tendered_minor,
-                               s.change_minor, s.sms_status, s.created_at
+                               s.change_minor, s.sms_status, s.created_at,
+                               (SELECT occ.timezone FROM events.occurrences occ WHERE occ.id = s.occurrence_id)
+                                 AS timezone
                           FROM events.box_office_sales s JOIN commerce.orders o ON o.id = s.order_id
                          WHERE s.org_id = ? AND s.order_id = ?
                         """, orgId, orderId).fetchOne();
@@ -619,7 +628,41 @@ class BoxOfficeService implements BoxOffice {
                 receipt == null ? null : receipt.number(),
                 credentials.ofBoxOfficeOrder(orgId, orderId, withSecret),
                 r.get("sms_status", String.class),
-                instant(r, "created_at"));
+                instant(r, "created_at"),
+                r.get("timezone", String.class),
+                linesOf(orderId));
+    }
+
+    /** The ticket lines of a sale with what can still be given back, in the order they were sold. */
+    private List<SaleLine> linesOf(UUID orderId) {
+        return system.resultQuery("""
+                        SELECT l.id, l.ticket_type_id, l.description, l.quantity, l.unit_price_minor, l.total_minor,
+                               l.refunded_quantity, l.refunded_minor, tt.name_i18n::text AS type_name
+                          FROM commerce.order_lines l
+                          LEFT JOIN events.ticket_types tt ON tt.id = l.ticket_type_id
+                         WHERE l.order_id = ? AND l.line_type = 'TICKET' AND l.status = 'ACTIVE'
+                         ORDER BY l.seq
+                        """, orderId).fetch(l -> {
+            String typeName = l.get("type_name", String.class);
+            Map<String, String> name = typeName == null
+                    ? Map.of("en", l.get("description", String.class))
+                    : json.readValue(typeName, TEXTS);
+            int quantity = l.get("quantity", Integer.class);
+            int refundedQuantity = l.get("refunded_quantity", Integer.class);
+            long total = l.get("total_minor", Long.class);
+            long refunded = l.get("refunded_minor", Long.class);
+            return new SaleLine(
+                    l.get("id", UUID.class),
+                    l.get("ticket_type_id", UUID.class),
+                    name,
+                    quantity,
+                    l.get("unit_price_minor", Long.class),
+                    total,
+                    refundedQuantity,
+                    refunded,
+                    quantity - refundedQuantity,
+                    Math.max(0, total - refunded));
+        });
     }
 
     @Override
@@ -649,6 +692,8 @@ class BoxOfficeService implements BoxOffice {
         return system.resultQuery("""
                         SELECT o.id, o.number, o.status, o.currency_code, o.total_minor, o.refunded_minor, o.buyer_name,
                                s.sold_by, s.created_at,
+                               (SELECT occ.timezone FROM events.occurrences occ WHERE occ.id = s.occurrence_id)
+                                 AS timezone,
                                (SELECT count(*) FROM events.tickets t WHERE t.order_id = o.id) AS tickets,
                                (SELECT count(*) FROM events.tickets t WHERE t.order_id = o.id AND t.status = 'VALID')
                                  AS tickets_valid
@@ -667,13 +712,40 @@ class BoxOfficeService implements BoxOffice {
                         r.get("tickets_valid", Integer.class),
                         r.get("buyer_name", String.class),
                         r.get("sold_by", UUID.class),
-                        instant(r, "created_at")));
+                        instant(r, "created_at"),
+                        r.get("timezone", String.class)));
     }
 
     @Override
     public Receipts.View receipt(UUID orgId, UUID eventId, UUID orderId) {
-        saleOccurrence(orgId, eventId, orderId);
-        return transactions.execute(s -> receipts.view(orgId, orderId));
+        UUID occurrenceId = saleOccurrence(orgId, eventId, orderId);
+        Receipts.View view = transactions.execute(s -> receipts.view(orgId, orderId));
+        // The times of a sale at the door read in the zone of the event's place, not of the business's location.
+        String zone = system.resultQuery("SELECT timezone FROM events.occurrences WHERE id = ?", occurrenceId)
+                .fetchOne(0, String.class);
+        if (zone == null || zone.equals(view.timezone())) {
+            return view;
+        }
+        return new Receipts.View(
+                view.number(),
+                view.issuedAt(),
+                view.orderNumber(),
+                view.currency(),
+                zone,
+                view.business(),
+                view.tin(),
+                view.location(),
+                view.landmark(),
+                view.phone(),
+                view.customer(),
+                view.pricesIncludeTax(),
+                view.lines(),
+                view.subtotalMinor(),
+                view.discountMinor(),
+                view.taxMinor(),
+                view.totalMinor(),
+                view.taxes(),
+                view.tenders());
     }
 
     @Override
@@ -687,8 +759,9 @@ class BoxOfficeService implements BoxOffice {
     @Override
     public Drawer drawer(UUID orgId, UUID eventId, UUID occurrenceId) {
         event(orgId, eventId);
-        occurrence(orgId, eventId, occurrenceId, Instant.now());
+        Record occ = occurrence(orgId, eventId, occurrenceId, Instant.now());
         return transactions.execute(s -> new Drawer(
+                occ.get("timezone", String.class),
                 drawers.currentForOccurrence(orgId, occurrenceId),
                 drawers.historyForOccurrence(orgId, occurrenceId, 20)));
     }
@@ -801,6 +874,12 @@ class BoxOfficeService implements BoxOffice {
             throw invalid("Write a note about why, for the record.");
         }
         String refundKey = "box-office:" + orderId + ":" + key.strip();
+        // The same request again (a double tap, a retry after a lost answer) gives back nothing more, even when this
+        // refund took the last of the sale and there is nothing left to plan.
+        Refunded earlier = earlierRefund(orgId, orderId, refundKey);
+        if (earlier != null) {
+            return earlier;
+        }
         Plan plan = transactions.execute(s -> plan(orgId, eventId, orderId, request));
         // Cash back over the counter follows the same rule as any refund the business starts: above the threshold it
         // needs a fresh code (SEC-06, plan 9.2); a repeated request (same key) needs none.
@@ -878,6 +957,28 @@ class BoxOfficeService implements BoxOffice {
             });
         }
         return new Refunded(orderId, plan.total(), cash, takenBack[0], !created);
+    }
+
+    /** What a refund made before under this key gave back, or null when none was made. */
+    private Refunded earlierRefund(UUID orgId, UUID orderId, String refundKey) {
+        List<Record> made = system.resultQuery(
+                        "SELECT amount_minor, method FROM payments.refunds WHERE org_id = ? AND order_id = ?"
+                                + " AND starts_with(idempotency_key, ?)",
+                        orgId,
+                        orderId,
+                        "order:" + refundKey + ":")
+                .fetch();
+        if (made.isEmpty()) {
+            return null;
+        }
+        long all = 0;
+        long cash = 0;
+        for (Record r : made) {
+            long amount = r.get("amount_minor", Long.class);
+            all += amount;
+            if ("CASH".equals(r.get("method", String.class))) cash += amount;
+        }
+        return new Refunded(orderId, all, cash, 0, true);
     }
 
     /** The share of each line's refund that a payment of {@code take} covers, continuing from earlier payments. */
