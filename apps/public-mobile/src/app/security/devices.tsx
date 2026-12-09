@@ -58,6 +58,9 @@ export default function DevicesScreen() {
   };
 
   const appName = (session: Session) => t(`account.devices.app.${session.clientApp}`);
+  // The device's own name when it has one, then the app; without a name the app is the title and is not said twice.
+  const detail = (session: Session) =>
+    session.deviceLabel ? `${appName(session)}. ${lastUsed(session)}` : lastUsed(session);
   const lastUsed = (session: Session) =>
     t("account.devices.lastUsed", {
       when: whenText(session.lastUsedAt ?? session.createdAt, display),
@@ -133,11 +136,7 @@ export default function DevicesScreen() {
         <Section title={t("account.devices.current")}>
           <Group>
             {current.map((s) => (
-              <ListRow
-                key={s.id}
-                title={s.deviceLabel ?? appName(s)}
-                subtitle={`${appName(s)}. ${lastUsed(s)}`}
-              />
+              <ListRow key={s.id} title={s.deviceLabel ?? appName(s)} subtitle={detail(s)} />
             ))}
           </Group>
         </Section>
@@ -154,9 +153,9 @@ export default function DevicesScreen() {
                 <ListRow
                   key={s.id}
                   title={s.deviceLabel ?? appName(s)}
-                  subtitle={`${appName(s)}. ${lastUsed(s)}`}
+                  subtitle={detail(s)}
                   trailing={t("account.devices.signOut")}
-                  accessibilityLabel={`${s.deviceLabel ?? appName(s)}. ${lastUsed(s)}. ${t("account.devices.signOut")}`}
+                  accessibilityLabel={`${s.deviceLabel ?? appName(s)}. ${detail(s)}. ${t("account.devices.signOut")}`}
                   onPress={() => {
                     setProblem(null);
                     setTarget(s);
