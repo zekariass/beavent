@@ -29,6 +29,8 @@ export function useTicketOptions(
   event: string,
   occurrenceId?: string,
   initialAccessCode = "",
+  /** `false` for an event that is not sold (cancelled, postponed, over): nothing is asked and `status` is `ready`. */
+  enabled = true,
 ): TicketOptionsState {
   const { api } = useApp();
   const [options, setOptions] = useState<TicketOptions | null>(null);
@@ -64,6 +66,7 @@ export function useTicketOptions(
   );
 
   useEffect(() => {
+    if (!enabled) return;
     const run = ++latest.current;
     void (async () => {
       const result = await load(accessCode);
@@ -99,7 +102,7 @@ export function useTicketOptions(
       );
       if (run === latest.current) setAllIn(Object.fromEntries(answers.filter((a) => a !== null)));
     })();
-  }, [api, load, accessCode, again, organizer, event]);
+  }, [api, load, accessCode, again, organizer, event, enabled]);
 
   const refresh = useCallback(() => {
     setStatus((s) => (s === "ready" ? s : "loading"));
@@ -132,5 +135,5 @@ export function useTicketOptions(
     [api, organizer, event, occurrenceId],
   );
 
-  return { options, status, accessCode, allIn, refresh, unlock };
+  return { options, status: enabled ? status : "ready", accessCode, allIn, refresh, unlock };
 }

@@ -2355,8 +2355,6 @@ export const am: Catalogue = {
   "saved.events.empty.action": "Bookings ይክፈቱ",
   "event.page.error": "ይህን ዝግጅት መክፈት አልተቻለም።",
   "event.page.notFound": "ይህ ዝግጅት አይገኝም።",
-  "event.page.buyOnWeb": "ትኬት ይግዙ",
-  "event.page.buyHint": "በመተግበሪያው ትኬት መሸጥ በቅርቡ ይጀምራል። ለአሁን በድር ጣቢያው መግዛት ይችላሉ።",
   "wallet.pass.calendar": "ወደ ቀን መቁጠሪያ ያክሉ",
   "wallet.pass.calendar.details": "{type}። የትኬት ኮድ {serial}፣ ትዕዛዝ {order}።",
   "wallet.pass.directions": "አቅጣጫ ያግኙ",
@@ -3441,4 +3439,9 @@ export const am: Catalogue = {
   "auth.problem.rateLimitedWait": "ሌላ ኮድ ከመጠየቅዎ በፊት ትንሽ ይጠብቁና እንደገና ይሞክሩ።",
   "auth.problem.rateLimitedDaily":
     "ዛሬ ወደዚህ ቁጥር ወይም ከዚህ ስልክ ብዙ ኮዶች ተልከዋል። ነገ እንደገና ይሞክሩ፣ ወይም የBeavent ድጋፍን ያግኙ።",
+  "eventPage.cancelled": "ተሰርዟል",
+  "eventPage.share": "አጋራ",
+  "eventPage.share.message": "{title} በቤቨንት",
+  "eventPage.tickets.error": "ትኬቶቹን መጫን አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
+  "eventPage.order": "ትዕዛዝ {number}",
 };
