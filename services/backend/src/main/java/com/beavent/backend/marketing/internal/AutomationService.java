@@ -87,13 +87,16 @@ class AutomationService implements MarketingAutomations {
                         """, automationId).fetchSingle();
         String currency = currencyOf(orgId);
         int conversions = 0, received = 0;
-        long revenue = 0, receivedRevenue = 0;
+        long revenue = 0, gross = 0, refunded = 0, receivedRevenue = 0, receivedGross = 0;
         for (MarketingService.Conv c :
                 marketing.conversionsOf("automation_id", automationId, currency).values()) {
             conversions += c.clicked();
             revenue += c.clickedMinor();
+            gross += c.clickedGrossMinor();
+            refunded += c.clickedRefundedMinor();
             received += c.received();
             receivedRevenue += c.receivedMinor();
+            receivedGross += c.receivedGrossMinor();
         }
         return new Report(
                 r.get("n", Integer.class),
@@ -107,7 +110,10 @@ class AutomationService implements MarketingAutomations {
                 revenue,
                 currency,
                 received,
-                receivedRevenue);
+                receivedRevenue,
+                gross,
+                refunded,
+                receivedGross);
     }
 
     private String currencyOf(UUID orgId) {
@@ -128,7 +134,7 @@ class AutomationService implements MarketingAutomations {
                     AutomationDefaults.texts(trigger),
                     Map.of(),
                     false,
-                    new Report(0, 0, 0, 0, 0, 0, outreach.costCurrency(), 0, 0, currencyOf(orgId), 0, 0),
+                    new Report(0, 0, 0, 0, 0, 0, outreach.costCurrency(), 0, 0, currencyOf(orgId), 0, 0, 0, 0, 0),
                     null,
                     null);
         }

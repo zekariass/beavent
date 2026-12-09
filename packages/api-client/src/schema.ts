@@ -12167,29 +12167,64 @@ export interface components {
             conversions: number;
             /**
              * Format: int64
-             * @description What those bookings and orders came to, in minor units of the business's currency.
+             * @description What those bookings and orders came to, net of refunds, in minor units of the business's currency
+             *     (`grossRevenueMinor - refundedMinor`).
              */
             revenueMinor: number;
+            /**
+             * Format: int64
+             * @description What was credited before refunds, in minor units of the business's currency.
+             */
+            grossRevenueMinor: number;
+            /**
+             * Format: int64
+             * @description What has been refunded of the credited amount, in minor units of the business's currency.
+             */
+            refundedMinor: number;
         };
         /**
          * @description What became of a campaign's messages. **Conversions**: a booking made, or tickets bought, by a person within the
          *     attribution window (7 days by default, `beavent.marketing.attribution-window-days`) after they last clicked the
          *     link of one of this campaign's messages; when they clicked several campaigns' links, the latest click wins.
-         *     `revenueMinor` is what was booked or ordered (an order's total, a booking's quoted prices), added up in
-         *     `revenueCurrency`; refunds and later cancellations do not reduce it. `receivedConversions` and
-         *     `receivedRevenueMinor` count the same for people who were sent a message in the window whether or not they clicked
-         *     (wider, less certain).
+         *     `conversions` counts every credited booking or order: a refunded order is still a conversion.
+         *     `revenueMinor` is what was booked or ordered (an order's total, a booking's quoted prices) NET of refunds,
+         *     added up in `revenueCurrency`; a booking cancelled with its money returned nets to 0, one cancelled with no refund
+         *     keeps its amount (decided by the refunded amount, never by status). `grossRevenueMinor` is what was credited and
+         *     `refundedMinor` what has been returned of it (`revenueMinor = grossRevenueMinor - refundedMinor`).
+         *     `receivedConversions`, `receivedRevenueMinor` (net) and `receivedGrossRevenueMinor` count the same for people who
+         *     were sent a message in the window whether or not they clicked (wider, less certain).
          */
         CampaignStats: {
             /** @description Bookings and ticket orders credited to the campaign by click (the primary figure). */
             conversions: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Revenue by click, net of refunds (`grossRevenueMinor - refundedMinor`), in `revenueCurrency`.
+             */
             revenueMinor: number;
+            /**
+             * Format: int64
+             * @description What was credited by click before refunds, in `revenueCurrency`.
+             */
+            grossRevenueMinor: number;
+            /**
+             * Format: int64
+             * @description What has been refunded of the credited amounts (by click), in `revenueCurrency`.
+             */
+            refundedMinor: number;
             revenueCurrency: string;
             /** @description Bookings and orders by people who were sent a message in the window, clicked or not. */
             receivedConversions: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description The same by receipt, net of refunds.
+             */
             receivedRevenueMinor: number;
+            /**
+             * Format: int64
+             * @description The same by receipt, before refunds.
+             */
+            receivedGrossRevenueMinor: number;
             /** @description People left out because the campaign's or the day's message limit was reached. */
             capped: number;
             /**
@@ -12358,12 +12393,33 @@ export interface components {
         AutomationReport: {
             /** @description Bookings and ticket orders credited to the automation's messages by click (same model as a campaign's). */
             conversions: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Revenue by click, net of refunds (`grossRevenueMinor - refundedMinor`), in `revenueCurrency`.
+             */
             revenueMinor: number;
+            /**
+             * Format: int64
+             * @description What was credited by click before refunds.
+             */
+            grossRevenueMinor: number;
+            /**
+             * Format: int64
+             * @description What has been refunded of the credited amounts (by click).
+             */
+            refundedMinor: number;
             revenueCurrency: string;
             receivedConversions: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Revenue by receipt, net of refunds.
+             */
             receivedRevenueMinor: number;
+            /**
+             * Format: int64
+             * @description Revenue by receipt, before refunds.
+             */
+            receivedGrossRevenueMinor: number;
             queued: number;
             sent: number;
             failed: number;
