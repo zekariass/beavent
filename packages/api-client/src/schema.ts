@@ -9603,6 +9603,14 @@ export interface components {
             end: components["schemas"]["Instant"];
             /** @description This date's instructor or room differs from the series' own. */
             substitute: boolean;
+            /** @description The instructor's display name (the column's name, repeated so a block stands alone). */
+            instructorName?: string | null;
+            /** @description Places on this date (null when the date has no inventory yet). */
+            capacity?: number | null;
+            /** @description Places sold for this date (a series pass holds one on each date). */
+            attendeeCount?: number | null;
+            /** @description Places a buyer can still take (capacity less sold, kept for a buyer and held back). */
+            placesLeft?: number | null;
         };
         Calendar: {
             locationId: components["schemas"]["Uuid"];

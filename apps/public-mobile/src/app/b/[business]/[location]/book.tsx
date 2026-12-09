@@ -2,7 +2,6 @@ import type { Schemas } from "@beavent/api-client";
 import { defaultDisplayPreferences, formatDualDate, formatDualTime } from "@beavent/calendar";
 import { formatDuration } from "@beavent/i18n";
 import {
-  BottomSheet,
   Banner,
   Button,
   Chip,
@@ -17,7 +16,7 @@ import {
   selectionFeedback,
   useApp,
 } from "@beavent/native";
-import { layout, radius, space } from "@beavent/ui";
+import { radius, space } from "@beavent/ui";
 import {
   addDays,
   calendarLanguage,
@@ -33,8 +32,9 @@ import {
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
+import { ACTION_BAR_SPACE, ActionBar } from "@/components/booking/action-bar";
+import { TakenSheet } from "@/components/booking/taken-sheet";
 import { DayStrip, TimeGrid } from "@/components/time-picker";
 import { calendarUrl } from "@/lib/calendar-link";
 
@@ -162,18 +162,6 @@ function Flow({ venue }: { venue: Venue }) {
   const withTimes = new Set((slots ?? []).map((s) => localDateOf(s.start, venue.timezone)));
   const day = pickedDay ?? [...withTimes].sort()[0] ?? weekStart;
   const daySlots = (slots ?? []).filter((s) => localDateOf(s.start, venue.timezone) === day);
-  const alternatives =
-    taken && slots
-      ? slots
-          .filter((s) => s.start !== taken)
-          .sort(
-            (a, b) =>
-              Math.abs(Date.parse(a.start) - Date.parse(taken)) -
-              Math.abs(Date.parse(b.start) - Date.parse(taken)),
-          )
-          .slice(0, 3)
-          .sort((a, b) => a.start.localeCompare(b.start))
-      : [];
 
   // --- review ----------------------------------------------------------------------------------------------
   const [hold, setHold] = useState<Schemas["Hold"] | null>(null);
@@ -722,85 +710,30 @@ function Flow({ venue }: { venue: Venue }) {
             )}
           </View>
         ) : null}
-        <View style={{ height: primaryAction ? 72 : 0 }} />
+        <View style={{ height: primaryAction ? ACTION_BAR_SPACE : 0 }} />
       </Screen>
 
-      <BottomSheet
-        visible={taken != null && slots != null}
+      <TakenSheet
+        taken={taken}
+        slots={slots}
+        timeZone={venue.timezone}
+        onPick={(start) => {
+          setDay(localDateOf(start, venue.timezone));
+          setChosen(start);
+          setTaken(null);
+        }}
         onClose={() => setTaken(null)}
-        title={t("booking.taken.title")}
-        closeLabel={t("booking.close")}
-        footer={<Button block label={t("booking.taken.pick")} onPress={() => setTaken(null)} />}
-      >
-        {taken ? (
-          <View style={{ gap: space[3] }}>
-            <Text role="body" tone="muted">
-              {t("booking.taken.body", { time: timeText(taken).primary })}
-            </Text>
-            {alternatives.length === 0 ? (
-              <Text role="body">{t("booking.taken.none")}</Text>
-            ) : (
-              <View style={{ gap: space[2] }}>
-                <Text role="label" tone="muted">
-                  {t("booking.taken.closest")}
-                </Text>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-                  {alternatives.map((s) => (
-                    <Chip
-                      key={s.start}
-                      label={
-                        localDateOf(s.start, venue.timezone) === localDateOf(taken, venue.timezone)
-                          ? timeText(s.start).primary
-                          : `${dateText(s.start).primary}, ${timeText(s.start).primary}`
-                      }
-                      selected={false}
-                      onPress={() => {
-                        setDay(localDateOf(s.start, venue.timezone));
-                        setChosen(s.start);
-                        setTaken(null);
-                      }}
-                    />
-                  ))}
-                </View>
-              </View>
-            )}
-          </View>
-        ) : null}
-      </BottomSheet>
+      />
 
       {primaryAction ? (
-        <SafeAreaView
-          edges={["bottom"]}
-          style={{
-            position: "absolute",
-            start: 0,
-            end: 0,
-            bottom: 0,
-            backgroundColor: colors.background,
-            borderTopWidth: 1,
-            borderTopColor: colors.border,
-            paddingHorizontal: layout.gutter,
-            paddingVertical: space[3],
-            flexDirection: "row",
-            alignItems: "center",
-            gap: space[4],
-          }}
-        >
-          <View style={{ flex: 1 }}>
-            <Text role="bodyStrong" numeric>
-              {barTitle}
-            </Text>
-            <Text role="caption" tone="muted">
-              {barCaption}
-            </Text>
-          </View>
-          <Button
-            label={primaryAction.label}
-            disabled={primaryAction.disabled}
-            loading={primaryAction.loading}
-            onPress={primaryAction.onPress}
-          />
-        </SafeAreaView>
+        <ActionBar
+          title={barTitle}
+          caption={barCaption}
+          label={primaryAction.label}
+          disabled={primaryAction.disabled}
+          loading={primaryAction.loading}
+          onPress={primaryAction.onPress}
+        />
       ) : null}
     </View>
   );

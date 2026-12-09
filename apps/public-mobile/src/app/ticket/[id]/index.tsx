@@ -18,6 +18,7 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Linking, Platform, StyleSheet, View } from "react-native";
 
+import { ReviewPrompt } from "@/components/reviews/review-prompt";
 import { QrCode } from "@/components/wallet/qr-code";
 import { calendarUrl, directionsUrl, entryEnd, safeJoinUrl } from "@/wallet/actions.ts";
 import { outcome } from "@/wallet/api.ts";
@@ -393,6 +394,7 @@ export default function TicketPassScreen() {
           chevron
           onPress={() => router.push(`/event-order/${ticket.orderId}`)}
         />
+        <ReviewPrompt eventId={event.eventId} state={ticket.review?.state} leadingDivider />
         {directions ? (
           <>
             <Divider />
