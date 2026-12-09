@@ -2996,6 +2996,26 @@ export const en = {
   "mobile.client.errorBody": "The client's notes are safe. Check your connection and try again.",
   "mobile.client.answered": "Answered {date}",
   "mobile.client.consentHint": "Consent and intake forms the client has answered.",
+  "booking.time.with": "With",
+  "booking.taken.title": "That time was just taken",
+  "booking.taken.body": "Someone booked {time} a moment ago. Here are the closest times.",
+  "booking.taken.closest": "Closest times",
+  "booking.taken.none": "There are no other free times this week.",
+  "booking.taken.pick": "Pick a new time",
+  "booking.review.allIn": "Total, all-in",
+  "booking.review.dueNow": "Due now: {amount}",
+  "booking.done.addToCalendar": "Add to calendar",
+  "bookings.offline": "You're offline. Tickets still open here; appointments need a connection.",
+  "bookings.empty.explore": "Explore",
+  "bookings.empty.sameNumber":
+    "Bought tickets without an account? Sign in with the same phone number to see them.",
+  "payment.amount": "Amount",
+  "payment.held": "Your time is held for {time}",
+  "payment.step.open": "Open the payment page",
+  "payment.step.approve": "Approve the payment",
+  "payment.step.confirm": "We confirm here, no need to refresh",
+  "payment.openPage": "Open the payment page",
+  "payment.backToBooking": "Back to booking",
 } as const;
 
 export type MessageKey = keyof typeof en;
