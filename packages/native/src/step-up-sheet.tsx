@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
 import { useApp } from "./app-context";
+import { authProblemText, classifyAuthProblem } from "./auth-problems";
 import { Banner, BottomSheet, Button, Text, TextField } from "./ui";
 
 /** True when the API answered that the action needs a fresh one-time code first (`403 STEP_UP_REQUIRED`). */
@@ -39,7 +40,7 @@ function OpenSheet({
   onClose: () => void;
   onConfirmed: () => void;
 }) {
-  const { api, t, language, clientApp, signIn } = useApp();
+  const { api, t, language, clientApp, signIn, display } = useApp();
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -72,8 +73,10 @@ function OpenSheet({
       }
       const { data, error } = await api.POST("/v1/auth/otp/request", { body });
       if (!data) {
+        // The held-after-a-change and too-many-codes answers are worded here, in the person's language.
+        const kind = classifyAuthProblem(error).kind;
         setSendError(
-          isProblem(error) ? (error.detail ?? t("mobile.stepUp.sendError")) : t("error.generic"),
+          kind === "generic" ? t("mobile.stepUp.sendError") : authProblemText(error, t, display),
         );
         return;
       }
@@ -85,7 +88,7 @@ function OpenSheet({
     } finally {
       setSending(false);
     }
-  }, [api, t, language, clientApp]);
+  }, [api, t, language, clientApp, display]);
 
   // A code goes out when the sheet opens.
   useEffect(() => {
@@ -107,8 +110,11 @@ function OpenSheet({
         body: { challengeId, code: code.trim() },
       });
       if (!data) {
+        const kind = classifyAuthProblem(error, true).kind;
         setWrong(
-          isProblem(error) && error.status >= 500 ? t("error.generic") : t("mobile.stepUp.wrong"),
+          kind === "wrongCode" || kind === "generic" || kind === "validation"
+            ? t("mobile.stepUp.wrong")
+            : authProblemText(error, t, display, { checkingCode: true }),
         );
         return;
       }
