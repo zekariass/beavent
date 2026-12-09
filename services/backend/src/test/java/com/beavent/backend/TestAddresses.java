@@ -17,9 +17,14 @@ public final class TestAddresses {
 
     private TestAddresses() {}
 
-    /** A private-range IPv4 address (10.x.y.z) that no earlier call in this JVM returned. */
+    /**
+     * A private-range IPv4 address (10.x.y.z) that no earlier call in this JVM returned. The last number runs 1 to 254
+     * (never .0 or .255): an earlier version turned .0 into .1, so every 256th call returned the address of the next
+     * one and two tests (or two parts of one) shared a rate-limit counter now and then.
+     */
     public static String next() {
-        int n = NEXT.getAndIncrement() & 0xFFFFFF;
-        return "10." + ((n >> 16) & 0xFF) + "." + ((n >> 8) & 0xFF) + "." + Math.max(1, n & 0xFF);
+        int n = Math.floorMod(NEXT.getAndIncrement(), 254 * 65_536);
+        int rest = n / 254;
+        return "10." + ((rest >> 8) & 0xFF) + "." + (rest & 0xFF) + "." + (n % 254 + 1);
     }
 }

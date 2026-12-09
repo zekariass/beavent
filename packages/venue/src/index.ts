@@ -475,6 +475,29 @@ export type AppointmentMoney = Pick<Schemas["AppointmentDetail"], "status" | "re
   >;
 };
 
+/**
+ * The terms frozen in a booking as plain sentences with exact times (cancel and reschedule share them): the end of free
+ * cancellation in both calendars, then the late fee. Empty when the business sets no window.
+ */
+export function termsSentences(
+  terms: Pick<
+    Schemas["BookingTerms"],
+    "cancellationWindowMinutes" | "freeCancellationUntil" | "lateCancelFeePercent"
+  >,
+  timeZone: string,
+  language: Language,
+  t: Translate,
+): string[] {
+  if (terms.cancellationWindowMinutes <= 0) return [];
+  const prefs = defaultDisplayPreferences(calendarLanguage(language), timeZone);
+  const day = formatDualDate(terms.freeCancellationUntil, prefs, { weekday: true }).primary;
+  const time = formatDualTime(terms.freeCancellationUntil, prefs).primary;
+  const out = [t("booking.review.freeUntil", { time: `${day}, ${time}` })];
+  if (terms.lateCancelFeePercent)
+    out.push(t("booking.review.lateFee", { percent: terms.lateCancelFeePercent }));
+  return out;
+}
+
 /** What cancelling now means for the money, in words, before the person confirms (S-13). */
 export function cancelNotice(a: AppointmentMoney, language: Language, t: Translate): string {
   const c = a.cancellation;

@@ -437,22 +437,25 @@ export default function EventOrderScreen() {
       </Screen>
 
       {canPay ? (
-        <StickyBar>
-          <View style={{ flex: 1 }}>
-            <Text role="bodyStrong" numeric>
-              {money(dueNow)}
-            </Text>
+        <StickyBar
+          note={
             <Text role="caption" tone="muted">
               {t("events.checkout.hold")}
             </Text>
+          }
+        >
+          <Text role="bodyStrong" numeric style={{ flexShrink: 0 }}>
+            {money(dueNow)}
+          </Text>
+          <View style={{ flex: 1, alignItems: "flex-end" }}>
+            <Button
+              label={t(phase === "failed" ? "events.order.tryAgain" : "events.order.pay", {
+                amount: money(dueNow),
+              })}
+              loading={busy}
+              onPress={() => void pay()}
+            />
           </View>
-          <Button
-            label={t(phase === "failed" ? "events.order.tryAgain" : "events.order.pay", {
-              amount: money(dueNow),
-            })}
-            loading={busy}
-            onPress={() => void pay()}
-          />
         </StickyBar>
       ) : null}
     </View>

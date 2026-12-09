@@ -446,7 +446,20 @@ function Flow({
               {questions.map((q) =>
                 questionSlots(q, slots).map((slot) => {
                   const key = answerKey(q.id, slot);
-                  const label = localized(q.label, language, event.sourceLanguage);
+                  const asked = localized(q.label, language, event.sourceLanguage);
+                  // One answer per ticket: say which ticket this one is for when there is more than one.
+                  const own = slot ? slots.indexOf(slot) : -1;
+                  const label =
+                    own >= 0 && slots.length > 1
+                      ? `${asked} · ${t("events.checkout.forTicket", {
+                          n: own + 1,
+                          name: localized(
+                            types.find((o) => o.id === slot!.ticketTypeId)!.name,
+                            language,
+                            event.sourceLanguage,
+                          ),
+                        })}`
+                      : asked;
                   const value = forms.answers[key] ?? "";
                   const set = (text: string) =>
                     setForms((f) => ({ ...f, answers: { ...f.answers, [key]: text } }));
@@ -548,14 +561,16 @@ function Flow({
             )
           }
         >
-          <View style={{ flex: 1 }}>
-            <Text role="bodyStrong">{t("events.checkout.count", { count })}</Text>
+          <Text role="bodyStrong" style={{ flexShrink: 0 }}>
+            {t("events.checkout.count", { count })}
+          </Text>
+          <View style={{ flex: 1, alignItems: "flex-end" }}>
+            <Button
+              label={t("events.checkout.continue")}
+              disabled={!complete}
+              onPress={() => setStep("review")}
+            />
           </View>
-          <Button
-            label={t("events.checkout.continue")}
-            disabled={!complete}
-            onPress={() => setStep("review")}
-          />
         </StickyBar>
       </View>
     );
@@ -723,7 +738,7 @@ function Flow({
 
       {needsSignIn ? null : (
         <StickyBar>
-          <View style={{ flex: 1 }}>
+          <View style={{ flexShrink: 0 }}>
             <Text role="bodyStrong" numeric>
               {total === null ? "" : free ? t("event.ticket.free") : money(total)}
             </Text>
@@ -731,16 +746,18 @@ function Flow({
               {t("events.checkout.count", { count })}
             </Text>
           </View>
-          <Button
-            label={
-              free
-                ? t("events.checkout.payFree")
-                : t("events.checkout.pay", { amount: total === null ? "" : money(total) })
-            }
-            loading={busy}
-            disabled={priced === null || signedIn === null}
-            onPress={() => void place()}
-          />
+          <View style={{ flex: 1, alignItems: "flex-end" }}>
+            <Button
+              label={
+                free
+                  ? t("events.checkout.payFree")
+                  : t("events.checkout.pay", { amount: total === null ? "" : money(total) })
+              }
+              loading={busy}
+              disabled={priced === null || signedIn === null}
+              onPress={() => void place()}
+            />
+          </View>
         </StickyBar>
       )}
     </View>

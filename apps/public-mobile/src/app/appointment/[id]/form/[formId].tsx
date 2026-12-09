@@ -8,6 +8,7 @@ import {
   EmptyState,
   OptionRow,
   Screen,
+  SignInPanel,
   SkeletonRows,
   Text,
   TextField,
@@ -35,9 +36,13 @@ const missing = (f: Schemas["FormField"], v: unknown) =>
  */
 export default function AppointmentFormScreen() {
   const { id, formId } = useLocalSearchParams<{ id: string; formId: string }>();
-  const { api, t, language } = useApp();
+  const { api, t, language, signedIn } = useApp();
   const router = useRouter();
-  const [form, setForm] = useState<Schemas["MyFormQuestions"] | "error" | null>(null);
+  const [form, setForm] = useState<
+    Schemas["MyFormQuestions"] | "error" | "offline" | "gone" | null
+  >(null);
+  // After a first try that missed answers, every unanswered question says so beside itself.
+  const [tried, setTried] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
   const [signature, setSignature] = useState("");
@@ -47,25 +52,47 @@ export default function AppointmentFormScreen() {
   const set = (field: string, value: unknown) => setAnswers((a) => ({ ...a, [field]: value }));
 
   useEffect(() => {
+    if (signedIn !== true) return;
     let cancelled = false;
     api
       .GET("/v1/me/appointments/{appointmentId}/forms/{formId}", {
         params: { path: { appointmentId: id!, formId: formId! } },
       })
-      .then(({ data }) => !cancelled && setForm(data ?? "error"))
-      .catch(() => !cancelled && setForm("error"));
+      .then(({ data, response }) => {
+        if (!cancelled) setForm(data ?? (response.status === 404 ? "gone" : "error"));
+      })
+      .catch(() => !cancelled && setForm("offline"));
     return () => {
       cancelled = true;
     };
-  }, [api, id, formId, attempt]);
+  }, [api, id, formId, attempt, signedIn]);
 
-  if (form === "error")
+  if (signedIn === false)
+    return (
+      <Screen edges={[]}>
+        <Stack.Screen options={{ title: "" }} />
+        <Text role="body">{t("form.signedOut")}</Text>
+        <SignInPanel />
+      </Screen>
+    );
+  if (form === "error" || form === "offline" || form === "gone")
     return (
       <Screen edges={[]}>
         <Stack.Screen options={{ title: "" }} />
         <EmptyState
-          title={t("error.generic")}
-          action={{ label: t("action.retry"), onPress: () => setAttempt((n) => n + 1) }}
+          title={form === "gone" ? t("form.gone") : t("error.generic")}
+          body={form === "offline" ? t("error.offline") : undefined}
+          action={
+            form === "gone"
+              ? undefined
+              : {
+                  label: t("action.retry"),
+                  onPress: () => {
+                    setForm(null);
+                    setAttempt((n) => n + 1);
+                  },
+                }
+          }
         />
       </Screen>
     );
@@ -82,29 +109,41 @@ export default function AppointmentFormScreen() {
     return (
       <Screen edges={[]}>
         <Stack.Screen options={{ title }} />
+        <Text role="title1" accessibilityRole="header" accessibilityLiveRegion="polite">
+          {t("form.sentTitle")}
+        </Text>
         <Banner tone="success">{t("appointment.forms.done")}</Banner>
+        <Text role="body" tone="muted">
+          {t("form.sentBody")}
+        </Text>
         <Button block label={t("form.back")} onPress={() => router.back()} />
       </Screen>
     );
 
   async function send() {
-    if (!form || form === "error") return;
+    if (!form || typeof form === "string") return;
     if (
       form.fields.some((f) => missing(f, answers[f.id])) ||
       (form.signature && !signature.trim())
     ) {
+      setTried(true);
       setError(t("form.missing"));
       return;
     }
     setBusy(true);
     setError(null);
-    const { data } = await api.POST("/v1/me/appointments/{appointmentId}/forms/{formId}", {
-      params: { path: { appointmentId: id!, formId: formId! } },
-      body: { answers, signature: form.signature ? signature.trim() : null },
-    });
-    setBusy(false);
-    if (data) setSent(true);
-    else setError(t("error.generic"));
+    try {
+      const { data } = await api.POST("/v1/me/appointments/{appointmentId}/forms/{formId}", {
+        params: { path: { appointmentId: id!, formId: formId! } },
+        body: { answers, signature: form.signature ? signature.trim() : null },
+      });
+      if (data) setSent(true);
+      else setError(t("error.generic"));
+    } catch {
+      setError(t("error.offline"));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -129,12 +168,13 @@ export default function AppointmentFormScreen() {
         const help = f.help && Object.keys(f.help).length > 0 ? localized(f.help, language) : "";
         const value = answers[f.id];
         const optional = f.required ? "" : t("form.optional");
+        const problem = tried && missing(f, value) ? t("form.required") : null;
         if (f.kind === "CHECKBOX")
           return (
             <View key={f.id} style={{ marginHorizontal: -space[4] }}>
               <CheckRow
                 title={label}
-                subtitle={optional || undefined}
+                subtitle={problem ?? (optional || undefined)}
                 checked={value === true}
                 onPress={() => set(f.id, value !== true)}
               />
@@ -161,6 +201,11 @@ export default function AppointmentFormScreen() {
                   {line}
                 </Text>
               ))}
+              {problem ? (
+                <Text role="caption" tone="danger" accessibilityLiveRegion="polite">
+                  {problem}
+                </Text>
+              ) : null}
               <View style={{ marginHorizontal: -space[4] }}>
                 {options.map((o, k) => (
                   <View key={o.id}>
@@ -195,6 +240,7 @@ export default function AppointmentFormScreen() {
           <TextField
             key={f.id}
             label={label}
+            error={problem}
             helper={
               [optional, f.kind === "DATE" ? t("form.dateHint") : help]
                 .filter(Boolean)
@@ -212,6 +258,7 @@ export default function AppointmentFormScreen() {
       {form.signature ? (
         <TextField
           label={t("form.signature")}
+          error={tried && !signature.trim() ? t("form.signature.required") : null}
           helper={t("form.signatureHint")}
           value={signature}
           onChangeText={setSignature}
