@@ -561,14 +561,16 @@ function Flow({
             )
           }
         >
-          <View style={{ flex: 1 }}>
-            <Text role="bodyStrong">{t("events.checkout.count", { count })}</Text>
+          <Text role="bodyStrong" style={{ flexShrink: 0 }}>
+            {t("events.checkout.count", { count })}
+          </Text>
+          <View style={{ flex: 1, alignItems: "flex-end" }}>
+            <Button
+              label={t("events.checkout.continue")}
+              disabled={!complete}
+              onPress={() => setStep("review")}
+            />
           </View>
-          <Button
-            label={t("events.checkout.continue")}
-            disabled={!complete}
-            onPress={() => setStep("review")}
-          />
         </StickyBar>
       </View>
     );
@@ -736,7 +738,7 @@ function Flow({
 
       {needsSignIn ? null : (
         <StickyBar>
-          <View style={{ flex: 1 }}>
+          <View style={{ flexShrink: 0 }}>
             <Text role="bodyStrong" numeric>
               {total === null ? "" : free ? t("event.ticket.free") : money(total)}
             </Text>
@@ -744,16 +746,18 @@ function Flow({
               {t("events.checkout.count", { count })}
             </Text>
           </View>
-          <Button
-            label={
-              free
-                ? t("events.checkout.payFree")
-                : t("events.checkout.pay", { amount: total === null ? "" : money(total) })
-            }
-            loading={busy}
-            disabled={priced === null || signedIn === null}
-            onPress={() => void place()}
-          />
+          <View style={{ flex: 1, alignItems: "flex-end" }}>
+            <Button
+              label={
+                free
+                  ? t("events.checkout.payFree")
+                  : t("events.checkout.pay", { amount: total === null ? "" : money(total) })
+              }
+              loading={busy}
+              disabled={priced === null || signedIn === null}
+              onPress={() => void place()}
+            />
+          </View>
         </StickyBar>
       )}
     </View>
