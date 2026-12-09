@@ -53,7 +53,7 @@ These apply to every screen below.
 ### S-01 Explore — Services scope
 
 **Purpose.** Help someone who knows the *kind* of service (braids, massage) but not the place.
-**Layout.** C-1 shell (location, search, scope tabs) with the Services modules from [MARKETPLACE_NAVIGATION.md §5.1](MARKETPLACE_NAVIGATION.md#51-c-1-explore): Next up (appointments) → service category chips (`SERVICE` categories: Hair, Braids & locs, Nails, Makeup, Brows & lashes, Facials & skin care, Hair removal, Bridal, Massage, Body treatments, Personal training) → Book again → Top-rated near you → Available today → At-home professionals → New on Beavent.
+**Layout.** C-1 shell (location, search, scope tabs) with the **Beauty** scope selected (this is the Services scope; there is no mixed "All" scope) and the Services modules from [MARKETPLACE_NAVIGATION.md §5.1](MARKETPLACE_NAVIGATION.md#51-c-1-explore): Next up (appointments) → service category chips (`SERVICE` categories: Hair, Braids & locs, Nails, Makeup, Brows & lashes, Facials & skin care, Hair removal, Bridal, Massage, Body treatments, Personal training) → Book again → Top-rated near you → Available today → At-home professionals → New on Beavent.
 **Content.**
 - *Book again* (signed in, ≥ 1 completed appointment): VenueCards for past venues with a third line "Last: Box braids · with Hana"; tapping the card opens S-04; a `secondary` `sm` "Book again" under the card opens S-14 directly.
 - *Available today*: VenueCards whose `next_available_at` is today, third line "Next: ከሰዓት 4:00 (16:00)".
