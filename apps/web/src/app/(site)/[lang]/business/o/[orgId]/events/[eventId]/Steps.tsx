@@ -13,6 +13,7 @@ import { translator } from "@/lib/i18n";
 import {
   removeCover,
   saveContent,
+  saveCoverAlt,
   saveDetails,
   saveSchedule,
   saveSettings,
@@ -515,19 +516,64 @@ export function ContentForm({
 const COVER_TYPES = ["image/jpeg", "image/png"];
 const COVER_MAX_BYTES = 10 * 1024 * 1024;
 
-/** The cover picture: what is set now, a preview of the chosen file, upload (also to replace) and remove. */
+/** The optional description of the picture for people who cannot see it, one field per language. */
+function AltFields({
+  language,
+  initial,
+}: {
+  language: Language;
+  initial?: Record<string, string>;
+}) {
+  const t = translator(language);
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="bv-type-caption text-fg-muted">{t("portal.events.cover.altHint")}</p>
+      <Field label={t("portal.events.cover.altAm")}>
+        <input
+          name="alt_am"
+          lang="am"
+          maxLength={300}
+          defaultValue={initial?.am ?? ""}
+          className={inputClass}
+        />
+      </Field>
+      <Field label={t("portal.events.cover.altEn")}>
+        <input
+          name="alt_en"
+          lang="en"
+          maxLength={300}
+          defaultValue={initial?.en ?? ""}
+          className={inputClass}
+        />
+      </Field>
+    </div>
+  );
+}
+
+/**
+ * The cover picture: what is set now, a preview of the chosen file, upload (also to replace) and remove, with its
+ * description (alt text) per language.
+ */
 export function CoverForm({
   language,
   orgId,
   eventId,
   coverUrl,
+  coverFileId,
+  coverAltText,
 }: {
   language: Language;
   orgId: string;
   eventId: string;
   coverUrl?: string;
+  coverFileId?: string;
+  coverAltText?: Record<string, string>;
 }) {
   const t = translator(language);
+  const [altState, altAction, altPending] = useActionState(
+    saveCoverAlt.bind(null, language, orgId, eventId, coverFileId ?? ""),
+    idle,
+  );
   const [state, action, pending] = useActionState(
     uploadCover.bind(null, language, orgId, eventId),
     idle,
@@ -559,7 +605,11 @@ export function CoverForm({
         // eslint-disable-next-line @next/next/no-img-element -- a local preview or the CDN image the files pipeline made
         <img
           src={shown}
-          alt={preview ? t("portal.events.cover.new") : t("portal.events.cover.current")}
+          alt={
+            preview
+              ? t("portal.events.cover.new")
+              : (coverAltText?.[language] ?? coverAltText?.en) || t("portal.events.cover.current")
+          }
           className="aspect-video w-full rounded-lg bg-surface object-cover"
         />
       ) : (
@@ -585,6 +635,7 @@ export function CoverForm({
             {problem}
           </p>
         ) : null}
+        {preview ? <AltFields language={language} initial={coverAltText} /> : null}
         <FormMessage error={state.error} done={state.done} />
         <button
           disabled={pending || !preview || Boolean(problem)}
@@ -593,6 +644,15 @@ export function CoverForm({
           {pending ? t("portal.events.cover.uploading") : t("portal.events.cover.upload")}
         </button>
       </form>
+      {hasCover && !preview && coverFileId ? (
+        <form action={altAction} className="flex flex-col gap-3">
+          <AltFields language={language} initial={coverAltText} />
+          <FormMessage error={altState.error} done={altState.done} />
+          <button disabled={altPending} className={`self-start ${secondaryButtonClass}`}>
+            {t("portal.events.cover.saveAlt")}
+          </button>
+        </form>
+      ) : null}
       {hasCover && !preview ? (
         <form action={removeAction} className="flex flex-col gap-2">
           <FormMessage error={removed.error} done={removed.done} />

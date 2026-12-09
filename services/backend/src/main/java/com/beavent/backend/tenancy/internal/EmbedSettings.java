@@ -3,6 +3,7 @@ package com.beavent.backend.tenancy.internal;
 import static com.beavent.db.tenant.Tables.EMBED_SETTINGS;
 import static com.beavent.db.tenant.Tables.ORGANIZATIONS;
 
+import com.beavent.backend.identity.Assurance;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.Audit;
 import com.beavent.backend.platform.ProblemCode;
@@ -28,7 +29,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * <p>An origin is exactly scheme + host (+ port): {@code https://salon.example.com}. No wildcards, no paths, no
  * credentials, no plain http (except {@code http://localhost} for testing, and only when
- * {@code beavent.embed.allow-localhost} is on), at most {@value #MAX_ORIGINS} origins.
+ * {@code beavent.embed.allow-localhost} is on), at most {@value #MAX_ORIGINS} origins. Changing the list to a
+ * non-empty different one needs step-up (a fresh one-time code); clearing it does not.
  */
 @Component
 public class EmbedSettings {
@@ -87,6 +89,12 @@ public class EmbedSettings {
         return transactions.execute(status -> {
             OffsetDateTime now = OffsetDateTime.now();
             Body before = get();
+            // A different list of origins decides who may put the widget in a frame, so it needs a fresh one-time code
+            // like a payout account does. Language and colour mode alone do not, and neither does turning embedding
+            // off (an empty list only reduces exposure).
+            if (!origins.isEmpty() && !origins.equals(before.allowedOrigins())) {
+                Assurance.requireStepUp();
+            }
             dsl.insertInto(EMBED_SETTINGS)
                     .set(EMBED_SETTINGS.ORG_ID, access.orgId())
                     .set(EMBED_SETTINGS.ALLOWED_ORIGINS, origins.toArray(String[]::new))

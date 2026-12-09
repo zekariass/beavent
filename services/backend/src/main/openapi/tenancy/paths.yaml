@@ -958,7 +958,9 @@ embedSettings:
       Needs `org.settings.manage`. The origins are the only websites that may show the widget in a frame (they become the
       page's `frame-ancestors`). Each is an exact origin (`https://www.example.com`, optional port): no wildcard, no
       path, no plain http (`http://localhost` only where the deployment allows it for testing); at most ten. Origins are
-      lower-cased and de-duplicated. A bad origin refuses the whole list (`400`).
+      lower-cased and de-duplicated. A bad origin refuses the whole list (`400`). Changing the list to a different non-empty one
+      also needs a fresh one-time code (step-up; `403 STEP_UP_REQUIRED` without one); a language or colour-mode change alone
+      and an empty list (embedding off) do not.
     parameters:
       - $ref: ../common/parameters.yaml#/OrgId
     requestBody:

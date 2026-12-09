@@ -3565,6 +3565,15 @@ export const en = {
   "portal.embed.copied": "Copied",
   "portal.embed.preview": "Open the form",
   "portal.embed.noPlace": "Turn on online booking for a place first, then the code appears here.",
+  "portal.embed.stepUp.why":
+    "Changing the websites that may show your booking form needs a fresh code, so nobody else can add theirs.",
+  "portal.embed.confirm": "Confirm and save",
+  "portal.events.cover.altHint":
+    "Describe the picture for people who cannot see it, in a few words. Optional; shown instead of the picture for screen readers.",
+  "portal.events.cover.altAm": "Picture description in Amharic",
+  "portal.events.cover.altEn": "Picture description in English",
+  "portal.events.cover.saveAlt": "Save description",
+  "portal.events.cover.altSaved": "Picture description saved.",
 } as const;
 
 export type MessageKey = keyof typeof en;

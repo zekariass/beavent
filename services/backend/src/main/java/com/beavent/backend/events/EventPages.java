@@ -48,6 +48,7 @@ public interface EventPages {
             PublicSettings settings,
             String coverUrl,
             Map<String, String> coverVariants,
+            Map<String, String> coverAltText,
             Events.ScheduleView schedule,
             Events.Pattern pattern,
             int occurrenceCount,
