@@ -2,7 +2,7 @@ import { isLanguage, negotiateLanguage } from "@beavent/i18n";
 import { NextRequest, NextResponse } from "next/server";
 import { OPS_INTERNAL, adminBase } from "@/lib/admin-path";
 import { CSP_REPORT_ONLY_HEADER, CSP_REPORT_PATH, createNonce, scriptPolicy } from "@/lib/csp";
-import { embedColorMode, embedFramePolicy, embedLanguage } from "@/lib/embed";
+import { embedColorMode, embedFramePolicy, embedLanguage, embedOwnerOf } from "@/lib/embed";
 import { DENY_ALL, loadEmbedSettings } from "@/lib/embed-settings";
 import { EMBED_PREFIX } from "@/lib/security-headers";
 
@@ -178,24 +178,16 @@ async function route(request: NextRequest) {
   return response;
 }
 
-const EMBED_BOOK = /^\/embed\/book\/([^/]+)\/[^/]+\/?$/;
-
 /**
- * The embeddable booking widget (`/embed/book/<business>/<location>`, plan 8.6). The one page that may be framed, and
- * only by the origins its business listed: `frame-ancestors` is built from them here, per request, and is `'none'`
+ * The embeddable widgets (`/embed/book/<business>/<location>` and `/embed/tickets/<organizer>/<event>`, plan 8.6). The
+ * only pages that may be framed, and only by the origins their business (or the event's organizer) listed: `frame-ancestors` is built from them here, per request, and is `'none'`
  * (with `X-Frame-Options: DENY`) when none is listed or the list cannot be read. It sets and rotates no cookie, takes
  * no language prefix and keeps no session: the widget works where third-party cookies are blocked. Every other path
  * under `/embed/` is a 404 that is just as unframeable.
  */
 async function embed(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
-  let business: string | null = null;
-  try {
-    const match = EMBED_BOOK.exec(pathname);
-    business = match ? decodeURIComponent(match[1]!) : null;
-  } catch {
-    business = null;
-  }
+  const business = embedOwnerOf(pathname);
   const settings = business ? await loadEmbedSettings(business) : DENY_ALL;
   // The query asks for a look (it is in the snippet); the business's setting is the default. Overwritten, never trusted
   // from the caller: the layout reads these two request headers.

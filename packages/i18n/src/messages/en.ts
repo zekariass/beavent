@@ -3613,6 +3613,23 @@ export const en = {
   "eventPage.share.message": "{title} on Beavent",
   "eventPage.tickets.error": "We couldn't load the tickets. Please try again.",
   "eventPage.order": "Order {number}",
+  // --- 8.6 embeddable ticket widget (partner websites) ---
+  "embed.tickets.error.title": "We could not load the tickets",
+  "embed.tickets.unavailable.title": "Tickets are not available here",
+  "embed.tickets.unavailable.body":
+    "This event is not on sale through this page right now. Open it on {name} to see what is available.",
+  "embed.tickets.poweredBy": "Tickets by {name}",
+  "embed.tickets.done.body":
+    "We sent your tickets to your phone by text message. Keep that message: it opens your tickets any time.",
+  "embed.tickets.pay.body":
+    "Pay on the payment page, which opens in a new tab. Your tickets are kept for a few minutes. Come back here when you have paid.",
+  "embed.tickets.pay.unavailable": "The payment page did not open. Please try again.",
+  "portal.embed.tickets.title": "Selling tickets on your website",
+  "portal.embed.tickets.hint":
+    "Show one of your events with its tickets on your own website. It uses the websites, language and colours above. The buyer pays on the payment page, and the order appears in your orders as usual.",
+  "portal.embed.tickets.event": "Event",
+  "portal.embed.tickets.none": "Publish an event first, then the code appears here.",
+  "portal.embed.tickets.frameTitle": "Tickets for {event}",
 } as const;
 
 export type MessageKey = keyof typeof en;

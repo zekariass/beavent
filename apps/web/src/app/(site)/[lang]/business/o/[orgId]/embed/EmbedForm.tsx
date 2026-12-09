@@ -27,6 +27,8 @@ export function EmbedForm({
   business,
   siteOrigin,
   places,
+  events,
+  ticketsFrameTitle,
   initial,
   frameTitle,
   labels,
@@ -36,6 +38,10 @@ export function EmbedForm({
   business: string;
   siteOrigin: string | null;
   places: { slug: string; name: string }[];
+  /** Published events, for the ticket widget's code. */
+  events: { slug: string; name: string }[];
+  /** "Tickets for {event}": the frame's title, with the event's name put in. */
+  ticketsFrameTitle: string;
   initial: Values;
   frameTitle: string;
   labels: Record<string, string>;
@@ -68,6 +74,24 @@ export function EmbedForm({
           title: frameTitle,
         })
       : null;
+  const [eventSlug, setEventSlug] = useState(events[0]?.slug ?? "");
+  const [copiedTickets, setCopiedTickets] = useState(false);
+  const eventName = events.find((e) => e.slug === eventSlug)?.name ?? "";
+  const ticketSnippet =
+    siteOrigin && eventSlug
+      ? embedSnippet({
+          siteOrigin,
+          kind: "tickets",
+          business,
+          location: eventSlug,
+          language: saved.language,
+          colorMode: saved.colorMode,
+          title: ticketsFrameTitle.replace("{event}", eventName),
+        })
+      : null;
+  const ticketsPreviewHref = ticketSnippet
+    ? `${siteOrigin}/embed/tickets/${encodeURIComponent(business)}/${encodeURIComponent(eventSlug)}`
+    : null;
   const previewHref = snippet
     ? `${siteOrigin}/embed/book/${encodeURIComponent(business)}/${encodeURIComponent(place)}`
     : null;
@@ -175,6 +199,65 @@ export function EmbedForm({
           </>
         ) : (
           <p className="bv-type-body text-fg-muted">{labels.noPlace}</p>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="bv-type-title2">{labels["tickets.title"]}</h2>
+        <p className="bv-type-caption max-w-prose text-fg-muted">{labels["tickets.hint"]}</p>
+        {ticketSnippet ? (
+          <>
+            {events.length > 1 ? (
+              <Field label={labels["tickets.event"]!}>
+                <select
+                  value={eventSlug}
+                  onChange={(e) => setEventSlug(e.target.value)}
+                  className={`${inputClass} max-w-md`}
+                >
+                  {events.map((e) => (
+                    <option key={e.slug} value={e.slug}>
+                      {e.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            ) : null}
+            <pre
+              tabIndex={0}
+              className="bv-type-caption overflow-x-auto rounded-lg border border-border bg-surface p-3 font-mono text-fg"
+            >
+              <code>{ticketSnippet}</code>
+            </pre>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className={secondaryButtonClass}
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(ticketSnippet);
+                    setCopiedTickets(true);
+                    setTimeout(() => setCopiedTickets(false), 2500);
+                  } catch {
+                    setCopiedTickets(false);
+                  }
+                }}
+              >
+                {copiedTickets ? labels.copied : labels.copy}
+              </button>
+              {ticketsPreviewHref ? (
+                <a
+                  href={ticketsPreviewHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bv-type-label inline-flex min-h-12 items-center px-3 text-primary underline underline-offset-4"
+                >
+                  {labels.preview}
+                </a>
+              ) : null}
+            </div>
+          </>
+        ) : (
+          <p className="bv-type-body text-fg-muted">{labels["tickets.none"]}</p>
         )}
       </section>
     </div>
