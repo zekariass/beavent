@@ -40,7 +40,10 @@ export default async function ConsoleLayout({ children }: LayoutProps<"/ops-cons
     <div className="flex flex-1 flex-col md:flex-row">
       <aside className="flex shrink-0 flex-col gap-1 border-b border-border p-4 md:w-60 md:border-r md:border-b-0">
         <p className="mb-4 font-semibold">{t("admin.title")}</p>
-        <nav aria-label={t("admin.nav.label")} className="flex flex-col gap-1">
+        <nav
+          aria-label={t("admin.nav.label")}
+          className="flex flex-row flex-wrap gap-x-2 gap-y-0 md:flex-col md:gap-1"
+        >
           {visible.map((s) => (
             <Link
               key={s.href}
