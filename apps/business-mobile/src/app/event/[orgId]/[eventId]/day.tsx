@@ -114,7 +114,7 @@ export default function DaySalesScreen() {
       </View>
       <View>
         {rows.map((r) => {
-          const when = whenOf(r.soldAt, display, undefined);
+          const when = whenOf(r.soldAt, display, r.timezone);
           const given = r.refundedMinor > 0;
           return (
             <Line

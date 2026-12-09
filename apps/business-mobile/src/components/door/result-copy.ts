@@ -2,6 +2,7 @@ import { formatDualTime, type DisplayPreferences } from "@beavent/calendar";
 import { localized, type Language, type MessageKey, type Translate } from "@beavent/i18n";
 
 import { opensAt } from "@/door/decide";
+import { DEFAULT_ZONE } from "@/lib/when";
 import type { ScanFailure, ScanOutcome, DoorManifestOccurrence } from "@/door/types";
 
 export type ResultTone = "success" | "info" | "warning" | "danger";
@@ -35,14 +36,23 @@ export function outcomeCopy(
     occurrence?: DoorManifestOccurrence;
   },
 ): ResultCopy {
-  const { t, language, display, occurrence } = ctx;
+  const { t, language, occurrence } = ctx;
+  // Times on the panel are in the zone of the date's place, not the phone's (display only).
+  const display: DisplayPreferences = {
+    ...ctx.display,
+    timeZone: occurrence?.timezone || DEFAULT_ZONE,
+  };
   const lines: string[] = [];
   let tone: ResultTone;
   let icon: ResultCopy["icon"];
   let title: string;
   switch (outcome.result) {
     case "ADMITTED":
-      [tone, icon, title] = ["success", "success", t("door.result.admitted")];
+      [tone, icon, title] = [
+        "success",
+        "success",
+        t(outcome.source === "phone" ? "door.result.admittedOffline" : "door.result.admitted"),
+      ];
       break;
     case "READMITTED":
       [tone, icon, title] = ["success", "success", t("door.result.readmitted")];
@@ -102,7 +112,14 @@ export function outcomeCopy(
     .filter(Boolean)
     .join(" · ");
   if (outcome.queued) {
-    lines.push(t("door.detail.queued"));
+    // An admission decided offline says the one thing staff must know: another phone could have let the person in too.
+    lines.push(
+      t(
+        outcome.source === "phone" && outcome.result === "ADMITTED"
+          ? "door.detail.offlineAdmit"
+          : "door.detail.queued",
+      ),
+    );
     if (!outcome.holderName && outcome.result !== "NOT_FOUND") lines.push(t("door.detail.noName"));
   }
   return {

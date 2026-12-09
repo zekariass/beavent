@@ -2816,6 +2816,47 @@ export const en = {
   "tickets.order.backToEvent": "Back to the event",
   "tickets.pass.notValid": "Not valid",
   "tickets.pass.viewOrder": "View order and refund",
+  // Door and box office screens from the owner's Figma (BZ3 to BZ11, BST3, BST4); Amharic for native review.
+  "door.unreadable":
+    "{count, plural, one {# scan record on this phone could not be opened and was set aside.} other {# scan records on this phone could not be opened and were set aside.}} They are kept, not deleted. Tell the organizer, so those tickets can be checked by hand.",
+  "door.offline.list":
+    "Using the list saved at {time}. {count, plural, one {# ticket} other {# tickets}} on the list. {waiting, plural, =0 {Nothing is waiting to sync.} one {# scan will sync when you are back online.} other {# scans will sync when you are back online.}}",
+  "door.offline.noList":
+    "This phone has no saved ticket list, so it can't check tickets until the connection is back.",
+  "door.detail.offlineAdmit":
+    "Checked against the saved list. A second phone could have scanned this ticket.",
+  "door.result.admittedOffline": "Admitted (offline)",
+  "door.camera.byName": "Find a ticket by name instead",
+  "door.sell.drawerOpen": "The cash drawer is open",
+  "door.mine.partial": "Some of your events could not be loaded. Try again.",
+  "door.events.can.manage": "Manage",
+  "door.events.can.scan": "Scan",
+  "door.events.can.sell": "Sell",
+  "door.events.can.drawer": "Cash drawer",
+  "door.events.scope.ORGANIZATION": "Through your role",
+  "door.events.scope.EVENT": "Assigned to this event",
+  "door.events.scope.DATES":
+    "{count, plural, one {Assigned to # date} other {Assigned to # dates}}",
+  "door.events.more": "{count, plural, one {# more date} other {# more dates}}",
+  "door.pair.where.title": "Where is the code?",
+  "door.pair.where.1": "Open the event in the business console.",
+  "door.pair.where.2": "Go to Devices and add a scanner.",
+  "door.pair.where.3": "Show the pairing code on screen.",
+  "door.refund.body2":
+    "Choose the tickets to give back. The cash comes out of the date's drawer, and those tickets stop working at the door.",
+  "door.refund.choose": "Tickets to give back",
+  "door.refund.line": "Sold {sold} · given back {back} · {amount} each",
+  "door.refund.lineDone":
+    "{count, plural, one {This ticket was already given back} other {All # tickets were already given back}}",
+  "door.refund.less": "Give back one fewer {name}",
+  "door.refund.more": "Give back one more {name}",
+  "door.refund.of": "{count} of {total}",
+  "door.refund.totalAll":
+    "Everything that is left: {count, plural, one {# ticket} other {# tickets}}, {amount}",
+  "door.refund.totalPart":
+    "Part of the sale: {count, plural, one {# ticket} other {# tickets}}, {amount}. The exact amount is shown once the cash is given back.",
+  "door.refund.nothingLeft": "Everything in this sale has already been given back.",
+  "door.refund.repeated": "This was already given back. Nothing more was taken from the drawer.",
 } as const;
 
 export type MessageKey = keyof typeof en;
