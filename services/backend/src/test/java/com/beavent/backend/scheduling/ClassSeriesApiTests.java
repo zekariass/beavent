@@ -897,6 +897,34 @@ class ClassSeriesApiTests extends SchedulingTestSupport {
         assertThat(classes.get(0).get("title").get("en")).isNotNull();
         assertThat(read.body().get("appointments")).isEmpty();
         assertThat(read.body().get("blocks")).isEmpty();
+        // What the business app's block needs: who teaches, the places and how many are taken.
+        assertThat(classes.get(0).get("instructorName").asString()).isNotBlank();
+        assertThat(classes.get(0).get("capacity").asInt()).isPositive();
+        assertThat(classes.get(0).get("attendeeCount").asInt()).isZero();
+        assertThat(classes.get(0).get("placesLeft").asInt())
+                .isEqualTo(classes.get(0).get("capacity").asInt());
+        int capacity = classes.get(0).get("capacity").asInt();
+        String firstDate =
+                classOf(shop, id).get("dates").get(0).get("occurrenceId").asString();
+        Call bought = call(
+                post("/v1/me/event-orders"),
+                Map.of(
+                        "organizerSlug", organizerSlug(shop),
+                        "eventSlug", slug(shop, id),
+                        "occurrenceId", firstDate,
+                        "items", List.of(Map.of("ticketTypeId", dropIn(shop, id), "quantity", 2))),
+                newPerson().token());
+        assertThat(bought.status()).as(String.valueOf(bought.body())).isEqualTo(201);
+        JsonNode taken = call(
+                        get(shop.salon()
+                                .path("/calendar?locationId=" + shop.salon().location1() + "&from=" + day)),
+                        null,
+                        owner)
+                .body()
+                .get("classes")
+                .get(0);
+        assertThat(taken.get("capacity").asInt()).isEqualTo(capacity);
+        assertThat(taken.get("placesLeft").asInt()).isEqualTo(capacity - 2);
         // The next day has the second date; a day with no class has none.
         assertThat(call(
                                 get(shop.salon()
