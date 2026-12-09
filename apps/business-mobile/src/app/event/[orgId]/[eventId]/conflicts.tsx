@@ -137,7 +137,7 @@ export default function ConflictsScreen() {
 
 function ConflictLine({ conflict: c, onPress }: { conflict: Conflict; onPress: () => void }) {
   const { t, display } = useApp();
-  const time = (iso: string) => whenOf(iso, display, undefined).time.primary;
+  const time = (iso: string) => whenOf(iso, display, c.timezone).time.primary;
   const decided = c.resolution
     ? t("door.conflicts.decided", {
         decision: t(`door.conflicts.decision.${c.resolution.decision}` as MessageKey),
@@ -186,7 +186,7 @@ function DecideSheet({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const time = (iso: string) => whenOf(iso, display, undefined).time.primary;
+  const time = (iso: string) => whenOf(iso, display, c.timezone).time.primary;
   const open = !c.resolution;
 
   async function save() {

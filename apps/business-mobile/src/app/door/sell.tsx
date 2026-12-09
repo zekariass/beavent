@@ -21,6 +21,7 @@ import { View } from "react-native";
 import {
   DrawerClosed,
   FAILURE_KEYS,
+  SaleContext,
   SoldView,
   TicketPicker,
   type Menu,
@@ -277,6 +278,7 @@ export default function SellScreen() {
   return (
     <Screen edges={[]}>
       {title}
+      <SaleContext menu={menu} />
       <ConnectionLine />
       {menu.tickets.length === 0 ? (
         <EmptyState title={t("door.sell.noTickets")} />
