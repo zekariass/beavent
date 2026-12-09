@@ -8,8 +8,17 @@ import {
   type ConfirmState,
 } from "@/app/(ops)/ops-console/(console)/confirm/actions";
 
-/** "Confirm it's you": a fresh code unlocks sensitive actions for five minutes. */
-export function ConfirmPanel({ what }: { what: string }) {
+export interface ConfirmText {
+  /** The explanation above the form. */
+  intro: string;
+  /** Label of the code field; `{to}` stays out: the address is appended. */
+  codeLabel: string;
+  send: string;
+  confirm: string;
+}
+
+/** "Confirm it's you": a fresh code unlocks sensitive actions for five minutes. `text` replaces the English wording. */
+export function ConfirmPanel({ what, text }: { what: string; text?: ConfirmText }) {
   const router = useRouter();
   const [state, action, pending] = useActionState(
     async (previous: ConfirmState, form: FormData): Promise<ConfirmState> =>
@@ -25,12 +34,12 @@ export function ConfirmPanel({ what }: { what: string }) {
       className="mb-6 flex max-w-xl flex-col gap-3 rounded-lg bg-warning-subtle p-4 text-sm"
     >
       <p>
-        To {what}, confirm it is you with a code sent to your phone or email. The confirmation lasts
-        five minutes.
+        {text?.intro ??
+          `To ${what}, confirm it is you with a code sent to your phone or email. The confirmation lasts five minutes.`}
       </p>
       {state.challengeId && !state.confirmed && (
         <label className="flex flex-col gap-1">
-          Code sent to {state.sentTo}
+          {text?.codeLabel ?? "Code sent to"} {state.sentTo}
           <input
             name="code"
             inputMode="numeric"
@@ -49,7 +58,7 @@ export function ConfirmPanel({ what }: { what: string }) {
         disabled={pending || state.confirmed}
         className="self-start rounded-lg bg-primary px-4 py-2 font-medium text-on-primary hover:bg-primary-pressed disabled:opacity-50"
       >
-        {state.challengeId ? "Confirm" : "Send code"}
+        {state.challengeId ? (text?.confirm ?? "Confirm") : (text?.send ?? "Send code")}
       </button>
     </form>
   );
