@@ -1,8 +1,8 @@
 # Beavent marketplace navigation and information architecture
 
-**Status:** v1, 19 Nov 2026.
+**Status:** v2, 3 Dec 2026. Explore, Search and Saved are split into two scopes, **Beauty** and **Events**, with no "All" scope that mixes them (owner decision, 3 Dec 2026; see §1, §2.3, §5.1). v1: 19 Nov 2026.
 **Scope:** the consumer app (`public-mobile`), the business app (`business-mobile`, "Business mode" below) and the web platform's navigation. Screen IDs: `C-` shared screens (specified here), `S-` services ([SERVICES_MARKETPLACE_DESIGN.md](SERVICES_MARKETPLACE_DESIGN.md)), `E-` events ([EVENTS_MARKETPLACE_DESIGN.md](EVENTS_MARKETPLACE_DESIGN.md)), `B-` Business mode, `P-` partner portal.
-**Current code:** `apps/public-mobile/src/app/_layout.tsx` renders `AppTabs` (native tabs *Home*, *Explore*) with no stacks; `index.tsx` is a localisation demo, `explore.tsx` is template content. Everything below is new.
+**Current code:** `apps/public-mobile` has the four tabs and the Beauty side of Explore (see "Implemented so far" in §3.1). The Events scope, the event page (E-05) and the ticket flow are not built in the app yet; only the ticket wallet (in Bookings) exists.
 
 ---
 
@@ -11,7 +11,7 @@
 ```
 Beavent (one account, one app)
 ├── Consumer mode
-│   ├── Explore ─────────────── C-1  (scopes: All · Services · Events)
+│   ├── Explore ─────────────── C-1  (two scopes, never mixed: Beauty · Events)
 │   │   ├── Search ──────────── C-2  → Results: S-02 (places) / E-03 (events), Map S-03 / E-03
 │   │   ├── Category landing ── S-02 / E-02
 │   │   ├── Venue profile ───── S-04 → Service sheet S-05 → Booking flow S-06…S-10 → C-7 → Confirmation S-10b
@@ -28,7 +28,7 @@ Beavent (one account, one app)
 ```
 
 Three ideas carry the structure:
-1. **Discovery is one tree with two branches.** Explore, Search and Saved hold both kinds of listing (`discovery.listings.kind` `LOCATION | EVENT`). Scope tabs and filters narrow them; nothing forks into separate apps.
+1. **Discovery is one tree with two branches that are never mixed.** Explore, Search, Results and Saved are scoped: **Beauty** shows `discovery.listings.kind = LOCATION`, **Events** shows `kind = EVENT`. There is no "All" scope and no mixed list, because the two have different intents, filters, cards and units (a time slot with a person versus a dated event with tickets). Both branches still share one account, one tab bar and one Bookings timeline; nothing forks into separate apps.
 2. **Everything you have planned is in one place.** Bookings interleaves appointments and tickets by date, because "what am I doing on Saturday?" is one question.
 3. **Detail and checkout are above the tabs.** Profiles, event pages and flows are pushed over the tab bar (DD3), so their sticky action bars own the bottom of the screen.
 
@@ -65,7 +65,9 @@ Three ideas carry the structure:
 |---|---|---|
 | Vertical tabs | Explore · Bookings (appointments) · Tickets · Account | Splits "my plans" by vertical; two half-empty tabs for most users; contradicts the one-product decision. Kept as the fallback if user research shows people can't find tickets in Bookings |
 | Eventbrite-style | Explore · Search · Saved · Tickets · Account | Separate Search duplicates Explore; no home for appointments |
-| Mode switch at the top | Services ⇄ Events toggle with separate tab sets | Two apps in one binary; doubles navigation code; hides cross-vertical value (spa retreats, salon masterclasses) |
+| Mode switch at the top | Services ⇄ Events toggle with **separate tab sets** | Two apps in one binary; doubles navigation code; hides cross-vertical value (spa retreats, salon masterclasses). Not the same as the scope control chosen below, which keeps one tab bar |
+| "All" scope on Explore (a mixed feed) | Same four tabs; scopes All · Services · Events | **Rejected 3 Dec 2026.** A nail appointment and a concert are different decisions with different filters (service, professional, time slot versus date, venue, ticket price); a mixed feed dilutes both and nobody can predict what the first screen shows. Replaced by two scopes and no mixed view |
+| Scoped Explore (**chosen, 3 Dec 2026**) | Same four tabs; a two-way scope control **Beauty · Events** at the top of Explore, Search and Saved | Gives the landing screen two clear options without a second tab bar. Bookings stays one timeline (§5.4). Cross-vertical content is reached from detail pages ("Events at this venue"), not a mixed feed |
 | Five tabs at pilot with an empty Inbox | — | An empty tab is a broken promise; adds nothing until messaging exists |
 
 ### 2.4 Phasing
@@ -73,7 +75,7 @@ Three ideas carry the structure:
 | Stage | Tabs | Notes |
 |---|---|---|
 | 2–6 (internal builds) | Explore (minimal: recently viewed, deep-link entry), Bookings, Account | Discovery API arrives in Stage 8; customers arrive by direct links |
-| 8 → pilot | Explore · Saved · Bookings · Account | Full discovery |
+| 8 → pilot | Explore · Saved · Bookings · Account | Full discovery. Explore, Search and Saved show the scope control (Beauty · Events) once the Events scope exists in the app; until then the control is hidden and Explore is Beauty only |
 | After messaging (Stage 11) | + Inbox | Notifications move from Account to Inbox |
 
 ## 3. Routes
@@ -89,7 +91,7 @@ apps/public-mobile/src/app/
 │   ├── _layout.tsx                     NativeTabs: explore · saved · bookings · account
 │   ├── explore/_layout.tsx             Stack inside the tab (tab bar stays visible)
 │   ├── explore/index.tsx               C-1 Explore
-│   ├── explore/results.tsx             S-02 / E-03 results (query, scope, filters in params)
+│   ├── explore/results.tsx             S-02 / E-03 results (query, scope = beauty or events, filters in params)
 │   ├── explore/category/[code].tsx     S-02 / E-02 category landing
 │   ├── saved/index.tsx                 C-3
 │   ├── bookings/index.tsx              C-4
@@ -112,10 +114,12 @@ apps/public-mobile/src/app/
 ├── sign-in.tsx                         C-6 (modal sheet presentation)
 ```
 
+**Scope.** Explore, Search and Results take `scope=beauty|events` as a route parameter; on Explore and Search it defaults to the last scope used (first launch: Beauty); on Results a missing `scope` means Beauty (as on the web) and Events is always named. `discovery.listings` is queried with `kind=LOCATION` (Beauty) or `kind=EVENT` (Events); the search API never returns both in one response for the app.
+
 The business app is a separate project (`apps/business-mobile`): `src/app/(tabs)/{index (Schedule), more}.tsx` today,
 with `calendar`, `check-in` and `sales` added by their stages (§6).
 
-**Implemented so far:** `(tabs)/index.tsx` (Explore: location, search entry, categories, groups of places), `search.tsx` (C-2, full-screen modal with a fade), `map.tsx` (S-03, pushed from Results), `results.tsx` (S-02, pushed over the tabs; also serves category pages as `?category=CODE`; the tab bar is covered rather than kept, a deviation from §3.1's `explore/` stack), `(tabs)/bookings.tsx` (appointments and, from 3 Dec 2026, the ticket wallet: offers sent to the person and their tickets), `ticket/[id]/index.tsx` (E-11 the ticket pass, pushed over the tabs) with `ticket/[id]/give.tsx` (E-13 give a ticket) and `ticket-offer/[id].tsx` (E-13 recipient side, accept or decline; the plan's `order/[id]?transfer=` deep link is not built, see G21), `(tabs)/account.tsx`, `sign-in.tsx` (modal) in `public-mobile`; Business mode (Schedule, More) moved to `apps/business-mobile` on 24 Nov 2026. The tab group is named `(tabs)` rather than `(consumer)`.
+**Implemented so far:** `(tabs)/index.tsx` (Explore: location, search entry, categories, groups of places), `search.tsx` (C-2, full-screen modal with a fade), `map.tsx` (S-03, pushed from Results), `results.tsx` (S-02, pushed over the tabs; also serves category pages as `?category=CODE`; the tab bar is covered rather than kept, a deviation from §3.1's `explore/` stack), `(tabs)/bookings.tsx` (appointments and, from 3 Dec 2026, the ticket wallet: offers sent to the person and their tickets), `ticket/[id]/index.tsx` (E-11 the ticket pass, pushed over the tabs) with `ticket/[id]/give.tsx` (E-13 give a ticket) and `ticket-offer/[id].tsx` (E-13 recipient side, accept or decline; the plan's `order/[id]?transfer=` deep link is not built, see G21), `(tabs)/account.tsx`, `sign-in.tsx` (modal) in `public-mobile`; Business mode (Schedule, More) moved to `apps/business-mobile` on 24 Nov 2026. The tab group is named `(tabs)` rather than `(consumer)`. **Status (3 Dec 2026):** built in `public-mobile`: the scope control (`ScopeTabs`, shared with Search and Saved through `useScope`), Explore with the Beauty and Events scopes (`components/marketplace/explore-beauty.tsx`, `explore-events.tsx`), Events in Search (suggestions and recents per scope) and Results (EventResultRow, date chips, no map pill), Saved with both scopes (the Events side is an empty state: the API saves places only), and a read-only event page (`e/[organizer]/[event].tsx`, E-05) whose one action opens the web page to buy. **Not built yet:** the ticket flow in the app (E-06…E-10), the organizer page (E-15), the "This weekend" and date-range chips, Events filters beyond the date, saving events.
 
 Template files removed in that change (kept here for the record): `src/app/explore.tsx`, `src/components/app-tabs.web.tsx` "Expo Starter" bar, `hint-row.tsx`, `web-badge.tsx`, starter images (A4).
 
@@ -125,8 +129,9 @@ Language prefix stays first (existing `[lang]` segment). Listing URLs reuse `dis
 
 | Path | Screen |
 |---|---|
-| `/{lang}` | C-1 Explore (web home) |
-| `/{lang}/search?q=&scope=&date=&…` | Results (list + map side by side ≥ 1024) |
+| `/{lang}` | C-1 Explore (web home), Beauty scope |
+| `/{lang}/events` | C-1 Explore, Events scope (a single event stays `/{lang}/events/{slug}`) |
+| `/{lang}/search?q=&scope=beauty&date=&…` | Results for one scope (`scope=events` for events; a missing `scope` means Beauty; list + map side by side ≥ 1024) |
 | `/{lang}/{city}/{category}` e.g. `/am/addis-ababa/hair-salons` | SEO category landing (S-02 / E-02) |
 | `/{lang}{slug_path}` e.g. `/en/addis-ababa/salon/abeba-beauty-bole` | S-04 venue profile |
 | `/{lang}/events/{slug}` | E-05 event page |
@@ -154,6 +159,7 @@ Language prefix stays first (existing `[lang]` segment). Listing URLs reuse `dis
 | After confirmation (booking/tickets) | "Done" dismisses the flow and **switches to the Bookings tab** showing the new item highlighted for 2 s; the profile/event page is removed from the stack |
 | Back (iOS swipe, Android back, header back) | Pops one level. Android back on a tab root (not Explore) → Explore; on Explore → exits. In flows: back = previous step; on step 1 = close (with confirmation if needed) |
 | Re-tapping the active tab | Scrolls to top; a second re-tap on Explore focuses search |
+| Switching scope (Explore, Search, Saved) | Tap the other scope. Same screen, no push: the content swaps in place with a 150 ms fade (instant with reduced motion). **Each scope keeps its own scroll position, filters and search text; the location is shared by both.** The last scope used is remembered on the device (first launch: Beauty). The scope is a route parameter (`?scope=beauty` or `?scope=events`), so a link, a notification or Back restores it |
 | Tab state | Each tab keeps its own stack and scroll position when switching tabs |
 | Predictive back (Android) | Disabled today (`predictiveBackGestureEnabled: false` in `app.json`); keep disabled until flows are tested with it |
 | Sign-in gating (DD10) | Browsing, search, profiles, event pages: open. Save, confirm booking, checkout, follow, review: open the sign-in sheet (C-6) and **continue the original action** after success |
@@ -167,19 +173,47 @@ Each spec: purpose · layout · content and data · actions · navigation · sta
 
 **Purpose.** Start any plan: search, browse by category or date, return to favourites, and see what's next.
 
-**Layout (360 dp, All scope):**
+**Scope control.** Two equal-width text tabs under the search field, **Beauty · Events** (`ScopeTabs`, [COMPONENT_GUIDELINES §5.3](COMPONENT_GUIDELINES.md), now two items), sticky with the search field. Exactly one is selected; **there is no "All"** (owner decision, 3 Dec 2026: the two are never mixed). Labels `explore.scope.beauty` and `explore.scope.events` (English "Beauty" and "Events"; Amharic strings are written with the rest of the catalogue). The search placeholder follows the scope ("Search services or places" / "Search events"). **Beauty** covers salons, barbers, spas, nail and lash studios, at-home professionals and other bookable services (`LOCATION` listings, [S-01](SERVICES_MARKETPLACE_DESIGN.md#s-01-explore--services-scope)); **Events** covers events, classes and workshops (`EVENT` listings including `CLASS_SERIES`, [E-01](EVENTS_MARKETPLACE_DESIGN.md#e-01-explore--events-scope)). Switching behaviour is in §4.
+
+**Layout, Beauty scope (360 dp):**
 ```
 ┌──────────────────────────────────────┐
 │ Bole, Addis Ababa ▾                  │  location selector (scrolls away)
 │ ┌──────────────────────────────────┐ │
-│ │ ⌕  Search services, places, events│ │  SearchField entry  ┐ sticky
+│ │ ⌕  Search services or places     │ │  SearchField entry  ┐ sticky
 │ └──────────────────────────────────┘ │                     │
-│  All    Services    Events           │  ScopeTabs          ┘
-│ ─────                                │
-│ ▌Tonight · ማታ 2:00 (20:00)            │  Next-up row (only if a plan is within 48 h)
+│  Beauty        Events                │  ScopeTabs          ┘
+│ ──────                               │
+│ ▌Tomorrow · ጠዋት 3:00 (9:00)           │  Next-up row (only if an appointment is within 48 h)
+│ ▌Box braids · Abeba Beauty Directions›│
+│                                      │
+│ (Hair) (Braids) (Nails) (Brows) (Ma… │  CategoryChips (`SERVICE`, most used first)
+│                                      │
+│ Top-rated near you           See all │  Section (title2)
+│ ┌────────────┐ ┌──────────          │  VenueCard rail
+│ │  2:1 image │ │                     │
+│ └────────────┘ └──────────          │
+│ Abeba Beauty · Bole                  │
+│ ★ 4.8 · from Br 350                  │
+│ …                                    │
+├──────────────────────────────────────┤
+│  Explore   Saved   Bookings  Account │  native tabs
+└──────────────────────────────────────┘
+```
+
+**Layout, Events scope (360 dp):**
+```
+┌──────────────────────────────────────┐
+│ Bole, Addis Ababa ▾                  │
+│ ┌──────────────────────────────────┐ │
+│ │ ⌕  Search events                 │ │  SearchField entry  ┐ sticky
+│ └──────────────────────────────────┘ │                     │
+│  Beauty        Events                │  ScopeTabs          ┘
+│                ──────                │
+│ ▌Tonight · ማታ 2:00 (20:00)            │  Next-up row (only if a ticket is within 48 h)
 │ ▌Addis Jazz Night      Show ticket › │
 │                                      │
-│ (Hair) (Braids) (Nails) (Music) (Ma… │  CategoryChips (mixed, most used first)
+│ (Today) (Weekend) (Music) (Food) (…  │  Date chips + CategoryChips (`EVENT`)
 │                                      │
 │ This weekend                 See all │  Section (title2)
 │ ┌────────────┐ ┌──────────          │  EventCard rail
@@ -188,27 +222,27 @@ Each spec: purpose · layout · content and data · actions · navigation · sta
 │ Sat, Tahsas 6 · ማታ 2:00               │
 │ Addis Jazz Night                     │
 │ Fendika · from Br 500                │
-│                                      │
-│ Top-rated near you           See all │  VenueCard rail
 │ …                                    │
 ├──────────────────────────────────────┤
-│  Explore   Saved   Bookings  Account │  native tabs
+│  Explore   Saved   Bookings  Account │
 └──────────────────────────────────────┘
 ```
 
 **Modules by scope** (order fixed; a module is hidden when it has fewer than 3 items, DD12; maximum 6 modules):
 
-| All | Services ([S-01](SERVICES_MARKETPLACE_DESIGN.md#s-01-explore--services-scope)) | Events ([E-01](EVENTS_MARKETPLACE_DESIGN.md#e-01-explore--events-scope)) |
-|---|---|---|
-| Next up (conditional) | Next up (appointments only) | Next up (tickets only) |
-| Category chips (mixed) | Category chips (`SERVICE`) | Date chips + category chips (`EVENT`) |
-| Book again (signed in, past visits) | Book again | From organizers you follow |
-| This weekend (events) | Top-rated near you | This weekend |
-| Top-rated near you (venues) | Available today | Popular in {city} |
-| Classes & workshops (events `CLASS_SERIES` + `EDUCATION`) | At-home professionals (if `AT_HOME_SERVICES` enabled) | Free events |
-| New on Beavent (venues) | New on Beavent | Online events |
+| Beauty ([S-01](SERVICES_MARKETPLACE_DESIGN.md#s-01-explore--services-scope)) | Events ([E-01](EVENTS_MARKETPLACE_DESIGN.md#e-01-explore--events-scope)) |
+|---|---|
+| Next up (appointments only) | Next up (tickets only) |
+| Category chips (`SERVICE`) | Date chips + category chips (`EVENT`) |
+| Book again (signed in, past visits) | From organizers you follow |
+| Top-rated near you | This weekend |
+| Available today | Popular in {city} |
+| At-home professionals (if `AT_HOME_SERVICES` enabled) | Classes & workshops (`CLASS_SERIES` + `EDUCATION`) |
+| New on Beavent | Free events · Online events |
 
-When the market has little inventory (pilot), modules that fall below 3 items disappear and a single "All places and events in Addis Ababa" vertical list (rows S-02/E-03 style) fills the screen instead — so the screen never shows one-card rails or a near-empty page.
+When a scope has little inventory (pilot), modules that fall below 3 items disappear and a single vertical list ("All places in Addis Ababa" or "All events in Addis Ababa", rows S-02 / E-03 style) fills the screen instead, so the screen never shows one-card rails or a near-empty page. If a scope has **no** listings in the area at all (expected for Events early in the pilot), it shows its EmptyState (see States), not empty rails.
+
+**Cross-over without mixing.** Beauty and events are linked from detail pages, not from a mixed feed: a venue profile shows "Events at this venue" when it has at least one upcoming event, and a salon masterclass links to the venue's profile.
 
 **Data.** `discovery.listings` via the Stage 8 search API (title, image, rating, `price_from_minor`, `next_available_at` / `next_starts_at`, `geo`, `admin_area_path`, `attributes`); the user's upcoming plans; saved items; categories `GET /v1/ref/categories`.
 
@@ -216,7 +250,7 @@ When the market has little inventory (pilot), modules that fall below 3 items di
 
 **States.**
 - Loading: skeleton of search field + chips + two rails (image boxes + 3 text bars). Search field and scope tabs are interactive immediately.
-- Empty market / no results for the area: EmptyState "Nothing listed in Kirkos yet" + "Show all of Addis Ababa".
+- Empty market / no results for the area (per scope): EmptyState "Nothing listed in Kirkos yet" (Beauty) or "No events in Kirkos yet" (Events) + "Show all of Addis Ababa". The scope control stays usable; Explore never jumps to the other scope by itself.
 - Error: ErrorState in the content area; search still works.
 - Offline: OfflineBanner; show the last cached feed (up to 24 h old) with "Updated 2 h ago" `caption`; Next up still works from the offline cache.
 - Signed out: no Book again / Following modules; nothing else changes.
@@ -229,10 +263,10 @@ When the market has little inventory (pilot), modules that fall below 3 items di
 
 **Purpose.** Find a specific thing fast, in any script.
 
-**Layout.** Active SearchField at top with Cancel; scope chips under it (All · Services · Events, preselected from Explore's scope); below, content depends on input:
-- **Empty input:** Recent searches (rows with a clock icon; "Clear" tertiary), Popular categories (chips), "Near me now" row (services open now nearby).
-- **Typing (≥ 2 Latin chars or 1 Ge'ez syllable):** suggestions grouped under `label` headers — Categories, Places, Events, Professionals — max 3 each, with the matched text in `bodyStrong`. Transliteration is handled server-side (doc 06 §5.5): "bole" and "ቦሌ" give the same results.
-- **Submit:** goes to Results (S-02 / E-03 depending on scope; All shows a mixed list with "Places" and "Events" sections, each with "See all").
+**Layout.** Active SearchField at top with Cancel; the same two scope tabs under it (**Beauty · Events**, preselected from Explore; there is no All); below, content depends on input:
+- **Empty input:** Recent searches (rows with a clock icon; "Clear" tertiary; this scope only), Popular categories (chips for the scope), and a quick row: "Near me now" (services open now nearby) in Beauty, "This weekend" in Events.
+- **Typing (≥ 2 Latin chars or 1 Ge'ez syllable):** suggestions grouped under `label` headers, max 3 each, with the matched text in `bodyStrong`: Beauty shows Categories, Places, Professionals; Events shows Categories, Events, Organizers. Transliteration is handled server-side (doc 06 §5.5): "bole" and "ቦሌ" give the same results.
+- **Submit:** goes to Results of the scope: S-02 (Beauty) or E-03 (Events). There is **no mixed results list**. When a query has no results in this scope, the empty state offers one tap to run the same search in the other scope ("Search 'jazz' in Events"), which switches the scope explicitly.
 
 **States.** No suggestions → "Search for '…'" row still submits. Network error while typing → keep showing recent searches, no error flash; error only on submit. Offline → "Search needs a connection" inline.
 
@@ -242,9 +276,9 @@ When the market has little inventory (pilot), modules that fall below 3 items di
 
 **Purpose.** Come back to places, events and professionals the user cares about.
 
-**Layout.** `tabRoot` header "Saved"; filter chips **All · Places · Events · Professionals** (only types the user has); content:
-- Events first when any are upcoming (sorted by date) as EventResultRows; then Places as VenueResultRows without the services sub-list; then Professionals as ListRows (avatar 56, name, venue name, "Book" `secondary` `sm` → booking flow with that professional preselected).
-- Past events move to a collapsed "Past events" section at the bottom.
+**Layout.** `tabRoot` header "Saved"; the same two scope tabs as Explore, **Beauty · Events** (the scope last used). A scope with nothing saved still shows, with its own empty state. There is no mixed list. Content:
+- **Beauty:** Places as VenueResultRows without the services sub-list, then Professionals as ListRows (avatar 56, name, venue name, "Book" `secondary` `sm` → booking flow with that professional preselected), as two sections under `label` headers.
+- **Events:** upcoming events first (sorted by date) as EventResultRows; past events move to a collapsed "Past events" section at the bottom.
 
 **States.** Signed out: EmptyState "Save places and events you like" + "Sign in" (`primary`). Empty: "Nothing saved yet" + "Tap the heart on any place or event to save it here." + "Explore". Offline: cached list, remove/save disabled with explanation. Sold-out/cancelled saved events show their StatusLabel.
 
@@ -253,6 +287,8 @@ When the market has little inventory (pilot), modules that fall below 3 items di
 ### 5.4 C-4 Bookings
 
 **Purpose.** Everything you have planned or done, appointments and tickets together.
+
+**Not a discovery screen.** Bookings keeps appointments and tickets on one timeline (DD2) and has **no scope tabs**: it is the person's own plans, not a feed to browse, and "what am I doing on Saturday?" is one question. The Appointments / Tickets chips below only filter that one list.
 
 **Layout:**
 ```
@@ -381,8 +417,8 @@ The language row shows each language in its own name; changing language re-rende
 | Need | Entry points |
 |---|---|
 | Search | Explore search field (C-1); re-tap Explore tab; web header search; "See all" links into results |
-| Book a service | Venue profile "Book now"; a service row's add control; VenueResultRow service lines; Saved professional "Book"; Bookings "Book again" |
-| Buy tickets | Event page "Get tickets"; EventCard → page; organizer profile event rows; notification links |
+| Book a service | Explore, Beauty scope; venue profile "Book now"; a service row's add control; VenueResultRow service lines; Saved professional "Book"; Bookings "Book again" |
+| Buy tickets | Explore, Events scope; event page "Get tickets"; EventCard → page; organizer profile event rows; notification links |
 | Manage an appointment | Bookings → S-11; reminder notifications/SMS; confirmation "Done" |
 | Show a ticket | Bookings Next up "Show ticket"; Bookings → order → pass; ticket delivery link; works offline |
 | Profile & account | Account tab; avatar in web header |

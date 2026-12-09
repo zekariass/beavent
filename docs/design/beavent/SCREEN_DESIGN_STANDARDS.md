@@ -22,7 +22,7 @@ If a fourth level seems necessary (a sub-sub-heading, a coloured callout inside 
 Choose a template before designing a screen. Each journey spec names its template.
 
 ### 2.1 Feed (Explore)
-**Anatomy:** location row → search entry → scope tabs (sticky) → optional Next-up row → chip row → sections of rails (max 6) → end.
+**Anatomy:** location row → search entry → scope tabs, Beauty · Events (sticky; one scope at a time, never mixed) → optional Next-up row → chip row → sections of rails (max 6) → end.
 **Rules:** a rail needs ≥ 3 items (DD12); no section has more than one "See all"; no banners or promos above the first rail except a single system Banner (offline, service notice); the first viewport on a 360 × 640 phone shows the search field, the scope tabs, the chip row and the start of the first rail.
 
 ### 2.2 Results list
