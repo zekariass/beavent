@@ -2,7 +2,7 @@
 
 Both apps were run as Expo web builds (public app and business app, Metro dev server) against a throwaway mock API that answered the
 shapes of the contract (not committed). Every screen was captured at 390 and 320 px wide, light and dark, English and Amharic (four
-looks per width), looked at, and compared with the matching Figma frame (`docs/design/figma-export/`, owner's checkout). A 200 % font
+looks per width), looked at. Only the Figma frame EV5 (ticket cancelled) was opened for comparison; the other screens were checked against the written standard, not frame by frame. A 200 % font
 scale was approximated by doubling every text size and line height in the page (the browser has no system font scale), on the order
 screen and the checkout review (and, at 390 px, on the ticket pass). No PNG is committed.
 
