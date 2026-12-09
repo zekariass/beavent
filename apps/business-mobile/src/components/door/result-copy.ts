@@ -2,6 +2,7 @@ import { formatDualTime, type DisplayPreferences } from "@beavent/calendar";
 import { localized, type Language, type MessageKey, type Translate } from "@beavent/i18n";
 
 import { opensAt } from "@/door/decide";
+import { enteredLine } from "@/door/entered";
 import { DEFAULT_ZONE } from "@/lib/when";
 import type { ScanFailure, ScanOutcome, DoorManifestOccurrence } from "@/door/types";
 
@@ -43,6 +44,13 @@ export function outcomeCopy(
     timeZone: occurrence?.timezone || DEFAULT_ZONE,
   };
   const lines: string[] = [];
+  // When, where and by whom the ticket first came in: the server's answer, else the time this phone knows.
+  const who = (o: ScanOutcome): string =>
+    o.earlier
+      ? enteredLine(o.earlier, t, ctx.display, occurrence?.timezone)
+      : o.firstAdmittedAt
+        ? enteredLine({ at: o.firstAdmittedAt }, t, ctx.display, occurrence?.timezone)
+        : "";
   let tone: ResultTone;
   let icon: ResultCopy["icon"];
   let title: string;
@@ -67,10 +75,10 @@ export function outcomeCopy(
       lines.push(
         outcome.detail === "REENTRY_NOT_ALLOWED"
           ? t("door.detail.noReentry")
-          : outcome.firstAdmittedAt
-            ? t("door.detail.alreadyAt", { time: time(outcome.firstAdmittedAt, display) })
-            : "",
+          : who(outcome) || t("door.who.unknownTime"),
       );
+      // The staff member decides at the gate: the name on the ticket is what to compare with the person in front.
+      if (outcome.detail !== "REENTRY_NOT_ALLOWED") lines.push(t("door.who.check"));
       break;
     case "NOT_FOUND":
       [tone, icon, title] = ["danger", "error", t("door.result.notFound")];
@@ -103,6 +111,7 @@ export function outcomeCopy(
           ? t("door.detail.conflictDouble")
           : t("door.detail.conflictExit"),
       );
+      if (outcome.detail === "OFFLINE_DOUBLE_ADMISSION") lines.push(who(outcome));
       break;
   }
   const ticket = [

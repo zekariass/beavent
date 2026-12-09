@@ -3565,6 +3565,16 @@ export const en = {
   "portal.embed.copied": "Copied",
   "portal.embed.preview": "Open the form",
   "portal.embed.noPlace": "Turn on online booking for a place first, then the code appears here.",
+  "door.who.enteredFull": "Entered at {time} at {gate} by {name}",
+  "door.who.enteredGate": "Entered at {time} at {gate}",
+  "door.who.enteredBy": "Entered at {time} by {name}",
+  "door.who.enteredTime": "Entered at {time}",
+  "door.who.unknownTime": "This ticket was used earlier. The time is not known on this phone.",
+  "door.who.check": "Check the name before letting anyone in.",
+  "door.who.atGate": "at {gate}",
+  "door.who.byName": "by {name}",
+  "door.pair.staff": "Your name (optional)",
+  "door.pair.staffHelp": "Shown to your team when you let someone in. For example Abel T.",
 } as const;
 
 export type MessageKey = keyof typeof en;

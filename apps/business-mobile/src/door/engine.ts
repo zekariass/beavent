@@ -28,6 +28,7 @@ import type {
   DoorPaired,
   DoorScanInput,
   DoorScanReport,
+  EarlierAdmission,
   ScanAttempt,
   ScanOutcome,
   ScanRecord,
@@ -299,6 +300,7 @@ export class DoorEngine {
   async pair(
     code: string,
     gateName?: string,
+    staffName?: string,
   ): Promise<
     { ok: true } | { ok: false; error: "invalid" | "rateLimited" | "network" | "server" }
   > {
@@ -310,6 +312,7 @@ export class DoorEngine {
         platform,
         appVersion,
         ...(gateName?.trim() ? { gateName: gateName.trim() } : {}),
+        ...(staffName?.trim() ? { staffName: staffName.trim() } : {}),
       });
       this.session = {
         credential: paired.credential,
@@ -605,8 +608,29 @@ export class DoorEngine {
         serial: decision.entry?.serial,
         entryCount: decision.admission?.entryCount,
         firstAdmittedAt: decision.admission?.firstAdmittedAt,
+        earlier: this.earlierOf(decision.admission, occurrence?.timezone),
         queued: true,
       },
+    };
+  }
+
+  /**
+   * Who let a ticket in first, as far as this phone knows (what the server said about it, or this phone's own gate and
+   * staff member when it was this phone). The staff name is often unknown offline: it is simply left out.
+   */
+  private earlierOf(
+    admission: Admission | undefined,
+    timezone: string | undefined,
+  ): EarlierAdmission | undefined {
+    if (!admission?.firstAdmittedAt) return undefined;
+    const device = this.session?.device;
+    const gate = admission.gate ?? (admission.own ? device?.gateName : undefined);
+    const staffName = admission.staffName ?? (admission.own ? device?.staffName : undefined);
+    return {
+      at: admission.firstAdmittedAt,
+      ...(timezone ? { timezone } : {}),
+      ...(gate ? { gate } : {}),
+      ...(staffName ? { staffName } : {}),
     };
   }
 
@@ -902,15 +926,27 @@ function wire(
 }
 
 /**
- * A scan as it is written to the phone's storage (security review SEC-13): the holder's name in the server's answer is
- * shown once on the screen and never written down, so a lost phone's files hold no names (the manifest never had any).
+ * A scan as it is written to the phone's storage (security review SEC-13): the holder's name in the server's answer (and the
+ * name of the staff member who let the ticket in first) is shown once on the screen and never written down, so a lost
+ * phone's files hold no names (the manifest never had any).
  */
 function stored(record: ScanRecord): ScanRecord {
-  const ticket = record.server?.ticket;
-  if (!ticket || ticket.holderName === undefined) return record;
-  const kept = { ...ticket };
-  delete kept.holderName;
-  return { ...record, server: { ...record.server!, ticket: kept } };
+  const server = record.server;
+  if (!server) return record;
+  const ticket = server.ticket;
+  const earlier = server.earlierAdmission;
+  if (ticket?.holderName === undefined && earlier?.staffName === undefined) return record;
+  const kept: NonNullable<ScanRecord["server"]> = { ...server };
+  if (ticket && ticket.holderName !== undefined) {
+    const { holderName: _name, ...rest } = ticket;
+    kept.ticket = rest;
+  }
+  // The name of the staff member who scanned first is a person's name too: shown once, not written down.
+  if (earlier && earlier.staffName !== undefined) {
+    const { staffName: _staff, ...rest } = earlier;
+    kept.earlierAdmission = rest;
+  }
+  return { ...record, server: kept };
 }
 
 function applyAnswer(record: ScanRecord, answer: DoorScanReport["results"][number]): ScanRecord {
@@ -924,6 +960,7 @@ function applyAnswer(record: ScanRecord, answer: DoorScanReport["results"][numbe
       replay: answer.replay,
       entryCount: answer.entryCount,
       firstAdmittedAt: answer.firstAdmittedAt,
+      earlierAdmission: answer.earlierAdmission,
       ticket: answer.ticket,
     },
   };
@@ -941,6 +978,7 @@ function outcomeOf(record: ScanRecord, source: ScanOutcome["source"]): ScanOutco
     ticketType: s.ticket?.ticketType,
     entryCount: s.entryCount,
     firstAdmittedAt: s.firstAdmittedAt,
+    earlier: s.earlierAdmission,
     queued: false,
   };
 }

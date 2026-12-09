@@ -19,6 +19,11 @@ export interface Admission {
   state: "INSIDE" | "OUTSIDE";
   entryCount: number;
   firstAdmittedAt?: string;
+  /** Where and by whom the first entry was scanned, when the server said so (it answers `earlierAdmission`). */
+  gate?: string;
+  staffName?: string;
+  /** This phone let the person in first: its own gate and staff member are the answer, whatever the server said. */
+  own?: boolean;
 }
 
 const keyOf = (ticketId: string, occurrenceId: string | undefined) =>
@@ -51,6 +56,9 @@ export function foldAdmissions(records: Iterable<ScanRecord>): Map<string, Admis
           state: "INSIDE",
           entryCount: r.server?.entryCount ?? (current?.entryCount ?? 0) + 1,
           firstAdmittedAt: current?.firstAdmittedAt ?? r.server?.firstAdmittedAt ?? r.scannedAt,
+          gate: current?.gate,
+          staffName: current?.staffName,
+          own: current?.own ?? result === "ADMITTED",
         });
         break;
       case "EXITED":
@@ -58,6 +66,9 @@ export function foldAdmissions(records: Iterable<ScanRecord>): Map<string, Admis
           state: "OUTSIDE",
           entryCount: current?.entryCount ?? r.server?.entryCount ?? 1,
           firstAdmittedAt: current?.firstAdmittedAt ?? r.server?.firstAdmittedAt,
+          gate: current?.gate,
+          staffName: current?.staffName,
+          own: current?.own,
         });
         break;
       case "ALREADY_INSIDE":
@@ -66,6 +77,9 @@ export function foldAdmissions(records: Iterable<ScanRecord>): Map<string, Admis
           state: detail === "REENTRY_NOT_ALLOWED" ? "OUTSIDE" : "INSIDE",
           entryCount: r.server?.entryCount ?? current?.entryCount ?? 1,
           firstAdmittedAt: current?.firstAdmittedAt ?? r.server?.firstAdmittedAt,
+          gate: current?.gate ?? r.server?.earlierAdmission?.gate,
+          staffName: current?.staffName ?? r.server?.earlierAdmission?.staffName,
+          own: current?.own,
         });
         break;
       case "CONFLICT":
@@ -75,6 +89,9 @@ export function foldAdmissions(records: Iterable<ScanRecord>): Map<string, Admis
             state: "INSIDE",
             entryCount: current?.entryCount ?? r.server?.entryCount ?? 1,
             firstAdmittedAt: current?.firstAdmittedAt ?? r.server?.firstAdmittedAt,
+            gate: current?.gate ?? r.server?.earlierAdmission?.gate,
+            staffName: current?.staffName ?? r.server?.earlierAdmission?.staffName,
+            own: current?.own,
           });
         break;
       default:

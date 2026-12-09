@@ -22,6 +22,7 @@ import { View } from "react-native";
 
 import { useEvent } from "@/access/use-event";
 import { Line } from "@/components/line";
+import { whoTail } from "@/door/entered";
 import { problemText } from "@/lib/money";
 import { whenOf } from "@/lib/when";
 
@@ -152,10 +153,12 @@ function ConflictLine({ conflict: c, onPress }: { conflict: Conflict; onPress: (
           device: c.first.deviceName,
           time: time(c.first.scannedAt),
         }),
+        whoTail(c.first, t),
         t("door.conflicts.screen.second", {
           device: c.second.deviceName,
           time: time(c.second.scannedAt),
         }),
+        whoTail(c.second, t),
         decided ?? "",
       ]
         .filter(Boolean)
@@ -254,6 +257,7 @@ function DecideSheet({
                   device: c.first.deviceName,
                   time: time(c.first.scannedAt),
                 })}
+                subtitle={whoTail(c.first, t) || undefined}
                 selected={decision === "FIRST_STANDS"}
                 onPress={() => setDecision("FIRST_STANDS")}
               />
@@ -262,6 +266,7 @@ function DecideSheet({
                   device: c.second.deviceName,
                   time: time(c.second.scannedAt),
                 })}
+                subtitle={whoTail(c.second, t) || undefined}
                 selected={decision === "SECOND_STANDS"}
                 onPress={() => setDecision("SECOND_STANDS")}
               />
