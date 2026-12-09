@@ -91,7 +91,7 @@ export function entriesOf(
  * event's own zone, what the person may do there and how they hold it. One opens the event's door screen. People whose
  * business role manages events also get "All events" (the organizer's list).
  */
-export function MyDoorEvents() {
+export function MyDoorEvents({ titled = true }: { titled?: boolean } = {}) {
   const { t, display } = useApp();
   const router = useRouter();
   const { value, reload } = useAccess();
@@ -102,13 +102,13 @@ export function MyDoorEvents() {
   if (value.state === "signed-out") return null;
   if (value.state === "loading")
     return (
-      <Section title={t("door.mine.title")}>
+      <Section title={titled ? t("door.mine.title") : undefined}>
         <SkeletonRows count={2} />
       </Section>
     );
   if (value.state === "error")
     return (
-      <Section title={t("door.mine.title")}>
+      <Section title={titled ? t("door.mine.title") : undefined}>
         <Banner tone="danger">{t("door.mine.error")}</Banner>
         <Button variant="secondary" label={t("action.retry")} onPress={reload} />
       </Section>
@@ -127,7 +127,7 @@ export function MyDoorEvents() {
   ) : null;
   if (entries.length === 0 && !organizes)
     return (
-      <Section title={t("door.mine.title")}>
+      <Section title={titled ? t("door.mine.title") : undefined}>
         {partial ?? (
           <EmptyState title={t("door.mine.empty.title")} body={t("door.mine.empty.body")} />
         )}
@@ -135,7 +135,7 @@ export function MyDoorEvents() {
     );
 
   return (
-    <Section title={t("door.mine.title")}>
+    <Section title={titled ? t("door.mine.title") : undefined}>
       {partial}
       <Group>
         {entries.map((e) => {
