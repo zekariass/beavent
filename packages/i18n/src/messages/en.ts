@@ -3037,6 +3037,26 @@ export const en = {
     "{count, plural, one {# booking or order} other {# bookings and orders}}, {revenue}",
   "portal.marketing.conv.note":
     "Counted when someone books or buys within a few days after opening the link in a message; the last link they opened gets the credit. Also reached counts the bookings of people who were sent a message in that time, opened or not, so it is less certain. Refunds and cancellations are not subtracted.",
+  "booking.time.with": "With",
+  "booking.taken.title": "That time was just taken",
+  "booking.taken.body": "Someone booked {time} a moment ago. Here are the closest times.",
+  "booking.taken.closest": "Closest times",
+  "booking.taken.none": "There are no other free times this week.",
+  "booking.taken.pick": "Pick a new time",
+  "booking.review.allIn": "Total, all-in",
+  "booking.review.dueNow": "Due now: {amount}",
+  "booking.done.addToCalendar": "Add to calendar",
+  "bookings.offline": "You're offline. Tickets still open here; appointments need a connection.",
+  "bookings.empty.explore": "Explore",
+  "bookings.empty.sameNumber":
+    "Bought tickets without an account? Sign in with the same phone number to see them.",
+  "payment.amount": "Amount",
+  "payment.held": "Your time is held for {time}",
+  "payment.step.open": "Open the payment page",
+  "payment.step.approve": "Approve the payment",
+  "payment.step.confirm": "We confirm here, no need to refresh",
+  "payment.openPage": "Open the payment page",
+  "payment.backToBooking": "Back to booking",
 } as const;
 
 export type MessageKey = keyof typeof en;

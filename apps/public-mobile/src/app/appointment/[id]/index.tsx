@@ -18,6 +18,7 @@ import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-rou
 import { useCallback, useEffect, useState } from "react";
 import { Linking, View } from "react-native";
 
+import { PaymentWaiting } from "@/components/booking/payment-waiting";
 import { AskForRefund } from "@/components/refund/ask-for-refund";
 import { ReviewForm } from "@/components/reviews/review-form";
 import { enablePush, pushState, type PushState } from "@/lib/push";
@@ -107,10 +108,9 @@ export default function AppointmentScreen() {
   const waiting = reviews?.pending.some((p) => p.appointmentId === a.id) ?? false;
   const written = reviews?.reviews.find((r) => r.appointmentId === a.id);
   const finished = ["CANCELLED", "DECLINED", "EXPIRED", "COMPLETED", "NO_SHOW"].includes(a.status);
-  const heldUntil = a.payment?.expiresAt ? formatDualTime(a.payment.expiresAt, prefs).primary : "";
   const banner =
     a.status === "PENDING_PAYMENT" && a.payment?.state !== "EXPIRED"
-      ? { tone: "info" as const, text: t("appointment.payBanner", { time: heldUntil }) }
+      ? null
       : a.status === "REQUESTED"
         ? { tone: "info" as const, text: t("appointment.requested", { name: business }) }
         : a.status === "DECLINED"
@@ -166,6 +166,9 @@ export default function AppointmentScreen() {
   return (
     <Screen edges={[]}>
       <Stack.Screen options={{ title: t("appointment.title") }} />
+      {a.status === "PENDING_PAYMENT" && a.payment && a.payment.state !== "EXPIRED" ? (
+        <PaymentWaiting payment={a.payment} busy={busy} onPay={pay} onCheck={checkPaid} />
+      ) : null}
       <View style={{ gap: space[1] }}>
         <Text role="label" tone="muted">
           {t(`status.${a.status}`)}
@@ -186,26 +189,6 @@ export default function AppointmentScreen() {
       {banner ? <Banner tone={banner.tone}>{banner.text}</Banner> : null}
       {refundText ? <Banner tone="info">{refundText}</Banner> : null}
       {error ? <Banner tone="danger">{error}</Banner> : null}
-      {a.status === "PENDING_PAYMENT" && a.payment && a.payment.state !== "EXPIRED" ? (
-        <View style={{ gap: space[3] }}>
-          <Button
-            block
-            loading={busy}
-            label={t("payment.payNow", {
-              amount: price(a.payment.dueNowMinor, a.payment.currency, language),
-            })}
-            onPress={pay}
-          />
-          <Button
-            block
-            variant="secondary"
-            disabled={busy}
-            label={t("payment.checkAgain")}
-            onPress={checkPaid}
-          />
-        </View>
-      ) : null}
-
       {a.status !== "PENDING_PAYMENT" && a.status !== "REQUESTED" ? (
         <AskForRefund appointmentId={a.id} business={business} />
       ) : null}
