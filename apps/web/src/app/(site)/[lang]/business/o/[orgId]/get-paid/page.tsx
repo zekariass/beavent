@@ -1,5 +1,6 @@
 import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
 import { calendarLanguage } from "@beavent/venue";
+import Link from "next/link";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, publicApi, unwrap } from "@/lib/business/session";
 import { Section, listClass } from "@/components/business/ui";
@@ -86,7 +87,15 @@ export default async function GetPaidPage({
               : t("getPaid.notReady.account")}
         </p>
         {setup.organizationStatus !== "VERIFIED" && (
-          <p className="bv-type-caption text-fg-muted">{t("getPaid.business.hint")}</p>
+          <p className="bv-type-caption text-fg-muted">
+            {t("getPaid.business.hint")}{" "}
+            <Link
+              href={`/${language}/business/o/${orgId}/verification`}
+              className="bv-type-label inline-flex min-h-11 items-center text-fg underline underline-offset-4"
+            >
+              {t("getPaid.business.open")}
+            </Link>
+          </p>
         )}
       </Section>
 
