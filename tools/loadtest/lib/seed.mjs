@@ -7,8 +7,8 @@ import { config, REPO, ROOT } from "./env.mjs";
 import * as db from "./db.mjs";
 
 /** A business with a menu, a stylist and opening hours: what search and availability need. Owner token included. */
-export async function seedBusiness(name) {
-  const owner = await signIn("MOBILE_APP");
+export async function seedBusiness(name, ownerPhone) {
+  const owner = await signIn("MOBILE_APP", ownerPhone);
   const token = owner.token;
   const categories = await api("GET", "/v1/ref/categories?kind=BUSINESS");
   const hair = categories.items.find((c) => c.code === "HAIR_SALON") ?? categories.items[0];
@@ -286,12 +286,15 @@ export async function seedEvent(name, tickets, { organizer } = {}) {
     types[t.name] = made.id;
   }
   await api("POST", `${base}/${event.id}/submit`, {}, owner.token);
+  // A verified organizer's event is published at once and is no longer waiting for review (409): that is fine.
   await api(
     "POST",
     `/v1/admin/events/${event.id}/decision`,
     { decision: "APPROVE", reason: "Clear and complete." },
     await staffToken(),
-  );
+  ).catch((error) => {
+    if (error.status !== 409) throw error;
+  });
   const listed = await api("GET", `/v1/public/events/${owner.orgSlug}/${event.slug}/tickets`);
   return {
     owner,
