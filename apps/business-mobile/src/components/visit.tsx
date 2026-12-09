@@ -1,7 +1,15 @@
 import type { Schemas } from "@beavent/api-client";
-import { formatEthiopianTime, formatStandardTime, toEthiopianTime, zoned } from "@beavent/calendar";
+import {
+  defaultDisplayPreferences,
+  formatDualTime,
+  formatEthiopianTime,
+  formatStandardTime,
+  toEthiopianTime,
+  zoned,
+} from "@beavent/calendar";
 import { Banner, Button, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
+import { calendarLanguage } from "@beavent/venue";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
@@ -20,6 +28,13 @@ export function useRange(zone: string) {
       ethiopian: language === "am" ? `${et(a.hour, a.minute)}–${et(b.hour, b.minute)}` : null,
     };
   };
+}
+
+/** A moment (epoch ms) as a clock time in the location's zone, the reader's own convention first (DD7). */
+export function useClockText(zone: string) {
+  const { language } = useApp();
+  return (at: number) =>
+    formatDualTime(at, defaultDisplayPreferences(calendarLanguage(language), zone)).primary;
 }
 
 /** The service's current name in the reader's language, else the name it was booked under. */

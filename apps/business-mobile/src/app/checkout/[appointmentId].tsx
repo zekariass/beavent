@@ -18,6 +18,7 @@ import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 
 import { DoneView, useMethodLabel } from "@/components/counter/done";
+import { ProblemState } from "@/components/problem-state";
 import { PaymentSection, usePayment } from "@/components/counter/payment";
 import { ProductPicker, sellables, type Sellable } from "@/components/counter/product-picker";
 import { useLoaded } from "@/hooks/use-loaded";
@@ -38,14 +39,27 @@ export default function CheckoutScreen() {
   const { api, t, language } = useApp();
   const router = useRouter();
   const workspace = useWorkspace();
+  const [failed, setFailed] = useState<"error" | "offline" | null>(null);
   const [loaded, load] = useLoaded(
     useCallback(async (): Promise<{ bill: Bill; products: Sellable[] } | "error" | null> => {
       if (workspace.state !== "ready") return null;
       const orgId = workspace.orgId;
-      const { data } = await api.GET("/v1/orgs/{orgId}/appointments/{appointmentId}/checkout", {
-        params: { path: { orgId, appointmentId: appointmentId! } },
-      });
-      if (!data) return "error";
+      setFailed(null);
+      let data: Bill | undefined;
+      try {
+        data = (
+          await api.GET("/v1/orgs/{orgId}/appointments/{appointmentId}/checkout", {
+            params: { path: { orgId, appointmentId: appointmentId! } },
+          })
+        ).data;
+      } catch {
+        setFailed("offline");
+        return "error";
+      }
+      if (!data) {
+        setFailed("error");
+        return "error";
+      }
       // Goods for sale at the visit's location; staff who may not list products just get no section.
       const { data: catalogue } = await api.GET("/v1/orgs/{orgId}/products", {
         params: { path: { orgId }, query: { locationId: data.locationId } },
@@ -70,8 +84,12 @@ export default function CheckoutScreen() {
     return (
       <Screen edges={[]}>
         <Stack.Screen options={{ title: t("counter.checkout.title") }} />
-        <Banner tone="danger">{t("error.generic")}</Banner>
-        <Button block variant="secondary" label={t("action.retry")} onPress={load} />
+        <ProblemState
+          title={t("counter.checkout.errorTitle")}
+          body={failed === "offline" ? t("error.offline") : t("counter.checkout.errorBody")}
+          retryLabel={t("action.retry")}
+          onRetry={load}
+        />
       </Screen>
     );
   return (
@@ -224,9 +242,14 @@ function CheckoutForm({
   return (
     <Screen edges={[]}>
       <Stack.Screen options={{ title: t("counter.checkout.title") }} />
-      <Text role="body" tone="muted">
-        {t("counter.checkout.visit", { reference: bill.reference, name: bill.customerName ?? "" })}
-      </Text>
+      <View style={{ gap: space[1] }}>
+        <Text role="title1" accessibilityRole="header">
+          {bill.customerName ?? bill.reference}
+        </Text>
+        <Text role="caption" tone="muted" numeric>
+          {bill.reference}
+        </Text>
+      </View>
 
       <Section title={t("counter.checkout.bill")}>
         <View>
@@ -270,9 +293,16 @@ function CheckoutForm({
           ))}
           <BillRow
             money={money}
-            label={t("counter.checkout.due")}
+            label={tipTotal > 0 ? t("counter.checkout.subtotal") : t("counter.checkout.due")}
             amount={bill.dueMinor - discountMinor + goodsTotal}
+            strong={tipTotal === 0}
           />
+          {tipTotal > 0 ? (
+            <>
+              <BillRow money={money} label={t("counter.checkout.tip")} amount={tipTotal} />
+              <BillRow money={money} label={t("counter.checkout.totalToPay")} amount={owe} strong />
+            </>
+          ) : null}
           <Divider inset={0} />
         </View>
       </Section>
@@ -414,11 +444,13 @@ function BillRow({
   label,
   amount,
   muted,
+  strong,
   money,
 }: {
   label: string;
   amount: number;
   muted?: boolean;
+  strong?: boolean;
   money: (minor: number) => string;
 }) {
   return (
@@ -432,10 +464,10 @@ function BillRow({
           paddingVertical: space[3],
         }}
       >
-        <Text role="body" tone={muted ? "muted" : "default"}>
+        <Text role={strong ? "labelStrong" : "body"} tone={muted ? "muted" : "default"}>
           {label}
         </Text>
-        <Text role="body" tone={muted ? "muted" : "default"} numeric>
+        <Text role={strong ? "labelStrong" : "body"} tone={muted ? "muted" : "default"} numeric>
           {amount < 0 ? `−${money(-amount)}` : money(amount)}
         </Text>
       </View>

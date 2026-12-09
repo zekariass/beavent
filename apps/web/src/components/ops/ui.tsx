@@ -32,6 +32,26 @@ const toneOf = (status: string) =>
 /** "AWAITING_INFO" → "Awaiting info" (the raw code stays available as a tooltip). */
 const humanize = (code: string) => code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, " ");
 
+/** A status label in a tone (the label is always text: colour is never the only signal). */
+export function Pill({
+  tone,
+  children,
+  title,
+}: {
+  tone: keyof typeof tones;
+  children: ReactNode;
+  title?: string;
+}) {
+  return (
+    <span
+      title={title}
+      className={`rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap ${tones[tone]}`}
+    >
+      {children}
+    </span>
+  );
+}
+
 export function Badge({ status }: { status: string }) {
   return (
     <span

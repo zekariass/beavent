@@ -11,6 +11,7 @@ export type Workspace =
       state: "ready";
       orgId: string;
       orgName: string;
+      orgSlug: string;
       location: Schemas["Location"];
       locations: Schemas["Location"][];
     };
@@ -44,6 +45,7 @@ export function useWorkspace(attempt = 0): Workspace {
             state: "ready",
             orgId: org.orgId,
             orgName: org.orgName,
+            orgSlug: org.orgSlug,
             location: locations[0],
             locations,
           });
