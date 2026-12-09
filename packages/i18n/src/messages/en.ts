@@ -3610,6 +3610,10 @@ export const en = {
   "portal.events.cover.altEn": "Picture description in English",
   "portal.events.cover.saveAlt": "Save description",
   "portal.events.cover.altSaved": "Picture description saved.",
+  "auth.problem.rateLimitedWait":
+    "Please wait a moment before asking for another code, then try again.",
+  "auth.problem.rateLimitedDaily":
+    "Too many codes have been sent to this number or from this phone today. Try again tomorrow, or contact Beavent support.",
 } as const;
 
 export type MessageKey = keyof typeof en;

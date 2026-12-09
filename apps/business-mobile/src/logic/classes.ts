@@ -10,6 +10,8 @@ export interface ClassView {
   start: string;
   end: string;
   eventStatus: string;
+  /** This date's own state (`SCHEDULED`, `POSTPONED`, `CANCELLED`, `COMPLETED`, an open text); older servers do not send it. */
+  state?: string;
   capacity?: number | null;
   placesLeft?: number | null;
 }
@@ -70,15 +72,20 @@ export function placesOf(cls: Pick<ClassView, "capacity" | "placesLeft">): {
 const STATES = ["DRAFT", "SALES_PAUSED", "POSTPONED", "CANCELLED"] as const;
 export type ClassState = (typeof STATES)[number];
 
-/** The state to name on a row (the status is an open text: an unknown one is not named), or null for a normal date. */
-export function stateOf(cls: Pick<ClassView, "eventStatus">): ClassState | null {
+/**
+ * The state to name on a row (both are open texts: an unknown one is not named), or null for a normal date. The date's own
+ * state wins, since one cancelled or postponed date of a series says more than the event's status; the event's status
+ * (draft, sales paused, or all of it cancelled) is the fallback, and what older servers send.
+ */
+export function stateOf(cls: Pick<ClassView, "eventStatus" | "state">): ClassState | null {
+  if (cls.state === "CANCELLED" || cls.state === "POSTPONED") return cls.state;
   return (STATES as readonly string[]).includes(cls.eventStatus)
     ? (cls.eventStatus as ClassState)
     : null;
 }
 
 /** A cancelled or postponed date takes no places: its row shows the state and no count. */
-export const takesPlaces = (cls: Pick<ClassView, "eventStatus">): boolean => {
+export const takesPlaces = (cls: Pick<ClassView, "eventStatus" | "state">): boolean => {
   const state = stateOf(cls);
   return state !== "CANCELLED" && state !== "POSTPONED";
 };
