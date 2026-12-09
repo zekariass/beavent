@@ -280,9 +280,6 @@ export default function TicketPassScreen() {
         </View>
       ) : kind === "taken" ? (
         <View style={{ gap: space[3] }}>
-          <Text role="title2" tone="danger" accessibilityRole="header">
-            {t("tickets.pass.notValid")}
-          </Text>
           <Banner tone="danger">
             {t(`events.ticket.void.${ticket.status as "REFUNDED" | "CANCELLED" | "VOID"}`)}
           </Banner>
