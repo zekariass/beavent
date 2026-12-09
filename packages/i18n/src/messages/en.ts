@@ -3575,6 +3575,15 @@ export const en = {
   "door.who.byName": "by {name}",
   "door.pair.staff": "Your name (optional)",
   "door.pair.staffHelp": "Shown to your team when you let someone in. For example Abel T.",
+  "portal.embed.stepUp.why":
+    "Changing the websites that may show your booking form needs a fresh code, so nobody else can add theirs.",
+  "portal.embed.confirm": "Confirm and save",
+  "portal.events.cover.altHint":
+    "Describe the picture for people who cannot see it, in a few words. Optional; shown instead of the picture for screen readers.",
+  "portal.events.cover.altAm": "Picture description in Amharic",
+  "portal.events.cover.altEn": "Picture description in English",
+  "portal.events.cover.saveAlt": "Save description",
+  "portal.events.cover.altSaved": "Picture description saved.",
 } as const;
 
 export type MessageKey = keyof typeof en;

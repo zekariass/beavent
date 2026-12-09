@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import {
   Field,
   FormMessage,
@@ -8,6 +8,9 @@ import {
   inputClass,
   secondaryButtonClass,
 } from "@/components/business/ui";
+import type { Language } from "@beavent/i18n";
+import { StepUpFields } from "@/components/business/StepUpFields";
+import { translator } from "@/lib/i18n";
 import { embedSnippet, type EmbedColorMode, type EmbedLanguage } from "@/lib/embed";
 import { saveEmbedSettings, type EmbedFormState } from "./actions";
 
@@ -28,7 +31,7 @@ export function EmbedForm({
   frameTitle,
   labels,
 }: {
-  language: string;
+  language: Language;
   orgId: string;
   business: string;
   siteOrigin: string | null;
@@ -37,10 +40,15 @@ export function EmbedForm({
   frameTitle: string;
   labels: Record<string, string>;
 }) {
-  const [state, action, pending] = useActionState(
-    saveEmbedSettings.bind(null, language, orgId),
-    {} as EmbedFormState,
-  );
+  const t = translator(language);
+  // Submitted by hand, so what was typed stays when the answer is "a fresh code first" (a form action clears the fields).
+  const [state, setState] = useState<EmbedFormState>({});
+  const [pending, start] = useTransition();
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    start(async () => setState(await saveEmbedSettings(language, orgId, state, form)));
+  };
   // The snippet shows what is saved (the server's answer once there is one), not what is half typed.
   const saved: Values = {
     origins: state.done ? (state.origins ?? initial.origins) : initial.origins,
@@ -65,7 +73,7 @@ export function EmbedForm({
     : null;
   return (
     <div className="flex flex-col gap-8">
-      <form action={action} className="flex max-w-xl flex-col gap-4">
+      <form onSubmit={submit} className="flex max-w-xl flex-col gap-4">
         <Field label={labels.origins!} hint={labels.originsHint}>
           <textarea
             name="origins"
@@ -96,9 +104,16 @@ export function EmbedForm({
             </select>
           </Field>
         </div>
+        {state.stepUp ? (
+          <StepUpFields
+            language={language}
+            why={t("portal.embed.stepUp.why")}
+            onCancel={() => setState({})}
+          />
+        ) : null}
         <div className="flex items-center gap-4">
           <button className={buttonClass} disabled={pending}>
-            {labels.save}
+            {state.stepUp ? t("portal.embed.confirm") : labels.save}
           </button>
           <FormMessage error={state.error} done={state.done ? labels.saved : undefined} />
         </div>

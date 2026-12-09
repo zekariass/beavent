@@ -169,7 +169,12 @@ EventCover:
   properties:
     fileId:
       $ref: ../common/schemas.yaml#/Uuid
-      description: An uploaded, processed image of the organization; absent takes the cover away.
+      description: An uploaded, processed image of the organization; absent takes the cover away (and its alt text).
+    altText:
+      $ref: ../common/schemas.yaml#/LocalizedText
+      description: >-
+        Optional alternative text of the picture per language (at most 300 characters each; blank ones are dropped), as
+        a gallery item carries it. Replaces the earlier text: leaving it out takes it away.
 EventScheduleInput:
   type: object
   required: [startsAt, endsAt, timezone]
@@ -366,6 +371,9 @@ EventDetail:
       $ref: ../common/schemas.yaml#/Uuid
     coverUrl:
       type: string
+    coverAltText:
+      $ref: ../common/schemas.yaml#/LocalizedText
+      description: Alternative text of the cover per language; empty when there is none.
     schedule:
       $ref: '#/EventScheduleView'
     pattern:
@@ -534,6 +542,9 @@ PublicEvent:
       description: Smaller sizes by name (w320, w960).
       additionalProperties:
         type: string
+    coverAltText:
+      $ref: ../common/schemas.yaml#/LocalizedText
+      description: Alternative text of the cover per language; empty when there is none.
     schedule:
       $ref: '#/EventScheduleView'
     pattern:

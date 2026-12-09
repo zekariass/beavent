@@ -3404,4 +3404,13 @@ export const am: Catalogue = {
   "door.who.byName": "ያስገባው {name}",
   "door.pair.staff": "ስምዎ (አማራጭ)",
   "door.pair.staffHelp": "ሰው ሲያስገቡ ለቡድንዎ ይታያል። ለምሳሌ አበበ ከ።",
+  "portal.embed.stepUp.why":
+    "ቅጹን እንዲያሳዩ የተፈቀደላቸውን ድረ-ገጾች መለወጥ አዲስ ኮድ ይጠይቃል፤ ይህም ሌላ ሰው የራሱን እንዳይጨምር ነው።",
+  "portal.embed.confirm": "አረጋግጥና አስቀምጥ",
+  "portal.events.cover.altHint":
+    "ሥዕሉን ለማያዩ ሰዎች በጥቂት ቃላት ይግለጹ። አማራጭ ነው፤ ለስክሪን አንባቢዎች ከሥዕሉ ይልቅ ይነበባል።",
+  "portal.events.cover.altAm": "የሥዕሉ መግለጫ በአማርኛ",
+  "portal.events.cover.altEn": "የሥዕሉ መግለጫ በእንግሊዝኛ",
+  "portal.events.cover.saveAlt": "መግለጫውን አስቀምጥ",
+  "portal.events.cover.altSaved": "የሥዕሉ መግለጫ ተቀምጧል።",
 };

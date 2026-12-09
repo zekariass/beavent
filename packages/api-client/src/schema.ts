@@ -1336,7 +1336,9 @@ export interface paths {
          * @description Needs `org.settings.manage`. The origins are the only websites that may show the widget in a frame (they become the
          *     page's `frame-ancestors`). Each is an exact origin (`https://www.example.com`, optional port): no wildcard, no
          *     path, no plain http (`http://localhost` only where the deployment allows it for testing); at most ten. Origins are
-         *     lower-cased and de-duplicated. A bad origin refuses the whole list (`400`).
+         *     lower-cased and de-duplicated. A bad origin refuses the whole list (`400`). Changing the list to a different non-empty one
+         *     also needs a fresh one-time code (step-up; `403 STEP_UP_REQUIRED` without one); a language or colour-mode change alone
+         *     and an empty list (embedding off) do not.
          */
         put: operations["setEmbedSettings"];
         post?: never;
@@ -3894,7 +3896,7 @@ export interface paths {
         get?: never;
         /**
          * Set or take away the cover picture
-         * @description Needs `events.manage`. The picture is one the organization uploaded and that is ready (`REFERENCE_NOT_FOUND` otherwise).
+         * @description Needs `events.manage`. The picture is one the organization uploaded and that is ready (`REFERENCE_NOT_FOUND` otherwise). The optional `altText` (per language, at most 300 characters each) is read back as `coverAltText` next to the cover URL on the organizer's and the public event.
          */
         put: operations["saveEventCover"];
         post?: never;
@@ -10558,6 +10560,8 @@ export interface components {
             coverVariants: {
                 [key: string]: string;
             };
+            /** @description Alternative text of the cover per language; empty when there is none. */
+            coverAltText?: components["schemas"]["LocalizedText"];
             schedule?: components["schemas"]["EventScheduleView"];
             pattern?: components["schemas"]["EventPattern"];
             occurrenceCount: number;
@@ -10997,6 +11001,8 @@ export interface components {
             settings: components["schemas"]["EventSettings"];
             coverFileId?: components["schemas"]["Uuid"];
             coverUrl?: string;
+            /** @description Alternative text of the cover per language; empty when there is none. */
+            coverAltText?: components["schemas"]["LocalizedText"];
             schedule?: components["schemas"]["EventScheduleView"];
             pattern?: components["schemas"]["EventPattern"];
             /** @description How many dates (slots) the event has. */
@@ -11020,8 +11026,10 @@ export interface components {
             machineTranslated?: boolean;
         };
         EventCover: {
-            /** @description An uploaded, processed image of the organization; absent takes the cover away. */
+            /** @description An uploaded, processed image of the organization; absent takes the cover away (and its alt text). */
             fileId?: components["schemas"]["Uuid"];
+            /** @description Optional alternative text of the picture per language (at most 300 characters each; blank ones are dropped), as a gallery item carries it. Replaces the earlier text: leaving it out takes it away. */
+            altText?: components["schemas"]["LocalizedText"];
         };
         EventScheduleInput: {
             startsAt: components["schemas"]["Instant"];
