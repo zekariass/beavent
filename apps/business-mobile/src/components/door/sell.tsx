@@ -16,10 +16,31 @@ import { price } from "@beavent/venue";
 import { View } from "react-native";
 
 import { Step } from "@/components/counter/product-picker";
+import { whenOf } from "@/lib/when";
 
 export type Menu = Schemas["BoxOfficeMenu"];
 export type Sold = Schemas["BoxOfficeSold"];
 type Option = Menu["tickets"][number];
+
+/**
+ * What is being sold and where the cash goes (BZ11): the event, its date in the zone of the place, and whether the date's
+ * cash drawer is open. Facts as sentences, not badges (DD9).
+ */
+export function SaleContext({ menu }: { menu: Menu }) {
+  const { t, display } = useApp();
+  const when = whenOf(menu.startsAt, display, menu.timezone);
+  const open = menu.drawer?.status === "OPEN";
+  return (
+    <View style={{ gap: space[1] }} accessible accessibilityLabel={`${menu.title}, ${when.line}`}>
+      <Text role="title2" accessibilityRole="header">
+        {menu.title}
+      </Text>
+      <Text role="label" tone="muted" numeric>
+        {[when.line, open ? t("door.sell.drawerOpen") : t("door.sell.drawerClosed")].join(" · ")}
+      </Text>
+    </View>
+  );
+}
 
 /** What a ticket costs on its row: free, or the price now. */
 function priceText(option: Option, language: Language): string {

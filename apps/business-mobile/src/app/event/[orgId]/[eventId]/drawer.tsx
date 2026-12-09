@@ -27,7 +27,6 @@ export default function EventDrawerScreen() {
     event.state.state === "ready"
       ? (event.state.info.dates.find((x) => x.id === d)?.timezone ?? DEFAULT_ZONE)
       : DEFAULT_ZONE;
-  const time = (iso: string) => whenOf(iso, display, zone).time.primary;
 
   const [state, load] = useLoaded(
     useCallback(async (): Promise<State | "error" | "forbidden" | null> => {
@@ -67,6 +66,8 @@ export default function EventDrawerScreen() {
       </Screen>
     );
 
+  // The drawer answer names the zone of the date's place; the event's own zone is only the fallback (display only).
+  const time = (iso: string) => whenOf(iso, display, state.timezone ?? zone).time.primary;
   const sessionId = state.current?.id ?? "";
   const done = (r: { response: Response; data?: unknown; error?: unknown }) => ({
     ok: !!r.data,

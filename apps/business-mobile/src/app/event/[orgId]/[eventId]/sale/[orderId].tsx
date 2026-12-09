@@ -96,7 +96,7 @@ export default function SaleScreen() {
 
   const { sale, receipt } = loaded;
   const money = (minor: number) => price(minor, sale.currency, language);
-  const when = whenOf(sale.soldAt, display, undefined);
+  const when = whenOf(sale.soldAt, display, sale.timezone);
   const member =
     value.state === "ready" ? value.access.memberships.find((m) => m.orgId === orgId) : undefined;
   const mayRefund = !!member && orgCan(member, "refunds.create");
