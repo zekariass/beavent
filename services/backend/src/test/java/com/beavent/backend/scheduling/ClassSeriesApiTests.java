@@ -968,7 +968,12 @@ class ClassSeriesApiTests extends SchedulingTestSupport {
         assertThat(after.get(0).get("staffId").asString()).isEqualTo(shop.sara());
         assertThat(after.get(0).get("substitute").asBoolean()).isTrue();
 
-        // Cancelling the date takes it off the calendar (and tells the screens).
+        // The date's own state and zone ride along on every item.
+        assertThat(after.get(0).get("state").asString()).isEqualTo("SCHEDULED");
+        assertThat(after.get(0).get("timezone").asString()).isNotBlank();
+
+        // Cancelling the date keeps it on the calendar as CANCELLED where it was (and tells the screens), while it
+        // lets go of its instructor and room.
         int heardAgain = CalendarStreamTests.content(stream).split("calendar.class_changed", -1).length;
         Call cancelled = call(
                 post(path(shop.salon(), "/" + id + "/cancel")),
@@ -978,15 +983,29 @@ class ClassSeriesApiTests extends SchedulingTestSupport {
         CalendarStreamTests.waitUntil(
                 "the cancellation",
                 () -> CalendarStreamTests.content(stream).split("calendar.class_changed", -1).length > heardAgain);
+        JsonNode cancelledDate = call(
+                        get(shop.salon()
+                                .path("/calendar?locationId=" + shop.salon().location1() + "&from=" + day)),
+                        null,
+                        owner)
+                .body()
+                .get("classes");
+        assertThat(cancelledDate).hasSize(1);
+        assertThat(cancelledDate.get(0).get("occurrenceId").asString()).isEqualTo(first);
+        assertThat(cancelledDate.get(0).get("state").asString()).isEqualTo("CANCELLED");
+        // The next date is unaffected.
         assertThat(call(
                                 get(shop.salon()
                                         .path("/calendar?locationId="
-                                                + shop.salon().location1() + "&from=" + day)),
+                                                + shop.salon().location1() + "&from=" + day.plusDays(1))),
                                 null,
                                 owner)
                         .body()
-                        .get("classes"))
-                .isEmpty();
+                        .get("classes")
+                        .get(0)
+                        .get("state")
+                        .asString())
+                .isEqualTo("SCHEDULED");
     }
 
     @Test

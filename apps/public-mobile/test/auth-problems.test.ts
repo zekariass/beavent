@@ -10,12 +10,18 @@ import {
 } from "../../../packages/native/src/auth-problems.ts";
 import { checkEmail, isPhone, normalizePhone } from "../../../packages/native/src/contact.ts";
 
-const problem = (status: number, code: string, detail?: string) => ({
+const problem = (
+  status: number,
+  code: string,
+  detail?: string,
+  extra: Record<string, unknown> = {},
+) => ({
   type: "urn:beavent:problem:x",
   title: "x",
   status,
   code,
   detail,
+  ...extra,
 });
 const en = createTranslator("en");
 const display = defaultDisplayPreferences("en");
@@ -67,6 +73,58 @@ describe("what a refused identity request means", () => {
     const text = authProblemText(held, en, display);
     assert.match(text, /paused for 24 hours/);
     assert.match(text, /after .+11:15 AM/);
+  });
+  test("the answer's own hold time is preferred, the sentence's time is the fallback", () => {
+    const held = problem(403, "FORBIDDEN", "paused after 2026-12-10T08:15:30Z.", {
+      reason: "STEP_UP_HOLD",
+      holdUntil: "2026-12-10T09:00:00Z",
+    });
+    assert.equal(classifyAuthProblem(held).heldUntil?.toISOString(), "2026-12-10T09:00:00.000Z");
+    // A hold with only the new member, and a bad member that falls back to the sentence.
+    assert.equal(
+      classifyAuthProblem(problem(403, "FORBIDDEN", "x", { holdUntil: "2026-12-10T09:00:00Z" }))
+        .kind,
+      "held",
+    );
+    assert.equal(
+      classifyAuthProblem(
+        problem(403, "FORBIDDEN", "after 2026-12-10T08:15:30Z.", { holdUntil: "not a time" }),
+      ).heldUntil?.toISOString(),
+      "2026-12-10T08:15:30.000Z",
+    );
+  });
+  test("a 429 says whether to wait a moment or that today's limit is used, and falls back without a reason", () => {
+    const wait = en("auth.problem.rateLimitedWait");
+    const daily = en("auth.problem.rateLimitedDaily");
+    const combined = en("auth.problem.rateLimited");
+    for (const reason of ["TOO_MANY_REQUESTS_DESTINATION", "TOO_MANY_REQUESTS_IP"])
+      assert.equal(
+        authProblemText(problem(429, "RATE_LIMITED", "x", { reason }), en, display),
+        wait,
+      );
+    for (const reason of ["DAILY_CEILING", "FOREIGN_PREFIX_CEILING"])
+      assert.equal(
+        authProblemText(problem(429, "RATE_LIMITED", "x", { reason }), en, display),
+        daily,
+      );
+    // No reason (an older server) or one this app does not know: the combined sentence.
+    assert.equal(authProblemText(problem(429, "RATE_LIMITED"), en, display), combined);
+    assert.equal(
+      authProblemText(problem(429, "RATE_LIMITED", "x", { reason: "SOMETHING_NEW" }), en, display),
+      combined,
+    );
+  });
+  test("a code with no tries left is told apart from a wrong code", () => {
+    const used = problem(401, "UNAUTHENTICATED", "x", { reason: "WRONG_CODE_LIMIT" });
+    assert.equal(classifyAuthProblem(used, true).kind, "wrongCode");
+    assert.equal(
+      authProblemText(used, en, display, { checkingCode: true }),
+      en("auth.problem.tooManyTries"),
+    );
+    assert.equal(
+      authProblemText(problem(401, "UNAUTHENTICATED"), en, display, { checkingCode: true }),
+      en("auth.problem.wrongCode"),
+    );
   });
   test("a number or email that belongs to another account is worded for what was typed", () => {
     const conflict = problem(409, "CONFLICT");

@@ -75,12 +75,27 @@ final class OtpCaps {
         return phone.substring(0, Math.min(4, phone.length()));
     }
 
+    /** The {@code reason} member of the 429 answer for a refused limit (an open set: apps keep a fallback). */
+    static String answerReason(String limit) {
+        return switch (limit) {
+            case "destination_hour" -> "TOO_MANY_REQUESTS_DESTINATION";
+            case "ip_hour" -> "TOO_MANY_REQUESTS_IP";
+            case "foreign_prefix_day" -> "FOREIGN_PREFIX_CEILING";
+            default -> "DAILY_CEILING";
+        };
+    }
+
     private void hit(String reason, String key, int limit, Duration window) {
         try {
             limiter.hit(key, limit, window);
         } catch (ApiException e) {
             if (e.code() == ProblemCode.RATE_LIMITED) {
                 meters.counter("beavent.otp.requests.refused", "reason", reason).increment();
+                // Which ceiling it was, so an app can word "wait a moment" apart from "today's limit is used" (open
+                // set).
+                java.util.Map<String, Object> extensions = new java.util.HashMap<>(e.extensions());
+                extensions.put("reason", answerReason(reason));
+                throw new ApiException(e.code(), e.getMessage(), extensions);
             }
             throw e;
         }
