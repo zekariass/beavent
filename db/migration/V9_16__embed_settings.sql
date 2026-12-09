@@ -22,6 +22,8 @@ CREATE TABLE tenant.embed_settings (
 COMMENT ON TABLE tenant.embed_settings IS
   'Embeddable booking widget settings of a business: the origins allowed to frame it (default none), language and colour mode.';
 
+CREATE TRIGGER touch_updated_at BEFORE UPDATE ON tenant.embed_settings
+  FOR EACH ROW EXECUTE FUNCTION platform.touch_updated_at();
 SELECT platform.apply_tenant_rls('tenant.embed_settings'::regclass);
 GRANT SELECT, INSERT, UPDATE ON tenant.embed_settings TO beavent_app;
 GRANT ALL ON tenant.embed_settings TO beavent_system;
