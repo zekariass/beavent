@@ -5,6 +5,7 @@ import type { Language } from "@beavent/i18n";
 import { MARKETING_CHANNELS, MAX_PUSH_TEXT, type Automation } from "@beavent/venue";
 import { buttonClass, Field, FormMessage, inputClass } from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
+import type { SegmentChoice } from "../CampaignForm";
 import { saveAutomation, type AutomationState } from "./actions";
 
 /** One automation: its switch, when it fires, where it goes, and the template as clients will read it. */
@@ -12,10 +13,12 @@ export function AutomationForm({
   language,
   orgId,
   automation,
+  segments,
 }: {
   language: Language;
   orgId: string;
   automation: Automation;
+  segments: SegmentChoice[];
 }) {
   const t = translator(language);
   const [state, action, pending] = useActionState(
@@ -78,6 +81,22 @@ export function AutomationForm({
           {t("portal.marketing.auto.channelsHint")}
         </p>
       </fieldset>
+      {segments.length > 0 || automation.segmentId ? (
+        <Field label={t("portal.marketing.segment")} hint={t("portal.marketing.segment.autoHint")}>
+          <select
+            name="segmentId"
+            defaultValue={automation.segmentId ?? ""}
+            className={`${inputClass} max-w-md`}
+          >
+            <option value="">{t("portal.marketing.segment.none")}</option>
+            {segments.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      ) : null}
       <Field
         label={t("portal.marketing.textEn")}
         hint={long(en) ? t("portal.marketing.pushLong", { max: MAX_PUSH_TEXT }) : undefined}
