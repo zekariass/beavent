@@ -21,9 +21,13 @@ interface Challenge {
 /**
  * Sign in with a code sent to a phone (SMS) or email address (C-6). With `askName` (the consumer app), someone without a
  * name on file then says what to call them (step 3) before the session starts, so the action that asked for sign-in
- * continues with the name saved and businesses see a name rather than a phone number.
+ * continues with the name saved and businesses see a name rather than a phone number. `intro` is a sentence above the
+ * field that goes away once the code is sent (the field then says where it went).
  */
-export function SignInPanel({ askName = false }: { askName?: boolean } = {}) {
+export function SignInPanel({
+  askName = false,
+  intro,
+}: { askName?: boolean; intro?: string } = {}) {
   const { api, t, language, signIn, clientApp, display } = useApp();
   const [destination, setDestination] = useState("");
   const [challenge, setChallenge] = useState<Challenge | null>(null);
@@ -173,6 +177,11 @@ export function SignInPanel({ askName = false }: { askName?: boolean } = {}) {
   const usedUp = wrongCodes >= WRONG_CODES_ALLOWED;
   return (
     <View style={{ gap: space[4], alignSelf: "stretch" }}>
+      {intro && !challengeId ? (
+        <Text role="body" tone="muted">
+          {intro}
+        </Text>
+      ) : null}
       {!challengeId ? (
         <TextField
           label={t("portal.signIn.destination")}
