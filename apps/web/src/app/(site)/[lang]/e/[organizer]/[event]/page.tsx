@@ -172,7 +172,7 @@ export default async function EventPage({ params, searchParams }: Props) {
           // eslint-disable-next-line @next/next/no-img-element -- public CDN image already resized by the files pipeline
           <img
             src={e.coverVariants.w960 ?? e.coverUrl}
-            alt=""
+            alt={pick(e.coverAltText, language)}
             className="aspect-video w-full rounded-lg bg-surface object-cover"
           />
         ) : null}

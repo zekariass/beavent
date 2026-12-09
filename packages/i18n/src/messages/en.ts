@@ -3567,6 +3567,15 @@ export const en = {
     "Counted when someone books or buys within a few days after opening the link in a message; the last link they opened gets the credit. Also reached counts the bookings of people who were sent a message in that time, opened or not, so it is less certain. The amounts are after refunds; a refunded order still counts as a booking or order.",
   "portal.marketing.conv.grossLine": "Before refunds {gross}, refunded {refunded}",
   "portal.marketing.conv.grossOnly": "Before refunds {gross}",
+  "portal.embed.stepUp.why":
+    "Changing the websites that may show your booking form needs a fresh code, so nobody else can add theirs.",
+  "portal.embed.confirm": "Confirm and save",
+  "portal.events.cover.altHint":
+    "Describe the picture for people who cannot see it, in a few words. Optional; shown instead of the picture for screen readers.",
+  "portal.events.cover.altAm": "Picture description in Amharic",
+  "portal.events.cover.altEn": "Picture description in English",
+  "portal.events.cover.saveAlt": "Save description",
+  "portal.events.cover.altSaved": "Picture description saved.",
 } as const;
 
 export type MessageKey = keyof typeof en;

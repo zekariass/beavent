@@ -152,6 +152,7 @@ public interface Events {
             Settings settings,
             UUID coverFileId,
             String coverUrl,
+            Map<String, String> coverAltText,
             ScheduleView schedule,
             Pattern pattern,
             int occurrenceCount,
@@ -225,8 +226,11 @@ public interface Events {
 
     Detail saveSettings(UUID orgId, UUID userId, UUID eventId, Settings settings);
 
-    /** Sets or takes away the cover (an uploaded image of the organization). */
-    Detail saveCover(UUID orgId, UUID userId, UUID eventId, UUID fileId);
+    /**
+     * Sets or takes away the cover (an uploaded image of the organization) with its optional alternative text per
+     * language; taking the cover away drops the text too.
+     */
+    Detail saveCover(UUID orgId, UUID userId, UUID eventId, UUID fileId, Map<String, String> altText);
 
     /** Changes when the event is; only while it is a draft. */
     Detail saveSchedule(UUID orgId, UUID userId, UUID eventId, Schedule schedule, Instant now);

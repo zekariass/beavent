@@ -1026,7 +1026,14 @@ export default async function EventPage({
     });
     body = (
       <div className="flex flex-col gap-10">
-        <CoverForm language={language} orgId={orgId} eventId={eventId} coverUrl={event.coverUrl} />
+        <CoverForm
+          language={language}
+          orgId={orgId}
+          eventId={eventId}
+          coverUrl={event.coverUrl}
+          coverFileId={event.coverFileId}
+          coverAltText={event.coverAltText}
+        />
         <ContentForm
           language={language}
           orgId={orgId}

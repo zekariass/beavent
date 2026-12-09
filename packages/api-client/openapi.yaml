@@ -2243,7 +2243,9 @@ paths:
         Needs `org.settings.manage`. The origins are the only websites that may show the widget in a frame (they become the
         page's `frame-ancestors`). Each is an exact origin (`https://www.example.com`, optional port): no wildcard, no
         path, no plain http (`http://localhost` only where the deployment allows it for testing); at most ten. Origins are
-        lower-cased and de-duplicated. A bad origin refuses the whole list (`400`).
+        lower-cased and de-duplicated. A bad origin refuses the whole list (`400`). Changing the list to a different non-empty one
+        also needs a fresh one-time code (step-up; `403 STEP_UP_REQUIRED` without one); a language or colour-mode change alone
+        and an empty list (embedding off) do not.
       parameters:
         - $ref: '#/components/parameters/OrgId'
       requestBody:
@@ -7827,7 +7829,7 @@ paths:
         - Events
       operationId: saveEventCover
       summary: Set or take away the cover picture
-      description: Needs `events.manage`. The picture is one the organization uploaded and that is ready (`REFERENCE_NOT_FOUND` otherwise).
+      description: Needs `events.manage`. The picture is one the organization uploaded and that is ready (`REFERENCE_NOT_FOUND` otherwise). The optional `altText` (per language, at most 300 characters each) is read back as `coverAltText` next to the cover URL on the organizer's and the public event.
       parameters:
         - $ref: '#/components/parameters/OrgId'
         - name: eventId
@@ -22030,6 +22032,9 @@ components:
           description: Smaller sizes by name (w320, w960).
           additionalProperties:
             type: string
+        coverAltText:
+          $ref: '#/components/schemas/LocalizedText'
+          description: Alternative text of the cover per language; empty when there is none.
         schedule:
           $ref: '#/components/schemas/EventScheduleView'
         pattern:
@@ -23099,6 +23104,9 @@ components:
           $ref: '#/components/schemas/Uuid'
         coverUrl:
           type: string
+        coverAltText:
+          $ref: '#/components/schemas/LocalizedText'
+          description: Alternative text of the cover per language; empty when there is none.
         schedule:
           $ref: '#/components/schemas/EventScheduleView'
         pattern:
@@ -23151,7 +23159,10 @@ components:
       properties:
         fileId:
           $ref: '#/components/schemas/Uuid'
-          description: An uploaded, processed image of the organization; absent takes the cover away.
+          description: An uploaded, processed image of the organization; absent takes the cover away (and its alt text).
+        altText:
+          $ref: '#/components/schemas/LocalizedText'
+          description: 'Optional alternative text of the picture per language (at most 300 characters each; blank ones are dropped), as a gallery item carries it. Replaces the earlier text: leaving it out takes it away.'
     EventScheduleInput:
       type: object
       required:

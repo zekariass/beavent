@@ -3396,4 +3396,13 @@ export const am: Catalogue = {
     "አንድ ሰው በመልዕክት ውስጥ ያለውን አገናኝ ከከፈተ በኋላ በጥቂት ቀናት ውስጥ ቀጠሮ ሲይዝ ወይም ሲገዛ ይቆጠራል፤ ዋጋው የሚሰጠው ለመጨረሻ ለከፈቱት አገናኝ ነው። «መልዕክቱ የደረሳቸውም» በዚያ ጊዜ መልዕክት የተላከላቸው ሰዎችን ቀጠሮዎች ይቆጥራል፤ ቢከፍቱም ባይከፍቱም፤ ስለዚህ ያነሰ እርግጠኛ ነው። መጠኖቹ የተመለሰ ገንዘብ ከተቀነሰ በኋላ ናቸው፤ ገንዘቡ የተመለሰለት ትዕዛዝም አሁንም እንደ ቀጠሮ ወይም ትዕዛዝ ይቆጠራል።",
   "portal.marketing.conv.grossLine": "ከመመለስ በፊት {gross}፣ የተመለሰ {refunded}",
   "portal.marketing.conv.grossOnly": "ከመመለስ በፊት {gross}",
+  "portal.embed.stepUp.why":
+    "ቅጹን እንዲያሳዩ የተፈቀደላቸውን ድረ-ገጾች መለወጥ አዲስ ኮድ ይጠይቃል፤ ይህም ሌላ ሰው የራሱን እንዳይጨምር ነው።",
+  "portal.embed.confirm": "አረጋግጥና አስቀምጥ",
+  "portal.events.cover.altHint":
+    "ሥዕሉን ለማያዩ ሰዎች በጥቂት ቃላት ይግለጹ። አማራጭ ነው፤ ለስክሪን አንባቢዎች ከሥዕሉ ይልቅ ይነበባል።",
+  "portal.events.cover.altAm": "የሥዕሉ መግለጫ በአማርኛ",
+  "portal.events.cover.altEn": "የሥዕሉ መግለጫ በእንግሊዝኛ",
+  "portal.events.cover.saveAlt": "መግለጫውን አስቀምጥ",
+  "portal.events.cover.altSaved": "የሥዕሉ መግለጫ ተቀምጧል።",
 };
