@@ -4,7 +4,13 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["./**/*.ts", "../src/wallet/**/*.ts", "../src/qrcode.d.ts", "../expo-env.d.ts"],
+  "include": [
+    "./**/*.ts",
+    "../src/wallet/**/*.ts",
+    "../src/tickets/**/*.ts",
+    "../src/qrcode.d.ts",
+    "../expo-env.d.ts"
+  ],
   "exclude": [
     "../src/wallet/kv.ts",
     "../src/wallet/brightness.ts",

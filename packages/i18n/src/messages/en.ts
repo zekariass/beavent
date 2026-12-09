@@ -2776,6 +2776,51 @@ export const en = {
   "portal.events.tickets.passHint":
     "One purchase admits the holder to every date still to come; the price is for all of them. Bought after the class has started, it covers the dates left at their share of the price. If you cancel a date, its share goes back to the holder.",
   "event.ticket.pass": "A pass for the {count} dates still to come",
+  // The consumer app's ticket checkout, event states and ticket pass states (frames B4-B6, EV1-EV5, ST7-ST8)
+  "tickets.select.allIn": "{price}, all-in",
+  "tickets.select.dates": "Valid on {count} dates",
+  "tickets.bar.get": "Get tickets",
+  "tickets.state.notYet.title": "Tickets go on sale on {time}",
+  "tickets.state.notYet.titlePlain": "Tickets aren't on sale yet",
+  "tickets.state.notYet.body": "Come back then to choose your tickets.",
+  "tickets.state.soldOut.title": "Sold out",
+  "tickets.state.soldOut.body":
+    "All tickets for this date are sold out. Check back: tickets that were not paid for go back on sale.",
+  "tickets.state.cancelled.title": "This event was cancelled by the organizer",
+  "tickets.state.cancelled.body": "Tickets can't be bought for it any more.",
+  "tickets.state.cancelled.yours":
+    "Your tickets were cancelled. If you paid, the money goes back the way you paid.",
+  "tickets.state.cancelled.track": "Track my refund",
+  "tickets.state.cancelled.explore": "Explore other events",
+  "tickets.state.postponed.title": "Moved to {time}",
+  "tickets.state.postponed.titlePlain": "This event was postponed",
+  "tickets.state.postponed.body":
+    "Your tickets stay valid for the new date. If you can't make it, you can ask for a refund.",
+  "tickets.state.postponed.keep": "Keep my tickets",
+  "tickets.state.postponed.refund": "Ask for a refund",
+  "tickets.state.postponed.ask":
+    "Ask for your money back? Your tickets for this order stop working.",
+  "tickets.state.postponed.confirm": "Yes, refund my order",
+  "tickets.state.postponed.done": "Your refund of {amount} is on its way.",
+  "tickets.state.postponed.closed":
+    "The time to ask for a refund has passed, or this order can't be refunded.",
+  "tickets.review.title": "Review and pay",
+  "tickets.review.date": "Date",
+  "tickets.review.change": "Change",
+  "tickets.review.signIn": "Sign in to buy",
+  "tickets.review.amountError": "Enter an amount of at least {min} for {name}.",
+  "tickets.conflict.title": "Those tickets were just taken",
+  "tickets.conflict.body": "Someone bought them a moment ago. Choose again to see what is left.",
+  "tickets.order.title": "Your order",
+  "tickets.order.tickets": "Your tickets",
+  "tickets.order.checking": "Checking your payment",
+  "tickets.order.heldFor": "Your tickets are held for {time}",
+  "tickets.order.refundNote": "If you paid, the money goes back the way you paid.",
+  "tickets.order.backToEvent": "Back to the event",
+  "tickets.pass.notValid": "Not valid",
+  "tickets.pass.viewOrder": "View order and refund",
+  "tickets.pass.event.cancelled":
+    "This ticket was cancelled with the event. Do not use it at the gate.",
 } as const;
 
 export type MessageKey = keyof typeof en;
