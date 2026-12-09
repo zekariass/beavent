@@ -1,6 +1,6 @@
 # Beavent
 
-One platform for booking services (salons, spas, barbers, freelancers; Fresha-like) and selling and running events (Eventbrite-like), starting in Ethiopia. Design documents: [`docs/`](docs/README.md). Implementation order: [`docs/07-implementation-plan.md`](docs/07-implementation-plan.md).
+One platform for booking services (salons, spas, barbers, freelancers; Fresha-like) and selling and running events (Eventbrite-like), starting in Ethiopia. Design documents: [`docs/`](docs/README.md). Implementation order: [`docs/07-implementation-plan.md`](docs/07-implementation-plan.md). **Continuing the work? Read [`docs/HANDOFF.md`](docs/HANDOFF.md) first** (what is built and what is not, including that the Figma design is not yet implemented).
 
 ## Repository layout
 
