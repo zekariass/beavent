@@ -373,6 +373,25 @@ adminAuditLog:
         $ref: ../common/responses.yaml#/Forbidden
       '404':
         $ref: ../common/responses.yaml#/NotFound
+adminSupportSettings:
+  get:
+    tags: [Admin]
+    operationId: getSupportSettings
+    summary: Support hours, first-response targets and pilot pace (read only; configuration)
+    description: >-
+      The effective values of `beavent.support.*` (defaults are the recommended values of the support playbook). Needs
+      `admin.support` or `admin.markets.manage`.
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/SupportSettings
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
 adminFlags:
   get:
     tags: [Admin]

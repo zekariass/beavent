@@ -9,6 +9,7 @@ How to see what the platform is doing, how alerts reach a person, and what that 
 | [`ops/`](../../ops/README.md) | The dashboards, alert rules and routing as code, and how to run them locally |
 | [migration-rollback.md](migration-rollback.md) | Plan 9.4: forward-only migrations, expand and contract, fix forward, checklist before a production migration |
 | [../release.md](../release.md) | Plan 9.6: store submission and production deployment checklists |
+| [configuration.md](configuration.md) | Every tunable property with its default and environment variable (sign-in codes, refunds, payments hooks, marketing, support) |
 | [load-test-report.md](load-test-report.md) | Plan 9.1: results of the first local run of the load-test kit (`tools/loadtest/`), findings, what a staging run needs |
 
 ## Runbooks

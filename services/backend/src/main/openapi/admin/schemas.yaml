@@ -1296,3 +1296,52 @@ AdminVenueReason:
       type: string
       minLength: 5
       maxLength: 500
+SupportSettings:
+  type: object
+  required: [contact, timezone, hours, firstResponse, weeklyReviewDay, pilotPace]
+  properties:
+    contact:
+      type: string
+      description: The contact named in security notices; empty when none is set.
+    timezone:
+      type: string
+      description: IANA zone of the hours.
+    hours:
+      type: object
+      required: [normal, eventDay, normalDays]
+      properties:
+        normal:
+          type: string
+          description: Local `HH:mm-HH:mm`.
+        eventDay:
+          type: string
+          description: Local `HH:mm-HH:mm`, while an event is on sale or running.
+        normalDays:
+          type: string
+          description: A range such as `MON-SAT`.
+    firstResponse:
+      type: object
+      description: ISO-8601 durations, counted inside support hours.
+      required: [sev1, sev2, sev2EventDay, sev3]
+      properties:
+        sev1:
+          type: string
+        sev2:
+          type: string
+        sev2EventDay:
+          type: string
+        sev3:
+          type: string
+    weeklyReviewDay:
+      type: string
+      description: An English day name such as `MONDAY`.
+    pilotPace:
+      type: object
+      required: [businessesPerWeek, organizersPerWeek, pilotMinWeeks]
+      properties:
+        businessesPerWeek:
+          type: integer
+        organizersPerWeek:
+          type: integer
+        pilotMinWeeks:
+          type: integer
