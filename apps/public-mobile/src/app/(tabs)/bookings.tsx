@@ -133,7 +133,7 @@ export default function BookingsScreen() {
             // Tickets above still show from the phone; only the appointments could not be loaded.
             <View style={{ gap: space[3] }}>
               <Banner tone={unreachable ? "info" : "danger"}>
-                {unreachable ? t("error.offline") : t("error.generic")}
+                {unreachable ? t("bookings.offline") : t("error.generic")}
               </Banner>
               <Button variant="secondary" label={t("action.retry")} onPress={reload} />
             </View>
@@ -141,10 +141,26 @@ export default function BookingsScreen() {
             <SkeletonRows />
           ) : shown.length === 0 ? (
             tickets > 0 || !wallet.settled ? null : (
-              <EmptyState
-                title={past ? t("account.bookings.emptyPast") : t("bookings.empty.title")}
-                body={past ? undefined : t("bookings.empty.body")}
-              />
+              <View style={{ gap: space[4] }}>
+                <EmptyState
+                  title={past ? t("account.bookings.emptyPast") : t("bookings.empty.title")}
+                  body={past ? undefined : t("bookings.empty.body")}
+                  action={
+                    past
+                      ? undefined
+                      : {
+                          label: t("bookings.empty.explore"),
+                          variant: "primary",
+                          onPress: () => router.navigate("/"),
+                        }
+                  }
+                />
+                {past ? null : (
+                  <Text role="label" tone="muted">
+                    {t("bookings.empty.sameNumber")}
+                  </Text>
+                )}
+              </View>
             )
           ) : (
             [...days.entries()].map(([day, group]) => (
@@ -172,6 +188,9 @@ export default function BookingsScreen() {
                           ]
                             .filter(Boolean)
                             .join(" · ")}
+                          trailing={
+                            a.status === "PENDING_PAYMENT" ? t("payment.dueNow") : undefined
+                          }
                           chevron
                           onPress={() => router.push(`/appointment/${a.id}`)}
                         />
