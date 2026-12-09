@@ -65,6 +65,20 @@ Search the diff for these; each is either wrong or needs a sentence of explanati
 | `@DirtiesContext` | a second set of containers and a minutes-long start | share the context |
 | a counter keyed by the minute or hour in Redis | boundary falls inside the test | set it for this and the next window (`GuestCheckoutTests.setMinuteCounter`) |
 
+## Flaky tests fixed (9 Dec 2026)
+
+Four tests each failed once on unrelated pull requests. The causes, so the next test avoids them:
+
+| Test | Root cause | Fix |
+| --- | --- | --- |
+| `AccessCodeTests.triesAtCodesAreLimited` (11 refused instead of 10) and `PaymentNotificationTests.requestsOverTheAddressOrTheGlobalLimit...` (a `RATE_LIMITED` that should not be) | `TestAddresses.next()` mapped a last number of 0 to 1, so every 256th call returned the same address as the call after it: two tests (or `mine` and `yours` in one test) shared one per-address counter, one try or request already counted | `next()` now runs the last number 1 to 254 and never repeats an address in the JVM (`TestAddressesTest`) |
+| `PayoutDeskApiTests.theSellerSeesWhat...Statement` (`PAYMENT_CAPTURED` where `FEES_ASSESSED` was expected) | the statement is ordered by ledger transaction id, a UUIDv7 that is time-ordered only to the millisecond; the payment and its fees are posted in the same millisecond, so their order is random | the test asserts the contract (ids descending, the same three kinds, paging gives the same sequence), not which of two same-millisecond lines is first |
+| `MarketReadinessApiTests.staffSeeAndConfirm...Audited` (`1L` expected, `2L` found) | `platform.audit_log` is append-only and the scratch market's code is one of 52 random ones, so a later test can draw the code of an earlier one and count its audit rows | count the entries since the test began (`occurred_at >= clock_timestamp()` taken at the start) |
+
+The patterns: an address, code or key generator that can repeat; an order that two rows with the same timestamp (or the
+same millisecond UUIDv7) can have either way round; a count over an append-only or never-cleaned table keyed by a value
+a later test can reuse. Unique value per test, a time window on counts, and assert the order the API promises.
+
 ## Running the suite in another time zone
 
 `./gradlew test -Pbeavent.test.tz=<zone>` sets `user.timezone` of the test JVM (the database session follows it). Run the
