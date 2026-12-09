@@ -121,11 +121,14 @@ export function PaymentSection({
             </View>
           ) : null}
           {balanceMinor > 0 ? (
-            <CheckRow
-              title={t("counter.checkout.credit", { amount: money(balanceMinor) })}
-              checked={payment.useBalance}
-              onPress={() => payment.setUseBalance(!payment.useBalance)}
-            />
+            // The row carries its own gutter (it is made to run edge to edge), so it is pulled out to the screen edge.
+            <View style={{ marginHorizontal: -space[4] }}>
+              <CheckRow
+                title={t("counter.checkout.credit", { amount: money(balanceMinor) })}
+                checked={payment.useBalance}
+                onPress={() => payment.setUseBalance(!payment.useBalance)}
+              />
+            </View>
           ) : null}
           {payment.valueUsed ? (
             <Text role="caption" tone="muted">

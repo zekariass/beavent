@@ -37,7 +37,7 @@ export function Line({
       }}
     >
       <View style={{ flex: 1, gap: space[1] }}>
-        <Text role={strong ? "labelStrong" : "body"} tone={tone ?? "default"}>
+        <Text role={strong ? "bodyStrong" : "body"} tone={tone ?? "default"}>
           {label}
         </Text>
         {caption ? (
@@ -48,7 +48,7 @@ export function Line({
       </View>
       {value ? (
         <View style={{ alignItems: "flex-end", gap: space[1] }}>
-          <Text role={strong ? "labelStrong" : "body"} numeric>
+          <Text role={strong ? "bodyStrong" : "body"} numeric>
             {value}
           </Text>
           {valueCaption ? (
