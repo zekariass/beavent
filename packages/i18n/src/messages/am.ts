@@ -2352,8 +2352,6 @@ export const am: Catalogue = {
   "results.empty.events.body": "ሌላ ቀን ወይም ምድብ ይሞክሩ፤ ወይም ሌላ ነገር ይፈልጉ።",
   "event.page.error": "ይህን ዝግጅት መክፈት አልተቻለም።",
   "event.page.notFound": "ይህ ዝግጅት አይገኝም።",
-  "event.page.buyOnWeb": "ትኬት ይግዙ",
-  "event.page.buyHint": "በመተግበሪያው ትኬት መሸጥ በቅርቡ ይጀምራል። ለአሁን በድር ጣቢያው መግዛት ይችላሉ።",
   "wallet.pass.calendar": "ወደ ቀን መቁጠሪያ ያክሉ",
   "wallet.pass.calendar.details": "{type}። የትኬት ኮድ {serial}፣ ትዕዛዝ {order}።",
   "wallet.pass.directions": "አቅጣጫ ያግኙ",
@@ -3446,4 +3444,9 @@ export const am: Catalogue = {
   "saved.ev.past": "ያለፉ ዝግጅቶች",
   "saved.ev.removed": "ከተቀመጡት ተወግዷል",
   "saved.ev.undo": "ቀልብስ",
+  "eventPage.cancelled": "ተሰርዟል",
+  "eventPage.share": "አጋራ",
+  "eventPage.share.message": "{title} በቤቨንት",
+  "eventPage.tickets.error": "ትኬቶቹን መጫን አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
+  "eventPage.order": "ትዕዛዝ {number}",
 };

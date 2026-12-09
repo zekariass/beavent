@@ -2458,8 +2458,6 @@ export const en = {
   "results.empty.events.body": "Try another date or category, or search for something else.",
   "event.page.error": "We couldn't open this event.",
   "event.page.notFound": "This event isn't available.",
-  "event.page.buyOnWeb": "Buy tickets",
-  "event.page.buyHint": "Ticket sales open in the app soon. For now you can buy on the web.",
   "wallet.pass.calendar": "Add to calendar",
   "wallet.pass.calendar.details": "{type}. Ticket code {serial}, order {order}.",
   "wallet.pass.directions": "Directions",
@@ -3619,6 +3617,11 @@ export const en = {
   "saved.ev.past": "Past events",
   "saved.ev.removed": "Removed from saved",
   "saved.ev.undo": "Undo",
+  "eventPage.cancelled": "Cancelled",
+  "eventPage.share": "Share",
+  "eventPage.share.message": "{title} on Beavent",
+  "eventPage.tickets.error": "We couldn't load the tickets. Please try again.",
+  "eventPage.order": "Order {number}",
 } as const;
 
 export type MessageKey = keyof typeof en;
