@@ -2805,22 +2805,17 @@ export const en = {
   "tickets.state.postponed.closed":
     "The time to ask for a refund has passed, or this order can't be refunded.",
   "tickets.review.title": "Review and pay",
-  "tickets.review.date": "Date",
   "tickets.review.change": "Change",
   "tickets.review.signIn": "Sign in to buy",
-  "tickets.review.amountError": "Enter an amount of at least {min} for {name}.",
   "tickets.conflict.title": "Those tickets were just taken",
   "tickets.conflict.body": "Someone bought them a moment ago. Choose again to see what is left.",
   "tickets.order.title": "Your order",
   "tickets.order.tickets": "Your tickets",
-  "tickets.order.checking": "Checking your payment",
   "tickets.order.heldFor": "Your tickets are held for {time}",
   "tickets.order.refundNote": "If you paid, the money goes back the way you paid.",
   "tickets.order.backToEvent": "Back to the event",
   "tickets.pass.notValid": "Not valid",
   "tickets.pass.viewOrder": "View order and refund",
-  "tickets.pass.event.cancelled":
-    "This ticket was cancelled with the event. Do not use it at the gate.",
 } as const;
 
 export type MessageKey = keyof typeof en;
