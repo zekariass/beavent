@@ -3316,6 +3316,9 @@ export const am: Catalogue = {
   "form.sentBody": "መልሶችዎ ከቀጠሮዎ ጋር ተቀምጠዋል።",
   "form.signedOut": "ይህን ቅጽ ለመሙላት ይግቡ።",
   "form.gone": "ይህን ቅጽ ማግኘት አልቻልንም።",
+  "mobile.calendar.classPlaces": "{left} ከ{capacity} ቦታዎች ቀርተዋል",
+  "mobile.calendar.classWith": "ከ{name} ጋር",
+  "mobile.calendar.dayItems": "{count, plural, one {# ዝርዝር} other {# ዝርዝሮች}}",
   // Event reviews (8.3): the prompt on a ticket, the review screen, the lists.
   "eventReviews.prompt.write": "ዝግጅቱን ይገምግሙ",
   "eventReviews.prompt.hint": "እዚያ ነበሩ። ለሌሎች እንዴት እንደነበር ይንገሩ።",

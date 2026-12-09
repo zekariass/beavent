@@ -23,12 +23,14 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 
+import { ClassRow, classTitle, useClassFacts, type ClassDate } from "@/components/class-row";
 import { DayStrip } from "@/components/day-strip";
 import { ProblemState } from "@/components/problem-state";
 import { useClockText, useRange, useServiceName } from "@/components/visit";
 import { VisitRow, staffNames } from "@/components/visit-row";
 import { useCalendar, type CalendarData } from "@/hooks/use-calendar";
 import { useWorkspace } from "@/hooks/use-workspace";
+import { entriesOfDay } from "@/logic/classes";
 import { mondayOf } from "@/logic/today";
 
 /** Points per minute: a 15-minute slot is 18 pt. */
@@ -76,6 +78,11 @@ export default function CalendarScreen() {
     }, []),
   );
 
+  // A class date opens its event with that date chosen (the screen of the door, sales and controls of that date).
+  const openClass = (c: ClassDate) => {
+    if (workspace.state === "ready")
+      router.push(`/event/${workspace.orgId}/${c.eventId}?d=${c.occurrenceId}`);
+  };
   const step = view === "week" ? 7 : 1;
   const shown: CalendarData | null =
     calendar.data ?? (showSaved && calendar.saved ? calendar.saved.data : null);
@@ -198,11 +205,12 @@ export default function CalendarScreen() {
           ) : calendar.problem === "forbidden" ? (
             <Banner tone="info">{t("mobile.today.noCalendar")}</Banner>
           ) : shown && view === "day" ? (
-            <DayGrid calendar={shown} zone={zone} today={today} now={now} />
+            <DayGrid calendar={shown} zone={zone} today={today} now={now} onOpenClass={openClass} />
           ) : shown ? (
             <WeekList
               calendar={shown}
               zone={zone}
+              onOpenClass={openClass}
               onOpenDay={(d) => {
                 setDate(d);
                 setView("day");
@@ -215,15 +223,17 @@ export default function CalendarScreen() {
   );
 }
 
-/** The seven days of a week answer, each with its visits in time order. */
+/** The seven days of a week answer, each with its visits and class dates in time order. */
 function WeekList({
   calendar,
   zone,
   onOpenDay,
+  onOpenClass,
 }: {
   calendar: CalendarData;
   zone: string;
   onOpenDay: (date: string) => void;
+  onOpenClass: (cls: ClassDate) => void;
 }) {
   const { t, language } = useApp();
   const router = useRouter();
@@ -233,9 +243,8 @@ function WeekList({
   return (
     <>
       {days.map((d) => {
-        const visits = calendar.appointments
-          .filter((v) => localDateOf(v.start, zone) === d)
-          .sort((a, b) => a.start.localeCompare(b.start));
+        const entries = entriesOfDay(calendar.appointments, calendar.classes, d, zone, localDateOf);
+        const hasClass = entries.some((e) => e.kind === "class");
         const [y, m, day] = d.split("-").map(Number) as [number, number, number];
         const text = formatDualDate({ year: y, month: m, day }, prefs, { weekday: true });
         return (
@@ -243,26 +252,38 @@ function WeekList({
             key={d}
             title={text.primary}
             action={{
-              label: t("mobile.calendar.dayCount", { count: visits.length }),
+              label: hasClass
+                ? t("mobile.calendar.dayItems", { count: entries.length })
+                : t("mobile.calendar.dayCount", { count: entries.length }),
               onPress: () => onOpenDay(d),
             }}
           >
-            {visits.length === 0 ? (
+            {entries.length === 0 ? (
               <Text role="body" tone="muted">
                 {t("mobile.calendar.weekEmpty")}
               </Text>
             ) : (
               <View>
-                {visits.map((visit, index) => (
-                  <VisitRow
-                    key={visit.id}
-                    first={index === 0}
-                    visit={visit}
-                    staff={staff}
-                    zone={zone}
-                    onPress={() => router.push(`/visit/${visit.id}?date=${d}`)}
-                  />
-                ))}
+                {entries.map((entry, index) =>
+                  entry.kind === "class" ? (
+                    <ClassRow
+                      key={`class-${entry.id}`}
+                      first={index === 0}
+                      cls={entry.cls}
+                      zone={zone}
+                      onPress={() => onOpenClass(entry.cls)}
+                    />
+                  ) : (
+                    <VisitRow
+                      key={entry.id}
+                      first={index === 0}
+                      visit={entry.visit}
+                      staff={staff}
+                      zone={zone}
+                      onPress={() => router.push(`/visit/${entry.id}?date=${d}`)}
+                    />
+                  ),
+                )}
               </View>
             )}
           </Section>
@@ -278,17 +299,20 @@ function DayGrid({
   zone,
   today,
   now,
+  onOpenClass,
 }: {
   calendar: CalendarData;
   zone: string;
   today: string;
   now: number;
+  onOpenClass: (cls: ClassDate) => void;
 }) {
   const { t, language, colors } = useApp();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const range = useRange(zone);
   const nameOf = useServiceName();
+  const classFacts = useClassFacts();
   const date = calendar.from;
 
   const minutesOf = (instant: string) => {
@@ -409,13 +433,14 @@ function DayGrid({
                 {(calendar.classes ?? [])
                   .filter((c) => c.staffId === person.staffId)
                   .map((c) => {
-                    const title =
-                      c.title[language] ?? c.title.en ?? Object.values(c.title)[0] ?? "";
+                    const title = classTitle(c, language);
+                    const time = range(c.start, c.end);
                     return (
-                      <View
+                      <Pressable
                         key={c.occurrenceId}
-                        accessible
-                        accessibilityLabel={`${t("portal.calendar.class")}: ${title}, ${range(c.start, c.end).standard}`}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${t("portal.calendar.classOpen", { title })}, ${time.standard}`}
+                        onPress={() => onOpenClass(c)}
                         style={{
                           position: "absolute",
                           start: 4,
@@ -429,15 +454,19 @@ function DayGrid({
                           borderStartColor: colors.primary,
                           backgroundColor: colors.surface,
                           padding: space[1],
+                          overflow: "hidden",
                         }}
                       >
+                        <Text role="caption" tone="muted" numeric lines={1}>
+                          {time.standard}
+                        </Text>
                         <Text role="label" lines={1}>
                           {title}
                         </Text>
                         <Text role="caption" tone="muted" lines={1}>
-                          {[t("portal.calendar.class"), c.roomName].filter(Boolean).join(" · ")}
+                          {classFacts(c)}
                         </Text>
-                      </View>
+                      </Pressable>
                     );
                   })}
                 {calendar.appointments.flatMap((visit) =>
