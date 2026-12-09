@@ -8,6 +8,7 @@
     "./**/*.ts",
     "../src/wallet/**/*.ts",
     "../src/tickets/**/*.ts",
+    "../src/saved/**/*.ts",
     "../src/qrcode.d.ts",
     "../expo-env.d.ts"
   ],

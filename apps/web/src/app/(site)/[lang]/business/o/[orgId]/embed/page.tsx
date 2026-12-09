@@ -29,6 +29,15 @@ export default async function EmbedPage({ params }: PageProps<"/[lang]/business/
   const places = locations.items
     .filter((l) => l.status === "ACTIVE" && l.onlineBooking)
     .map((l) => ({ slug: l.slug, name: l.name }));
+  // Events a buyer can use the widget for: the published ones (a draft or a past event sells nothing).
+  const events = (
+    await api.GET("/v1/orgs/{orgId}/events", {
+      params: { path: { orgId }, query: { tab: "UPCOMING" } },
+    })
+  ).data;
+  const sellable = (events?.items ?? [])
+    .filter((e) => e.status === "PUBLISHED")
+    .map((e) => ({ slug: e.slug, name: e.title }));
   const keys = [
     "origins",
     "originsHint",
@@ -50,6 +59,10 @@ export default async function EmbedPage({ params }: PageProps<"/[lang]/business/
     "copied",
     "preview",
     "noPlace",
+    "tickets.title",
+    "tickets.hint",
+    "tickets.event",
+    "tickets.none",
   ] as const;
   return (
     <>
@@ -61,6 +74,8 @@ export default async function EmbedPage({ params }: PageProps<"/[lang]/business/
         business={org.slug}
         siteOrigin={await siteOrigin()}
         places={places}
+        events={sellable}
+        ticketsFrameTitle={t("portal.embed.tickets.frameTitle", { event: "{event}" })}
         initial={{
           origins: settings.allowedOrigins,
           language: embedLanguage(settings.language) ?? "am",

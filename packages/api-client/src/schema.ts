@@ -5367,6 +5367,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{orgId}/marketing/segments/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The same answer for rules that are not saved yet (the builder while rules are typed)
+         * @description Needs `marketing.manage`. The rules are checked as for a save (at least one rule, ranges, the business's own tags: another business's tag is 422)
+         *     and nothing is saved: no segment is created and no segment's `lastCount` changes. Same answer as the preview of a
+         *     saved segment, same masked samples, reads at most 20,000 clients. Limited to 60 calls a minute per person. Nothing
+         *     that identifies a client is logged.
+         */
+        post: operations["previewSegmentRules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/marketing/segments/{segmentId}": {
         parameters: {
             query?: never;
@@ -5880,6 +5903,26 @@ export interface paths {
         get: operations["listEventReviews"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{organizerSlug}/{eventSlug}/reviews/{reviewId}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A reader asks Beavent staff to look at a published event review
+         * @description Needs a signed-in person. One report per person and review; asking again changes nothing and answers `ALREADY_REPORTED`. The report goes into the queue organizer reports use (`GET /v1/admin/reviews`). A person cannot report their own review (422). Limited to 30 reports an hour per person.
+         */
+        post: operations["reportPublicEventReview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7322,8 +7365,15 @@ export interface components {
             /** @enum {string} */
             code: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "STEP_UP_REQUIRED" | "NOT_FOUND" | "CONFLICT" | "SLOT_TAKEN" | "HOLD_EXPIRED" | "SOLD_OUT" | "IMMUTABLE" | "CONCURRENT_UPDATE" | "IDEMPOTENCY_IN_PROGRESS" | "PRECONDITION_FAILED" | "IDEMPOTENCY_KEY_REUSED" | "REFERENCE_NOT_FOUND" | "CONSTRAINT_VIOLATION" | "PATCH_TEST_REQUIRED" | "PRECONDITION_REQUIRED" | "RATE_LIMITED" | "PAYMENT_UNAVAILABLE" | "INTERNAL";
             requestId?: string;
-            /** @description Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then. */
+            /** @description Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then. Sign-in codes: with `RATE_LIMITED`, which limit was reached: `TOO_MANY_REQUESTS_DESTINATION` (one number or address asked too often, or a code was asked again before the resend time), `TOO_MANY_REQUESTS_IP` (one client address), `DAILY_CEILING` (a per-day limit of the number, the address or all codes together) or `FOREIGN_PREFIX_CEILING` (the per-day limit of one foreign country prefix); with `FORBIDDEN`, `STEP_UP_HOLD` (the 24-hour hold after a phone or email change; see `holdUntil`); with `UNAUTHENTICATED`, `WRONG_CODE_LIMIT` (the code has no tries left: ask for a new one). The set is open: show the generic sentence for a value you do not know. */
             reason?: string;
+            /** @description With `RATE_LIMITED` (also sent as the `Retry-After` header) and with the `STEP_UP_HOLD` reason: seconds until the request can be tried again, when known. */
+            retryAfterSeconds?: number;
+            /**
+             * Format: date-time
+             * @description With the `STEP_UP_HOLD` reason, the time (UTC) from which sensitive actions are allowed again.
+             */
+            holdUntil?: string;
             /** @description With `SLOT_TAKEN` for a class: what the instructor, the room or the place is already doing at the time of the class's dates (an appointment, a block, another class, time off, a closure). */
             clashes?: {
                 /** @enum {string} */
@@ -9613,6 +9663,16 @@ export interface components {
             attendeeCount?: number | null;
             /** @description Places a buyer can still take (capacity less sold, kept for a buyer and held back). */
             placesLeft?: number | null;
+            /**
+             * @description This date's own state. `CANCELLED` dates stay in the list where they were (they no longer hold the instructor or the room, so they are not busy time anywhere else); a `POSTPONED` date is shown at its new time. Clients show what they know and treat a value they do not know like `SCHEDULED`. Optional: older servers do not send it.
+             * @example SCHEDULED
+             */
+            state?: string;
+            /**
+             * @description The IANA time zone of this date (the event's own). Optional: older servers do not send it, then use the answer's `timezone`.
+             * @example Africa/Addis_Ababa
+             */
+            timezone?: string;
         };
         Calendar: {
             locationId: components["schemas"]["Uuid"];
@@ -12395,6 +12455,9 @@ export interface components {
             name: string;
             rules: components["schemas"]["SegmentRules"];
         };
+        SegmentRulesInput: {
+            rules: components["schemas"]["SegmentRules"];
+        };
         SegmentReach: {
             channel: components["schemas"]["MarketingChannel"];
             /** @description Matching clients a message on this channel would reach (agreement recorded, address on file, not stopped). */
@@ -12696,6 +12759,14 @@ export interface components {
             summary: components["schemas"]["ReviewSummary"];
             items: components["schemas"]["EventReviewItem"][];
             nextCursor?: string;
+        };
+        EventReviewReportInput: {
+            reason: string;
+            note?: string;
+        };
+        EventReviewReportResult: {
+            /** @description `ALREADY_REPORTED`: this person had reported that review before; nothing changed. */
+            status: string;
         };
         /** @description An event the person was admitted to that has no review yet and can still get one. */
         PendingEventReview: {
@@ -23454,6 +23525,38 @@ export interface operations {
             422: components["responses"]["Unprocessable"];
         };
     };
+    previewSegmentRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentRulesInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentPreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     getSegment: {
         parameters: {
             query?: never;
@@ -24283,6 +24386,39 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    reportPublicEventReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizerSlug: string;
+                eventSlug: string;
+                reviewId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventReviewReportInput"];
+            };
+        };
+        responses: {
+            /** @description Reported now, or reported before. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventReviewReportResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
         };
     };

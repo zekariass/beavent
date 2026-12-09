@@ -119,6 +119,11 @@ class SegmentService implements MarketingSegments {
         if (name == null || name.isBlank() || name.strip().length() > 80) {
             throw new ApiException(ProblemCode.VALIDATION_FAILED, "Give the segment a name of up to 80 characters.");
         }
+        return checkedRules(orgId, in);
+    }
+
+    /** The rules alone, checked as for a save (the live preview checks them the same way, without a name). */
+    private Rules checkedRules(UUID orgId, Rules in) {
         if (in == null || !SegmentSql.any(in)) {
             throw new ApiException(ProblemCode.VALIDATION_FAILED, "Add at least one rule.");
         }
@@ -292,8 +297,24 @@ class SegmentService implements MarketingSegments {
     @Override
     public Preview preview(UUID orgId, UUID segmentId) {
         Segment segment = require(orgId, segmentId);
+        Preview preview = previewOf(orgId, segment.rules());
+        system.execute(
+                "UPDATE marketing.segments SET member_count = ?, computed_at = now() WHERE org_id = ? AND id = ?",
+                preview.matching(),
+                orgId,
+                segmentId);
+        return preview;
+    }
+
+    @Override
+    public Preview preview(UUID orgId, Rules rules) {
+        return previewOf(orgId, checkedRules(orgId, rules));
+    }
+
+    /** Counts, reach and masked samples for rules that are already checked; saves nothing and logs no contact details. */
+    private Preview previewOf(UUID orgId, Rules rules) {
         Instant now = Instant.now();
-        SegmentSql.Fragment f = SegmentSql.of(segment.rules(), now);
+        SegmentSql.Fragment f = SegmentSql.of(rules, now);
         List<Object> binds = new ArrayList<>();
         binds.add(orgId);
         binds.addAll(f.params());
@@ -327,11 +348,6 @@ class SegmentService implements MarketingSegments {
                     (int) people.stream().filter(Outreach.Person::suppressed).count();
             reach.add(new Reach(channel, people.size() - suppressed, suppressed));
         }
-        system.execute(
-                "UPDATE marketing.segments SET member_count = ?, computed_at = now() WHERE org_id = ? AND id = ?",
-                matching,
-                orgId,
-                segmentId);
         return new Preview(matching, reach, samples);
     }
 

@@ -34,6 +34,18 @@ public interface EventReviews {
     int MAX_BODY = Reviews.MAX_BODY;
     int MAX_RESPONSE = Reviews.MAX_RESPONSE;
 
+    /** The reasons a reader can give when reporting a review (an open set: new ones may be added). */
+    java.util.Set<String> READER_REPORT_REASONS = java.util.Set.of("SPAM", "OFFENSIVE", "NOT_ABOUT_EVENT", "OTHER");
+
+    /** The longest note that comes with a report. */
+    int MAX_REPORT_NOTE = 500;
+
+    /** What happened to a reader's report: filed now, or this person had already reported that review. */
+    record ReportResult(String status) {
+        public static final String REPORTED = "REPORTED";
+        public static final String ALREADY_REPORTED = "ALREADY_REPORTED";
+    }
+
     /** Where a person stands with an event, for the prompt on their ticket. */
     enum State {
         /** Admitted, the date has ended, in the window, nothing written yet. */
@@ -152,4 +164,20 @@ public interface EventReviews {
 
     /** Asks staff to look at a review; reporting it again while a report is open changes nothing. */
     ForOrganizer report(UUID orgId, UUID userId, UUID reviewId, String reason, String details);
+
+    // --- the reader -------------------------------------------------------------------------------------------
+
+    /**
+     * A signed-in person asks staff to look at a published review of a public event. It goes into the queue organizer
+     * reports use. Once per person and review: asking again, even after staff closed the first report, changes
+     * nothing and answers {@code ALREADY_REPORTED}.
+     *
+     * @param reason one of {@link #READER_REPORT_REASONS}
+     * @param note up to {@link #MAX_REPORT_NOTE} characters, or {@code null}
+     * @throws com.beavent.backend.platform.ApiException {@code NOT_FOUND} when there is no such public event or review
+     *     on it; {@code CONSTRAINT_VIOLATION} for the person's own review; {@code VALIDATION_FAILED} for an unknown
+     *     reason or a long note
+     */
+    ReportResult reportAsReader(
+            UUID userId, String organizerSlug, String eventSlug, UUID reviewId, String reason, String note);
 }

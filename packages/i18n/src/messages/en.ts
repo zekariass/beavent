@@ -2439,6 +2439,25 @@ export const en = {
     "This may be out of date. A ticket given away or taken back since then is corrected when you're back online.",
   "wallet.offer.title": "Ticket offer",
   "wallet.give.title": "Give a ticket",
+  "explore.scope.label": "Choose what to browse",
+  "explore.scope.beauty": "Beauty",
+  "explore.scope.events": "Events",
+  "search.placeholder.events": "Search events",
+  "events.thisWeekend": "This weekend",
+  "events.chip.tomorrow": "Tomorrow",
+  "events.upcoming": "Coming up",
+  "events.free": "Free events",
+  "events.allIn": "All events in {city}",
+  "events.empty.title": "No events in {city} yet",
+  "events.empty.body":
+    "Organizers are joining Beavent now. Check back soon, or look at beauty and wellness.",
+  "events.empty.beauty": "Browse beauty",
+  "results.count.events": "{count, plural, one {# event} other {# events}}",
+  "results.end.events": "You've seen all {count, plural, one {# event} other {# events}}",
+  "results.empty.events.title": "No events match",
+  "results.empty.events.body": "Try another date or category, or search for something else.",
+  "event.page.error": "We couldn't open this event.",
+  "event.page.notFound": "This event isn't available.",
   "wallet.pass.calendar": "Add to calendar",
   "wallet.pass.calendar.details": "{type}. Ticket code {serial}, order {order}.",
   "wallet.pass.directions": "Directions",
@@ -3050,10 +3069,6 @@ export const en = {
   "portal.marketing.segments.badNumber":
     "Check the numbers: use whole numbers, and an amount like 1500 or 1500.50.",
   "portal.marketing.segments.preview": "Who it selects",
-  "portal.marketing.segments.preview.saveFirst":
-    "Save the segment to see how many clients it selects.",
-  "portal.marketing.segments.preview.dirty":
-    "You changed the rules. The count below is for the saved rules; save to update it.",
   "portal.marketing.segments.preview.loading": "Counting clients",
   "portal.marketing.segments.preview.offline": "Could not reach the server. Check your connection.",
   "portal.marketing.segments.preview.retry": "Try again",
@@ -3586,6 +3601,68 @@ export const en = {
   "portal.events.cover.altEn": "Picture description in English",
   "portal.events.cover.saveAlt": "Save description",
   "portal.events.cover.altSaved": "Picture description saved.",
+  // Saved tab: events (Beauty and Events scopes)
+  "saved.error": "We couldn't load your saved list.",
+  "saved.offline":
+    "You are offline. This is your list from your last visit; saving and removing need a connection.",
+  "saved.stale": "We could not refresh your list. Saving and removing are paused until it loads.",
+  "saved.ev.signedOut.title": "Save events you like",
+  "saved.ev.signedOut.body": "Sign in to keep the events you like and find them here.",
+  "saved.ev.empty.title": "No saved events yet",
+  "saved.ev.empty.body": "Tap the heart on any event to save it here.",
+  "saved.ev.past": "Past events",
+  "saved.ev.removed": "Removed from saved",
+  "saved.ev.undo": "Undo",
+  "auth.problem.rateLimitedWait":
+    "Please wait a moment before asking for another code, then try again.",
+  "auth.problem.rateLimitedDaily":
+    "Too many codes have been sent to this number or from this phone today. Try again tomorrow, or contact Beavent support.",
+  "eventPage.cancelled": "Cancelled",
+  "eventPage.share": "Share",
+  "eventPage.share.message": "{title} on Beavent",
+  "eventPage.tickets.error": "We couldn't load the tickets. Please try again.",
+  "eventPage.order": "Order {number}",
+  "portal.marketing.segments.preview.live":
+    "Counted from the fields as they are now. Nothing is saved until you save.",
+  "portal.marketing.segments.preview.needRule": "Add a rule to see who it selects.",
+  "portal.marketing.segments.preview.badNumber":
+    "Check the numbers in the rules to see who it selects.",
+  "portal.marketing.segments.preview.updating": "Updating the count",
+  "eventReviews.report.action": "Report",
+  "eventReviews.report.actionLabel": "Report this review",
+  "eventReviews.report.title": "Report this review",
+  "eventReviews.report.intro":
+    "Tell us what is wrong. Beavent staff look at every report. The person who wrote the review is not told who reported it.",
+  "eventReviews.report.reason.SPAM": "It is spam or an advertisement",
+  "eventReviews.report.reason.OFFENSIVE": "It is offensive or abusive",
+  "eventReviews.report.reason.NOT_ABOUT_EVENT": "It is not about this event",
+  "eventReviews.report.reason.OTHER": "Something else",
+  "eventReviews.report.note": "More detail (optional)",
+  "eventReviews.report.send": "Send report",
+  "eventReviews.report.sent": "Thank you. We will look at this review.",
+  "eventReviews.report.already": "You already reported this review. We are looking at it.",
+  "eventReviews.report.own": "You cannot report your own review.",
+  "eventReviews.report.error": "The report could not be sent. Please try again.",
+  "eventReviews.report.offline": "No connection. The report was not sent.",
+  "eventReviews.report.signIn": "Sign in to report a review.",
+  "eventReviews.report.close": "Close",
+  // --- 8.6 embeddable ticket widget (partner websites) ---
+  "embed.tickets.error.title": "We could not load the tickets",
+  "embed.tickets.unavailable.title": "Tickets are not available here",
+  "embed.tickets.unavailable.body":
+    "This event is not on sale through this page right now. Open it on {name} to see what is available.",
+  "embed.tickets.poweredBy": "Tickets by {name}",
+  "embed.tickets.done.body":
+    "We sent your tickets to your phone by text message. Keep that message: it opens your tickets any time.",
+  "embed.tickets.pay.body":
+    "Pay on the payment page, which opens in a new tab. Your tickets are kept for a few minutes. Come back here when you have paid.",
+  "embed.tickets.pay.unavailable": "The payment page did not open. Please try again.",
+  "portal.embed.tickets.title": "Selling tickets on your website",
+  "portal.embed.tickets.hint":
+    "Show one of your events with its tickets on your own website. It uses the websites, language and colours above. The buyer pays on the payment page, and the order appears in your orders as usual.",
+  "portal.embed.tickets.event": "Event",
+  "portal.embed.tickets.none": "Publish an event first, then the code appears here.",
+  "portal.embed.tickets.frameTitle": "Tickets for {event}",
 } as const;
 
 export type MessageKey = keyof typeof en;

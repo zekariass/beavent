@@ -19,6 +19,25 @@ export interface AuthProblem {
   kind: AuthProblemKind;
   /** With `held`: when sensitive actions are allowed again, when the answer says so. */
   heldUntil?: Date;
+  /** The answer's machine-readable `reason` (an open set), when it has one. */
+  reason?: string;
+  /** With `rateLimited`: the limit is for the whole day (not "wait a moment"), when the answer says which. */
+  daily?: boolean;
+  /** With `wrongCode`: the code has no tries left, when the answer says so. */
+  exhausted?: boolean;
+}
+
+const DAILY_REASONS = ["DAILY_CEILING", "FOREIGN_PREFIX_CEILING"];
+const WAIT_REASONS = ["TOO_MANY_REQUESTS_DESTINATION", "TOO_MANY_REQUESTS_IP"];
+
+/** A valid instant from the answer's own `holdUntil` member, else the one worded in `detail` (older servers). */
+function holdInstant(error: { detail?: string }): Date | null {
+  const own = (error as { holdUntil?: unknown }).holdUntil;
+  for (const text of [typeof own === "string" ? own : "", INSTANT.exec(error.detail ?? "")?.[0]]) {
+    const when = text ? new Date(text) : null;
+    if (when && !Number.isNaN(when.getTime())) return when;
+  }
+  return null;
 }
 
 const INSTANT = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/;
@@ -31,23 +50,28 @@ const INSTANT = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/;
 export function classifyAuthProblem(error: unknown, checkingCode = false): AuthProblem {
   if (!isProblem(error)) return { kind: "generic" };
   if (error.status >= 500) return { kind: "unavailable" };
+  // The answer's `reason` is an open set: a value this app does not know falls back to the code's own wording.
+  const reason = typeof error.reason === "string" ? error.reason : undefined;
   switch (error.code) {
     case "STEP_UP_REQUIRED":
       return { kind: "stepUp" };
     case "UNAUTHENTICATED":
-      return { kind: checkingCode ? "wrongCode" : "signedOut" };
+      return checkingCode
+        ? { kind: "wrongCode", reason, exhausted: reason === "WRONG_CODE_LIMIT" }
+        : { kind: "signedOut" };
     case "RATE_LIMITED":
-      return { kind: "rateLimited" };
+      return {
+        kind: "rateLimited",
+        reason,
+        ...(reason && DAILY_REASONS.includes(reason) ? { daily: true } : {}),
+      };
     case "CONFLICT":
       return { kind: "conflict" };
     case "VALIDATION_FAILED":
       return { kind: "validation" };
     case "FORBIDDEN": {
-      const match = INSTANT.exec(error.detail ?? "");
-      const when = match ? new Date(match[0]) : null;
-      return when && !Number.isNaN(when.getTime())
-        ? { kind: "held", heldUntil: when }
-        : { kind: "forbidden" };
+      const when = holdInstant(error);
+      return when ? { kind: "held", heldUntil: when, reason } : { kind: "forbidden" };
     }
     default:
       return { kind: "generic" };
@@ -72,7 +96,7 @@ export function authProblemText(
   const problem = classifyAuthProblem(error, options.checkingCode);
   switch (problem.kind) {
     case "wrongCode":
-      return t("auth.problem.wrongCode");
+      return problem.exhausted ? t("auth.problem.tooManyTries") : t("auth.problem.wrongCode");
     case "signedOut":
       return t("auth.problem.signedOut");
     case "held":
@@ -90,6 +114,11 @@ export function authProblemText(
     case "validation":
       return t("auth.problem.validation");
     case "rateLimited":
+      // A known reason gets its own sentence; an unknown or missing one keeps the combined sentence.
+      if (problem.daily) return t("auth.problem.rateLimitedDaily");
+      if (problem.reason && WAIT_REASONS.includes(problem.reason)) {
+        return t("auth.problem.rateLimitedWait");
+      }
       return t("auth.problem.rateLimited");
     case "unavailable":
       return t("auth.problem.unavailable");

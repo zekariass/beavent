@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.Duration;
 import java.time.Instant;
@@ -36,6 +37,10 @@ class EventReviewsController {
             @Size(max = EventReviews.MAX_BODY) String body,
             @Size(max = 8) String language) {}
 
+    record ReportInput(
+            @NotBlank @Size(max = 40) String reason,
+            @Size(max = EventReviews.MAX_REPORT_NOTE) String note) {}
+
     private static final CacheControl CACHE =
             CacheControl.maxAge(Duration.ofSeconds(30)).cachePublic();
 
@@ -61,6 +66,19 @@ class EventReviewsController {
             throw new ApiException(ProblemCode.NOT_FOUND, "There is no such event.");
         }
         return ResponseEntity.ok().cacheControl(CACHE).body(page);
+    }
+
+    /** A signed-in reader asks staff to look at a review. Once per person and review; asking again is not an error. */
+    @PostMapping("/v1/events/{organizerSlug}/{eventSlug}/reviews/{reviewId}/report")
+    EventReviews.ReportResult report(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String organizerSlug,
+            @PathVariable String eventSlug,
+            @PathVariable UUID reviewId,
+            @Valid @RequestBody ReportInput body) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        rateLimiter.hit("review-report:user:" + userId, 30, Duration.ofHours(1));
+        return reviews.reportAsReader(userId, organizerSlug, eventSlug, reviewId, body.reason(), body.note());
     }
 
     @GetMapping("/v1/me/event-reviews")

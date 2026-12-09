@@ -372,6 +372,85 @@ class EventReviewsTests extends DoorTestSupport {
         assertThat(rating(eventId)).isEqualTo("2.00/1");
     }
 
+    @Test
+    void aReaderReportsAReviewOnceIntoTheSameQueueAndNeverTheirOwn() throws Exception {
+        Live live = event(marker() + " Reported Night");
+        open(live);
+        Gate gate = gate(live, "Phone", null, null);
+        Person author = newPerson();
+        Person reader = newPerson();
+        List<Ticket> tickets = buy(live, author, 1);
+        scanQr(gate, tickets.get(0), "IN");
+        end(live);
+        String reviewId = write(author, live, 1, "Rude staff").text("id");
+        String path = "/v1/events/" + live.orgSlug() + "/" + live.slug() + "/reviews/" + reviewId + "/report";
+
+        assertThat(call(post(path), Map.of("reason", "SPAM"), null).status())
+                .as("signed in only")
+                .isEqualTo(401);
+        assertThat(callInvalid(post(path), Map.of("reason", "BOGUS"), reader.token())
+                        .status())
+                .isEqualTo(400);
+        assertThat(callInvalid(post(path), Map.of("reason", "OTHER", "note", "x".repeat(501)), reader.token())
+                        .status())
+                .isEqualTo(400);
+        assertThat(call(post(path), Map.of("reason", "SPAM"), author.token()).status())
+                .as("not their own review")
+                .isEqualTo(422);
+        assertThat(call(
+                                post("/v1/events/" + live.orgSlug() + "/" + live.slug() + "/reviews/"
+                                        + UUID.randomUUID() + "/report"),
+                                Map.of("reason", "SPAM"),
+                                reader.token())
+                        .status())
+                .isEqualTo(404);
+        assertThat(call(
+                                post("/v1/events/" + live.orgSlug() + "/no-such-event/reviews/" + reviewId + "/report"),
+                                Map.of("reason", "SPAM"),
+                                reader.token())
+                        .status())
+                .as("the review must belong to the event in the path")
+                .isEqualTo(404);
+
+        Call first =
+                call(post(path), Map.of("reason", "NOT_ABOUT_EVENT", "note", "About another night"), reader.token());
+        assertThat(first.status()).as(first.raw()).isEqualTo(200);
+        assertThat(first.text("status")).isEqualTo("REPORTED");
+        Call again = call(post(path), Map.of("reason", "SPAM"), reader.token());
+        assertThat(again.status()).isEqualTo(200);
+        assertThat(again.text("status")).as("idempotent").isEqualTo("ALREADY_REPORTED");
+        assertThat(count("SELECT count(*) FROM trust.content_reports WHERE review_id = ?", UUID.fromString(reviewId)))
+                .isEqualTo(1);
+
+        // The organizer sees it flagged and staff see it in the one queue, with the reader's reason.
+        JsonNode list = call(get(live.salon().path("/event-reviews")), null, owner(live))
+                .body();
+        assertThat(list.get("items").get(0).get("reported").asBoolean()).isTrue();
+        JsonNode queued = null;
+        for (JsonNode item : allItems("/v1/admin/reviews", staff())) {
+            if (item.get("id").asString().equals(reviewId)) queued = item;
+        }
+        assertThat(queued).as("the report is in the moderation queue").isNotNull();
+        assertThat(queued.get("reports")).hasSize(1);
+        assertThat(queued.get("reports").get(0).get("reason").asString()).isEqualTo("NOT_ABOUT_EVENT");
+
+        // Staff dismiss it: the same person asking again is still told it was reported before.
+        assertThat(call(
+                                post("/v1/admin/reviews/" + reviewId + "/decision"),
+                                Map.of("decision", "DISMISS", "reason", "Checked, it is about the night."),
+                                staff())
+                        .status())
+                .isEqualTo(200);
+        assertThat(call(post(path), Map.of("reason", "OFFENSIVE"), reader.token())
+                        .text("status"))
+                .isEqualTo("ALREADY_REPORTED");
+        Person second = newPerson();
+        assertThat(call(post(path), Map.of("reason", "OFFENSIVE"), second.token())
+                        .text("status"))
+                .as("another person may report it")
+                .isEqualTo("REPORTED");
+    }
+
     String rating(UUID eventId) {
         var row = system.resultQuery(
                         "SELECT rating_avg, rating_count FROM discovery.listings WHERE event_id = ?", eventId)

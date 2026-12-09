@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   cleanOrigins,
   embedFramePolicy,
+  embedOwnerOf,
   embedSnippet,
   isOrigin,
   parentOrigin,
@@ -92,4 +93,42 @@ test("the widget page gets no static framing header, every other page keeps its 
   assert.ok(!keys(embedSecurityHeaders).includes("Content-Security-Policy"));
   assert.ok(keys(embedSecurityHeaders).includes("Referrer-Policy"));
   assert.ok(keys(securityHeaders).includes("X-Frame-Options"));
+});
+
+test("the framing list of a widget page is the one of the slug in its address, for both widgets", () => {
+  assert.equal(embedOwnerOf("/embed/book/selam-salon/bole"), "selam-salon");
+  assert.equal(embedOwnerOf("/embed/tickets/selam-events/new-year-concert"), "selam-events");
+  assert.equal(embedOwnerOf("/embed/tickets/selam-events/new-year-concert/"), "selam-events");
+  // Anything else under /embed/ has no owner, so it is denied.
+  for (const path of [
+    "/embed/tickets",
+    "/embed/tickets/selam-events",
+    "/embed/tickets/selam-events/a/b",
+    "/embed/other/selam-events/a",
+    "/embed/tickets//a",
+    "/embed/tickets/%E0%A4%A/a",
+  ])
+    assert.equal(embedOwnerOf(path), null, path);
+});
+
+test("the ticket snippet points at the tickets page and sizes only its own frame", () => {
+  const snippet = embedSnippet({
+    siteOrigin: "https://beavent.example",
+    kind: "tickets",
+    business: "selam-events",
+    location: "new-year-concert",
+    language: "am",
+    colorMode: "AUTO",
+    title: "Tickets",
+  });
+  assert.ok(
+    snippet.includes(
+      'src="https://beavent.example/embed/tickets/selam-events/new-year-concert?lang=am"',
+    ),
+  );
+  assert.ok(snippet.includes('id="beavent-tickets"'));
+  assert.ok(snippet.includes('getElementById("beavent-tickets")'));
+  assert.match(snippet, /e\.origin !== "https:\/\/beavent\.example"/);
+  assert.match(snippet, /e\.source !== f\.contentWindow/);
+  assert.ok(!snippet.includes('"*"'));
 });

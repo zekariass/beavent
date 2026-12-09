@@ -42,6 +42,33 @@ export type AllInPrice = { totalMinor: number; feesMinor: number };
 
 type Loaded = { key: string; quote: EventQuote } | { key: string; error: string };
 
+/** What an order is placed with: the same body on the site and in the widget. */
+export type OrderBody = {
+  occurrenceId: string;
+  items: TicketChoice[];
+  promoCode?: string;
+  accessCode?: string;
+  extras?: CheckoutExtra[];
+  holders?: CheckoutHolder[];
+  answers?: CheckoutAnswer[];
+  marketingWording?: string;
+};
+
+/**
+ * The embeddable ticket widget (plan 8.6) runs this same picker with its own way to place the order: guest only (the
+ * order's key stays in the widget's memory, no cookie is read or written) and nothing navigates away from the frame.
+ */
+export type PickerEmbed = {
+  placeOrder: (
+    body: OrderBody & { name: string; challengeId: string; code: string },
+  ) => Promise<
+    | { ok: true; order: EventOrder; accessKey: string; payUrl: string | null }
+    | { ok: false; code?: string; reason?: string }
+  >;
+  /** The order exists: the widget shows what happens next. */
+  placed: (r: { order: EventOrder; accessKey: string; payUrl: string | null }) => void;
+};
+
 const QUOTE_DELAY_MS = 300;
 
 /**
@@ -71,6 +98,7 @@ export function TicketPicker({
   refundText,
   signedInAs,
   guestOrderCount,
+  embed,
 }: {
   language: Language;
   organizer: string;
@@ -103,6 +131,8 @@ export function TicketPicker({
   signedInAs: string | null;
   /** Guest orders this browser still holds a key for. */
   guestOrderCount: number;
+  /** Set by the embeddable widget (see `PickerEmbed`); the site leaves it out. */
+  embed?: PickerEmbed;
 }) {
   const t = useMemo(() => createTranslator(language), [language]);
   const router = useRouter();
@@ -321,6 +351,21 @@ export function TicketPicker({
       answers,
       marketingWording: news ? t("events.checkout.news", { business: organizerName }) : undefined,
     };
+    if (embed) {
+      const placed = await embed
+        .placeOrder({ ...body, name, challengeId: challenge?.id ?? "", code })
+        .catch(() => null);
+      if (!placed?.ok) {
+        setBusy(null);
+        setError(problem(placed?.code, placed?.reason));
+        if (placed?.code === "SOLD_OUT" || placed?.reason === "PRE_EVENT_SALES_CAP")
+          router.refresh();
+        if (placed?.code === "UNAUTHENTICATED") setCode("");
+        return;
+      }
+      embed.placed(placed);
+      return;
+    }
     const mode = signedInAs ? "me" : "guest";
     const r = await (
       signedInAs
@@ -937,9 +982,11 @@ export function TicketPicker({
                   </button>
                 </>
               )}
-              <button type="button" className={quietClass} onClick={() => setUseAccount(true)}>
-                {t("events.checkout.haveAccount")}
-              </button>
+              {embed ? null : (
+                <button type="button" className={quietClass} onClick={() => setUseAccount(true)}>
+                  {t("events.checkout.haveAccount")}
+                </button>
+              )}
             </div>
           )}
 

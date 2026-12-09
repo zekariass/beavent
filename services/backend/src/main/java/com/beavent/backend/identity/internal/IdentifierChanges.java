@@ -52,7 +52,15 @@ public class IdentifierChanges {
             throw new com.beavent.backend.platform.ApiException(
                     com.beavent.backend.platform.ProblemCode.FORBIDDEN,
                     "For your security, actions that need a fresh confirmation are paused after a phone number or email change."
-                            + " You can do them again after " + until + ".");
+                            + " You can do them again after " + until + ".",
+                    java.util.Map.of(
+                            "reason", "STEP_UP_HOLD",
+                            "holdUntil", until.toString(),
+                            "retryAfterSeconds",
+                                    Math.max(
+                                            1,
+                                            Duration.between(Instant.now(), until)
+                                                    .toSeconds())));
         });
     }
 

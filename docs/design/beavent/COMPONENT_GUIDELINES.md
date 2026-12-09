@@ -225,7 +225,7 @@ Native tabs (`expo-router/native-tabs`, already used). Labels from `@beavent/i18
 
 ### 5.3 ScopeTabs
 
-Text tabs under the Explore search: **All · Services · Events**. `labelStrong` selected with a 2 px `text` underline (not `primary`: selection here is navigation, not a choice inside a form), unselected `label` `textMuted`. Swiping the content horizontally does **not** switch scope (conflicts with rails). Remembers the last scope per device.
+Two text tabs under the Explore search, **Beauty · Events** (no "All": the two are never mixed, owner decision 3 Dec 2026, [MARKETPLACE_NAVIGATION §5.1](MARKETPLACE_NAVIGATION.md)). Two equal-width tabs, each a 48 dp target. Also used on Search and Saved. `labelStrong` selected with a 2 px `text` underline (not `primary`: selection here is navigation, not a choice inside a form), unselected `label` `textMuted`. Swiping the content horizontally does **not** switch scope (conflicts with rails). Remembers the last scope per device (first launch: Beauty) and keeps each scope's scroll position.
 
 ### 5.3a AnchorTabs
 

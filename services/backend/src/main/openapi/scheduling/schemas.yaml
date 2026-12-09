@@ -809,6 +809,20 @@ CalendarClass:
     placesLeft:
       type: [integer, 'null']
       description: Places a buyer can still take (capacity less sold, kept for a buyer and held back).
+    state:
+      type: string
+      description: >-
+        This date's own state. `CANCELLED` dates stay in the list where they were (they no longer hold the instructor or
+        the room, so they are not busy time anywhere else); a `POSTPONED` date is shown at its new time. Clients show
+        what they know and treat a value they do not know like `SCHEDULED`. Optional: older servers do not send it.
+      x-extensible-enum: [SCHEDULED, POSTPONED, CANCELLED, COMPLETED]
+      examples: [SCHEDULED]
+    timezone:
+      type: string
+      description: >-
+        The IANA time zone of this date (the event's own). Optional: older servers do not send it, then use the answer's
+        `timezone`.
+      examples: [Africa/Addis_Ababa]
 DeskBookingInput:
   type: object
   required: [locationId, start, items, customer]

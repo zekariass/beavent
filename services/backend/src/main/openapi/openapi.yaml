@@ -618,6 +618,8 @@ paths:
     $ref: ./marketing/paths.yaml#/marketingCampaignCancel
   /v1/orgs/{orgId}/marketing/segments:
     $ref: ./marketing/paths.yaml#/marketingSegments
+  /v1/orgs/{orgId}/marketing/segments/preview:
+    $ref: ./marketing/paths.yaml#/marketingSegmentRulesPreview
   /v1/orgs/{orgId}/marketing/segments/{segmentId}:
     $ref: ./marketing/paths.yaml#/marketingSegment
   /v1/orgs/{orgId}/marketing/segments/{segmentId}/preview:
@@ -666,6 +668,8 @@ paths:
     $ref: ./discovery/paths.yaml#/orgReviewReport
   /v1/public/events/{organizerSlug}/{eventSlug}/reviews:
     $ref: ./discovery/paths.yaml#/eventReviews
+  /v1/events/{organizerSlug}/{eventSlug}/reviews/{reviewId}/report:
+    $ref: ./discovery/paths.yaml#/eventReviewReport
   /v1/me/event-reviews:
     $ref: ./discovery/paths.yaml#/myEventReviews
   /v1/me/event-reviews/{reviewId}:

@@ -2,9 +2,11 @@ import { Button, Chip, Divider, EmptyState, Skeleton, Text, useApp } from "@beav
 import { layout, space } from "@beavent/ui";
 import {
   activeFilterChips,
+  addDays,
   activeFilterCount,
   parseFilters,
   pick,
+  todayIn,
   toRecord,
   withFilters,
   type Filters,
@@ -15,10 +17,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { EventResultRow } from "../components/marketplace/event-result-row";
 import { FilterSheet } from "../components/marketplace/filter-sheet";
 import { VenueResultRow } from "../components/marketplace/venue-result-row";
 import { useSaved } from "../hooks/use-saved";
-import { fetchCategories, fetchPlaces } from "../lib/places";
+import { fetchCategories, fetchPlaces, MARKET } from "../lib/places";
 
 type State =
   | { status: "loading" }
@@ -45,6 +48,8 @@ export default function ResultsScreen() {
     () => parseFilters(params as Record<string, string | string[] | undefined>),
     [params],
   );
+  // The two scopes are never mixed: a result page is for places (Beauty) or for events, named in `scope`.
+  const events = filters.scope === "events";
   const key = JSON.stringify(toRecord(filters));
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -75,7 +80,7 @@ export default function ResultsScreen() {
   useEffect(() => {
     if (!filters.category) return;
     let cancelled = false;
-    fetchCategories(api)
+    fetchCategories(api, events ? "EVENT" : "SERVICE")
       .then((all) => {
         const found = all.find((c) => c.code === filters.category);
         if (!cancelled && found) setCategoryName(pick(found.name, language));
@@ -84,7 +89,7 @@ export default function ResultsScreen() {
     return () => {
       cancelled = true;
     };
-  }, [api, filters.category, language]);
+  }, [api, filters.category, language, events]);
 
   const reload = () => {
     setState({ status: "loading" });
@@ -94,6 +99,7 @@ export default function ResultsScreen() {
     if (JSON.stringify(toRecord(next)) === key) return;
     setState({ status: "loading" });
     router.setParams({
+      scope: undefined,
       q: undefined,
       category: undefined,
       area: undefined,
@@ -124,13 +130,19 @@ export default function ResultsScreen() {
       .catch(() => setState((s) => (s.status === "ready" ? { ...s, more: "error" } : s)));
   }, [api, filters, state]);
 
-  const open = (item: SearchItem) => router.push(`/b/${item.businessSlug}/${item.locationSlug}`);
+  const open = (item: SearchItem) =>
+    router.push(
+      item.kind === "EVENT"
+        ? `/e/${item.businessSlug}/${item.eventSlug ?? ""}`
+        : `/b/${item.businessSlug}/${item.locationSlug}`,
+    );
   const book = (item: SearchItem, serviceId: string) =>
     router.push(`/b/${item.businessSlug}/${item.locationSlug}/book?service=${serviceId}`);
   const count = activeFilterCount(filters) + (filters.area ? 1 : 0);
   const title = filters.q ?? categoryName ?? filters.category ?? t("search.title");
   const scope = { category: filters.category };
 
+  const today = todayIn(MARKET.timeZone);
   const header = (
     <View style={{ gap: space[3], paddingBottom: space[2] }}>
       <ScrollView
@@ -138,27 +150,54 @@ export default function ResultsScreen() {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: space[2] }}
       >
-        <Chip
-          label={count > 0 ? `${t("filter.label")} (${count})` : t("filter.label")}
-          selected={count > 0}
-          onPress={() => setSheet((s) => ({ open: true, count: s.count + 1 }))}
-        />
-        <Chip
-          label={t("filter.openNow")}
-          selected={filters.openNow === true}
-          onPress={() =>
-            apply(withFilters(filters, { openNow: filters.openNow ? undefined : true }))
-          }
-        />
-        <Chip
-          label={t("filter.atHome")}
-          selected={filters.atHome === true}
-          onPress={() => apply(withFilters(filters, { atHome: filters.atHome ? undefined : true }))}
-        />
+        {events ? (
+          <>
+            <Chip
+              label={t("home.today")}
+              selected={filters.date === today}
+              onPress={() =>
+                apply(withFilters(filters, { date: filters.date === today ? undefined : today }))
+              }
+            />
+            <Chip
+              label={t("events.chip.tomorrow")}
+              selected={filters.date === addDays(today, 1)}
+              onPress={() =>
+                apply(
+                  withFilters(filters, {
+                    date: filters.date === addDays(today, 1) ? undefined : addDays(today, 1),
+                  }),
+                )
+              }
+            />
+          </>
+        ) : (
+          <>
+            <Chip
+              label={count > 0 ? `${t("filter.label")} (${count})` : t("filter.label")}
+              selected={count > 0}
+              onPress={() => setSheet((s) => ({ open: true, count: s.count + 1 }))}
+            />
+            <Chip
+              label={t("filter.openNow")}
+              selected={filters.openNow === true}
+              onPress={() =>
+                apply(withFilters(filters, { openNow: filters.openNow ? undefined : true }))
+              }
+            />
+            <Chip
+              label={t("filter.atHome")}
+              selected={filters.atHome === true}
+              onPress={() =>
+                apply(withFilters(filters, { atHome: filters.atHome ? undefined : true }))
+              }
+            />
+          </>
+        )}
       </ScrollView>
       {state.status === "ready" ? (
         <Text role="label" tone="muted" accessibilityLiveRegion="polite">
-          {t("results.count", { count: state.total })}
+          {t(events ? "results.count.events" : "results.count", { count: state.total })}
         </Text>
       ) : null}
     </View>
@@ -175,7 +214,7 @@ export default function ResultsScreen() {
         onApply={apply}
         onClose={() => setSheet((s) => ({ ...s, open: false }))}
       />
-      {state.status === "ready" && state.items.length > 0 ? (
+      {!events && state.status === "ready" && state.items.length > 0 ? (
         <View
           pointerEvents="box-none"
           style={{
@@ -229,29 +268,33 @@ export default function ResultsScreen() {
             paddingTop: space[3],
             paddingBottom: layout.sectionGap,
           }}
-          renderItem={({ item }) => (
-            <VenueResultRow
-              item={item}
-              heart={{
-                saved: saved.isSaved(item.locationId),
-                onToggle: () => saved.toggle(item.locationId),
-              }}
-              onOpen={() => open(item)}
-              onBook={(serviceId) => book(item, serviceId)}
-            />
-          )}
+          renderItem={({ item }) =>
+            events ? (
+              <EventResultRow item={item} onOpen={() => open(item)} />
+            ) : (
+              <VenueResultRow
+                item={item}
+                heart={{
+                  saved: saved.isSaved(item.locationId),
+                  onToggle: () => saved.toggle(item.locationId),
+                }}
+                onOpen={() => open(item)}
+                onBook={(serviceId) => book(item, serviceId)}
+              />
+            )
+          }
           onEndReached={loadMore}
           onEndReachedThreshold={0.6}
           ListEmptyComponent={
             <View style={{ gap: space[4], paddingTop: space[4] }}>
               <EmptyState
-                title={t("results.empty.title")}
-                body={t("results.empty.body")}
+                title={t(events ? "results.empty.events.title" : "results.empty.title")}
+                body={t(events ? "results.empty.events.body" : "results.empty.body")}
                 action={
                   count > 0 || filters.q
                     ? {
                         label: t("filter.clear"),
-                        onPress: () => apply({ category: filters.category }),
+                        onPress: () => apply({ scope: filters.scope, category: filters.category }),
                       }
                     : undefined
                 }
@@ -286,7 +329,7 @@ export default function ResultsScreen() {
                   tone="muted"
                   style={{ textAlign: "center", paddingTop: space[4] }}
                 >
-                  {t("results.end", { count: state.total })}
+                  {t(events ? "results.end.events" : "results.end", { count: state.total })}
                 </Text>
               </View>
             ) : undefined

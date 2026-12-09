@@ -88,4 +88,13 @@ public interface MarketingSegments {
 
     /** Counts the matching clients and shows a few, masked; also keeps the count on the segment. */
     Preview preview(UUID orgId, UUID segmentId);
+
+    /**
+     * The same answer for rules that are not saved (the builder while the rules are being typed); saves nothing and
+     * leaves every segment's kept count alone.
+     *
+     * @throws com.beavent.backend.platform.ApiException as {@link #create} for a missing rule, a rule out of range or
+     *     a tag that is not the business's
+     */
+    Preview preview(UUID orgId, Rules rules);
 }

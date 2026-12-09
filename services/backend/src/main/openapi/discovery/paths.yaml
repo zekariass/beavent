@@ -693,6 +693,54 @@ eventReviews:
         $ref: ../common/responses.yaml#/NotFound
       '429':
         $ref: ../common/responses.yaml#/TooManyRequests
+eventReviewReport:
+  post:
+    tags: [Discovery]
+    operationId: reportPublicEventReview
+    summary: A reader asks Beavent staff to look at a published event review
+    description: >-
+      Needs a signed-in person. One report per person and review; asking again changes nothing and answers
+      `ALREADY_REPORTED`. The report goes into the queue organizer reports use (`GET /v1/admin/reviews`). A person
+      cannot report their own review (422). Limited to 30 reports an hour per person.
+    parameters:
+      - name: organizerSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: reviewId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventReviewReportInput
+    responses:
+      '200':
+        description: Reported now, or reported before.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventReviewReportResult
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
 myEventReviews:
   get:
     tags: [Discovery]

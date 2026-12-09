@@ -52,7 +52,7 @@ Arrive ─┬─ Explore (E-01) ─ Category (E-02) / Search & results (E-03) �
 ### E-01 Explore — Events scope
 
 **Purpose.** Answer "what's on?" for a time and a mood.
-**Layout.** C-1 shell; under the scope tabs:
+**Layout.** C-1 shell with the **Events** scope selected (scopes are Beauty · Events; events never appear in the Beauty scope or in a mixed feed); under the scope tabs:
 1. **Date chips** (choice): Today · Tomorrow · This weekend (Friday 18:00 → Sunday end, local) · Choose dates (sheet with a range calendar in the preferred calendar).
 2. **Category chips** (`EVENT` categories: Music, Nightlife, Business & professional, Technology, Arts & theatre, Food & drink, Religious & spiritual, Community & culture, Sports & fitness, Classes & workshops, Wellness & retreats, Fashion & beauty, Charity & causes, Tours & experiences).
 3. Modules: Next up (tickets) → From organizers you follow → This weekend → Popular in {city} → Free events → Online events → Classes & workshops. With a date chip selected, modules collapse into one date-filtered list (E-03 layout) — chips are a shortcut to results, not a second filter UI.
