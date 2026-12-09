@@ -27,6 +27,9 @@ export default function MoreScreen() {
   const organizes =
     access.state === "ready" &&
     access.access.memberships.some((m) => m.isOwner || m.permissions.includes("events.manage"));
+  // People who run a door (by role or assignment) find their events here, whichever tab they started on.
+  const doorEvents =
+    access.state === "ready" && (access.doorEvents.length > 0 || access.assignments.length > 0);
   // How many refund requests wait for an answer (only those who may answer them are told).
   const [waiting, setWaiting] = useState<{ count: number } | null>(null);
   useEffect(() => {
@@ -54,6 +57,13 @@ export default function MoreScreen() {
             chevron
             onPress={() => router.push("/schedule")}
           />
+          {doorEvents ? (
+            <ListRow
+              title={t("door.mine.title")}
+              chevron
+              onPress={() => router.push("/door/events")}
+            />
+          ) : null}
           {organizes ? (
             <ListRow title={t("events.app.title")} chevron onPress={() => router.push("/events")} />
           ) : null}
