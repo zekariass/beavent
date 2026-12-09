@@ -2,6 +2,9 @@ import { isLanguage, negotiateLanguage } from "@beavent/i18n";
 import { NextRequest, NextResponse } from "next/server";
 import { OPS_INTERNAL, adminBase } from "@/lib/admin-path";
 import { CSP_REPORT_ONLY_HEADER, CSP_REPORT_PATH, createNonce, scriptPolicy } from "@/lib/csp";
+import { embedColorMode, embedFramePolicy, embedLanguage } from "@/lib/embed";
+import { DENY_ALL, loadEmbedSettings } from "@/lib/embed-settings";
+import { EMBED_PREFIX } from "@/lib/security-headers";
 
 const API_URL =
   process.env.BEAVENT_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
@@ -175,6 +178,44 @@ async function route(request: NextRequest) {
   return response;
 }
 
+const EMBED_BOOK = /^\/embed\/book\/([^/]+)\/[^/]+\/?$/;
+
+/**
+ * The embeddable booking widget (`/embed/book/<business>/<location>`, plan 8.6). The one page that may be framed, and
+ * only by the origins its business listed: `frame-ancestors` is built from them here, per request, and is `'none'`
+ * (with `X-Frame-Options: DENY`) when none is listed or the list cannot be read. It sets and rotates no cookie, takes
+ * no language prefix and keeps no session: the widget works where third-party cookies are blocked. Every other path
+ * under `/embed/` is a 404 that is just as unframeable.
+ */
+async function embed(request: NextRequest) {
+  const { pathname, searchParams } = request.nextUrl;
+  let business: string | null = null;
+  try {
+    const match = EMBED_BOOK.exec(pathname);
+    business = match ? decodeURIComponent(match[1]!) : null;
+  } catch {
+    business = null;
+  }
+  const settings = business ? await loadEmbedSettings(business) : DENY_ALL;
+  // The query asks for a look (it is in the snippet); the business's setting is the default. Overwritten, never trusted
+  // from the caller: the layout reads these two request headers.
+  const headers = new Headers(request.headers);
+  headers.set(
+    "x-embed-language",
+    embedLanguage(searchParams.get("lang")) ?? settings.language ?? "am",
+  );
+  headers.set("x-embed-mode", embedColorMode(searchParams.get("mode")) ?? settings.colorMode);
+  const response = business
+    ? NextResponse.next({ request: { headers } })
+    : notFound(new NextRequest(request, { headers }));
+  response.headers.set("Content-Security-Policy", embedFramePolicy(settings.allowedOrigins));
+  if (settings.allowedOrigins.length === 0) response.headers.set("X-Frame-Options", "DENY");
+  // The headers depend on the business's settings: never from a cache.
+  response.headers.set("Cache-Control", "no-store");
+  response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
+}
+
 /**
  * Wraps `route` with the script policy (SEC-12): a fresh nonce per request goes to the page in the request headers
  * (Next.js reads it from the policy header and puts it on its scripts) and the policy goes to the browser as
@@ -187,7 +228,10 @@ export async function proxy(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.set("x-nonce", nonce);
   headers.set(CSP_REPORT_ONLY_HEADER, policy);
-  const response = await route(new NextRequest(request, { headers }));
+  const forwarded = new NextRequest(request, { headers });
+  const response = request.nextUrl.pathname.startsWith(EMBED_PREFIX)
+    ? await embed(forwarded)
+    : await route(forwarded);
   response.headers.set(CSP_REPORT_ONLY_HEADER, policy);
   return response;
 }

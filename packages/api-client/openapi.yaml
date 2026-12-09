@@ -2212,6 +2212,88 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/embed-settings:
+    get:
+      tags:
+        - Organizations
+      operationId: getEmbedSettings
+      summary: Settings of the embeddable booking widget (allowed origins, language, colour mode)
+      description: Any member may read. The default is no allowed origin, so embedding is denied.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      responses:
+        '200':
+          description: The settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmbedSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Organizations
+      operationId: setEmbedSettings
+      summary: Replace the settings of the embeddable booking widget
+      description: |
+        Needs `org.settings.manage`. The origins are the only websites that may show the widget in a frame (they become the
+        page's `frame-ancestors`). Each is an exact origin (`https://www.example.com`, optional port): no wildcard, no
+        path, no plain http (`http://localhost` only where the deployment allows it for testing); at most ten. Origins are
+        lower-cased and de-duplicated. A bad origin refuses the whole list (`400`).
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmbedSettingsInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmbedSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/public/embed/{businessSlug}:
+    get:
+      tags:
+        - Organizations
+      operationId: getPublicEmbedSettings
+      summary: The embed settings of a business, for the widget page
+      description: |
+        Public. What the widget page of the web platform puts into its `frame-ancestors` header, so the list is not secret.
+        Never cached. An unknown or closed business is `404`.
+      security: []
+      parameters:
+        - name: businessSlug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicEmbedSettings'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/orgs/{orgId}/locations:
     get:
       tags:
@@ -17106,6 +17188,73 @@ components:
           $ref: '#/components/schemas/Address'
         isDefault:
           type: boolean
+    EmbedSettings:
+      type: object
+      required:
+        - allowedOrigins
+        - colorMode
+      properties:
+        allowedOrigins:
+          type: array
+          items:
+            type: string
+        language:
+          type:
+            - string
+            - 'null'
+          description: am or en, null for the business's own default (more may follow).
+        colorMode:
+          type: string
+          description: AUTO, LIGHT or DARK (more may follow).
+        updatedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+    EmbedSettingsInput:
+      type: object
+      required:
+        - allowedOrigins
+        - colorMode
+      properties:
+        allowedOrigins:
+          type: array
+          maxItems: 10
+          description: Exact origins that may frame the widget, for example `https://www.example.com`. Empty denies embedding.
+          items:
+            type: string
+            maxLength: 255
+        language:
+          type: string
+          enum:
+            - am
+            - en
+          description: Language the widget opens in; leave out for the business's own default.
+        colorMode:
+          type: string
+          enum:
+            - AUTO
+            - LIGHT
+            - DARK
+          description: AUTO follows the visitor's device.
+    PublicEmbedSettings:
+      type: object
+      required:
+        - allowedOrigins
+        - colorMode
+      properties:
+        allowedOrigins:
+          type: array
+          items:
+            type: string
+        language:
+          type:
+            - string
+            - 'null'
+          description: am or en, null for the business's own default (more may follow).
+        colorMode:
+          type: string
+          description: AUTO, LIGHT or DARK (more may follow).
     OpeningHours:
       type: object
       required:

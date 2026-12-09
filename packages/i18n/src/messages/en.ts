@@ -3523,6 +3523,48 @@ export const en = {
   "eventReviews.section.title": "Event reviews",
   "eventReviews.pending.title": "Events waiting for your review",
   "eventReviews.mine.title": "Your event reviews",
+  // --- 8.6 embeddable booking widget (partner websites) ---
+  "embed.unavailable.title": "Online booking is not available here",
+  "embed.unavailable.body":
+    "This business does not take online bookings through this page right now. Open its page on {name} or call them.",
+  "embed.error.title": "We could not load the booking page",
+  "embed.error.body": "Check your connection and try again.",
+  "embed.retry": "Try again",
+  "embed.offline": "You are offline. Reconnect to continue.",
+  "embed.poweredBy": "Booking by {name}",
+  "embed.openOnBeavent": "Open on {name}",
+  "embed.pay.title": "One more step: pay the deposit",
+  "embed.pay.body": "Your time is held for a few minutes. Pay on the payment page to confirm it.",
+  "embed.pay.button": "Pay now",
+  "embed.pay.unavailable":
+    "Your booking is saved but the payment page did not open. Open it on {name} and pay there.",
+  "portal.nav.embed": "Website booking",
+  "portal.embed.title": "Booking on your website",
+  "portal.embed.intro":
+    "Show your booking form on your own website. Only the websites you list below can show it; on any other site it stays blocked.",
+  "portal.embed.origins": "Websites that may show the form",
+  "portal.embed.originsHint":
+    "One address per line, for example https://www.example.com. It starts with https:// and has no path and no * wildcard. Up to 10.",
+  "portal.embed.originsNone":
+    "No website is listed, so the form cannot be shown on any other site. You can still share your booking link.",
+  "portal.embed.language": "Language of the form",
+  "portal.embed.langAm": "አማርኛ",
+  "portal.embed.langEn": "English",
+  "portal.embed.mode": "Light or dark",
+  "portal.embed.modeAuto": "Follow the visitor's device",
+  "portal.embed.modeLight": "Light",
+  "portal.embed.modeDark": "Dark",
+  "portal.embed.modeHint": "The form uses Beavent colours only; there are no custom colours.",
+  "portal.embed.save": "Save",
+  "portal.embed.saved": "Saved",
+  "portal.embed.snippet": "Code for your website",
+  "portal.embed.snippetHint":
+    "Paste this where the form should appear. Save your settings first; the small script makes the frame as tall as the form.",
+  "portal.embed.place": "Place",
+  "portal.embed.copy": "Copy code",
+  "portal.embed.copied": "Copied",
+  "portal.embed.preview": "Open the form",
+  "portal.embed.noPlace": "Turn on online booking for a place first, then the code appears here.",
 } as const;
 
 export type MessageKey = keyof typeof en;

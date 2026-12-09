@@ -206,6 +206,10 @@ paths:
     $ref: ./tenancy/paths.yaml#/legalEntities
   /v1/orgs/{orgId}/legal-entities/{legalEntityId}:
     $ref: ./tenancy/paths.yaml#/legalEntity
+  /v1/orgs/{orgId}/embed-settings:
+    $ref: ./tenancy/paths.yaml#/embedSettings
+  /v1/public/embed/{businessSlug}:
+    $ref: ./tenancy/paths.yaml#/publicEmbedSettings
   /v1/orgs/{orgId}/locations:
     $ref: ./tenancy/paths.yaml#/locations
   /v1/orgs/{orgId}/locations/{locationId}:

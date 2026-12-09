@@ -59,6 +59,7 @@ export default async function WorkspaceLayout({
     [`${base}/events`, t("portal.nav.events")],
     [`${base}/marketing`, t("portal.nav.marketing")],
     [`${base}/share`, t("portal.nav.share")],
+    [`${base}/embed`, t("portal.nav.embed")],
   ] as const;
   return (
     <div className="flex flex-1 flex-col lg:flex-row">
