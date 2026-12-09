@@ -189,7 +189,8 @@ export default function EventReviewScreen() {
         body={t(`eventReviews.no.${why}.body`, { days: EVENT_REVIEW_WINDOW_DAYS })}
         action={{ label: t("events.ticket.back"), onPress: leave }}
       />
-      {rules}
+      {/* The other two bodies already state the rule; only "after the event" leaves out the 90 days. */}
+      {why === "notYet" ? rules : null}
     </Screen>
   );
 }

@@ -425,12 +425,12 @@ function Picker({ appointment }: { appointment: Appointment }) {
       <ActionBar
         title={
           chosen
-            ? `${formatDualDate(chosen, prefs, { weekday: true }).primary} · ${formatDualTime(chosen, prefs).primary}`
+            ? `${formatDualDate(chosen, prefs, { year: false }).primary} · ${formatDualTime(chosen, prefs).primary}`
             : t("reschedule.choose")
         }
         caption={
           chosen
-            ? `${formatDualDate(chosen, prefs, { weekday: true }).secondary} · ${formatDualTime(chosen, prefs).secondary}`
+            ? `${formatDualDate(chosen, prefs, { year: false }).secondary} · ${formatDualTime(chosen, prefs).secondary}`
             : total
         }
         label={t("booking.continue")}

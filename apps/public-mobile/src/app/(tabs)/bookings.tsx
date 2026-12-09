@@ -184,7 +184,10 @@ export default function BookingsScreen() {
                           subtitle={[
                             a.place?.businessName,
                             `${time.primary} (${time.secondary})`,
-                            a.status !== "CONFIRMED" ? t(`status.${a.status}`) : undefined,
+                            // A payment that is due says so at the end of the row, so the status is not told twice.
+                            a.status !== "CONFIRMED" && a.status !== "PENDING_PAYMENT"
+                              ? t(`status.${a.status}`)
+                              : undefined,
                           ]
                             .filter(Boolean)
                             .join(" · ")}

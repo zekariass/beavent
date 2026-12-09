@@ -455,6 +455,8 @@ export default function AppointmentScreen() {
         {finished && a.place ? (
           <Button
             block
+            // One primary action per screen: while the review form shows, "Post review" is it.
+            variant={a.status === "COMPLETED" && waiting ? "secondary" : "primary"}
             label={
               a.status === "DECLINED" ? t("appointment.findAnother") : t("appointment.bookAgain")
             }
@@ -489,38 +491,27 @@ export default function AppointmentScreen() {
         }
       >
         <View style={{ gap: space[3] }}>
+          {/* The sentence says what cancelling now costs; the lines break down a payment already made. */}
           <Text role="body">{cancelNotice(a, language, t)}</Text>
-          <View>
-            {paid > 0 ? (
-              <>
-                <MoneyLine
-                  label={t("appointment.cancelSheet.paid")}
-                  amount={price(paid, money, language)}
-                />
-                <MoneyLine
-                  label={t("appointment.cancelSheet.refund")}
-                  amount={price(cancelInfo.refundMinor, money, language)}
-                  strong
-                />
-                {cancelInfo.keptMinor > 0 ? (
-                  <MoneyLine
-                    label={t("appointment.cancelSheet.kept", { business })}
-                    amount={price(cancelInfo.keptMinor, money, language)}
-                  />
-                ) : null}
-              </>
-            ) : cancelInfo.free ? (
-              <Text role="body" tone="muted">
-                {t("appointment.cancelSheet.none")}
-              </Text>
-            ) : (
+          {paid > 0 ? (
+            <View>
               <MoneyLine
-                label={t("appointment.cancelSheet.fee")}
-                amount={price(cancelInfo.feeMinor, money, language)}
+                label={t("appointment.cancelSheet.paid")}
+                amount={price(paid, money, language)}
+              />
+              <MoneyLine
+                label={t("appointment.cancelSheet.refund")}
+                amount={price(cancelInfo.refundMinor, money, language)}
                 strong
               />
-            )}
-          </View>
+              {cancelInfo.keptMinor > 0 ? (
+                <MoneyLine
+                  label={t("appointment.cancelSheet.kept", { business })}
+                  amount={price(cancelInfo.keptMinor, money, language)}
+                />
+              ) : null}
+            </View>
+          ) : null}
           {terms.map((line) => (
             <Text key={line} role="caption" tone="muted">
               {line}

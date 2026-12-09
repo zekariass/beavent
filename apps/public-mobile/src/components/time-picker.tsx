@@ -147,6 +147,7 @@ export function TimeGrid({
                       alignItems: "center",
                       justifyContent: "center",
                       paddingVertical: space[1],
+                      paddingHorizontal: space[1],
                     })}
                   >
                     <Text role="label" style={{ textAlign: "center" }}>
