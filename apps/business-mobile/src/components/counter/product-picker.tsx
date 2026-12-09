@@ -44,6 +44,10 @@ export function Step({
   onPress: () => void;
 }) {
   const { colors } = useApp();
+  const bar = {
+    backgroundColor: disabled ? colors.textSubtle : colors.text,
+    borderRadius: radius.full,
+  };
   return (
     <Pressable
       accessibilityRole="button"
@@ -65,9 +69,22 @@ export function Step({
         justifyContent: "center",
       })}
     >
-      <Text role="title2" tone={disabled ? "subtle" : "default"}>
-        {glyph}
-      </Text>
+      {/* Drawn as bars: the Ethiopic font has no U+2212, so the minus fell back to a thinner hyphen in Amharic. */}
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+        style={{
+          width: space[4],
+          height: space[4],
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <View style={[bar, { width: space[4], height: 2 }]} />
+        {glyph === "+" ? (
+          <View style={[bar, { position: "absolute", width: 2, height: space[4] }]} />
+        ) : null}
+      </View>
     </Pressable>
   );
 }
