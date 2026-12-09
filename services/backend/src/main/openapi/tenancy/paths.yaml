@@ -929,3 +929,82 @@ serviceArea:
         $ref: ../common/responses.yaml#/Forbidden
       '404':
         $ref: ../common/responses.yaml#/NotFound
+embedSettings:
+  get:
+    tags: [Organizations]
+    operationId: getEmbedSettings
+    summary: Settings of the embeddable booking widget (allowed origins, language, colour mode)
+    description: Any member may read. The default is no allowed origin, so embedding is denied.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+    responses:
+      '200':
+        description: The settings.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EmbedSettings
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  put:
+    tags: [Organizations]
+    operationId: setEmbedSettings
+    summary: Replace the settings of the embeddable booking widget
+    description: |
+      Needs `org.settings.manage`. The origins are the only websites that may show the widget in a frame (they become the
+      page's `frame-ancestors`). Each is an exact origin (`https://www.example.com`, optional port): no wildcard, no
+      path, no plain http (`http://localhost` only where the deployment allows it for testing); at most ten. Origins are
+      lower-cased and de-duplicated. A bad origin refuses the whole list (`400`).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EmbedSettingsInput
+    responses:
+      '200':
+        description: Saved.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EmbedSettings
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+publicEmbedSettings:
+  get:
+    tags: [Organizations]
+    operationId: getPublicEmbedSettings
+    summary: The embed settings of a business, for the widget page
+    description: |
+      Public. What the widget page of the web platform puts into its `frame-ancestors` header, so the list is not secret.
+      Never cached. An unknown or closed business is `404`.
+    security: []
+    parameters:
+      - name: businessSlug
+        in: path
+        required: true
+        schema:
+          type: string
+    responses:
+      '200':
+        description: The settings.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/PublicEmbedSettings
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests

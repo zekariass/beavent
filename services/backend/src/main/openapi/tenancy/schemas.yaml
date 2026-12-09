@@ -653,3 +653,53 @@ ServiceAreaList:
       type: array
       items:
         $ref: '#/ServiceArea'
+EmbedSettingsInput:
+  type: object
+  required: [allowedOrigins, colorMode]
+  properties:
+    allowedOrigins:
+      type: array
+      maxItems: 10
+      description: Exact origins that may frame the widget, for example `https://www.example.com`. Empty denies embedding.
+      items:
+        type: string
+        maxLength: 255
+    language:
+      type: string
+      enum: [am, en]
+      description: Language the widget opens in; leave out for the business's own default.
+    colorMode:
+      type: string
+      enum: [AUTO, LIGHT, DARK]
+      description: AUTO follows the visitor's device.
+EmbedSettings:
+  type: object
+  required: [allowedOrigins, colorMode]
+  properties:
+    allowedOrigins:
+      type: array
+      items:
+        type: string
+    language:
+      type: [string, 'null']
+      description: am or en, null for the business's own default (more may follow).
+    colorMode:
+      type: string
+      description: AUTO, LIGHT or DARK (more may follow).
+    updatedAt:
+      type: [string, 'null']
+      format: date-time
+PublicEmbedSettings:
+  type: object
+  required: [allowedOrigins, colorMode]
+  properties:
+    allowedOrigins:
+      type: array
+      items:
+        type: string
+    language:
+      type: [string, 'null']
+      description: am or en, null for the business's own default (more may follow).
+    colorMode:
+      type: string
+      description: AUTO, LIGHT or DARK (more may follow).

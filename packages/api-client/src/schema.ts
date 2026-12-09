@@ -1319,6 +1319,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{orgId}/embed-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Settings of the embeddable booking widget (allowed origins, language, colour mode)
+         * @description Any member may read. The default is no allowed origin, so embedding is denied.
+         */
+        get: operations["getEmbedSettings"];
+        /**
+         * Replace the settings of the embeddable booking widget
+         * @description Needs `org.settings.manage`. The origins are the only websites that may show the widget in a frame (they become the
+         *     page's `frame-ancestors`). Each is an exact origin (`https://www.example.com`, optional port): no wildcard, no
+         *     path, no plain http (`http://localhost` only where the deployment allows it for testing); at most ten. Origins are
+         *     lower-cased and de-duplicated. A bad origin refuses the whole list (`400`).
+         */
+        put: operations["setEmbedSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/embed/{businessSlug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The embed settings of a business, for the widget page
+         * @description Public. What the widget page of the web platform puts into its `frame-ancestors` header, so the list is not secret.
+         *     Never cached. An unknown or closed business is `404`.
+         */
+        get: operations["getPublicEmbedSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/locations": {
         parameters: {
             query?: never;
@@ -8632,6 +8680,36 @@ export interface components {
             registeredAddress?: components["schemas"]["Address"];
             isDefault?: boolean;
         };
+        EmbedSettings: {
+            allowedOrigins: string[];
+            /** @description am or en, null for the business's own default (more may follow). */
+            language?: string | null;
+            /** @description AUTO, LIGHT or DARK (more may follow). */
+            colorMode: string;
+            /** Format: date-time */
+            updatedAt?: string | null;
+        };
+        EmbedSettingsInput: {
+            /** @description Exact origins that may frame the widget, for example `https://www.example.com`. Empty denies embedding. */
+            allowedOrigins: string[];
+            /**
+             * @description Language the widget opens in; leave out for the business's own default.
+             * @enum {string}
+             */
+            language?: "am" | "en";
+            /**
+             * @description AUTO follows the visitor's device.
+             * @enum {string}
+             */
+            colorMode: "AUTO" | "LIGHT" | "DARK";
+        };
+        PublicEmbedSettings: {
+            allowedOrigins: string[];
+            /** @description am or en, null for the business's own default (more may follow). */
+            language?: string | null;
+            /** @description AUTO, LIGHT or DARK (more may follow). */
+            colorMode: string;
+        };
         OpeningHours: {
             isoWeekday: number;
             opensAt: string;
@@ -15556,6 +15634,85 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["Unprocessable"];
+        };
+    };
+    getEmbedSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbedSettings"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setEmbedSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmbedSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbedSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getPublicEmbedSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicEmbedSettings"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     listLocations: {
