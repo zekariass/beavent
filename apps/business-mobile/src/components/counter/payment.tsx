@@ -138,6 +138,11 @@ export function PaymentSection({
       {owe > 0 ? (
         drawerOpen || payment.valueUsed ? (
           <Section>
+            {drawerOpen ? (
+              <Text role="caption" tone="muted">
+                {t("counter.checkout.drawerOpen")}
+              </Text>
+            ) : null}
             <TextField
               label={t("counter.checkout.cash")}
               keyboardType="decimal-pad"
