@@ -18,7 +18,7 @@ import { DayStrip, TimeGrid, addDays, localDateOf, todayIn } from "@/components/
 import { book, findTimes, holdTime, releaseHold, sendCode, type ItemChoice } from "./actions";
 import { startPayment } from "@/lib/customer/actions";
 
-interface Picked {
+export interface Picked {
   serviceId: string;
   variantId: string;
   addonIds: string[];
@@ -845,7 +845,7 @@ export function BookingFlow({
   );
 }
 
-function ServicesStep({
+export function ServicesStep({
   venue,
   language,
   picked,
