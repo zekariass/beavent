@@ -6,6 +6,7 @@ import { portalApi, unwrap } from "@/lib/business/session";
 import { Section, formatPrice } from "@/components/business/ui";
 import { CampaignActions } from "../CampaignActions";
 import { CampaignForm } from "../CampaignForm";
+import { Conversions } from "../Conversions";
 
 /** A campaign: the draft form while it is a draft; its message, state and results once it is on its way. */
 export default async function CampaignPage({
@@ -22,10 +23,12 @@ export default async function CampaignPage({
   if (response.status === 404) notFound();
   if (!campaign) unwrap({ data: campaign, response });
   const c = campaign!;
-  const locations = unwrap(
-    await api.GET("/v1/orgs/{orgId}/locations", { params: { path: { orgId } } }),
-  );
+  const [locations, segments] = await Promise.all([
+    api.GET("/v1/orgs/{orgId}/locations", { params: { path: { orgId } } }).then(unwrap),
+    api.GET("/v1/orgs/{orgId}/marketing/segments", { params: { path: { orgId } } }).then(unwrap),
+  ]);
   const places = locations.items.map((l) => ({ id: l.id, name: l.name }));
+  const segment = segments.items.find((s) => s.id === c.segmentId);
   const previews = unwrap(
     await api.GET("/v1/orgs/{orgId}/marketing/campaigns/{campaignId}/preview", {
       params: { path: { orgId, campaignId } },
@@ -67,11 +70,13 @@ export default async function CampaignPage({
           orgId={orgId}
           campaignId={c.id}
           places={places}
+          segments={segments.items.map((s) => ({ id: s.id, name: s.name }))}
           initial={{
             name: c.name,
             audience: c.audience,
             days: c.days,
             locationId: c.locationId,
+            segmentId: c.segmentId,
             en: c.texts.en ?? "",
             am: c.texts.am ?? "",
             channels: c.channels,
@@ -80,7 +85,10 @@ export default async function CampaignPage({
           }}
         />
       ) : (
-        <p className="bv-type-body text-fg-muted">{t(`portal.marketing.audience.${c.audience}`)}</p>
+        <p className="bv-type-body text-fg-muted">
+          {t(`portal.marketing.audience.${c.audience}`)}
+          {segment ? ` · ${t("portal.marketing.segment.named", { name: segment.name })}` : ""}
+        </p>
       )}
 
       {c.stats.recipients > 0 ? (
@@ -95,21 +103,37 @@ export default async function CampaignPage({
               </div>
             ))}
           </dl>
+          <Conversions
+            language={language}
+            conversions={c.stats.conversions}
+            revenueMinor={c.stats.revenueMinor}
+            currency={c.stats.revenueCurrency}
+            receivedConversions={c.stats.receivedConversions}
+            receivedRevenueMinor={c.stats.receivedRevenueMinor}
+          />
           {c.stats.byChannel.length > 1 ? (
             <ul className="flex max-w-xl flex-col divide-y divide-border">
               {c.stats.byChannel.map((ch) => (
                 <li
                   key={ch.channel}
-                  className="flex flex-wrap items-baseline justify-between gap-2 py-2"
+                  className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2"
                 >
                   <span className="bv-type-body font-semibold">{channelName(ch.channel)}</span>
-                  <span className="bv-type-caption text-fg-muted">
-                    {t("portal.marketing.channelLine", {
-                      sent: ch.sent,
-                      total: ch.recipients,
-                      clicks: ch.clicks,
-                      cost: money(ch.costMinor),
-                    })}
+                  <span className="flex flex-col gap-1 sm:items-end">
+                    <span className="bv-type-caption text-fg-muted">
+                      {t("portal.marketing.channelLine", {
+                        sent: ch.sent,
+                        total: ch.recipients,
+                        clicks: ch.clicks,
+                        cost: money(ch.costMinor),
+                      })}
+                    </span>
+                    <span className="bv-type-caption text-fg-muted">
+                      {t("portal.marketing.conv.channelLine", {
+                        count: ch.conversions,
+                        revenue: formatPrice(ch.revenueMinor, c.stats.revenueCurrency, language),
+                      })}
+                    </span>
                   </span>
                 </li>
               ))}

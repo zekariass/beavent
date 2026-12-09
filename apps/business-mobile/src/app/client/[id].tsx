@@ -6,20 +6,20 @@ import {
   Button,
   Chip,
   Divider,
-  EmptyState,
   Screen,
   Section,
-  SkeletonRows,
+  Skeleton,
   Text,
   TextField,
   useApp,
 } from "@beavent/native";
-import { space } from "@beavent/ui";
+import { layout, space } from "@beavent/ui";
 import { calendarLanguage } from "@beavent/venue";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, View } from "react-native";
 
+import { ProblemState } from "@/components/problem-state";
 import { useRange } from "@/components/visit";
 import { useWorkspace } from "@/hooks/use-workspace";
 
@@ -36,7 +36,8 @@ export default function ClientScreen() {
   const { api, t, language } = useApp();
   const workspace = useWorkspace();
   const [attempt, setAttempt] = useState(0);
-  const [client, setClient] = useState<Client | "error" | null>(null);
+  const [openedAt] = useState(() => Date.now());
+  const [client, setClient] = useState<Client | "error" | "offline" | null>(null);
 
   useEffect(() => {
     if (workspace.state !== "ready") return;
@@ -46,19 +47,24 @@ export default function ClientScreen() {
         params: { path: { orgId: workspace.orgId, customerId: id! } },
       })
       .then(({ data }) => !cancelled && setClient(data ?? "error"))
-      .catch(() => !cancelled && setClient("error"));
+      .catch(() => !cancelled && setClient("offline"));
     return () => {
       cancelled = true;
     };
   }, [api, workspace, id, attempt]);
 
-  if (client === "error")
+  if (client === "error" || client === "offline")
     return (
       <Screen edges={[]}>
         <Stack.Screen options={{ title: "" }} />
-        <EmptyState
+        <ProblemState
           title={t("error.generic")}
-          action={{ label: t("action.retry"), onPress: () => setAttempt((n) => n + 1) }}
+          body={client === "offline" ? t("error.offline") : t("mobile.client.errorBody")}
+          retryLabel={t("action.retry")}
+          onRetry={() => {
+            setClient(null);
+            setAttempt((n) => n + 1);
+          }}
         />
       </Screen>
     );
@@ -66,7 +72,7 @@ export default function ClientScreen() {
     return (
       <Screen edges={[]}>
         <Stack.Screen options={{ title: "" }} />
-        <SkeletonRows count={5} />
+        <ClientSkeleton />
       </Screen>
     );
 
@@ -74,7 +80,6 @@ export default function ClientScreen() {
   const prefs = defaultDisplayPreferences(calendarLanguage(language), zone);
   const alerts = client.notes.filter((n) => ALERTS.has(n.kind));
   const stats = [
-    client.stats.visits ? t("portal.clients.visits", { count: client.stats.visits }) : null,
     client.stats.noShows ? t("portal.clients.noShows", { count: client.stats.noShows }) : null,
     client.stats.cancellations
       ? t("portal.clients.cancellations", { count: client.stats.cancellations })
@@ -90,12 +95,16 @@ export default function ClientScreen() {
         <Text role="title1" accessibilityRole="header">
           {client.name}
         </Text>
-        <Text role="caption" tone="muted">
-          {t("portal.clients.since", {
-            date: formatDualDate(client.firstSeenAt, prefs).primary,
-          })}
-        </Text>
-        {stats ? <Text role="body">{stats}</Text> : null}
+        {client.phone ? (
+          <Text role="body" tone="muted" numeric>
+            {client.phone}
+          </Text>
+        ) : null}
+        {client.tags.length > 0 ? (
+          <Text role="caption" tone="muted">
+            {client.tags.join(language === "am" ? "፣ " : ", ")}
+          </Text>
+        ) : null}
         {client.blocked ? <Text role="body">{t("portal.clients.blockedBanner")}</Text> : null}
       </View>
       {alerts.length > 0 ? (
@@ -103,11 +112,34 @@ export default function ClientScreen() {
           {alerts.map((a) => `${t(`portal.clients.note.${a.kind}`)}: ${a.body}`).join("\n")}
         </Banner>
       ) : null}
+      <View style={{ gap: space[3] }}>
+        <View style={{ flexDirection: "row", gap: space[4] }}>
+          <Stat value={String(client.stats.visits)} label={t("mobile.client.visitsLabel")} />
+          <Stat
+            value={
+              client.lastVisitAt
+                ? formatDualDate(client.lastVisitAt, prefs).primary
+                : t("mobile.client.never")
+            }
+            label={t("mobile.client.lastVisit")}
+          />
+        </View>
+        {stats ? (
+          <Text role="caption" tone="muted">
+            {stats}
+          </Text>
+        ) : null}
+        <Text role="caption" tone="muted">
+          {t("portal.clients.since", {
+            date: formatDualDate(client.firstSeenAt, prefs).primary,
+          })}
+        </Text>
+      </View>
       {client.phone ? (
         <View style={{ alignSelf: "flex-start" }}>
           <Button
             variant="secondary"
-            label={client.phone}
+            label={t("mobile.client.call")}
             accessibilityLabel={`${t("venue.call")} ${client.phone}`}
             onPress={() => Linking.openURL(`tel:${client.phone}`)}
           />
@@ -156,12 +188,109 @@ export default function ClientScreen() {
         <Visits visits={client.past} empty={t("portal.clients.noPast")} />
       </Section>
 
-      {client.tags.length > 0 ? (
-        <Section title={t("portal.clients.tags")}>
-          <Text role="body">{client.tags.join(language === "am" ? "፣ " : ", ")}</Text>
-        </Section>
-      ) : null}
+      <Section title={t("portal.clients.forms")}>
+        {client.forms.length === 0 ? (
+          <Text role="body" tone="muted">
+            {t("portal.clients.noForms")}
+          </Text>
+        ) : (
+          <View>
+            {client.forms.map((f, i) => (
+              <View key={f.id}>
+                {i > 0 ? <Divider inset={0} /> : null}
+                <View style={{ paddingVertical: space[3], gap: space[1] }}>
+                  <Text role="body">
+                    {f.title[language] ?? f.title.en ?? Object.values(f.title)[0] ?? ""}
+                  </Text>
+                  <Text role="caption" tone="muted">
+                    {t("mobile.client.answered", {
+                      date: formatDualDate(f.submittedAt, prefs).primary,
+                    })}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+      </Section>
+
+      <Section title={t("portal.clients.patchTests")}>
+        {client.patchTests.length === 0 ? (
+          <Text role="body" tone="muted">
+            {t("portal.clients.noPatchTests")}
+          </Text>
+        ) : (
+          <View>
+            {client.patchTests.map((p, i) => {
+              const expired = !!p.validUntil && Date.parse(p.validUntil) < openedAt;
+              return (
+                <View key={p.id}>
+                  {i > 0 ? <Divider inset={0} /> : null}
+                  <View style={{ paddingVertical: space[3], gap: space[1] }}>
+                    <Text role="body">
+                      {p.serviceName[language] ??
+                        p.serviceName.en ??
+                        Object.values(p.serviceName)[0] ??
+                        ""}
+                    </Text>
+                    <Text role="caption" tone="muted">
+                      {[
+                        t(`portal.clients.patch.${p.result}`),
+                        formatDualDate(p.performedAt, prefs).primary,
+                        p.validUntil
+                          ? expired
+                            ? t("portal.clients.patch.expired")
+                            : t("portal.clients.patch.validUntil", {
+                                date: formatDualDate(p.validUntil, prefs).primary,
+                              })
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        )}
+      </Section>
     </Screen>
+  );
+}
+
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <View style={{ flex: 1, gap: space[1] }}>
+      <Text role="title2" numeric>
+        {value}
+      </Text>
+      <Text role="caption" tone="muted">
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+/** The client while it loads: the name, the figures, then rows. */
+function ClientSkeleton() {
+  return (
+    <View accessibilityLabel="…" accessibilityRole="progressbar" style={{ gap: layout.sectionGap }}>
+      <View style={{ gap: space[2] }}>
+        <Skeleton width="55%" height={28} />
+        <Skeleton width="35%" height={16} />
+      </View>
+      <View style={{ flexDirection: "row", gap: space[4] }}>
+        <Skeleton width="40%" height={40} />
+        <Skeleton width="40%" height={40} />
+      </View>
+      {[0, 1, 2].map((i) => (
+        <View key={i} style={{ gap: space[2] }}>
+          <Skeleton width="60%" height={18} />
+          <Skeleton width="35%" height={14} />
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -195,6 +324,11 @@ function Visits({ visits, empty }: { visits: Schemas["ClientVisit"][]; empty: st
                 {[time.standard, time.ethiopian].filter(Boolean).join(" · ")}
               </Text>
               <Text role="body">{services}</Text>
+              {v.items[0]?.staffName ? (
+                <Text role="caption" tone="muted">
+                  {t("mobile.today.withStaff", { name: v.items[0].staffName })}
+                </Text>
+              ) : null}
               {v.status !== "CONFIRMED" && v.status !== "COMPLETED" ? (
                 <Text role="caption">{t(`status.${v.status}` as MessageKey)}</Text>
               ) : null}

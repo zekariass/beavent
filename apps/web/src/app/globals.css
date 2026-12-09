@@ -23,6 +23,12 @@ html[data-script="Ethi"] body,
   line-height: 1.7;
 }
 
+/* Ge'ez text is never below 14 px: the small text size steps up to the body-small size in Amharic. */
+html[data-script="Ethi"] .text-xs {
+  font-size: 0.875rem;
+  line-height: inherit;
+}
+
 /* The raster map tiles are light; in dark mode tone them down so the map is not a bright block. */
 @media (prefers-color-scheme: dark) {
   .bv-map .maplibregl-canvas {

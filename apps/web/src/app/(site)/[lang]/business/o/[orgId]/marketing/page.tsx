@@ -63,6 +63,15 @@ export default async function MarketingPage({
         )}
       </Section>
 
+      <Section title={t("portal.marketing.segments")}>
+        <p className="bv-type-body max-w-2xl text-fg-muted">
+          {t("portal.marketing.segments.teaser")}
+        </p>
+        <Link href={`${base}/segments`} className={`self-start ${secondaryButtonClass}`}>
+          {t("portal.marketing.segments.open")}
+        </Link>
+      </Section>
+
       <Section title={t("portal.marketing.automations")}>
         <p className="bv-type-body max-w-2xl text-fg-muted">{t("portal.marketing.auto.teaser")}</p>
         <Link href={`${base}/automations`} className={`self-start ${secondaryButtonClass}`}>

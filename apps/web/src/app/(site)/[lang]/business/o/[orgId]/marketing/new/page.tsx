@@ -9,15 +9,22 @@ export default async function NewCampaignPage({
   const { lang, orgId } = await params;
   const language = routeLanguage(lang);
   const t = translator(language);
-  const places = unwrap(
-    await (
-      await portalApi(language)
-    ).GET("/v1/orgs/{orgId}/locations", { params: { path: { orgId } } }),
-  ).items.map((l) => ({ id: l.id, name: l.name }));
+  const api = await portalApi(language);
+  const [locations, segments] = await Promise.all([
+    api.GET("/v1/orgs/{orgId}/locations", { params: { path: { orgId } } }).then(unwrap),
+    api.GET("/v1/orgs/{orgId}/marketing/segments", { params: { path: { orgId } } }).then(unwrap),
+  ]);
+  const places = locations.items.map((l) => ({ id: l.id, name: l.name }));
   return (
     <>
       <h1 className="bv-type-title1">{t("portal.marketing.new")}</h1>
-      <CampaignForm language={language} orgId={orgId} campaignId={null} places={places} />
+      <CampaignForm
+        language={language}
+        orgId={orgId}
+        campaignId={null}
+        places={places}
+        segments={segments.items.map((s) => ({ id: s.id, name: s.name }))}
+      />
     </>
   );
 }

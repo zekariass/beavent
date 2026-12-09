@@ -1,0 +1,230 @@
+import Link from "next/link";
+import { ConfirmPanel } from "@/components/ops/ConfirmPanel";
+import { ActionDialog, ReasonField } from "@/components/ops/ActionDialog";
+import { Empty, PageTitle, Pill } from "@/components/ops/ui";
+import { Stamp } from "@/components/ops/Stamp";
+import { adminPath } from "@/lib/admin-path";
+import { adminT, confirmText } from "@/lib/ops/language";
+import {
+  DONE_KEYS,
+  GATE_ASKS,
+  GATE_NAMES,
+  GATE_STATUS,
+  MARKET_MOVES,
+  MARKET_STATUS_KEYS,
+} from "@/lib/ops/readiness";
+import { hasStepUp, staffApi, unwrap } from "@/lib/ops/session";
+import { changeMarketStatus, confirmGate, withdrawGate } from "./actions";
+
+const MANAGE = "admin.markets.manage";
+
+/** One market's activation checklist (plan 9.5) and its lifecycle: pilot, live, paused. */
+export default async function MarketPage({
+  params,
+  searchParams,
+}: PageProps<"/ops-console/markets/[marketId]">) {
+  const { marketId } = await params;
+  const { done } = (await searchParams) as { done?: string };
+  const { language, t } = await adminT();
+  const api = await staffApi();
+  const me = unwrap(await api.GET("/v1/admin/me"));
+  if (!me.permissions.includes(MANAGE)) {
+    return (
+      <>
+        <PageTitle title={t("admin.readiness.title")} />
+        <Empty>{t("admin.noAccess", { permission: MANAGE })}</Empty>
+      </>
+    );
+  }
+  const [readiness, markets, stepUp] = await Promise.all([
+    api.GET("/v1/admin/markets/{marketId}/readiness", { params: { path: { marketId } } }),
+    api.GET("/v1/admin/markets"),
+    hasStepUp(),
+  ]);
+  const view = unwrap(readiness);
+  const market = unwrap(markets).items.find((m) => m.id === marketId);
+  const ready = view.overall === "READY";
+  const moves = MARKET_MOVES[view.marketStatus] ?? [];
+  const unmet = view.counts.notMet + view.counts.manual + view.counts.unknown;
+  const doneKey = done ? DONE_KEYS[done] : undefined;
+  return (
+    <>
+      <p className="mb-2 text-sm">
+        <Link href={adminPath("/markets")} className="inline-flex min-h-12 items-center underline">
+          {t("admin.readiness.back")}
+        </Link>
+      </p>
+      <PageTitle
+        title={t("admin.readiness.heading", { market: market?.name ?? view.marketCode })}
+        subtitle={t("admin.readiness.subtitle")}
+      />
+      {doneKey && (
+        <p role="status" className="mb-6 max-w-xl rounded-lg bg-success-subtle p-4 text-sm">
+          {t(doneKey)}
+        </p>
+      )}
+      <section aria-labelledby="summary" className="mb-8 flex flex-col gap-3">
+        <h2 id="summary" className="sr-only">
+          {t("admin.readiness.summary")}
+        </h2>
+        <p className="flex flex-wrap items-center gap-3">
+          <Pill tone={ready ? "green" : "amber"}>
+            {ready ? t("admin.readiness.ready") : t("admin.readiness.notReady")}
+          </Pill>
+          <span className="text-sm">
+            {t("admin.readiness.counts", {
+              met: view.counts.met,
+              total: view.gates.length,
+            })}
+          </span>
+        </p>
+        <p className="text-sm text-fg-muted">
+          {t("admin.readiness.checkedAt")} <Stamp value={view.evaluatedAt} language={language} />
+        </p>
+      </section>
+
+      {!stepUp && <ConfirmPanel what="" text={confirmText(t, t("admin.readiness.stepUpWhat"))} />}
+
+      <section aria-labelledby="gates" className="mb-10">
+        <h2 id="gates" className="bv-type-title2 mb-3">
+          {t("admin.readiness.gates")}
+        </h2>
+        <ul className="divide-y divide-border border-y border-border">
+          {view.gates.map((g) => {
+            const status = GATE_STATUS[g.status] ?? GATE_STATUS.UNKNOWN!;
+            const nameKey = GATE_NAMES[g.code];
+            const askKey = GATE_ASKS[g.code];
+            const canConfirm = stepUp && g.confirmable && g.status === "MANUAL";
+            const canWithdraw = stepUp && g.confirmable && g.confirmation;
+            return (
+              <li key={g.code} className="flex flex-col gap-2 py-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="font-medium">{nameKey ? t(nameKey) : g.code}</h3>
+                  <Pill tone={status.tone}>{t(status.label)}</Pill>
+                </div>
+                <p className="text-sm">{g.detail}</p>
+                <dl className="grid gap-x-6 gap-y-1 text-sm text-fg-muted sm:grid-cols-[auto_1fr]">
+                  <dt>{t("admin.readiness.evidence")}</dt>
+                  <dd className="break-words">{g.evidence}</dd>
+                  <dt>{t("admin.readiness.owner")}</dt>
+                  <dd>{g.owner}</dd>
+                  <dt>{t("admin.readiness.reference")}</dt>
+                  <dd>{g.reference}</dd>
+                  {g.confirmation && (
+                    <>
+                      <dt>{t("admin.readiness.confirmed")}</dt>
+                      <dd>
+                        <Stamp value={g.confirmation.checkedAt} language={language} />
+                        <span className="block text-fg">{g.confirmation.note}</span>
+                      </dd>
+                    </>
+                  )}
+                </dl>
+                {g.confirmable && g.status === "NOT_MET" && (
+                  <p className="text-sm text-fg-muted">{t("admin.readiness.fixFirst")}</p>
+                )}
+                {(canConfirm || canWithdraw) && (
+                  <div className="flex flex-wrap gap-3">
+                    {canConfirm && (
+                      <ActionDialog
+                        trigger={t("admin.readiness.confirmGate")}
+                        title={t("admin.readiness.confirmTitle", {
+                          gate: nameKey ? t(nameKey) : g.code,
+                        })}
+                        description={askKey ? t(askKey) : t("admin.readiness.confirmBody")}
+                        submitLabel={t("admin.readiness.confirmSubmit")}
+                        cancelLabel={t("admin.cancel")}
+                        action={confirmGate.bind(null, marketId, g.code)}
+                      >
+                        <ReasonField
+                          label={t("admin.readiness.noteLabel")}
+                          hint={t("admin.readiness.noteHint")}
+                          min={3}
+                        />
+                      </ActionDialog>
+                    )}
+                    {canWithdraw && (
+                      <ActionDialog
+                        trigger={t("admin.readiness.withdraw")}
+                        title={t("admin.readiness.withdrawTitle", {
+                          gate: nameKey ? t(nameKey) : g.code,
+                        })}
+                        description={t("admin.readiness.withdrawBody")}
+                        submitLabel={t("admin.readiness.withdrawSubmit")}
+                        cancelLabel={t("admin.cancel")}
+                        tone="danger"
+                        action={withdrawGate.bind(null, marketId, g.code)}
+                      >
+                        <ReasonField label={t("admin.readiness.withdrawReason")} min={3} />
+                      </ActionDialog>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section aria-labelledby="lifecycle" className="flex max-w-2xl flex-col gap-3">
+        <h2 id="lifecycle" className="bv-type-title2">
+          {t("admin.lifecycle.title")}
+        </h2>
+        <p className="flex flex-wrap items-center gap-3 text-sm">
+          {t("admin.lifecycle.current")}
+          <Pill
+            tone={
+              view.marketStatus === "LIVE"
+                ? "green"
+                : view.marketStatus === "RETIRED"
+                  ? "red"
+                  : "amber"
+            }
+          >
+            {MARKET_STATUS_KEYS[view.marketStatus]
+              ? t(MARKET_STATUS_KEYS[view.marketStatus]!)
+              : view.marketStatus}
+          </Pill>
+          {market?.launchedAt && (
+            <span className="text-fg-muted">
+              {t("admin.lifecycle.launched")}{" "}
+              <Stamp value={market.launchedAt} language={language} />
+            </span>
+          )}
+        </p>
+        {moves.length === 0 ? (
+          <p className="text-sm text-fg-muted">{t("admin.lifecycle.none")}</p>
+        ) : !stepUp ? (
+          <p className="text-sm text-fg-muted">{t("admin.lifecycle.needsCode")}</p>
+        ) : (
+          <>
+            {moves.includes("LIVE") && !ready && (
+              <p className="text-sm text-fg-muted">
+                {t("admin.lifecycle.guard", { count: unmet })}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-3">
+              {moves.map((target) => (
+                <ActionDialog
+                  key={target}
+                  trigger={t(`admin.lifecycle.to.${target}` as const)}
+                  title={t(`admin.lifecycle.title.${target}` as const)}
+                  description={t(`admin.lifecycle.body.${target}` as const)}
+                  submitLabel={t(`admin.lifecycle.submit.${target}` as const)}
+                  cancelLabel={t("admin.cancel")}
+                  tone={target === "PAUSED" ? "danger" : "primary"}
+                  action={changeMarketStatus.bind(null, marketId, target)}
+                >
+                  <ReasonField
+                    label={t("admin.lifecycle.reason")}
+                    hint={t("admin.lifecycle.reasonHint")}
+                  />
+                </ActionDialog>
+              ))}
+            </div>
+          </>
+        )}
+      </section>
+    </>
+  );
+}
