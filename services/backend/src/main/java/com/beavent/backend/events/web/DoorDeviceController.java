@@ -44,7 +44,8 @@ class DoorDeviceController {
             @NotBlank @Size(min = 8, max = 100) String installationId,
             @NotBlank @Pattern(regexp = "IOS|ANDROID|WEB") String platform,
             @Size(max = 40) String appVersion,
-            @Size(max = 40) String gateName) {}
+            @Size(max = 40) String gateName,
+            @Size(max = 60) String staffName) {}
 
     record ScanBody(
             @NotNull UUID clientScanId,
@@ -93,7 +94,12 @@ class DoorDeviceController {
     Doors.Paired pair(@Valid @RequestBody PairBody body, HttpServletRequest request) {
         rateLimiter.hit("door-pair:ip:" + request.getRemoteAddr(), pairAttemptsPerIp, Duration.ofMinutes(10));
         return doors.pair(new Doors.Pairing(
-                body.code(), body.installationId(), body.platform(), body.appVersion(), body.gateName()));
+                body.code(),
+                body.installationId(),
+                body.platform(),
+                body.appVersion(),
+                body.gateName(),
+                body.staffName()));
     }
 
     @GetMapping("/v1/door/device")

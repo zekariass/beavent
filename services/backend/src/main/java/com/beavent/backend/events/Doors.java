@@ -21,6 +21,7 @@ public interface Doors {
      *     another), {@code ACTIVE}, {@code EXPIRED} (the credential ran out) or {@code REVOKED}
      * @param occurrenceId the one date the device works; {@code null} = every date of the event
      * @param gateName the gate it works ("North gate"), if one was given; devices with the same gate count together
+     * @param staffName who works this phone, as the door team shows a name ("Abel T."); {@code null} when not known
      */
     record Device(
             UUID id,
@@ -39,9 +40,16 @@ public interface Doors {
             String revokeReason,
             UUID registeredBy,
             Instant createdAt,
-            String gateName) {}
+            String gateName,
+            String staffName) {}
 
-    record NewDevice(String name, UUID occurrenceId, Boolean offlineEnabled, String gateName) {}
+    /**
+     * @param staffName who will work the phone, typed by the person registering it; wins over {@code forMe}
+     * @param forMe the person registering the phone is the one who will scan with it: their short name (given name and
+     *     an initial) is kept as the staff member
+     */
+    record NewDevice(
+            String name, UUID occurrenceId, Boolean offlineEnabled, String gateName, String staffName, Boolean forMe) {}
 
     /** A device just registered, or given a new code: the code is in no other answer. */
     record Registration(Device device, String pairingCode, Instant pairingExpiresAt) {}
@@ -51,8 +59,15 @@ public interface Doors {
      *
      * @param gateName the gate the person at the door says this phone is at; kept only when the registration did not
      *     name one
+     * @param staffName who works this phone, as typed on it ("Abel T."); kept only when the registration did not name one
      */
-    record Pairing(String code, String installationId, String platform, String appVersion, String gateName) {}
+    record Pairing(
+            String code,
+            String installationId,
+            String platform,
+            String appVersion,
+            String gateName,
+            String staffName) {}
 
     /** What the device gets: the credential is shown once. */
     record Paired(Device device, String credential, Instant credentialExpiresAt, EventSummary event) {}

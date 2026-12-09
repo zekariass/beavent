@@ -24,6 +24,9 @@ public interface Attendees {
      * @param answers what the buyer answered to the organizer's questions: the ones for the whole order, and the ones for
      *     this ticket
      * @param extras the add-ons the order bought, to hand over at the event; listed with the first ticket of the order
+     * @param firstAdmittedGate the gate the first entry was scanned at; absent when never admitted or not known
+     * @param firstAdmittedBy the staff member who scanned the first entry, as the door team shows a name; absent when
+     *     never admitted or not known
      */
     record Attendee(
             UUID ticketId,
@@ -46,7 +49,9 @@ public interface Attendees {
             Instant firstAdmittedAt,
             Instant issuedAt,
             List<Answer> answers,
-            List<Extra> extras) {}
+            List<Extra> extras,
+            String firstAdmittedGate,
+            String firstAdmittedBy) {}
 
     /** An add-on of the order to hand over: what it is and how many. */
     record Extra(UUID extraId, Map<String, String> name, int quantity) {}

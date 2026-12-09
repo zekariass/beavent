@@ -153,7 +153,10 @@ class AttendeeService implements Attendees {
               JOIN commerce.orders o ON o.id = t.order_id
               JOIN events.ticket_types tt ON tt.id = t.ticket_type_id
               LEFT JOIN events.occurrences occ ON occ.id = t.occurrence_id
-              LEFT JOIN LATERAL (SELECT x.state, x.entry_count, x.first_admitted_at FROM events.admissions x
+              LEFT JOIN LATERAL (SELECT x.state, x.entry_count, x.first_admitted_at, fs.gate AS first_gate,
+                                        fs.staff_name AS first_staff
+                                   FROM events.admissions x
+                                   LEFT JOIN events.scans fs ON fs.id = coalesce(x.first_scan_id, x.last_scan_id)
                                   WHERE x.ticket_id = t.id ORDER BY x.updated_at DESC LIMIT 1) a ON true
             """;
 
@@ -188,7 +191,7 @@ class AttendeeService implements Attendees {
                                t.order_id, o.number AS order_number, t.ticket_type_id, tt.name_i18n::text AS type_name,
                                t.occurrence_id, occ.starts_at, occ.timezone, occ.slot_label, t.issued_at,
                                t.order_line_id, t.unit_index,
-                               a.state, a.entry_count, a.first_admitted_at
+                               a.state, a.entry_count, a.first_admitted_at, a.first_gate, a.first_staff
                         """ + FROM + paged + " ORDER BY t.id LIMIT ?", pageBinds.toArray())
                 .fetch();
         List<Record> shown = rows.subList(0, Math.min(size, rows.size()));
@@ -334,7 +337,9 @@ class AttendeeService implements Attendees {
                 first == null ? null : first.toInstant(),
                 r.get("issued_at", OffsetDateTime.class).toInstant(),
                 answers,
-                extras);
+                extras,
+                r.get("first_gate", String.class),
+                r.get("first_staff", String.class));
     }
 
     // --- the spreadsheet --------------------------------------------------------------------------------------

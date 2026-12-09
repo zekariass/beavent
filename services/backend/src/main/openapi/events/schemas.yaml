@@ -1358,6 +1358,9 @@ DoorDevice:
     gateName:
       type: string
       description: The gate the device works ("North gate"); devices with the same name count together on the door counters.
+    staffName:
+      type: string
+      description: Who works this phone, as the door team shows a name ("Abel T."); absent when not known. Never contact details.
 DoorDeviceList:
   type: object
   required: [items]
@@ -1384,6 +1387,15 @@ DoorDeviceRequest:
       type: string
       maxLength: 40
       description: The gate the device works, for the door counters. The phone can also say it when it pairs.
+    staffName:
+      type: string
+      maxLength: 60
+      description: Who will work the phone ("Abel T."), shown to the door team when this phone lets someone in.
+    forMe:
+      type: boolean
+      description: >-
+        The person registering the phone is the one who will scan with it: their given name and the initial of their
+        father's name are kept as the staff member. `staffName` wins when both are given.
 DoorDeviceRegistration:
   type: object
   required: [device, pairingCode, pairingExpiresAt]
@@ -1435,6 +1447,10 @@ DoorPairRequest:
       type: string
       maxLength: 40
       description: The gate the person at the door says this phone is at; kept only when registering did not name one.
+    staffName:
+      type: string
+      maxLength: 60
+      description: Who works this phone ("Abel T."); kept only when registering did not name one.
 DoorPaired:
   type: object
   required: [device, credential, credentialExpiresAt, event]
@@ -1897,6 +1913,24 @@ DoorScannedTicket:
       $ref: ../common/schemas.yaml#/Uuid
     admissionIndex:
       type: integer
+DoorEarlierAdmission:
+  type: object
+  description: >-
+    When, where and by whom a ticket first came in. Only the time is always there: a scan from before the staff name was
+    kept has no name, and a gate may be unnamed. Never a phone number or an address.
+  required: [at]
+  properties:
+    at:
+      $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+      description: The IANA time zone of the date's place, to show `at`.
+    gate:
+      type: string
+      description: The gate (or the device's name) the scan was made at.
+    staffName:
+      type: string
+      description: The staff member who scanned, as the door team shows a name ("Abel T.").
 DoorScanResult:
   type: object
   required: [clientScanId, replay, entryCount]
@@ -1924,6 +1958,10 @@ DoorScanResult:
       $ref: ../common/schemas.yaml#/Instant
     entryCount:
       type: integer
+    earlierAdmission:
+      allOf:
+        - $ref: '#/DoorEarlierAdmission'
+      description: 'For `ALREADY_INSIDE` and `CONFLICT`: the admission that came first. Absent otherwise.'
 DoorScanReport:
   type: object
   required: [results, serverTime]
@@ -1963,6 +2001,10 @@ DoorTicketHit:
       type: integer
     firstAdmittedAt:
       $ref: ../common/schemas.yaml#/Instant
+    firstAdmission:
+      allOf:
+        - $ref: '#/DoorEarlierAdmission'
+      description: When, where and by whom the ticket first came in; absent when it never did.
 DoorTicketHitList:
   type: object
   required: [items]
@@ -2081,6 +2123,12 @@ DoorConflictScan:
       $ref: ../common/schemas.yaml#/Instant
     receivedAt:
       $ref: ../common/schemas.yaml#/Instant
+    gate:
+      type: string
+      description: The gate the scan was made at; absent for a scan recorded before gates were kept.
+    staffName:
+      type: string
+      description: Who scanned, as the door team shows a name ("Abel T."); absent when not known.
 DoorConflictResolution:
   type: object
   description: >-
@@ -2304,6 +2352,12 @@ Attendee:
       type: integer
     firstAdmittedAt:
       $ref: ../common/schemas.yaml#/Instant
+    firstAdmittedGate:
+      type: string
+      description: The gate the first entry was scanned at; absent when never admitted or not known.
+    firstAdmittedBy:
+      type: string
+      description: The staff member who scanned the first entry, as the door team shows a name; absent when not known.
     issuedAt:
       $ref: ../common/schemas.yaml#/Instant
     answers:

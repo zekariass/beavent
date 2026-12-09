@@ -60,7 +60,7 @@ class DoorService implements Doors {
     private static final String DEVICE_COLUMNS = """
             d.id, d.name, d.event_id, d.occurrence_id, d.status, d.offline_enabled, d.platform, d.app_version,
             d.pairing_code_hash, d.pairing_expires_at, d.paired_at, d.credential_expires_at, d.last_seen_at,
-            d.revoked_at, d.revoke_reason, d.registered_by, d.created_at, d.gate_name
+            d.revoked_at, d.revoke_reason, d.registered_by, d.created_at, d.gate_name, d.staff_name
             """;
 
     private final DSLContext system;
@@ -221,7 +221,18 @@ class DoorService implements Doors {
                 r.get("revoke_reason", String.class),
                 r.get("registered_by", UUID.class),
                 instant(r, "created_at"),
-                r.get("gate_name", String.class));
+                r.get("gate_name", String.class),
+                r.get("staff_name", String.class));
+    }
+
+    /** A staff name as typed, or {@code null} when none was given. */
+    private static String staff(String typed) {
+        if (typed == null || typed.isBlank()) return null;
+        String name = typed.strip();
+        if (name.length() > 60) {
+            throw invalid("A staff name has up to 60 characters.");
+        }
+        return name;
     }
 
     /** A gate name as typed, or {@code null} when none was given. */
@@ -232,6 +243,15 @@ class DoorService implements Doors {
             throw invalid("A gate name has up to 40 characters.");
         }
         return gate;
+    }
+
+    /** The staff member of a new device: the name typed, else the registering person's when the phone is theirs. */
+    private String staffOf(NewDevice input, UUID userId) {
+        String typed = staff(input.staffName());
+        if (typed != null || !Boolean.TRUE.equals(input.forMe())) return typed;
+        return people.find(userId)
+                .map(p -> StaffNames.shortName(p.firstName(), p.lastName(), p.displayName()))
+                .orElse(null);
     }
 
     private Record row(UUID orgId, UUID eventId, UUID deviceId, boolean lock) {
@@ -299,8 +319,8 @@ class DoorService implements Doors {
             Instant expires = now.plus(pairingWindow);
             UUID id = system.resultQuery(
                             "INSERT INTO events.checkin_devices (org_id, name, event_id, occurrence_id, registered_by,"
-                                    + " offline_enabled, pairing_code_hash, pairing_expires_at, gate_name)"
-                                    + " VALUES (?, ?, ?, ?, ?, ?, ?, ?::timestamptz, ?) RETURNING id",
+                                    + " offline_enabled, pairing_code_hash, pairing_expires_at, gate_name, staff_name)"
+                                    + " VALUES (?, ?, ?, ?, ?, ?, ?, ?::timestamptz, ?, ?) RETURNING id",
                             orgId,
                             name,
                             eventId,
@@ -309,7 +329,8 @@ class DoorService implements Doors {
                             input.offlineEnabled() == null || input.offlineEnabled(),
                             hash(normalized(code)),
                             stamp(expires),
-                            gate(input.gateName()))
+                            gate(input.gateName()),
+                            staffOf(input, userId))
                     .fetchOne(0, UUID.class);
             audited(
                     Audit.Actor.USER,
@@ -476,7 +497,8 @@ class DoorService implements Doors {
                     "UPDATE events.checkin_devices SET status = 'ACTIVE', installation_id = ?, platform = ?,"
                             + " app_version = ?, credential_hash = ?, credential_expires_at = ?::timestamptz,"
                             + " paired_at = now(), last_seen_at = now(), pairing_code_hash = NULL,"
-                            + " pairing_expires_at = NULL, gate_name = coalesce(gate_name, ?), updated_at = now()"
+                            + " pairing_expires_at = NULL, gate_name = coalesce(gate_name, ?),"
+                            + " staff_name = coalesce(staff_name, ?), updated_at = now()"
                             + " WHERE id = ?",
                     pairing.installationId(),
                     pairing.platform(),
@@ -484,6 +506,7 @@ class DoorService implements Doors {
                     hash(credential),
                     stamp(expires),
                     gate(pairing.gateName()),
+                    staff(pairing.staffName()),
                     id);
             Map<String, Object> after = new LinkedHashMap<>();
             after.put("eventId", eventId);
