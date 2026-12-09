@@ -1,6 +1,6 @@
 # Web console (business and organizer, marketing)
 
-1290 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
+1297 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
 
 | key | area | english | amharic | new | flags |
 | --- | --- | --- | --- | --- | --- |
@@ -1294,3 +1294,10 @@
 | portal.marketing.conv.note | marketing | Counted when someone books or buys within a few days after opening the link in a message; the last link they opened gets the credit. Also reached counts the bookings of people who were sent a message in that time, opened or not, so it is less certain. Refunds and cancellations are not subtracted. | አንድ ሰው በመልዕክት ውስጥ ያለውን አገናኝ ከከፈተ በኋላ በጥቂት ቀናት ውስጥ ቀጠሮ ሲይዝ ወይም ሲገዛ ይቆጠራል፤ ዋጋው የሚሰጠው ለመጨረሻ ለከፈቱት አገናኝ ነው። «መልዕክቱ የደረሳቸውም» በዚያ ጊዜ መልዕክት የተላከላቸው ሰዎችን ቀጠሮዎች ይቆጥራል፤ ቢከፍቱም ባይከፍቱም፤ ስለዚህ ያነሰ እርግጠኛ ነው። የተመለሰ ገንዘብና የተሰረዙ ቀጠሮዎች አይቀነሱም። | new 2026-12-09 | W:long(223 characters) |
 | portal.nav.verification | business console | Verification | ማረጋገጫ | new 2026-12-09 |  |
 | getPaid.business.open | business console | Open verification | ማረጋገጫውን ክፈት | new 2026-12-09 |  |
+| form.required | business console | Answer this question | ይህን ጥያቄ ይመልሱ | new 2026-12-09 |  |
+| form.signature.required | business console | Type your full name to sign | ለመፈረም ሙሉ ስምዎን ይጻፉ | new 2026-12-09 |  |
+| form.signature.title | business console | Your agreement | ስምምነትዎ | new 2026-12-09 |  |
+| form.sentTitle | business console | Thank you | አመሰግናለሁ | new 2026-12-09 |  |
+| form.sentBody | business console | Your answers are saved with your booking. | መልሶችዎ ከቀጠሮዎ ጋር ተቀምጠዋል። | new 2026-12-09 |  |
+| form.signedOut | business console | Sign in to fill in this form. | ይህን ቅጽ ለመሙላት ይግቡ። | new 2026-12-09 |  |
+| form.gone | business console | We couldn't find this form. | ይህን ቅጽ ማግኘት አልቻልንም። | new 2026-12-09 |  |

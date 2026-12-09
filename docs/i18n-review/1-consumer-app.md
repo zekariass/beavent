@@ -1,6 +1,6 @@
 # Consumer app (tickets, booking, account, explore)
 
-984 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
+1027 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
 
 | key | area | english | amharic | new | flags |
 | --- | --- | --- | --- | --- | --- |
@@ -988,3 +988,46 @@
 | payment.step.confirm | booking | We confirm here, no need to refresh | እዚሁ እናረጋግጣለን፣ ማደስ አያስፈልግም | new 2026-12-09 |  |
 | payment.openPage | booking | Open the payment page | የክፍያ ገጹን ይክፈቱ | new 2026-12-09 |  |
 | payment.backToBooking | booking | Back to booking | ወደ ቀጠሮው ተመለስ | new 2026-12-09 |  |
+| reschedule.title | shared | Choose a new time | አዲስ ሰዓት ይምረጡ | new 2026-12-09 |  |
+| reschedule.now | shared | Now | አሁን | new 2026-12-09 |  |
+| reschedule.new | shared | New time | አዲስ ሰዓት | new 2026-12-09 |  |
+| reschedule.choose | shared | Choose a time below | ከታች ሰዓት ይምረጡ | new 2026-12-09 |  |
+| reschedule.confirmTitle | shared | Move your booking? | ቀጠሮዎን ይቀይሩ? | new 2026-12-09 | W:punctuation(ASCII ? (conventional ፧)) |
+| reschedule.priceKept | shared | Your price stays as booked: `{amount}` all in. | ዋጋዎ እንደተያዘው ይቆያል፤ ሁሉንም ጨምሮ `{amount}`። | new 2026-12-09 |  |
+| reschedule.termsTitle | shared | Cancellation terms | የስረዛ ደንቦች | new 2026-12-09 |  |
+| reschedule.back | shared | Choose another time | ሌላ ሰዓት ይምረጡ | new 2026-12-09 |  |
+| reschedule.done.title | shared | Your booking is moved | ቀጠሮዎ ተቀይሯል | new 2026-12-09 |  |
+| reschedule.done.message | shared | `{business}` has your new time. | `{business}` አዲሱን ሰዓትዎን አግኝቷል። | new 2026-12-09 |  |
+| reschedule.cannot.title | shared | This booking can't be moved here | ይህን ቀጠሮ እዚህ መቀየር አይቻልም | new 2026-12-09 |  |
+| reschedule.signedOut | shared | Sign in to change your booking. | ቀጠሮዎን ለመቀየር ይግቡ። | new 2026-12-09 |  |
+| reschedule.gone | shared | We couldn't find this booking. | ይህን ቀጠሮ ማግኘት አልቻልንም። | new 2026-12-09 |  |
+| reschedule.timesError | shared | We couldn't load the free times. | ነፃ ሰዓቶችን መጫን አልቻልንም። | new 2026-12-09 |  |
+| appointment.terms.title | booking | Cancellation and changes | ስረዛና ለውጥ | new 2026-12-09 |  |
+| appointment.cancelSheet.paid | booking | You paid | የከፈሉት | new 2026-12-09 |  |
+| appointment.cancelSheet.refund | booking | Back to you | ወደ እርስዎ የሚመለስ | new 2026-12-09 |  |
+| appointment.cancelSheet.kept | booking | Kept by `{business}` | በ`{business}` የሚያዝ | new 2026-12-09 |  |
+| appointment.cancelSheet.fee | booking | Late cancellation fee | የዘገየ ስረዛ ክፍያ | new 2026-12-09 |  |
+| appointment.cancelSheet.none | booking | You won't be charged and nothing is kept. | ምንም አይከፍሉም፤ ምንም አይያዝም። | new 2026-12-09 |  |
+| appointment.cancelled.done | booking | Your booking is cancelled. | ቀጠሮዎ ተሰርዟል። | new 2026-12-09 |  |
+| appointment.signedOut | booking | Sign in to see this booking. | ይህን ቀጠሮ ለማየት ይግቡ። | new 2026-12-09 |  |
+| appointment.gone | booking | We couldn't find this booking. | ይህን ቀጠሮ ማግኘት አልቻልንም። | new 2026-12-09 |  |
+| waitlist.heldFor | booking | Held for you: `{time}` left | ለእርስዎ ተይዟል፤ የቀረው `{time}` | new 2026-12-09 |  |
+| waitlist.offerBody | booking | Book it before the time runs out, or let it go to the next person. | ጊዜው ሳያልፍ ይያዙት፤ አለዚያ ለሚቀጥለው ሰው ይሰጣል። | new 2026-12-09 |  |
+| waitlist.expiredTitle | booking | This time is no longer held | ይህ ሰዓት ከእንግዲህ አልተያዘም | new 2026-12-09 |  |
+| waitlist.leaveTitle | booking | Leave the waitlist? | ከተጠባባቂ ዝርዝር ይውጡ? | new 2026-12-09 | W:punctuation(ASCII ? (conventional ፧)) |
+| waitlist.leaveBody | booking | You will stop getting offers for this service. You can join again any time. | ለዚህ አገልግሎት ቅናሾችን መቀበል ያቆማሉ። በማንኛውም ጊዜ እንደገና መቀላቀል ይችላሉ። | new 2026-12-09 |  |
+| waitlist.stay | booking | Stay on the waitlist | በተጠባባቂ ዝርዝር ይቆዩ | new 2026-12-09 |  |
+| waitlist.back | booking | Back to my bookings | ወደ ቀጠሮዎቼ ተመለስ | new 2026-12-09 |  |
+| waitlist.status.CONVERTED | booking | You booked a time from this waitlist. | ከዚህ ተጠባባቂ ዝርዝር ሰዓት ይዘዋል። | new 2026-12-09 |  |
+| waitlist.status.EXPIRED | booking | This waitlist has ended. | ይህ ተጠባባቂ ዝርዝር አብቅቷል። | new 2026-12-09 |  |
+| waitlist.gone | booking | We couldn't find this waitlist entry. | ይህን የተጠባባቂ ዝርዝር ግቤት ማግኘት አልቻልንም። | new 2026-12-09 |  |
+| waitlist.signedOut | booking | Sign in to see your waitlist. | የተጠባባቂ ዝርዝርዎን ለማየት ይግቡ። | new 2026-12-09 |  |
+| waitlist.notify.title | booking | How we tell you | እንዴት እንደምናሳውቅዎ | new 2026-12-09 |  |
+| waitlist.notify.body | booking | When a time opens up that fits, we text you and send a notification. The time is held for you for a short while, so answer quickly. | የሚስማማ ሰዓት ሲከፈት በአጭር መልእክትና በማሳወቂያ እናሳውቅዎታለን። ሰዓቱ ለአጭር ጊዜ ለእርስዎ ይያዛል፤ ስለዚህ ቶሎ ይመልሱ። | new 2026-12-09 |  |
+| waitlist.notify.settings | booking | Notification settings | የማሳወቂያ ቅንብሮች | new 2026-12-09 |  |
+| waitlist.daysHint | booking | Up to 7 days in the next 14. | በቀጣዮቹ 14 ቀናት እስከ 7 ቀናት። | new 2026-12-09 |  |
+| waitlist.partsHint | booking | Choose one or more. | አንድ ወይም ከዚያ በላይ ይምረጡ። | new 2026-12-09 |  |
+| waitlist.summary | booking | `{days, plural,` one {# day} other {# days}} · `{parts, plural,` one {# time of day} other {# times of day}} | `{days, plural,` one {# ቀን} other {# ቀናት}} · `{parts, plural,` one {# የቀን ክፍል} other {# የቀን ክፍሎች}} | new 2026-12-09 |  |
+| waitlist.view | booking | View waitlist | ተጠባባቂ ዝርዝሩን ይመልከቱ | new 2026-12-09 |  |
+| waitlist.joinedTitle | booking | You're on the waitlist | በተጠባባቂ ዝርዝር ላይ ነዎት | new 2026-12-09 |  |
+| waitlist.noServices | booking | There is nothing to wait for here yet. | እዚህ ለመጠበቅ የሚሆን ገና ምንም የለም። | new 2026-12-09 |  |
