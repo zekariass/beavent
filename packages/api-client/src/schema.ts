@@ -5367,6 +5367,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{orgId}/marketing/segments/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The same answer for rules that are not saved yet (the builder while rules are typed)
+         * @description Needs `marketing.manage`. The rules are checked as for a save (at least one rule, ranges, the business's own tags)
+         *     and nothing is saved: no segment is created and no segment's `lastCount` changes. Same answer as the preview of a
+         *     saved segment, same masked samples, reads at most 20,000 clients. Limited to 60 calls a minute per person. Nothing
+         *     that identifies a client is logged.
+         */
+        post: operations["previewSegmentRules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs/{orgId}/marketing/segments/{segmentId}": {
         parameters: {
             query?: never;
@@ -5880,6 +5903,26 @@ export interface paths {
         get: operations["listEventReviews"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/events/{organizerSlug}/{eventSlug}/reviews/{reviewId}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A reader asks Beavent staff to look at a published event review
+         * @description Needs a signed-in person. One report per person and review; asking again changes nothing and answers `ALREADY_REPORTED`. The report goes into the queue organizer reports use (`GET /v1/admin/reviews`). A person cannot report their own review (422). Limited to 30 reports an hour per person.
+         */
+        post: operations["reportPublicEventReview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12395,6 +12438,9 @@ export interface components {
             name: string;
             rules: components["schemas"]["SegmentRules"];
         };
+        SegmentRulesInput: {
+            rules: components["schemas"]["SegmentRules"];
+        };
         SegmentReach: {
             channel: components["schemas"]["MarketingChannel"];
             /** @description Matching clients a message on this channel would reach (agreement recorded, address on file, not stopped). */
@@ -12696,6 +12742,14 @@ export interface components {
             summary: components["schemas"]["ReviewSummary"];
             items: components["schemas"]["EventReviewItem"][];
             nextCursor?: string;
+        };
+        EventReviewReportInput: {
+            reason: string;
+            note?: string;
+        };
+        EventReviewReportResult: {
+            /** @description `ALREADY_REPORTED`: this person had reported that review before; nothing changed. */
+            status: string;
         };
         /** @description An event the person was admitted to that has no review yet and can still get one. */
         PendingEventReview: {
@@ -23454,6 +23508,37 @@ export interface operations {
             422: components["responses"]["Unprocessable"];
         };
     };
+    previewSegmentRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SegmentRulesInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SegmentPreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     getSegment: {
         parameters: {
             query?: never;
@@ -24283,6 +24368,39 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    reportPublicEventReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizerSlug: string;
+                eventSlug: string;
+                reviewId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventReviewReportInput"];
+            };
+        };
+        responses: {
+            /** @description Reported now, or reported before. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventReviewReportResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
         };
     };

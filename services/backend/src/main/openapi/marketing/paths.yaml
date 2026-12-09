@@ -643,6 +643,41 @@ marketingSegmentPreview:
         $ref: ../common/responses.yaml#/Forbidden
       '404':
         $ref: ../common/responses.yaml#/NotFound
+marketingSegmentRulesPreview:
+  post:
+    tags: [Marketing]
+    operationId: previewSegmentRules
+    summary: The same answer for rules that are not saved yet (the builder while rules are typed)
+    description: |
+      Needs `marketing.manage`. The rules are checked as for a save (at least one rule, ranges, the business's own tags)
+      and nothing is saved: no segment is created and no segment's `lastCount` changes. Same answer as the preview of a
+      saved segment, same masked samples, reads at most 20,000 clients. Limited to 60 calls a minute per person. Nothing
+      that identifies a client is logged.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/SegmentRulesInput
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/SegmentPreview
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
 marketingAutomations:
   get:
     tags: [Marketing]

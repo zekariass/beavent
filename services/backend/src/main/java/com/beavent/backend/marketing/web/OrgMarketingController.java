@@ -5,11 +5,13 @@ import com.beavent.backend.marketing.MarketingAutomations;
 import com.beavent.backend.marketing.MarketingSegments;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.ProblemCode;
+import com.beavent.backend.platform.RateLimiter;
 import com.beavent.backend.tenancy.OrgAccess;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +46,8 @@ class OrgMarketingController {
 
     record SegmentInput(
             @NotBlank @Size(max = 80) String name, @NotNull MarketingSegments.Rules rules) {}
+
+    record RulesInput(@NotNull MarketingSegments.Rules rules) {}
 
     record Segments(List<MarketingSegments.Segment> items) {}
 
@@ -81,8 +85,14 @@ class OrgMarketingController {
     private final Marketing marketing;
     private final MarketingAutomations automations;
     private final MarketingSegments segments;
+    private final RateLimiter rateLimiter;
 
-    OrgMarketingController(Marketing marketing, MarketingAutomations automations, MarketingSegments segments) {
+    OrgMarketingController(
+            Marketing marketing,
+            MarketingAutomations automations,
+            MarketingSegments segments,
+            RateLimiter rateLimiter) {
+        this.rateLimiter = rateLimiter;
         this.marketing = marketing;
         this.automations = automations;
         this.segments = segments;
@@ -151,6 +161,14 @@ class OrgMarketingController {
     @GetMapping("/v1/orgs/{orgId}/marketing/segments/{segmentId}/preview")
     MarketingSegments.Preview previewSegment(@PathVariable UUID orgId, @PathVariable UUID segmentId) {
         return segments.preview(access().orgId(), segmentId);
+    }
+
+    /** The preview of rules that are not saved yet; the builder calls it while the rules are typed, so it is limited. */
+    @PostMapping("/v1/orgs/{orgId}/marketing/segments/preview")
+    MarketingSegments.Preview previewRules(@PathVariable UUID orgId, @Valid @RequestBody RulesInput body) {
+        OrgAccess access = access();
+        rateLimiter.hit("marketing:segment-preview:" + access.userId(), 60, Duration.ofMinutes(1));
+        return segments.preview(access.orgId(), body.rules());
     }
 
     @GetMapping("/v1/orgs/{orgId}/marketing/campaigns")

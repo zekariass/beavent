@@ -10708,6 +10708,42 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/marketing/segments/preview:
+    post:
+      tags:
+        - Marketing
+      operationId: previewSegmentRules
+      summary: The same answer for rules that are not saved yet (the builder while rules are typed)
+      description: |
+        Needs `marketing.manage`. The rules are checked as for a save (at least one rule, ranges, the business's own tags)
+        and nothing is saved: no segment is created and no segment's `lastCount` changes. Same answer as the preview of a
+        saved segment, same masked samples, reads at most 20,000 clients. Limited to 60 calls a minute per person. Nothing
+        that identifies a client is logged.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SegmentRulesInput'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SegmentPreview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/orgs/{orgId}/marketing/segments/{segmentId}:
     get:
       tags:
@@ -11586,6 +11622,52 @@ paths:
                 $ref: '#/components/schemas/PublicEventReviewPage'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/events/{organizerSlug}/{eventSlug}/reviews/{reviewId}/report:
+    post:
+      tags:
+        - Discovery
+      operationId: reportPublicEventReview
+      summary: A reader asks Beavent staff to look at a published event review
+      description: Needs a signed-in person. One report per person and review; asking again changes nothing and answers `ALREADY_REPORTED`. The report goes into the queue organizer reports use (`GET /v1/admin/reviews`). A person cannot report their own review (422). Limited to 30 reports an hour per person.
+      parameters:
+        - name: organizerSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: eventSlug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: reviewId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventReviewReportInput'
+      responses:
+        '200':
+          description: Reported now, or reported before.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventReviewReportResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /v1/me/event-reviews:
@@ -26260,6 +26342,13 @@ components:
           description: Unique in the business (case ignored).
         rules:
           $ref: '#/components/schemas/SegmentRules'
+    SegmentRulesInput:
+      type: object
+      required:
+        - rules
+      properties:
+        rules:
+          $ref: '#/components/schemas/SegmentRules'
     SegmentReach:
       type: object
       required:
@@ -26927,6 +27016,32 @@ components:
             $ref: '#/components/schemas/EventReviewItem'
         nextCursor:
           type: string
+    EventReviewReportInput:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          x-extensible-enum:
+            - SPAM
+            - OFFENSIVE
+            - NOT_ABOUT_EVENT
+            - OTHER
+        note:
+          type: string
+          maxLength: 500
+    EventReviewReportResult:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          x-extensible-enum:
+            - REPORTED
+            - ALREADY_REPORTED
+          description: '`ALREADY_REPORTED`: this person had reported that review before; nothing changed.'
     PendingEventReview:
       type: object
       description: An event the person was admitted to that has no review yet and can still get one.

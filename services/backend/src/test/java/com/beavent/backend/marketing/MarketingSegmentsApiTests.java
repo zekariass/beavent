@@ -177,6 +177,65 @@ class MarketingSegmentsApiTests extends MarketingTestSupport {
     }
 
     @Test
+    void rulesCanBePreviewedBeforeTheyAreSavedAndNothingIsSaved() throws Exception {
+        Shop shop = shop();
+        Client meron = client(shop, "Meron", "Tesfaye", "am", true);
+        Client dawit = client(shop, "Dawit", "Bekele", "en", false);
+        agree(shop, meron, "SMS");
+        String token = shop.salon().owner().token();
+        UUID foreignTag = tag(shop(), null, "theirs");
+
+        Call live =
+                call(post(path(shop, "/segments/preview")), Map.of("rules", Map.of("languages", List.of("am"))), token);
+        assertThat(live.status()).as(String.valueOf(live.body())).isEqualTo(200);
+        JsonNode p = live.body();
+        assertThat(p.get("matching").asInt()).isEqualTo(1);
+        assertThat(p.get("samples")).hasSize(1);
+        assertThat(p.get("samples").get(0).get("name").asString()).isEqualTo("Meron T.");
+        assertThat(String.valueOf(p)).doesNotContain(meron.phone()).doesNotContain(dawit.phone());
+        for (JsonNode r : p.get("byChannel")) {
+            if (r.get("channel").asString().equals("SMS")) {
+                assertThat(r.get("reachable").asInt()).isEqualTo(1);
+            }
+        }
+        assertThat(call(get(path(shop, "/segments")), null, token).body().get("items"))
+                .as("nothing was saved")
+                .isEmpty();
+
+        // The same count as saving the rules and previewing the saved segment.
+        Map<String, Object> rules = Map.of("visitsAtMost", 5);
+        int saved = matching(shop, rules);
+        assertThat(call(post(path(shop, "/segments/preview")), Map.of("rules", rules), token)
+                        .body()
+                        .get("matching")
+                        .asInt())
+                .isEqualTo(saved)
+                .isEqualTo(2);
+
+        // The same checks as a save, the same right, and the business's own tags only.
+        assertThat(call(post(path(shop, "/segments/preview")), Map.of("rules", Map.of()), token)
+                        .status())
+                .isEqualTo(400);
+        assertThat(call(
+                                post(path(shop, "/segments/preview")),
+                                Map.of("rules", Map.of("visitsAtLeast", 5, "visitsAtMost", 2)),
+                                token)
+                        .status())
+                .isEqualTo(400);
+        assertThat(call(post(path(shop, "/segments/preview")), Map.of(), token).status())
+                .isEqualTo(400);
+        assertThat(call(
+                                post(path(shop, "/segments/preview")),
+                                Map.of("rules", Map.of("tagsIn", List.of(foreignTag.toString()))),
+                                token)
+                        .status())
+                .isEqualTo(422);
+        assertThat(call(post(path(shop, "/segments/preview")), Map.of("rules", rules), null)
+                        .status())
+                .isEqualTo(401);
+    }
+
+    @Test
     void thePreviewShowsACountAndMaskedSamplesNeverFullContactDetails() throws Exception {
         Shop shop = shop();
         Client meron = client(shop, "Meron", "Tesfaye", "am", true);

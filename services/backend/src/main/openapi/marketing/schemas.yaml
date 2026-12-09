@@ -621,6 +621,12 @@ SegmentInput:
       description: Unique in the business (case ignored).
     rules:
       $ref: '#/SegmentRules'
+SegmentRulesInput:
+  type: object
+  required: [rules]
+  properties:
+    rules:
+      $ref: '#/SegmentRules'
 Segment:
   type: object
   description: |
