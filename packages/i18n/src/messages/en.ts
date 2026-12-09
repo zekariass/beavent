@@ -3483,6 +3483,9 @@ export const en = {
   "form.sentBody": "Your answers are saved with your booking.",
   "form.signedOut": "Sign in to fill in this form.",
   "form.gone": "We couldn't find this form.",
+  "mobile.calendar.classPlaces": "{left} of {capacity} places left",
+  "mobile.calendar.classWith": "With {name}",
+  "mobile.calendar.dayItems": "{count, plural, one {# item} other {# items}}",
 } as const;
 
 export type MessageKey = keyof typeof en;
