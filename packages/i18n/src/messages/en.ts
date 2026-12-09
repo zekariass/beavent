@@ -1850,7 +1850,7 @@ export const en = {
   "events.checkout.payFree": "Get free tickets",
   "events.checkout.working": "Please wait…",
   "events.checkout.hold": "We keep your tickets for a few minutes while you pay.",
-  "events.checkout.terms": "Refunds: {refund}",
+  "events.checkout.terms": "{refund}",
   "events.checkout.error.code": "That code didn't work. Check it, or ask for a new one.",
   "events.checkout.error.soldOut":
     "Someone just took the last tickets. Check the numbers and try again.",
