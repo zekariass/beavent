@@ -139,6 +139,11 @@ class PhoneChangeApiTests extends ApiTestSupport {
                 Map.of("phone", newPhone, "purpose", "STEP_UP", "clientApp", "MOBILE_APP"),
                 person.token());
         assertThat(hold.status()).as(hold.raw()).isEqualTo(403);
+        // The answer says it is the hold, until when (UTC) and for how long, without parsing the sentence.
+        assertThat(hold.body().get("reason").asString()).isEqualTo("STEP_UP_HOLD");
+        assertThat(java.time.Instant.parse(hold.body().get("holdUntil").asString()))
+                .isAfter(java.time.Instant.now().plus(java.time.Duration.ofHours(23)));
+        assertThat(hold.body().get("retryAfterSeconds").asLong()).isGreaterThan(23 * 3600L);
         assertThat(sms.messagesTo(newPhone)).hasSize(before);
 
         // A replay of the confirmation changes nothing.

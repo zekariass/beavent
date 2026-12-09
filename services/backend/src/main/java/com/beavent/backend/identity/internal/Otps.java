@@ -116,7 +116,13 @@ public class Otps {
                                     OffsetDateTime.ofInstant(now.minus(config.resendAfter()), ZoneOffset.UTC))));
             if (tooSoon) {
                 throw new ApiException(
-                        ProblemCode.RATE_LIMITED, "Please wait a moment before requesting another code.");
+                        ProblemCode.RATE_LIMITED,
+                        "Please wait a moment before requesting another code.",
+                        Map.of(
+                                "reason",
+                                "TOO_MANY_REQUESTS_DESTINATION",
+                                "retryAfterSeconds",
+                                Math.max(1, config.resendAfter().toSeconds())));
             }
             dsl.insertInto(AUTH_CHALLENGES)
                     .set(AUTH_CHALLENGES.ID, id)
@@ -144,6 +150,7 @@ public class Otps {
     /** Verifies and consumes the challenge; a wrong code still uses up an attempt (committed before failing). */
     @SuppressWarnings("unchecked")
     public Verified verify(UUID challengeId, String code, String... allowedPurposes) {
+        boolean[] usedUp = {false};
         Verified verified = transactions.execute(status -> {
             AuthChallengesRecord challenge = dsl.selectFrom(AUTH_CHALLENGES)
                     .where(AUTH_CHALLENGES.ID.eq(challengeId))
@@ -154,6 +161,12 @@ public class Otps {
                     || challenge.getExpiresAt().isBefore(OffsetDateTime.now())
                     || challenge.getAttempts() >= challenge.getMaxAttempts()
                     || !java.util.List.of(allowedPurposes).contains(challenge.getPurpose())) {
+                // Only the holder of the challenge id can ask; "no tries left" is told apart from other failures.
+                usedUp[0] = challenge != null
+                        && challenge.getConsumedAt() == null
+                        && !challenge.getExpiresAt().isBefore(OffsetDateTime.now())
+                        && challenge.getAttempts() >= challenge.getMaxAttempts()
+                        && java.util.List.of(allowedPurposes).contains(challenge.getPurpose());
                 return null;
             }
             challenge.setAttempts((short) (challenge.getAttempts() + 1));
@@ -163,6 +176,7 @@ public class Otps {
                 challenge.setConsumedAt(OffsetDateTime.now());
             }
             challenge.store();
+            usedUp[0] = !match && challenge.getAttempts() >= challenge.getMaxAttempts();
             return match
                     ? new Verified(
                             challenge.getPurpose(),
@@ -171,7 +185,9 @@ public class Otps {
                     : null;
         });
         if (verified == null) {
-            throw new ApiException(ProblemCode.UNAUTHENTICATED, FAILED);
+            throw usedUp[0]
+                    ? new ApiException(ProblemCode.UNAUTHENTICATED, FAILED, Map.of("reason", "WRONG_CODE_LIMIT"))
+                    : new ApiException(ProblemCode.UNAUTHENTICATED, FAILED);
         }
         return verified;
     }

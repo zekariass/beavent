@@ -135,6 +135,10 @@ public class Calendar {
      * @param eventStatus the class event's status ({@code DRAFT} also holds the time)
      * @param roomName the room the date is held in, {@code null} when it has none
      * @param substitute whether this date's instructor or room differs from the series' own
+     * @param state this date's own state: {@code SCHEDULED}, {@code POSTPONED} (moved from its first time; it is
+     *     shown at the new time), {@code CANCELLED} (shown where it was, and no longer holds the instructor or the
+     *     room) or {@code COMPLETED}; an open text
+     * @param timezone the IANA zone of this date (the event's own, which may differ from the location's)
      */
     public record ClassBody(
             String kind,
@@ -151,7 +155,9 @@ public class Calendar {
             String instructorName,
             Integer capacity,
             Integer attendeeCount,
-            Integer placesLeft) {}
+            Integer placesLeft,
+            String state,
+            String timezone) {}
 
     public record Body(
             UUID locationId,
@@ -390,7 +396,9 @@ public class Calendar {
 
     /**
      * The class dates whose instructor is held in this location's ledger in the window, one for each date (the rows
-     * of the ledger are the instructor's and the room's holds; they are read as one item, never as two).
+     * of the ledger are the instructor's and the room's holds; they are read as one item, never as two). A cancelled
+     * date has let go of its holds (status {@code RELEASED}, so no availability or conflict check sees it as busy) but
+     * is still listed here, state {@code CANCELLED}, where it was.
      *
      * @param onlyStaff whose columns are shown, {@code null} for all
      */
@@ -409,7 +417,11 @@ public class Calendar {
             binds.addAll(onlyStaff);
         }
         return dsl.resultQuery("""
-                        SELECT oa.occurrence_id, oc.event_id, ev.status, r.staff_id, lower(r.during) AS s,
+                        SELECT oa.occurrence_id, oc.event_id, ev.status, r.staff_id, oc.timezone AS tz,
+                               CASE WHEN oc.status = 'CANCELLED' THEN 'CANCELLED'
+                                    WHEN oc.status = 'COMPLETED' THEN 'COMPLETED'
+                                    WHEN oc.status = 'POSTPONED' OR oc.postponed_from IS NOT NULL THEN 'POSTPONED'
+                                    ELSE 'SCHEDULED' END AS date_state, lower(r.during) AS s,
                                upper(r.during) AS e, oa.is_substitute,
                                (SELECT json_object_agg(t.language_code, t.title)::text
                                   FROM events.event_translations t WHERE t.event_id = ev.id) AS titles,
@@ -427,7 +439,8 @@ public class Calendar {
                           LEFT JOIN catalog.resources rs ON rs.id = m.resource_id
                           LEFT JOIN team.staff st ON st.id = r.staff_id
                           LEFT JOIN events.inventory_buckets b ON b.occurrence_id = oc.id AND b.scope = 'OCCURRENCE'
-                         WHERE r.location_id = ? AND r.kind = 'STAFF' AND r.status = 'CONFIRMED'
+                         WHERE r.location_id = ? AND r.kind = 'STAFF'
+                           AND (r.status = 'CONFIRMED' OR (r.status = 'RELEASED' AND oc.status = 'CANCELLED'))
                            AND r.during && tstzrange(?::timestamptz, ?::timestamptz)
                         """ + scope + " ORDER BY lower(r.during), oa.occurrence_id", binds.toArray())
                 .fetch(r -> new ClassBody(
@@ -454,7 +467,9 @@ public class Calendar {
                                         r.get("bucket_capacity", Integer.class)
                                                 - r.get("bucket_sold", Integer.class)
                                                 - r.get("bucket_reserved", Integer.class)
-                                                - r.get("bucket_held", Integer.class))));
+                                                - r.get("bucket_held", Integer.class)),
+                        r.get("date_state", String.class),
+                        r.get("tz", String.class)));
     }
 
     /** Each series visit's place in its series (active visits, in time order). */

@@ -60,11 +60,16 @@ class IdentityApiTests extends ApiTestSupport {
                     null);
             assertThat(wrong.status()).isEqualTo(401);
             assertThat(wrong.body().get("code").asString()).isEqualTo("UNAUTHENTICATED");
+            // The answer says when the tries are used up (the fifth wrong code), not before.
+            assertThat(wrong.body().has("reason")).isEqualTo(i == 4);
+            if (i == 4) {
+                assertThat(wrong.body().get("reason").asString()).isEqualTo("WRONG_CODE_LIMIT");
+            }
         }
         // Max attempts reached: even the right code no longer works.
-        assertThat(call(post("/v1/auth/otp/verify"), java.util.Map.of("challengeId", challengeId, "code", code), null)
-                        .status())
-                .isEqualTo(401);
+        Call used = call(post("/v1/auth/otp/verify"), java.util.Map.of("challengeId", challengeId, "code", code), null);
+        assertThat(used.status()).isEqualTo(401);
+        assertThat(used.body().get("reason").asString()).isEqualTo("WRONG_CODE_LIMIT");
         // Destination is stored only as an HMAC; the code only as a hash.
         var row = system.selectFrom(com.beavent.db.iam.Tables.AUTH_CHALLENGES)
                 .where(com.beavent.db.iam.Tables.AUTH_CHALLENGES.ID.eq(UUID.fromString(challengeId)))
@@ -85,6 +90,8 @@ class IdentityApiTests extends ApiTestSupport {
                 null);
         assertThat(again.status()).isEqualTo(429);
         assertThat(again.body().get("code").asString()).isEqualTo("RATE_LIMITED");
+        assertThat(again.body().get("reason").asString()).isEqualTo("TOO_MANY_REQUESTS_DESTINATION");
+        assertThat(again.body().get("retryAfterSeconds").asInt()).isPositive();
     }
 
     @Test
