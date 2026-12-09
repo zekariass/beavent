@@ -12,8 +12,10 @@ import {
   useApp,
   whenText,
 } from "@beavent/native";
+import { space } from "@beavent/ui";
 import { Stack, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
+import { View } from "react-native";
 
 import { ConfirmSheet } from "../../components/account/confirm-sheet";
 
@@ -150,17 +152,21 @@ export default function DevicesScreen() {
           <>
             <Group>
               {others.map((s) => (
-                <ListRow
-                  key={s.id}
-                  title={s.deviceLabel ?? appName(s)}
-                  subtitle={detail(s)}
-                  trailing={t("account.devices.signOut")}
-                  accessibilityLabel={`${s.deviceLabel ?? appName(s)}. ${detail(s)}. ${t("account.devices.signOut")}`}
-                  onPress={() => {
-                    setProblem(null);
-                    setTarget(s);
-                  }}
-                />
+                <View key={s.id} style={{ paddingBottom: space[3] }}>
+                  <ListRow title={s.deviceLabel ?? appName(s)} subtitle={detail(s)} />
+                  <View style={{ alignItems: "flex-start", paddingHorizontal: space[4] }}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      label={t("account.devices.signOut")}
+                      accessibilityLabel={`${t("account.devices.signOut")}. ${s.deviceLabel ?? appName(s)}`}
+                      onPress={() => {
+                        setProblem(null);
+                        setTarget(s);
+                      }}
+                    />
+                  </View>
+                </View>
               ))}
             </Group>
             {others.length > 1 ? (

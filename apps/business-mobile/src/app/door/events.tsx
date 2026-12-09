@@ -12,7 +12,7 @@ export default function DoorEventsScreen() {
   return (
     <Screen edges={[]}>
       <Stack.Screen options={{ title: t("door.mine.title") }} />
-      {signedIn === false ? <SignInPanel /> : <MyDoorEvents />}
+      {signedIn === false ? <SignInPanel /> : <MyDoorEvents titled={false} />}
     </Screen>
   );
 }

@@ -22,16 +22,23 @@ review and signed-out review, security phone, email, devices, account signed in 
 picker, door events, door home (paired, offline with queued scans, unreadable files warning), door scan (camera asked, camera
 running with a fake device, offline with no saved list). Dark contrast, Amharic line height and no clipping held everywhere.
 
+## Fixed in the follow-up branch (fix/screens-polish)
+
+| Screen | Finding | Fix (commit subject) |
+|---|---|---|
+| Ticket pass, cancelled | "Not valid" heading directly above the banner "Not valid — cancelled". | "Ticket pass: say Not valid once on a cancelled ticket" (heading removed, the banner says it). |
+| Sign-in, enter-code | The intro "We'll send a one-time code" stayed after the code was sent. | "Sign-in: the intro sentence goes away once the code is sent" (`SignInPanel` takes an `intro` it hides after sending; the field label already says where the code went). |
+| Security devices | "Sign out" looked untappable. | "Devices: Sign out is a secondary button, not a muted trailing word" (small button, 48 dp hit area, label names the device). |
+| Quantity steppers (public checkout, business refund and counter) | Amharic minus was a thin hyphen. | "Steppers: draw minus and plus as bars so Amharic matches English" (same weight in both languages; labels were already translated). |
+| Door events (business, from More) | Header and section both said "My door events". | "Door events: the stack header is the title, the section does not repeat it" (the Check-in tab keeps its section title). |
+
 ## Left as it is (for the owner)
 
 | Screen | Observation |
 |---|---|
-| Ticket pass, cancelled | "Not valid" heading directly above the banner "Not valid — cancelled": the same words twice. Figma EV5 also shows the refund amount and a gradient (the standard forbids the gradient). |
-| Sign-in, enter-code | After the code is sent the intro still says "We'll send a one-time code" and the field helper repeats "No password needed". Figma B8 shows six separate digit boxes; the app has one field. |
-| Security devices | The "Sign out" trailing word of a device row is muted grey, so it does not look tappable (the whole 56 dp row is the button). Consider the danger tone once a `danger` on `surface` pair is allowed in `contrastPairs`. |
-| Quantity steppers (public checkout, business refund) | In Amharic the minus sign is a plain hyphen (the Ethiopic font has no U+2212) and looks thinner than the plus. |
-| Door events (business, from More) | The stack header and the section both say "My door events". |
-| Web tab bar (both apps) | The top bar wraps to two lines at 390 px in English (by design, see `tabs.web.tsx`); the Amharic labels look small next to the English ones. Phones use the native tab bar. |
+| Ticket pass, cancelled | Figma EV5 also shows the refund amount and a gradient (the standard forbids the gradient). |
+| Sign-in, enter-code | Figma B8 shows six separate digit boxes; the app has one field. |
+| Web tab bar (both apps) | Web-only and not changed: the top bar wraps under the title on narrow widths by design (`packages/native/src/tabs.web.tsx`), and the Amharic labels look small next to the English ones. Phones use the native tab bar, which does not wrap. |
 
 ## Could not be rendered
 

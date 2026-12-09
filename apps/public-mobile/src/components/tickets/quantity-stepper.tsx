@@ -3,6 +3,26 @@ import { radius, size, space } from "@beavent/ui";
 import { Pressable, View } from "react-native";
 
 /**
+ * The minus and plus drawn as bars, so both are the same weight in every language (the Ethiopic font has no U+2212 and
+ * fell back to a thinner hyphen). Decorative: the button carries the translated label.
+ */
+function Glyph({ kind, color }: { kind: "minus" | "plus"; color: string }) {
+  const bar = { backgroundColor: color, borderRadius: radius.full };
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+      style={{ width: space[4], height: space[4], alignItems: "center", justifyContent: "center" }}
+    >
+      <View style={[bar, { width: space[4], height: 2 }]} />
+      {kind === "plus" ? (
+        <View style={[bar, { position: "absolute", width: 2, height: space[4] }]} />
+      ) : null}
+    </View>
+  );
+}
+
+/**
  * How many of a ticket type (frame B4): fewer, the number, more. Both buttons are 48 dp targets with a translated label
  * that names the ticket; the "more" button is the one filled control of the row, and a button that cannot be used is
  * shown muted and says so to screen readers.
@@ -22,7 +42,7 @@ export function QuantityStepper({
 }) {
   const { t, colors } = useApp();
   const button = (
-    glyph: string,
+    glyph: "minus" | "plus",
     label: string,
     enabled: boolean,
     filled: boolean,
@@ -55,9 +75,7 @@ export function QuantityStepper({
         opacity: enabled ? 1 : 0.45,
       })}
     >
-      <Text role="title2" tone={filled && enabled ? "onPrimary" : "default"}>
-        {glyph}
-      </Text>
+      <Glyph kind={glyph} color={filled && enabled ? colors.onPrimary : colors.text} />
     </Pressable>
   );
   return (
@@ -67,13 +85,13 @@ export function QuantityStepper({
       accessibilityValue={{ text: String(value) }}
       style={{ flexDirection: "row", alignItems: "center", gap: space[1] }}
     >
-      {button("−", t("events.checkout.fewer", { name }), value > 0, false, onFewer)}
+      {button("minus", t("events.checkout.fewer", { name }), value > 0, false, onFewer)}
       <View style={{ minWidth: space[8], alignItems: "center" }}>
         <Text role="bodyStrong" numeric>
           {value}
         </Text>
       </View>
-      {button("+", t("events.checkout.more", { name }), canMore, true, onMore)}
+      {button("plus", t("events.checkout.more", { name }), canMore, true, onMore)}
     </View>
   );
 }
