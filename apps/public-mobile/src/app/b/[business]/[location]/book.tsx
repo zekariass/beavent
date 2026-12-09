@@ -248,6 +248,8 @@ function Flow({ venue }: { venue: Venue }) {
 
   const timeText = (iso: string) => formatDualTime(iso, prefs);
   const dateText = (iso: string) => formatDualDate(iso, prefs, { weekday: true });
+  // The bar at the foot is short on width: the chosen time reads "December 10 · 9:00 AM" there, not the long date.
+  const shortDate = (iso: string) => formatDualDate(iso, prefs, { year: false });
   const requiresApproval = hold?.booking.policy.requiresApproval ?? venue.policy.requiresApproval;
   // A deposit (or full payment) is paid on the provider's page right after booking; the label says so.
   const bookLabel = hold?.payment
@@ -272,7 +274,7 @@ function Flow({ venue }: { venue: Venue }) {
     const requested = done.status === "REQUESTED";
     return (
       <Screen edges={[]}>
-        <Stack.Screen options={{ title: "", headerBackVisible: false }} />
+        <Stack.Screen options={{ title: "", headerBackVisible: false, headerLeft: () => null }} />
         <Text role="title1" accessibilityRole="header" accessibilityLiveRegion="polite">
           {requested ? t("booking.done.requested") : t("booking.done.booked")}
         </Text>
@@ -389,7 +391,7 @@ function Flow({ venue }: { venue: Venue }) {
   // What the bar says beside the button: the chosen time on the time step, what is due now on review, else the total.
   const barTitle =
     step === "time" && chosen
-      ? `${dateText(chosen).primary} · ${timeText(chosen).primary}`
+      ? `${shortDate(chosen).primary} · ${timeText(chosen).primary}`
       : step === "review" && hold
         ? hold.payment
           ? t("booking.review.dueNow", {
@@ -403,7 +405,7 @@ function Flow({ venue }: { venue: Venue }) {
           : "";
   const barCaption =
     step === "time" && chosen
-      ? `${dateText(chosen).secondary} · ${timeText(chosen).secondary}`
+      ? `${shortDate(chosen).secondary} · ${timeText(chosen).secondary}`
       : step === "review"
         ? t("booking.review.allIn")
         : lines.length > 0

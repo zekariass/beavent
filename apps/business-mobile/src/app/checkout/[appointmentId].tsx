@@ -464,10 +464,10 @@ function BillRow({
           paddingVertical: space[3],
         }}
       >
-        <Text role={strong ? "labelStrong" : "body"} tone={muted ? "muted" : "default"}>
+        <Text role={strong ? "bodyStrong" : "body"} tone={muted ? "muted" : "default"}>
           {label}
         </Text>
-        <Text role={strong ? "labelStrong" : "body"} tone={muted ? "muted" : "default"} numeric>
+        <Text role={strong ? "bodyStrong" : "body"} tone={muted ? "muted" : "default"} numeric>
           {amount < 0 ? `−${money(-amount)}` : money(amount)}
         </Text>
       </View>

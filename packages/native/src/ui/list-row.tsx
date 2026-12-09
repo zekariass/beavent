@@ -77,7 +77,8 @@ export function ListRow({
         )}
       </View>
       {typeof trailing === "string" ? (
-        <Text role="label" tone="muted">
+        // Capped, so a long word at the end (or large text) never squeezes the title into a few letters.
+        <Text role="label" tone="muted" style={{ flexShrink: 1, maxWidth: "35%" }}>
           {trailing}
         </Text>
       ) : (

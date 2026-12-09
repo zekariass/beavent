@@ -331,6 +331,8 @@ function DayGrid({
   const last = Math.max(20 * 60, ...marks.map((x) => Math.ceil(x / 60) * 60));
   const top = (instant: string) => (minutesOf(instant) - first) * PX;
   const span = (a: string, b: string) => Math.max((minutesOf(b) - minutesOf(a)) * PX, 16);
+  // A block under an hour has room for the time and the name only: a third line would be cut off (Ge'ez needs more room).
+  const tallEnough = (a: string, b: string) => span(a, b) >= 60 * PX;
   const hours = Array.from({ length: (last - first) / 60 }, (_, i) => first + i * 60);
   const available = Math.min(width, layout.maxContentWidth) - layout.gutter * 2 - 48;
   // Two people side by side on a phone (scroll for more); one person fills the width.
@@ -463,9 +465,11 @@ function DayGrid({
                         <Text role="label" lines={1}>
                           {title}
                         </Text>
-                        <Text role="caption" tone="muted" lines={1}>
-                          {classFacts(c)}
-                        </Text>
+                        {tallEnough(c.start, c.end) ? (
+                          <Text role="caption" tone="muted" lines={1}>
+                            {classFacts(c)}
+                          </Text>
+                        ) : null}
                       </Pressable>
                     );
                   })}
@@ -525,9 +529,11 @@ function DayGrid({
                           <Text role="label" lines={1}>
                             {visit.customer.name}
                           </Text>
-                          <Text role="caption" lines={1}>
-                            {nameOf(item)}
-                          </Text>
+                          {tallEnough(item.start, item.end) ? (
+                            <Text role="caption" lines={1}>
+                              {nameOf(item)}
+                            </Text>
+                          ) : null}
                         </Pressable>
                       );
                     }),
