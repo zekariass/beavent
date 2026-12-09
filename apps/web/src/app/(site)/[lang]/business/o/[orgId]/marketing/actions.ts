@@ -28,6 +28,7 @@ export async function saveCampaign(
     audience: String(form.get("audience") ?? "FOLLOWERS") as MarketingAudience,
     days: Number.isInteger(days) && days > 0 ? days : undefined,
     locationId: String(form.get("locationId") ?? "") || undefined,
+    segmentId: String(form.get("segmentId") ?? "") || undefined,
     texts: {
       en: String(form.get("textEn") ?? ""),
       am: String(form.get("textAm") ?? ""),
@@ -60,11 +61,12 @@ export async function audienceCount(
   audience: MarketingAudience,
   days?: number,
   channel?: string,
+  segmentId?: string,
 ): Promise<AudienceCount | null> {
   const { data } = await (
     await portalApi(language)
   ).GET("/v1/orgs/{orgId}/marketing/audience", {
-    params: { path: { orgId }, query: { audience, days, channel } },
+    params: { path: { orgId }, query: { audience, days, channel, segmentId } },
   });
   return data ?? null;
 }
