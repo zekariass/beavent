@@ -14,6 +14,7 @@ import {
 import { translator } from "@/lib/i18n";
 import {
   deleteSegment,
+  previewRules,
   previewSegment,
   saveSegment,
   type SegmentPreview,
@@ -29,8 +30,8 @@ export interface Tag {
 
 /**
  * A segment: its name and the rules a client must all meet (every field left empty is a rule not used), with the
- * count of who it selects beside it. The API counts a saved segment, so the count is of the saved rules and the page
- * says when the fields have changed since.
+ * count of who it selects beside it. The count follows the fields as they are typed (a short pause after the last
+ * change, then `POST .../segments/preview`); nothing is saved by it.
  */
 export function SegmentForm({
   language,
@@ -54,13 +55,11 @@ export function SegmentForm({
   timeZone: string;
 }) {
   const t = translator(language);
-  const [saved, setSaved] = useState(() => draftOf(name, rules, currency, timeZone));
-  const [draft, setDraft] = useState<Draft>(saved);
+  const [draft, setDraft] = useState<Draft>(() => draftOf(name, rules, currency, timeZone));
   const [message, setMessage] = useState<SegmentState>({});
-  const [version, setVersion] = useState(0);
   const [saving, startSave] = useTransition();
   const [removing, startRemove] = useTransition();
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const live = rulesOf(draft, currency, timeZone);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
@@ -80,10 +79,9 @@ export function SegmentForm({
     startSave(async () => {
       const result = await saveSegment(language, orgId, segmentId, draft.name, body);
       setMessage(result);
-      if (!result.error) {
-        setSaved(draft);
-        setVersion((v) => v + 1);
-      }
+      // The segment's kept count (the list shows it) is refreshed by counting the saved rules once.
+      if (!result.error && segmentId)
+        void previewSegment(language, orgId, segmentId).catch(() => {});
     });
   };
 
@@ -302,60 +300,67 @@ export function SegmentForm({
 
       <aside className="flex flex-col gap-3 lg:sticky lg:top-6 lg:self-start lg:border-s lg:border-border lg:ps-8">
         <h2 className="bv-type-title2">{t("portal.marketing.segments.preview")}</h2>
-        {segmentId ? (
-          <PreviewPanel
-            language={language}
-            orgId={orgId}
-            segmentId={segmentId}
-            version={version}
-            dirty={dirty}
-            timeZone={timeZone}
-            lastCount={lastCount}
-          />
-        ) : (
-          <p className="bv-type-body text-fg-muted">
-            {t("portal.marketing.segments.preview.saveFirst")}
-          </p>
-        )}
+        <PreviewPanel
+          language={language}
+          orgId={orgId}
+          rules={live}
+          timeZone={timeZone}
+          lastCount={segmentId ? lastCount : undefined}
+        />
       </aside>
     </div>
   );
 }
 
-/** Who the saved rules select: how many, who a message on each channel would reach, and a few masked clients. */
+/** How long the fields stay unchanged before the count is asked for again. */
+const PAUSE_MS = 600;
+
+/**
+ * Who the rules in the fields select: how many, who a message on each channel would reach, and a few masked clients.
+ * `rules` is what the fields say now: `null` when a number is not one, `{}` when no rule is set (nothing to count).
+ * The count is asked for after a short pause once the fields stop changing; an older answer stays on screen, marked as
+ * updating, until the new one comes, and a failed or offline request says so with Try again.
+ */
 function PreviewPanel({
   language,
   orgId,
-  segmentId,
-  version,
-  dirty,
+  rules,
   timeZone,
   lastCount,
 }: {
   language: Language;
   orgId: string;
-  segmentId: string;
-  version: number;
-  dirty: boolean;
+  rules: SegmentRules | null;
   timeZone: string;
   lastCount?: number;
 }) {
   const t = translator(language);
-  // The answer is kept with the request it belongs to; while none has come for the current one, it is loading.
+  const ruleCount = rules ? Object.keys(rules).length : 0;
+  const wanted = rules && ruleCount > 0 ? JSON.stringify(rules) : null;
+  // What was asked for after the pause, and the answer to it (kept with its request).
+  const [asked, setAsked] = useState<string | null>(wanted);
   const [attempt, setAttempt] = useState(0);
-  const request = `${segmentId}:${version}:${attempt}`;
+  const request = asked === null ? null : `${asked}:${attempt}`;
   const [answer, setAnswer] = useState<{
     request: string;
     data?: SegmentPreview;
     error?: string;
   } | null>(null);
+  const [lastData, setLastData] = useState<SegmentPreview | null>(null);
 
   useEffect(() => {
+    const timer = setTimeout(() => setAsked(wanted), wanted === null ? 0 : PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [wanted]);
+
+  useEffect(() => {
+    if (asked === null || request === null) return;
     let cancelled = false;
-    previewSegment(language, orgId, segmentId)
+    previewRules(language, orgId, JSON.parse(asked) as SegmentRules)
       .then((r) => {
-        if (!cancelled)
-          setAnswer({ request, data: r.preview, error: r.error ?? t("portal.marketing.error") });
+        if (cancelled) return;
+        setAnswer({ request, data: r.preview, error: r.error ?? t("portal.marketing.error") });
+        if (r.preview) setLastData(r.preview);
       })
       .catch(() => {
         if (!cancelled)
@@ -366,17 +371,26 @@ function PreviewPanel({
     };
     // `t` is built from `language`, which is already listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [language, orgId, segmentId, request]);
+  }, [language, orgId, request]);
 
+  // Fields that cannot be counted say why; otherwise the answer to the current request, or the last one while updating.
+  const current = wanted !== null && asked === wanted && answer?.request === request;
   const state:
+    | { kind: "empty"; text: string }
     | { kind: "loading" }
     | { kind: "error"; text: string }
-    | { kind: "ready"; data: SegmentPreview } =
-    answer?.request !== request
-      ? { kind: "loading" }
-      : answer.data
-        ? { kind: "ready", data: answer.data }
-        : { kind: "error", text: answer.error ?? t("portal.marketing.error") };
+    | { kind: "ready"; data: SegmentPreview; updating: boolean } =
+    rules === null
+      ? { kind: "empty", text: t("portal.marketing.segments.preview.badNumber") }
+      : wanted === null
+        ? { kind: "empty", text: t("portal.marketing.segments.preview.needRule") }
+        : current && answer?.data
+          ? { kind: "ready", data: answer.data, updating: false }
+          : current
+            ? { kind: "error", text: answer?.error ?? t("portal.marketing.error") }
+            : lastData
+              ? { kind: "ready", data: lastData, updating: true }
+              : { kind: "loading" };
 
   const prefs = defaultDisplayPreferences(calendarLanguage(language), timeZone);
   const channelName = (c: string) =>
@@ -384,12 +398,12 @@ function PreviewPanel({
 
   return (
     <div className="flex flex-col gap-3" aria-live="polite">
-      {dirty ? (
-        <p role="status" className="bv-type-label text-fg">
-          {t("portal.marketing.segments.preview.dirty")}
-        </p>
-      ) : null}
-      {state.kind === "loading" ? (
+      <p className="bv-type-caption max-w-prose text-fg-muted">
+        {t("portal.marketing.segments.preview.live")}
+      </p>
+      {state.kind === "empty" ? (
+        <p className="bv-type-body text-fg-muted">{state.text}</p>
+      ) : state.kind === "loading" ? (
         <div role="status" aria-busy="true" className="flex flex-col gap-2">
           <span className="sr-only">{t("portal.marketing.segments.preview.loading")}</span>
           <div className="h-8 w-40 animate-pulse rounded-lg bg-surface" />
@@ -416,7 +430,15 @@ function PreviewPanel({
           </button>
         </div>
       ) : (
-        <>
+        <div
+          className={`flex flex-col gap-3 ${state.updating ? "opacity-60" : ""}`}
+          aria-busy={state.updating}
+        >
+          {state.updating ? (
+            <p role="status" className="bv-type-label text-fg-muted">
+              {t("portal.marketing.segments.preview.updating")}
+            </p>
+          ) : null}
           <p className="bv-type-title2">
             {t("portal.marketing.segments.matching", { count: state.data.matching })}
           </p>
@@ -470,7 +492,7 @@ function PreviewPanel({
               ))}
             </ul>
           )}
-        </>
+        </div>
       )}
     </div>
   );

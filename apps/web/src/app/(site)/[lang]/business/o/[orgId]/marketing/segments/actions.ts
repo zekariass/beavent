@@ -17,8 +17,8 @@ export interface SegmentState {
 const base = (language: string, orgId: string) => `/${language}/business/o/${orgId}/marketing`;
 
 /**
- * Saves a segment. A new one opens its page, where the count is shown; a changed one stays on the page and says so
- * (the form then asks for a fresh count: the API counts a saved segment only).
+ * Saves a segment. A new one opens its page; a changed one stays on the page. The count beside the form is the live
+ * preview of the fields (`previewRules`), so it needs no refresh after a save.
  */
 export async function saveSegment(
   language: string,
@@ -56,6 +56,25 @@ export async function previewSegment(
     await portalApi(language)
   ).GET("/v1/orgs/{orgId}/marketing/segments/{segmentId}/preview", {
     params: { path: { orgId, segmentId } },
+  });
+  return data ? { preview: data } : { error: problemText(error, t("portal.marketing.error")) };
+}
+
+/**
+ * The same answer for rules that are not saved yet (`POST .../segments/preview`): nothing is saved and no kept count
+ * changes. The builder calls it while the fields are typed. Returns the text of a problem, never contact details.
+ */
+export async function previewRules(
+  language: string,
+  orgId: string,
+  rules: SegmentRules,
+): Promise<{ preview?: SegmentPreview; error?: string }> {
+  const t = translator(routeLanguage(language));
+  const { data, error } = await (
+    await portalApi(language)
+  ).POST("/v1/orgs/{orgId}/marketing/segments/preview", {
+    params: { path: { orgId } },
+    body: { rules },
   });
   return data ? { preview: data } : { error: problemText(error, t("portal.marketing.error")) };
 }

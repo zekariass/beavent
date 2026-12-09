@@ -611,4 +611,64 @@ class EventReviewsService implements EventReviews {
         });
         return organizerOne(orgId, reviewId);
     }
+
+    @Override
+    public ReportResult reportAsReader(
+            UUID userId, String organizerSlug, String eventSlug, UUID reviewId, String reason, String note) {
+        if (reason == null || !READER_REPORT_REASONS.contains(reason)) {
+            throw new ApiException(ProblemCode.VALIDATION_FAILED, "Choose a reason from the list.");
+        }
+        String text = ReviewsService.clean(note, MAX_REPORT_NOTE);
+        Record r = system.resultQuery(
+                        "SELECT r.org_id, r.author_user_id FROM discovery.reviews r"
+                                + " JOIN events.events e ON e.id = r.event_id"
+                                + " JOIN tenant.organizations o ON o.id = e.org_id"
+                                + " WHERE r.id = ? AND r.status = 'PUBLISHED' AND o.slug = ?::citext"
+                                + " AND e.slug = ?::citext AND " + VISIBLE,
+                        reviewId,
+                        organizerSlug,
+                        eventSlug)
+                .fetchOne();
+        if (r == null) {
+            throw new ApiException(ProblemCode.NOT_FOUND, "There is no such review.");
+        }
+        if (userId.equals(r.get("author_user_id", UUID.class))) {
+            throw new ApiException(ProblemCode.CONSTRAINT_VIOLATION, "You cannot report your own review.");
+        }
+        UUID orgId = r.get("org_id", UUID.class);
+        boolean filed = Boolean.TRUE.equals(transactions.execute(s -> {
+            boolean before = system.resultQuery(
+                            "SELECT EXISTS (SELECT 1 FROM trust.content_reports WHERE review_id = ?"
+                                    + " AND reporter_user_id = ?)",
+                            reviewId,
+                            userId)
+                    .fetchOne(0, Boolean.class);
+            if (before) {
+                return false;
+            }
+            int rows = system.execute(
+                    "INSERT INTO trust.content_reports (reporter_user_id, org_id, review_id, reason, details)"
+                            + " VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+                    userId,
+                    orgId,
+                    reviewId,
+                    reason,
+                    text);
+            if (rows == 0) {
+                return false;
+            }
+            audit.record(new Audit.Entry(
+                    Audit.Actor.USER,
+                    userId,
+                    orgId,
+                    "review.reported",
+                    "discovery.review",
+                    reviewId.toString(),
+                    null,
+                    Map.of("reason", reason, "by", "reader"),
+                    null));
+            return true;
+        }));
+        return new ReportResult(filed ? ReportResult.REPORTED : ReportResult.ALREADY_REPORTED);
+    }
 }
