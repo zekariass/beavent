@@ -455,6 +455,8 @@ export default function AppointmentScreen() {
         {finished && a.place ? (
           <Button
             block
+            // One primary action per screen: while the review form shows, "Post review" is it.
+            variant={a.status === "COMPLETED" && waiting ? "secondary" : "primary"}
             label={
               a.status === "DECLINED" ? t("appointment.findAnother") : t("appointment.bookAgain")
             }
