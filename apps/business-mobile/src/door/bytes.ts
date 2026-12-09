@@ -56,3 +56,34 @@ export function concat(...parts: Uint8Array[]): Uint8Array {
   }
   return out;
 }
+
+/** Decodes UTF-8 bytes to a string; null when the bytes are not valid UTF-8. */
+export function fromUtf8(bytes: Uint8Array): string | null {
+  let out = "";
+  for (let i = 0; i < bytes.length;) {
+    const b = bytes[i]!;
+    const extra = b < 0x80 ? 0 : b >= 0xf0 && b < 0xf8 ? 3 : b >= 0xe0 ? 2 : b >= 0xc0 ? 1 : -1;
+    if (extra < 0 || i + extra >= bytes.length) return null;
+    let code = extra === 0 ? b : b & (0x3f >> extra);
+    for (let k = 1; k <= extra; k += 1) {
+      const c = bytes[i + k]!;
+      if ((c & 0xc0) !== 0x80) return null;
+      code = (code << 6) | (c & 0x3f);
+    }
+    out += String.fromCodePoint(code);
+    i += extra + 1;
+  }
+  return out;
+}
+
+/** Standard base64 with padding. */
+export function toBase64(bytes: Uint8Array): string {
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 3) {
+    const n = (bytes[i]! << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
+    out += B64[(n >> 18) & 63]! + B64[(n >> 12) & 63]!;
+    out += i + 1 < bytes.length ? B64[(n >> 6) & 63]! : "=";
+    out += i + 2 < bytes.length ? B64[n & 63]! : "=";
+  }
+  return out;
+}
