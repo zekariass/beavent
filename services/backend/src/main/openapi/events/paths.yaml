@@ -257,7 +257,7 @@ orgEventCover:
     operationId: saveEventCover
     summary: "Set or take away the cover picture"
     description: >-
-      Needs `events.manage`. The picture is one the organization uploaded and that is ready (`REFERENCE_NOT_FOUND` otherwise).
+      Needs `events.manage`. The picture is one the organization uploaded and that is ready (`REFERENCE_NOT_FOUND` otherwise). The optional `altText` (per language, at most 300 characters each) is read back as `coverAltText` next to the cover URL on the organizer's and the public event.
     parameters:
       - $ref: ../common/parameters.yaml#/OrgId
       - name: eventId

@@ -261,6 +261,16 @@ export async function saveContent(
 const COVER_TYPES = ["image/jpeg", "image/png"];
 const COVER_MAX_BYTES = 10 * 1024 * 1024;
 
+/** The optional description of the cover picture in each language, as the form has it (blank ones are left out). */
+function coverAltText(form: FormData): Record<string, string> {
+  const alt: Record<string, string> = {};
+  for (const lang of ["am", "en"] as const) {
+    const value = text(form, `alt_${lang}`);
+    if (value) alt[lang] = value;
+  }
+  return alt;
+}
+
 /**
  * Uploads a picture (EVENT_MEDIA, JPEG or PNG up to 10 MB) to the organization, waits for it to be checked and
  * processed, and sets it as the event's cover. Nothing is changed unless every step worked.
@@ -318,11 +328,32 @@ export async function uploadCover(
   if (status !== "READY") return { error: t("portal.events.cover.processing") };
   const { response, error } = await api.PUT("/v1/orgs/{orgId}/events/{eventId}/cover", {
     params: { path: { orgId, eventId } },
-    body: { fileId: created.id },
+    body: { fileId: created.id, altText: coverAltText(form) },
   });
   if (!response.ok) return { error: problemText(error, t("portal.events.error")) };
   revalidatePath(`${base(language, orgId)}/${eventId}`);
   return { done: t("portal.events.cover.saved") };
+}
+
+/** Changes only the description of the picture that is the cover now. */
+export async function saveCoverAlt(
+  language: string,
+  orgId: string,
+  eventId: string,
+  coverFileId: string,
+  _: EventState,
+  form: FormData,
+): Promise<EventState> {
+  const t = translator(routeLanguage(language));
+  const { response, error } = await (
+    await portalApi(language)
+  ).PUT("/v1/orgs/{orgId}/events/{eventId}/cover", {
+    params: { path: { orgId, eventId } },
+    body: { fileId: coverFileId, altText: coverAltText(form) },
+  });
+  if (!response.ok) return { error: problemText(error, t("portal.events.error")) };
+  revalidatePath(`${base(language, orgId)}/${eventId}`);
+  return { done: t("portal.events.cover.altSaved") };
 }
 
 /** Takes the cover picture away (the file stays in the organization's files). */
