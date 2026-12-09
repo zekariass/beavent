@@ -4,23 +4,29 @@ import { translator } from "@/lib/i18n";
 
 /**
  * Bookings and ticket orders credited to a campaign's or an automation's messages (plan 8.5). The figure that counts
- * is by click; "also reached" is wider and less certain, so it sits beside it, smaller. Refunds and later
- * cancellations are not taken off, and the page says so.
+ * is by click; "also reached" is wider and less certain, so it sits beside it, smaller. The revenue is net of
+ * refunds (a refunded order still counts); the gross and the refunded amount sit in a small line under it.
  */
 export function Conversions({
   language,
   conversions,
   revenueMinor,
+  grossRevenueMinor,
+  refundedMinor,
   currency,
   receivedConversions,
   receivedRevenueMinor,
+  receivedGrossRevenueMinor,
 }: {
   language: Language;
   conversions: number;
   revenueMinor: number;
+  grossRevenueMinor: number;
+  refundedMinor: number;
   currency: string;
   receivedConversions: number;
   receivedRevenueMinor: number;
+  receivedGrossRevenueMinor: number;
 }) {
   const t = translator(language);
   return (
@@ -33,6 +39,14 @@ export function Conversions({
             {t("portal.marketing.conv.count", { count: conversions })}
           </dd>
           <dd className="bv-type-body">{formatPrice(revenueMinor, currency, language)}</dd>
+          {refundedMinor > 0 ? (
+            <dd className="bv-type-caption text-fg-muted">
+              {t("portal.marketing.conv.grossLine", {
+                gross: formatPrice(grossRevenueMinor, currency, language),
+                refunded: formatPrice(refundedMinor, currency, language),
+              })}
+            </dd>
+          ) : null}
         </div>
         <div className="flex flex-col">
           <dt className="bv-type-caption text-fg-muted">{t("portal.marketing.conv.reached")}</dt>
@@ -42,9 +56,18 @@ export function Conversions({
           <dd className="bv-type-caption text-fg-muted">
             {formatPrice(receivedRevenueMinor, currency, language)}
           </dd>
+          {receivedGrossRevenueMinor !== receivedRevenueMinor ? (
+            <dd className="bv-type-caption text-fg-muted">
+              {t("portal.marketing.conv.grossOnly", {
+                gross: formatPrice(receivedGrossRevenueMinor, currency, language),
+              })}
+            </dd>
+          ) : null}
         </div>
       </dl>
-      <p className="bv-type-caption max-w-prose text-fg-muted">{t("portal.marketing.conv.note")}</p>
+      <p className="bv-type-caption max-w-prose text-fg-muted">
+        {t("portal.marketing.conv.netNote")}
+      </p>
     </div>
   );
 }

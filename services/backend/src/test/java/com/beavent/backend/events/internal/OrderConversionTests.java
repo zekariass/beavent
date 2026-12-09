@@ -110,5 +110,7 @@ class OrderConversionTests extends EventSalesTestSupport {
                 live.salon().owner().token());
         assertThat(report.body().get("stats").get("conversions").asInt()).isEqualTo(1);
         assertThat(report.body().get("stats").get("revenueMinor").asLong()).isZero();
+        assertThat(report.body().get("stats").get("grossRevenueMinor").asLong()).isZero();
+        assertThat(report.body().get("stats").get("refundedMinor").asLong()).isZero();
     }
 }

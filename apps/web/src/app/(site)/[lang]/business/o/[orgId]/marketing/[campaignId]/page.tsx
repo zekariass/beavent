@@ -107,9 +107,12 @@ export default async function CampaignPage({
             language={language}
             conversions={c.stats.conversions}
             revenueMinor={c.stats.revenueMinor}
+            grossRevenueMinor={c.stats.grossRevenueMinor}
+            refundedMinor={c.stats.refundedMinor}
             currency={c.stats.revenueCurrency}
             receivedConversions={c.stats.receivedConversions}
             receivedRevenueMinor={c.stats.receivedRevenueMinor}
+            receivedGrossRevenueMinor={c.stats.receivedGrossRevenueMinor}
           />
           {c.stats.byChannel.length > 1 ? (
             <ul className="flex max-w-xl flex-col divide-y divide-border">

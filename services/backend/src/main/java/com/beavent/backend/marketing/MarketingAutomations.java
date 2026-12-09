@@ -20,7 +20,13 @@ public interface MarketingAutomations {
     /** The automations a business can turn on, in the order they are offered. */
     List<String> TRIGGERS = List.of(REBOOK_DUE, LAPSED_CUSTOMER, BIRTHDAY);
 
-    /** What an automation sent, in total: counted from its messages (the cost is an estimate). */
+    /**
+     * What an automation sent, in total: counted from its messages (the cost is an estimate). Conversions count
+     * bookings and orders credited by click (a refunded order is still a conversion). {@code revenueMinor} is net of
+     * refunds and later cancellations whose money was returned; {@code grossRevenueMinor} is what was credited and
+     * {@code refundedMinor} what was returned of it ({@code revenueMinor = grossRevenueMinor - refundedMinor}).
+     * {@code receivedRevenueMinor} is net on the "received" basis and {@code receivedGrossRevenueMinor} its gross.
+     */
     record Report(
             int queued,
             int sent,
@@ -33,7 +39,10 @@ public interface MarketingAutomations {
             long revenueMinor,
             String revenueCurrency,
             int receivedConversions,
-            long receivedRevenueMinor) {}
+            long receivedRevenueMinor,
+            long grossRevenueMinor,
+            long refundedMinor,
+            long receivedGrossRevenueMinor) {}
 
     /**
      * @param days {@code REBOOK_DUE}: days after the visit; {@code LAPSED_CUSTOMER}: days without a visit;
