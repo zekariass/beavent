@@ -69,9 +69,12 @@ export default async function AutomationsPage({
                 language={language}
                 conversions={a.report.conversions}
                 revenueMinor={a.report.revenueMinor}
+                grossRevenueMinor={a.report.grossRevenueMinor}
+                refundedMinor={a.report.refundedMinor}
                 currency={a.report.revenueCurrency}
                 receivedConversions={a.report.receivedConversions}
                 receivedRevenueMinor={a.report.receivedRevenueMinor}
+                receivedGrossRevenueMinor={a.report.receivedGrossRevenueMinor}
               />
             ) : null}
             <h3 className="bv-type-label">{t("portal.marketing.auto.recent")}</h3>
