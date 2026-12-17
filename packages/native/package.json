@@ -23,13 +23,13 @@
     "expo-font": "*",
     "expo-haptics": "*",
     "expo-router": "^58.0.33",
-    "expo-secure-store": "*",
+    "expo-secure-store": "^58.0.4",
     "expo-splash-screen": "^58.0.15",
     "expo-symbols": "*",
     "expo-web-browser": "*",
     "react": "*",
-    "react-native": "*",
-    "react-native-reanimated": "*",
+    "react-native": "^0.88.1",
+    "react-native-reanimated": "^4.8.1",
     "react-native-safe-area-context": "*"
   },
   "devDependencies": {
