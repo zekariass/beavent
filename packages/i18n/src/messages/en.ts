@@ -1,6 +1,7 @@
 // Source catalogue: every key exists here. Other languages may lag; missing keys fall back to English.
 // Messages use {name} placeholders and {count, plural, one {…} other {…}} (ICU subset, see ../index.ts).
 import { sitePagesEn } from "./site-pages.en.ts";
+import { vendorsBusinessEn } from "./vendors-business.en.ts";
 import { consoleAccessEn } from "./console-access.en.ts";
 import { vendorsConsumerEn } from "./vendors-consumer.en.ts";
 
@@ -3906,6 +3907,8 @@ export const en = {
   // Ticket pass: not valid.
   "events.ticket.noEntry": "This ticket no longer gets you in.",
   "events.ticket.switchedOff": "The code was switched off on {when}.",
+  // vendors (business): the vendor side of the event-vendor marketplace in the business app.
+  ...vendorsBusinessEn,
   ...consoleAccessEn,
   ...vendorsConsumerEn,
   ...sitePagesEn,

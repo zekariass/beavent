@@ -17,6 +17,7 @@ import { View } from "react-native";
 
 import { useAccess } from "@/access/provider";
 import { useWorkspace } from "@/hooks/use-workspace";
+import { showsVendorEntry } from "@/logic/vendors";
 
 /** More (B-5): who is signed in, "My schedule", display preferences, sign out. Customers and messages join later. */
 export default function MoreScreen() {
@@ -29,6 +30,8 @@ export default function MoreScreen() {
   const organizes =
     access.state === "ready" &&
     access.access.memberships.some((m) => m.isOwner || m.permissions.includes("events.manage"));
+  // Businesses with the VENDOR capability (event services: quotes, bookings, availability) for members with a vendor right.
+  const vendor = access.state === "ready" && showsVendorEntry(access.access);
   // People who run a door (by role or assignment) find their events here, whichever tab they started on.
   const doorEvents =
     access.state === "ready" && (access.doorEvents.length > 0 || access.assignments.length > 0);
@@ -104,6 +107,14 @@ export default function MoreScreen() {
               subtitle={t("mobile.more.eventsHint")}
               chevron
               onPress={() => router.push("/events")}
+            />
+          ) : null}
+          {vendor ? (
+            <Row
+              title={t("vendorConsole.title")}
+              subtitle={t("vendorConsole.moreHint")}
+              chevron
+              onPress={() => router.push("/vendors")}
             />
           ) : null}
           {waiting ? (

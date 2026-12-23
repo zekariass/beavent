@@ -1,5 +1,6 @@
 import type { Catalogue } from "./en.ts";
 import { sitePagesAm } from "./site-pages.am.ts";
+import { vendorsBusinessAm } from "./vendors-business.am.ts";
 import { consoleAccessAm } from "./console-access.am.ts";
 import { vendorsConsumerAm } from "./vendors-consumer.am.ts";
 
@@ -3724,6 +3725,8 @@ export const am: Catalogue = {
   // Ticket pass: not valid.
   "events.ticket.noEntry": "ይህ ትኬት ከእንግዲህ ወደ ውስጥ አያስገባዎትም።",
   "events.ticket.switchedOff": "ኮዱ በ{when} ተዘግቷል።",
+  // vendors (business): the vendor side of the event-vendor marketplace in the business app.
+  ...vendorsBusinessAm,
   ...consoleAccessAm,
   ...vendorsConsumerAm,
   ...sitePagesAm,
