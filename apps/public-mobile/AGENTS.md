@@ -47,15 +47,14 @@ Every screen follows the Beavent design system: read the root [`AGENTS.md`](../.
 first.
 
 - Build screens from `@beavent/native` (shared with the business app; source in `packages/native/src/ui`: `Text`, `Button`, `TextField`, `Screen`, `Section`, `ListRow`,
-  `OptionRow`, `Group`, `Chip`, `Banner`, `EmptyState`, `Skeleton`, `DualLine`, `Icon`, `BottomSheet`, `SearchField`). Colours, language, display
+  `OptionRow`, `SwitchRow`, `Group`, `Chip`, `StatusLabel`, `TimeSlot`, `RatingInline`, `StickyActionBar`, `CodeCells`, `Banner`, `EmptyState`, `Skeleton`, `DualLine`, `Icon`, `IconButton`, `BottomSheet`, `SearchField`, `ScopeTabs`). The identity is **Jacaranda**: the primary button is the brand gradient (one per screen, white text, never on a gradient band), solid violet `primary` for selection and links, champagne `accent` at most once. Colours, language, display
   preferences and the resolved theme come from `useApp()` (`packages/native/src/app-context.tsx`).
 - Values come from `@beavent/ui` (spacing `space`/`layout`, `radius`, `size`, type roles). No hex colours, raw font
   sizes or off-scale spacing in screens; `Text` refuses font/colour styles by type.
 - Format money with `@beavent/money` `formatDisplay`, dates and times with `@beavent/calendar`
   (`formatDualDate`, `formatDualTime` — international time is 12-hour; partner tools use 24-hour
   `formatStandardTime`).
-- Ge'ez text uses the bundled Noto Sans Ethiopic (`packages/native/src/constants/fonts.ts`; import weights by subpath, never the
-  package's main entry, which bundles all nine). Haptics only through `selectionFeedback()` from `@beavent/native`.
+- Fonts are bundled and loaded by `useBeaventShell()` (`packages/native/src/constants/fonts.ts`): Instrument Sans, Fraunces (display roles) and Noto Sans Ethiopic (Ge'ez). Import weights by subpath, never a package's main entry, which bundles every weight. Icons are Lucide through `Icon` (add new ones to `packages/native/src/ui/icon.tsx`, imported one by one). Haptics only through `selectionFeedback()` from `@beavent/native`.
 - `npm run bundle:check` keeps the Hermes bundle within `performanceBudget.mobileBundleKb` (CI runs it).
 - The web build is server-rendered: nothing that depends on the device (language, theme, clock) may render before
   `useApp().ready` (the root layout already waits), or hydration fails.

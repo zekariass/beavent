@@ -1,5 +1,7 @@
 # Global UI implementation report
 
+> **Historical (19 Nov 2026).** This report describes the first implementation (emerald + Adey gold, system font, native tabs). On 23 Dec 2026 the owner approved the **Jacaranda** identity; tokens, fonts, icons, tab bar and components were replaced (DESIGN_PHILOSOPHY.md §7–8, [`../figma-v2/`](../figma-v2/)). Colour, font and icon statements below are superseded; the compliance structure and gap list remain a useful record.
+
 **Date:** 19 Nov 2026 · **Branch:** `stage-1/catalogue` (uncommitted working-tree changes; nothing staged or committed)
 **Scope:** apply the Beavent design system ([`docs/design/beavent/`](.)) to every existing frontend, make it the
 enforced default for future work, and record what is and isn't compliant. No marketplace features were built

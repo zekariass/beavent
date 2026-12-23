@@ -17,20 +17,25 @@
     "@beavent/calendar": "*",
     "@beavent/i18n": "*",
     "@beavent/ui": "*",
+    "@expo-google-fonts/fraunces": "0.4.3",
+    "@expo-google-fonts/instrument-sans": "0.4.2",
     "@expo-google-fonts/noto-sans-ethiopic": "0.4.2"
   },
   "peerDependencies": {
     "expo-font": "*",
     "expo-haptics": "*",
+    "expo-linear-gradient": "*",
     "expo-router": "^58.0.33",
     "expo-secure-store": "*",
     "expo-splash-screen": "^58.0.15",
     "expo-symbols": "*",
     "expo-web-browser": "*",
+    "lucide-react-native": "*",
     "react": "*",
     "react-native": "*",
     "react-native-reanimated": "*",
-    "react-native-safe-area-context": "*"
+    "react-native-safe-area-context": "*",
+    "react-native-svg": "*"
   },
   "devDependencies": {
     "@types/react": "~19.3.3",

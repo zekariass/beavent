@@ -1,26 +1,74 @@
-import { NativeTabs } from "expo-router/native-tabs";
+import { size as sizes, space } from "@beavent/ui";
+import { TabList, TabSlot, TabTrigger, Tabs, type TabTriggerSlotProps } from "expo-router/ui";
+import { Pressable, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useApp } from "./app-context";
-import type { BeaventTabsProps } from "./tabs-types";
+import type { BeaventTabsProps, TabSpec } from "./tabs-types";
+import { TAB_GAP, TabIcon } from "./ui/tab-pill";
+import { Text } from "./ui/text";
 
-/** Native tabs with token colours and translated labels (COMPONENT_GUIDELINES.md §5.1). */
+/**
+ * The tab bar of both mobile apps (Figma Components › Tab bar): a raised bar with a hairline on top, one column per tab
+ * — a Lucide icon and a one-line label — and the active tab's icon on the brand gradient pill with its label in the
+ * primary colour. Built on the headless Expo Router tabs so the bar is ours rather than the system's; it sits below the
+ * screens (it does not overlay them), so screens need no bottom inset for it.
+ */
 export function BeaventTabs({ tabs }: BeaventTabsProps) {
-  const { colors, t } = useApp();
+  const { colors } = useApp();
+  const insets = useSafeAreaInsets();
   return (
-    <NativeTabs
-      backgroundColor={colors.background}
-      tintColor={colors.primary}
-      iconColor={{ default: colors.textMuted, selected: colors.primary }}
-      labelStyle={{ default: { color: colors.textMuted }, selected: { color: colors.primary } }}
-      indicatorColor={colors.primarySubtle}
+    <Tabs>
+      <TabSlot style={{ flex: 1 }} />
+      <TabList asChild>
+        <View
+          style={{
+            flexDirection: "row",
+            backgroundColor: colors.surfaceRaised,
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderTopColor: colors.border,
+            paddingTop: space[2],
+            paddingBottom: Math.max(insets.bottom, space[2]),
+          }}
+        >
+          {tabs
+            .filter((tab) => !tab.hidden)
+            .map((tab) => (
+              <TabTrigger key={tab.name} name={tab.name} href={tab.href as never} asChild>
+                <TabButton tab={tab} />
+              </TabTrigger>
+            ))}
+        </View>
+      </TabList>
+    </Tabs>
+  );
+}
+
+function TabButton({ tab, isFocused, ref, ...props }: TabTriggerSlotProps & { tab: TabSpec }) {
+  const { t } = useApp();
+  return (
+    // Expo SDK 58: TabTriggerSlotProps types `ref` incompatibly with Pressable's ref; keep the ref, fix the type.
+    <Pressable
+      {...props}
+      ref={ref as unknown as React.Ref<React.ComponentRef<typeof Pressable>>}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: !!isFocused }}
+      style={{
+        flex: 1,
+        minHeight: sizes.tabBar - space[4],
+        alignItems: "center",
+        gap: TAB_GAP,
+      }}
     >
-      {tabs.map((tab) => (
-        <NativeTabs.Trigger key={tab.name} name={tab.name} hidden={tab.hidden === true}>
-          <NativeTabs.Trigger.Label>{t(tab.label)}</NativeTabs.Trigger.Label>
-          {/* Symbol names are checked by the apps' own tab definitions; the library types them as string unions. */}
-          <NativeTabs.Trigger.Icon sf={tab.sf as never} md={tab.md as never} />
-        </NativeTabs.Trigger>
-      ))}
-    </NativeTabs>
+      <TabIcon icon={tab.icon ?? "more"} active={!!isFocused} />
+      <Text
+        role="caption"
+        tone={isFocused ? "primary" : "muted"}
+        lines={1}
+        style={{ textAlign: "center" }}
+      >
+        {t(tab.label)}
+      </Text>
+    </Pressable>
   );
 }

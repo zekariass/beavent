@@ -15,6 +15,6 @@ npx tsc --noEmit        # typecheck
 - UI: build from `@beavent/native` (`packages/native`) on `@beavent/ui` tokens — the design standard is mandatory
   ([`AGENTS.md`](AGENTS.md), [`docs/design/beavent/`](../../docs/design/beavent/)).
 - App state (session, language, calendar/time/theme preferences): `packages/native/src/app-context.tsx`.
-- App icon, splash and favicon use a **placeholder** emerald mark until a logo is designed (decision Q1): replace the
+- App icon, splash and favicon use a **placeholder** mark (to be redrawn on the brand gradient) until a logo is designed (decision Q1): replace the
   image files in `assets/images/` only.
 - `npm run bundle:check` — Android bundle size against the budget in `packages/ui` (also run in CI).

@@ -1,5 +1,5 @@
 import { scriptOf } from "@beavent/i18n";
-import { scriptOfText, textStyle, type ColorToken, type TextRole } from "@beavent/ui";
+import { roleFont, scriptOfText, textStyle, type ColorToken, type TextRole } from "@beavent/ui";
 import { Children, type ReactNode } from "react";
 import {
   Text as NativeText,
@@ -8,7 +8,7 @@ import {
   type TextStyle,
 } from "react-native";
 
-import { ETHIOPIC_FAMILY } from "../constants/fonts";
+import { ETHIOPIC_FAMILY, latinFamily } from "../constants/fonts";
 import { useApp } from "../app-context";
 
 export type TextTone =
@@ -21,6 +21,8 @@ export type TextTone =
   | "danger"
   | "inverse"
   | "onPrimary"
+  | "onGradient"
+  | "onMidnight"
   | "onDanger";
 
 const TONE: Record<TextTone, ColorToken> = {
@@ -33,6 +35,8 @@ const TONE: Record<TextTone, ColorToken> = {
   danger: "danger",
   inverse: "textInverse",
   onPrimary: "onPrimary",
+  onGradient: "onGradient",
+  onMidnight: "onMidnight",
   onDanger: "onDanger",
 };
 
@@ -86,10 +90,16 @@ export function Text({
       {...rest}
       numberOfLines={lines}
       style={[
-        script === "Ethi"
-          ? // Bundled Noto Sans Ethiopic: the weight is in the family name.
-            { ...metrics, fontWeight: undefined, fontFamily: ETHIOPIC_FAMILY[metrics.fontWeight] }
-          : metrics,
+        // Bundled fonts: the weight is in the family name (Noto Sans Ethiopic for Ge'ez; Fraunces for display roles and
+        // Instrument Sans for the rest in Latin).
+        {
+          ...metrics,
+          fontWeight: undefined,
+          fontFamily:
+            script === "Ethi"
+              ? ETHIOPIC_FAMILY[metrics.fontWeight]
+              : latinFamily(roleFont(role), metrics.fontWeight),
+        },
         { color: colors[TONE[tone]] },
         numeric && { fontVariant: ["tabular-nums"] },
         style,

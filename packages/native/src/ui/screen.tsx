@@ -90,10 +90,10 @@ export function ScreenScroll({
   );
 }
 
-/** Screen title for tab roots (title1, left-aligned). */
+/** Screen title for tab roots: the `display` role (Fraunces 32), left-aligned. */
 export function ScreenTitle({ children }: { children: string }) {
   return (
-    <Text role="title1" accessibilityRole="header">
+    <Text role="display" accessibilityRole="header">
       {children}
     </Text>
   );
