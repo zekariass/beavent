@@ -30,8 +30,8 @@ export default async function OnboardingPage({ params }: PageProps<"/[lang]/busi
     ...regions.items.filter((r) => r.path !== "ET.AA").map((r) => ({ id: r.id, label: name(r) })),
   ];
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-12">
-      <h1 className="bv-type-title1">{t("portal.onboarding.title")}</h1>
+    <main className="mx-auto flex w-full max-w-160 flex-1 flex-col gap-8 px-6 py-12">
+      <h1 className="bv-type-display text-balance">{t("portal.onboarding.title")}</h1>
       <OnboardingForm
         language={language}
         categories={categories.items.map((c) => ({ id: c.id, label: localized(c.name, language) }))}
@@ -42,6 +42,7 @@ export default async function OnboardingPage({ params }: PageProps<"/[lang]/busi
           category: t("portal.onboarding.category"),
           legal: t("portal.onboarding.legal"),
           registeredName: t("portal.onboarding.registeredName"),
+          entityType: t("portal.onboarding.entityType"),
           taxRegime: t("portal.onboarding.taxRegime"),
           tin: t("portal.onboarding.tin"),
           vatNumber: t("portal.onboarding.vatNumber"),

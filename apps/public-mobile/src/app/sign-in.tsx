@@ -1,9 +1,13 @@
+import { IconButton, Screen, SignInPanel, useApp } from "@beavent/native";
+import { space } from "@beavent/ui";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
+import { View } from "react-native";
 
-import { Screen, SignInPanel, useApp } from "@beavent/native";
-
-/** Sign-in (C-6) as a modal: closes itself once the person is signed in, returning to what they were doing. */
+/**
+ * Sign-in (C-6; Figma M-SI-01..04) as a modal: the close button, then the shared phone-or-email code panel with its
+ * step headings. Closes itself once the person is signed in, returning to what they were doing.
+ */
 export default function SignInScreen() {
   const { t, signedIn } = useApp();
   const router = useRouter();
@@ -11,8 +15,16 @@ export default function SignInScreen() {
     if (signedIn && router.canGoBack()) router.back();
   }, [signedIn, router]);
   return (
-    <Screen edges={[]}>
-      <SignInPanel askName intro={t("mobile.signIn.hint")} />
+    <Screen edges={["top"]}>
+      <View style={{ alignItems: "flex-start", marginStart: -space[2] }}>
+        <IconButton
+          icon="close"
+          variant="plain"
+          label={t("booking.close")}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+        />
+      </View>
+      <SignInPanel askName headings intro={t("mobile.signIn.hint")} />
     </Screen>
   );
 }

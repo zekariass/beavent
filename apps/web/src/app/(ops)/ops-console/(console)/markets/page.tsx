@@ -44,7 +44,7 @@ export default async function MarketsPage() {
           return (
             <tr key={m.code}>
               <Cell>
-                {m.name} <span className="text-xs text-fg-muted">{m.code}</span>
+                {m.name} <span className="bv-type-caption text-fg-muted">{m.code}</span>
               </Cell>
               <Cell>
                 <Badge status={m.status} />
@@ -54,7 +54,7 @@ export default async function MarketsPage() {
               <Cell>{m.displayCalendar}</Cell>
               <Cell>
                 {Object.entries(m.features ?? {}).map(([code, status]) => (
-                  <p key={code} className="text-xs">
+                  <p key={code} className="bv-type-caption">
                     {code}: {status}
                   </p>
                 ))}
@@ -63,7 +63,7 @@ export default async function MarketsPage() {
                 {id ? (
                   <Link
                     href={adminPath(`/markets/${id}`)}
-                    className="inline-flex min-h-12 items-center underline"
+                    className="inline-flex min-h-12 items-center text-primary hover:underline"
                   >
                     {t("admin.markets.open")}
                   </Link>
@@ -75,7 +75,9 @@ export default async function MarketsPage() {
           );
         })}
       </Table>
-      {!canManage && <p className="mt-4 text-sm text-fg-muted">{t("admin.markets.noManage")}</p>}
+      {!canManage && (
+        <p className="mt-4 bv-type-caption text-fg-muted">{t("admin.markets.noManage")}</p>
+      )}
     </>
   );
 }

@@ -1,6 +1,6 @@
 import type { Schemas } from "@beavent/api-client";
 import { defaultDisplayPreferences, formatDualDate, formatDualTime } from "@beavent/calendar";
-import { BottomSheet, Button, Chip, Text, useApp } from "@beavent/native";
+import { BottomSheet, Button, TimeSlot, Text, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { calendarLanguage, localDateOf } from "@beavent/venue";
 import { View } from "react-native";
@@ -67,14 +67,16 @@ export function TakenSheet({
               </Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
                 {alternatives.map((s) => (
-                  <Chip
+                  <TimeSlot
                     key={s.start}
-                    label={
+                    value={
                       localDateOf(s.start, timeZone) === localDateOf(taken, timeZone)
-                        ? formatDualTime(s.start, prefs).primary
-                        : `${formatDualDate(s.start, prefs, { weekday: true }).primary}, ${formatDualTime(s.start, prefs).primary}`
+                        ? formatDualTime(s.start, prefs)
+                        : {
+                            primary: `${formatDualDate(s.start, prefs, { weekday: true }).primary}, ${formatDualTime(s.start, prefs).primary}`,
+                            secondary: formatDualTime(s.start, prefs).secondary,
+                          }
                     }
-                    selected={false}
                     onPress={() => onPick(s.start)}
                   />
                 ))}

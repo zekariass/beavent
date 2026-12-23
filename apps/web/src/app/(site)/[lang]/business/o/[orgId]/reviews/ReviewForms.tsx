@@ -47,8 +47,8 @@ export function ReplyForm({
     {} as ReviewState,
   );
   return (
-    <details className="w-full">
-      <summary className="bv-type-label inline-flex min-h-11 cursor-pointer items-center text-primary">
+    <details className="w-auto open:w-full">
+      <summary className="bv-type-label-strong inline-flex min-h-11 cursor-pointer items-center text-primary">
         {current ? labels.replyEdit : labels.reply}
       </summary>
       <div className="mt-2 flex max-w-xl flex-col gap-3">
@@ -98,8 +98,8 @@ export function ReportForm({
     {} as ReviewState,
   );
   return (
-    <details className="w-full">
-      <summary className="bv-type-label inline-flex min-h-11 cursor-pointer items-center text-fg-muted">
+    <details className="w-auto open:w-full">
+      <summary className="bv-type-label-strong inline-flex min-h-11 cursor-pointer items-center text-fg-muted">
         {labels.report}
       </summary>
       <form action={action} className="mt-2 flex max-w-xl flex-col gap-3">

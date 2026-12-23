@@ -4,10 +4,12 @@ import { useActionState, useState } from "react";
 import type { Language } from "@beavent/i18n";
 import {
   buttonClass,
+  chipClass,
   Field,
   FormMessage,
   inputClass,
   secondaryButtonClass,
+  switchClass,
 } from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
 import { createHold, saveCapacity, saveTicketType, type EventState } from "../actions";
@@ -82,14 +84,15 @@ export function TicketTypeForm({
     </select>
   );
   const check = (name: string, label: string, checked: boolean) => (
-    <label className="flex min-h-11 items-center gap-3">
+    <label className="flex min-h-14 items-center justify-between gap-4 border-b border-border py-2">
+      <span className="bv-type-body">{label}</span>
       <input
         type="checkbox"
+        role="switch"
         name={name}
         defaultChecked={checked}
-        className="size-5 accent-primary"
+        className={switchClass}
       />
-      <span className="bv-type-body">{label}</span>
     </label>
   );
   return (
@@ -130,20 +133,22 @@ export function TicketTypeForm({
           className={inputClass}
         />
       </Field>
-      <Field label={t("portal.events.tickets.pricing")}>
-        <select
-          name="pricing"
-          value={pricing}
-          onChange={(e) => setPricing(e.target.value as Pricing)}
-          className={inputClass}
-        >
-          {(["PAID", "FREE", "DONATION", "PAY_WHAT_YOU_WANT"] as const).map((p) => (
-            <option key={p} value={p}>
-              {t(`portal.events.tickets.pricing.${p}`)}
-            </option>
-          ))}
-        </select>
-      </Field>
+      <fieldset className="flex flex-wrap gap-2">
+        <legend className="sr-only">{t("portal.events.tickets.pricing")}</legend>
+        {(["PAID", "FREE", "DONATION", "PAY_WHAT_YOU_WANT"] as const).map((p) => (
+          <label key={p} className={chipClass}>
+            <input
+              type="radio"
+              name="pricing"
+              value={p}
+              checked={pricing === p}
+              onChange={() => setPricing(p)}
+              className="sr-only"
+            />
+            {t(`portal.events.tickets.pricing.${p}`)}
+          </label>
+        ))}
+      </fieldset>
       {pricing !== "FREE" ? (
         <div className="grid gap-4 sm:grid-cols-2">
           <Field

@@ -6,6 +6,7 @@ import {
   Divider,
   DualLine,
   EmptyState,
+  Icon,
   ListRow,
   Screen,
   Section,
@@ -13,13 +14,13 @@ import {
   Text,
   useApp,
 } from "@beavent/native";
-import { space } from "@beavent/ui";
+import { radius, space } from "@beavent/ui";
 import { price } from "@beavent/venue";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, View } from "react-native";
 
-import { StickyBar, STICKY_BAR_SPACE } from "@/components/tickets/sticky-bar";
+import { StickyBar } from "@/components/tickets/sticky-bar";
 import { feeLines, holdClock, orderPhase, type EventOrder } from "@/tickets/model.ts";
 import { eventWhen } from "@/wallet/format.ts";
 import { stateKey } from "@/wallet/model.ts";
@@ -35,7 +36,7 @@ const CHECK_EVERY_MS = 4000;
  */
 export default function EventOrderScreen() {
   const { id, paymentError } = useLocalSearchParams<{ id: string; paymentError?: string }>();
-  const { api, t, language, display, signedIn } = useApp();
+  const { api, t, language, display, signedIn, colors } = useApp();
   const router = useRouter();
   const wallet = useWallet();
   const [order, setOrder] = useState<EventOrder | null>(null);
@@ -245,7 +246,48 @@ export default function EventOrderScreen() {
       <Screen edges={[]}>
         {header}
         <View style={{ gap: space[2] }}>
-          <Text role="title1" accessibilityRole="header" accessibilityLiveRegion="polite">
+          <View
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: radius.full,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor:
+                colors[
+                  phase === "confirmed"
+                    ? "successSubtle"
+                    : phase === "pay"
+                      ? "warningSubtle"
+                      : phase === "failed"
+                        ? "dangerSubtle"
+                        : "surface"
+                ],
+            }}
+          >
+            <Icon
+              name={
+                phase === "confirmed"
+                  ? "success"
+                  : phase === "pay"
+                    ? "timer"
+                    : phase === "failed"
+                      ? "error"
+                      : "info"
+              }
+              size="lg"
+              tone={
+                phase === "confirmed"
+                  ? "success"
+                  : phase === "pay"
+                    ? "warning"
+                    : phase === "failed"
+                      ? "danger"
+                      : "textMuted"
+              }
+            />
+          </View>
+          <Text role="display" accessibilityRole="header" accessibilityLiveRegion="polite">
             {t(titleKey)}
           </Text>
           <Text role="body" tone="muted">
@@ -433,7 +475,6 @@ export default function EventOrderScreen() {
         {phase === "confirmed" && event ? (
           <Button variant="tertiary" label={t("events.order.seeEvent")} onPress={toEvent} />
         ) : null}
-        <View style={{ height: canPay ? STICKY_BAR_SPACE : 0 }} />
       </Screen>
 
       {canPay ? (

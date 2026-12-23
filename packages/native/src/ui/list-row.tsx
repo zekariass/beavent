@@ -47,10 +47,12 @@ export type ListRowProps = {
   subtitle?: string;
   /** Text or element shown at the trailing edge. */
   trailing?: ReactNode;
-  /** A string `trailing` is muted by default (a setting's value); `strong` is for prices and amounts. */
-  trailingTone?: "muted" | "strong";
+  /** A string `trailing` is muted by default (a setting's value); `strong` is for prices and amounts, `warning` for "Due now". */
+  trailingTone?: "muted" | "strong" | "warning";
   /** Icon before the text (an address's pin). */
   leadingIcon?: IconName;
+  /** Draw the leading icon in a 40 dp round primary-subtle badge (Figma Bookings: a ticket, a gift). */
+  leadingBadge?: boolean;
   /** Navigation rows show a chevron. */
   onPress?: () => void;
   chevron?: boolean;
@@ -65,6 +67,7 @@ export function ListRow({
   trailing,
   trailingTone = "muted",
   leadingIcon,
+  leadingBadge,
   onPress,
   chevron,
   tone = "default",
@@ -73,7 +76,22 @@ export function ListRow({
   const { colors } = useApp();
   const content = (
     <>
-      {leadingIcon && <Icon name={leadingIcon} tone={tone === "danger" ? "danger" : "text"} />}
+      {leadingIcon && leadingBadge ? (
+        <View
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: radius.full,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: colors.primarySubtle,
+          }}
+        >
+          <Icon name={leadingIcon} tone="primary" />
+        </View>
+      ) : leadingIcon ? (
+        <Icon name={leadingIcon} tone={tone === "danger" ? "danger" : "text"} />
+      ) : null}
       <View style={{ flex: 1, gap: space[1] }}>
         <Text role="body" tone={tone === "danger" ? "danger" : "default"}>
           {title}
@@ -87,8 +105,10 @@ export function ListRow({
       {typeof trailing === "string" ? (
         // Capped, so a long word at the end (or large text) never squeezes the title into a few letters.
         <Text
-          role={trailingTone === "strong" ? "labelStrong" : "label"}
-          tone={trailingTone === "strong" ? "default" : "muted"}
+          role={trailingTone === "muted" ? "label" : "labelStrong"}
+          tone={
+            trailingTone === "strong" ? "default" : trailingTone === "warning" ? "warning" : "muted"
+          }
           numeric={trailingTone === "strong"}
           style={{ flexShrink: 1, maxWidth: "35%" }}
         >

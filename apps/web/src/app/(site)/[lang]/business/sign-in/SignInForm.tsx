@@ -9,7 +9,13 @@ export function SignInForm({
   labels,
 }: {
   language: string;
-  labels: { destination: string; sendCode: string; codeSentTo: string; submit: string };
+  labels: {
+    destination: string;
+    hint: string;
+    sendCode: string;
+    codeSentTo: string;
+    submit: string;
+  };
 }) {
   const [state, action, pending] = useActionState(signInStep.bind(null, language), {
     step: "identify",
@@ -17,7 +23,7 @@ export function SignInForm({
   return (
     <form action={action} className="flex flex-col gap-4">
       {state.step === "identify" ? (
-        <Field label={labels.destination}>
+        <Field label={labels.destination} hint={labels.hint}>
           <input
             name="destination"
             required
@@ -38,7 +44,7 @@ export function SignInForm({
         </Field>
       )}
       <FormMessage error={state.error} />
-      <button disabled={pending} className={buttonClass}>
+      <button disabled={pending} className={`${buttonClass} w-full`}>
         {state.step === "identify" ? labels.sendCode : labels.submit}
       </button>
     </form>

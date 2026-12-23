@@ -7,6 +7,7 @@ import {
   PageTitle,
   Table,
   formatInstant,
+  tabClass,
   withParams,
 } from "@/components/ops/ui";
 import { staffApi, unwrap } from "@/lib/ops/session";
@@ -29,18 +30,15 @@ export default async function VerificationQueuePage({
         title="Verification queue"
         subtitle="Business (KYB) and owner identity (KYC) checks, oldest first."
       />
-      <nav className="mb-4 flex flex-wrap gap-2 text-sm">
-        <Link
-          href={adminPath("/verification")}
-          className={!status ? "font-semibold underline" : "underline"}
-        >
+      <nav className="mb-6 flex flex-wrap gap-1 border-b border-border">
+        <Link href={adminPath("/verification")} className={tabClass(!status)}>
           Waiting
         </Link>
         {statuses.map((s) => (
           <Link
             key={s}
             href={withParams(adminPath("/verification"), { status: s })}
-            className={status === s ? "font-semibold underline" : "underline"}
+            className={tabClass(status === s)}
           >
             {s}
           </Link>
@@ -53,7 +51,10 @@ export default async function VerificationQueuePage({
           {queue.items.map((c) => (
             <tr key={c.id}>
               <Cell>
-                <Link href={adminPath(`/verification/${c.id}`)} className="font-medium underline">
+                <Link
+                  href={adminPath(`/verification/${c.id}`)}
+                  className="font-semibold text-primary hover:underline"
+                >
                   {c.orgName}
                 </Link>
               </Cell>

@@ -3,7 +3,14 @@
 import { useActionState, useState } from "react";
 import type { Language } from "@beavent/i18n";
 import { MARKETING_CHANNELS, MAX_PUSH_TEXT, type Automation } from "@beavent/venue";
-import { buttonClass, Field, FormMessage, inputClass } from "@/components/business/ui";
+import {
+  buttonClass,
+  chipClass,
+  Field,
+  FormMessage,
+  inputClass,
+  switchClass,
+} from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
 import type { SegmentChoice } from "../CampaignForm";
 import { saveAutomation, type AutomationState } from "./actions";
@@ -39,14 +46,14 @@ export function AutomationForm({
 
   return (
     <form action={action} className="flex max-w-2xl flex-col gap-4">
-      <label className="flex min-h-12 items-center gap-3">
+      <label className="flex min-h-14 items-center justify-between gap-4 border-b border-border">
+        <span className="bv-type-body">{t("portal.marketing.auto.enabled")}</span>
         <input
           type="checkbox"
           name="enabled"
           defaultChecked={automation.enabled}
-          className="size-5 accent-primary"
+          className={switchClass}
         />
-        <span className="bv-type-body font-semibold">{t("portal.marketing.auto.enabled")}</span>
       </label>
       {hasDays ? (
         <Field label={t(key(".days"))}>
@@ -62,16 +69,16 @@ export function AutomationForm({
       ) : null}
       <fieldset className="flex flex-col gap-2">
         <legend className="bv-type-label">{t("portal.marketing.channels")}</legend>
-        <div className="flex flex-wrap gap-x-6 gap-y-2">
+        <div className="flex flex-wrap gap-2">
           {MARKETING_CHANNELS.map((channel) => (
-            <label key={channel} className="bv-type-body flex min-h-12 items-center gap-2">
+            <label key={channel} className={chipClass}>
               <input
                 type="checkbox"
                 name="channels"
                 value={channel}
                 checked={channels.includes(channel)}
                 onChange={() => toggle(channel)}
-                className="size-5 accent-primary"
+                className="sr-only"
               />
               {t(`portal.marketing.channel.${channel}` as "portal.marketing.channel.SMS")}
             </label>

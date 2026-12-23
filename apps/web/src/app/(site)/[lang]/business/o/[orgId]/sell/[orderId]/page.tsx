@@ -16,7 +16,7 @@ export default async function SalePage({
   );
   return (
     <>
-      <h1 className="bv-type-title1">{t("sell.title")}</h1>
+      <h1 className="bv-type-display text-balance">{t("sell.title")}</h1>
       <SaleForm language={language} orgId={orgId} sale={sale} />
     </>
   );

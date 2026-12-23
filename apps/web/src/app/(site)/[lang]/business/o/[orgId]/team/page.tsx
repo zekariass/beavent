@@ -22,7 +22,7 @@ export default async function TeamPage({ params }: PageProps<"/[lang]/business/o
   );
   return (
     <>
-      <h1 className="bv-type-title1">{t("portal.team.title")}</h1>
+      <h1 className="bv-type-display text-balance">{t("portal.team.title")}</h1>
       {staff.items.length === 0 ? (
         <p className="text-fg-muted">{t("portal.team.empty")}</p>
       ) : (

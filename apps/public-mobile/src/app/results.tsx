@@ -53,7 +53,8 @@ export default function ResultsScreen() {
   const key = JSON.stringify(toRecord(filters));
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const [sheet, setSheet] = useState({ open: false, count: 0 });
+  // Explore's filter button opens the sheet straight away (`?sheet=1`).
+  const [sheet, setSheet] = useState({ open: params.sheet === "1", count: 0 });
   const [categoryName, setCategoryName] = useState<string | undefined>();
 
   useEffect(() => {
@@ -99,6 +100,7 @@ export default function ResultsScreen() {
     if (JSON.stringify(toRecord(next)) === key) return;
     setState({ status: "loading" });
     router.setParams({
+      sheet: undefined,
       scope: undefined,
       q: undefined,
       category: undefined,
@@ -174,6 +176,7 @@ export default function ResultsScreen() {
         ) : (
           <>
             <Chip
+              icon="filters"
               label={count > 0 ? `${t("filter.label")} (${count})` : t("filter.label")}
               selected={count > 0}
               onPress={() => setSheet((s) => ({ open: true, count: s.count + 1 }))}
@@ -196,7 +199,7 @@ export default function ResultsScreen() {
         )}
       </ScrollView>
       {state.status === "ready" ? (
-        <Text role="label" tone="muted" accessibilityLiveRegion="polite">
+        <Text role="bodySmall" tone="muted" accessibilityLiveRegion="polite">
           {t(events ? "results.count.events" : "results.count", { count: state.total })}
         </Text>
       ) : null}

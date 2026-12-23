@@ -25,7 +25,8 @@ const roleName = (t: Translate, code: string) => {
   return key ? t(key) : code;
 };
 
-const field = "min-h-12 rounded-lg border border-border-strong bg-background px-3 py-2";
+const field =
+  "min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2 text-base font-normal outline-none focus:border-primary focus:ring-1 focus:ring-primary";
 
 interface Option {
   value: string;
@@ -48,7 +49,7 @@ function RoleFields({
 }) {
   return (
     <>
-      <label className="flex flex-col gap-1 text-fg">
+      <label className="bv-type-label flex flex-col gap-2 text-fg">
         {t("admin.staff.role")}
         <select name="role" required defaultValue={role} className={field}>
           {roles.map((r) => (
@@ -58,7 +59,7 @@ function RoleFields({
           ))}
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-fg">
+      <label className="bv-type-label flex flex-col gap-2 text-fg">
         {t("admin.staff.market")}
         <select name="market" defaultValue={market ?? ""} className={field}>
           <option value="">{t("admin.staff.allMarkets")}</option>
@@ -68,7 +69,9 @@ function RoleFields({
             </option>
           ))}
         </select>
-        <span className="text-xs text-fg-muted">{t("admin.staff.superAllMarkets")}</span>
+        <span className="bv-type-caption font-normal text-fg-muted">
+          {t("admin.staff.superAllMarkets")}
+        </span>
       </label>
     </>
   );
@@ -128,7 +131,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/ops-consol
     <>
       <PageTitle title={t("admin.staff.title")} subtitle={t("admin.staff.subtitle")} />
       {doneText && (
-        <p role="status" className="mb-6 max-w-xl rounded-lg bg-success-subtle p-4 text-sm">
+        <p role="status" className="mb-6 max-w-xl rounded-lg bg-success-subtle p-4 bv-type-body">
           {doneText}
         </p>
       )}
@@ -156,9 +159,11 @@ export default async function StaffPage({ searchParams }: PageProps<"/ops-consol
                     {person.displayName ?? t("admin.people.unnamed")}
                   </span>
                   {own && (
-                    <span className="ms-2 text-xs text-fg-muted">{t("admin.staff.you")}</span>
+                    <span className="ms-2 bv-type-caption text-fg-muted">
+                      {t("admin.staff.you")}
+                    </span>
                   )}
-                  <span className="block text-xs text-fg-muted">
+                  <span className="block bv-type-caption text-fg-muted">
                     {person.phone ?? person.email ?? ""}
                   </span>
                 </Cell>
@@ -182,7 +187,9 @@ export default async function StaffPage({ searchParams }: PageProps<"/ops-consol
                 </Cell>
                 <Cell>
                   {lastSuper ? (
-                    <span className="text-xs text-fg-muted">{t("admin.staff.lastSuper")}</span>
+                    <span className="bv-type-caption font-normal text-fg-muted">
+                      {t("admin.staff.lastSuper")}
+                    </span>
                   ) : stepUp ? (
                     <div className="flex flex-wrap gap-2">
                       <ActionDialog
@@ -232,10 +239,12 @@ export default async function StaffPage({ searchParams }: PageProps<"/ops-consol
             triggerTone="primary"
             action={inviteStaff}
           >
-            <label className="flex flex-col gap-1 text-fg">
+            <label className="bv-type-label flex flex-col gap-2 text-fg">
               {t("admin.staff.contact")}
               <input name="contact" required autoComplete="off" maxLength={254} className={field} />
-              <span className="text-xs text-fg-muted">{t("admin.staff.contactHint")}</span>
+              <span className="bv-type-caption font-normal text-fg-muted">
+                {t("admin.staff.contactHint")}
+              </span>
             </label>
             <RoleFields t={t} roles={roles} markets={markets} role="SUPPORT_AGENT" />
             <ReasonField label={reasonLabel} hint={reasonHint} />

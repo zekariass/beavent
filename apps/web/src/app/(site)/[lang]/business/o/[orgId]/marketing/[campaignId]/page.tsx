@@ -51,7 +51,7 @@ export default async function CampaignPage({
   ] as const;
   return (
     <>
-      <h1 className="bv-type-title1">{c.name}</h1>
+      <h1 className="bv-type-display text-balance">{c.name}</h1>
       <p className="bv-type-label text-fg-muted">
         {t(`portal.marketing.status.${c.status}` as "portal.marketing.status.DRAFT")}
         {c.scheduledAt ? ` · ${when(c.scheduledAt)}` : ""}

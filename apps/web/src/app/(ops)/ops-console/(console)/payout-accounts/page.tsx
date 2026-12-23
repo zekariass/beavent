@@ -1,9 +1,25 @@
 import Link from "next/link";
-import { Badge, Empty, NextPage, PageTitle, formatInstant, withParams } from "@/components/ops/ui";
+import {
+  Badge,
+  Cell,
+  Empty,
+  NextPage,
+  PageTitle,
+  Pill,
+  Table,
+  formatInstant,
+  tabClass,
+  withParams,
+} from "@/components/ops/ui";
 import { ConfirmPanel } from "@/components/ops/ConfirmPanel";
 import { adminPath } from "@/lib/admin-path";
 import { hasStepUp, staffApi, unwrap } from "@/lib/ops/session";
 import { DecisionForm, RevealForm } from "./ReviewForms";
+
+const norm = (v: string) => v.trim().toLowerCase().replace(/\s+/g, " ");
+/** The account holder as typed is not the registered business name (a hint for the reviewer, not a decision). */
+const mismatch = (a: { accountName: string; legalEntityName: string }) =>
+  norm(a.accountName) !== norm(a.legalEntityName);
 
 const statuses = ["PENDING", "VERIFIED", "FAILED"] as const;
 
@@ -27,12 +43,12 @@ export default async function PayoutAccountsPage({
         subtitle="Where each business is paid. Check the holder's name against the registered business and the bank's letter before approving."
       />
       {!confirmed && canDecide && <ConfirmPanel what="see a full number or decide" />}
-      <nav className="mb-4 flex flex-wrap gap-3 text-sm">
+      <nav className="mb-6 flex flex-wrap gap-1 border-b border-border">
         {statuses.map((s) => (
           <Link
             key={s}
             href={withParams(adminPath("/payout-accounts"), { status: s })}
-            className={current === s ? "font-semibold underline" : "underline"}
+            className={tabClass(current === s)}
           >
             {s === "PENDING" ? "Waiting" : s === "VERIFIED" ? "Approved" : "Rejected"}
           </Link>
@@ -41,60 +57,62 @@ export default async function PayoutAccountsPage({
       {accounts.items.length === 0 ? (
         <Empty>Nothing here.</Empty>
       ) : (
-        <ul className="divide-y divide-border border-y border-border">
-          {accounts.items.map((a) => (
-            <li key={a.id} className="flex flex-col gap-3 py-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="font-medium">
-                  <Link href={adminPath(`/organizations/${a.orgId}`)} className="underline">
+        <>
+          <Table head={["Organization", "Account", "Name on the account", "Status", "Added"]}>
+            {accounts.items.map((a) => (
+              <tr key={a.id}>
+                <Cell>
+                  <Link href={adminPath(`/organizations/${a.orgId}`)} className="hover:underline">
                     {a.organization}
-                  </Link>{" "}
-                  <span className="text-fg-muted">· {a.marketCode}</span>
-                </p>
-                <p className="text-sm text-fg-muted">Added {formatInstant(a.createdAt)}</p>
-              </div>
-              <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                <div>
-                  <dt className="text-fg-muted">Account</dt>
-                  <dd>
+                  </Link>
+                </Cell>
+                <Cell>
+                  <span className="text-fg-muted">
                     {a.institutionName} · {a.accountNumberMasked}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-fg-muted">Holder as typed</dt>
-                  <dd>{a.accountName}</dd>
-                </div>
-                <div>
-                  <dt className="text-fg-muted">Registered business name</dt>
-                  <dd>
-                    {a.legalEntityName} · <Badge status={a.legalEntityStatus} />
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-fg-muted">Business verification</dt>
-                  <dd>
-                    <Badge status={a.organizationStatus} />
-                  </dd>
-                </div>
-                {a.decisionNote && (
-                  <div className="sm:col-span-2">
-                    <dt className="text-fg-muted">Decision note</dt>
-                    <dd>{a.decisionNote}</dd>
-                  </div>
-                )}
-              </dl>
-              {confirmed && canDecide && (
-                <details className="text-sm">
-                  <summary className="cursor-pointer font-medium underline">Review</summary>
-                  <div className="mt-3 grid gap-6 md:grid-cols-2">
+                  </span>
+                </Cell>
+                <Cell>
+                  <span className="text-fg-muted">{a.accountName}</span>
+                </Cell>
+                <Cell>
+                  {mismatch(a) ? (
+                    <Pill tone="red">Name does not match</Pill>
+                  ) : (
+                    <Badge status={a.status} />
+                  )}
+                </Cell>
+                <Cell>
+                  <span className="text-fg-muted">{formatInstant(a.createdAt)}</span>
+                </Cell>
+              </tr>
+            ))}
+          </Table>
+          {confirmed && canDecide && (
+            <div className="mt-6 flex flex-col gap-4">
+              {accounts.items.map((a) => (
+                <section
+                  key={a.id}
+                  className="flex flex-col gap-3 rounded-xl border border-border bg-surface-raised p-6"
+                >
+                  <h2 className="bv-type-title2">
+                    {a.organization}
+                    {mismatch(a) ? " · name does not match" : ""}
+                  </h2>
+                  <p className="bv-type-body text-fg-muted">
+                    Holder as typed: {a.accountName}. Registered business: {a.legalEntityName}{" "}
+                    <Badge status={a.legalEntityStatus} />. Business verification:{" "}
+                    <Badge status={a.organizationStatus} />.
+                    {a.decisionNote ? ` Decision note: ${a.decisionNote}` : ""}
+                  </p>
+                  <div className="grid gap-6 md:grid-cols-2">
                     <RevealForm accountId={a.id} />
                     {a.status === "PENDING" && <DecisionForm accountId={a.id} />}
                   </div>
-                </details>
-              )}
-            </li>
-          ))}
-        </ul>
+                </section>
+              ))}
+            </div>
+          )}
+        </>
       )}
       <NextPage
         href={

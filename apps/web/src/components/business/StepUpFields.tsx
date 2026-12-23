@@ -65,7 +65,11 @@ export function StepUpFields({
   }, [sent, code, onProof]);
 
   return (
-    <div role="group" aria-label={t("events.ops.export.codeTitle")} className="flex flex-col gap-3">
+    <div
+      role="group"
+      aria-label={t("events.ops.export.codeTitle")}
+      className="flex flex-col gap-3 rounded-lg bg-warning-subtle p-4"
+    >
       <p className="bv-type-body font-semibold">{t("events.ops.export.codeTitle")}</p>
       <p className="bv-type-caption text-fg-muted">{why}</p>
       {sending ? (

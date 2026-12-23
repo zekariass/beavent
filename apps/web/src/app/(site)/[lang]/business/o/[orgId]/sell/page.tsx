@@ -31,7 +31,7 @@ export default async function SellPage({
   const base = `/${language}/business/o/${orgId}`;
   return (
     <>
-      <h1 className="bv-type-title1">{t("sell.title")}</h1>
+      <h1 className="bv-type-display text-balance">{t("sell.title")}</h1>
       <p className="bv-type-body max-w-2xl text-fg-muted">{t("sell.intro")}</p>
       {locations.length > 1 && (
         <nav className="flex flex-wrap gap-2">

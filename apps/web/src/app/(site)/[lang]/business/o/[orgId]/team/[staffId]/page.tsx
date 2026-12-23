@@ -38,7 +38,7 @@ export default async function StaffPage({
   }));
   return (
     <>
-      <h1 className="bv-type-title1">{staff.displayName}</h1>
+      <h1 className="bv-type-display text-balance">{staff.displayName}</h1>
       <h2 className="font-semibold">{t("portal.hours.title")}</h2>
       <HoursForm
         language={language}

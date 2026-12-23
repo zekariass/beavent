@@ -18,7 +18,7 @@ export default async function NewClientPage({
         >
           ‹ {t("portal.clients.title")}
         </Link>
-        <h1 className="bv-type-title1">{t("portal.clients.newTitle")}</h1>
+        <h1 className="bv-type-display text-balance">{t("portal.clients.newTitle")}</h1>
       </div>
       <NewClientForm
         language={language}
