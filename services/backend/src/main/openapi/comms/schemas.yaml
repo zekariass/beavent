@@ -34,11 +34,15 @@ InboxTarget:
   properties:
     type:
       type: string
-      enum: [APPOINTMENT, WAITLIST, REVIEWS, BUSINESS_APPOINTMENT, BUSINESS_REVIEWS, BUSINESS_PAYOUTS]
+      x-extensible-enum: [APPOINTMENT, WAITLIST, REVIEWS, BUSINESS_APPOINTMENT, BUSINESS_REVIEWS, BUSINESS_PAYOUTS,
+        VENDOR_REQUEST, VENDOR_BOOKING, BUSINESS_VENDOR_LEAD]
       description: |
         `APPOINTMENT` a booking of the person's (`id`); `WAITLIST` a waitlist offer (`id` is the waitlist entry);
         `REVIEWS` the person's reviews; `BUSINESS_APPOINTMENT` a booking in a business's calendar (`orgId`, `id`);
-        `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`).
+        `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`); `VENDOR_REQUEST` the
+        person's quote request (`id`); `VENDOR_BOOKING` the person's vendor booking (`id`); `BUSINESS_VENDOR_LEAD` a
+        quote request in a vendor's inbox (`orgId`, `id` is the lead). More types may be added: a client shows an item
+        whose type it does not know without a link.
     id:
       $ref: ../common/schemas.yaml#/Uuid
     orgId:

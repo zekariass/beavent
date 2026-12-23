@@ -37,7 +37,9 @@ import org.springframework.test.context.ActiveProfiles;
             // Search tests refresh the listings themselves; a background sweep would only add load.
             "beavent.discovery.sweep-interval-ms=3600000",
             "beavent.payouts.worker-interval-ms=3600000",
-            "beavent.retention.worker-interval-ms=3600000"
+            "beavent.retention.worker-interval-ms=3600000",
+            // Vendor tests run the sweeps themselves, with the time they need.
+            "beavent.vendors.worker-interval-ms=3600000"
         })
 @Import(TestcontainersConfiguration.class)
 @ActiveProfiles("local")

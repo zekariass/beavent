@@ -1,0 +1,859 @@
+VendorCategory:
+  type: object
+  required: [id, code, name]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    code:
+      type: string
+      description: '`FLOWERS`, `CATERING`, `PHOTO_VIDEO`, `MUSIC_DJ`, `DECOR`, `CAKES` (more may follow).'
+    name:
+      $ref: ../common/schemas.yaml#/LocalizedText
+VendorCategoryList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/VendorCategory'
+Pricing:
+  type: string
+  enum: [PER_GUEST, FIXED]
+  description: '`PER_GUEST` a price for each guest; `FIXED` one price for the event.'
+EventType:
+  type: string
+  enum: [WEDDING, GRADUATION, BIRTHDAY, COMPANY, OTHER]
+VendorCard:
+  type: object
+  description: A vendor in a list (search). Prices are all in.
+  required: [id, slug, name, categories, reviewCount]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    slug:
+      type: string
+    name:
+      type: string
+    description:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    categories:
+      type: array
+      items:
+        $ref: '#/VendorCategory'
+    logoUrl:
+      type: string
+      format: uri
+    coverUrl:
+      type: string
+      format: uri
+    area:
+      type: string
+      description: The area the vendor works from (sub-city or city), in the reader's language when known.
+    landmark:
+      type: string
+    rating:
+      type: number
+      minimum: 1
+      maximum: 5
+    reviewCount:
+      type: integer
+    fromPrice:
+      $ref: ../common/schemas.yaml#/Money
+    fromPricing:
+      $ref: '#/Pricing'
+    available:
+      type: boolean
+      description: Present when a date was asked for (always true in a search filtered by date).
+    typicalReplyMinutes:
+      type: integer
+      description: How long the vendor usually takes to send a quote (last 90 days); absent without enough answers.
+VendorPage:
+  type: object
+  required: [items, page]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/VendorCard'
+    page:
+      $ref: ../common/schemas.yaml#/PageInfo
+VendorPackage:
+  type: object
+  required: [id, categoryCode, name, pricing, price, status, sortOrder]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    categoryCode:
+      type: string
+    name:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    description:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    pricing:
+      $ref: '#/Pricing'
+    price:
+      $ref: ../common/schemas.yaml#/Money
+    minGuests:
+      type: integer
+    maxGuests:
+      type: integer
+    hours:
+      type: integer
+      description: How long the service lasts, when it is timed (a DJ, a photographer).
+    status:
+      type: string
+      enum: [ACTIVE, ARCHIVED]
+    sortOrder:
+      type: integer
+VendorPackageList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/VendorPackage'
+VendorPackageInput:
+  type: object
+  required: [categoryCode, name, pricing, priceMinor]
+  properties:
+    categoryCode:
+      type: string
+      maxLength: 40
+    name:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    description:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    pricing:
+      $ref: '#/Pricing'
+    priceMinor:
+      type: integer
+      format: int64
+      minimum: 1
+      description: All in (tax inside where the market's prices include it), in the base location's currency.
+    minGuests:
+      type: integer
+      minimum: 1
+    maxGuests:
+      type: integer
+      minimum: 1
+    hours:
+      type: integer
+      minimum: 1
+      maximum: 48
+    sortOrder:
+      type: integer
+      minimum: 0
+      maximum: 1000
+VendorGalleryItem:
+  type: object
+  required: [url]
+  properties:
+    url:
+      type: string
+      format: uri
+    alt:
+      $ref: ../common/schemas.yaml#/LocalizedText
+VendorReview:
+  type: object
+  required: [id, rating, createdAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    rating:
+      type: integer
+      minimum: 1
+      maximum: 5
+    body:
+      type: string
+    author:
+      type: string
+      description: The author's given name.
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+VendorDetail:
+  type: object
+  description: A vendor's public page.
+  required: [id, slug, name, categories, packages, gallery, reviews, reviewCount, depositPercent, freeCancelDays, timezone, currency]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    slug:
+      type: string
+    name:
+      type: string
+    description:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    categories:
+      type: array
+      items:
+        $ref: '#/VendorCategory'
+    logoUrl:
+      type: string
+      format: uri
+    coverUrl:
+      type: string
+      format: uri
+    area:
+      type: string
+    landmark:
+      type: string
+    phone:
+      type: string
+      description: The number to call or message the vendor on.
+    rating:
+      type: number
+    reviewCount:
+      type: integer
+    minGuests:
+      type: integer
+    maxGuests:
+      type: integer
+    depositPercent:
+      type: integer
+      description: The deposit the vendor usually asks for when a quote is accepted.
+    freeCancelDays:
+      type: integer
+      description: Cancelling up to this many days before the event gives the deposit back.
+    typicalReplyMinutes:
+      type: integer
+    timezone:
+      type: string
+    currency:
+      $ref: ../common/schemas.yaml#/CurrencyCode
+    fromPrice:
+      $ref: ../common/schemas.yaml#/Money
+    fromPricing:
+      $ref: '#/Pricing'
+    available:
+      type: boolean
+      description: Whether the vendor is free on the `date` asked for (absent without one).
+    packages:
+      type: array
+      items:
+        $ref: '#/VendorPackage'
+    gallery:
+      type: array
+      items:
+        $ref: '#/VendorGalleryItem'
+    reviews:
+      type: array
+      description: The latest published reviews (up to 10).
+      items:
+        $ref: '#/VendorReview'
+VendorProfile:
+  type: object
+  description: The organization's event-services settings, as its console sees them.
+  required: [configured, capabilityEnabled, marketplaceStatus, categories]
+  properties:
+    configured:
+      type: boolean
+      description: False until the settings were saved once (the fields below are then absent).
+    capabilityEnabled:
+      type: boolean
+      description: Whether the organization has the `VENDOR` capability on (it must be, to save the settings).
+    marketplaceStatus:
+      type: string
+      description: The organization's marketplace status; vendors are found by customers only when `LISTED`.
+    locationId:
+      $ref: ../common/schemas.yaml#/Uuid
+    categories:
+      type: array
+      items:
+        $ref: '#/VendorCategory'
+    eventsPerDay:
+      type: integer
+    minGuests:
+      type: integer
+    maxGuests:
+      type: integer
+    depositPercent:
+      type: integer
+    freeCancelDays:
+      type: integer
+    balanceDueDays:
+      type: integer
+    status:
+      type: string
+      enum: [ACTIVE, PAUSED]
+VendorProfileInput:
+  type: object
+  required: [locationId, categories, eventsPerDay, depositPercent, freeCancelDays, balanceDueDays]
+  properties:
+    locationId:
+      $ref: ../common/schemas.yaml#/Uuid
+    categories:
+      type: array
+      minItems: 1
+      maxItems: 6
+      items:
+        type: string
+        maxLength: 40
+      description: Vendor category codes.
+    eventsPerDay:
+      type: integer
+      minimum: 1
+      maximum: 20
+    minGuests:
+      type: integer
+      minimum: 1
+    maxGuests:
+      type: integer
+      minimum: 1
+    depositPercent:
+      type: integer
+      minimum: 1
+      maximum: 100
+      description: The default deposit of a quote (at least the market's minimum, 10 % in Ethiopia).
+    freeCancelDays:
+      type: integer
+      minimum: 0
+      maximum: 90
+    balanceDueDays:
+      type: integer
+      minimum: 0
+      maximum: 60
+      description: The rest is due this many days before the event.
+    status:
+      type: string
+      enum: [ACTIVE, PAUSED]
+      default: ACTIVE
+      description: A paused vendor is not found and gets no new requests.
+VendorDay:
+  type: object
+  required: [date, booked, closed, full]
+  properties:
+    date:
+      type: string
+      format: date
+    booked:
+      type: integer
+      description: Bookings on the day (confirmed, completed, or being paid).
+    closed:
+      type: boolean
+    full:
+      type: boolean
+    note:
+      type: string
+VendorAvailability:
+  type: object
+  required: [month, eventsPerDay, days]
+  properties:
+    month:
+      type: string
+      pattern: ^[0-9]{4}-[0-9]{2}$
+    eventsPerDay:
+      type: integer
+    days:
+      type: array
+      description: The days of the month that have a booking or are closed; any other day is open.
+      items:
+        $ref: '#/VendorDay'
+ClosedDayInput:
+  type: object
+  properties:
+    note:
+      type: string
+      maxLength: 200
+QuoteRequestInput:
+  type: object
+  required: [categoryCode, eventType, eventOn, guests, place, vendorIds]
+  properties:
+    categoryCode:
+      type: string
+      maxLength: 40
+    eventType:
+      $ref: '#/EventType'
+    eventOn:
+      type: string
+      format: date
+      description: The day of the event, in the vendors' time zone.
+    guests:
+      type: integer
+      minimum: 1
+      maximum: 100000
+    place:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: Where the event is, landmark first ("Near Bole Medhanialem, Skylight Hotel").
+    areaId:
+      $ref: ../common/schemas.yaml#/Uuid
+    budgetMinor:
+      type: integer
+      format: int64
+      minimum: 1
+    notes:
+      type: string
+      maxLength: 1000
+    vendorIds:
+      type: array
+      minItems: 1
+      maxItems: 20
+      uniqueItems: true
+      description: The vendors to ask (at most the market's limit, 5 in Ethiopia), all offering the category.
+      items:
+        $ref: ../common/schemas.yaml#/Uuid
+AddVendorsInput:
+  type: object
+  required: [vendorIds]
+  properties:
+    vendorIds:
+      type: array
+      minItems: 1
+      maxItems: 20
+      uniqueItems: true
+      items:
+        $ref: ../common/schemas.yaml#/Uuid
+Quote:
+  type: object
+  description: A vendor's price for a request. All amounts are all in; `fee` and `youGet` are shown to the vendor only.
+  required: [id, vendorId, description, pricing, unitPrice, quantity, total, depositPercent, deposit, balance, balanceDueOn, freeCancelOn, validUntil, status, sentAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    vendorId:
+      $ref: ../common/schemas.yaml#/Uuid
+    vendorName:
+      type: string
+    packageId:
+      $ref: ../common/schemas.yaml#/Uuid
+    description:
+      type: string
+    pricing:
+      $ref: '#/Pricing'
+    unitPrice:
+      $ref: ../common/schemas.yaml#/Money
+    quantity:
+      type: integer
+    total:
+      $ref: ../common/schemas.yaml#/Money
+    depositPercent:
+      type: integer
+    deposit:
+      $ref: ../common/schemas.yaml#/Money
+    balance:
+      $ref: ../common/schemas.yaml#/Money
+    balanceDueOn:
+      type: string
+      format: date
+    freeCancelOn:
+      type: string
+      format: date
+      description: Cancelling until the end of this day (vendor's time) gives the deposit back.
+    validUntil:
+      $ref: ../common/schemas.yaml#/Instant
+    note:
+      type: string
+    status:
+      type: string
+      enum: [SENT, SUPERSEDED, WITHDRAWN, ACCEPTED, CLOSED, EXPIRED]
+    sentAt:
+      $ref: ../common/schemas.yaml#/Instant
+    fee:
+      $ref: ../common/schemas.yaml#/Money
+    youGet:
+      $ref: ../common/schemas.yaml#/Money
+QuoteRequestVendor:
+  type: object
+  required: [leadId, vendorId, vendorName, status]
+  properties:
+    leadId:
+      $ref: ../common/schemas.yaml#/Uuid
+    vendorId:
+      $ref: ../common/schemas.yaml#/Uuid
+    vendorName:
+      type: string
+    slug:
+      type: string
+    logoUrl:
+      type: string
+      format: uri
+    status:
+      type: string
+      enum: [NEW, QUOTED, WON, LOST, DECLINED]
+      description: '`NEW` waiting for the vendor; `DECLINED` the vendor cannot take it.'
+    lostReason:
+      type: string
+      enum: [CHOSE_OTHER, WITHDRAWN, EXPIRED]
+    quote:
+      $ref: '#/Quote'
+QuoteRequestRow:
+  type: object
+  required: [id, category, eventType, eventOn, guests, status, vendorCount, quoteCount, createdAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    category:
+      $ref: '#/VendorCategory'
+    eventType:
+      $ref: '#/EventType'
+    eventOn:
+      type: string
+      format: date
+    guests:
+      type: integer
+    status:
+      $ref: '#/QuoteRequestStatus'
+    vendorCount:
+      type: integer
+    quoteCount:
+      type: integer
+      description: Quotes that can be accepted now.
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+QuoteRequestStatus:
+  type: string
+  enum: [OPEN, ACCEPTING, BOOKED, WITHDRAWN, EXPIRED]
+  description: '`ACCEPTING` a quote was accepted and its deposit is being paid.'
+QuoteRequestPage:
+  type: object
+  required: [items, page]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/QuoteRequestRow'
+    page:
+      $ref: ../common/schemas.yaml#/PageInfo
+QuoteRequest:
+  type: object
+  required: [id, category, eventType, eventOn, timezone, guests, place, currency, status, createdAt, vendors]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    category:
+      $ref: '#/VendorCategory'
+    eventType:
+      $ref: '#/EventType'
+    eventOn:
+      type: string
+      format: date
+    timezone:
+      type: string
+    guests:
+      type: integer
+    place:
+      type: string
+    areaId:
+      $ref: ../common/schemas.yaml#/Uuid
+    budget:
+      $ref: ../common/schemas.yaml#/Money
+    notes:
+      type: string
+    currency:
+      $ref: ../common/schemas.yaml#/CurrencyCode
+    status:
+      $ref: '#/QuoteRequestStatus'
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+    vendors:
+      type: array
+      items:
+        $ref: '#/QuoteRequestVendor'
+    booking:
+      $ref: '#/VendorBooking'
+AcceptQuoteInput:
+  type: object
+  properties:
+    language:
+      type: string
+      maxLength: 5
+      description: The language of the pages the payment provider sends the person back to.
+VendorPaymentStart:
+  type: object
+  required: [attemptId, expiresAt, amountMinor, currency]
+  properties:
+    attemptId:
+      $ref: ../common/schemas.yaml#/Uuid
+    redirectUrl:
+      type: string
+      format: uri
+      description: The provider's page to send the person to.
+    expiresAt:
+      $ref: ../common/schemas.yaml#/Instant
+    amountMinor:
+      type: integer
+      format: int64
+    currency:
+      $ref: ../common/schemas.yaml#/CurrencyCode
+VendorAcceptance:
+  type: object
+  required: [bookingId, orderId, payment]
+  properties:
+    bookingId:
+      $ref: ../common/schemas.yaml#/Uuid
+    orderId:
+      $ref: ../common/schemas.yaml#/Uuid
+    payment:
+      $ref: '#/VendorPaymentStart'
+VendorRefund:
+  type: object
+  required: [amount, state]
+  properties:
+    amount:
+      $ref: ../common/schemas.yaml#/Money
+    state:
+      type: string
+      enum: [ON_THE_WAY, SENT, CREDITED, NONE]
+VendorBooking:
+  type: object
+  description: An accepted quote. Amounts are all in.
+  required: [id, vendorId, requestId, quoteId, eventOn, timezone, status, description, total, deposit, balance, paid, balanceDueOn, freeCancelOn]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    vendorId:
+      $ref: ../common/schemas.yaml#/Uuid
+    vendorName:
+      type: string
+    customerName:
+      type: string
+      description: The customer's given name (the vendor's view).
+    customerPhone:
+      type: string
+      description: The customer's number, once the booking is confirmed (the vendor's view).
+    requestId:
+      $ref: ../common/schemas.yaml#/Uuid
+    quoteId:
+      $ref: ../common/schemas.yaml#/Uuid
+    eventOn:
+      type: string
+      format: date
+    timezone:
+      type: string
+    status:
+      type: string
+      enum: [HELD, CONFIRMED, COMPLETED, CANCELLED, EXPIRED]
+      description: '`HELD` the deposit is being paid (until `holdExpiresAt`).'
+    holdExpiresAt:
+      $ref: ../common/schemas.yaml#/Instant
+    description:
+      type: string
+    guests:
+      type: integer
+    place:
+      type: string
+    total:
+      $ref: ../common/schemas.yaml#/Money
+    deposit:
+      $ref: ../common/schemas.yaml#/Money
+    balance:
+      $ref: ../common/schemas.yaml#/Money
+    paid:
+      $ref: ../common/schemas.yaml#/Money
+      description: What was paid through Beavent.
+    balanceDueOn:
+      type: string
+      format: date
+    freeCancelOn:
+      type: string
+      format: date
+    balanceSettled:
+      type: string
+      enum: [ONLINE, DIRECT, PRESUMED]
+      description: How the rest was settled; absent while it is open.
+    paymentState:
+      type: string
+      enum: [NOT_REQUIRED, AWAITING_PAYMENT, PAID, FAILED, EXPIRED]
+    cancelledBy:
+      type: string
+      enum: [CUSTOMER, VENDOR, SYSTEM]
+    cancelReason:
+      type: string
+    refund:
+      $ref: '#/VendorRefund'
+    reviewable:
+      type: boolean
+      description: The customer can review the vendor now (the event day ended, no review yet).
+VendorBookingPage:
+  type: object
+  required: [items, page]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/VendorBooking'
+    page:
+      $ref: ../common/schemas.yaml#/PageInfo
+CancelVendorBookingInput:
+  type: object
+  properties:
+    reason:
+      type: string
+      maxLength: 500
+VendorBalanceLink:
+  type: object
+  required: [url, expiresAt, amount]
+  properties:
+    url:
+      type: string
+      format: uri
+    expiresAt:
+      $ref: ../common/schemas.yaml#/Instant
+    amount:
+      $ref: ../common/schemas.yaml#/Money
+VendorReviewInput:
+  type: object
+  required: [rating]
+  properties:
+    rating:
+      type: integer
+      minimum: 1
+      maximum: 5
+    body:
+      type: string
+      maxLength: 2000
+VendorReviewCreated:
+  type: object
+  required: [id]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+LeadStatus:
+  type: string
+  enum: [NEW, QUOTED, WON, LOST, DECLINED]
+Lead:
+  type: object
+  description: A quote request as the vendor sees it.
+  required: [id, requestId, status, category, eventType, eventOn, timezone, guests, place, customerName, createdAt, replyBy, seen, otherVendors]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    requestId:
+      $ref: ../common/schemas.yaml#/Uuid
+    status:
+      $ref: '#/LeadStatus'
+    lostReason:
+      type: string
+      enum: [CHOSE_OTHER, WITHDRAWN, EXPIRED]
+    declineReason:
+      type: string
+    category:
+      $ref: '#/VendorCategory'
+    eventType:
+      $ref: '#/EventType'
+    eventOn:
+      type: string
+      format: date
+    timezone:
+      type: string
+    guests:
+      type: integer
+    place:
+      type: string
+    area:
+      type: string
+    budget:
+      $ref: ../common/schemas.yaml#/Money
+    notes:
+      type: string
+    customerName:
+      type: string
+      description: The customer's given name.
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+    replyBy:
+      $ref: ../common/schemas.yaml#/Instant
+    seen:
+      type: boolean
+    otherVendors:
+      type: integer
+      description: How many other vendors were asked.
+    quote:
+      $ref: '#/Quote'
+    booking:
+      $ref: '#/VendorBooking'
+LeadCounts:
+  type: object
+  required: [new, quoted, won, lost]
+  properties:
+    new:
+      type: integer
+    quoted:
+      type: integer
+    won:
+      type: integer
+    lost:
+      type: integer
+      description: Lost and declined.
+LeadPage:
+  type: object
+  required: [items, counts, page]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/Lead'
+    counts:
+      $ref: '#/LeadCounts'
+    page:
+      $ref: ../common/schemas.yaml#/PageInfo
+QuoteInput:
+  type: object
+  required: [description, pricing, unitPriceMinor, quantity]
+  properties:
+    packageId:
+      $ref: ../common/schemas.yaml#/Uuid
+    description:
+      type: string
+      minLength: 1
+      maxLength: 200
+    pricing:
+      $ref: '#/Pricing'
+    unitPriceMinor:
+      type: integer
+      format: int64
+      minimum: 1
+      description: All in; per guest or for the event.
+    quantity:
+      type: integer
+      minimum: 1
+      maximum: 100000
+      description: Guests for `PER_GUEST`; 1 for `FIXED`.
+    depositPercent:
+      type: integer
+      minimum: 1
+      maximum: 100
+      description: The vendor's default when absent; at least the market's minimum.
+    validDays:
+      type: integer
+      minimum: 1
+      maximum: 30
+      default: 7
+      description: How long the customer has to accept (never past the event day).
+    note:
+      type: string
+      maxLength: 1000
+QuotePreview:
+  type: object
+  description: What a quote would come to; the fee is Beavent's (with VAT) as the market's rule says today.
+  required: [total, deposit, balance, fee, youGet, depositPercent, balanceDueOn, freeCancelOn, validUntil]
+  properties:
+    total:
+      $ref: ../common/schemas.yaml#/Money
+    deposit:
+      $ref: ../common/schemas.yaml#/Money
+    balance:
+      $ref: ../common/schemas.yaml#/Money
+    fee:
+      $ref: ../common/schemas.yaml#/Money
+    youGet:
+      $ref: ../common/schemas.yaml#/Money
+    depositPercent:
+      type: integer
+    balanceDueOn:
+      type: string
+      format: date
+    freeCancelOn:
+      type: string
+      format: date
+    validUntil:
+      $ref: ../common/schemas.yaml#/Instant
+DeclineLeadInput:
+  type: object
+  properties:
+    reason:
+      type: string
+      maxLength: 500

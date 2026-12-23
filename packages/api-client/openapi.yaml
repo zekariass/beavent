@@ -62,6 +62,8 @@ tags:
     description: Search over places to book and things to do (public)
   - name: GiftCards
     description: Gift cards a business sells, delivers and honours as a payment method
+  - name: Vendors
+    description: Event vendors (catering, flowers, photo and video …) - finding them, quote requests, quotes, the deposit and the vendor's inbox and calendar (docs/11)
   - name: Counter
     description: Taking payments at the counter - the cash drawer and checking a visit out
   - name: Files
@@ -14111,6 +14113,7 @@ paths:
               - SERVICE
               - EVENT
               - PRODUCT
+              - VENDOR
       responses:
         '200':
           description: Categories.
@@ -14194,6 +14197,981 @@ paths:
                 $ref: '#/components/schemas/PermissionList'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /v1/public/vendor-categories:
+    get:
+      tags:
+        - Vendors
+      operationId: listVendorCategories
+      summary: The kinds of event services (flowers, catering …)
+      security: []
+      responses:
+        '200':
+          description: The categories.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorCategoryList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/public/vendors:
+    get:
+      tags:
+        - Vendors
+      operationId: searchVendors
+      summary: Find vendors of a category
+      description: |
+        Listed vendors that offer the category, take the number of guests and work in the area (a vendor without
+        service areas works in the whole market). With `date`, only vendors that are open and not fully booked that day.
+        Best rated first.
+      security: []
+      parameters:
+        - name: category
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 40
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: guests
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100000
+        - name: area
+          in: query
+          required: false
+          description: An administrative area (a sub-city, a city); vendors serving it or a part of it.
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of vendors.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/public/vendors/{vendorId}:
+    get:
+      tags:
+        - Vendors
+      operationId: getVendor
+      summary: 'A vendor''s page: packages, photos and reviews'
+      security: []
+      parameters:
+        - name: vendorId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: date
+          in: query
+          required: false
+          description: Says whether the vendor is free that day (`available` is absent without it).
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: The vendor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/vendor-profile:
+    get:
+      tags:
+        - Vendors
+      operationId: getVendorProfile
+      summary: The organization's event-services settings
+      description: |
+        Needs `vendor.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      responses:
+        '200':
+          description: The settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Vendors
+      operationId: saveVendorProfile
+      summary: Set up or change the event-services settings (audited)
+      description: |
+        Needs `vendor.manage` and the `VENDOR` capability. The base location gives the time zone, the currency and
+        the area; lowering `eventsPerDay` below what is booked on a day only stops new bookings that day.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VendorProfileInput'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorProfile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/vendor-packages:
+    get:
+      tags:
+        - Vendors
+      operationId: listVendorPackages
+      summary: The vendor's packages, active first
+      description: |
+        Needs `vendor.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      responses:
+        '200':
+          description: The packages.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorPackageList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Vendors
+      operationId: createVendorPackage
+      summary: Add a package ("Classic buffet, Br 650 a guest")
+      description: |
+        Needs `vendor.manage`; the settings must be saved first.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VendorPackageInput'
+      responses:
+        '201':
+          description: Added.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorPackage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/vendor-packages/{packageId}:
+    put:
+      tags:
+        - Vendors
+      operationId: updateVendorPackage
+      summary: Change a package
+      description: |
+        Needs `vendor.manage`. Quotes already sent keep what they said.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: packageId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VendorPackageInput'
+      responses:
+        '200':
+          description: Changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorPackage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+        - Vendors
+      operationId: archiveVendorPackage
+      summary: Take a package off the vendor's page
+      description: |
+        Needs `vendor.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: packageId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/vendor-availability:
+    get:
+      tags:
+        - Vendors
+      operationId: getVendorAvailability
+      summary: Booked and closed days of a month
+      description: |
+        Needs `vendor.quotes`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: month
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^[0-9]{4}-[0-9]{2}$
+      responses:
+        '200':
+          description: The month.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorAvailability'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/vendor-availability/closed-days/{date}:
+    put:
+      tags:
+        - Vendors
+      operationId: closeVendorDay
+      summary: Close a day (no new bookings on it)
+      description: |
+        Needs `vendor.manage`. Bookings already on the day stand.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: date
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClosedDayInput'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+        - Vendors
+      operationId: openVendorDay
+      summary: Open a closed day again
+      description: |
+        Needs `vendor.manage`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: date
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/quote-requests:
+    get:
+      tags:
+        - Vendors
+      operationId: listLeads
+      summary: The vendor's quote requests by state (the inbox)
+      description: |
+        Needs `vendor.quotes`. `LOST` includes the requests the vendor declined. Newest first.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - NEW
+              - QUOTED
+              - WON
+              - LOST
+            default: NEW
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/quote-requests/{leadId}:
+    get:
+      tags:
+        - Vendors
+      operationId: getLead
+      summary: One quote request (marks it seen)
+      description: |
+        Needs `vendor.quotes`.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: leadId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: The request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lead'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/quote-requests/{leadId}/quote-preview:
+    post:
+      tags:
+        - Vendors
+      operationId: previewQuote
+      summary: 'What a quote would come to: deposit, rest, Beavent''s fee, what the vendor gets'
+      description: |
+        Needs `vendor.quotes`. Nothing is saved or sent.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: leadId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteInput'
+      responses:
+        '200':
+          description: The figures.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuotePreview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/quote-requests/{leadId}/quote:
+    post:
+      tags:
+        - Vendors
+      operationId: sendQuote
+      summary: Send a quote to the customer (audited)
+      description: |
+        Needs `vendor.quotes`. A quote sent earlier for the same request is replaced (`SUPERSEDED`). `CONFLICT` when
+        the request is no longer open, or the vendor's day is closed or fully booked.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: leadId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteInput'
+      responses:
+        '201':
+          description: Sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/quote-requests/{leadId}/decline:
+    post:
+      tags:
+        - Vendors
+      operationId: declineLead
+      summary: Say the vendor cannot take the request
+      description: |
+        Needs `vendor.quotes`. A quote it sent is withdrawn; the customer is told.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: leadId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeclineLeadInput'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/vendor-bookings:
+    get:
+      tags:
+        - Vendors
+      operationId: listOrgVendorBookings
+      summary: The vendor's bookings, soonest event first
+      description: |
+        Needs `vendor.quotes`. Upcoming (held and confirmed) by default; `past` for completed and cancelled.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: when
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - upcoming
+              - past
+            default: upcoming
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of bookings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorBookingPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orgs/{orgId}/vendor-bookings/{bookingId}/balance-received:
+    post:
+      tags:
+        - Vendors
+      operationId: recordVendorBalance
+      summary: Record that the rest was paid directly (cash, transfer; audited)
+      description: |
+        Needs `vendor.quotes`. `CONFLICT` when the booking is not confirmed or the rest was already settled.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: The booking.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorBooking'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/orgs/{orgId}/vendor-bookings/{bookingId}/cancel:
+    post:
+      tags:
+        - Vendors
+      operationId: cancelVendorBookingAsVendor
+      summary: 'Cancel a booking as the vendor: everything paid goes back (audited)'
+      description: |
+        Needs `refunds.create`, and a fresh one-time code (step-up) when the refund is above the threshold. The
+        customer is told. Only before the event day ends.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelVendorBookingInput'
+      responses:
+        '200':
+          description: Cancelled.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorBooking'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/me/quote-requests:
+    post:
+      tags:
+        - Vendors
+      operationId: createQuoteRequest
+      summary: Ask vendors for a quote
+      description: |
+        Sends the request to each vendor (one lead each), who is told. Nothing is paid until a quote is accepted.
+        `CONFLICT` when a vendor is not found, paused, does not offer the category, or the vendors use different currencies.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteRequestInput'
+      responses:
+        '201':
+          description: Sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteRequest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      tags:
+        - Vendors
+      operationId: listMyQuoteRequests
+      summary: The person's quote requests, newest first
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteRequestPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/me/quote-requests/{requestId}:
+    get:
+      tags:
+        - Vendors
+      operationId: getMyQuoteRequest
+      summary: A request with each vendor's answer
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: The request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/me/quote-requests/{requestId}/vendors:
+    post:
+      tags:
+        - Vendors
+      operationId: addVendorsToQuoteRequest
+      summary: Ask more vendors (while the request is open)
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddVendorsInput'
+      responses:
+        '200':
+          description: The request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteRequest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/me/quote-requests/{requestId}/withdraw:
+    post:
+      tags:
+        - Vendors
+      operationId: withdrawQuoteRequest
+      summary: Withdraw a request; the vendors are told
+      description: |
+        `CONFLICT` once a quote was accepted (cancel the booking instead).
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: The request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/me/quotes/{quoteId}/accept:
+    post:
+      tags:
+        - Vendors
+      operationId: acceptQuote
+      summary: Accept a quote and start paying its deposit
+      description: |
+        Holds the vendor's day, places the order and starts the deposit payment (ArifPay, or Chapa where switched on).
+        When the deposit is paid the booking is confirmed and the other vendors are told. Accepting the same quote again
+        resumes the payment. `CONFLICT` when the quote is no longer valid, another quote of the request is being paid or was
+        accepted, or the vendor is fully booked that day.
+      parameters:
+        - name: quoteId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptQuoteInput'
+      responses:
+        '200':
+          description: The deposit payment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorAcceptance'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /v1/me/vendor-bookings:
+    get:
+      tags:
+        - Vendors
+      operationId: listMyVendorBookings
+      summary: The person's vendor bookings, latest event first
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of bookings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorBookingPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/me/vendor-bookings/{bookingId}:
+    get:
+      tags:
+        - Vendors
+      operationId: getMyVendorBooking
+      summary: One vendor booking
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: The booking.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorBooking'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/me/vendor-bookings/{bookingId}/payment/check:
+    post:
+      tags:
+        - Vendors
+      operationId: checkVendorBookingPayment
+      summary: 'The person came back from paying: ask the provider now'
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: The booking.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorBooking'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/me/vendor-bookings/{bookingId}/cancel:
+    post:
+      tags:
+        - Vendors
+      operationId: cancelMyVendorBooking
+      summary: Cancel a booking
+      description: |
+        On or before the free-cancellation day everything paid comes back; after it the vendor keeps the deposit and
+        only a rest paid through Beavent comes back. The vendor is told.
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelVendorBookingInput'
+      responses:
+        '200':
+          description: Cancelled.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorBooking'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/me/vendor-bookings/{bookingId}/balance-link:
+    post:
+      tags:
+        - Vendors
+      operationId: requestVendorBalanceLink
+      summary: 'Pay the rest online: a payment link'
+      description: |
+        `CONFLICT` when nothing is left to pay or the booking is not confirmed.
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: The link.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorBalanceLink'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /v1/me/vendor-bookings/{bookingId}/review:
+    post:
+      tags:
+        - Vendors
+      operationId: reviewVendorBooking
+      summary: Review the vendor after the event
+      description: |
+        Once per booking, after the event day.
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VendorReviewInput'
+      responses:
+        '201':
+          description: Published.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorReviewCreated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 components:
   securitySchemes:
     bearerAuth:
@@ -17177,7 +18155,8 @@ components:
         - COMMUNITY_GROUP
     Capability:
       type: string
-      enum:
+      description: 'A switched-on part of the product. More capabilities may be added (`VENDOR` was): a client ignores one it does not know.'
+      x-extensible-enum:
         - APPOINTMENTS
         - CLASSES
         - EVENTS
@@ -17194,6 +18173,7 @@ components:
         - AI_CONCIERGE
         - BOX_OFFICE
         - PUBLIC_API
+        - VENDOR
     OrganizationCreate:
       type: object
       required:
@@ -26984,17 +27964,23 @@ components:
       properties:
         type:
           type: string
-          enum:
+          x-extensible-enum:
             - APPOINTMENT
             - WAITLIST
             - REVIEWS
             - BUSINESS_APPOINTMENT
             - BUSINESS_REVIEWS
             - BUSINESS_PAYOUTS
+            - VENDOR_REQUEST
+            - VENDOR_BOOKING
+            - BUSINESS_VENDOR_LEAD
           description: |
             `APPOINTMENT` a booking of the person's (`id`); `WAITLIST` a waitlist offer (`id` is the waitlist entry);
             `REVIEWS` the person's reviews; `BUSINESS_APPOINTMENT` a booking in a business's calendar (`orgId`, `id`);
-            `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`).
+            `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`); `VENDOR_REQUEST` the
+            person's quote request (`id`); `VENDOR_BOOKING` the person's vendor booking (`id`); `BUSINESS_VENDOR_LEAD` a
+            quote request in a vendor's inbox (`orgId`, `id` is the lead). More types may be added: a client shows an item
+            whose type it does not know without a link.
         id:
           $ref: '#/components/schemas/Uuid'
         orgId:
@@ -29754,11 +30740,13 @@ components:
           $ref: '#/components/schemas/Uuid'
         kind:
           type: string
-          enum:
+          description: 'What the category is for. More kinds may be added (`VENDOR` was): a client skips a category whose kind it does not know.'
+          x-extensible-enum:
             - BUSINESS
             - SERVICE
             - EVENT
             - PRODUCT
+            - VENDOR
         vertical:
           type: string
         code:
@@ -29872,6 +30860,1105 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Permission'
+    VendorCategory:
+      type: object
+      required:
+        - id
+        - code
+        - name
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        code:
+          type: string
+          description: '`FLOWERS`, `CATERING`, `PHOTO_VIDEO`, `MUSIC_DJ`, `DECOR`, `CAKES` (more may follow).'
+        name:
+          $ref: '#/components/schemas/LocalizedText'
+    VendorCategoryList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendorCategory'
+    Money:
+      type: object
+      required:
+        - amountMinor
+        - currency
+      properties:
+        amountMinor:
+          type: integer
+          format: int64
+          description: Integer amount in the currency's minor units (ETB 1,500.00 → 150000).
+        currency:
+          $ref: '#/components/schemas/CurrencyCode'
+    Pricing:
+      type: string
+      enum:
+        - PER_GUEST
+        - FIXED
+      description: '`PER_GUEST` a price for each guest; `FIXED` one price for the event.'
+    VendorCard:
+      type: object
+      description: A vendor in a list (search). Prices are all in.
+      required:
+        - id
+        - slug
+        - name
+        - categories
+        - reviewCount
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          $ref: '#/components/schemas/LocalizedText'
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendorCategory'
+        logoUrl:
+          type: string
+          format: uri
+        coverUrl:
+          type: string
+          format: uri
+        area:
+          type: string
+          description: The area the vendor works from (sub-city or city), in the reader's language when known.
+        landmark:
+          type: string
+        rating:
+          type: number
+          minimum: 1
+          maximum: 5
+        reviewCount:
+          type: integer
+        fromPrice:
+          $ref: '#/components/schemas/Money'
+        fromPricing:
+          $ref: '#/components/schemas/Pricing'
+        available:
+          type: boolean
+          description: Present when a date was asked for (always true in a search filtered by date).
+        typicalReplyMinutes:
+          type: integer
+          description: How long the vendor usually takes to send a quote (last 90 days); absent without enough answers.
+    VendorPage:
+      type: object
+      required:
+        - items
+        - page
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendorCard'
+        page:
+          $ref: '#/components/schemas/PageInfo'
+    VendorPackage:
+      type: object
+      required:
+        - id
+        - categoryCode
+        - name
+        - pricing
+        - price
+        - status
+        - sortOrder
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        categoryCode:
+          type: string
+        name:
+          $ref: '#/components/schemas/LocalizedText'
+        description:
+          $ref: '#/components/schemas/LocalizedText'
+        pricing:
+          $ref: '#/components/schemas/Pricing'
+        price:
+          $ref: '#/components/schemas/Money'
+        minGuests:
+          type: integer
+        maxGuests:
+          type: integer
+        hours:
+          type: integer
+          description: How long the service lasts, when it is timed (a DJ, a photographer).
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - ARCHIVED
+        sortOrder:
+          type: integer
+    VendorGalleryItem:
+      type: object
+      required:
+        - url
+      properties:
+        url:
+          type: string
+          format: uri
+        alt:
+          $ref: '#/components/schemas/LocalizedText'
+    VendorReview:
+      type: object
+      required:
+        - id
+        - rating
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        body:
+          type: string
+        author:
+          type: string
+          description: The author's given name.
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+    VendorDetail:
+      type: object
+      description: A vendor's public page.
+      required:
+        - id
+        - slug
+        - name
+        - categories
+        - packages
+        - gallery
+        - reviews
+        - reviewCount
+        - depositPercent
+        - freeCancelDays
+        - timezone
+        - currency
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          $ref: '#/components/schemas/LocalizedText'
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendorCategory'
+        logoUrl:
+          type: string
+          format: uri
+        coverUrl:
+          type: string
+          format: uri
+        area:
+          type: string
+        landmark:
+          type: string
+        phone:
+          type: string
+          description: The number to call or message the vendor on.
+        rating:
+          type: number
+        reviewCount:
+          type: integer
+        minGuests:
+          type: integer
+        maxGuests:
+          type: integer
+        depositPercent:
+          type: integer
+          description: The deposit the vendor usually asks for when a quote is accepted.
+        freeCancelDays:
+          type: integer
+          description: Cancelling up to this many days before the event gives the deposit back.
+        typicalReplyMinutes:
+          type: integer
+        timezone:
+          type: string
+        currency:
+          $ref: '#/components/schemas/CurrencyCode'
+        fromPrice:
+          $ref: '#/components/schemas/Money'
+        fromPricing:
+          $ref: '#/components/schemas/Pricing'
+        available:
+          type: boolean
+          description: Whether the vendor is free on the `date` asked for (absent without one).
+        packages:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendorPackage'
+        gallery:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendorGalleryItem'
+        reviews:
+          type: array
+          description: The latest published reviews (up to 10).
+          items:
+            $ref: '#/components/schemas/VendorReview'
+    VendorProfile:
+      type: object
+      description: The organization's event-services settings, as its console sees them.
+      required:
+        - configured
+        - capabilityEnabled
+        - marketplaceStatus
+        - categories
+      properties:
+        configured:
+          type: boolean
+          description: False until the settings were saved once (the fields below are then absent).
+        capabilityEnabled:
+          type: boolean
+          description: Whether the organization has the `VENDOR` capability on (it must be, to save the settings).
+        marketplaceStatus:
+          type: string
+          description: The organization's marketplace status; vendors are found by customers only when `LISTED`.
+        locationId:
+          $ref: '#/components/schemas/Uuid'
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendorCategory'
+        eventsPerDay:
+          type: integer
+        minGuests:
+          type: integer
+        maxGuests:
+          type: integer
+        depositPercent:
+          type: integer
+        freeCancelDays:
+          type: integer
+        balanceDueDays:
+          type: integer
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - PAUSED
+    VendorProfileInput:
+      type: object
+      required:
+        - locationId
+        - categories
+        - eventsPerDay
+        - depositPercent
+        - freeCancelDays
+        - balanceDueDays
+      properties:
+        locationId:
+          $ref: '#/components/schemas/Uuid'
+        categories:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            type: string
+            maxLength: 40
+          description: Vendor category codes.
+        eventsPerDay:
+          type: integer
+          minimum: 1
+          maximum: 20
+        minGuests:
+          type: integer
+          minimum: 1
+        maxGuests:
+          type: integer
+          minimum: 1
+        depositPercent:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: The default deposit of a quote (at least the market's minimum, 10 % in Ethiopia).
+        freeCancelDays:
+          type: integer
+          minimum: 0
+          maximum: 90
+        balanceDueDays:
+          type: integer
+          minimum: 0
+          maximum: 60
+          description: The rest is due this many days before the event.
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - PAUSED
+          default: ACTIVE
+          description: A paused vendor is not found and gets no new requests.
+    VendorPackageList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendorPackage'
+    VendorPackageInput:
+      type: object
+      required:
+        - categoryCode
+        - name
+        - pricing
+        - priceMinor
+      properties:
+        categoryCode:
+          type: string
+          maxLength: 40
+        name:
+          $ref: '#/components/schemas/LocalizedText'
+        description:
+          $ref: '#/components/schemas/LocalizedText'
+        pricing:
+          $ref: '#/components/schemas/Pricing'
+        priceMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          description: All in (tax inside where the market's prices include it), in the base location's currency.
+        minGuests:
+          type: integer
+          minimum: 1
+        maxGuests:
+          type: integer
+          minimum: 1
+        hours:
+          type: integer
+          minimum: 1
+          maximum: 48
+        sortOrder:
+          type: integer
+          minimum: 0
+          maximum: 1000
+    VendorDay:
+      type: object
+      required:
+        - date
+        - booked
+        - closed
+        - full
+      properties:
+        date:
+          type: string
+          format: date
+        booked:
+          type: integer
+          description: Bookings on the day (confirmed, completed, or being paid).
+        closed:
+          type: boolean
+        full:
+          type: boolean
+        note:
+          type: string
+    VendorAvailability:
+      type: object
+      required:
+        - month
+        - eventsPerDay
+        - days
+      properties:
+        month:
+          type: string
+          pattern: ^[0-9]{4}-[0-9]{2}$
+        eventsPerDay:
+          type: integer
+        days:
+          type: array
+          description: The days of the month that have a booking or are closed; any other day is open.
+          items:
+            $ref: '#/components/schemas/VendorDay'
+    ClosedDayInput:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 200
+    LeadStatus:
+      type: string
+      enum:
+        - NEW
+        - QUOTED
+        - WON
+        - LOST
+        - DECLINED
+    EventType:
+      type: string
+      enum:
+        - WEDDING
+        - GRADUATION
+        - BIRTHDAY
+        - COMPANY
+        - OTHER
+    Quote:
+      type: object
+      description: A vendor's price for a request. All amounts are all in; `fee` and `youGet` are shown to the vendor only.
+      required:
+        - id
+        - vendorId
+        - description
+        - pricing
+        - unitPrice
+        - quantity
+        - total
+        - depositPercent
+        - deposit
+        - balance
+        - balanceDueOn
+        - freeCancelOn
+        - validUntil
+        - status
+        - sentAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        vendorId:
+          $ref: '#/components/schemas/Uuid'
+        vendorName:
+          type: string
+        packageId:
+          $ref: '#/components/schemas/Uuid'
+        description:
+          type: string
+        pricing:
+          $ref: '#/components/schemas/Pricing'
+        unitPrice:
+          $ref: '#/components/schemas/Money'
+        quantity:
+          type: integer
+        total:
+          $ref: '#/components/schemas/Money'
+        depositPercent:
+          type: integer
+        deposit:
+          $ref: '#/components/schemas/Money'
+        balance:
+          $ref: '#/components/schemas/Money'
+        balanceDueOn:
+          type: string
+          format: date
+        freeCancelOn:
+          type: string
+          format: date
+          description: Cancelling until the end of this day (vendor's time) gives the deposit back.
+        validUntil:
+          $ref: '#/components/schemas/Instant'
+        note:
+          type: string
+        status:
+          type: string
+          enum:
+            - SENT
+            - SUPERSEDED
+            - WITHDRAWN
+            - ACCEPTED
+            - CLOSED
+            - EXPIRED
+        sentAt:
+          $ref: '#/components/schemas/Instant'
+        fee:
+          $ref: '#/components/schemas/Money'
+        youGet:
+          $ref: '#/components/schemas/Money'
+    VendorRefund:
+      type: object
+      required:
+        - amount
+        - state
+      properties:
+        amount:
+          $ref: '#/components/schemas/Money'
+        state:
+          type: string
+          enum:
+            - ON_THE_WAY
+            - SENT
+            - CREDITED
+            - NONE
+    VendorBooking:
+      type: object
+      description: An accepted quote. Amounts are all in.
+      required:
+        - id
+        - vendorId
+        - requestId
+        - quoteId
+        - eventOn
+        - timezone
+        - status
+        - description
+        - total
+        - deposit
+        - balance
+        - paid
+        - balanceDueOn
+        - freeCancelOn
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        vendorId:
+          $ref: '#/components/schemas/Uuid'
+        vendorName:
+          type: string
+        customerName:
+          type: string
+          description: The customer's given name (the vendor's view).
+        customerPhone:
+          type: string
+          description: The customer's number, once the booking is confirmed (the vendor's view).
+        requestId:
+          $ref: '#/components/schemas/Uuid'
+        quoteId:
+          $ref: '#/components/schemas/Uuid'
+        eventOn:
+          type: string
+          format: date
+        timezone:
+          type: string
+        status:
+          type: string
+          enum:
+            - HELD
+            - CONFIRMED
+            - COMPLETED
+            - CANCELLED
+            - EXPIRED
+          description: '`HELD` the deposit is being paid (until `holdExpiresAt`).'
+        holdExpiresAt:
+          $ref: '#/components/schemas/Instant'
+        description:
+          type: string
+        guests:
+          type: integer
+        place:
+          type: string
+        total:
+          $ref: '#/components/schemas/Money'
+        deposit:
+          $ref: '#/components/schemas/Money'
+        balance:
+          $ref: '#/components/schemas/Money'
+        paid:
+          $ref: '#/components/schemas/Money'
+          description: What was paid through Beavent.
+        balanceDueOn:
+          type: string
+          format: date
+        freeCancelOn:
+          type: string
+          format: date
+        balanceSettled:
+          type: string
+          enum:
+            - ONLINE
+            - DIRECT
+            - PRESUMED
+          description: How the rest was settled; absent while it is open.
+        paymentState:
+          type: string
+          enum:
+            - NOT_REQUIRED
+            - AWAITING_PAYMENT
+            - PAID
+            - FAILED
+            - EXPIRED
+        cancelledBy:
+          type: string
+          enum:
+            - CUSTOMER
+            - VENDOR
+            - SYSTEM
+        cancelReason:
+          type: string
+        refund:
+          $ref: '#/components/schemas/VendorRefund'
+        reviewable:
+          type: boolean
+          description: The customer can review the vendor now (the event day ended, no review yet).
+    Lead:
+      type: object
+      description: A quote request as the vendor sees it.
+      required:
+        - id
+        - requestId
+        - status
+        - category
+        - eventType
+        - eventOn
+        - timezone
+        - guests
+        - place
+        - customerName
+        - createdAt
+        - replyBy
+        - seen
+        - otherVendors
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        requestId:
+          $ref: '#/components/schemas/Uuid'
+        status:
+          $ref: '#/components/schemas/LeadStatus'
+        lostReason:
+          type: string
+          enum:
+            - CHOSE_OTHER
+            - WITHDRAWN
+            - EXPIRED
+        declineReason:
+          type: string
+        category:
+          $ref: '#/components/schemas/VendorCategory'
+        eventType:
+          $ref: '#/components/schemas/EventType'
+        eventOn:
+          type: string
+          format: date
+        timezone:
+          type: string
+        guests:
+          type: integer
+        place:
+          type: string
+        area:
+          type: string
+        budget:
+          $ref: '#/components/schemas/Money'
+        notes:
+          type: string
+        customerName:
+          type: string
+          description: The customer's given name.
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        replyBy:
+          $ref: '#/components/schemas/Instant'
+        seen:
+          type: boolean
+        otherVendors:
+          type: integer
+          description: How many other vendors were asked.
+        quote:
+          $ref: '#/components/schemas/Quote'
+        booking:
+          $ref: '#/components/schemas/VendorBooking'
+    LeadCounts:
+      type: object
+      required:
+        - new
+        - quoted
+        - won
+        - lost
+      properties:
+        new:
+          type: integer
+        quoted:
+          type: integer
+        won:
+          type: integer
+        lost:
+          type: integer
+          description: Lost and declined.
+    LeadPage:
+      type: object
+      required:
+        - items
+        - counts
+        - page
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Lead'
+        counts:
+          $ref: '#/components/schemas/LeadCounts'
+        page:
+          $ref: '#/components/schemas/PageInfo'
+    QuoteInput:
+      type: object
+      required:
+        - description
+        - pricing
+        - unitPriceMinor
+        - quantity
+      properties:
+        packageId:
+          $ref: '#/components/schemas/Uuid'
+        description:
+          type: string
+          minLength: 1
+          maxLength: 200
+        pricing:
+          $ref: '#/components/schemas/Pricing'
+        unitPriceMinor:
+          type: integer
+          format: int64
+          minimum: 1
+          description: All in; per guest or for the event.
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 100000
+          description: Guests for `PER_GUEST`; 1 for `FIXED`.
+        depositPercent:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: The vendor's default when absent; at least the market's minimum.
+        validDays:
+          type: integer
+          minimum: 1
+          maximum: 30
+          default: 7
+          description: How long the customer has to accept (never past the event day).
+        note:
+          type: string
+          maxLength: 1000
+    QuotePreview:
+      type: object
+      description: What a quote would come to; the fee is Beavent's (with VAT) as the market's rule says today.
+      required:
+        - total
+        - deposit
+        - balance
+        - fee
+        - youGet
+        - depositPercent
+        - balanceDueOn
+        - freeCancelOn
+        - validUntil
+      properties:
+        total:
+          $ref: '#/components/schemas/Money'
+        deposit:
+          $ref: '#/components/schemas/Money'
+        balance:
+          $ref: '#/components/schemas/Money'
+        fee:
+          $ref: '#/components/schemas/Money'
+        youGet:
+          $ref: '#/components/schemas/Money'
+        depositPercent:
+          type: integer
+        balanceDueOn:
+          type: string
+          format: date
+        freeCancelOn:
+          type: string
+          format: date
+        validUntil:
+          $ref: '#/components/schemas/Instant'
+    DeclineLeadInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+    VendorBookingPage:
+      type: object
+      required:
+        - items
+        - page
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendorBooking'
+        page:
+          $ref: '#/components/schemas/PageInfo'
+    CancelVendorBookingInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+    QuoteRequestStatus:
+      type: string
+      enum:
+        - OPEN
+        - ACCEPTING
+        - BOOKED
+        - WITHDRAWN
+        - EXPIRED
+      description: '`ACCEPTING` a quote was accepted and its deposit is being paid.'
+    QuoteRequestRow:
+      type: object
+      required:
+        - id
+        - category
+        - eventType
+        - eventOn
+        - guests
+        - status
+        - vendorCount
+        - quoteCount
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        category:
+          $ref: '#/components/schemas/VendorCategory'
+        eventType:
+          $ref: '#/components/schemas/EventType'
+        eventOn:
+          type: string
+          format: date
+        guests:
+          type: integer
+        status:
+          $ref: '#/components/schemas/QuoteRequestStatus'
+        vendorCount:
+          type: integer
+        quoteCount:
+          type: integer
+          description: Quotes that can be accepted now.
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+    QuoteRequestPage:
+      type: object
+      required:
+        - items
+        - page
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteRequestRow'
+        page:
+          $ref: '#/components/schemas/PageInfo'
+    QuoteRequestInput:
+      type: object
+      required:
+        - categoryCode
+        - eventType
+        - eventOn
+        - guests
+        - place
+        - vendorIds
+      properties:
+        categoryCode:
+          type: string
+          maxLength: 40
+        eventType:
+          $ref: '#/components/schemas/EventType'
+        eventOn:
+          type: string
+          format: date
+          description: The day of the event, in the vendors' time zone.
+        guests:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        place:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Where the event is, landmark first ("Near Bole Medhanialem, Skylight Hotel").
+        areaId:
+          $ref: '#/components/schemas/Uuid'
+        budgetMinor:
+          type: integer
+          format: int64
+          minimum: 1
+        notes:
+          type: string
+          maxLength: 1000
+        vendorIds:
+          type: array
+          minItems: 1
+          maxItems: 20
+          uniqueItems: true
+          description: The vendors to ask (at most the market's limit, 5 in Ethiopia), all offering the category.
+          items:
+            $ref: '#/components/schemas/Uuid'
+    QuoteRequestVendor:
+      type: object
+      required:
+        - leadId
+        - vendorId
+        - vendorName
+        - status
+      properties:
+        leadId:
+          $ref: '#/components/schemas/Uuid'
+        vendorId:
+          $ref: '#/components/schemas/Uuid'
+        vendorName:
+          type: string
+        slug:
+          type: string
+        logoUrl:
+          type: string
+          format: uri
+        status:
+          type: string
+          enum:
+            - NEW
+            - QUOTED
+            - WON
+            - LOST
+            - DECLINED
+          description: '`NEW` waiting for the vendor; `DECLINED` the vendor cannot take it.'
+        lostReason:
+          type: string
+          enum:
+            - CHOSE_OTHER
+            - WITHDRAWN
+            - EXPIRED
+        quote:
+          $ref: '#/components/schemas/Quote'
+    QuoteRequest:
+      type: object
+      required:
+        - id
+        - category
+        - eventType
+        - eventOn
+        - timezone
+        - guests
+        - place
+        - currency
+        - status
+        - createdAt
+        - vendors
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        category:
+          $ref: '#/components/schemas/VendorCategory'
+        eventType:
+          $ref: '#/components/schemas/EventType'
+        eventOn:
+          type: string
+          format: date
+        timezone:
+          type: string
+        guests:
+          type: integer
+        place:
+          type: string
+        areaId:
+          $ref: '#/components/schemas/Uuid'
+        budget:
+          $ref: '#/components/schemas/Money'
+        notes:
+          type: string
+        currency:
+          $ref: '#/components/schemas/CurrencyCode'
+        status:
+          $ref: '#/components/schemas/QuoteRequestStatus'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        vendors:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteRequestVendor'
+        booking:
+          $ref: '#/components/schemas/VendorBooking'
+    AddVendorsInput:
+      type: object
+      required:
+        - vendorIds
+      properties:
+        vendorIds:
+          type: array
+          minItems: 1
+          maxItems: 20
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Uuid'
+    AcceptQuoteInput:
+      type: object
+      properties:
+        language:
+          type: string
+          maxLength: 5
+          description: The language of the pages the payment provider sends the person back to.
+    VendorPaymentStart:
+      type: object
+      required:
+        - attemptId
+        - expiresAt
+        - amountMinor
+        - currency
+      properties:
+        attemptId:
+          $ref: '#/components/schemas/Uuid'
+        redirectUrl:
+          type: string
+          format: uri
+          description: The provider's page to send the person to.
+        expiresAt:
+          $ref: '#/components/schemas/Instant'
+        amountMinor:
+          type: integer
+          format: int64
+        currency:
+          $ref: '#/components/schemas/CurrencyCode'
+    VendorAcceptance:
+      type: object
+      required:
+        - bookingId
+        - orderId
+        - payment
+      properties:
+        bookingId:
+          $ref: '#/components/schemas/Uuid'
+        orderId:
+          $ref: '#/components/schemas/Uuid'
+        payment:
+          $ref: '#/components/schemas/VendorPaymentStart'
+    VendorBalanceLink:
+      type: object
+      required:
+        - url
+        - expiresAt
+        - amount
+      properties:
+        url:
+          type: string
+          format: uri
+        expiresAt:
+          $ref: '#/components/schemas/Instant'
+        amount:
+          $ref: '#/components/schemas/Money'
+    VendorReviewInput:
+      type: object
+      required:
+        - rating
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        body:
+          type: string
+          maxLength: 2000
+    VendorReviewCreated:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
   responses:
     BadRequest:
       description: The request is invalid.

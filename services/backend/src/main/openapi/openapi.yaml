@@ -62,6 +62,8 @@ tags:
     description: Search over places to book and things to do (public)
   - name: GiftCards
     description: Gift cards a business sells, delivers and honours as a payment method
+  - name: Vendors
+    description: Event vendors (catering, flowers, photo and video …) - finding them, quote requests, quotes, the deposit and the vendor's inbox and calendar (docs/11)
   - name: Counter
     description: Taking payments at the counter - the cash drawer and checking a visit out
   - name: Files
@@ -827,6 +829,61 @@ paths:
     $ref: ./reference/paths.yaml#/publicHolidays
   /v1/ref/permissions:
     $ref: ./reference/paths.yaml#/permissions
+  # --- event vendors (docs/11) ------------------------------------------------------------------------------
+  /v1/public/vendor-categories:
+    $ref: ./vendors/paths.yaml#/vendorCategories
+  /v1/public/vendors:
+    $ref: ./vendors/paths.yaml#/vendors
+  /v1/public/vendors/{vendorId}:
+    $ref: ./vendors/paths.yaml#/vendor
+  /v1/orgs/{orgId}/vendor-profile:
+    $ref: ./vendors/paths.yaml#/vendorProfile
+  /v1/orgs/{orgId}/vendor-packages:
+    $ref: ./vendors/paths.yaml#/vendorPackages
+  /v1/orgs/{orgId}/vendor-packages/{packageId}:
+    $ref: ./vendors/paths.yaml#/vendorPackage
+  /v1/orgs/{orgId}/vendor-availability:
+    $ref: ./vendors/paths.yaml#/vendorAvailability
+  /v1/orgs/{orgId}/vendor-availability/closed-days/{date}:
+    $ref: ./vendors/paths.yaml#/vendorClosedDay
+  /v1/orgs/{orgId}/quote-requests:
+    $ref: ./vendors/paths.yaml#/leads
+  /v1/orgs/{orgId}/quote-requests/{leadId}:
+    $ref: ./vendors/paths.yaml#/lead
+  /v1/orgs/{orgId}/quote-requests/{leadId}/quote-preview:
+    $ref: ./vendors/paths.yaml#/leadQuotePreview
+  /v1/orgs/{orgId}/quote-requests/{leadId}/quote:
+    $ref: ./vendors/paths.yaml#/leadQuote
+  /v1/orgs/{orgId}/quote-requests/{leadId}/decline:
+    $ref: ./vendors/paths.yaml#/leadDecline
+  /v1/orgs/{orgId}/vendor-bookings:
+    $ref: ./vendors/paths.yaml#/orgVendorBookings
+  /v1/orgs/{orgId}/vendor-bookings/{bookingId}/balance-received:
+    $ref: ./vendors/paths.yaml#/orgVendorBookingBalance
+  /v1/orgs/{orgId}/vendor-bookings/{bookingId}/cancel:
+    $ref: ./vendors/paths.yaml#/orgVendorBookingCancel
+  /v1/me/quote-requests:
+    $ref: ./vendors/paths.yaml#/myQuoteRequests
+  /v1/me/quote-requests/{requestId}:
+    $ref: ./vendors/paths.yaml#/myQuoteRequest
+  /v1/me/quote-requests/{requestId}/vendors:
+    $ref: ./vendors/paths.yaml#/myQuoteRequestVendors
+  /v1/me/quote-requests/{requestId}/withdraw:
+    $ref: ./vendors/paths.yaml#/myQuoteRequestWithdraw
+  /v1/me/quotes/{quoteId}/accept:
+    $ref: ./vendors/paths.yaml#/acceptQuote
+  /v1/me/vendor-bookings:
+    $ref: ./vendors/paths.yaml#/myVendorBookings
+  /v1/me/vendor-bookings/{bookingId}:
+    $ref: ./vendors/paths.yaml#/myVendorBooking
+  /v1/me/vendor-bookings/{bookingId}/payment/check:
+    $ref: ./vendors/paths.yaml#/myVendorBookingCheck
+  /v1/me/vendor-bookings/{bookingId}/cancel:
+    $ref: ./vendors/paths.yaml#/myVendorBookingCancel
+  /v1/me/vendor-bookings/{bookingId}/balance-link:
+    $ref: ./vendors/paths.yaml#/myVendorBookingBalanceLink
+  /v1/me/vendor-bookings/{bookingId}/review:
+    $ref: ./vendors/paths.yaml#/myVendorBookingReview
 components:
   securitySchemes:
     bearerAuth:

@@ -29,6 +29,9 @@ final class Texts {
         if (code.startsWith("SECURITY_")) {
             return SecurityTexts.render(code, lang, data);
         }
+        if (code.startsWith("VENDOR_")) {
+            return VendorTexts.render(code, lang, data);
+        }
         if (code.equals(Notifier.PAYOUT_CHANGED)) {
             return payoutChanged(lang, data);
         }

@@ -16,8 +16,14 @@ public interface Payments {
      *
      * @param kind {@code DEPOSIT}, {@code BALANCE} or {@code FULL}
      * @param collectAt {@code ONLINE} now, or {@code AT_VENUE}
+     * @param dueAt by when it is due (the rest of a vendor booking); null when it is due at the visit
      */
-    record Installment(String kind, long amountMinor, String collectAt) {}
+    record Installment(String kind, long amountMinor, String collectAt, Instant dueAt) {
+
+        public Installment(String kind, long amountMinor, String collectAt) {
+            this(kind, amountMinor, collectAt, null);
+        }
+    }
 
     /**
      * Writes the order's payment schedule (once, when the order is placed). Call in the transaction that placed the

@@ -34,6 +34,19 @@ The effective ceilings are published as the gauge `beavent_otp_ceiling{limit}` s
 | `beavent.payouts.*` | delay 3 days, approval above 5000000, recent account 7 days, weekday 1, zone Africa/Addis_Ababa, batch 50 | relaxed binding | When a seller's money is released and paid out |
 | `beavent.markets.require-readiness-for-live` | true | `MARKETS_REQUIRE_READINESS_FOR_LIVE` | A market goes LIVE only when every activation gate is met |
 
+## Event vendors (docs/11, `vendors/internal/VendorProperties.java`)
+
+| Property | Default | Variable | Meaning |
+|---|---|---|---|
+| `beavent.vendors.max-vendors-per-request` | 5 | relaxed binding | How many vendors one quote request may go to |
+| `beavent.vendors.payment-window` | 30m | relaxed binding | How long an accepted quote holds the vendor's day while the deposit is paid |
+| `beavent.vendors.min-deposit-percent` | 10 | relaxed binding | The smallest deposit a quote may ask for (it always covers Beavent's fee) |
+| `beavent.vendors.reply-within` | 24h | relaxed binding | When a vendor is expected to answer a new request ("reply by" in the inbox) |
+| `beavent.vendors.quote-validity` | 7d | relaxed binding | How long a quote can be accepted when the vendor does not say (never past the event day) |
+| `beavent.vendors.worker-interval-ms` | 60000 | relaxed binding | How often unpaid holds are released, ended bookings completed and stale quotes closed |
+
+The vendor fee itself is a fee rule (`billing.fee_rules`, code `VENDOR_COMMISSION`; Ethiopia 5 % + VAT, seller-paid).
+
 ## Payments and webhooks (`PaymentsProperties.java`)
 
 | Property | Default | Variable | Meaning |

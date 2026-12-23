@@ -72,7 +72,13 @@ class ListingProjector implements Listings {
                                l.currency_code, l.service_mode, l.online_booking,
                                o.slug::text AS org_slug, o.display_name, o.description_i18n, o.logo_file_id,
                                o.cover_file_id, o.home_market_id, o.primary_category_id, o.created_at AS org_created,
-                               (o.status IN ('ACTIVE','ONBOARDING') AND o.marketplace_status = 'LISTED' AND l.status = 'ACTIVE') AS eligible,
+                               (o.status IN ('ACTIVE','ONBOARDING') AND o.marketplace_status = 'LISTED' AND l.status = 'ACTIVE'
+                                 -- an event vendor and nothing else has no place to book (docs/11 §1)
+                                 AND NOT (EXISTS (SELECT 1 FROM tenant.organization_capabilities c
+                                                   WHERE c.org_id = o.id AND c.capability = 'VENDOR' AND c.status = 'ENABLED')
+                                          AND NOT EXISTS (SELECT 1 FROM tenant.organization_capabilities c
+                                                   WHERE c.org_id = o.id AND c.capability <> 'VENDOR' AND c.status = 'ENABLED'))
+                               ) AS eligible,
                                p.landmark, p.address_line, p.city,
                                ST_Y(p.geo::geometry) AS lat, ST_X(p.geo::geometry) AS lng,
                                aa.name_i18n AS area_name, aa.name AS area_en,

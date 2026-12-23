@@ -98,7 +98,10 @@ Category:
       $ref: ../common/schemas.yaml#/Uuid
     kind:
       type: string
-      enum: [BUSINESS, SERVICE, EVENT, PRODUCT]
+      description: >-
+        What the category is for. More kinds may be added (`VENDOR` was): a client skips a category whose kind it does
+        not know.
+      x-extensible-enum: [BUSINESS, SERVICE, EVENT, PRODUCT, VENDOR]
     vertical:
       type: string
     code:

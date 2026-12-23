@@ -1,0 +1,937 @@
+vendorCategories:
+  get:
+    tags: [Vendors]
+    operationId: listVendorCategories
+    summary: 'The kinds of event services (flowers, catering …)'
+    security: []
+    responses:
+      '200':
+        description: The categories.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/VendorCategoryList
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+vendors:
+  get:
+    tags: [Vendors]
+    operationId: searchVendors
+    summary: 'Find vendors of a category'
+    description: |
+      Listed vendors that offer the category, take the number of guests and work in the area (a vendor without
+      service areas works in the whole market). With `date`, only vendors that are open and not fully booked that day.
+      Best rated first.
+    security: []
+    parameters:
+      - name: category
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 40
+      - name: date
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: guests
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100000
+      - name: area
+        in: query
+        required: false
+        description: An administrative area (a sub-city, a city); vendors serving it or a part of it.
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - $ref: ../common/parameters.yaml#/Cursor
+      - $ref: ../common/parameters.yaml#/Limit
+    responses:
+      '200':
+        description: A page of vendors.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/VendorPage
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+vendor:
+  get:
+    tags: [Vendors]
+    operationId: getVendor
+    summary: 'A vendor''s page: packages, photos and reviews'
+    security: []
+    parameters:
+      - name: vendorId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: date
+        in: query
+        required: false
+        description: Says whether the vendor is free that day (`available` is absent without it).
+        schema:
+          type: string
+          format: date
+    responses:
+      '200':
+        description: The vendor.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/VendorDetail
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+vendorProfile:
+  get:
+    tags: [Vendors]
+    operationId: getVendorProfile
+    summary: 'The organization''s event-services settings'
+    description: |
+      Needs `vendor.manage`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+    responses:
+      '200':
+        description: The settings.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/VendorProfile
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  put:
+    tags: [Vendors]
+    operationId: saveVendorProfile
+    summary: 'Set up or change the event-services settings (audited)'
+    description: |
+      Needs `vendor.manage` and the `VENDOR` capability. The base location gives the time zone, the currency and
+      the area; lowering `eventsPerDay` below what is booked on a day only stops new bookings that day.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/VendorProfileInput
+    responses:
+      '200':
+        description: Saved.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/VendorProfile
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+vendorPackages:
+  get:
+    tags: [Vendors]
+    operationId: listVendorPackages
+    summary: 'The vendor''s packages, active first'
+    description: |
+      Needs `vendor.manage`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+    responses:
+      '200':
+        description: The packages.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/VendorPackageList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  post:
+    tags: [Vendors]
+    operationId: createVendorPackage
+    summary: 'Add a package ("Classic buffet, Br 650 a guest")'
+    description: |
+      Needs `vendor.manage`; the settings must be saved first.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/VendorPackageInput
+    responses:
+      '201':
+        description: Added.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/VendorPackage
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+vendorPackage:
+  put:
+    tags: [Vendors]
+    operationId: updateVendorPackage
+    summary: 'Change a package'
+    description: |
+      Needs `vendor.manage`. Quotes already sent keep what they said.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: packageId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/VendorPackageInput
+    responses:
+      '200':
+        description: Changed.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/VendorPackage
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  delete:
+    tags: [Vendors]
+    operationId: archiveVendorPackage
+    summary: 'Take a package off the vendor''s page'
+    description: |
+      Needs `vendor.manage`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: packageId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '204':
+        $ref: ../common/responses.yaml#/NoContent
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+vendorAvailability:
+  get:
+    tags: [Vendors]
+    operationId: getVendorAvailability
+    summary: 'Booked and closed days of a month'
+    description: |
+      Needs `vendor.quotes`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: month
+        in: query
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]{4}-[0-9]{2}$
+    responses:
+      '200':
+        description: The month.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/VendorAvailability
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+vendorClosedDay:
+  put:
+    tags: [Vendors]
+    operationId: closeVendorDay
+    summary: 'Close a day (no new bookings on it)'
+    description: |
+      Needs `vendor.manage`. Bookings already on the day stand.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: date
+        in: path
+        required: true
+        schema:
+          type: string
+          format: date
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/ClosedDayInput
+    responses:
+      '204':
+        $ref: ../common/responses.yaml#/NoContent
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  delete:
+    tags: [Vendors]
+    operationId: openVendorDay
+    summary: 'Open a closed day again'
+    description: |
+      Needs `vendor.manage`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: date
+        in: path
+        required: true
+        schema:
+          type: string
+          format: date
+    responses:
+      '204':
+        $ref: ../common/responses.yaml#/NoContent
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+leads:
+  get:
+    tags: [Vendors]
+    operationId: listLeads
+    summary: 'The vendor''s quote requests by state (the inbox)'
+    description: |
+      Needs `vendor.quotes`. `LOST` includes the requests the vendor declined. Newest first.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [NEW, QUOTED, WON, LOST]
+          default: NEW
+      - $ref: ../common/parameters.yaml#/Cursor
+      - $ref: ../common/parameters.yaml#/Limit
+    responses:
+      '200':
+        description: A page of requests.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/LeadPage
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+lead:
+  get:
+    tags: [Vendors]
+    operationId: getLead
+    summary: 'One quote request (marks it seen)'
+    description: |
+      Needs `vendor.quotes`.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: leadId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: The request.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/Lead
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+leadQuotePreview:
+  post:
+    tags: [Vendors]
+    operationId: previewQuote
+    summary: 'What a quote would come to: deposit, rest, Beavent''s fee, what the vendor gets'
+    description: |
+      Needs `vendor.quotes`. Nothing is saved or sent.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: leadId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/QuoteInput
+    responses:
+      '200':
+        description: The figures.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/QuotePreview
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+leadQuote:
+  post:
+    tags: [Vendors]
+    operationId: sendQuote
+    summary: 'Send a quote to the customer (audited)'
+    description: |
+      Needs `vendor.quotes`. A quote sent earlier for the same request is replaced (`SUPERSEDED`). `CONFLICT` when
+      the request is no longer open, or the vendor's day is closed or fully booked.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: leadId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/QuoteInput
+    responses:
+      '201':
+        description: Sent.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/Quote
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+leadDecline:
+  post:
+    tags: [Vendors]
+    operationId: declineLead
+    summary: 'Say the vendor cannot take the request'
+    description: |
+      Needs `vendor.quotes`. A quote it sent is withdrawn; the customer is told.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: leadId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/DeclineLeadInput
+    responses:
+      '204':
+        $ref: ../common/responses.yaml#/NoContent
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgVendorBookings:
+  get:
+    tags: [Vendors]
+    operationId: listOrgVendorBookings
+    summary: 'The vendor''s bookings, soonest event first'
+    description: |
+      Needs `vendor.quotes`. Upcoming (held and confirmed) by default; `past` for completed and cancelled.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: when
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [upcoming, past]
+          default: upcoming
+      - $ref: ../common/parameters.yaml#/Cursor
+      - $ref: ../common/parameters.yaml#/Limit
+    responses:
+      '200':
+        description: A page of bookings.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/VendorBookingPage
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+orgVendorBookingBalance:
+  post:
+    tags: [Vendors]
+    operationId: recordVendorBalance
+    summary: 'Record that the rest was paid directly (cash, transfer; audited)'
+    description: |
+      Needs `vendor.quotes`. `CONFLICT` when the booking is not confirmed or the rest was already settled.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: bookingId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: The booking.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/VendorBooking
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+orgVendorBookingCancel:
+  post:
+    tags: [Vendors]
+    operationId: cancelVendorBookingAsVendor
+    summary: 'Cancel a booking as the vendor: everything paid goes back (audited)'
+    description: |
+      Needs `refunds.create`, and a fresh one-time code (step-up) when the refund is above the threshold. The
+      customer is told. Only before the event day ends.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: bookingId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/CancelVendorBookingInput
+    responses:
+      '200':
+        description: Cancelled.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/VendorBooking
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+myQuoteRequests:
+  post:
+    tags: [Vendors]
+    operationId: createQuoteRequest
+    summary: 'Ask vendors for a quote'
+    description: |
+      Sends the request to each vendor (one lead each), who is told. Nothing is paid until a quote is accepted.
+      `CONFLICT` when a vendor is not found, paused, does not offer the category, or the vendors use different currencies.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/QuoteRequestInput
+    responses:
+      '201':
+        description: Sent.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/QuoteRequest
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+  get:
+    tags: [Vendors]
+    operationId: listMyQuoteRequests
+    summary: 'The person''s quote requests, newest first'
+    parameters:
+      - $ref: ../common/parameters.yaml#/Cursor
+      - $ref: ../common/parameters.yaml#/Limit
+    responses:
+      '200':
+        description: A page of requests.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/QuoteRequestPage
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+myQuoteRequest:
+  get:
+    tags: [Vendors]
+    operationId: getMyQuoteRequest
+    summary: 'A request with each vendor''s answer'
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: The request.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/QuoteRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+myQuoteRequestVendors:
+  post:
+    tags: [Vendors]
+    operationId: addVendorsToQuoteRequest
+    summary: 'Ask more vendors (while the request is open)'
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/AddVendorsInput
+    responses:
+      '200':
+        description: The request.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/QuoteRequest
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+myQuoteRequestWithdraw:
+  post:
+    tags: [Vendors]
+    operationId: withdrawQuoteRequest
+    summary: 'Withdraw a request; the vendors are told'
+    description: |
+      `CONFLICT` once a quote was accepted (cancel the booking instead).
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: The request.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/QuoteRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+acceptQuote:
+  post:
+    tags: [Vendors]
+    operationId: acceptQuote
+    summary: 'Accept a quote and start paying its deposit'
+    description: |
+      Holds the vendor's day, places the order and starts the deposit payment (ArifPay, or Chapa where switched on).
+      When the deposit is paid the booking is confirmed and the other vendors are told. Accepting the same quote again
+      resumes the payment. `CONFLICT` when the quote is no longer valid, another quote of the request is being paid or was
+      accepted, or the vendor is fully booked that day.
+    parameters:
+      - name: quoteId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/AcceptQuoteInput
+    responses:
+      '200':
+        description: The deposit payment.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/VendorAcceptance
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '503':
+        $ref: ../common/responses.yaml#/ServiceUnavailable
+myVendorBookings:
+  get:
+    tags: [Vendors]
+    operationId: listMyVendorBookings
+    summary: 'The person''s vendor bookings, latest event first'
+    parameters:
+      - $ref: ../common/parameters.yaml#/Cursor
+      - $ref: ../common/parameters.yaml#/Limit
+    responses:
+      '200':
+        description: A page of bookings.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/VendorBookingPage
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+myVendorBooking:
+  get:
+    tags: [Vendors]
+    operationId: getMyVendorBooking
+    summary: 'One vendor booking'
+    parameters:
+      - name: bookingId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: The booking.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/VendorBooking
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+myVendorBookingCheck:
+  post:
+    tags: [Vendors]
+    operationId: checkVendorBookingPayment
+    summary: 'The person came back from paying: ask the provider now'
+    parameters:
+      - name: bookingId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: The booking.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/VendorBooking
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+myVendorBookingCancel:
+  post:
+    tags: [Vendors]
+    operationId: cancelMyVendorBooking
+    summary: 'Cancel a booking'
+    description: |
+      On or before the free-cancellation day everything paid comes back; after it the vendor keeps the deposit and
+      only a rest paid through Beavent comes back. The vendor is told.
+    parameters:
+      - name: bookingId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/CancelVendorBookingInput
+    responses:
+      '200':
+        description: Cancelled.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/VendorBooking
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+myVendorBookingBalanceLink:
+  post:
+    tags: [Vendors]
+    operationId: requestVendorBalanceLink
+    summary: 'Pay the rest online: a payment link'
+    description: |
+      `CONFLICT` when nothing is left to pay or the booking is not confirmed.
+    parameters:
+      - name: bookingId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: The link.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/VendorBalanceLink
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '503':
+        $ref: ../common/responses.yaml#/ServiceUnavailable
+myVendorBookingReview:
+  post:
+    tags: [Vendors]
+    operationId: reviewVendorBooking
+    summary: 'Review the vendor after the event'
+    description: |
+      Once per booking, after the event day.
+    parameters:
+      - name: bookingId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/VendorReviewInput
+    responses:
+      '201':
+        description: Published.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/VendorReviewCreated
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
