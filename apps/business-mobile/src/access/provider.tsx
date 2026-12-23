@@ -14,6 +14,7 @@ import { useDoor } from "@/door/provider";
 import {
   visibleTabs,
   ALL_TABS,
+  DOOR_TABS,
   type AccessView,
   type MembershipView,
   type TabName,
@@ -189,11 +190,23 @@ export function useAccess(): AccessValue {
   return value;
 }
 
-/** The tabs this person may use now (all of them until their rights are known). */
+/**
+ * The tabs this person may use now (all of them until their rights are known). A paired door phone never shows more than
+ * the door set (DD13) until a signed-in person's rights say otherwise: signed out, loading or unreadable rights all
+ * leave it on Check-in and More.
+ */
 export function useVisibleTabs(): { tabs: readonly TabName[]; known: boolean } {
   const { value } = useAccess();
   const paired = useDoor().phase === "paired";
-  return value.state === "ready"
-    ? { tabs: visibleTabs(value.access, { paired }), known: true }
-    : { tabs: ALL_TABS, known: false };
+  if (value.state === "ready") return { tabs: visibleTabs(value.access, { paired }), known: true };
+  return { tabs: paired ? DOOR_TABS : ALL_TABS, known: false };
+}
+
+/**
+ * True for a phone paired as a door device with nobody signed in: it is the device, not a person's workspace, so only
+ * the door screens are open to it (`doorDeviceMayOpen`).
+ */
+export function useIsDoorDevice(): boolean {
+  const { signedIn } = useApp();
+  return useDoor().phase === "paired" && signedIn === false;
 }
