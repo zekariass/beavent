@@ -17,6 +17,15 @@ public interface AccountControl {
     /** Signs the person out of every device; the account stays as it is. */
     Outcome endSessions(UUID userId, UUID actorUserId, String reason);
 
+    /**
+     * Ends the person's admin-console sessions only (their other apps stay signed in), after a staff role was taken
+     * away. Unlike the actions above this is for staff accounts; the caller (the admin module) decides who may and
+     * writes the audit entry of the role change; this records how many sessions ended.
+     *
+     * @return sessions (families) ended
+     */
+    int endAdminConsoleSessions(UUID userId, UUID actorUserId, String reason);
+
     /** ACTIVE or LOCKED to SUSPENDED, and every session ends. Suspending a suspended account changes nothing. */
     Outcome suspend(UUID userId, UUID actorUserId, String reason);
 

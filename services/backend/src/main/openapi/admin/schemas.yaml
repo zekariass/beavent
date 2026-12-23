@@ -1345,3 +1345,226 @@ SupportSettings:
           type: integer
         pilotMinWeeks:
           type: integer
+StaffGrant:
+  type: object
+  required: [id, roleCode, grantedAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    roleCode:
+      type: string
+      examples: [FINANCE]
+    marketId:
+      $ref: ../common/schemas.yaml#/Uuid
+    marketCode:
+      type: string
+      description: Absent = all markets.
+    grantedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    expiresAt:
+      $ref: ../common/schemas.yaml#/Instant
+StaffMember:
+  type: object
+  required: [userId, status, signInWith, roles]
+  properties:
+    userId:
+      $ref: ../common/schemas.yaml#/Uuid
+    displayName:
+      type: string
+    phone:
+      type: string
+      description: Masked.
+    email:
+      type: string
+      description: Masked.
+    status:
+      type: string
+      description: The account status (extensible).
+    signInWith:
+      type: array
+      description: Where the person's sign-in codes can go (the verified contacts).
+      items:
+        type: string
+        enum: [PHONE, EMAIL]
+    lastActiveAt:
+      $ref: ../common/schemas.yaml#/Instant
+    roles:
+      type: array
+      items:
+        $ref: '#/StaffGrant'
+StaffMemberList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/StaffMember'
+StaffRoleInfo:
+  type: object
+  required: [code, name, permissions]
+  properties:
+    code:
+      type: string
+    name:
+      type: string
+    description:
+      type: string
+    permissions:
+      type: array
+      items:
+        type: string
+StaffRoleList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/StaffRoleInfo'
+StaffInvite:
+  type: object
+  description: Exactly one of `phone`, `email` or `userId`.
+  required: [roleCode, reason]
+  properties:
+    phone:
+      type: string
+      pattern: '^\+[1-9][0-9]{6,14}$'
+      description: The person's verified phone, E.164.
+    email:
+      type: string
+      format: email
+      maxLength: 254
+      description: The person's verified email.
+    userId:
+      $ref: ../common/schemas.yaml#/Uuid
+    roleCode:
+      type: string
+      pattern: '^[A-Z_]{2,40}$'
+      examples: [SUPPORT_AGENT]
+    marketCode:
+      type: string
+      pattern: '^[A-Z]{2,3}$'
+      description: Absent = all markets. Not allowed with `SUPER_ADMIN`.
+    reason:
+      type: string
+      minLength: 5
+      maxLength: 500
+StaffGrantChange:
+  type: object
+  required: [roleCode, reason]
+  properties:
+    roleCode:
+      type: string
+      pattern: '^[A-Z_]{2,40}$'
+    marketCode:
+      type: string
+      pattern: '^[A-Z]{2,3}$'
+      description: Absent = all markets. Not allowed with `SUPER_ADMIN`.
+    reason:
+      type: string
+      minLength: 5
+      maxLength: 500
+StaffRevocation:
+  type: object
+  required: [userId, grantId, sessionsEnded]
+  properties:
+    userId:
+      $ref: ../common/schemas.yaml#/Uuid
+    grantId:
+      $ref: ../common/schemas.yaml#/Uuid
+    sessionsEnded:
+      type: integer
+      description: Admin-console sessions ended (0 when you took away one of your own roles).
+SupportMessages:
+  type: object
+  description: 'Language code to text, for example `{ "am": "...", "en": "..." }`.'
+  additionalProperties:
+    type: string
+    maxLength: 300
+MarketSupportContacts:
+  type: object
+  required: [marketId, marketCode, defaults, marketTimezone]
+  properties:
+    marketId:
+      $ref: ../common/schemas.yaml#/Uuid
+    marketCode:
+      type: string
+    phone:
+      type: string
+    email:
+      type: string
+    hours:
+      type: string
+      description: Local `HH:mm-HH:mm` in the market's time zone; absent = the platform's.
+    days:
+      type: string
+      description: A range such as `MON-SAT`; absent = the platform's.
+    escalation:
+      type: string
+      description: Who support escalates to (staff only; never public).
+    outOfHoursMessage:
+      $ref: '#/SupportMessages'
+    defaults:
+      type: object
+      required: [hours, days, timezone]
+      properties:
+        hours:
+          type: string
+        days:
+          type: string
+        timezone:
+          type: string
+    marketTimezone:
+      type: string
+SupportContactsChange:
+  type: object
+  description: A blank or absent field is removed.
+  required: [reason]
+  properties:
+    phone:
+      type: string
+      pattern: '^$|^\+[1-9][0-9]{6,14}$'
+    email:
+      type: string
+      maxLength: 254
+    hours:
+      type: string
+      pattern: '^$|^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-4]):[0-5][0-9]$'
+    days:
+      type: string
+      pattern: '^$|^(MON|TUE|WED|THU|FRI|SAT|SUN)([-,](MON|TUE|WED|THU|FRI|SAT|SUN))*$'
+    escalation:
+      type: string
+      maxLength: 300
+    outOfHoursMessage:
+      $ref: '#/SupportMessages'
+    reason:
+      type: string
+      minLength: 5
+      maxLength: 500
+PublicSupport:
+  type: object
+  required: [marketCode, hours, days, eventDayHours, timezone]
+  properties:
+    marketCode:
+      type: string
+    phone:
+      type: string
+      description: E.164.
+    email:
+      type: string
+    hours:
+      type: string
+      description: Local `HH:mm-HH:mm` in `timezone`.
+    days:
+      type: string
+      description: A range such as `MON-SAT`.
+    eventDayHours:
+      type: string
+      description: Local `HH:mm-HH:mm`, every day while an event is on sale or running.
+    timezone:
+      type: string
+      description: IANA zone of the hours.
+    outOfHoursMessage:
+      $ref: '#/SupportMessages'

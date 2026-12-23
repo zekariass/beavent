@@ -29,6 +29,92 @@ public final class AdminBodies {
 
     public record StaffMe(UUID userId, List<StaffRole> roles, List<String> permissions) {}
 
+    // --- staff and roles -----------------------------------------------------------------------------------------
+
+    /** One staff role held by a person; {@code marketId} absent = all markets. */
+    public record StaffGrant(
+            UUID id, String roleCode, UUID marketId, String marketCode, Instant grantedAt, Instant expiresAt) {}
+
+    /**
+     * A person with at least one staff role. {@code signInWith}: where their sign-in codes can go ({@code PHONE},
+     * {@code EMAIL}: the verified ones). {@code lastActiveAt}: the latest admin-console sign-in or refresh.
+     */
+    public record StaffMember(
+            UUID userId,
+            String displayName,
+            String phone,
+            String email,
+            String status,
+            List<String> signInWith,
+            Instant lastActiveAt,
+            List<StaffGrant> roles) {}
+
+    public record StaffRoleInfo(String code, String name, String description, List<String> permissions) {}
+
+    /** Exactly one of {@code phone}, {@code email} or {@code userId}; {@code marketCode} absent = all markets. */
+    public record StaffInvite(
+            @Pattern(regexp = "^\\+[1-9][0-9]{6,14}$") String phone,
+
+            @jakarta.validation.constraints.Email @Size(max = 254)
+            String email,
+
+            UUID userId,
+            @NotBlank @Pattern(regexp = "^[A-Z_]{2,40}$") String roleCode,
+            @Pattern(regexp = "^[A-Z]{2,3}$") String marketCode,
+            @NotBlank @Size(min = 5, max = 500) String reason) {}
+
+    public record StaffGrantChange(
+            @NotBlank @Pattern(regexp = "^[A-Z_]{2,40}$") String roleCode,
+            @Pattern(regexp = "^[A-Z]{2,3}$") String marketCode,
+            @NotBlank @Size(min = 5, max = 500) String reason) {}
+
+    public record StaffRevocation(UUID userId, UUID grantId, int sessionsEnded) {}
+
+    // --- support contacts -------------------------------------------------------------------------------------
+
+    /** The platform's support hours (configuration) that apply when a market sets none. */
+    public record SupportDefaults(String hours, String days, String timezone) {}
+
+    public record MarketSupportContacts(
+            UUID marketId,
+            String marketCode,
+            String phone,
+            String email,
+            String hours,
+            String days,
+            String escalation,
+            Map<String, String> outOfHoursMessage,
+            SupportDefaults defaults,
+            String marketTimezone) {}
+
+    /** Blank or absent fields are removed; hours and days then fall back to the platform's. */
+    public record SupportContactsChange(
+            @Pattern(regexp = "^$|^\\+[1-9][0-9]{6,14}$") String phone,
+
+            @jakarta.validation.constraints.Email @Size(max = 254)
+            String email,
+
+            @Pattern(regexp = "^$|^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-4]):[0-5][0-9]$")
+            String hours,
+
+            @Pattern(regexp = "^$|^(MON|TUE|WED|THU|FRI|SAT|SUN)([-,](MON|TUE|WED|THU|FRI|SAT|SUN))*$")
+            String days,
+
+            @Size(max = 300) String escalation,
+            Map<String, String> outOfHoursMessage,
+            @NotBlank @Size(min = 5, max = 500) String reason) {}
+
+    /** Public support information for a market (no internal fields). */
+    public record PublicSupport(
+            String marketCode,
+            String phone,
+            String email,
+            String hours,
+            String days,
+            String eventDayHours,
+            String timezone,
+            Map<String, String> outOfHoursMessage) {}
+
     public record OrgSummary(
             UUID id,
             String slug,
