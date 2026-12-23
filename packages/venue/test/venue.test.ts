@@ -569,6 +569,11 @@ test("an inbox item leads to the page of what it is about", () => {
   assert.equal(inboxAppRoute({ type: "WAITLIST", id }), `/waitlist/${id}`);
   assert.equal(inboxAppRoute({ type: "REVIEWS" }), "/reviews");
   assert.equal(inboxAppRoute({ type: "BUSINESS_APPOINTMENT", id, orgId }), null);
+  assert.equal(inboxAppRoute({ type: "VENDOR_REQUEST", id }), `/quote-request/${id}`);
+  assert.equal(inboxAppRoute({ type: "VENDOR_BOOKING", id }), `/vendor-booking/${id}`);
+  assert.equal(inboxAppRoute({ type: "VENDOR_BOOKING" }), null);
+  // A type this version does not know has no link, rather than an error.
+  assert.equal(inboxAppRoute({ type: "SOMETHING_NEW", id }), null);
   assert.equal(inboxAppRoute(undefined), null);
 });
 

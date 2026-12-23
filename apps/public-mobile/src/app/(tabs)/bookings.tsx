@@ -9,6 +9,7 @@ import {
   ListRow,
   Section,
   Screen,
+  ScopeTabs,
   ScreenTitle,
   SkeletonRows,
   Text,
@@ -21,8 +22,11 @@ import { useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { InlineSignIn } from "@/components/account/inline-sign-in";
+import { QuotesScope } from "@/components/vendors/quotes-scope";
+import { isUpcoming, VendorBookingsSection } from "@/components/vendors/vendor-bookings-section";
 import { TicketsSection } from "@/components/wallet/tickets-section";
 import { useMenuNames } from "@/hooks/use-menu-names";
+import { useMyQuotes, useMyVendorBookings } from "@/vendors/use-quotes";
 import { splitTickets } from "@/wallet/model.ts";
 import { useWallet } from "@/wallet/use-wallet.ts";
 
@@ -38,6 +42,10 @@ export default function BookingsScreen() {
   const { t, signedIn, api, language } = useApp();
   const router = useRouter();
   const [past, setPast] = useState(false);
+  // Event services: what was booked, and the quotes still being decided (a second scope, V-05).
+  const [scope, setScope] = useState<"bookings" | "quotes">("bookings");
+  const { quotes, reload: reloadQuotes } = useMyQuotes();
+  const vendorBookings = useMyVendorBookings();
   const [items, setItems] = useState<Schemas["MyAppointment"][] | null | "error">(null);
   // The appointments request got no answer at all (no connection), as opposed to the server refusing.
   const [unreachable, setUnreachable] = useState(false);
@@ -87,6 +95,9 @@ export default function BookingsScreen() {
     .sort((a, b) => (past ? b.start.localeCompare(a.start) : a.start.localeCompare(b.start)));
   const tickets =
     splitTickets(wallet.entries, past, wallet.now).length + (past ? 0 : wallet.offers.length);
+  const vendorShown = (vendorBookings?.items ?? []).filter(
+    (b) => isUpcoming(b, vendorBookings!.at) !== past,
+  );
   const names = useMenuNames(shown.flatMap((a) => (a.place ? [a.place] : [])));
   const days = new Map<string, Schemas["MyAppointment"][]>();
   for (const a of shown) {
@@ -103,10 +114,29 @@ export default function BookingsScreen() {
   return (
     <Screen inTabs>
       <ScreenTitle>{t("nav.bookings")}</ScreenTitle>
+      {signedIn ? (
+        <ScopeTabs
+          label={t("eventServices.scope.label")}
+          value={scope}
+          onChange={setScope}
+          tabs={[
+            { value: "bookings", label: t("eventServices.scope.bookings") },
+            {
+              value: "quotes",
+              label:
+                quotes.status === "ready" && quotes.count > 0
+                  ? t("eventServices.scope.quotes", { count: quotes.count })
+                  : t("eventServices.scope.quotesNone"),
+            },
+          ]}
+        />
+      ) : null}
       {signedIn === null ? (
         <SkeletonRows />
       ) : !signedIn ? (
         <InlineSignIn title={t("bookings.signedOut.title")} body={t("bookings.signedOut.body")} />
+      ) : scope === "quotes" ? (
+        <QuotesScope quotes={quotes} onRetry={reloadQuotes} />
       ) : (
         <>
           <View style={{ flexDirection: "row", gap: space[2] }}>
@@ -122,6 +152,13 @@ export default function BookingsScreen() {
             />
           </View>
           <TicketsSection wallet={wallet} past={past} />
+          {vendorBookings ? (
+            <VendorBookingsSection
+              bookings={vendorBookings.items}
+              past={past}
+              now={vendorBookings.at}
+            />
+          ) : null}
           {items === "error" ? (
             // Tickets above still show from the phone; only the appointments could not be loaded.
             <View style={{ gap: space[3] }}>
@@ -136,7 +173,7 @@ export default function BookingsScreen() {
           ) : items === null ? (
             <SkeletonRows />
           ) : shown.length === 0 ? (
-            tickets > 0 || !wallet.settled ? null : (
+            tickets > 0 || vendorShown.length > 0 || !wallet.settled ? null : (
               <View style={{ gap: space[4] }}>
                 <EmptyState
                   title={past ? t("account.bookings.emptyPast") : t("bookings.empty.title")}

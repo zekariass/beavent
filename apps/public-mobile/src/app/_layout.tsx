@@ -76,6 +76,12 @@ function Shell() {
           name="checkout/[organizer]/[event]/index"
           options={{ presentation: "fullScreenModal" }}
         />
+        {/* Asking vendors for a quote is a flow over the vendor page (DD3); "booked" is its end. */}
+        <Stack.Screen name="quote-request/new" options={{ presentation: "fullScreenModal" }} />
+        <Stack.Screen
+          name="vendor-booking/[id]/booked"
+          options={{ presentation: "fullScreenModal", headerShown: false }}
+        />
       </Stack>
     </ThemeProvider>
   );

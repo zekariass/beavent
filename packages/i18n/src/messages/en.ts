@@ -3,6 +3,7 @@
 import { sitePagesEn } from "./site-pages.en.ts";
 import { vendorsBusinessEn } from "./vendors-business.en.ts";
 import { consoleAccessEn } from "./console-access.en.ts";
+import { vendorsConsumerEn } from "./vendors-consumer.en.ts";
 
 export const en = {
   "app.name": "Beavent",
@@ -3909,6 +3910,7 @@ export const en = {
   // vendors (business): the vendor side of the event-vendor marketplace in the business app.
   ...vendorsBusinessEn,
   ...consoleAccessEn,
+  ...vendorsConsumerEn,
   ...sitePagesEn,
 } as const;
 

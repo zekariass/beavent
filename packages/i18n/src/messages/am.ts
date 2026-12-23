@@ -2,6 +2,7 @@ import type { Catalogue } from "./en.ts";
 import { sitePagesAm } from "./site-pages.am.ts";
 import { vendorsBusinessAm } from "./vendors-business.am.ts";
 import { consoleAccessAm } from "./console-access.am.ts";
+import { vendorsConsumerAm } from "./vendors-consumer.am.ts";
 
 // Amharic (complete for the shells). Copy to be reviewed by a native-speaking editor before launch.
 export const am: Catalogue = {
@@ -3727,5 +3728,6 @@ export const am: Catalogue = {
   // vendors (business): the vendor side of the event-vendor marketplace in the business app.
   ...vendorsBusinessAm,
   ...consoleAccessAm,
+  ...vendorsConsumerAm,
   ...sitePagesAm,
 };
