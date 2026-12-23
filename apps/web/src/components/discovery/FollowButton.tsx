@@ -49,7 +49,7 @@ export function FollowButton({
         {following ? t("follow.following") : t("follow.add")}
       </button>
       {asking ? (
-        <div className="w-72 rounded-lg border border-border-strong bg-background p-4">
+        <div className="w-72 rounded-md border border-border-strong bg-surface-raised p-4">
           <PhoneSignIn
             language={language}
             onSignedIn={() => {

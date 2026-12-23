@@ -6,9 +6,9 @@ import { useState, useTransition } from "react";
 import { saveCustomerName, sendSignInCode, verifySignIn } from "@/lib/customer/actions";
 
 const input =
-  "bv-type-body min-h-12 w-full rounded-lg border border-border-strong bg-background px-3 text-fg focus-visible:outline-2 focus-visible:outline-focus";
+  "bv-type-body min-h-12 w-full rounded-md border border-border-strong bg-surface-raised px-3 text-fg focus-visible:outline-2 focus-visible:outline-focus";
 const primary =
-  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-surface disabled:text-fg-subtle";
+  "bv-type-label inline-flex min-h-13 w-full items-center justify-center rounded-md bg-brand-gradient px-5 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-none disabled:bg-surface disabled:text-fg-subtle";
 
 /**
  * Inline sign-in by phone code (DD10): no separate screen, no password. Someone new then says what to call them (C-6
@@ -131,14 +131,22 @@ export function PhoneSignIn({
           <p className="bv-type-body text-fg-muted">{t("booking.signIn.intro")}</p>
           <label className="flex flex-col gap-2">
             <span className="bv-type-label text-fg">{t("booking.signIn.phone")}</span>
-            <input
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              inputMode="tel"
-              autoComplete="tel"
-              placeholder="09…"
-              className={input}
-            />
+            <span className="flex min-h-12 items-center rounded-md border border-border-strong bg-surface-raised focus-within:outline-2 focus-within:outline-focus">
+              <span
+                aria-hidden="true"
+                className="bv-type-body border-e border-border px-3 text-fg-muted"
+              >
+                +251
+              </span>
+              <input
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="0911 23 45 67"
+                className="bv-type-body min-h-12 min-w-0 flex-1 bg-transparent px-3 text-fg placeholder:text-fg-subtle focus-visible:outline-none"
+              />
+            </span>
           </label>
           <button
             type="button"

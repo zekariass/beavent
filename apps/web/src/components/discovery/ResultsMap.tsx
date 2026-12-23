@@ -31,9 +31,9 @@ const STYLE: string | StyleSpecification = process.env.NEXT_PUBLIC_MAP_STYLE_URL
 const ADDIS: [number, number] = [38.7578, 9.0108];
 
 const PIN =
-  "bv-type-label min-h-10 min-w-10 cursor-pointer rounded-full border border-border-strong bg-background px-3 font-semibold text-fg hover:border-primary focus-visible:outline-2 focus-visible:outline-focus";
+  "bv-type-label min-h-10 min-w-10 cursor-pointer rounded-full bg-surface-raised px-3 font-semibold text-fg shadow-raised hover:ring-2 hover:ring-primary focus-visible:outline-2 focus-visible:outline-focus";
 const PIN_SELECTED =
-  "bv-type-label min-h-10 min-w-10 cursor-pointer rounded-full border border-primary bg-primary px-3 font-semibold text-on-primary focus-visible:outline-2 focus-visible:outline-focus";
+  "bv-type-label min-h-10 min-w-10 cursor-pointer rounded-full bg-primary px-3 font-semibold text-on-primary shadow-raised focus-visible:outline-2 focus-visible:outline-focus";
 
 /**
  * The places of a search on a map (S-03): a pill with the "from" price for each place, a card for the chosen one, and
@@ -157,14 +157,14 @@ export function ResultsMap({
     <div
       role="region"
       aria-label={t("map.label")}
-      className="bv-map relative size-full overflow-hidden rounded-lg border border-border bg-surface"
+      className="bv-map relative size-full overflow-hidden rounded-xl bg-surface"
     >
       <div ref={container} className="size-full" />
       {moved ? (
         <button
           type="button"
           onClick={searchHere}
-          className="bv-type-label absolute start-1/2 top-3 inline-flex min-h-12 -translate-x-1/2 items-center rounded-full border border-border-strong bg-background px-5 font-semibold text-fg hover:border-primary focus-visible:outline-2 focus-visible:outline-focus rtl:translate-x-1/2"
+          className="bv-type-label absolute start-1/2 top-3 inline-flex min-h-12 -translate-x-1/2 items-center rounded-full bg-surface-raised px-5 font-semibold text-fg shadow-raised hover:ring-2 hover:ring-primary focus-visible:outline-2 focus-visible:outline-focus rtl:translate-x-1/2"
         >
           {t("map.searchArea")}
         </button>
@@ -172,27 +172,27 @@ export function ResultsMap({
       {pins && pins.pins.length === 0 ? (
         <p
           role="status"
-          className="bv-type-label absolute start-3 bottom-10 rounded-lg bg-background px-3 py-2 text-fg"
+          className="bv-type-label absolute start-3 bottom-10 rounded-lg bg-surface-raised px-3 py-2 shadow-raised text-fg"
         >
           {t("map.noPlaces")}
         </p>
       ) : pins?.truncated ? (
         <p
           role="status"
-          className="bv-type-label absolute start-3 bottom-10 rounded-lg bg-background px-3 py-2 text-fg-muted"
+          className="bv-type-label absolute start-3 bottom-10 rounded-lg bg-surface-raised px-3 py-2 shadow-raised text-fg-muted"
         >
           {t("map.truncated")}
         </p>
       ) : null}
       {chosen ? (
-        <div className="absolute inset-x-3 bottom-10 flex items-center gap-3 rounded-lg border border-border-strong bg-background p-3 sm:inset-x-auto sm:end-3 sm:w-80">
+        <div className="absolute inset-x-3 bottom-10 flex items-center gap-3 rounded-lg bg-surface-raised p-3 shadow-overlay sm:inset-x-auto sm:end-3 sm:w-80">
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="bv-type-body truncate font-semibold text-fg">{chosen.title}</span>
             <span className="bv-type-label text-fg-muted">{pinLabel(chosen, language)}</span>
           </div>
           <a
             href={`/${language}${chosen.kind === "EVENT" ? "/e" : "/b"}${chosen.path}`}
-            className="bv-type-button inline-flex min-h-12 items-center rounded-lg bg-primary px-4 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
+            className="bv-type-button inline-flex min-h-12 items-center rounded-md bg-brand-gradient px-4 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-focus"
           >
             {t("map.view")}
           </a>

@@ -50,7 +50,7 @@ export async function TicketScreen({
         {t("events.ticket.back")}
       </Link>
       <header className="flex flex-col gap-1">
-        <h1 className="bv-type-title1 text-fg">{event.title}</h1>
+        <h1 className="bv-display-m">{event.title}</h1>
         <p className="bv-type-body text-fg-muted">{when}</p>
       </header>
 

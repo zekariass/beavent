@@ -49,7 +49,7 @@ export function NoResults({
           </ul>
           <Link
             href={href({})}
-            className="bv-type-button inline-flex min-h-12 items-center rounded-lg border border-border-strong px-5 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus"
+            className="bv-type-button inline-flex min-h-12 items-center rounded-md border border-border-strong bg-surface-raised px-5 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus"
           >
             {t("filter.clear")}
           </Link>

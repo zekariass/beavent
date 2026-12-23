@@ -25,12 +25,10 @@ export default async function StopPage({ params }: PageProps<"/[lang]/u/[token]"
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path={`/u/${token}`} />
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-4 pb-12 sm:px-6">
+      <main className="bv-column flex flex-1 flex-col gap-4 pt-8 pb-12">
         {data ? (
           <>
-            <h1 className="bv-type-title1 text-fg">
-              {t("stop.title", { business: data.business })}
-            </h1>
+            <h1 className="bv-display-m">{t("stop.title", { business: data.business })}</h1>
             <p className="bv-type-body max-w-prose text-fg-muted">
               {t("stop.body", { business: data.business })}
             </p>

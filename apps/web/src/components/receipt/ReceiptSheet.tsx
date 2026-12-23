@@ -30,10 +30,10 @@ export function ReceiptSheet({
   return (
     <article
       aria-label={t("receipt.number", { number: receipt.number })}
-      className="mx-auto flex w-full max-w-sm flex-col gap-4 text-fg"
+      className="flex w-full flex-col gap-4 text-fg"
     >
-      <header className="flex flex-col gap-1 text-center">
-        <h1 className="bv-type-title2">{receipt.business}</h1>
+      <header className="flex flex-col gap-1">
+        <h2 className="bv-type-title1">{receipt.business}</h2>
         {receipt.location && receipt.location !== receipt.business ? (
           <p className="bv-type-body">{receipt.location}</p>
         ) : null}
@@ -60,9 +60,9 @@ export function ReceiptSheet({
         </p>
       </section>
 
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col divide-y divide-border">
         {rows.map((l, i) => (
-          <li key={i} className="flex items-baseline justify-between gap-4">
+          <li key={i} className="flex items-baseline justify-between gap-4 py-3">
             <span className="bv-type-body">
               {l.description}
               {l.quantity > 1 ? ` × ${l.quantity}` : ""}
@@ -115,7 +115,7 @@ export function ReceiptSheet({
           ))}
         </ul>
       </section>
-      <p className="bv-type-body text-center text-fg-muted">{t("receipt.thanks")}</p>
+      <p className="bv-type-caption text-fg-muted">{t("receipt.thanks")}</p>
     </article>
   );
 }

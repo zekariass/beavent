@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { scriptOf } from "@beavent/i18n";
 import { routeLanguage, SITE_LANGUAGES, translator } from "@/lib/i18n";
+import { SiteFooter } from "@/components/SiteFooter";
 import { fontVariables } from "@/lib/fonts";
 import "@/app/globals.css";
 
@@ -26,7 +27,10 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
       data-script={scriptOf(language)}
       className={`${fontVariables} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        {children}
+        <SiteFooter />
+      </body>
     </html>
   );
 }

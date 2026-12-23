@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { PhoneSignIn } from "@/components/customer/PhoneSignIn";
 import { RetryButton } from "@/components/customer/RetryButton";
 import { TicketList, splitTickets } from "@/components/events/TicketList";
+import { Icon } from "@/components/Icon";
 import { SiteHeader } from "@/components/SiteHeader";
 import { customerApi } from "@/lib/customer/session";
 import { routeLanguage, translator } from "@/lib/i18n";
@@ -11,8 +12,10 @@ import { routeLanguage, translator } from "@/lib/i18n";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 const tab = (active: boolean) =>
-  `bv-type-label inline-flex min-h-12 flex-1 items-center justify-center rounded-lg ${
-    active ? "bg-background text-fg ring-1 ring-border-strong" : "text-fg-muted hover:text-fg"
+  `bv-type-label inline-flex min-h-12 items-center justify-center rounded-full border px-4 focus-visible:outline-2 focus-visible:outline-focus ${
+    active
+      ? "border-primary bg-primary-subtle text-fg"
+      : "border-border-strong bg-surface-raised text-fg hover:border-primary"
   }`;
 
 /**
@@ -40,11 +43,12 @@ export default async function TicketsPage({
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path="/account/tickets" />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
-        <h1 className="bv-type-title1 text-fg">{t("events.tickets.title")}</h1>
+      <main className="bv-column max-w-4xl flex flex-1 flex-col gap-6 py-6">
+        {signedIn ? <h1 className="bv-display-m">{t("events.tickets.title")}</h1> : null}
         {!signedIn ? (
-          <section className="flex flex-col gap-4">
-            <p className="bv-type-title2 text-fg">{t("events.tickets.signedOut")}</p>
+          <section className="mx-auto flex w-full max-w-md flex-col gap-5 py-8">
+            <h2 className="bv-display-m">{t("bookings.signedOut.title")}</h2>
+            <p className="bv-type-body text-lg text-fg-muted">{t("bookings.signedOut.body")}</p>
             <PhoneSignIn language={language} />
           </section>
         ) : failed ? (
@@ -59,30 +63,38 @@ export default async function TicketsPage({
           <>
             {offers.length > 0 ? (
               <section className="flex flex-col gap-2">
-                <h2 className="bv-type-title2 text-fg">{t("events.tickets.offers")}</h2>
+                <h2 className="bv-type-title1 text-fg">{t("events.tickets.offers")}</h2>
                 <ul className="divide-y divide-border border-y border-border">
                   {offers.map((o) => (
                     <li key={o.id}>
                       <Link
                         href={`/${language}/tickets/transfer/${o.id}`}
-                        className="flex min-h-16 flex-col justify-center gap-1 py-3 focus-visible:outline-2 focus-visible:outline-focus"
+                        className="flex min-h-16 items-center gap-3 py-3 focus-visible:outline-2 focus-visible:outline-focus"
                       >
-                        <span className="bv-type-body text-fg">
-                          {o.fromName
-                            ? t("events.tickets.offers.from", { name: o.fromName })
-                            : t("events.tickets.offers.someone")}
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-primary"
+                        >
+                          <Icon name="gift" size={18} />
                         </span>
-                        <span className="bv-type-caption text-fg-muted">{o.event.title}</span>
+                        <span className="flex min-w-0 flex-1 flex-col gap-1">
+                          <span className="bv-type-body text-fg">
+                            {o.fromName
+                              ? t("events.tickets.offers.from", { name: o.fromName })
+                              : t("events.tickets.offers.someone")}
+                          </span>
+                          <span className="bv-type-caption text-fg-muted">{o.event.title}</span>
+                        </span>
+                        <span className="shrink-0 text-fg-muted">
+                          <Icon name="chevronRight" size={18} />
+                        </span>
                       </Link>
                     </li>
                   ))}
                 </ul>
               </section>
             ) : null}
-            <nav
-              className="flex gap-1 rounded-lg bg-surface p-1"
-              aria-label={t("events.tickets.title")}
-            >
+            <nav className="flex gap-2" aria-label={t("events.tickets.title")}>
               <Link
                 href={`/${language}/account/tickets`}
                 aria-current={!past ? "page" : undefined}
@@ -110,7 +122,7 @@ export default async function TicketsPage({
                     </p>
                     <Link
                       href={`/${language}/search`}
-                      className="bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                      className="bv-type-label inline-flex min-h-12 items-center justify-center rounded-md bg-brand-gradient px-5 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
                       {t("events.tickets.browse")}
                     </Link>

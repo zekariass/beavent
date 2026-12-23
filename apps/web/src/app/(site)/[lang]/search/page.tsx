@@ -42,12 +42,10 @@ export default async function SearchPage({ params, searchParams }: Props) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path={`/search${query ? `?${query}` : ""}`} />
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 pb-12 sm:px-6">
-        <h1 className="bv-type-title1 text-fg">
-          {filters.q ? `“${filters.q}”` : t("search.title")}
-        </h1>
+      <main className="bv-container flex flex-1 flex-col gap-5 pt-8 pb-16">
+        <h1 className="bv-display-m">{filters.q ? `“${filters.q}”` : t("search.title")}</h1>
         <SearchBar language={language} filters={filters} city={city} areas={areas} compact />
-        <nav aria-label={t("search.scope.label")} className="flex gap-2 border-b border-border">
+        <nav aria-label={t("search.scope.label")} className="flex gap-2">
           {(["places", "events"] as const).map((scope) => {
             const current = (filters.scope ?? "places") === scope;
             return (
@@ -62,10 +60,10 @@ export default async function SearchPage({ params, searchParams }: Props) {
                   }),
                 )}
                 aria-current={current ? "page" : undefined}
-                className={`bv-type-label -mb-px inline-flex min-h-12 items-center border-b-2 px-3 focus-visible:outline-2 focus-visible:outline-focus ${
+                className={`bv-type-label inline-flex min-h-12 items-center rounded-full border px-4 focus-visible:outline-2 focus-visible:outline-focus ${
                   current
-                    ? "border-primary text-fg"
-                    : "border-transparent text-fg-muted hover:text-fg"
+                    ? "border-primary bg-primary-subtle text-fg"
+                    : "border-border-strong bg-surface-raised text-fg hover:border-primary"
                 }`}
               >
                 {t(`search.scope.${scope}`)}
@@ -83,7 +81,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
             name: a.name,
           }))}
         />
-        <p aria-live="polite" className="bv-type-label text-fg-muted">
+        <p aria-live="polite" className="bv-type-caption text-fg-muted">
           {t("results.count", { count: page.total ?? page.items.length })}
         </p>
         {page.items.length === 0 ? (

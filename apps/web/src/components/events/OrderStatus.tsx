@@ -5,6 +5,7 @@ import { eventStartText, price } from "@beavent/venue";
 import { eventText } from "@/lib/event-text";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Icon } from "@/components/Icon";
 import { PhoneSignIn } from "@/components/customer/PhoneSignIn";
 import { ClaimGuestOrders } from "@/components/events/ClaimGuestOrders";
 import {
@@ -206,11 +207,19 @@ export function OrderStatus({
 
   return (
     <>
-      <section className="flex flex-col gap-3">
-        <h1 className="bv-type-title1 text-fg" role="status">
+      <section className="flex flex-col gap-4">
+        {confirmed ? (
+          <span
+            aria-hidden="true"
+            className="inline-flex size-14 items-center justify-center rounded-full bg-success-subtle text-success"
+          >
+            <Icon name="circleCheck" size={28} />
+          </span>
+        ) : null}
+        <h1 className="bv-display-m" role="status">
           {heading}
         </h1>
-        <p className="bv-type-body text-fg-muted">{body}</p>
+        <p className="bv-type-body text-lg text-fg-muted">{body}</p>
         {pending && !asking && expiresAt ? (
           <>
             {/* HoldTimer (COMPONENT 6.20): a tabular countdown, in the warning fill for the last two minutes. */}
@@ -242,10 +251,10 @@ export function OrderStatus({
         ) : null}
       </section>
 
-      <section className="flex flex-col gap-1 border-y border-border py-3">
+      <section className="flex flex-col gap-1 border-y border-border py-4">
         {event ? (
           <>
-            <span className="bv-type-body-strong text-fg">{event.title}</span>
+            <span className="bv-type-title2 text-fg">{event.title}</span>
             <span className="bv-type-body text-fg">
               {eventStartText(event.startsAt, event.timezone, language)}
               {event.slotLabel ? ` · ${event.slotLabel}` : ""}
@@ -398,14 +407,23 @@ export function OrderStatus({
       </section>
 
       {mode === "guest" ? (
-        <section className="flex flex-col gap-3 border-t border-border pt-4">
-          <p className="bv-type-caption text-fg-muted">{t("events.order.guest")}</p>
+        <section className="flex flex-col gap-3 rounded-lg bg-info-subtle p-4">
+          <p className="bv-type-body flex gap-3 text-fg">
+            <span className="mt-0.5 text-info">
+              <Icon name="info" size={18} />
+            </span>
+            {t("events.order.guest")}
+          </p>
           {signedIn ? (
             <ClaimGuestOrders language={language} intro={t("events.claim.banner")} />
           ) : openSignIn ? (
             <PhoneSignIn language={language} />
           ) : (
-            <button type="button" className={quietClass} onClick={() => setOpenSignIn(true)}>
+            <button
+              type="button"
+              className={`${primaryClass} self-start`}
+              onClick={() => setOpenSignIn(true)}
+            >
               {t("events.order.signIn")}
             </button>
           )}

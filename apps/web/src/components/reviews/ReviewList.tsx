@@ -64,7 +64,7 @@ export function ReviewList({
           type="button"
           onClick={more}
           disabled={pending}
-          className="bv-type-button inline-flex min-h-12 items-center self-start rounded-lg border border-border-strong px-5 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-50"
+          className="bv-type-button inline-flex min-h-12 items-center self-start rounded-md border border-border-strong bg-surface-raised px-5 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-50"
         >
           {t("reviews.more")}
         </button>
