@@ -33,7 +33,7 @@ export default async function AppointmentFormPage({
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path={`/account/bookings/${appointmentId}/forms/${formId}`} />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
+      <main className="bv-column max-w-4xl flex flex-1 flex-col gap-6 py-6">
         <Link
           href={back}
           className="bv-type-label inline-flex min-h-12 items-center self-start text-fg-muted hover:text-fg"
@@ -42,7 +42,7 @@ export default async function AppointmentFormPage({
         </Link>
         <div className="flex flex-col gap-2">
           <p className="bv-type-label text-fg-muted">{appointment.data.place?.businessName}</p>
-          <h1 className="bv-type-title1 text-fg">{localized(form.title, language)}</h1>
+          <h1 className="bv-display-m">{localized(form.title, language)}</h1>
           {form.intro && Object.keys(form.intro).length > 0 ? (
             <p className="bv-type-body text-fg">{localized(form.intro, language)}</p>
           ) : null}

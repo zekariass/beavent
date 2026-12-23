@@ -32,7 +32,7 @@ export function StopForm({
         onClick={() =>
           start(async () => setState((await stopMessages(language, token)) ? "done" : "error"))
         }
-        className="bv-type-button inline-flex min-h-12 items-center rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-50"
+        className="bv-type-button inline-flex min-h-12 items-center rounded-md bg-brand-gradient px-5 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-50"
       >
         {t("stop.button")}
       </button>

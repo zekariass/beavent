@@ -52,7 +52,7 @@ export function OpenTicketLink({ language }: { language: Language }) {
   }
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="bv-type-title1 text-fg">{t("events.open.error.title")}</h1>
+      <h1 className="bv-display-m">{t("events.open.error.title")}</h1>
       <p className="bv-type-body text-fg-muted">{t("events.open.error.body")}</p>
       <PhoneSignIn language={language} />
       <a href={`/${language}/account/tickets`} className={quietClass}>

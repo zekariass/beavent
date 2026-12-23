@@ -63,7 +63,7 @@ export default async function BusinessPage({ params }: Props) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path={`/b/${business}`} />
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-4 pb-12 sm:px-6">
+      <main className="bv-column flex flex-1 flex-col gap-8 pt-8 pb-12">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-start">
           <PlaceImage
             url={brand.logoUrl}
@@ -72,7 +72,7 @@ export default async function BusinessPage({ params }: Props) {
             className="size-20 shrink-0 rounded-full"
           />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <h1 className="bv-type-display text-fg">{brand.name}</h1>
+            <h1 className="bv-display-m">{brand.name}</h1>
             <p className="bv-type-label text-fg-muted">
               {[
                 pick(brand.category, language),

@@ -21,9 +21,9 @@ const chip = (on: boolean) =>
       : "border-border-strong text-fg hover:bg-surface"
   }`;
 const input =
-  "min-h-12 w-full rounded-lg border border-border-strong bg-background px-3 py-2 text-base text-fg outline-none focus:border-primary focus:ring-1 focus:ring-primary";
+  "min-h-12 w-full rounded-md border border-border-strong bg-surface-raised px-3 py-2 text-base text-fg outline-none focus:border-primary focus:ring-1 focus:ring-primary";
 const primary =
-  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-focus disabled:bg-surface disabled:text-fg-subtle";
+  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-md bg-brand-gradient px-5 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-focus disabled:bg-none disabled:bg-surface disabled:text-fg-subtle";
 
 /** The S-15 join form: service, professional, days (two weeks, up to seven), times of day; sign-in inline (DD10). */
 export function WaitlistJoin({

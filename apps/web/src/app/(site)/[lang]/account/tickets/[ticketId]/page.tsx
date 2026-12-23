@@ -31,7 +31,7 @@ export default async function TicketPage({
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path={`/account/tickets/${ticketId}`} />
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
+      <main className="bv-column max-w-4xl flex flex-1 flex-col gap-6 py-6">
         {ticket ? (
           <TicketScreen
             language={language}
@@ -41,7 +41,7 @@ export default async function TicketPage({
           />
         ) : (
           <section className="flex flex-col gap-3">
-            <h1 className="bv-type-title1 text-fg">
+            <h1 className="bv-display-m">
               {signedIn ? t("events.ticket.unreachable.title") : t("events.tickets.signedOut")}
             </h1>
             {signedIn ? (

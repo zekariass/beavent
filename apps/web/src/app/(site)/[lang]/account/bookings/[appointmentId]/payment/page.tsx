@@ -36,7 +36,7 @@ export default async function PaymentPage({
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path={`/account/bookings/${a.id}/payment`} />
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
+      <main className="bv-column max-w-4xl flex flex-1 flex-col gap-6 py-8">
         <PaymentStatus
           language={language}
           outcome={outcome}

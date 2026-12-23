@@ -2,6 +2,7 @@ import type { Language } from "@beavent/i18n";
 import { localized } from "@beavent/i18n";
 import { eventStartText } from "@beavent/venue";
 import Link from "next/link";
+import { Icon } from "@/components/Icon";
 import type { Ticket } from "@/lib/events/tickets";
 import { translator } from "@/lib/i18n";
 
@@ -61,7 +62,7 @@ export function TicketList({
         const event = group[0]!.event;
         return (
           <section key={event.occurrenceId} className="flex flex-col gap-2">
-            <h2 className="bv-type-title2 text-fg">{event.title}</h2>
+            <h2 className="bv-type-title1 text-fg">{event.title}</h2>
             <p className="bv-type-caption text-fg-muted">
               {eventStartText(event.startsAt, event.timezone, language)}
             </p>
@@ -70,15 +71,26 @@ export function TicketList({
                 <li key={ticket.id}>
                   <Link
                     href={href(ticket)}
-                    className="flex min-h-16 flex-col justify-center gap-1 py-3 focus-visible:outline-2 focus-visible:outline-focus"
+                    className="flex min-h-16 items-center gap-3 py-3 focus-visible:outline-2 focus-visible:outline-focus"
                   >
-                    <span className="bv-type-body text-fg">
-                      {localized(ticket.ticketType.name, language)}
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-primary"
+                    >
+                      <Icon name="ticket" size={18} />
                     </span>
-                    <span className="bv-type-caption text-fg-muted">
-                      <span className="tabular-nums">{ticket.serial}</span>
-                      {" · "}
-                      {stateText(ticket, t)}
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="bv-type-body text-fg">
+                        {localized(ticket.ticketType.name, language)}
+                      </span>
+                      <span className="bv-type-caption text-fg-muted">
+                        <span className="tabular-nums">{ticket.serial}</span>
+                        {" · "}
+                        {stateText(ticket, t)}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-fg-muted">
+                      <Icon name="chevronRight" size={18} />
                     </span>
                   </Link>
                 </li>

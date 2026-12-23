@@ -37,8 +37,8 @@ export default async function GiftCardsPage({ params }: Props) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path={`/b/${business}/${location}/gift-cards`} />
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
-        <h1 className="bv-type-title1 text-fg">
+      <main className="bv-column flex flex-1 flex-col gap-6 py-8">
+        <h1 className="bv-display-m">
           {t("giftcards.buy.title", { business: venue.businessName })}
         </h1>
         {offer?.available ? (

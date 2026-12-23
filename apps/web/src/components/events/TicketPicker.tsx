@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
 import type { Schemas } from "@beavent/api-client";
 import { createTranslator, type Language } from "@beavent/i18n";
 import { money, parse, toPlainAmount } from "@beavent/money";
@@ -615,9 +616,9 @@ export function TicketPicker({
     <section
       id="tickets"
       aria-labelledby="tickets-title"
-      className="flex scroll-mt-4 flex-col gap-3"
+      className="flex scroll-mt-4 flex-col gap-3 rounded-xl bg-surface-raised p-5 shadow-raised sm:p-6"
     >
-      <h2 id="tickets-title" className="bv-type-title2 text-fg">
+      <h2 id="tickets-title" className="bv-type-title1 text-fg">
         {t("event.tickets")}
       </h2>
       {showDate ? (
@@ -726,9 +727,9 @@ export function TicketPicker({
                         aria-label={t("events.checkout.fewer", { name: label })}
                         disabled={q === 0}
                         onClick={() => setQuantity(x, q <= min ? 0 : q - 1)}
-                        className="bv-type-title2 inline-flex size-12 items-center justify-center rounded-lg border border-border-strong text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus disabled:border-border disabled:text-fg-subtle"
+                        className="bv-type-title2 inline-flex size-12 items-center justify-center rounded-full border border-border-strong bg-surface-raised text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus disabled:border-border disabled:text-fg-subtle"
                       >
-                        <span aria-hidden="true">−</span>
+                        <Icon name="minus" size={18} />
                       </button>
                       <output
                         aria-live="polite"
@@ -741,9 +742,9 @@ export function TicketPicker({
                         aria-label={t("events.checkout.more", { name: label })}
                         disabled={full}
                         onClick={() => setQuantity(x, q === 0 ? min : q + 1)}
-                        className="bv-type-title2 inline-flex size-12 items-center justify-center rounded-lg border border-border-strong text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus disabled:border-border disabled:text-fg-subtle"
+                        className="bv-type-title2 inline-flex size-12 items-center justify-center rounded-full border border-border-strong bg-surface-raised text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus disabled:border-border disabled:text-fg-subtle"
                       >
-                        <span aria-hidden="true">+</span>
+                        <Icon name="plus" size={18} />
                       </button>
                     </div>
                   ) : null}
@@ -866,7 +867,7 @@ export function TicketPicker({
 
       {step === "pick" && count > 0 && open ? (
         <>
-          <div className="bv-pick-bar sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-4 border-t border-border bg-background px-4 py-3 sm:mx-0 sm:px-0">
+          <div className="bv-pick-bar sticky bottom-0 z-10 -mx-5 flex items-center justify-between gap-4 bg-surface-raised px-5 py-3 shadow-sticky sm:-mx-6 sm:px-6">
             <span className="bv-type-body-strong bv-numeric min-w-0 text-fg">
               {t("events.checkout.count", { count })}
               {quote ? ` · ${total === 0 ? t("event.ticket.free") : money_(total)}` : ""}
@@ -1150,9 +1151,9 @@ export function TicketPicker({
                             aria-label={t("events.checkout.fewer", { name: label })}
                             disabled={q === 0}
                             onClick={() => setExtraQty({ ...extraQty, [x.id]: q - 1 })}
-                            className="bv-type-title2 inline-flex size-12 items-center justify-center rounded-lg border border-border-strong text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus disabled:border-border disabled:text-fg-subtle"
+                            className="bv-type-title2 inline-flex size-12 items-center justify-center rounded-full border border-border-strong bg-surface-raised text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus disabled:border-border disabled:text-fg-subtle"
                           >
-                            <span aria-hidden="true">−</span>
+                            <Icon name="minus" size={18} />
                           </button>
                           <output
                             aria-live="polite"
@@ -1165,9 +1166,9 @@ export function TicketPicker({
                             aria-label={t("events.checkout.more", { name: label })}
                             disabled={q >= x.maxPerOrder}
                             onClick={() => setExtraQty({ ...extraQty, [x.id]: q + 1 })}
-                            className="bv-type-title2 inline-flex size-12 items-center justify-center rounded-lg border border-border-strong text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus disabled:border-border disabled:text-fg-subtle"
+                            className="bv-type-title2 inline-flex size-12 items-center justify-center rounded-full border border-border-strong bg-surface-raised text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus disabled:border-border disabled:text-fg-subtle"
                           >
-                            <span aria-hidden="true">+</span>
+                            <Icon name="plus" size={18} />
                           </button>
                         </div>
                       ) : null}

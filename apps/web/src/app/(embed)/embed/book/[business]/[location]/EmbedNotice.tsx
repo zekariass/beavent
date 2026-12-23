@@ -1,7 +1,7 @@
 "use client";
 
 const secondaryButton =
-  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg border border-border-strong px-4 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-md border border-border-strong bg-surface-raised px-4 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** The widget's empty and error states: a title, a line, and one way on (open the page on the site, or try again). */
 export function EmbedNotice({

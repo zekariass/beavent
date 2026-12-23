@@ -54,14 +54,16 @@ export function TimeGrid({
                     key={s.start}
                     aria-pressed={selected}
                     onClick={() => onChoose(s.start)}
-                    className={`flex min-h-14 flex-col items-center justify-center rounded-lg border px-2 py-1 focus-visible:outline-2 focus-visible:outline-focus ${
+                    className={`flex min-h-14 flex-col items-center justify-center rounded-md border px-2 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                       selected
-                        ? "border-primary bg-primary-subtle"
-                        : "border-border-strong hover:bg-surface"
+                        ? "border-primary bg-primary text-on-primary"
+                        : "border-border-strong bg-surface-raised text-fg hover:border-primary"
                     }`}
                   >
-                    <span className="bv-type-label text-fg">{label.primary}</span>
-                    <span className="bv-type-caption text-fg-muted">{label.secondary}</span>
+                    <span className="bv-type-label">{label.primary}</span>
+                    <span className={`bv-type-caption ${selected ? "" : "text-fg-muted"}`}>
+                      {label.secondary}
+                    </span>
                   </button>
                 );
               })}
@@ -113,19 +115,23 @@ export function DayStrip({
             key={date}
             aria-pressed={isSelected}
             onClick={() => onSelect(date)}
-            className={`flex min-h-16 min-w-20 shrink-0 flex-col items-center justify-center rounded-lg border px-2 py-1 focus-visible:outline-2 focus-visible:outline-focus ${
+            className={`flex min-h-16 min-w-20 shrink-0 flex-col items-center justify-center rounded-md border px-2 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
               isSelected
-                ? "border-primary bg-primary-subtle"
-                : "border-border-strong hover:bg-surface"
+                ? "border-primary bg-primary text-on-primary"
+                : "border-border bg-surface-raised hover:border-primary"
             }`}
           >
-            <span className={`bv-type-caption ${empty ? "text-fg-subtle" : "text-fg-muted"}`}>
+            <span
+              className={`bv-type-caption ${isSelected ? "" : empty ? "text-fg-subtle" : "text-fg-muted"}`}
+            >
               {weekday.slice(0, lang === "en" ? 3 : undefined)}
             </span>
-            <span className={`bv-type-label ${empty ? "text-fg-subtle" : "text-fg"}`}>
+            <span
+              className={`bv-type-label ${isSelected ? "" : empty ? "text-fg-subtle" : "text-fg"}`}
+            >
               {ethiopianFirst ? ethiopian : gregorian}
             </span>
-            <span className="bv-type-caption text-fg-subtle">
+            <span className={`bv-type-caption ${isSelected ? "" : "text-fg-subtle"}`}>
               {ethiopianFirst ? gregorian : ethiopian}
             </span>
           </button>

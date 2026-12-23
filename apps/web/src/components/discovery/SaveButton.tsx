@@ -17,6 +17,7 @@ export function SaveButton({
   saved: initial,
   signedIn,
   className = "",
+  pill = false,
 }: {
   language: Language;
   locationId: string;
@@ -25,6 +26,8 @@ export function SaveButton({
   saved: boolean;
   signedIn: boolean;
   className?: string;
+  /** On a photo: the heart sits in a round raised chip (the touch area stays 48 px). */
+  pill?: boolean;
 }) {
   const t = translator(language);
   const [saved, setLocal] = useState(initial);
@@ -52,21 +55,27 @@ export function SaveButton({
         aria-pressed={saved}
         aria-label={`${saved ? t("save.remove") : t("save.add")}: ${name}`}
         onClick={() => (signedIn ? apply(!saved) : setAsking(true))}
-        className="inline-flex size-12 items-center justify-center rounded-full text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus"
+        className={`inline-flex size-12 items-center justify-center rounded-full text-fg focus-visible:outline-2 focus-visible:outline-focus ${pill ? "" : "hover:bg-surface"}`}
       >
-        <svg
-          viewBox="0 0 24 24"
-          width="24"
-          height="24"
-          aria-hidden="true"
-          fill={saved ? "currentColor" : "none"}
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-          className={saved ? "text-primary" : ""}
+        <span
+          className={`inline-flex items-center justify-center rounded-full ${
+            pill ? "size-9 bg-surface-raised" : "size-12"
+          }`}
         >
-          <path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z" />
-        </svg>
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            aria-hidden="true"
+            fill={saved ? "currentColor" : "none"}
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinejoin="round"
+            className={saved ? "text-primary" : ""}
+          >
+            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+          </svg>
+        </span>
       </button>
       {failed ? (
         <span role="alert" className="bv-type-caption text-danger">
@@ -74,7 +83,7 @@ export function SaveButton({
         </span>
       ) : null}
       {asking ? (
-        <div className="absolute end-0 top-12 z-20 w-72 rounded-lg border border-border-strong bg-background p-4">
+        <div className="absolute end-0 top-12 z-20 w-72 rounded-md border border-border-strong bg-surface-raised p-4">
           <p className="bv-type-label mb-3 text-fg">{t("save.signInHint")}</p>
           <PhoneSignIn
             language={language}

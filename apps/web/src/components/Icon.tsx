@@ -150,9 +150,22 @@ const ICONS: Record<string, LucideIcon> = {
   wallet: Wallet,
   wifiOff: WifiOff,
   verified: BadgeCheck,
+  // Names used by the public site before the shared set existed.
+  mapPin: MapPin,
+  circleCheck: CircleCheck,
+  chevronRight: ChevronRight,
+  chevronLeft: ChevronLeft,
+  x: X,
+  sliders: SlidersHorizontal,
 };
 
 export type IconName =
+  | "mapPin"
+  | "circleCheck"
+  | "chevronRight"
+  | "chevronLeft"
+  | "x"
+  | "sliders"
   | "info"
   | "success"
   | "warning"
@@ -235,13 +248,14 @@ export function Icon({
   className,
 }: {
   name: IconName;
-  size?: keyof typeof SIZE;
+  /** A named size, or pixels. */
+  size?: keyof typeof SIZE | number;
   className?: string;
 }) {
   const Glyph = ICONS[name] as LucideIcon;
   return (
     <Glyph
-      size={SIZE[size]}
+      size={typeof size === "number" ? size : SIZE[size]}
       strokeWidth={iconStroke}
       fill={FILLED.has(name) ? "currentColor" : "none"}
       aria-hidden="true"

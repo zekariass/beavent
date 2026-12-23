@@ -2,10 +2,10 @@ import Link from "next/link";
 import type { Language } from "@beavent/i18n";
 import {
   menuLinePrice,
+  distanceText,
   nextAvailableText,
   pick,
   resultHref,
-  resultMeta,
   resultPrice,
   type SearchItem,
 } from "@beavent/venue";
@@ -36,20 +36,20 @@ export function VenueResultRow({
   const more = item.serviceCount - item.menu.length;
   const focus = "focus-visible:outline-2 focus-visible:outline-focus";
   return (
-    <li className="flex gap-4 border-b border-border py-4">
+    <li className="flex gap-4 border-b border-border py-5">
       <Link href={href} tabIndex={-1} aria-hidden="true" className="shrink-0">
         <PlaceImage
           url={item.imageUrl}
           variants={item.imageVariants}
           name={item.title}
-          className="size-[104px] rounded-lg"
+          className="h-24 w-28 rounded-lg sm:h-[7.5rem] sm:w-40"
         />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-start justify-between gap-2">
           <Link
             href={href}
-            className={`bv-type-body line-clamp-2 min-h-6 font-semibold text-fg hover:text-primary ${focus}`}
+            className={`bv-type-title2 line-clamp-2 text-fg hover:text-primary ${focus}`}
           >
             {item.title}
           </Link>
@@ -64,11 +64,17 @@ export function VenueResultRow({
             />
           ) : null}
         </div>
-        <p className="bv-type-label text-fg-muted">{resultMeta(item, language, t)}</p>
+        {/* Landmark first: how people in Addis Ababa find a place. */}
+        <p className="bv-type-body text-fg-muted">
+          {[item.landmark, pick(item.area, language)].filter(Boolean).join(", ")}
+          {item.distanceMeters === undefined
+            ? ""
+            : ` · ${distanceText(item.distanceMeters, language, t)}`}
+        </p>
         <RatingInline average={item.ratingAvg} count={item.ratingCount} language={language} />
-        {item.landmark ? <p className="bv-type-caption text-fg-muted">{item.landmark}</p> : null}
-        {next ? <p className="bv-type-label text-fg">{next}</p> : null}
-        {price ? <p className="bv-type-label text-fg">{price}</p> : null}
+        <p className="bv-type-caption text-fg-muted">{pick(item.category, language)}</p>
+        {next ? <p className="bv-type-body text-fg">{next}</p> : null}
+        {price ? <p className="bv-type-body text-fg">{price}</p> : null}
         {item.menu.length > 0 ? (
           <ul className="mt-1 flex flex-col">
             {item.menu.map((line) => (

@@ -18,9 +18,9 @@ export default async function SavedPage({ params }: PageProps<"/[lang]/account/s
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path="/account/saved" />
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 pb-12 sm:px-6">
+      <main className="bv-column max-w-4xl flex flex-1 flex-col gap-6 pt-8 pb-12">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="bv-type-title1 text-fg">{t("saved.title")}</h1>
+          <h1 className="bv-display-m">{t("saved.title")}</h1>
           <Link
             href={`/${language}/account/following`}
             className="bv-type-label inline-flex min-h-12 items-center text-primary hover:text-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
@@ -40,7 +40,7 @@ export default async function SavedPage({ params }: PageProps<"/[lang]/account/s
             <p className="bv-type-body max-w-prose text-fg-muted">{t("saved.empty.body")}</p>
             <Link
               href={`/${language}`}
-              className="bv-type-button inline-flex min-h-12 items-center rounded-lg border border-border-strong px-5 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus"
+              className="bv-type-button inline-flex min-h-12 items-center rounded-md border border-border-strong bg-surface-raised px-5 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus"
             >
               {t("saved.explore")}
             </Link>
