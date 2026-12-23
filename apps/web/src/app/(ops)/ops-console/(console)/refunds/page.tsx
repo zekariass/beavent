@@ -1,6 +1,17 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { formatDisplay, money } from "@beavent/money";
-import { Badge, Empty, NextPage, PageTitle, formatInstant, withParams } from "@/components/ops/ui";
+import {
+  Badge,
+  Cell,
+  Empty,
+  NextPage,
+  PageTitle,
+  Table,
+  formatInstant,
+  tabClass,
+  withParams,
+} from "@/components/ops/ui";
 import { ConfirmPanel } from "@/components/ops/ConfirmPanel";
 import { adminPath } from "@/lib/admin-path";
 import { hasStepUp, staffApi, unwrap } from "@/lib/ops/session";
@@ -44,12 +55,12 @@ export default async function RefundsPage({ searchParams }: PageProps<"/ops-cons
         subtitle="Money that goes back to customers: deposits after a cancellation, duplicate payments, late payments for a time that is gone. Send each one to the customer's phone, then record the reference."
       />
       {!confirmed && canAct && <ConfirmPanel what="approve or mark refunds paid" />}
-      <nav className="mb-4 flex flex-wrap gap-3 text-sm">
+      <nav className="mb-6 flex flex-wrap gap-1 border-b border-border">
         {queues.map(([code, label]) => (
           <Link
             key={code}
             href={withParams(adminPath("/refunds"), { queue: code })}
-            className={current === code ? "font-semibold underline" : "underline"}
+            className={tabClass(current === code)}
           >
             {label}
           </Link>
@@ -58,77 +69,73 @@ export default async function RefundsPage({ searchParams }: PageProps<"/ops-cons
       {refunds.items.length === 0 ? (
         <Empty>Nothing here.</Empty>
       ) : (
-        <ul className="divide-y divide-border border-y border-border">
+        <Table head={["Customer", "For", "Amount", "Back to", "Status"]}>
           {refunds.items.map((r) => (
-            <li key={r.id} className="flex flex-col gap-3 py-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="font-medium">
-                  {r.customerName ?? "Customer"}{" "}
-                  <span className="text-fg-muted">
-                    · {r.organization} · {r.marketCode}
+            <Fragment key={r.id}>
+              <tr>
+                <Cell>
+                  {r.customerName ?? "Customer"}
+                  <span className="bv-type-caption block font-normal text-fg-muted">
+                    {r.organization} · {r.marketCode}
                   </span>
-                </p>
-                <p className="text-lg font-semibold">
-                  {formatDisplay(money(r.amountMinor, r.currency), "en")}
-                </p>
-              </div>
-              <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                <div>
-                  <dt className="text-fg-muted">Pay to</dt>
-                  <dd>{r.customerPhone ?? "No phone number on file"}</dd>
-                </div>
-                <div>
-                  <dt className="text-fg-muted">Paid with</dt>
-                  <dd>{r.paidWith ? (methodText[r.paidWith] ?? r.paidWith) : "—"}</dd>
-                </div>
-                <div>
-                  <dt className="text-fg-muted">Why</dt>
-                  <dd>{reasonText[r.reason] ?? r.reason}</dd>
-                </div>
-                <div>
-                  <dt className="text-fg-muted">Booking</dt>
-                  <dd>{r.bookingReference ?? "—"}</dd>
-                </div>
-                <div>
-                  <dt className="text-fg-muted">Created</dt>
-                  <dd>
-                    {formatInstant(r.createdAt)} · <Badge status={r.status} />
-                  </dd>
-                </div>
-                {r.reference && (
-                  <div>
-                    <dt className="text-fg-muted">Transfer reference</dt>
-                    <dd>{r.reference}</dd>
-                  </div>
-                )}
-                {r.note && (
-                  <div className="sm:col-span-2">
-                    <dt className="text-fg-muted">Note</dt>
-                    <dd>{r.note}</dd>
-                  </div>
-                )}
-              </dl>
-              {acting && current === "APPROVAL" && (
-                <details className="text-sm">
-                  <summary className="cursor-pointer font-medium underline">Review</summary>
-                  <div className="mt-3 max-w-xl">
-                    <ApproveForm refundId={r.id} />
-                  </div>
-                </details>
+                </Cell>
+                <Cell>
+                  <span className="text-fg-muted">
+                    {reasonText[r.reason] ?? r.reason}
+                    {r.bookingReference ? ` · ${r.bookingReference}` : ""}
+                  </span>
+                  {r.note && (
+                    <span className="bv-type-caption block text-fg-muted">Note: {r.note}</span>
+                  )}
+                  {r.reference && (
+                    <span className="bv-type-caption block text-fg-muted">
+                      Transfer reference: {r.reference}
+                    </span>
+                  )}
+                </Cell>
+                <Cell>
+                  <span className="text-fg-muted">
+                    {formatDisplay(money(r.amountMinor, r.currency), "en")}
+                  </span>
+                </Cell>
+                <Cell>
+                  <span className="text-fg-muted">
+                    {r.customerPhone ?? "No phone number on file"}
+                  </span>
+                  {r.paidWith && (
+                    <span className="bv-type-caption block text-fg-muted">
+                      {methodText[r.paidWith] ?? r.paidWith}
+                    </span>
+                  )}
+                </Cell>
+                <Cell>
+                  <Badge status={r.status} />
+                  <span className="bv-type-caption mt-1 block text-fg-muted">
+                    {formatInstant(r.createdAt)}
+                  </span>
+                </Cell>
+              </tr>
+              {acting && (current === "APPROVAL" || current === "PAY") && (
+                <tr>
+                  <td colSpan={5} className="px-4 pb-4">
+                    <details>
+                      <summary className="bv-type-label-strong cursor-pointer text-primary">
+                        {current === "APPROVAL" ? "Review" : "Record the payment"}
+                      </summary>
+                      <div className="mt-3 max-w-xl">
+                        {current === "APPROVAL" ? (
+                          <ApproveForm refundId={r.id} />
+                        ) : (
+                          <PayForm refundId={r.id} />
+                        )}
+                      </div>
+                    </details>
+                  </td>
+                </tr>
               )}
-              {acting && current === "PAY" && (
-                <details className="text-sm">
-                  <summary className="cursor-pointer font-medium underline">
-                    Record the payment
-                  </summary>
-                  <div className="mt-3 max-w-xl">
-                    <PayForm refundId={r.id} />
-                  </div>
-                </details>
-              )}
-            </li>
+            </Fragment>
           ))}
-        </ul>
+        </Table>
       )}
       <NextPage
         href={

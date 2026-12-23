@@ -8,9 +8,9 @@ import { PhoneSignIn } from "@/components/customer/PhoneSignIn";
 import { buyGiftCard } from "@/lib/customer/actions";
 
 const input =
-  "bv-type-body min-h-12 w-full rounded-lg border border-border-strong bg-background px-3 text-fg focus-visible:outline-2 focus-visible:outline-focus";
+  "bv-type-body min-h-12 w-full rounded-md border border-border-strong bg-surface-raised px-3 text-fg focus-visible:outline-2 focus-visible:outline-focus";
 const primary =
-  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-surface disabled:text-fg-subtle";
+  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-md bg-brand-gradient px-5 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-none disabled:bg-surface disabled:text-fg-subtle";
 
 /** Birr as typed ("500", "1,000.50") to minor units, or null. */
 function toMinor(value: string): number | null {

@@ -12,11 +12,12 @@ import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { RatingInline } from "@/components/reviews/Stars";
 import { loadReviews } from "@/lib/reviews";
 import { loadFollowing, savedLocationIds } from "@/lib/customer/saved";
+import { Icon } from "@/components/Icon";
 import { SiteHeader } from "@/components/SiteHeader";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { publicApi } from "@/lib/customer/session";
 import { loadVenue } from "@/lib/venue";
-import { dualClock, openStatus, pick, venueFacts } from "@beavent/venue";
+import { dualClock, openStatus, pick, policySentences, venueFacts } from "@beavent/venue";
 
 type Props = PageProps<"/[lang]/b/[business]/[location]">;
 
@@ -80,14 +81,14 @@ export default async function VenuePage({ params }: Props) {
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path={`/b/${business}/${location}`} />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 pb-24 sm:px-6 lg:pb-12">
+      <main className="bv-container flex flex-1 flex-col gap-8 pt-6 pb-28 lg:pb-16">
         <VenueGallery venue={venue} language={language} />
 
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12 lg:items-start">
           <div className="flex min-w-0 flex-col gap-8">
             <section className="flex flex-col gap-2">
               <div className="flex items-start justify-between gap-2">
-                <h1 className="bv-type-display text-fg">{venue.businessName}</h1>
+                <h1 className="bv-display-m">{venue.businessName}</h1>
                 {venue.listed ? (
                   <SaveButton
                     language={language}
@@ -166,14 +167,14 @@ export default async function VenuePage({ params }: Props) {
             </nav>
 
             <section id="services" className="flex scroll-mt-16 flex-col gap-3">
-              <h2 className="bv-type-title2 text-fg">{t("venue.services")}</h2>
+              <h2 className="bv-type-title1 text-fg">{t("venue.services")}</h2>
               <ServiceList venue={venue} language={language} />
             </section>
 
             {giftCards ? (
               <Link
                 href={`/${language}/b/${venue.businessSlug}/${venue.locationSlug}/gift-cards`}
-                className="bv-type-label inline-flex min-h-12 items-center self-start underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus"
+                className="bv-type-label inline-flex min-h-12 items-center self-start text-primary hover:text-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
               >
                 {t("giftcards.buy.link")}
               </Link>
@@ -181,7 +182,7 @@ export default async function VenuePage({ params }: Props) {
 
             {venue.team.length > 0 ? (
               <section id="team" className="flex scroll-mt-16 flex-col gap-3">
-                <h2 className="bv-type-title2 text-fg">{t("venue.team")}</h2>
+                <h2 className="bv-type-title1 text-fg">{t("venue.team")}</h2>
                 <TeamRail venue={venue} />
               </section>
             ) : null}
@@ -198,7 +199,7 @@ export default async function VenuePage({ params }: Props) {
             ) : null}
 
             <section id="about" className="flex scroll-mt-16 flex-col gap-3">
-              <h2 className="bv-type-title2 text-fg">{t("venue.about")}</h2>
+              <h2 className="bv-type-title1 text-fg">{t("venue.about")}</h2>
               <About venue={venue} language={language} now={now} />
             </section>
 
@@ -226,8 +227,11 @@ export default async function VenuePage({ params }: Props) {
 
           {/* Booking column on desktop; a bar fixed to the bottom on phones. */}
           {venue.onlineBooking || tel ? (
-            <aside className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background px-4 py-3 lg:sticky lg:top-6 lg:bottom-auto lg:rounded-lg lg:border lg:p-5">
-              <div className="mx-auto flex max-w-6xl flex-col gap-2">
+            <aside className="fixed inset-x-0 bottom-0 z-20 bg-surface-raised px-4 py-3 shadow-sticky lg:sticky lg:top-6 lg:bottom-auto lg:rounded-xl lg:p-6 lg:shadow-raised">
+              <div className="flex flex-col gap-3">
+                <h2 className="bv-type-title1 hidden text-fg lg:block">
+                  {t("venue.bookAt", { name: venue.businessName })}
+                </h2>
                 {!venue.onlineBooking ? (
                   <p className="bv-type-caption hidden text-fg-muted lg:block">
                     {hasServices ? t("venue.phoneOnly") : t("venue.noServices")}
@@ -236,7 +240,7 @@ export default async function VenuePage({ params }: Props) {
                 {venue.onlineBooking ? (
                   <Link
                     href={`/${language}/b/${venue.businessSlug}/${venue.locationSlug}/book`}
-                    className="bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
+                    className="bv-type-label inline-flex min-h-13 items-center justify-center rounded-md bg-brand-gradient px-5 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     {venue.policy.requiresApproval
                       ? t("booking.review.requestBook")
@@ -248,13 +252,17 @@ export default async function VenuePage({ params }: Props) {
                     href={tel}
                     className={
                       venue.onlineBooking
-                        ? "bv-type-label hidden min-h-12 items-center justify-center rounded-lg border border-border-strong px-5 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus lg:inline-flex"
-                        : "bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
+                        ? "bv-type-label hidden min-h-12 items-center justify-center gap-2 rounded-md border border-border-strong bg-surface-raised px-5 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus lg:inline-flex"
+                        : "bv-type-label inline-flex min-h-13 items-center justify-center gap-2 rounded-md bg-brand-gradient px-5 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     }
                   >
+                    <Icon name="phone" size={18} />
                     {venue.onlineBooking ? t("venue.call") : t("venue.callToBook")}
                   </a>
                 ) : null}
+                <p className="bv-type-caption hidden text-fg-muted lg:block">
+                  {[t("venue.allIn"), ...policySentences(venue, language, t).slice(0, 1)].join(" ")}
+                </p>
               </div>
             </aside>
           ) : null}

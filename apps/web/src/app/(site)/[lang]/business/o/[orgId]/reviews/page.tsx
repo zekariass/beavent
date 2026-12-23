@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ratingLine, reviewedService, visitedText } from "@beavent/venue";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
-import { listClass } from "@/components/business/ui";
+import { PageHeader, listClass } from "@/components/business/ui";
 import { StarRow } from "@/components/reviews/Stars";
 import { ReplyForm, ReportForm, type Labels } from "./ReviewForms";
 
@@ -44,14 +44,18 @@ export default async function ReviewsPage({
     },
   };
   const summary = ratingLine(page.summary.average, page.summary.count, language, t);
-  const tab = (active: boolean) =>
-    `bv-type-label inline-flex min-h-11 items-center px-1 ${active ? "font-semibold text-fg underline underline-offset-4" : "text-fg-muted hover:text-fg"}`;
+  const chip = (active: boolean) =>
+    `bv-type-label inline-flex min-h-10 items-center rounded-full border px-4 hover:bg-surface ${
+      active
+        ? "border-primary bg-primary-subtle text-primary"
+        : "border-border bg-surface-raised text-fg"
+    }`;
+  const tab = chip;
   return (
     <>
-      <h1 className="bv-type-title1">{t("portal.reviews.title")}</h1>
-      <p className="bv-type-body max-w-2xl text-fg-muted">{t("portal.reviews.intro")}</p>
+      <PageHeader title={t("portal.reviews.title")} subtitle={t("portal.reviews.intro")} />
       {summary ? <p className="bv-type-title2">{summary}</p> : null}
-      <nav className="flex gap-4">
+      <nav className="flex flex-wrap gap-2">
         <Link href={base} className={tab(!onlyUnanswered)}>
           {t("portal.reviews.all")}
         </Link>
@@ -62,15 +66,13 @@ export default async function ReviewsPage({
       {page.items.length === 0 ? (
         <p className="bv-type-body text-fg-muted">{t("portal.reviews.empty")}</p>
       ) : (
-        <ul className={listClass}>
+        <ul className={`${listClass} border-t-0`}>
           {page.items.map((r) => {
             const hidden = r.status !== "PUBLISHED";
             return (
-              <li key={r.id} className="flex flex-col gap-2 py-4">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <StarRow rating={r.rating} language={language} />
-                  <span className="bv-type-label">{r.authorName ?? t("reviews.anonymous")}</span>
-                </div>
+              <li key={r.id} className="flex flex-col gap-2 py-6">
+                <h2 className="bv-type-title2">{r.authorName ?? t("reviews.anonymous")}</h2>
+                <StarRow rating={r.rating} language={language} />
                 <p className="bv-type-caption text-fg-muted">
                   {[
                     r.placeName,
@@ -84,14 +86,17 @@ export default async function ReviewsPage({
                   <p className="bv-type-body max-w-prose whitespace-pre-line">{r.body}</p>
                 ) : null}
                 {r.response ? (
-                  <p className="bv-type-body max-w-prose whitespace-pre-line border-s-2 border-border-strong ps-3 text-fg-muted">
-                    {r.response.body}
-                  </p>
+                  <div className="flex max-w-prose flex-col gap-1 rounded-lg bg-surface px-4 py-3">
+                    <p className="bv-type-label-strong">{t("portal.reviews.yourReply")}</p>
+                    <p className="bv-type-body whitespace-pre-line text-fg-muted">
+                      {r.response.body}
+                    </p>
+                  </div>
                 ) : null}
                 {hidden ? (
                   <p className="bv-type-label text-fg-muted">{t("portal.reviews.hiddenByStaff")}</p>
                 ) : (
-                  <div className="flex flex-col items-start gap-1">
+                  <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
                     <ReplyForm
                       language={language}
                       orgId={orgId}

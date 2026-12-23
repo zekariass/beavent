@@ -15,15 +15,19 @@ export function FlagToggle({ code, enabled }: { code: string; enabled: boolean }
         placeholder="Reason"
         required
         minLength={5}
-        className="w-48 rounded-lg border border-border-strong px-2 py-1 text-xs"
+        className="bv-type-caption min-h-12 w-48 rounded-lg border border-border-strong bg-surface-raised px-3 outline-none focus:border-primary focus:ring-1 focus:ring-primary"
       />
       <button
         disabled={pending}
-        className="rounded-lg border border-border-strong px-2 py-1 text-xs"
+        className="bv-type-label inline-flex min-h-12 items-center rounded-lg border border-border-strong bg-surface-raised px-4 font-semibold hover:bg-surface disabled:opacity-50"
       >
         {enabled ? "Turn off" : "Turn on"}
       </button>
-      {state.error && <span className="text-xs text-danger">{state.error}</span>}
+      {state.error && (
+        <span role="alert" className="bv-type-caption text-danger">
+          {state.error}
+        </span>
+      )}
     </form>
   );
 }

@@ -35,3 +35,105 @@ html[data-script="Ethi"] .text-xs {
     filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9);
   }
 }
+
+/* Console: a gradient button that is disabled shows the flat disabled look instead of the gradient. */
+.bg-brand-gradient:disabled,
+.bg-brand-gradient[aria-disabled="true"] {
+  background-image: none;
+  background-color: var(--bv-color-surface);
+  color: var(--bv-color-text-subtle);
+}
+
+/* Keyboard focus on the midnight admin sidebar uses the light-on-dark ink so the ring stays visible. */
+.bv-on-midnight :focus-visible {
+  outline-color: var(--bv-color-on-midnight);
+}
+
+/* Console and admin: the type-role classes are unlayered, so they beat Tailwind's weight utilities. Inside the
+   consoles an explicit weight on an element refines its role (e.g. a strong row title). */
+.bv-console [class*="bv-type-"].font-semibold {
+  font-weight: 600;
+}
+.bv-console [class*="bv-type-"].font-medium {
+  font-weight: 500;
+}
+.bv-console [class*="bv-type-"].font-normal {
+  font-weight: 400;
+}
+
+/* Responsive web display roles for the public site (Fraunces via --font-display from @beavent/ui): XL landing hero
+   only, L section heads, M page titles. Smaller on phones; the fixed roles are bv-type-display-hero / -web. */
+.bv-display-xl,
+.bv-display-l,
+.bv-display-m {
+  font-family: var(--font-display, inherit);
+}
+.bv-display-xl {
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+.bv-display-l {
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.bv-display-m {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+@media (min-width: 1024px) {
+  .bv-display-xl {
+    font-size: 64px;
+    line-height: 68px;
+  }
+  .bv-display-l {
+    font-size: 44px;
+    line-height: 50px;
+  }
+  .bv-display-m {
+    font-size: 32px;
+    line-height: 38px;
+  }
+}
+/* Ge'ez headings: line height 1.5 and no negative tracking. */
+:lang(am) .bv-display-xl,
+:lang(am) .bv-display-l,
+:lang(am) .bv-display-m,
+:lang(ti) .bv-display-xl,
+:lang(ti) .bv-display-l,
+:lang(ti) .bv-display-m {
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+@layer components {
+  /* Page container of the public site: 1240 px content on wide screens, 16/24 px gutters below. */
+  .bv-container {
+    width: 100%;
+    max-width: 77.5rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+  @media (min-width: 640px) {
+    .bv-container {
+      padding-inline: 1.5rem;
+    }
+  }
+  /* A narrow reading column for single-purpose pages (order, pay link, receipt, account). */
+  .bv-column {
+    width: 100%;
+    max-width: 41rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+  @media (min-width: 640px) {
+    .bv-column {
+      padding-inline: 1.5rem;
+    }
+  }
+}

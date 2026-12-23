@@ -8,9 +8,9 @@ import { UseGiftCard } from "@/components/customer/UseGiftCard";
 import { checkLinkPayment, startLinkPayment, tenderLink } from "@/lib/customer/actions";
 
 const primary =
-  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-surface disabled:text-fg-subtle";
+  "bv-type-label inline-flex min-h-13 w-full items-center justify-center rounded-md bg-brand-gradient px-5 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-none disabled:bg-surface disabled:text-fg-subtle";
 const secondary =
-  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg border border-border-strong px-5 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus disabled:text-fg-subtle";
+  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-md border border-border-strong bg-surface-raised px-5 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus disabled:text-fg-subtle";
 
 /** How often and how long the page asks while the provider has not said yet (a payment can take a minute). */
 const EVERY_MS = 3000;
@@ -151,7 +151,7 @@ export function PayLink({
   return (
     <>
       <section className="flex flex-col gap-3">
-        <h1 className="bv-type-title1 text-fg" role="status">
+        <h1 className="bv-display-m" role="status">
           {title}
         </h1>
         {body ? <p className="bv-type-body text-fg-muted">{body}</p> : null}
@@ -165,7 +165,7 @@ export function PayLink({
         ) : null}
       </section>
 
-      <section className="flex flex-col gap-1 border-y border-border py-3">
+      <section className="flex flex-col gap-1 border-y border-border py-4">
         <span className="bv-type-body-strong text-fg">
           {[link.business, link.location].filter(Boolean).join(" · ")}
         </span>

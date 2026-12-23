@@ -14,7 +14,7 @@ export default async function OpenTicketsPage({ params }: PageProps<"/[lang]/tic
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path="/tickets/open" />
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
+      <main className="bv-column flex flex-1 flex-col gap-6 py-8">
         <OpenTicketLink language={language} />
       </main>
     </div>

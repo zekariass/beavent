@@ -6,7 +6,6 @@ import { CategoryChips } from "@/components/discovery/CategoryChips";
 import { FilterBar } from "@/components/discovery/FilterBar";
 import { NoResults } from "@/components/discovery/NoResults";
 import { ResultsList } from "@/components/discovery/ResultsList";
-import { ResultsWithMap } from "@/components/discovery/ResultsWithMap";
 import { SiteHeader } from "@/components/SiteHeader";
 import {
   categoryBySlug,
@@ -83,10 +82,12 @@ export default async function LandingPage({ params, searchParams }: Props) {
         language={language}
         path={`/${citySlug}/${categorySlug}${query ? `?${query}` : ""}`}
       />
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 pb-12 sm:px-6">
-        <header className="flex flex-col gap-2">
-          <h1 className="bv-type-display text-fg">{t("landing.title", names)}</h1>
-          <p className="bv-type-body max-w-prose text-fg-muted">{t("landing.intro", names)}</p>
+      <main className="bv-container flex flex-1 flex-col gap-6 pt-10 pb-16">
+        <header className="flex flex-col gap-3">
+          <h1 className="bv-display-l">{t("landing.title", names)}</h1>
+          <p className="bv-type-body max-w-2xl text-lg text-fg-muted">
+            {t("landing.intro", names)}
+          </p>
         </header>
         <FilterBar
           language={language}
@@ -98,7 +99,7 @@ export default async function LandingPage({ params, searchParams }: Props) {
             name: a.name,
           }))}
         />
-        <p aria-live="polite" className="bv-type-label text-fg-muted">
+        <p aria-live="polite" className="sr-only">
           {t("results.count", { count: page.total ?? page.items.length })}
         </p>
         {page.items.length === 0 ? (
@@ -113,19 +114,18 @@ export default async function LandingPage({ params, searchParams }: Props) {
             body={t("landing.empty.body", { city: names.city })}
           />
         ) : (
-          <ResultsWithMap language={language} filters={filters} scope={{ category: category.code }}>
-            <ResultsList
-              key={query}
-              initial={page}
-              language={language}
-              query={query}
-              scope={{ category: category.code }}
-              saved={saved}
-            />
-          </ResultsWithMap>
+          <ResultsList
+            key={query}
+            initial={page}
+            language={language}
+            query={query}
+            scope={{ category: category.code }}
+            saved={saved}
+            layout="grid"
+          />
         )}
-        <section className="flex flex-col gap-3 border-t border-border pt-6">
-          <h2 className="bv-type-title2 text-fg">{t("landing.more", { city: names.city })}</h2>
+        <section className="mt-6 flex flex-col gap-4">
+          <h2 className="bv-type-title1 text-fg">{t("landing.more", { city: names.city })}</h2>
           <CategoryChips
             categories={categories}
             city={city}

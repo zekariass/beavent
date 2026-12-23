@@ -1,5 +1,13 @@
 import Link from "next/link";
-import { buttonClass, inputBaseClass, secondaryButtonLargeClass } from "@/components/business/ui";
+import {
+  PageHeader,
+  buttonClass,
+  inputBaseClass,
+  secondaryButtonLargeClass,
+  tableHeadClass,
+  tableWrapClass,
+  textButtonClass,
+} from "@/components/business/ui";
 import { dayOf } from "@/components/business/when";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
@@ -45,17 +53,14 @@ export default async function ClientsPage({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="bv-type-title1">{t("portal.clients.title")}</h1>
-        <div className="flex flex-wrap gap-2">
-          <Link href={`${base}/import`} className={secondaryButtonLargeClass}>
-            {t("portal.clients.import")}
-          </Link>
+      <PageHeader
+        title={t("portal.clients.title")}
+        action={
           <Link href={`${base}/new`} className={buttonClass}>
             {t("portal.clients.add")}
           </Link>
-        </div>
-      </div>
+        }
+      />
 
       <form method="get" role="search" className="flex flex-wrap gap-2">
         <input
@@ -82,6 +87,9 @@ export default async function ClientsPage({
           </select>
         ) : null}
         <button className={secondaryButtonLargeClass}>{t("portal.clients.searchButton")}</button>
+        <Link href={`${base}/import`} className={textButtonClass}>
+          {t("portal.clients.import")}
+        </Link>
       </form>
 
       {page.items.length === 0 ? (
@@ -96,61 +104,63 @@ export default async function ClientsPage({
           ) : null}
         </div>
       ) : (
-        <div>
-          <div
-            className={`${grid} bv-type-label hidden border-b border-border py-2 text-fg-muted md:grid`}
-          >
-            <span>{t("portal.clients.colName")}</span>
-            <span>{t("portal.clients.colPhone")}</span>
-            <span>{t("portal.clients.colLastVisit")}</span>
-            <span className="text-end">{t("portal.clients.colVisits")}</span>
-            <span>{t("portal.clients.colTags")}</span>
-          </div>
-          <ul className="divide-y divide-border border-b border-border">
-            {page.items.map((c) => {
-              const last = c.lastVisitAt
-                ? dayOf(c.lastVisitAt, zone, language).primary
-                : t("portal.clients.never");
-              return (
-                <li key={c.id}>
-                  <Link
-                    href={`${base}/${c.id}`}
-                    className={`${grid} min-h-14 py-3 hover:bg-surface`}
-                  >
-                    <span className="flex min-w-0 flex-col">
-                      <span className="bv-type-body truncate text-fg">{c.name}</span>
-                      {c.alerts > 0 ? (
-                        <span className="bv-type-caption flex items-center gap-1.5 text-fg-muted">
-                          <span aria-hidden className="size-2 rounded-full bg-warning" />
-                          {t("portal.clients.hasAlert")}
+        <div className="flex flex-col gap-4">
+          <div className={tableWrapClass}>
+            <div className={`${grid} ${tableHeadClass} hidden py-3 md:grid`}>
+              <span>{t("portal.clients.colName")}</span>
+              <span>{t("portal.clients.colPhone")}</span>
+              <span>{t("portal.clients.colLastVisit")}</span>
+              <span className="text-end">{t("portal.clients.colVisits")}</span>
+              <span>{t("portal.clients.colTags")}</span>
+            </div>
+            <ul className="divide-y divide-border border-t border-border">
+              {page.items.map((c) => {
+                const last = c.lastVisitAt
+                  ? dayOf(c.lastVisitAt, zone, language).primary
+                  : t("portal.clients.never");
+                return (
+                  <li key={c.id}>
+                    <Link
+                      href={`${base}/${c.id}`}
+                      className={`${grid} min-h-14 py-3 hover:bg-surface`}
+                    >
+                      <span className="flex min-w-0 flex-col">
+                        <span className="bv-type-body truncate font-semibold text-fg">
+                          {c.name}
                         </span>
-                      ) : null}
-                      <span className="bv-type-caption text-fg-muted md:hidden">
-                        {[c.phone, last].filter(Boolean).join(" · ")}
+                        {c.alerts > 0 ? (
+                          <span className="bv-type-caption flex items-center gap-1.5 text-fg-muted">
+                            <span aria-hidden className="size-2 rounded-full bg-warning" />
+                            {t("portal.clients.hasAlert")}
+                          </span>
+                        ) : null}
+                        <span className="bv-type-caption text-fg-muted md:hidden">
+                          {[c.phone, last].filter(Boolean).join(" · ")}
+                        </span>
                       </span>
-                    </span>
-                    <span className="bv-type-body hidden truncate text-fg-muted md:block">
-                      {c.phone ?? ""}
-                    </span>
-                    <span className="bv-type-body hidden truncate text-fg-muted md:block">
-                      {last}
-                    </span>
-                    <span className="bv-type-body text-end text-fg tabular-nums">{c.visits}</span>
-                    <span className="bv-type-caption hidden truncate text-fg-muted md:block">
-                      {c.tags.join(language === "am" ? "፣ " : ", ")}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+                      <span className="bv-type-body hidden truncate text-fg-muted md:block">
+                        {c.phone ?? ""}
+                      </span>
+                      <span className="bv-type-body hidden truncate text-fg-muted md:block">
+                        {last}
+                      </span>
+                      <span className="bv-type-body text-end text-fg tabular-nums">{c.visits}</span>
+                      <span className="bv-type-caption hidden truncate text-fg-muted md:block">
+                        {c.tags.join(language === "am" ? "፣ " : ", ")}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
           {page.nextCursor ? (
             <Link
               href={`${base}?${new URLSearchParams({
                 ...(query.tag ? { tag: query.tag } : {}),
                 cursor: page.nextCursor,
               })}`}
-              className={`${secondaryButtonLargeClass} mt-4`}
+              className={`${textButtonClass} self-start`}
             >
               {t("portal.clients.more")}
             </Link>

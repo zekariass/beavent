@@ -17,8 +17,8 @@ export default async function FollowingPage({ params }: PageProps<"/[lang]/accou
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path="/account/following" />
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 pb-12 sm:px-6">
-        <h1 className="bv-type-title1 text-fg">{t("following.title")}</h1>
+      <main className="bv-column max-w-4xl flex flex-1 flex-col gap-6 pt-8 pb-12">
+        <h1 className="bv-display-m">{t("following.title")}</h1>
         {!signedIn ? (
           <section className="flex flex-col items-start gap-3">
             <p className="bv-type-body max-w-prose text-fg-muted">{t("following.signedOut")}</p>

@@ -88,7 +88,7 @@ export function ReviewForm({
           onChange={(e) => setBody(e.target.value)}
           maxLength={1000}
           rows={4}
-          className="bv-type-body rounded-lg border border-border-strong bg-background px-3 py-2 text-fg focus-visible:outline-2 focus-visible:outline-focus"
+          className="bv-type-body rounded-md border border-border-strong bg-surface-raised px-3 py-2 text-fg focus-visible:outline-2 focus-visible:outline-focus"
         />
       </label>
       {message ? (
@@ -100,7 +100,7 @@ export function ReviewForm({
         <button
           type="submit"
           disabled={pending}
-          className="bv-type-button inline-flex min-h-12 items-center rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-50"
+          className="bv-type-button inline-flex min-h-12 items-center rounded-md bg-brand-gradient px-5 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-50"
         >
           {reviewId ? t("reviews.rate.save") : t("reviews.rate.send")}
         </button>
@@ -108,7 +108,7 @@ export function ReviewForm({
           <button
             type="button"
             onClick={onDone}
-            className="bv-type-button inline-flex min-h-12 items-center rounded-lg border border-border-strong px-5 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus"
+            className="bv-type-button inline-flex min-h-12 items-center rounded-md border border-border-strong bg-surface-raised px-5 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus"
           >
             {t("reviews.rate.cancel")}
           </button>

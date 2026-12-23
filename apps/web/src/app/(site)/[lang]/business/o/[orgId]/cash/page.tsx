@@ -42,7 +42,7 @@ export default async function CashPage({
 
   return (
     <>
-      <h1 className="bv-type-title1">{t("cash.title")}</h1>
+      <h1 className="bv-type-display text-balance">{t("cash.title")}</h1>
       <p className="bv-type-body max-w-2xl text-fg-muted">{t("cash.intro")}</p>
       {locations.length > 1 && (
         <nav className="flex flex-wrap gap-2">

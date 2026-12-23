@@ -36,7 +36,7 @@ export default async function WaitlistEntryPage({
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path={`/account/waitlist/${entryId}`} />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
+      <main className="bv-column max-w-4xl flex flex-1 flex-col gap-6 py-6">
         <Link
           href={`/${language}/account/bookings`}
           className="bv-type-label inline-flex min-h-12 items-center self-start text-fg-muted hover:text-fg"
@@ -46,7 +46,7 @@ export default async function WaitlistEntryPage({
         {offer ? (
           <section className="flex flex-col gap-2">
             <p className="bv-type-label text-fg-muted">{t("waitlist.offerTitle")}</p>
-            <h1 className="bv-type-title1 text-fg">
+            <h1 className="bv-display-m">
               {formatDualDate(offer.start, prefs, { weekday: true }).primary}
             </h1>
             <p className="bv-type-body text-fg">
@@ -68,7 +68,7 @@ export default async function WaitlistEntryPage({
             <p className="bv-type-label text-fg-muted">
               {active ? t("waitlist.waiting") : t("waitlist.left")}
             </p>
-            <h1 className="bv-type-title1 text-fg">{t("waitlist.section")}</h1>
+            <h1 className="bv-display-m">{t("waitlist.section")}</h1>
           </section>
         )}
         <section className="flex flex-col gap-1 border-y border-border py-3">

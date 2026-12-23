@@ -6,7 +6,8 @@ import {
   FormMessage,
   buttonClass,
   inputClass,
-  secondaryButtonClass,
+  switchClass,
+  textButtonClass,
 } from "@/components/business/ui";
 import { saveProgram, voidCard, type FormState } from "./actions";
 
@@ -84,14 +85,14 @@ export function ProgramForm({
           />
         </Field>
       </div>
-      <label className="flex min-h-11 items-center gap-3">
+      <label className="flex min-h-14 items-center justify-between gap-4 border-b border-border">
+        <span className="bv-type-body">{labels.sell}</span>
         <input
           type="checkbox"
           name="sellOnline"
           defaultChecked={values.sellOnline}
-          className="size-5 accent-primary"
+          className={switchClass}
         />
-        <span className="bv-type-body">{labels.sell}</span>
       </label>
       <div className="flex items-center gap-4">
         <button type="submit" className={buttonClass} disabled={pending}>
@@ -124,7 +125,7 @@ export function VoidCard({
     return (
       <button
         type="button"
-        className={`${secondaryButtonClass} self-start`}
+        className={`${textButtonClass} self-start`}
         onClick={() => setOpen(true)}
       >
         {labels.open}

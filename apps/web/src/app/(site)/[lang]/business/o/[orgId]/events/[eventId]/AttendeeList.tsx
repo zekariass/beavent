@@ -3,10 +3,13 @@ import { localized } from "@beavent/i18n";
 import type { Language } from "@beavent/i18n";
 import type { Schemas } from "@beavent/api-client";
 import {
+  StatusLabel,
   buttonClass,
   inputClass,
-  listClass,
   secondaryButtonLargeClass,
+  tableHeadClass,
+  tableWrapClass,
+  type StatusTone,
 } from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
 import { whenText } from "../when";
@@ -35,7 +38,10 @@ export function apiQuery(f: AttendeeFilters): URLSearchParams {
   return q;
 }
 
-const statusClass = (status: string) => (status === "VALID" ? "text-fg" : "text-fg-muted");
+const statusTone = (status: string): StatusTone =>
+  status === "VALID" ? "success" : status === "REFUNDED" ? "info" : "neutral";
+const row =
+  "md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] md:gap-x-4";
 
 /**
  * Who is coming: a search and filters (a plain GET form, so the address says what is shown), the tickets in rows with
@@ -188,67 +194,83 @@ export function AttendeeList({
           </p>
         </div>
       ) : (
-        <ul className={listClass}>
-          {page.items.map((a) => (
-            <li key={a.ticketId} className="flex flex-col gap-2 px-3 py-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="bv-type-body font-semibold">
-                  {a.holderName ?? t("events.ops.attendees.noName")}
-                </span>
-                <span className={`bv-type-label ${statusClass(a.status)}`}>
-                  {t(`events.ops.status.${a.status}`)}
-                  {" · "}
-                  {t(`events.ops.checkIn.${a.checkIn}`)}
-                </span>
-              </div>
-              <p className="bv-type-caption text-fg-muted">
-                {localized(a.ticketType, language)}
-                {" · "}
-                <span className="tabular-nums">{a.serial}</span>
-                {" · "}
-                {t("events.ops.attendees.order", { number: a.orderNumber })}
-                {dates.length > 1 && a.startsAt
-                  ? ` · ${whenText(a.startsAt, a.timezone ?? zone, language)}`
-                  : ""}
-              </p>
-              {a.phone ? <p className="bv-type-caption tabular-nums">{a.phone}</p> : null}
-              {a.answers.length > 0 ? (
-                <dl className="flex flex-col gap-1">
-                  {a.answers.map((x) => (
-                    <div key={x.questionId} className="flex flex-wrap gap-x-2">
-                      <dt className="bv-type-caption text-fg-muted">
-                        {localized(x.question, language)}
-                      </dt>
-                      <dd className="bv-type-caption text-fg">
-                        {x.choice ? localized(x.choice, language) : (x.text ?? "")}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : null}
-              {a.extras.length > 0 ? (
-                <p className="bv-type-caption text-fg">
-                  {t("events.attendees.extras", {
-                    items: a.extras
-                      .map((x) => `${x.quantity} × ${localized(x.name, language)}`)
-                      .join(", "),
-                  })}
-                </p>
-              ) : null}
-              {a.voidReason ? (
-                <p className="bv-type-caption text-fg-muted">{a.voidReason}</p>
-              ) : null}
-              {a.status === "VALID" ? (
-                <VoidTicketForm
-                  language={language}
-                  orgId={orgId}
-                  eventId={eventId}
-                  ticketId={a.ticketId}
-                />
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        <div className={tableWrapClass}>
+          <div className={`${row} ${tableHeadClass} hidden px-4 py-3 md:grid`}>
+            <span>{t("events.ops.attendees.colHolder")}</span>
+            <span>{t("events.ops.attendees.colSerial")}</span>
+            <span>{t("events.ops.attendees.ticket")}</span>
+            <span>{t("events.ops.attendees.colOrder")}</span>
+            <span>{t("events.ops.attendees.status")}</span>
+            <span>{t("events.ops.attendees.checkIn")}</span>
+          </div>
+          <ul className="divide-y divide-border border-t border-border">
+            {page.items.map((a) => (
+              <li key={a.ticketId} className="flex flex-col gap-2 px-4 py-3">
+                <div className={`${row} flex flex-col gap-1 md:items-baseline`}>
+                  <span className="bv-type-label-strong">
+                    {a.holderName ?? t("events.ops.attendees.noName")}
+                  </span>
+                  <span className="bv-type-body bv-numeric text-fg-muted">{a.serial}</span>
+                  <span className="bv-type-body text-fg-muted">
+                    {localized(a.ticketType, language)}
+                  </span>
+                  <span className="bv-type-body text-fg-muted">
+                    <span className="md:hidden">{t("events.ops.attendees.colOrder")} </span>
+                    {a.orderNumber}
+                  </span>
+                  <span>
+                    <StatusLabel tone={statusTone(a.status)}>
+                      {t(`events.ops.status.${a.status}`)}
+                    </StatusLabel>
+                  </span>
+                  <span className="bv-type-body text-fg-muted">
+                    {t(`events.ops.checkIn.${a.checkIn}`)}
+                  </span>
+                </div>
+                {dates.length > 1 && a.startsAt ? (
+                  <p className="bv-type-caption text-fg-muted">
+                    {whenText(a.startsAt, a.timezone ?? zone, language)}
+                  </p>
+                ) : null}
+                {a.phone ? <p className="bv-type-caption tabular-nums">{a.phone}</p> : null}
+                {a.answers.length > 0 ? (
+                  <dl className="flex flex-col gap-1">
+                    {a.answers.map((x) => (
+                      <div key={x.questionId} className="flex flex-wrap gap-x-2">
+                        <dt className="bv-type-caption text-fg-muted">
+                          {localized(x.question, language)}
+                        </dt>
+                        <dd className="bv-type-caption text-fg">
+                          {x.choice ? localized(x.choice, language) : (x.text ?? "")}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : null}
+                {a.extras.length > 0 ? (
+                  <p className="bv-type-caption text-fg">
+                    {t("events.attendees.extras", {
+                      items: a.extras
+                        .map((x) => `${x.quantity} × ${localized(x.name, language)}`)
+                        .join(", "),
+                    })}
+                  </p>
+                ) : null}
+                {a.voidReason ? (
+                  <p className="bv-type-caption text-fg-muted">{a.voidReason}</p>
+                ) : null}
+                {a.status === "VALID" ? (
+                  <VoidTicketForm
+                    language={language}
+                    orgId={orgId}
+                    eventId={eventId}
+                    ticketId={a.ticketId}
+                  />
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {cursor || page.nextCursor ? (

@@ -2,12 +2,30 @@ import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
 import type { MessageKey } from "@beavent/i18n";
 import { calendarLanguage } from "@beavent/venue";
 import Link from "next/link";
-import { Section, formatPrice, listClass, toBirr } from "@/components/business/ui";
+import {
+  PageHeader,
+  Section,
+  StatusLabel,
+  formatPrice,
+  tableHeadClass,
+  tableWrapClass,
+  textButtonClass,
+  toBirr,
+  type StatusTone,
+} from "@/components/business/ui";
 import { portalApi, unwrap } from "@/lib/business/session";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { ProgramForm, VoidCard } from "./GiftCardForms";
 
 const PAGE = 20;
+
+const cardTone: Record<string, StatusTone> = {
+  ACTIVE: "success",
+  PENDING_DELIVERY: "info",
+  DEPLETED: "neutral",
+  EXPIRED: "neutral",
+  VOID: "danger",
+};
 
 /** Gift cards (plan 3.8): what the business sells online and the cards sold. The codes are never shown here. */
 export default async function GiftCardsPage({
@@ -35,8 +53,7 @@ export default async function GiftCardsPage({
 
   return (
     <>
-      <h1 className="bv-type-title1">{t("giftcards.title")}</h1>
-      <p className="bv-type-body max-w-2xl text-fg-muted">{t("giftcards.intro")}</p>
+      <PageHeader title={t("giftcards.title")} subtitle={t("giftcards.intro")} />
 
       <Section title={t("giftcards.setup.title")}>
         <ProgramForm
@@ -70,53 +87,75 @@ export default async function GiftCardsPage({
             {t("giftcards.list.empty")}
           </p>
         ) : (
-          <ul className={listClass}>
-            {list.items.map((card) => (
-              <li key={card.id} className="flex flex-col gap-2 px-3 py-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <span className="bv-type-body font-medium">
-                    {card.recipientName
-                      ? t("giftcards.list.to", { name: card.recipientName })
-                      : `…${card.codeLast4}`}
-                  </span>
-                  <span className="bv-type-body tabular-nums">
-                    {card.status === "PENDING_DELIVERY"
-                      ? price(card.initialMinor, card.currency)
-                      : t("giftcards.list.left", {
-                          amount: price(card.balanceMinor, card.currency),
-                          initial: price(card.initialMinor, card.currency),
-                        })}
-                  </span>
-                </div>
-                <div className="bv-type-caption flex flex-wrap gap-x-4 text-fg-muted">
-                  <span>{t(`giftcards.status.${card.status}` as MessageKey)}</span>
-                  {card.status === "PENDING_DELIVERY" && card.deliverAt ? (
-                    <span>{t("giftcards.list.sendsOn", { date: date(card.deliverAt) })}</span>
+          <div className={tableWrapClass}>
+            <div
+              className={`${tableHeadClass} hidden grid-cols-[1.4fr_1.2fr_1fr_1fr] gap-4 px-4 py-3 md:grid`}
+            >
+              <span>{t("giftcards.list.colFor")}</span>
+              <span>{t("giftcards.list.colLeft")}</span>
+              <span>{t("giftcards.list.colEnds")}</span>
+              <span>{t("giftcards.list.colStatus")}</span>
+            </div>
+            <ul className="divide-y divide-border">
+              {list.items.map((card) => (
+                <li key={card.id} className="flex flex-col gap-2 px-4 py-3">
+                  <div className="grid items-center gap-x-4 gap-y-1 md:grid-cols-[1.4fr_1.2fr_1fr_1fr]">
+                    <span className="bv-type-body font-semibold">
+                      {card.recipientName
+                        ? t("giftcards.list.to", { name: card.recipientName })
+                        : `…${card.codeLast4}`}
+                      {card.purchaserName ? (
+                        <span className="bv-type-caption block font-normal text-fg-muted">
+                          {card.purchaserName}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="bv-type-body text-fg-muted tabular-nums">
+                      {card.status === "PENDING_DELIVERY"
+                        ? price(card.initialMinor, card.currency)
+                        : t("giftcards.list.left", {
+                            amount: price(card.balanceMinor, card.currency),
+                            initial: price(card.initialMinor, card.currency),
+                          })}
+                    </span>
+                    <span className="bv-type-body text-fg-muted">
+                      {card.status !== "PENDING_DELIVERY" &&
+                      card.expiresAt &&
+                      card.status === "ACTIVE" ? (
+                        <span className="md:hidden">{t("giftcards.list.colEnds")}: </span>
+                      ) : null}
+                      {card.status === "PENDING_DELIVERY" && card.deliverAt
+                        ? t("giftcards.list.sendsOn", { date: date(card.deliverAt) })
+                        : card.expiresAt && card.status === "ACTIVE"
+                          ? date(card.expiresAt)
+                          : ""}
+                    </span>
+                    <span>
+                      <StatusLabel tone={cardTone[card.status] ?? "neutral"}>
+                        {t(`giftcards.status.${card.status}` as MessageKey)}
+                      </StatusLabel>
+                    </span>
+                  </div>
+                  {card.status === "ACTIVE" || card.status === "PENDING_DELIVERY" ? (
+                    <VoidCard
+                      language={language}
+                      orgId={orgId}
+                      cardId={card.id}
+                      labels={{
+                        open: t("giftcards.void"),
+                        reason: t("giftcards.void.reason"),
+                        confirm: t("giftcards.void.confirm"),
+                      }}
+                    />
                   ) : null}
-                  {card.expiresAt && card.status === "ACTIVE" ? (
-                    <span>{t("giftcards.list.endsOn", { date: date(card.expiresAt) })}</span>
-                  ) : null}
-                  {card.purchaserName ? <span>{card.purchaserName}</span> : null}
-                </div>
-                {card.status === "ACTIVE" || card.status === "PENDING_DELIVERY" ? (
-                  <VoidCard
-                    language={language}
-                    orgId={orgId}
-                    cardId={card.id}
-                    labels={{
-                      open: t("giftcards.void"),
-                      reason: t("giftcards.void.reason"),
-                      confirm: t("giftcards.void.confirm"),
-                    }}
-                  />
-                ) : null}
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         {list.page.nextCursor ? (
           <Link
-            className="bv-type-label underline"
+            className={textButtonClass}
             href={`${base}/gift-cards?cursor=${list.page.nextCursor}`}
           >
             {t("giftcards.list.next")}

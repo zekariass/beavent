@@ -51,7 +51,7 @@ export function FollowingRow({ language, item }: { language: Language; item: Fol
               if (r.ok) setGone(true);
             })
           }
-          className="bv-type-label inline-flex min-h-12 items-center rounded-lg border border-border-strong px-4 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus disabled:text-fg-subtle"
+          className="bv-type-label inline-flex min-h-12 items-center rounded-md border border-border-strong bg-surface-raised px-4 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus disabled:text-fg-subtle"
         >
           {t("follow.stop")}
         </button>

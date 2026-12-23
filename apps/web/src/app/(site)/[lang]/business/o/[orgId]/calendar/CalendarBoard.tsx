@@ -133,7 +133,7 @@ export function CalendarBoard({
 
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-      <div className="min-w-0 flex-1 overflow-x-auto rounded-lg border border-border">
+      <div className="min-w-0 flex-1 overflow-x-auto rounded-xl border border-border">
         <div className="flex w-max min-w-full">
           {/* Time gutter */}
           <div className="sticky start-0 z-10 w-16 shrink-0 border-e border-border bg-background">
@@ -439,7 +439,7 @@ function AppointmentPanel({
       onClick={() => run(() => changeStatus(language, orgId, appointment.id, status))}
       className={`bv-type-label inline-flex min-h-10 items-center justify-center rounded-lg px-4 focus-visible:outline-2 focus-visible:outline-focus ${
         primary
-          ? "bg-primary text-on-primary hover:bg-primary-pressed"
+          ? "bg-brand-gradient text-on-gradient hover:opacity-90"
           : "border border-border-strong text-fg hover:bg-surface"
       }`}
     >
@@ -450,7 +450,7 @@ function AppointmentPanel({
   return (
     <aside
       aria-label={appointment.customer.name}
-      className="flex flex-col gap-4 rounded-lg border border-border p-4 lg:sticky lg:top-4 lg:w-80"
+      className="flex flex-col gap-4 rounded-xl border border-border bg-surface-raised p-6 lg:sticky lg:top-4 lg:w-80"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col">
@@ -591,7 +591,7 @@ function AppointmentPanel({
               type="button"
               disabled={pending}
               onClick={() => run(() => answerRequest(language, orgId, appointment.id, true))}
-              className="bv-type-label inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-on-primary hover:bg-primary-pressed"
+              className="bv-type-label inline-flex min-h-10 items-center justify-center rounded-lg bg-brand-gradient px-4 text-on-gradient hover:opacity-90"
             >
               {t("portal.calendar.accept")}
             </button>
@@ -599,7 +599,7 @@ function AppointmentPanel({
               type="button"
               disabled={pending}
               onClick={() => run(() => answerRequest(language, orgId, appointment.id, false))}
-              className="bv-type-label inline-flex min-h-10 items-center justify-center rounded-lg border border-border-strong px-4 text-fg hover:bg-surface"
+              className="bv-type-label inline-flex min-h-10 items-center justify-center rounded-lg border border-border-strong bg-surface-raised px-4 text-fg hover:bg-surface"
             >
               {t("portal.calendar.decline")}
             </button>
@@ -608,7 +608,7 @@ function AppointmentPanel({
         {s === "CONFIRMED" || s === "ARRIVED" || s === "IN_PROGRESS" ? (
           <Link
             href={`/${language}/business/o/${orgId}/checkout/${appointment.id}`}
-            className="bv-type-label inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="bv-type-label inline-flex min-h-10 items-center justify-center rounded-lg bg-brand-gradient px-4 text-on-gradient hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {t("counter.checkout.link")}
           </Link>

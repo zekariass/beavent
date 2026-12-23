@@ -3,7 +3,14 @@ import { calendarLanguage } from "@beavent/venue";
 import Link from "next/link";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, publicApi, unwrap } from "@/lib/business/session";
-import { Section, listClass } from "@/components/business/ui";
+import {
+  PageHeader,
+  Section,
+  StatusLabel,
+  listClass,
+  textButtonClass,
+  type StatusTone,
+} from "@/components/business/ui";
 import { AddAccountForm, WithdrawForm, type BankOption, type PayoutLabels } from "./PayoutForms";
 
 export default async function GetPaidPage({
@@ -60,23 +67,35 @@ export default async function GetPaidPage({
       : setup.rejected
         ? t("getPaid.account.rejected")
         : t("getPaid.account.none");
+  const businessTone: StatusTone = {
+    VERIFIED: "success",
+    PENDING: "warning",
+    UNVERIFIED: "neutral",
+    REJECTED: "danger",
+  }[setup.organizationStatus] as StatusTone;
+  const accountTone: StatusTone = setup.active
+    ? "success"
+    : setup.pending
+      ? "warning"
+      : setup.rejected
+        ? "danger"
+        : "neutral";
   const prefs = defaultDisplayPreferences(calendarLanguage(language), "Africa/Addis_Ababa");
   const date = (iso: string) => formatDualDate(new Date(iso), prefs, { year: true }).primary;
 
   return (
     <>
-      <h1 className="bv-type-title1">{t("getPaid.title")}</h1>
-      <p className="bv-type-body max-w-2xl text-fg-muted">{t("getPaid.intro")}</p>
+      <PageHeader title={t("getPaid.title")} subtitle={t("getPaid.intro")} />
 
       <Section title={t("getPaid.status.title")}>
         <ul className={listClass}>
           <li className="flex min-h-14 items-center justify-between gap-4 px-3 py-3">
             <span className="bv-type-body">{t("getPaid.status.business")}</span>
-            <span className="bv-type-label">{business}</span>
+            <StatusLabel tone={businessTone}>{business}</StatusLabel>
           </li>
           <li className="flex min-h-14 items-center justify-between gap-4 px-3 py-3">
             <span className="bv-type-body">{t("getPaid.status.account")}</span>
-            <span className="bv-type-label">{accountState}</span>
+            <StatusLabel tone={accountTone}>{accountState}</StatusLabel>
           </li>
         </ul>
         <p role="status" className="bv-type-body">
@@ -91,7 +110,7 @@ export default async function GetPaidPage({
             {t("getPaid.business.hint")}{" "}
             <Link
               href={`/${language}/business/o/${orgId}/verification`}
-              className="bv-type-label inline-flex min-h-11 items-center text-fg underline underline-offset-4"
+              className={textButtonClass}
             >
               {t("getPaid.business.open")}
             </Link>

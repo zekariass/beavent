@@ -21,7 +21,7 @@ export default async function RefundRequestsPage({
   const answered = all.filter((r) => r.status !== "PENDING").slice(0, 20);
   return (
     <>
-      <h1 className="bv-type-title1">{t("refundRequests.title")}</h1>
+      <h1 className="bv-type-display text-balance">{t("refundRequests.title")}</h1>
       <p className="bv-type-body max-w-2xl text-fg-muted">{t("refundRequests.intro")}</p>
 
       {waiting.length === 0 ? (

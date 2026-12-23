@@ -1,5 +1,6 @@
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
+import { PageHeader } from "@/components/business/ui";
 import { PolicyForm } from "./PolicyForm";
 
 export default async function PoliciesPage({
@@ -28,10 +29,13 @@ export default async function PoliciesPage({
     "lateFee",
     "noShowFee",
     "save",
+    "sectionBook",
+    "sectionDeposit",
+    "sectionCancel",
   ] as const;
   return (
     <>
-      <h1 className="bv-type-title1">{t("portal.policies.title")}</h1>
+      <PageHeader title={t("portal.policies.title")} subtitle={t("portal.policies.intro")} />
       <PolicyForm
         language={language}
         orgId={orgId}

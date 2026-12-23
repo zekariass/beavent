@@ -72,7 +72,7 @@ export default async function SupportSettingsPage() {
   return (
     <>
       <PageTitle title={t("admin.support.title")} subtitle={t("admin.support.subtitle")} />
-      <p className="mb-8 max-w-2xl rounded-lg bg-info-subtle p-4 text-sm">
+      <p className="mb-8 max-w-2xl rounded-lg bg-info-subtle p-4 bv-type-body">
         {t("admin.support.readOnly")}
       </p>
       <div className="flex max-w-2xl flex-col gap-8">
@@ -81,7 +81,7 @@ export default async function SupportSettingsPage() {
             <h2 id={`group-${i}`} className="bv-type-title2 mb-2">
               {groups[i]}
             </h2>
-            <dl className="divide-y divide-border border-y border-border text-sm">
+            <dl className="divide-y divide-border border-y border-border bv-type-body">
               {group.map((r) => (
                 <div key={r.label} className="grid gap-1 py-3 sm:grid-cols-[2fr_3fr] sm:gap-4">
                   <dt className="text-fg-muted">{r.label}</dt>

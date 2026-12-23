@@ -19,9 +19,9 @@ export default async function InboxPage({ params }: PageProps<"/[lang]/account/i
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path="/account/inbox" />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pb-12 sm:px-6">
+      <main className="bv-column max-w-4xl flex flex-1 flex-col gap-6 pt-8 pb-12">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="bv-type-title1 text-fg">{t("inbox.title")}</h1>
+          <h1 className="bv-display-m">{t("inbox.title")}</h1>
           {inbox.state === "ok" ? (
             <Link
               href={`/${language}/account/notifications`}

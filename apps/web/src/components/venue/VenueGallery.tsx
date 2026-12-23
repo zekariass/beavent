@@ -13,7 +13,7 @@ export function VenueGallery({ venue, language }: { venue: Venue; language: Lang
     return (
       <div
         aria-hidden="true"
-        className="bv-type-display flex aspect-[3/2] w-full items-center justify-center rounded-lg bg-surface text-fg-subtle sm:aspect-auto sm:h-48"
+        className="bv-type-display flex aspect-[3/2] w-full items-center justify-center rounded-xl bg-surface text-fg-subtle sm:aspect-auto sm:h-48"
       >
         {venue.businessName.slice(0, 1)}
       </div>
@@ -39,7 +39,7 @@ export function VenueGallery({ venue, language }: { venue: Venue; language: Lang
     );
   };
   return (
-    <div className="grid grid-cols-3 grid-rows-2 gap-2 overflow-hidden rounded-lg sm:aspect-[3/1]">
+    <div className="grid grid-cols-3 grid-rows-2 gap-2 overflow-hidden rounded-xl sm:aspect-[3/1]">
       <div
         className={`col-span-3 aspect-[3/2] bg-surface sm:aspect-auto ${photos.length > 1 ? "sm:col-span-2 sm:row-span-2" : "sm:col-span-3 sm:row-span-2"} row-span-2`}
       >
