@@ -533,7 +533,7 @@ function Flow({ venue }: { venue: Venue }) {
                   {[
                     {
                       id: null,
-                      name: t("booking.pro.anyone"),
+                      name: t("booking.pro.any"),
                       photo: undefined as string | undefined,
                     },
                     ...pros.map((p) => ({

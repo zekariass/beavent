@@ -1,5 +1,5 @@
 import type { Schemas } from "@beavent/api-client";
-import { formatDualTime } from "@beavent/calendar";
+import { formatDualDate, formatDualTime } from "@beavent/calendar";
 import {
   Button,
   Chip,
@@ -184,6 +184,10 @@ function EventView({
   const cancelled = sale === "cancelled";
 
   const when = startsAt ? eventWhen({ startsAt, timezone: zone }, display) : null;
+  // The band and the bar say the day without the year ("Saturday, December 26 · Saturday, Tahsas 17").
+  const shortDate = startsAt
+    ? formatDualDate(startsAt, { ...display, timeZone: zone }, { weekday: true, year: false })
+    : null;
   const doors = event.schedule?.doorsOpenAt
     ? formatDualTime(event.schedule.doorsOpenAt, { ...display, timeZone: zone }).primary
     : null;
@@ -228,7 +232,7 @@ function EventView({
       bar = (
         <StickyActionBar
           price={fromText || undefined}
-          summary={[t("event.fromSummary"), when?.date.primary].filter(Boolean).join(" · ")}
+          summary={[t("event.fromSummary"), shortDate?.primary].filter(Boolean).join(" · ")}
           label={t("tickets.bar.get")}
           onPress={() => setChoosing(true)}
         />
@@ -306,9 +310,9 @@ function EventView({
 
           <GradientBand>
             <View style={{ gap: space[2] }}>
-              {when ? (
+              {shortDate ? (
                 <Text role="label" tone="onGradient">
-                  {when.date.primary} · {when.date.secondary}
+                  {shortDate.primary} · {shortDate.secondary}
                 </Text>
               ) : null}
               <Text role="headline" tone="onGradient" accessibilityRole="header">
@@ -521,10 +525,10 @@ function EventView({
           visible={choosing}
           onClose={() => setChoosing(false)}
           when={
-            when?.date
+            shortDate && when
               ? {
-                  primary: when.date.primary + (when.time.primary ? ` · ${when.time.primary}` : ""),
-                  secondary: `${when.date.secondary} · ${when.time.secondary}`,
+                  primary: `${shortDate.primary} · ${when.time.primary}`,
+                  secondary: `${shortDate.secondary} · ${when.time.secondary}`,
                 }
               : null
           }

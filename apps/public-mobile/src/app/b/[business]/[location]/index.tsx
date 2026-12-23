@@ -404,7 +404,7 @@ function VenueContent({ venue }: { venue: Venue }) {
                   venue.groups.map((group) => (
                     <View key={group.id ?? "other"} style={{ gap: space[1] }}>
                       {group.id || named.length > 0 ? (
-                        <Text role="title2" tone="muted">
+                        <Text role="title2">
                           {group.id ? pick(group.name, language) : t("venue.otherServices")}
                         </Text>
                       ) : null}

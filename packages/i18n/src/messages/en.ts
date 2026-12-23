@@ -3664,6 +3664,7 @@ export const en = {
   "portal.embed.tickets.none": "Publish an event first, then the code appears here.",
   "portal.embed.tickets.frameTitle": "Tickets for {event}",
   // Redesign v2: consumer app
+  "booking.pro.any": "Anyone",
   "events.sheet.title": "Choose tickets",
   "events.sheet.upTo": "up to {count} in one order",
   "event.ticket.few": "Few left",
