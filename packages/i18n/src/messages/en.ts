@@ -3664,6 +3664,11 @@ export const en = {
   "portal.embed.tickets.none": "Publish an event first, then the code appears here.",
   "portal.embed.tickets.frameTitle": "Tickets for {event}",
   // Redesign v2: consumer app
+  "booking.review.payment": "Payment",
+  "booking.review.cancellation": "Cancellation",
+  "booking.services.size": "Size",
+  "action.share": "Share",
+  "venue.chooseTime": "Choose a time",
   "explore.title.beauty": "Book beauty near you",
   "explore.title.events": "Nights out in {city}",
   "events.featured": "Featured this weekend",

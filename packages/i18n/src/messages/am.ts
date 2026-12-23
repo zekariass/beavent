@@ -3489,6 +3489,11 @@ export const am: Catalogue = {
   "portal.embed.tickets.none": "መጀመሪያ ዝግጅት ያትሙ፤ ከዚያ ኮዱ እዚህ ይታያል።",
   "portal.embed.tickets.frameTitle": "የ{event} ትኬቶች",
   // Redesign v2: consumer app
+  "booking.review.payment": "ክፍያ",
+  "booking.review.cancellation": "ስረዛ",
+  "booking.services.size": "መጠን",
+  "action.share": "አጋራ",
+  "venue.chooseTime": "ሰዓት ይምረጡ",
   "explore.title.beauty": "ውበትን በቅርብዎ ያስይዙ",
   "explore.title.events": "በ{city} የምሽት ዝግጅቶች",
   "events.featured": "የዚህ ሳምንት ዋና ዝግጅት",
