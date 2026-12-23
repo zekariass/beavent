@@ -169,7 +169,12 @@ export default function AskForQuoteScreen() {
           options={{
             title: t("eventServices.ask.title"),
             headerLeft: () => (
-              <IconButton icon="close" label={t("booking.close")} onPress={() => router.back()} variant="plain" />
+              <IconButton
+                icon="close"
+                label={t("booking.close")}
+                onPress={() => router.back()}
+                variant="plain"
+              />
             ),
           }}
         />
@@ -256,14 +261,19 @@ export default function AskForQuoteScreen() {
                     {k > 0 && <Divider inset={layout.gutter} />}
                     <CheckRow
                       title={other.name}
-                      subtitle={[other.area, other.rating ? `${other.rating.toFixed(1)}` : undefined]
+                      subtitle={[
+                        other.area,
+                        other.rating ? `${other.rating.toFixed(1)}` : undefined,
+                      ]
                         .filter(Boolean)
                         .join(" · ")}
                       checked={on}
                       onPress={() =>
                         full
                           ? undefined
-                          : setExtra(on ? chosen.filter((id) => id !== other.id) : [...chosen, other.id])
+                          : setExtra(
+                              on ? chosen.filter((id) => id !== other.id) : [...chosen, other.id],
+                            )
                       }
                     />
                   </View>

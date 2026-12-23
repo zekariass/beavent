@@ -153,7 +153,11 @@ export default function BookingsScreen() {
           </View>
           <TicketsSection wallet={wallet} past={past} />
           {vendorBookings ? (
-            <VendorBookingsSection bookings={vendorBookings.items} past={past} now={vendorBookings.at} />
+            <VendorBookingsSection
+              bookings={vendorBookings.items}
+              past={past}
+              now={vendorBookings.at}
+            />
           ) : null}
           {items === "error" ? (
             // Tickets above still show from the phone; only the appointments could not be loaded.

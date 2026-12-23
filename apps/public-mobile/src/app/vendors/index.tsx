@@ -1,10 +1,11 @@
-import { Divider, EmptyState, Icon, Screen, ScreenTitle, Skeleton, Text, useApp } from "@beavent/native";
+import { EmptyState, Icon, Screen, ScreenTitle, Skeleton, Text, useApp } from "@beavent/native";
 import { layout, space } from "@beavent/ui";
 import { pick } from "@beavent/venue";
 import { Stack, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
+import { InsetDivider } from "@/components/vendors/lines";
 import { PlaceImage } from "@/components/marketplace/place-image";
 import { fetchCity } from "@/lib/places";
 import { fetchCategoryPreviews, useResource, type CategoryPreview } from "@/vendors/api";
@@ -24,7 +25,10 @@ export default function EventServicesScreen() {
   useEffect(() => {
     let cancelled = false;
     fetchCity(api)
-      .then((found) => !cancelled && setCity(pick(found.city.nameI18n ?? {}, language) || found.city.name))
+      .then(
+        (found) =>
+          !cancelled && setCity(pick(found.city.nameI18n ?? {}, language) || found.city.name),
+      )
       .catch(() => undefined);
     return () => {
       cancelled = true;
@@ -87,7 +91,7 @@ export default function EventServicesScreen() {
         <View style={{ marginHorizontal: -layout.gutter }}>
           {found.map((preview, k) => (
             <View key={preview.category.id}>
-              {k > 0 && <Divider inset={layout.gutter} />}
+              {k > 0 && <InsetDivider />}
               <CategoryRow
                 preview={preview}
                 city={city}
@@ -123,7 +127,9 @@ function CategoryRow({
         city,
       })
     : t(city ? "eventServices.vendorsIn" : "eventServices.vendors", { count: preview.count, city });
-  const from = preview.from ? fromPriceText(preview.from.money, preview.from.pricing, language, t) : null;
+  const from = preview.from
+    ? fromPriceText(preview.from.money, preview.from.pricing, language, t)
+    : null;
   const line = [vendors, from].filter(Boolean).join(" · ");
   return (
     <Pressable

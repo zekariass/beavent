@@ -1,10 +1,20 @@
 import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
-import { Banner, Button, Divider, EmptyState, Icon, SkeletonRows, StatusLabel, Text, useApp } from "@beavent/native";
+import {
+  Banner,
+  Button,
+  EmptyState,
+  Icon,
+  SkeletonRows,
+  StatusLabel,
+  Text,
+  useApp,
+} from "@beavent/native";
 import { layout, space } from "@beavent/ui";
 import { calendarLanguage } from "@beavent/venue";
 import { useRouter } from "expo-router";
 import { Pressable, View } from "react-native";
 
+import { InsetDivider } from "@/components/vendors/lines";
 import { PlaceImage } from "@/components/marketplace/place-image";
 import type { Quotes } from "@/vendors/use-quotes";
 import {
@@ -30,7 +40,10 @@ export function QuotesScope({ quotes, onRetry }: { quotes: Quotes; onRetry: () =
   if (quotes.status === "error")
     return (
       <View style={{ gap: space[3] }}>
-        <Banner tone={quotes.offline ? "warning" : "danger"} icon={quotes.offline ? "wifiOff" : undefined}>
+        <Banner
+          tone={quotes.offline ? "warning" : "danger"}
+          icon={quotes.offline ? "wifiOff" : undefined}
+        >
           {quotes.offline ? t("error.offline") : t("eventServices.quotes.error")}
         </Banner>
         <Button variant="secondary" label={t("action.retry")} onPress={onRetry} />
@@ -61,7 +74,7 @@ export function QuotesScope({ quotes, onRetry }: { quotes: Quotes; onRetry: () =
           <View style={{ marginHorizontal: -layout.gutter }}>
             {quotes.earlier.map((request, k) => (
               <View key={request.id}>
-                {k > 0 && <Divider inset={layout.gutter} />}
+                {k > 0 && <InsetDivider />}
                 <EarlierRow request={request} />
               </View>
             ))}
@@ -95,11 +108,11 @@ function Group({ group }: { group: QuoteGroup }) {
       <View style={{ marginHorizontal: -layout.gutter, marginTop: space[2] }}>
         {rows.map((row, k) => (
           <View key={row.vendor.leadId}>
-            {k > 0 && <Divider inset={layout.gutter} />}
+            {k > 0 && <InsetDivider />}
             <VendorRow row={row} request={request} onPress={() => open(row.vendor.quote?.id)} />
           </View>
         ))}
-        <Divider inset={layout.gutter} />
+        <InsetDivider />
       </View>
       {quotes >= 2 ? (
         <View style={{ marginTop: space[3] }}>

@@ -114,10 +114,19 @@ describe("answers to a request", () => {
   test("waiting, declined and lost vendors", () => {
     assert.equal(answerState(vendor({ status: "NEW", quote: undefined }), now), "waiting");
     assert.equal(answerState(vendor({ status: "DECLINED", quote: undefined }), now), "declined");
-    assert.equal(answerState(vendor({ status: "LOST", lostReason: "CHOSE_OTHER" }), now), "choseOther");
+    assert.equal(
+      answerState(vendor({ status: "LOST", lostReason: "CHOSE_OTHER" }), now),
+      "choseOther",
+    );
     assert.equal(answerState(vendor({ status: "LOST", lostReason: "EXPIRED" }), now), "expired");
-    assert.equal(answerState(vendor({ status: "LOST", lostReason: "WITHDRAWN" }), now), "withdrawn");
-    assert.equal(answerState(vendor({ status: "WON", quote: quote({ status: "ACCEPTED" }) }), now), "accepted");
+    assert.equal(
+      answerState(vendor({ status: "LOST", lostReason: "WITHDRAWN" }), now),
+      "withdrawn",
+    );
+    assert.equal(
+      answerState(vendor({ status: "WON", quote: quote({ status: "ACCEPTED" }) }), now),
+      "accepted",
+    );
   });
   test("quotes come first, cheapest first, then those still waiting", () => {
     const rows = answerRows(
@@ -155,11 +164,24 @@ describe("quotes grouped by request", () => {
       vendors: [vendor(), vendor({ leadId: "x", status: "NEW", quote: undefined })],
     });
     const booked = request({ id: "booked", status: "BOOKED" });
-    const withdrawn = request({ id: "gone", status: "WITHDRAWN", createdAt: "2026-12-10T08:00:00Z" });
+    const withdrawn = request({
+      id: "gone",
+      status: "WITHDRAWN",
+      createdAt: "2026-12-10T08:00:00Z",
+    });
     const result = groupQuotes([older, booked, newer, withdrawn], now);
-    assert.deepEqual(result.groups.map((g) => g.request.id), ["new", "old"]);
-    assert.deepEqual(result.groups.map((g) => g.quotes), [1, 1]);
-    assert.deepEqual(result.earlier.map((r) => r.id), ["booked", "gone"]);
+    assert.deepEqual(
+      result.groups.map((g) => g.request.id),
+      ["new", "old"],
+    );
+    assert.deepEqual(
+      result.groups.map((g) => g.quotes),
+      [1, 1],
+    );
+    assert.deepEqual(
+      result.earlier.map((r) => r.id),
+      ["booked", "gone"],
+    );
     // The tab's count is every vendor asked in the groups (Figma V-05: "Quotes (3)").
     assert.equal(result.count, 3);
   });
@@ -329,12 +351,15 @@ describe("the request form", () => {
     assert.deepEqual(askErrors(form, "2026-12-23"), {});
   });
   test("each missing or wrong answer has its own message", () => {
-    assert.deepEqual(askErrors({ ...form, eventOn: "", guests: "", place: " ", budget: "lots" }, "2026-12-23"), {
-      eventOn: "eventServices.ask.error.date",
-      guests: "eventServices.ask.error.guests",
-      place: "eventServices.ask.error.where",
-      budget: "eventServices.ask.error.budget",
-    });
+    assert.deepEqual(
+      askErrors({ ...form, eventOn: "", guests: "", place: " ", budget: "lots" }, "2026-12-23"),
+      {
+        eventOn: "eventServices.ask.error.date",
+        guests: "eventServices.ask.error.guests",
+        place: "eventServices.ask.error.where",
+        budget: "eventServices.ask.error.budget",
+      },
+    );
     assert.deepEqual(askErrors({ ...form, eventOn: "2026-12-01" }, "2026-12-23"), {
       eventOn: "eventServices.ask.error.datePast",
     });
@@ -385,7 +410,10 @@ describe("packages and the calendar of the date picker", () => {
   });
   test("the guests a package takes", () => {
     assert.equal(packageGuestsText(pkg({ maxGuests: 100 }), en), "For up to 100 guests");
-    assert.equal(packageGuestsText(pkg({ minGuests: 50, maxGuests: 1000 }), en), "50 to 1000 guests");
+    assert.equal(
+      packageGuestsText(pkg({ minGuests: 50, maxGuests: 1000 }), en),
+      "50 to 1000 guests",
+    );
     assert.equal(packageGuestsText(pkg({ minGuests: 20 }), en), "For 20 or more guests");
     assert.equal(packageGuestsText(pkg({}), en), null);
   });
@@ -393,7 +421,10 @@ describe("packages and the calendar of the date picker", () => {
     const weeks = monthGrid(2027, 1);
     // 1 January 2027 is a Friday: four empty cells first.
     assert.deepEqual(weeks[0]?.slice(0, 5), [null, null, null, null, "2027-01-01"]);
-    assert.equal(weeks.every((w) => w.length === 7), true);
+    assert.equal(
+      weeks.every((w) => w.length === 7),
+      true,
+    );
     assert.equal(weeks.flat().filter(Boolean).length, 31);
     assert.equal(monthGrid(2028, 2).flat().filter(Boolean).length, 29);
   });

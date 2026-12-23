@@ -48,7 +48,13 @@ function OpenSheet({
       })
       .then(({ data, response }) => {
         if (cancelled) return;
-        if (data) setLink({ status: "ready", url: data.url, expiresAt: data.expiresAt, amount: data.amount });
+        if (data)
+          setLink({
+            status: "ready",
+            url: data.url,
+            expiresAt: data.expiresAt,
+            amount: data.amount,
+          });
         else
           setLink({
             status: "error",
@@ -64,7 +70,9 @@ function OpenSheet({
         if (!cancelled)
           setLink({
             status: "error",
-            message: isOffline(error) ? t("error.offline") : t("eventServices.booking.restSheet.error"),
+            message: isOffline(error)
+              ? t("error.offline")
+              : t("eventServices.booking.restSheet.error"),
           });
       });
     return () => {
@@ -110,7 +118,10 @@ function OpenSheet({
         <Banner tone="warning">{link.message}</Banner>
       ) : (
         <Text role="body" tone="muted">
-          {t("eventServices.booking.restSheet.body", { amount: money(link.amount, language), until })}
+          {t("eventServices.booking.restSheet.body", {
+            amount: money(link.amount, language),
+            until,
+          })}
         </Text>
       )}
     </BottomSheet>

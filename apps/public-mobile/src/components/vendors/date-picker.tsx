@@ -56,7 +56,8 @@ export function DatePickerSheet({
   const names = ETHIOPIAN_MONTHS[lang];
   const ethiopian = `${names[e1.month - 1]}${e1.month === e2.month ? "" : ` – ${names[e2.month - 1]}`} ${e2.year}`;
   const before = addMonths(view.year, view.month, -1);
-  const canGoBack = before.year * 12 + before.month >= Number(first.slice(0, 4)) * 12 + Number(first.slice(5, 7));
+  const canGoBack =
+    before.year * 12 + before.month >= Number(first.slice(0, 4)) * 12 + Number(first.slice(5, 7));
 
   return (
     <BottomSheet
@@ -66,7 +67,12 @@ export function DatePickerSheet({
       closeLabel={t("booking.close")}
       footer={
         onClear && value ? (
-          <Button block variant="secondary" label={t("eventServices.filter.clear")} onPress={onClear} />
+          <Button
+            block
+            variant="secondary"
+            label={t("eventServices.filter.clear")}
+            onPress={onClear}
+          />
         ) : undefined
       }
     >
@@ -80,7 +86,10 @@ export function DatePickerSheet({
               {ethiopianFirst ? head : ethiopian}
             </Text>
           </View>
-          <View style={{ opacity: canGoBack ? 1 : 0.4 }} pointerEvents={canGoBack ? "auto" : "none"}>
+          <View
+            style={{ opacity: canGoBack ? 1 : 0.4 }}
+            pointerEvents={canGoBack ? "auto" : "none"}
+          >
             <IconButton
               icon="chevronBack"
               label={t("eventServices.date.prev")}
@@ -140,7 +149,11 @@ export function DatePickerSheet({
                           : "transparent",
                     })}
                   >
-                    <Text role="bodyStrong" tone={selected ? "onPrimary" : off ? "subtle" : "default"} numeric>
+                    <Text
+                      role="bodyStrong"
+                      tone={selected ? "onPrimary" : off ? "subtle" : "default"}
+                      numeric
+                    >
                       {big}
                     </Text>
                     <Text role="caption" tone={selected ? "onPrimary" : "subtle"} numeric>

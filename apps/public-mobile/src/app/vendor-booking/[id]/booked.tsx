@@ -19,7 +19,7 @@ import { View } from "react-native";
 import { Fact } from "@/components/vendors/lines";
 import { RestLinkSheet } from "@/components/vendors/rest-link-sheet";
 import { fetchBooking, fetchRequest, useResource } from "@/vendors/api";
-import { dualDayLine, money, shortDay, stillToPayMinor } from "@/vendors/model";
+import { chipDay, dualDayShort, money, stillToPayMinor } from "@/vendors/model";
 
 /**
  * Deposit paid (V-07): the booking is made. A done circle, "{vendor} is booked", when and where, what was paid and what
@@ -34,10 +34,11 @@ export default function BookedScreen() {
   const { state, reload } = useResource((api) => fetchBooking(api, id), [id], signedIn === true);
   const booking = state.status === "ready" ? state.data : null;
   // How many other vendors were told: the request knows its vendors.
+  const requestId = booking?.requestId;
   const { state: request } = useResource(
-    (api) => fetchRequest(api, booking!.requestId),
-    [booking?.requestId],
-    booking !== null,
+    (api) => fetchRequest(api, requestId ?? ""),
+    [requestId],
+    requestId !== undefined,
   );
   const [link, setLink] = useState(false);
   const shown = useRef(false);
@@ -81,7 +82,9 @@ export default function BookedScreen() {
       <Screen edges={["top"]}>
         <EmptyState
           icon={state.offline ? "wifiOff" : undefined}
-          title={state.notFound ? t("eventServices.booking.gone") : t("eventServices.booking.error")}
+          title={
+            state.notFound ? t("eventServices.booking.gone") : t("eventServices.booking.error")
+          }
           body={state.offline ? t("error.offline") : undefined}
           action={state.notFound ? undefined : { label: t("action.retry"), onPress: reload }}
         />
@@ -99,7 +102,12 @@ export default function BookedScreen() {
     <Screen edges={["top"]}>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={{ alignItems: "flex-end" }}>
-        <IconButton icon="close" label={t("eventServices.booked.close")} variant="plain" onPress={done} />
+        <IconButton
+          icon="close"
+          label={t("eventServices.booked.close")}
+          variant="plain"
+          onPress={done}
+        />
       </View>
       <View style={{ gap: space[4] }}>
         <View
@@ -122,7 +130,7 @@ export default function BookedScreen() {
         </Text>
       </View>
       <View>
-        <Fact label={t("eventServices.booked.when")} value={dualDayLine(b.eventOn, language)} />
+        <Fact label={t("eventServices.booked.when")} value={dualDayShort(b.eventOn, language)} />
         {b.place ? <Fact label={t("eventServices.booked.where")} value={b.place} /> : null}
         <Fact label={t("eventServices.booked.paid")} value={money(b.paid, language)} />
         {rest > 0 ? (
@@ -130,12 +138,14 @@ export default function BookedScreen() {
             label={t("eventServices.booked.stillToPay")}
             value={t("eventServices.booked.stillValue", {
               amount: money({ amountMinor: rest, currency: b.total.currency }, language),
-              date: shortDay(b.balanceDueOn, language),
+              date: chipDay(b.balanceDueOn, language),
             })}
           />
         ) : null}
       </View>
-      {others > 0 ? <Banner tone="info">{t("eventServices.booked.others", { count: others })}</Banner> : null}
+      {others > 0 ? (
+        <Banner tone="info">{t("eventServices.booked.others", { count: others })}</Banner>
+      ) : null}
       <View style={{ gap: space[3] }}>
         <Button block label={t("eventServices.booked.see")} onPress={seeBooking} />
         {rest > 0 ? (
@@ -148,7 +158,12 @@ export default function BookedScreen() {
         ) : null}
         <Button block variant="tertiary" label={t("eventServices.booked.done")} onPress={done} />
       </View>
-      <RestLinkSheet bookingId={b.id} timeZone={b.timezone} visible={link} onClose={() => setLink(false)} />
+      <RestLinkSheet
+        bookingId={b.id}
+        timeZone={b.timezone}
+        visible={link}
+        onClose={() => setLink(false)}
+      />
     </Screen>
   );
 }

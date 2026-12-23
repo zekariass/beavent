@@ -4,7 +4,6 @@ import {
   BottomSheet,
   Bleed,
   Button,
-  Divider,
   EmptyState,
   OptionRow,
   Screen,
@@ -22,7 +21,7 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Linking, View } from "react-native";
 
-import { Fact } from "@/components/vendors/lines";
+import { Fact, InsetDivider } from "@/components/vendors/lines";
 import { fetchRequest, isOffline, useResource } from "@/vendors/api";
 import {
   acceptConflict,
@@ -48,7 +47,11 @@ export default function CompareQuotesScreen() {
   const { t, language, signedIn, api } = useApp();
   const router = useRouter();
   const toast = useToast();
-  const { state, reload, set } = useResource((client) => fetchRequest(client, id), [id], signedIn === true);
+  const { state, reload, set } = useResource(
+    (client) => fetchRequest(client, id),
+    [id],
+    signedIn === true,
+  );
   const [chosen, setChosen] = useState<string | undefined>(wanted);
   const [busy, setBusy] = useState(false);
   // The quote the server refused with a 409; what it means is read from the request as it is after that.
@@ -78,7 +81,9 @@ export default function CompareQuotesScreen() {
         {header}
         <EmptyState
           icon={state.offline ? "wifiOff" : undefined}
-          title={state.notFound ? t("eventServices.compare.gone") : t("eventServices.compare.error")}
+          title={
+            state.notFound ? t("eventServices.compare.gone") : t("eventServices.compare.error")
+          }
           body={state.offline ? t("error.offline") : undefined}
           action={state.notFound ? undefined : { label: t("action.retry"), onPress: reload }}
         />
@@ -92,11 +97,11 @@ export default function CompareQuotesScreen() {
   const rows = answerRows(request, now);
   const quotes = rows.filter((r) => r.state === "new");
   const others = rows.filter((r) => r.state !== "new");
-  const selected =
-    quotes.find((r) => r.vendor.quote?.id === chosen)?.vendor ?? quotes[0]?.vendor;
+  const selected = quotes.find((r) => r.vendor.quote?.id === chosen)?.vendor ?? quotes[0]?.vendor;
   const quote = selected?.quote;
   const prefs = defaultDisplayPreferences(calendarLanguage(language), request.timezone);
-  const day = (instant: string) => formatDualDate(instant, prefs, { weekday: true, year: false }).primary;
+  const day = (instant: string) =>
+    formatDualDate(instant, prefs, { weekday: true, year: false }).primary;
   const open = request.status === "OPEN";
 
   async function accept() {
@@ -110,7 +115,8 @@ export default function CompareQuotesScreen() {
       });
       if (data) {
         // The provider's page is outside the app; the booking page waits for the payment (V-07 follows).
-        if (data.payment.redirectUrl) await Linking.openURL(data.payment.redirectUrl).catch(() => undefined);
+        if (data.payment.redirectUrl)
+          await Linking.openURL(data.payment.redirectUrl).catch(() => undefined);
         router.replace({ pathname: "/vendor-booking/[id]", params: { id: data.bookingId } });
       } else if (response.status === 409) {
         // The API's problem has no reason code yet: what happened is read from the request as it is now.
@@ -174,7 +180,10 @@ export default function CompareQuotesScreen() {
                 variant="secondary"
                 label={t("eventServices.compare.seeBooking")}
                 onPress={() =>
-                  router.push({ pathname: "/vendor-booking/[id]", params: { id: request.booking!.id } })
+                  router.push({
+                    pathname: "/vendor-booking/[id]",
+                    params: { id: request.booking!.id },
+                  })
                 }
               />
             ) : null}
@@ -182,7 +191,9 @@ export default function CompareQuotesScreen() {
         ) : request.status !== "OPEN" ? (
           <Banner tone="warning">{t("eventServices.compare.closed")}</Banner>
         ) : null}
-        {conflict === "beingPaid" ? <Banner tone="warning">{t("eventServices.compare.beingPaid")}</Banner> : null}
+        {conflict === "beingPaid" ? (
+          <Banner tone="warning">{t("eventServices.compare.beingPaid")}</Banner>
+        ) : null}
         {conflict === "expired" && selected ? (
           <Banner tone="warning">
             {t("eventServices.compare.expiredNow", { name: selected.vendorName })}
@@ -195,7 +206,7 @@ export default function CompareQuotesScreen() {
             <Bleed>
               {quotes.map((row, k) => (
                 <View key={row.vendor.leadId}>
-                  {k > 0 && <Divider inset={layout.gutter} />}
+                  {k > 0 && <InsetDivider />}
                   <OptionRow
                     title={`${row.vendor.vendorName} · ${money(row.vendor.quote!.total, language)}`}
                     subtitle={t("eventServices.compare.optionSub", {
@@ -207,7 +218,7 @@ export default function CompareQuotesScreen() {
                   />
                 </View>
               ))}
-              <Divider inset={layout.gutter} />
+              <InsetDivider />
             </Bleed>
           </View>
         ) : request.status === "OPEN" ? (
@@ -243,7 +254,7 @@ export default function CompareQuotesScreen() {
           <Bleed>
             {others.map((row, k) => (
               <View key={row.vendor.leadId}>
-                {k > 0 && <Divider inset={layout.gutter} />}
+                {k > 0 && <InsetDivider />}
                 <OtherRow row={row} />
               </View>
             ))}
@@ -251,7 +262,7 @@ export default function CompareQuotesScreen() {
         ) : null}
 
         {open ? (
-          <View style={{ flexDirection: "row" }}>
+          <View style={{ flexDirection: "row", marginStart: -space[4] }}>
             <Button
               variant="destructiveTertiary"
               size="sm"
@@ -322,20 +333,20 @@ function OtherRow({ row }: { row: AnswerRow }) {
   const { vendor, state } = row;
   const sub =
     state === "waiting"
-      ? vendor.status === "NEW"
-        ? t("eventServices.compare.waitingNoTime", { name: vendor.vendorName })
-        : undefined
+      ? t("eventServices.compare.waitingNoTime")
       : state === "declined"
-        ? t("eventServices.compare.declined", { name: vendor.vendorName })
+        ? t("eventServices.compare.declined")
         : state === "expired"
-          ? t("eventServices.compare.expired", { name: vendor.vendorName })
+          ? t("eventServices.compare.expired")
           : state === "choseOther"
             ? t("eventServices.compare.choseOther")
             : undefined;
   return (
     <View
       accessible
-      accessibilityLabel={[vendor.vendorName, t(`eventServices.state.${state}`), sub].filter(Boolean).join(", ")}
+      accessibilityLabel={[vendor.vendorName, t(`eventServices.state.${state}`), sub]
+        .filter(Boolean)
+        .join(", ")}
       style={{
         minHeight: layout.rowMinHeight,
         paddingVertical: layout.rowPaddingY,

@@ -11,19 +11,20 @@ import { DatePickerSheet } from "@/components/vendors/date-picker";
 import { GuestsSheet } from "@/components/vendors/guests-sheet";
 import { VendorCard } from "@/components/vendors/vendor-card";
 import { fetchCity, rememberedArea, type AdminArea } from "@/lib/places";
-import {
-  fetchVendorCategories,
-  isOffline,
-  searchVendors,
-  type VendorFilters,
-} from "@/vendors/api";
-import { dualDay, type VendorCard as Vendor } from "@/vendors/model";
+import { fetchVendorCategories, isOffline, searchVendors, type VendorFilters } from "@/vendors/api";
+import { chipDay, type VendorCard as Vendor } from "@/vendors/model";
 
 /** `for` names the filters (and attempt) the answer is for; an answer for others counts as still loading. */
 type List =
   | { status: "loading" }
   | { status: "error"; for: string; offline: boolean }
-  | { status: "ready"; for: string; items: Vendor[]; next?: string; more: "idle" | "loading" | "error" };
+  | {
+      status: "ready";
+      for: string;
+      items: Vendor[];
+      next?: string;
+      more: "idle" | "loading" | "error";
+    };
 
 /**
  * The vendors of one kind (V-02): chips for the date, the number of guests and the area narrow the list, which is the
@@ -71,7 +72,8 @@ export default function VendorListScreen() {
   const filters: VendorFilters = { date, guests, area: area?.id };
   const key = JSON.stringify(filters);
   const asked = `${key}|${attempt}`;
-  const list: List = answer.status !== "loading" && answer.for !== asked ? { status: "loading" } : answer;
+  const list: List =
+    answer.status !== "loading" && answer.for !== asked ? { status: "loading" } : answer;
   useEffect(() => {
     if (!ready) return;
     let cancelled = false;
@@ -79,7 +81,13 @@ export default function VendorListScreen() {
       .then(
         (page) =>
           !cancelled &&
-          setList({ status: "ready", for: asked, items: page.items, next: page.next, more: "idle" }),
+          setList({
+            status: "ready",
+            for: asked,
+            items: page.items,
+            next: page.next,
+            more: "idle",
+          }),
       )
       .catch(
         (error: unknown) =>
@@ -110,7 +118,7 @@ export default function VendorListScreen() {
   }, [api, list, params.category, key]);
 
   const areaName = area ? pick(area.nameI18n ?? {}, language) || area.name : undefined;
-  const dateLabel = date ? dualDay(date, language, { weekday: true, year: false }).primary : undefined;
+  const dateLabel = date ? chipDay(date, language) : undefined;
   const clear = () => {
     setDate(undefined);
     setGuests(undefined);
@@ -178,13 +186,18 @@ export default function VendorListScreen() {
         <EmptyState
           title={t("eventServices.list.empty.title")}
           body={t("eventServices.list.empty.body")}
-          action={filtered ? { label: t("eventServices.list.empty.clear"), onPress: clear } : undefined}
+          action={
+            filtered ? { label: t("eventServices.list.empty.clear"), onPress: clear } : undefined
+          }
         />
       ) : (
         <>
           <Text role="label" tone="muted" accessibilityLiveRegion="polite">
             {date && !list.next
-              ? t("eventServices.list.countFree", { count: list.items.length, date: dateLabel ?? date })
+              ? t("eventServices.list.countFree", {
+                  count: list.items.length,
+                  date: dateLabel ?? date,
+                })
               : list.next
                 ? t("eventServices.vendorsMore", { count: list.items.length })
                 : t("eventServices.list.count", { count: list.items.length })}

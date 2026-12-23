@@ -29,7 +29,7 @@ export function VendorCard({ vendor, onPress }: { vendor: Vendor; onPress: () =>
         uri={vendor.coverUrl ?? vendor.logoUrl}
         name={vendor.name}
         width="100%"
-        aspectRatio={3 / 2}
+        aspectRatio={16 / 10}
       />
       <View style={{ gap: space[1] }}>
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[2] }}>

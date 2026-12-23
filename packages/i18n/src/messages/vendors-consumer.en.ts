@@ -80,7 +80,8 @@ export const vendorsConsumerEn = {
   "eventServices.ask.budgetHelper": "Vendors see this to suggest the right package.",
   "eventServices.ask.notes": "Anything else",
   "eventServices.ask.send": "Send request",
-  "eventServices.ask.sent": "{count, plural, one {Request sent to # vendor} other {Request sent to # vendors}}",
+  "eventServices.ask.sent":
+    "{count, plural, one {Request sent to # vendor} other {Request sent to # vendors}}",
   "eventServices.ask.more": "Ask more vendors",
   "eventServices.ask.moreBody":
     "Asking a few gets you better prices. You can ask up to {max} vendors.",
@@ -135,7 +136,8 @@ export const vendorsConsumerEn = {
 
   // V-06 (compare and accept).
   "eventServices.compare.title": "Compare quotes",
-  "eventServices.compare.summary": "{type} · {date} · {guests, plural, one {# guest} other {# guests}}",
+  "eventServices.compare.summary":
+    "{type} · {date} · {guests, plural, one {# guest} other {# guests}}",
   "eventServices.compare.optionSub": "{description} · deposit {deposit}",
   "eventServices.compare.sent": "Quote sent {sent} · valid until {until}",
   "eventServices.compare.total": "Total, all in",
@@ -148,14 +150,11 @@ export const vendorsConsumerEn = {
   "eventServices.compare.bar": "{amount} now",
   "eventServices.compare.barSub": "Deposit, all in",
   "eventServices.compare.accept": "Accept and pay deposit",
-  "eventServices.compare.waiting":
-    "{name} has not answered yet. They usually answer in {time}.",
-  "eventServices.compare.waitingNoTime": "{name} has not answered yet.",
-  "eventServices.compare.declined": "{name} cannot take this date.",
+  "eventServices.compare.waitingNoTime": "Has not answered yet.",
+  "eventServices.compare.declined": "Cannot take this date.",
   "eventServices.compare.choseOther": "You chose another vendor for this request.",
-  "eventServices.compare.expired": "This quote has expired. Ask {name} for a new one.",
+  "eventServices.compare.expired": "This quote has expired. Ask for a new one.",
   "eventServices.compare.noneYet": "No quotes to compare yet. We tell you when one arrives.",
-  "eventServices.compare.callVendor": "Call {name}",
   "eventServices.compare.dayTaken.title": "Someone else got the day",
   "eventServices.compare.dayTaken.body":
     "{name} is no longer free on {date}. Your other quotes are still open.",
@@ -169,7 +168,8 @@ export const vendorsConsumerEn = {
   "eventServices.compare.seeBooking": "See the booking",
   "eventServices.compare.withdraw": "Withdraw this request",
   "eventServices.compare.withdraw.title": "Withdraw this request?",
-  "eventServices.compare.withdraw.body": "The vendors are told. Nothing was paid, so nothing is charged.",
+  "eventServices.compare.withdraw.body":
+    "The vendors are told. Nothing was paid, so nothing is charged.",
   "eventServices.compare.withdraw.confirm": "Withdraw request",
   "eventServices.compare.withdraw.keep": "Keep the request",
   "eventServices.compare.withdrawn": "Request withdrawn",

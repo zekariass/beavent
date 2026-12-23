@@ -45,10 +45,10 @@ export default function VendorScreen() {
   }>();
   const { t, language } = useApp();
   const router = useRouter();
-  const { state, reload } = useResource((api) => fetchVendor(api, params.id, params.date || undefined), [
-    params.id,
-    params.date,
-  ]);
+  const { state, reload } = useResource(
+    (api) => fetchVendor(api, params.id, params.date || undefined),
+    [params.id, params.date],
+  );
 
   if (state.status === "loading")
     return (
@@ -73,7 +73,9 @@ export default function VendorScreen() {
         <Stack.Screen options={{ title: "" }} />
         <EmptyState
           icon={state.offline ? "wifiOff" : undefined}
-          title={state.notFound ? t("eventServices.profile.gone") : t("eventServices.profile.error")}
+          title={
+            state.notFound ? t("eventServices.profile.gone") : t("eventServices.profile.error")
+          }
           body={state.offline ? t("error.offline") : undefined}
           action={state.notFound ? undefined : { label: t("action.retry"), onPress: reload }}
         />
@@ -214,12 +216,19 @@ function Header({ vendor }: { vendor: VendorDetail }) {
   const about = pick(vendor.description, language);
   return (
     <View style={{ gap: space[3] }}>
-      <PlaceImage uri={vendor.coverUrl ?? vendor.logoUrl} name={vendor.name} width="100%" aspectRatio={16 / 10} />
+      <PlaceImage
+        uri={vendor.coverUrl ?? vendor.logoUrl}
+        name={vendor.name}
+        width="100%"
+        aspectRatio={16 / 10}
+      />
       <View style={{ gap: space[2] }}>
         <Text role="headline" accessibilityRole="header">
           {vendor.name}
         </Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] }}>
+        <View
+          style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] }}
+        >
           {vendor.rating !== undefined && vendor.reviewCount > 0 ? (
             <RatingInline
               value={ratingNumber(vendor.rating, language)}

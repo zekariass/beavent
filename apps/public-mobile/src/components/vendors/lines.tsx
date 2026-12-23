@@ -1,5 +1,5 @@
-import { Text } from "@beavent/native";
-import { space } from "@beavent/ui";
+import { Divider, Text } from "@beavent/native";
+import { layout, space } from "@beavent/ui";
 import { View } from "react-native";
 
 /** A label with what it comes to on the same line (V-06 and V-07): the label muted at the start, the value strong at the end. */
@@ -16,7 +16,12 @@ export function Fact({
     <View
       accessible
       accessibilityLabel={`${label}: ${value}`}
-      style={{ flexDirection: "row", alignItems: "flex-start", gap: space[4], paddingVertical: space[1] }}
+      style={{
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: space[4],
+        paddingVertical: space[1],
+      }}
     >
       <Text role="body" tone="muted" style={{ flex: 1 }}>
         {label}
@@ -28,6 +33,15 @@ export function Fact({
       >
         {value}
       </Text>
+    </View>
+  );
+}
+
+/** A hairline inside the gutters on both sides (the rows of V-01 and V-05 sit on the page itself, DD9). */
+export function InsetDivider() {
+  return (
+    <View style={{ marginEnd: layout.gutter }}>
+      <Divider inset={layout.gutter} />
     </View>
   );
 }

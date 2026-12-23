@@ -53,14 +53,28 @@ export function dualDay(
   language: Language,
   options: { weekday?: boolean; year?: boolean } = { weekday: true },
 ): DualText {
-  return formatDualDate(parseDay(day), defaultDisplayPreferences(calendarLanguage(language)), options);
+  return formatDualDate(
+    parseDay(day),
+    defaultDisplayPreferences(calendarLanguage(language)),
+    options,
+  );
 }
 
-/** "Sat 16 Jan 2027 · ቅዳሜ ጥር 8, 2019": both calendars on one line, for a field or a receipt. */
+/** "January 16, 2027 · Tir 8, 2019": both calendars on one line, for a field or a receipt. */
 export function dualDayLine(day: string, language: Language): string {
-  const { primary, secondary } = dualDay(day, language);
+  const { primary, secondary } = dualDay(day, language, { weekday: false, year: true });
   return `${primary} · ${secondary}`;
 }
+
+/** "January 16 · Tir 8": both calendars, no weekday or year, for a row that must stay on one or two lines. */
+export function dualDayShort(day: string, language: Language): string {
+  const { primary, secondary } = dualDay(day, language, { weekday: false, year: false });
+  return `${primary} · ${secondary}`;
+}
+
+/** A short day for a chip or a count ("January 16", "ጥር 7"): the reader's calendar, no weekday, no year. */
+export const chipDay = (day: string, language: Language): string =>
+  dualDay(day, language, { weekday: false, year: false }).primary;
 
 /** The reader's calendar only, no year ("Friday, January 15"): inside a sentence. */
 export const shortDay = (day: string, language: Language): string =>
@@ -73,7 +87,11 @@ export const dayString = ({ year, month, day }: CalendarDate): string =>
   `${year}-${pad2(month)}-${pad2(day)}`;
 
 /** The month `by` months after (or before) `year`-`month`, with the year rolled over. */
-export function addMonths(year: number, month: number, by: number): { year: number; month: number } {
+export function addMonths(
+  year: number,
+  month: number,
+  by: number,
+): { year: number; month: number } {
   const index = year * 12 + (month - 1) + by;
   return { year: Math.floor(index / 12), month: (index % 12) + 1 };
 }
@@ -256,16 +274,22 @@ export function cancelOutcomeSentence(
 }
 
 /** A booking the customer can still cancel: being paid, or confirmed and the event day not over. */
-export function canCancel(booking: Pick<VendorBooking, "status" | "eventOn" | "timezone">, now: number): boolean {
+export function canCancel(
+  booking: Pick<VendorBooking, "status" | "eventOn" | "timezone">,
+  now: number,
+): boolean {
   if (booking.status === "HELD") return true;
-  return booking.status === "CONFIRMED" && todayIn(booking.timezone, new Date(now)) <= booking.eventOn;
+  return (
+    booking.status === "CONFIRMED" && todayIn(booking.timezone, new Date(now)) <= booking.eventOn
+  );
 }
 
 /** What is left to pay: nothing once the rest is settled, else the total less what was paid through Beavent. */
 export function stillToPayMinor(
   booking: Pick<VendorBooking, "total" | "paid" | "balanceSettled" | "status">,
 ): number {
-  if (booking.status === "CANCELLED" || booking.status === "EXPIRED" || booking.balanceSettled) return 0;
+  if (booking.status === "CANCELLED" || booking.status === "EXPIRED" || booking.balanceSettled)
+    return 0;
   return Math.max(0, booking.total.amountMinor - booking.paid.amountMinor);
 }
 
@@ -289,16 +313,13 @@ export function refundSentence(
 
 /** How one vendor stands on a request, as the customer reads it. */
 export type AnswerState =
-  | "new"
-  | "waiting"
-  | "declined"
-  | "expired"
-  | "choseOther"
-  | "withdrawn"
-  | "accepted";
+  "new" | "waiting" | "declined" | "expired" | "choseOther" | "withdrawn" | "accepted";
 
 /** Tone of the status label for each answer (colour is never the only signal: the label says it in words). */
-export const ANSWER_TONE: Record<AnswerState, "success" | "warning" | "neutral" | "danger" | "info"> = {
+export const ANSWER_TONE: Record<
+  AnswerState,
+  "success" | "warning" | "neutral" | "danger" | "info"
+> = {
   new: "success",
   waiting: "warning",
   declined: "danger",
@@ -387,7 +408,11 @@ export function groupQuotes(
 /** What a 409 on accepting a quote means, read from the request as it is now (the API's problem has no reason code yet). */
 export type AcceptConflict = "expired" | "beingPaid" | "dayTaken";
 
-export function acceptConflict(request: QuoteRequest | null, quoteId: string, now: number): AcceptConflict {
+export function acceptConflict(
+  request: QuoteRequest | null,
+  quoteId: string,
+  now: number,
+): AcceptConflict {
   if (!request) return "dayTaken";
   const quote = request.vendors.find((v) => v.quote?.id === quoteId)?.quote;
   if (quote && !isOpenQuote(quote, now)) return "expired";
@@ -448,7 +473,10 @@ export function requestBody(
 // --- small helpers -----------------------------------------------------------------------------------------------------
 
 /** Booking status in words and tone. */
-export const BOOKING_TONE: Record<VendorBooking["status"], "success" | "warning" | "neutral" | "danger"> = {
+export const BOOKING_TONE: Record<
+  VendorBooking["status"],
+  "success" | "warning" | "neutral" | "danger"
+> = {
   HELD: "warning",
   CONFIRMED: "success",
   COMPLETED: "neutral",

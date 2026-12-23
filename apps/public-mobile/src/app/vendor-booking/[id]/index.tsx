@@ -48,7 +48,11 @@ export default function VendorBookingScreen() {
   const { api, t, language, signedIn } = useApp();
   const router = useRouter();
   const toast = useToast();
-  const { state, reload, set } = useResource((client) => fetchBooking(client, id), [id], signedIn === true);
+  const { state, reload, set } = useResource(
+    (client) => fetchBooking(client, id),
+    [id],
+    signedIn === true,
+  );
   const booking = state.status === "ready" ? state.data : null;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -78,7 +82,9 @@ export default function VendorBookingScreen() {
     wasHeld.current = true;
     const timer = setInterval(() => {
       api
-        .POST("/v1/me/vendor-bookings/{bookingId}/payment/check", { params: { path: { bookingId: id } } })
+        .POST("/v1/me/vendor-bookings/{bookingId}/payment/check", {
+          params: { path: { bookingId: id } },
+        })
         .then(({ data }) => data && set(data))
         .catch(() => undefined);
     }, 4000);
@@ -114,7 +120,9 @@ export default function VendorBookingScreen() {
         {header}
         <EmptyState
           icon={state.offline ? "wifiOff" : undefined}
-          title={state.notFound ? t("eventServices.booking.gone") : t("eventServices.booking.error")}
+          title={
+            state.notFound ? t("eventServices.booking.gone") : t("eventServices.booking.error")
+          }
           body={state.offline ? t("error.offline") : undefined}
           action={state.notFound ? undefined : { label: t("action.retry"), onPress: reload }}
         />
@@ -145,8 +153,12 @@ export default function VendorBookingScreen() {
         params: { path: { quoteId: b.quoteId } },
         body: { language },
       });
-      if (data?.payment.redirectUrl) await Linking.openURL(data.payment.redirectUrl).catch(() => undefined);
-      else if (!data) setProblem(response.status === 503 ? t("eventServices.payUnavailable") : t("error.generic"));
+      if (data?.payment.redirectUrl)
+        await Linking.openURL(data.payment.redirectUrl).catch(() => undefined);
+      else if (!data)
+        setProblem(
+          response.status === 503 ? t("eventServices.payUnavailable") : t("error.generic"),
+        );
     } catch (error) {
       setProblem(isOffline(error) ? t("error.offline") : t("error.generic"));
     } finally {
@@ -179,7 +191,9 @@ export default function VendorBookingScreen() {
         setAsking(false);
       } else setCancelError(t("eventServices.booking.cancel.error"));
     } catch (error) {
-      setCancelError(isOffline(error) ? t("error.offline") : t("eventServices.booking.cancel.error"));
+      setCancelError(
+        isOffline(error) ? t("error.offline") : t("eventServices.booking.cancel.error"),
+      );
     } finally {
       setBusy(false);
     }
@@ -231,7 +245,9 @@ export default function VendorBookingScreen() {
           <Button
             variant="secondary"
             label={t("eventServices.booking.seeQuotes")}
-            onPress={() => router.push({ pathname: "/quote-request/[id]", params: { id: b.requestId } })}
+            onPress={() =>
+              router.push({ pathname: "/quote-request/[id]", params: { id: b.requestId } })
+            }
           />
         </View>
       ) : null}
@@ -276,7 +292,7 @@ export default function VendorBookingScreen() {
           />
         ) : null}
         {canCancel(b, now) ? (
-          <View style={{ flexDirection: "row" }}>
+          <View style={{ flexDirection: "row", marginStart: -space[4] }}>
             <Button
               variant="destructiveTertiary"
               size="sm"
@@ -299,7 +315,12 @@ export default function VendorBookingScreen() {
         </Section>
       ) : null}
 
-      <RestLinkSheet bookingId={b.id} timeZone={b.timezone} visible={link} onClose={() => setLink(false)} />
+      <RestLinkSheet
+        bookingId={b.id}
+        timeZone={b.timezone}
+        visible={link}
+        onClose={() => setLink(false)}
+      />
       <BottomSheet
         visible={asking}
         onClose={() => setAsking(false)}

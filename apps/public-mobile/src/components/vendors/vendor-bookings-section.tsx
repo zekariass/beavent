@@ -31,7 +31,9 @@ export function VendorBookingsSection({
   const router = useRouter();
   const shown = bookings
     .filter((b) => isUpcoming(b, now) !== past)
-    .sort((a, b) => (past ? b.eventOn.localeCompare(a.eventOn) : a.eventOn.localeCompare(b.eventOn)));
+    .sort((a, b) =>
+      past ? b.eventOn.localeCompare(a.eventOn) : a.eventOn.localeCompare(b.eventOn),
+    );
   if (shown.length === 0) return null;
   return (
     <Section title={t("eventServices.bookings.title")}>
@@ -43,12 +45,16 @@ export function VendorBookingsSection({
               title={b.vendorName ?? b.description}
               subtitle={[
                 dualDay(b.eventOn, language, { weekday: true, year: false }).primary,
-                b.status === "CONFIRMED" ? money(b.total, language) : t(`eventServices.booking.status.${b.status}`),
+                b.status === "CONFIRMED"
+                  ? money(b.total, language)
+                  : t(`eventServices.booking.status.${b.status}`),
               ].join(" · ")}
               trailing={b.status === "HELD" ? t("payment.dueNow") : undefined}
               trailingTone="warning"
               chevron
-              onPress={() => router.push({ pathname: "/vendor-booking/[id]", params: { id: b.id } })}
+              onPress={() =>
+                router.push({ pathname: "/vendor-booking/[id]", params: { id: b.id } })
+              }
             />
           </View>
         ))}

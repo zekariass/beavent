@@ -72,20 +72,27 @@ export interface CategoryPreview {
  * gap), so each category's first page of vendors is read; a category that fails to load is shown empty rather than
  * failing the screen.
  */
-export async function fetchCategoryPreviews(api: ApiClient, area?: string): Promise<CategoryPreview[]> {
+export async function fetchCategoryPreviews(
+  api: ApiClient,
+  area?: string,
+): Promise<CategoryPreview[]> {
   const categories = await fetchVendorCategories(api);
   return Promise.all(
     categories.map(async (category): Promise<CategoryPreview> => {
       try {
         const page = await searchVendors(api, category.code, { area }, undefined, 20);
         const priced = page.items.filter((v) => v.fromPrice);
-        const cheapest = priced.sort((a, b) => a.fromPrice!.amountMinor - b.fromPrice!.amountMinor)[0];
+        const cheapest = priced.sort(
+          (a, b) => a.fromPrice!.amountMinor - b.fromPrice!.amountMinor,
+        )[0];
         return {
           category,
           count: page.items.length,
           more: page.next !== undefined,
           coverUrl: page.items.find((v) => v.coverUrl)?.coverUrl,
-          from: cheapest ? { money: cheapest.fromPrice!, pricing: cheapest.fromPricing } : undefined,
+          from: cheapest
+            ? { money: cheapest.fromPrice!, pricing: cheapest.fromPricing }
+            : undefined,
         };
       } catch {
         return { category, count: 0, more: false };
@@ -94,7 +101,11 @@ export async function fetchCategoryPreviews(api: ApiClient, area?: string): Prom
   );
 }
 
-export const fetchVendor = (api: ApiClient, vendorId: string, date?: string): Promise<VendorDetail> =>
+export const fetchVendor = (
+  api: ApiClient,
+  vendorId: string,
+  date?: string,
+): Promise<VendorDetail> =>
   need(
     api.GET("/v1/public/vendors/{vendorId}", {
       params: { path: { vendorId }, query: date ? { date } : {} },
@@ -117,14 +128,20 @@ export async function fetchRequestsWithAnswers(api: ApiClient): Promise<QuoteReq
 }
 
 export const fetchBookings = (api: ApiClient): Promise<VendorBooking[]> =>
-  need(api.GET("/v1/me/vendor-bookings", { params: { query: { limit: 50 } } })).then((r) => r.items);
+  need(api.GET("/v1/me/vendor-bookings", { params: { query: { limit: 50 } } })).then(
+    (r) => r.items,
+  );
 
 export const fetchBooking = (api: ApiClient, bookingId: string): Promise<VendorBooking> =>
   need(api.GET("/v1/me/vendor-bookings/{bookingId}", { params: { path: { bookingId } } }));
 
 export type Resource<T> =
   | { status: "loading" }
-  | { status: "ready"; data: T; /** When it was read (ms), so "has it expired" is not decided during render. */ at: number }
+  | {
+      status: "ready";
+      data: T;
+      /** When it was read (ms), so "has it expired" is not decided during render. */ at: number;
+    }
   | { status: "error"; offline: boolean; notFound: boolean };
 
 /**
