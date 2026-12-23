@@ -11,7 +11,6 @@ import {
   Text,
   useApp,
 } from "@beavent/native";
-import { space } from "@beavent/ui";
 import { price } from "@beavent/venue";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useCallback } from "react";
@@ -74,6 +73,7 @@ export default function SalesNumbersScreen() {
       <Screen edges={[]}>
         {title}
         <EmptyState
+          icon="chart"
           title={t("events.ops.sales.empty.title")}
           body={t("events.ops.sales.empty.body")}
         />
@@ -87,32 +87,24 @@ export default function SalesNumbersScreen() {
   return (
     <Screen edges={[]}>
       {title}
-      <View style={{ gap: space[1] }}>
-        <Text role="title1" numeric>
-          {money(m.netMinor)}
-        </Text>
-        <Text role="label" tone="muted">
-          {t("events.ops.sales.net")}
-        </Text>
-        <Text role="body" numeric>
-          {t("events.ops.sales.summary", {
-            sold: sales.ticketsSold,
-            orders: sales.orders,
-            inside: sales.checkedIn,
-          })}
-        </Text>
-      </View>
+      <Text role="title2" numeric>
+        {t("events.ops.sales.summary", {
+          sold: sales.ticketsSold,
+          orders: sales.orders,
+          inside: sales.checkedIn,
+        })}
+      </Text>
 
       <Section title={t("events.ops.sales.money")}>
         <View>
           <Line label={t("events.ops.sales.gross")} value={money(m.grossMinor)} />
-          <Line label={t("events.ops.sales.refunded")} value={money(m.refundedMinor)} />
-          <Line label={t("events.ops.sales.tax")} value={money(m.taxMinor)} />
+          <Line label={t("events.ops.sales.refunded")} value={`−${money(m.refundedMinor)}`} />
+          <Line label={t("events.ops.sales.tax")} value={`−${money(m.taxMinor)}`} />
           {m.buyerFeesMinor > 0 ? (
-            <Line label={t("events.ops.sales.buyerFees")} value={money(m.buyerFeesMinor)} />
+            <Line label={t("events.ops.sales.buyerFees")} value={`−${money(m.buyerFeesMinor)}`} />
           ) : null}
           {m.sellerFeesMinor > 0 ? (
-            <Line label={t("events.ops.sales.sellerFees")} value={money(m.sellerFeesMinor)} />
+            <Line label={t("events.ops.sales.sellerFees")} value={`−${money(m.sellerFeesMinor)}`} />
           ) : null}
           <Line strong label={t("events.ops.sales.net")} value={money(m.netMinor)} />
           <Divider inset={0} />

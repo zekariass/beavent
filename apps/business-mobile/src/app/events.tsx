@@ -4,7 +4,6 @@ import {
   Banner,
   Button,
   Chip,
-  Divider,
   EmptyState,
   Screen,
   ScreenTitle,
@@ -18,7 +17,7 @@ import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 
 import { useAccess } from "@/access/provider";
-import { Line } from "@/components/line";
+import { Row as EventRow, Rows } from "@/components/rows";
 import { whenOf } from "@/lib/when";
 
 type Row = Schemas["EventRow"];
@@ -159,20 +158,23 @@ export default function EventsScreen() {
       ) : null}
       {state.kind === "ready" && state.rows.length > 0 ? (
         <View>
-          {state.rows.map((r) => {
-            const when = r.nextStartsAt ? whenOf(r.nextStartsAt, display, r.timezone) : null;
-            return (
-              <Line
-                key={r.id}
-                label={r.title || t("door.mine.untitled")}
-                caption={[when?.line, t(`portal.events.status.${r.status}` as MessageKey)]
-                  .filter(Boolean)
-                  .join(" · ")}
-                onPress={() => router.push(`/event/${org.orgId}/${r.id}`)}
-              />
-            );
-          })}
-          <Divider inset={0} />
+          <Rows>
+            {state.rows.map((r) => {
+              const when = r.nextStartsAt ? whenOf(r.nextStartsAt, display, r.timezone) : null;
+              return (
+                <EventRow
+                  key={r.id}
+                  title={r.title || t("door.mine.untitled")}
+                  titleRole="bodyStrong"
+                  subtitle={[when?.line, t(`portal.events.status.${r.status}` as MessageKey)]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  chevron
+                  onPress={() => router.push(`/event/${org.orgId}/${r.id}`)}
+                />
+              );
+            })}
+          </Rows>
           {state.next ? (
             <View style={{ paddingTop: space[3] }}>
               <Button
