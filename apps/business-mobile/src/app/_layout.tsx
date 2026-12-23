@@ -49,6 +49,7 @@ function Shell() {
               headerStyle: { backgroundColor: colors.background },
               headerShadowVisible: false,
               headerBackButtonDisplayMode: "minimal",
+              headerBackTitle: t("booking.back"),
               headerTitleAlign: "center",
               contentStyle: { backgroundColor: colors.background },
             }}
