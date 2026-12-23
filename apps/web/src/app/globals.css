@@ -1,5 +1,5 @@
 @import "tailwindcss";
-/* Beavent tokens: colours (light/dark), radii, type scale, type roles — generated from packages/ui. */
+/* Beavent tokens (Jacaranda): colours (light/dark), gradient, radii, shadows, type scale, type roles — generated from packages/ui. */
 @import "@beavent/ui/tokens.css";
 /* Map (MapLibre GL JS): its own controls and attribution. */
 @import "maplibre-gl/dist/maplibre-gl.css";

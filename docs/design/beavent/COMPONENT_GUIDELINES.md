@@ -1,24 +1,24 @@
 # Beavent component guidelines
 
-**Status:** v1, 19 Nov 2026. None of these components exist yet (the mobile app has only Expo template primitives; see [DESIGN_PHILOSOPHY.md §6](DESIGN_PHILOSOPHY.md#6-where-beavent-is-today-audit-of-the-repository-19-nov-2026)).
+**Status:** v2, 23 Dec 2026 — identity **Jacaranda**; component looks follow the Figma file `ttcEyPmF5esNsfsCeNl0s0` page Components (copied as [`../figma-v2/`](../figma-v2/)). Built components are listed in §0.
 **Uses:** tokens from [DESIGN_TOKENS.md](DESIGN_TOKENS.md). Every size, colour and radius below is a token name or a value from that file.
 **Rule:** a screen is built from these components. If a screen needs something not listed, add it to this document first (with anatomy, variants, states and rules), then build it.
 
 ---
 
-## 0. Implementation status (19 Nov 2026)
+## 0. Implementation status (23 Dec 2026)
 
 | Implemented | Where |
 |---|---|
-| `Text`, `Icon`, `Button`, `TextField`, `Screen`, `ScreenTitle`, `Section`, `ListRow`, `OptionRow`, `CheckRow`, `Group`, `Divider`, `Chip`, `Banner`, `EmptyState`, `Skeleton`, `SkeletonRows`, `DualLine` | `packages/native/src/ui` (`@beavent/native`) |
-| Native tab bar (token colours, translated labels, SF/Material symbols) and its web variant | `apps/public-mobile/src/components/app-tabs*.tsx` |
+| `Text`, `Icon` (Lucide), `IconButton`, `Button` (gradient primary), `TextField` (with `prefix`), `CodeCells`, `SearchField`, `ScopeTabs` (segmented), `Screen`, `ScreenTitle`, `Section`, `ListRow`, `OptionRow` (radio · checkbox), `CheckRow`, `SwitchRow`, `Radio`, `Checkbox`, `Switch`, `Group`, `Divider`, `Chip`, `StatusLabel`, `TimeSlot`, `RatingInline`, `StickyActionBar`, `BottomSheet`, `Banner`, `EmptyState`, `Skeleton`, `SkeletonRows`, `DualLine` | `packages/native/src/ui` (`@beavent/native`) |
+| `BeaventTabs`: raised tab bar with a gradient pill behind the active icon (native) and a top bar (web build of the apps) | `packages/native/src/tabs.tsx`, `tabs.web.tsx` |
 | Partner-portal primitives (`inputClass`, `buttonClass`, `secondaryButtonClass`, `secondaryButtonLargeClass`, `listClass`, `rowLinkClass`, `Field`, `Section`, `FormMessage`) and `WorkspaceNav` (AppShell sidebar) | `apps/web/src/components/business` |
 | Admin primitives on tokens (`PageTitle`, `Badge` with readable labels, `Table`, `Empty`, `SearchForm`) | `apps/web/src/components/ops/ui.tsx` |
 
 Also built (25 Nov 2026, plan 8.1): **BottomSheet** and **SearchField** (`packages/native/src/ui`), and the consumer app's `VenueCard`, `VenueResultRow`, filter sheet and location sheet (`apps/public-mobile/src/components/marketplace`); on the web the same pieces are in `apps/web/src/components/discovery`. The sheet has no swipe-down dismissal yet (scrim, Close button and Android back close it).
 
 Everything else in this document is specified but **not built yet** (Dialog, Toast, PhoneField,
-CodeField, Stepper, SegmentedControl, StickyActionBar, StepProgress, AnchorTabs and the other §6 marketplace components).
+Stepper, StepProgress, AnchorTabs and the other §6 marketplace components). The Figma Components page also shows a date pill, a map price pin, a service row and a number keypad: build them to these rules when a screen first needs them. In this document `CodeField` is built as `CodeCells`, `SegmentedControl` as `ScopeTabs`, `Rating` as `RatingInline`.
 Build them to this spec when a screen first needs them (AI_AGENT_DESIGN_INSTRUCTIONS.md §10).
 
 ## 1. Where components live
@@ -45,8 +45,8 @@ The only way to render text. Replaces `ThemedText`.
 
 | Prop | Values |
 |---|---|
-| `role` | `display`, `title1`, `title2`, `body`, `bodyStrong`, `label`, `labelStrong`, `caption`, `buttonLarge` ([tokens §3.2](DESIGN_TOKENS.md#32-type-roles)) |
-| `tone` | `default` (`text`), `muted` (`textMuted`), `subtle` (`textSubtle`, disabled only), `primary`, `success`, `warning`, `danger`, `inverse` |
+| `role` | `display`, `headline`, `title1`, `title2`, `titleSmall`, `body`, `bodyStrong`, `bodyMedium`, `bodySmall`, `label`, `labelStrong`, `caption`, `buttonLarge` (and the web-only roles) ([tokens §3.2](DESIGN_TOKENS.md#32-type-roles)) |
+| `tone` | `default` (`text`), `muted` (`textMuted`), `subtle` (`textSubtle`, disabled only), `primary`, `success`, `warning`, `danger`, `inverse`, `onPrimary`, `onGradient`, `onMidnight`, `onDanger` |
 | `numeric` | `true` → tabular figures |
 | `lines` | Max lines before ellipsis (titles: 2) |
 
@@ -63,7 +63,7 @@ Behaviour: reads the UI language from the preferences provider; detects Ge'ez co
 | Element | Pressed feedback |
 |---|---|
 | Rows, chips, secondary buttons | Background → `surfacePressed` (`duration.fast`) |
-| Primary button | Background → `primaryPressed` |
+| Primary button (gradient) | Opacity 0.88 (the gradient stays) |
 | Cards with images | Whole card opacity 0.85; no scale animation |
 | Icon buttons | Circle fills with `surfacePressed` (or `imageScrim` darkens to 0.55 on photos) |
 
@@ -71,7 +71,7 @@ Android ripple is allowed instead of the background change for rows (`android_ri
 
 ### 2.4 Icon
 
-Wraps `SymbolView` from `expo-symbols`. Props: `name` (one cross-platform name mapped to `{ ios, android, web }`), `size` (16/20/24), `tone` (as `Text`). Decorative icons are hidden from screen readers; meaningful icon-only controls get their label from the parent button.
+Draws **Lucide** icons (1.75 stroke) with `lucide-react-native`, imported one by one so only the listed icons reach the bundle. Props: `name` (a semantic name such as `success`, `pin`, `filters`; the same names exist in `apps/web/src/components/Icon.tsx`), `size` (16/20/24), `tone` (any colour token). `heartFilled` and `starFilled` are drawn filled. Decorative icons are hidden from screen readers; meaningful icon-only controls get their label from the parent button.
 
 ### 2.5 Divider
 
@@ -85,8 +85,8 @@ Hairline, `border`, inset to the text start of the row it separates. Prop `inset
 
 | Variant | Fill | Label | Use |
 |---|---|---|---|
-| `primary` | `primary` | `onPrimary` | The single main action of a screen or sheet |
-| `secondary` | `surface` | `text` | Alternatives next to or below a primary ("Add to calendar") |
+| `primary` | **brand gradient** (left to right) | `onGradient` (white) | The single main action of a screen or sheet. **Not on a gradient band** (use `secondary` there) |
+| `secondary` | `surfaceRaised` + 1 px `borderStrong` | `text` | Alternatives next to or below a primary ("Add to calendar"), actions on a gradient band, empty-state actions |
 | `tertiary` | none | `primary` | Low-emphasis actions, "See all", "Change", links outside running text |
 | `destructive` | `danger` | `onDanger` | Final confirmation of cancel/refund/remove, only inside a confirmation sheet or dialog |
 | `destructiveTertiary` | none | `danger` | "Cancel booking" entry point on a detail screen |
@@ -97,16 +97,16 @@ Hairline, `border`, inset to the text start of the row it separates. Prop `inset
 | `md` | 44 | `buttonLarge` | 16 |
 | `sm` | 36 (hit area 48) | `labelStrong` | 12 |
 
-**States:** default, pressed, focused (2 px `focus` ring, 2 px offset), disabled (fill `surface`, label `textSubtle`, not focusable by screen readers as actionable — announce "dimmed"), loading (label replaced by a 20 dp activity indicator in the label colour; width does not change; the button is disabled while loading).
-**Rules:** radius `lg`; full width in `StickyActionBar` and sheets; one `primary` per screen; label is a verb phrase ("Confirm booking", "Get tickets"), never "OK"/"Submit"; optional leading icon only for `secondary` with a well-known icon (calendar, directions, share). Never two primary buttons side by side — pair `primary` with `secondary` (stacked on phones, side by side ≥ 600 dp with the primary on the trailing side).
+**States:** default, pressed, focused (2 px `focus` ring, 2 px offset), disabled (fill `surfacePressed`, label `textSubtle`, no gradient, no border; not focusable by screen readers as actionable — announce "dimmed"), loading (label replaced by a 20 dp activity indicator in the label colour; width does not change; the button is disabled while loading).
+**Rules:** radius `lg` (14; `sm` buttons `md` 10); full width in `StickyActionBar` and sheets; one `primary` per screen; label is a verb phrase ("Confirm booking", "Get tickets"), never "OK"/"Submit"; optional leading icon only for `secondary` with a well-known icon (calendar, directions, share). Never two primary buttons side by side — pair `primary` with `secondary` (stacked on phones, side by side ≥ 600 dp with the primary on the trailing side).
 
 ### 3.2 IconButton
 
-Circle, 40 dp visual (48 hit area). Variants: `plain` (no fill; icon `text`), `filled` (`surface` fill), `onImage` (`imageScrim` fill, icon `#FFFFFF`). Required `accessibilityLabel`. Toggle variant for save: heart outline → filled heart (`text` on page backgrounds, `#FFFFFF` on images), with `accessibilityState.selected` and a toast "Saved" / "Removed from saved — Undo". Use: back, close, share, save, more, map/list toggle.
+Circle, 36 dp visual (48 hit area). Variants: `plain` (no fill; icon `text`), `filled` (`surface` fill), `onImage` (`imageScrim` fill, icon `#FFFFFF`). Required `accessibilityLabel`. Toggle variant for save: heart outline → filled heart (`text` on page backgrounds, `#FFFFFF` on images), with `accessibilityState.selected` and a toast "Saved" / "Removed from saved — Undo". Use: back, close, share, save, more, map/list toggle.
 
 ### 3.3 TextField
 
-Anatomy: label (`label`, above the field, always visible — no floating labels, they fail at 200 % scale and in Ge'ez), field (height 52, radius `lg`, 1 px `borderStrong`, fill `background`), optional leading/trailing element, helper text (`caption` `textMuted`), error text (`caption` `danger`, with an error icon, replaces helper).
+Anatomy: label (`label`, above the field, always visible — no floating labels, they fail at 200 % scale and in Ge'ez), field (height 52, radius `md`, 1 px `borderStrong`, fill `surfaceRaised`; an optional fixed `prefix` such as `+251` before a divider), optional leading/trailing element, helper text (`caption` `textMuted`), error text (`caption` `danger`, with an error icon, replaces helper).
 States: default, focused (2 px `primary`), filled, disabled (fill `surface`, text `textSubtle`), error (2 px `danger` + message), read-only (no border, `surface` fill).
 Rules: errors appear on blur or submit, never while typing the first time; the message says how to fix ("Enter a phone number starting with 9 or 7"); keyboard type and `autoComplete`/`textContentType` always set; `returnKeyType` moves to the next field.
 
@@ -116,12 +116,12 @@ TextField with a non-editable country prefix (`+251` with flag-free text, the ma
 
 ### 3.5 CodeField (one-time code)
 
-Six boxes (48 × 56, radius `lg`, 1 px `borderStrong`, active box 2 px `primary`), digits `title1` `numeric`. Single hidden input underneath so paste and SMS autofill (`textContentType="oneTimeCode"`, Android SMS Retriever/autofill hints) work. Below: "Didn't get it? Resend in 0:28" (tertiary button enabled after 30 s — matches the API's 30 s resend window) and "Send by Telegram instead" when available (doc 06 §2.3 fallback order). Error state: boxes `danger`, message, input cleared and focused. Auto-submits on the sixth digit.
+Six cells (48 × 56, radius `lg`, 1 px `border`, `surfaceRaised` fill, the next empty cell 2 px `primary` with a caret, all cells 2 px `danger` on error), digits `title1` `numeric`. Single hidden input underneath so paste and SMS autofill (`textContentType="oneTimeCode"`, Android SMS Retriever/autofill hints) work. Below: "Didn't get it? Resend in 0:28" (tertiary button enabled after 30 s — matches the API's 30 s resend window) and "Send by Telegram instead" when available (doc 06 §2.3 fallback order). Error state: boxes `danger`, message, input cleared and focused. Auto-submits on the sixth digit.
 
 ### 3.6 SearchField
 
 Two forms:
-- **Entry (button)** on Explore: 52 dp, radius `lg`, fill `surface`, search icon + placeholder `textMuted` ("Search services, places or events"). Tapping opens Search (C-2) with the keyboard up. It is a button for screen readers.
+- **Entry (button)** on Explore: 52 dp, radius `lg`, fill `surface`, search icon + the query (or the placeholder in `textMuted`: "Search services, places or events") on the first line and a one-line summary ("Bole · Any time") under it, and a round filter button (`filters` icon) at the end that opens the filters sheet. Tapping the field opens Search (C-2) with the keyboard up. It is a button for screen readers.
 - **Active** in Search: same look plus a clear button (×) when non-empty and a "Cancel" tertiary button to the right. Debounce queries 250 ms; minimum 2 characters (1 for Ge'ez, since one syllable carries more information).
 
 ### 3.7 Stepper (quantity)
@@ -133,19 +133,19 @@ Two forms:
 - **Checkbox** 24 dp, radius `sm`, 1.5 px `borderStrong`; checked fill `primary` with `onPrimary` check. Label to the right, whole row tappable.
 - **Checkbox** in `CheckRow` (same row as `OptionRow` with a 24 dp square box, `radius.sm`, filled `primary` with a check when ticked): several choices and agreements in forms (plan 2.6).
 - **Radio** in `OptionRow` (full-width row: label + description on the left, 24 dp radio on the right); selected row gets a `primary` 1.5 px outline and `primarySubtle` fill when options are presented as a group of cards (payment methods), otherwise just the radio.
-- **Switch** platform-native (`Switch`) with `primary` track when on. Only for settings that apply immediately; never in forms that have a submit button.
+- **Switch** (`Switch`, `SwitchRow`): 52 × 32 track, `primary` when on and `borderStrong` when off, 24 dp thumb. Only for settings that apply immediately; never in forms that have a submit button.
 
 ### 3.9 SegmentedControl
 
-Track `surface`, radius `full`, height 36; selected segment `background` (light) / `surfaceRaised` (dark) with `labelStrong`; unselected `label` `textMuted`. 2–3 segments, equal width, labels ≤ 14 characters in English and checked in Amharic. Use: Bookings "Upcoming | Past", map/list on wide screens. Not for primary navigation.
+Track `surface`, radius `lg`, 4 dp padding; selected segment `surfaceRaised` (radius `md`, `raised` elevation in light) with `labelStrong`; unselected `label` `textMuted`. 2–3 segments, equal width, labels ≤ 14 characters in English and checked in Amharic. Use: Bookings "Upcoming | Past", map/list on wide screens. Not for primary navigation.
 
 ### 3.10 Chip
 
 | Variant | Use | Default | Selected |
 |---|---|---|---|
-| `filter` | Toggling a filter (Open now, Women only, Free) or opening a filter sheet (Price ▾) | Fill `surface`, label `text` | Fill `primarySubtle`, 1.5 px `primary`, label `labelStrong` `primary`; sheet-opening chips show the chosen value ("Under Br 1,000") |
-| `choice` | Single choice in a row (category chips on Explore, date chips "Today / This weekend") | Fill `surface` | Same as filter selected |
-| `input` | Showing an applied value that can be removed (in search results summary) | Fill `surface` + × | — |
+| `filter` | Toggling a filter (Open now, Women only, Free) or opening a filter sheet (Price ▾) | Fill `surfaceRaised` + 1 px `border`, label `text` | Fill `primarySubtle`, 1.5 px `primary`, label `labelStrong` `primary`; sheet-opening chips show the chosen value ("Under Br 1,000") |
+| `choice` | Single choice in a row (category chips on Explore, date chips "Today / This weekend") | Fill `surfaceRaised` + 1 px `border` | Same as filter selected |
+| `input` | Showing an applied value that can be removed (in search results summary) | Fill `surfaceRaised` + × | — |
 
 Height 36, radius `full`, padding 14 horizontal, `label` role. Chip rows scroll horizontally with `gutter` insets at both ends; never wrap to more than 2 lines (use a sheet for longer lists). A chip that opens a sheet ends with a chevron-down icon (16).
 
@@ -182,12 +182,12 @@ Rules: title wraps to 2 lines; no more than one trailing element; destructive ro
 
 ### 4.5 StatusLabel
 
-Small text label, radius `sm`, padding 2/6, `label` 500. Tones: `neutral` (`surface` fill), `success` (`successSubtle` fill), `warning` (`warningSubtle`), `danger` (`dangerSubtle`), `info` (`infoSubtle`) — **label text is always `text`** (the status colour on its subtle fill fails contrast for small text, e.g. warning 4.2:1; enforced by `contrastPairs`), plus `onImage` (`imageScrim` + `#FFFFFF`). Text always present (no dot-only status).
+Small pill, radius `full`, padding 4/8, a 6 dp status-coloured dot and the status in `caption`. Tones: `neutral` (`surface` fill), `success` (`successSubtle` fill), `warning` (`warningSubtle`), `danger` (`dangerSubtle`) — the four of the system — plus `info` (`infoSubtle`: postponed, offline) and `accent` (`accentSubtle`: "Next up", the champagne use of the screen) — **label text is always `text`** (the status colour on its subtle fill fails contrast for small text, e.g. warning 4.2:1; enforced by `contrastPairs`), plus `onImage` (`imageScrim` + `#FFFFFF`). Text always present (no dot-only status).
 **Allowed statuses (consumer):** Confirmed, Requested (awaiting approval), Pending payment, Cancelled, Completed, No-show, Sold out, Few left, Sales ended, Postponed, Cancelled (event), Free, Online, Promoted. One per card/row maximum (P7). "Free" and "Online" are facts and should usually be part of the metadata sentence instead.
 
 ### 4.6 Rating
 
-`★ 4.8` (`accent` star 16 + `labelStrong` `numeric`) + ` (212)` `label` `textMuted`. Variant `large` for review summaries: `display` number, 5-star row (20 dp, partial stars by clipping), count `label`. Hidden (replaced by "New on Beavent" text) when `rating_count < 3`. Accessibility label: "Rated 4.8 out of 5 from 212 reviews".
+`★ 4.8` (`accent` star 16 + `labelStrong` `numeric`) + ` (212)` `caption` `textMuted` (`RatingInline`). Variant `large` for review summaries: `display` number, 5-star row (20 dp, partial stars by clipping), count `label`. Hidden (replaced by "New on Beavent" text) when `rating_count < 3`. Accessibility label: "Rated 4.8 out of 5 from 212 reviews".
 
 ### 4.7 PriceText
 
@@ -203,7 +203,7 @@ A sentence of facts joined by ` · ` in `label` `textMuted`, e.g. `Hair salon ·
 
 ### 4.10 Banner
 
-Inline, full-width inside the gutter, radius `lg`, padding 12/16, `*Subtle` background + status-coloured icon (20) + `label`/`body` text in `text` (never in the status colour — see StatusLabel) + optional tertiary action. Tones: `info`, `success`, `warning`, `danger`. Not dismissible unless the content is purely informational. Use: "This event was postponed to …", "You're offline — showing saved tickets", "Payment is taking longer than usual". Never more than one banner per screen region.
+Inline (the Figma "Notice"), full-width inside the gutter, radius `md`, padding 12/16, `*Subtle` background + status-coloured icon (20) + `label`/`body` text in `text` (never in the status colour — see StatusLabel) + optional tertiary action. Tones: `info`, `success`, `warning`, `danger`. Not dismissible unless the content is purely informational. Use: "This event was postponed to …", "You're offline — showing saved tickets", "Payment is taking longer than usual". Never more than one banner per screen region.
 
 ---
 
@@ -211,7 +211,7 @@ Inline, full-width inside the gutter, radius `lg`, padding 12/16, `*Subtle` back
 
 ### 5.1 Tab bar
 
-Native tabs (`expo-router/native-tabs`, already used). Labels from `@beavent/i18n` (`nav.*`), never hard-coded (today "Home"/"Explore" are hard-coded — A4). Icons from `expo-symbols`/template images, outline unselected and filled selected. Colours from tokens ([DESIGN_TOKENS.md §2.3](DESIGN_TOKENS.md#23-theme-behaviour)). Hidden on detail screens and flows (DD3). Tabs and their order: [MARKETPLACE_NAVIGATION.md §2](MARKETPLACE_NAVIGATION.md#2-bottom-navigation-recommendation).
+`BeaventTabs` (built on the headless `expo-router/ui` tabs): a `surfaceRaised` bar with a top hairline, one column per tab with a Lucide icon in a 56 × 32 pill and a one-line `caption` label. The **active** tab's pill is the **brand gradient** with a white icon and a `primary` label; inactive tabs are `textMuted` icons and labels. Labels from `@beavent/i18n` (`nav.*`). The bar sits below the screens (no overlay, no inset). Consumer tabs: Explore (compass) · Saved (heart) · Bookings (calendar) · Account (user); business tabs (DD13): Today · Calendar · Check-in · Sales · More, door-only roles see Check-in · More. Colours from tokens ([DESIGN_TOKENS.md §2.3](DESIGN_TOKENS.md#23-theme-behaviour)). Hidden on detail screens and flows (DD3). Tabs and their order: [MARKETPLACE_NAVIGATION.md §2](MARKETPLACE_NAVIGATION.md#2-bottom-navigation-recommendation).
 
 ### 5.2 Header
 
@@ -225,7 +225,7 @@ Native tabs (`expo-router/native-tabs`, already used). Labels from `@beavent/i18
 
 ### 5.3 ScopeTabs
 
-Two text tabs under the Explore search, **Beauty · Events** (no "All": the two are never mixed, owner decision 3 Dec 2026, [MARKETPLACE_NAVIGATION §5.1](MARKETPLACE_NAVIGATION.md)). Two equal-width tabs, each a 48 dp target. Also used on Search and Saved. `labelStrong` selected with a 2 px `text` underline (not `primary`: selection here is navigation, not a choice inside a form), unselected `label` `textMuted`. Swiping the content horizontally does **not** switch scope (conflicts with rails). Remembers the last scope per device (first launch: Beauty) and keeps each scope's scroll position.
+A two-segment switch under the Explore search, **Beauty · Events** (no "All": the two are never mixed, owner decision 3 Dec 2026, [MARKETPLACE_NAVIGATION §5.1](MARKETPLACE_NAVIGATION.md)). Two equal-width tabs, each a 48 dp target. Also used on Search and Saved. A `surface` track; the selected segment is `surfaceRaised` with `labelStrong` (and the `raised` elevation in light mode), unselected `label` `textMuted`. Swiping the content horizontally does **not** switch scope (conflicts with rails). Remembers the last scope per device (first launch: Beauty) and keeps each scope's scroll position.
 
 ### 5.3a AnchorTabs
 
@@ -237,7 +237,7 @@ A thin segmented bar (3 px, gaps of 4) under the `flow` header: completed and cu
 
 ### 5.5 StickyActionBar
 
-Bottom-anchored bar on detail screens and flow steps. `surfaceRaised`, elevation `sticky` (only while content scrolls beneath), `actionBarPadding`.
+Bottom-anchored bar on detail screens and flow steps. `surfaceRaised`, elevation `sticky`, `actionBarPadding`. Built: `StickyActionBar` (`price`, `summary`, `label`).
 Layouts:
 - **Summary + action:** left column summary (`bodyStrong` price/total + `label` `textMuted` line such as "2 services · 2 h 15 min" or "3 tickets"), right a `primary` `md` button. Used on venue profile with a basket, ticket selection, review steps.
 - **Action only:** full-width `primary` `lg` button.
@@ -346,7 +346,7 @@ Saved addresses first (`OptionRow`: label "Home", landmark line). "Add an addres
 
 ### 7.1 BottomSheet
 
-Built on React Native `Modal` + Reanimated + Gesture Handler (all already installed; no sheet library). `surfaceRaised`, top radius `xl`, drag handle (36 × 4, `border`), `scrim` behind. Heights: `auto` (content up to 90 % of the window, then scrolls) or `full` (for long pickers). Dismiss: swipe down, tap the scrim, close IconButton in the sheet header when the sheet has a title, Android back. Sheets with a sticky footer keep it above the keyboard. Focus moves into the sheet on open and returns to the trigger on close.
+Built on React Native `Modal` + Reanimated + Gesture Handler (all already installed; no sheet library). `surfaceRaised`, top radius `xl` (20), drag handle (36 × 4, `borderStrong`), `overlay` elevation, `scrim` behind; title in `title1` with a round close `IconButton` at the end. Heights: `auto` (content up to 90 % of the window, then scrolls) or `full` (for long pickers). Dismiss: swipe down, tap the scrim, close IconButton in the sheet header when the sheet has a title, Android back. Sheets with a sticky footer keep it above the keyboard. Focus moves into the sheet on open and returns to the trigger on close.
 Use for: service detail, filters, sort, cancellation confirmation, sign-in, fee explanations, share. Never stack two sheets (replace content instead).
 
 #### 7.1a StepUpSheet (`@beavent/native`)
