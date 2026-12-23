@@ -25,12 +25,15 @@ export default async function ReceiptPage({ params }: PageProps<"/[lang]/receipt
       <div className="print:hidden">
         <SiteHeader language={language} path={`/receipt/${token}`} />
       </div>
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
+      <main className="bv-column max-w-xl flex flex-1 flex-col gap-6 py-8">
         {receipt ? (
           <>
-            <ReceiptSheet receipt={receipt} language={language} />
-            <div className="flex justify-center print:hidden">
+            <div className="flex items-center justify-between gap-4">
+              <h1 className="bv-display-m">{t("receipt.title")}</h1>
               <PrintButton label={t("receipt.print")} />
+            </div>
+            <div className="rounded-xl border border-border bg-surface-raised p-6 sm:p-8 print:border-0 print:p-0">
+              <ReceiptSheet receipt={receipt} language={language} />
             </div>
           </>
         ) : (

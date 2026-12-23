@@ -89,7 +89,7 @@ export function TransferOffer({
   if (view.kind === "signedOut") {
     return (
       <section className="flex flex-col gap-4">
-        <h1 className="bv-type-title1 text-fg">{t("events.transfer.offer.titleSomeone")}</h1>
+        <h1 className="bv-display-m">{t("events.transfer.offer.titleSomeone")}</h1>
         <p className="bv-type-body text-fg-muted">{t("events.transfer.offer.signIn")}</p>
         <PhoneSignIn language={language} />
       </section>
@@ -99,7 +99,7 @@ export function TransferOffer({
   if (view.kind === "missing" || view.kind === "error") {
     return (
       <section className="flex flex-col gap-3">
-        <h1 className="bv-type-title1 text-fg">
+        <h1 className="bv-display-m">
           {t(
             view.kind === "missing"
               ? "events.transfer.unreachable.title"
@@ -123,7 +123,7 @@ export function TransferOffer({
   if (view.kind === "accepted") {
     return (
       <section className="flex flex-col gap-3">
-        <h1 className="bv-type-title1 text-fg">{t("events.transfer.accepted.title")}</h1>
+        <h1 className="bv-display-m">{t("events.transfer.accepted.title")}</h1>
         <p className="bv-type-body text-fg-muted">{t("events.transfer.accepted.body")}</p>
         <Link
           href={`/${language}/account/tickets/${view.ticket.id}`}
@@ -138,7 +138,7 @@ export function TransferOffer({
   if (view.kind === "declined") {
     return (
       <section className="flex flex-col gap-3">
-        <h1 className="bv-type-title1 text-fg">{t("events.transfer.declined.title")}</h1>
+        <h1 className="bv-display-m">{t("events.transfer.declined.title")}</h1>
         <p className="bv-type-body text-fg-muted">{t("events.transfer.declined.body")}</p>
         <Link href={`/${language}/account/tickets`} className={`${secondaryClass} self-start`}>
           {t("events.tickets.title")}
@@ -164,7 +164,7 @@ export function TransferOffer({
     const key = `events.transfer.state.${known as "EXPIRED"}` as const;
     return (
       <section className="flex flex-col gap-3">
-        <h1 className="bv-type-title1 text-fg">{t(`${key}.title`)}</h1>
+        <h1 className="bv-display-m">{t(`${key}.title`)}</h1>
         <p className="bv-type-body text-fg-muted">{t(`${key}.body`)}</p>
         <Link href={`/${language}/account/tickets`} className={`${secondaryClass} self-start`}>
           {t("events.tickets.title")}
@@ -175,9 +175,7 @@ export function TransferOffer({
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="bv-type-title1 text-fg">
-        {o.role === "SENDER" ? t("events.transfer.yours") : title}
-      </h1>
+      <h1 className="bv-display-m">{o.role === "SENDER" ? t("events.transfer.yours") : title}</h1>
       <div className="flex flex-col gap-1">
         <p className="bv-type-title2 text-fg">{o.event.title}</p>
         <p className="bv-type-body text-fg-muted">

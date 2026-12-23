@@ -36,7 +36,7 @@ export function ResultsWithMap({
   );
   const [showMap, setShowMap] = useState(false);
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10 lg:items-start">
       <div className={showMap ? "hidden lg:block" : undefined}>{children}</div>
       {/* On a phone the map fills the screen (S-03); from 1024 px it is a sticky panel beside the list. */}
       <div
@@ -53,7 +53,7 @@ export function ResultsWithMap({
       <button
         type="button"
         onClick={() => setShowMap(!showMap)}
-        className="bv-type-button fixed start-1/2 bottom-6 z-40 inline-flex min-h-12 -translate-x-1/2 items-center rounded-full bg-primary px-6 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-focus lg:hidden rtl:translate-x-1/2"
+        className="bv-type-button fixed start-1/2 bottom-6 z-40 inline-flex min-h-12 -translate-x-1/2 items-center rounded-full bg-brand-gradient px-6 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-focus lg:hidden rtl:translate-x-1/2"
       >
         {showMap ? t("map.list") : t("map.show")}
       </button>

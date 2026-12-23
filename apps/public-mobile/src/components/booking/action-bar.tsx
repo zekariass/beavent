@@ -1,14 +1,15 @@
-import { Button, Text, useApp } from "@beavent/native";
-import { layout, space } from "@beavent/ui";
-import { View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-
-/** Height a screen leaves under its content so the bar never hides the last row. */
-export const ACTION_BAR_SPACE = 72;
+import { StickyActionBar } from "@beavent/native";
 
 /**
- * The bar at the foot of a flow step (Figma B10): what the choice is on the left (the chosen time, both calendars), the
- * one primary action on the right. Shared by booking and rescheduling.
+ * Space a screen leaves under its content for the bar. The bar is a footer in the screen's column now (it no longer
+ * floats over the content), so none is needed; kept so callers need not change.
+ */
+export const ACTION_BAR_SPACE = 0;
+
+/**
+ * The bar at the foot of a flow step (Figma Sticky action bar): what the choice is on the left (the chosen time, the
+ * price), the one primary action on the right. Shared by booking and rescheduling. Put it after the screen in a
+ * `flex: 1` column.
  */
 export function ActionBar({
   title,
@@ -25,34 +26,14 @@ export function ActionBar({
   loading?: boolean;
   onPress: () => void;
 }) {
-  const { colors } = useApp();
   return (
-    <SafeAreaView
-      edges={["bottom"]}
-      style={{
-        position: "absolute",
-        start: 0,
-        end: 0,
-        bottom: 0,
-        backgroundColor: colors.background,
-        borderTopWidth: 1,
-        borderTopColor: colors.border,
-        paddingHorizontal: layout.gutter,
-        paddingVertical: space[3],
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space[4],
-      }}
-    >
-      <View style={{ flex: 1 }}>
-        <Text role="bodyStrong" numeric>
-          {title}
-        </Text>
-        <Text role="caption" tone="muted">
-          {caption}
-        </Text>
-      </View>
-      <Button label={label} disabled={disabled} loading={loading} onPress={onPress} />
-    </SafeAreaView>
+    <StickyActionBar
+      price={title || undefined}
+      summary={caption}
+      label={label}
+      disabled={disabled}
+      loading={loading}
+      onPress={onPress}
+    />
   );
 }

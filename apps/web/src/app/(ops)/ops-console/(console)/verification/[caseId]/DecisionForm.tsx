@@ -1,28 +1,39 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { radioClass } from "@/components/business/ui";
 import { decide, type DecisionState } from "./actions";
 
 export function DecisionForm({ caseId }: { caseId: string }) {
   const [state, action, pending] = useActionState(decide.bind(null, caseId), {} as DecisionState);
+  const [choice, setChoice] = useState("");
   return (
-    <form
-      action={action}
-      className="flex max-w-xl flex-col gap-3 rounded-lg border border-border p-4"
-    >
-      <p className="font-medium">Decision</p>
-      <div className="flex flex-wrap gap-4 text-sm">
+    <form action={action} className="flex max-w-3xl flex-col gap-6">
+      <fieldset className="flex flex-col">
+        <legend className="bv-type-title2 mb-2">Decision</legend>
         {[
           ["APPROVE", "Approve"],
           ["REQUEST_INFO", "Ask for more information"],
           ["REJECT", "Reject"],
         ].map(([value, label]) => (
-          <label key={value} className="flex items-center gap-1.5">
-            <input type="radio" name="decision" value={value} required /> {label}
+          <label
+            key={value}
+            className="flex min-h-14 cursor-pointer items-center justify-between gap-4 border-b border-border first:border-t-0"
+          >
+            <span className="bv-type-body">{label}</span>
+            <input
+              type="radio"
+              name="decision"
+              value={value}
+              required
+              checked={choice === value}
+              onChange={() => setChoice(value)}
+              className={radioClass}
+            />
           </label>
         ))}
-      </div>
-      <label className="flex flex-col gap-1 text-sm">
+      </fieldset>
+      <label className="bv-type-label flex flex-col gap-1.5">
         Reason (audited; shown to the organization when rejecting or asking for information)
         <textarea
           name="reason"
@@ -30,18 +41,18 @@ export function DecisionForm({ caseId }: { caseId: string }) {
           minLength={5}
           maxLength={500}
           rows={3}
-          className="rounded-lg border border-border-strong px-3 py-2"
+          className="bv-type-body min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-3 outline-none focus:border-primary focus:ring-1 focus:ring-primary"
         />
       </label>
       {state.error && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="bv-type-label text-danger">
           {state.error}
         </p>
       )}
-      {state.done && <p className="text-sm text-success">{state.done}</p>}
+      {state.done && <p className="bv-type-label text-success">{state.done}</p>}
       <button
-        disabled={pending}
-        className="self-start rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-pressed disabled:opacity-50"
+        disabled={pending || !choice}
+        className="self-start inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90 disabled:opacity-50"
       >
         Save decision
       </button>

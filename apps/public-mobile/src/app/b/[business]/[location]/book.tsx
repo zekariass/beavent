@@ -4,11 +4,14 @@ import { formatDuration } from "@beavent/i18n";
 import {
   Banner,
   Button,
-  Chip,
+  CheckRow,
   Divider,
   Icon,
+  NavBar,
   OptionRow,
+  ProgressSteps,
   Screen,
+  ServiceRow,
   SignInPanel,
   SkeletonRows,
   Text,
@@ -16,7 +19,8 @@ import {
   selectionFeedback,
   useApp,
 } from "@beavent/native";
-import { radius, space } from "@beavent/ui";
+import { gradient, radius, space } from "@beavent/ui";
+import { LinearGradient } from "expo-linear-gradient";
 import {
   addDays,
   calendarLanguage,
@@ -31,9 +35,10 @@ import {
 } from "@beavent/venue";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
+import { Image } from "expo-image";
 import { Linking, Pressable, ScrollView, View } from "react-native";
 
-import { ACTION_BAR_SPACE, ActionBar } from "@/components/booking/action-bar";
+import { ActionBar } from "@/components/booking/action-bar";
 import { TakenSheet } from "@/components/booking/taken-sheet";
 import { DayStrip, TimeGrid } from "@/components/time-picker";
 import { calendarUrl } from "@/lib/calendar-link";
@@ -89,7 +94,15 @@ function Flow({ venue }: { venue: Venue }) {
     [language, venue.timezone],
   );
   const services = useMemo(() => venue.groups.flatMap((g) => g.services), [venue]);
-  const [picked, setPicked] = useState<Picked[]>([]);
+  // Services chosen on the venue page (or tapped in a result row) arrive as `?service=id,id`.
+  const { service: preselect } = useLocalSearchParams<{ service?: string }>();
+  const [picked, setPicked] = useState<Picked[]>(() =>
+    (preselect ?? "")
+      .split(",")
+      .map((id) => services.find((svc) => svc.id === id))
+      .filter((svc): svc is VenueService => !!svc)
+      .map((svc) => ({ serviceId: svc.id, variantId: svc.variants[0]!.id, addonIds: [] })),
+  );
   const [staffId, setStaffId] = useState<string | null>(null);
   const [step, setStep] = useState<Step>("services");
   const [error, setError] = useState<string | null>(null);
@@ -273,20 +286,44 @@ function Flow({ venue }: { venue: Venue }) {
   if (step === "done" && done) {
     const requested = done.status === "REQUESTED";
     return (
-      <Screen edges={[]}>
-        <Stack.Screen options={{ title: "", headerBackVisible: false, headerLeft: () => null }} />
-        <Text role="title1" accessibilityRole="header" accessibilityLiveRegion="polite">
-          {requested ? t("booking.done.requested") : t("booking.done.booked")}
-        </Text>
-        <Text role="bodyStrong">{t("booking.done.reference", { reference: done.reference })}</Text>
+      <Screen edges={["top"]}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <View style={{ gap: space[3] }}>
+          <LinearGradient
+            colors={gradient.colors}
+            locations={gradient.locations}
+            start={gradient.diagonal.start}
+            end={gradient.diagonal.end}
+            style={{
+              width: 72,
+              height: 72,
+              borderRadius: radius.full,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Icon name="check" size="lg" tone="onGradient" />
+          </LinearGradient>
+          <Text role="display" accessibilityRole="header" accessibilityLiveRegion="polite">
+            {requested ? t("booking.done.requested") : t("booking.done.booked")}
+          </Text>
+          <Text role="body" tone="muted">
+            {t("booking.done.reference", { reference: done.reference })}
+          </Text>
+        </View>
         <View style={{ gap: space[1] }}>
-          <Text role="bodyStrong">{venue.businessName}</Text>
+          <Text role="title1">{venue.businessName}</Text>
           <Text role="body">
             {dateText(done.booking.start).primary} · {timeText(done.booking.start).primary}
           </Text>
-          <Text role="caption" tone="muted">
+          <Text role="label" tone="muted">
             {dateText(done.booking.start).secondary} · {timeText(done.booking.start).secondary}
           </Text>
+          {venue.landmark ? (
+            <Text role="bodySmall" tone="muted">
+              {venue.landmark}
+            </Text>
+          ) : null}
         </View>
         <View>
           {done.booking.items.map((i, k) => (
@@ -302,7 +339,7 @@ function Flow({ venue }: { venue: Venue }) {
               >
                 <View style={{ flex: 1 }}>
                   <Text role="body">{itemName(i.variantId, i.serviceName)}</Text>
-                  <Text role="caption" tone="muted">
+                  <Text role="bodySmall" tone="muted">
                     {t("booking.review.with", { name: i.staffName })}
                   </Text>
                 </View>
@@ -317,55 +354,61 @@ function Flow({ venue }: { venue: Venue }) {
             </View>
           ))}
         </View>
-        <Text role="body" tone="muted">
-          {requested ? t("booking.done.requestMessage") : t("booking.done.message")}
-        </Text>
-        <View style={{ flexDirection: "row", gap: space[3] }}>
-          <View style={{ flex: 1 }}>
-            <Button
-              block
-              variant="secondary"
-              label={t("booking.done.addToCalendar")}
-              onPress={() =>
-                Linking.openURL(
-                  calendarUrl({
-                    title: `${venue.businessName}: ${done.booking.items.map((i) => itemName(i.variantId, i.serviceName)).join(", ")}`,
-                    start: done.booking.start,
-                    end: done.booking.end,
-                    location: [venue.businessName, venue.addressLine ?? venue.landmark]
-                      .filter(Boolean)
-                      .join(", "),
-                    details: t("booking.done.reference", { reference: done.reference }),
-                  }),
-                ).catch(() => undefined)
-              }
-            />
-          </View>
-          {directionsUrl(venue) ? (
+        <View style={{ flexDirection: "row", gap: space[3], alignItems: "flex-start" }}>
+          <Icon name="message" tone="textMuted" />
+          <Text role="body" tone="muted" style={{ flex: 1 }}>
+            {requested ? t("booking.done.requestMessage") : t("booking.done.message")}
+          </Text>
+        </View>
+        <View style={{ gap: space[3] }}>
+          <View style={{ flexDirection: "row", gap: space[3] }}>
             <View style={{ flex: 1 }}>
               <Button
                 block
                 variant="secondary"
-                label={t("venue.directions")}
-                onPress={() => Linking.openURL(directionsUrl(venue)!).catch(() => undefined)}
+                label={t("booking.done.addToCalendar")}
+                onPress={() =>
+                  Linking.openURL(
+                    calendarUrl({
+                      title: `${venue.businessName}: ${done.booking.items.map((i) => itemName(i.variantId, i.serviceName)).join(", ")}`,
+                      start: done.booking.start,
+                      end: done.booking.end,
+                      location: [venue.businessName, venue.addressLine ?? venue.landmark]
+                        .filter(Boolean)
+                        .join(", "),
+                      details: t("booking.done.reference", { reference: done.reference }),
+                    }),
+                  ).catch(() => undefined)
+                }
               />
             </View>
-          ) : null}
+            {directionsUrl(venue) ? (
+              <View style={{ flex: 1 }}>
+                <Button
+                  block
+                  variant="secondary"
+                  label={t("venue.directions")}
+                  onPress={() => Linking.openURL(directionsUrl(venue)!).catch(() => undefined)}
+                />
+              </View>
+            ) : null}
+          </View>
+          <Button
+            block
+            size="lg"
+            label={t("booking.done.viewBookings")}
+            onPress={() => {
+              router.dismissAll();
+              router.navigate("/bookings");
+            }}
+          />
+          <Button
+            block
+            variant="tertiary"
+            label={t("booking.done.backToVenue", { name: venue.businessName })}
+            onPress={() => router.back()}
+          />
         </View>
-        <Button
-          block
-          label={t("booking.done.viewBookings")}
-          onPress={() => {
-            router.dismissAll();
-            router.navigate("/bookings");
-          }}
-        />
-        <Button
-          block
-          variant="secondary"
-          label={t("booking.done.backToVenue", { name: venue.businessName })}
-          onPress={() => router.back()}
-        />
       </Screen>
     );
   }
@@ -414,41 +457,40 @@ function Flow({ venue }: { venue: Venue }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <Stack.Screen
-        options={{
-          title: t("booking.step", { n: index + 1, total: steps.length }),
-          headerTitleAlign: "center",
-          headerLeft: () =>
-            index > 0 ? (
-              <Button
-                variant="tertiary"
-                size="sm"
-                label={`‹ ${t("booking.back")}`}
-                onPress={back}
-              />
-            ) : null,
-          headerRight: () => (
-            <Button
-              variant="tertiary"
-              size="sm"
-              label={t("booking.close")}
-              onPress={() => router.back()}
+      <Stack.Screen options={{ headerShown: false }} />
+      <Screen
+        edges={["top"]}
+        header={
+          <View style={{ gap: space[3] }}>
+            <NavBar
+              title={
+                step === "services"
+                  ? t("booking.services.title")
+                  : step === "time"
+                    ? t("booking.time.title")
+                    : t("booking.review.title")
+              }
+              onBack={back}
+              onClose={() => router.back()}
+              backLabel={t("booking.back")}
+              closeLabel={t("booking.close")}
             />
-          ),
-        }}
-      />
-      <Screen edges={[]}>
+            <ProgressSteps
+              step={index + 1}
+              total={steps.length}
+              text={`${t("booking.step", { n: index + 1, total: steps.length })} · ${venue.businessName}`}
+            />
+          </View>
+        }
+      >
         {error ? <Banner tone="danger">{error}</Banner> : null}
 
         {step === "services" ? (
           <View style={{ gap: space[5] }}>
-            <Text role="title1" accessibilityRole="header">
-              {t("booking.services.title")}
-            </Text>
             {venue.groups.map((group) => (
               <View key={group.id ?? "other"} style={{ gap: space[1] }}>
                 {group.id || venue.groups.some((g) => g.id) ? (
-                  <Text role="bodyStrong">
+                  <Text role="title1" accessibilityRole="header">
                     {group.id ? pick(group.name, language) : t("venue.otherServices")}
                   </Text>
                 ) : null}
@@ -465,9 +507,6 @@ function Flow({ venue }: { venue: Venue }) {
 
         {step === "time" ? (
           <View style={{ gap: space[4] }}>
-            <Text role="title1" accessibilityRole="header">
-              {t("booking.time.title")}
-            </Text>
             <View style={{ gap: space[1] }}>
               <Text role="bodyStrong">{venue.businessName}</Text>
               <Text role="label" tone="muted">
@@ -481,22 +520,32 @@ function Flow({ venue }: { venue: Venue }) {
               </Text>
             </View>
             {pros.length > 1 ? (
-              <View style={{ gap: space[2] }}>
-                <Text role="label" tone="muted" accessibilityRole="header">
+              <View style={{ gap: space[3] }}>
+                <Text role="title1" accessibilityRole="header">
                   {t("booking.time.with")}
                 </Text>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: space[2] }}
+                  style={{ marginHorizontal: -space[4] }}
+                  contentContainerStyle={{ gap: space[4], paddingHorizontal: space[4] }}
                 >
                   {[
-                    { id: null, name: t("booking.pro.anyone") },
-                    ...pros.map((p) => ({ id: p.id, name: p.displayName })),
+                    {
+                      id: null,
+                      name: t("booking.pro.any"),
+                      photo: undefined as string | undefined,
+                    },
+                    ...pros.map((p) => ({
+                      id: p.id,
+                      name: p.displayName,
+                      photo: p.photo?.variants.w320 ?? p.photo?.url,
+                    })),
                   ].map((p) => (
-                    <Chip
+                    <Pro
                       key={p.id ?? "any"}
-                      label={p.name}
+                      name={p.name}
+                      photo={p.photo}
                       selected={staffId === p.id}
                       onPress={() => {
                         setStaffId(p.id);
@@ -537,6 +586,7 @@ function Flow({ venue }: { venue: Venue }) {
               from={weekStart}
               selected={day}
               withTimes={slots ? withTimes : null}
+              timeZone={venue.timezone}
               onSelect={(d) => {
                 setDay(d);
                 setChosen(null);
@@ -576,15 +626,14 @@ function Flow({ venue }: { venue: Venue }) {
 
         {step === "review" && hold ? (
           <View style={{ gap: space[5] }}>
-            <Text role="title1" accessibilityRole="header">
-              {t("booking.review.title")}
-            </Text>
             <View style={{ gap: space[1] }}>
-              <Text role="bodyStrong">{venue.businessName}</Text>
+              <Text role="headline" accessibilityRole="header">
+                {venue.businessName}
+              </Text>
               <Text role="body">
                 {dateText(hold.booking.start).primary} · {timeText(hold.booking.start).primary}
               </Text>
-              <Text role="caption" tone="muted">
+              <Text role="label" tone="muted">
                 {dateText(hold.booking.start).secondary} · {timeText(hold.booking.start).secondary}
                 {" · "}
                 {formatDuration(
@@ -609,7 +658,7 @@ function Flow({ venue }: { venue: Venue }) {
                   >
                     <View style={{ flex: 1 }}>
                       <Text role="body">{itemName(i.variantId, i.serviceName)}</Text>
-                      <Text role="caption" tone="muted">
+                      <Text role="bodySmall" tone="muted">
                         {timeText(i.start).primary} ·{" "}
                         {t("booking.review.with", { name: i.staffName })}
                       </Text>
@@ -637,65 +686,85 @@ function Flow({ venue }: { venue: Venue }) {
                   {price(hold.booking.totalMinor, hold.booking.currency, language)}
                 </Text>
               </View>
+              <Divider inset={0} />
             </View>
-            <View style={{ gap: space[2] }}>
-              {hold.payment ? (
-                <View style={{ gap: space[2], paddingVertical: space[3] }}>
+            {hold.payment ? (
+              <View style={{ gap: space[2] }}>
+                <Text role="title1" accessibilityRole="header">
+                  {t("booking.review.payment")}
+                </Text>
+                <View>
                   <View
-                    style={{ flexDirection: "row", justifyContent: "space-between", gap: space[4] }}
+                    style={{
+                      flexDirection: "row",
+                      justifyContent: "space-between",
+                      gap: space[4],
+                      paddingVertical: space[3],
+                    }}
                   >
-                    <Text role="bodyStrong">{t("booking.review.payNow")}</Text>
+                    <Text role="body">{t("booking.review.payNow")}</Text>
                     <Text role="bodyStrong" numeric>
                       {price(hold.payment.depositMinor, hold.payment.currency, language)}
                     </Text>
                   </View>
                   {hold.payment.atVenueMinor > 0 ? (
-                    <View
-                      style={{
-                        flexDirection: "row",
-                        justifyContent: "space-between",
-                        gap: space[4],
-                      }}
-                    >
-                      <Text role="body" tone="muted">
-                        {t("booking.review.atVenueAmount")}
-                      </Text>
-                      <Text role="body" tone="muted" numeric>
-                        {price(hold.payment.atVenueMinor, hold.payment.currency, language)}
-                      </Text>
-                    </View>
+                    <>
+                      <Divider inset={0} />
+                      <View
+                        style={{
+                          flexDirection: "row",
+                          justifyContent: "space-between",
+                          gap: space[4],
+                          paddingVertical: space[3],
+                        }}
+                      >
+                        <Text role="body">{t("booking.review.atVenueAmount")}</Text>
+                        <Text role="body" numeric>
+                          {price(hold.payment.atVenueMinor, hold.payment.currency, language)}
+                        </Text>
+                      </View>
+                    </>
                   ) : null}
-                  <Text role="caption" tone="muted">
-                    {hold.payment.atVenueMinor > 0
-                      ? t("booking.review.depositNote")
-                      : t("booking.review.fullNote")}
-                  </Text>
                 </View>
-              ) : hold.booking.policy.allowPayAtVenue ? (
-                <Text role="body">{t("booking.review.payAtVenue")}</Text>
-              ) : null}
+                <Text role="bodySmall" tone="muted">
+                  {hold.payment.atVenueMinor > 0
+                    ? t("booking.review.depositNote")
+                    : t("booking.review.fullNote")}
+                </Text>
+              </View>
+            ) : hold.booking.policy.allowPayAtVenue ? (
+              <Text role="body">{t("booking.review.payAtVenue")}</Text>
+            ) : null}
+            <View style={{ gap: space[2] }}>
               {hold.booking.policy.cancellationWindowMinutes > 0 ? (
-                <Text role="body">
-                  {t("booking.review.freeUntil", {
-                    time: `${dateText(hold.booking.policy.freeCancellationUntil).primary}, ${
-                      timeText(hold.booking.policy.freeCancellationUntil).primary
-                    }`,
-                  })}
-                </Text>
-              ) : null}
-              {hold.booking.policy.cancellationWindowMinutes > 0 &&
-              hold.booking.policy.lateCancelFeePercent ? (
-                <Text role="body">
-                  {t("booking.review.lateFee", {
-                    percent: hold.booking.policy.lateCancelFeePercent,
-                  })}
-                </Text>
+                <>
+                  <Text role="title1" accessibilityRole="header">
+                    {t("booking.review.cancellation")}
+                  </Text>
+                  <View style={{ flexDirection: "row", gap: space[2], alignItems: "center" }}>
+                    <Icon name="success" tone="success" />
+                    <Text role="body" style={{ flex: 1 }}>
+                      {t("booking.review.freeUntil", {
+                        time: `${dateText(hold.booking.policy.freeCancellationUntil).primary}, ${
+                          timeText(hold.booking.policy.freeCancellationUntil).primary
+                        }`,
+                      })}
+                    </Text>
+                  </View>
+                  {hold.booking.policy.lateCancelFeePercent ? (
+                    <Text role="bodySmall" tone="muted">
+                      {t("booking.review.lateFee", {
+                        percent: hold.booking.policy.lateCancelFeePercent,
+                      })}
+                    </Text>
+                  ) : null}
+                </>
               ) : null}
               {requiresApproval ? <Text role="body">{t("booking.review.request")}</Text> : null}
-              <Text role="caption" tone="muted">
-                {t("booking.review.held", { time: timeText(hold.expiresAt).primary })}
-              </Text>
             </View>
+            <Banner tone="warning" icon="timer">
+              {t("booking.review.held", { time: timeText(hold.expiresAt).primary })}
+            </Banner>
             <TextField
               label={t("booking.review.note")}
               value={note}
@@ -712,7 +781,6 @@ function Flow({ venue }: { venue: Venue }) {
             )}
           </View>
         ) : null}
-        <View style={{ height: primaryAction ? ACTION_BAR_SPACE : 0 }} />
       </Screen>
 
       <TakenSheet
@@ -741,7 +809,7 @@ function Flow({ venue }: { venue: Venue }) {
   );
 }
 
-/** A service row on the services step: add or remove it; when added, its options (radio) and add-ons (checkbox). */
+/** A service row on the services step: add or remove it; when added, its sizes (radio) and add-ons (checkbox) below. */
 function ServicePick({
   service,
   picked,
@@ -751,100 +819,133 @@ function ServicePick({
   picked: Picked[];
   setPicked: (p: Picked[]) => void;
 }) {
-  const { t, language, colors } = useApp();
+  const { t, language } = useApp();
   const choice = picked.find((p) => p.serviceId === service.id);
   const name = pick(service.name, language);
   const update = (change: Partial<Picked>) =>
     setPicked(picked.map((p) => (p.serviceId === service.id ? { ...p, ...change } : p)));
+  const sizes = choice && service.variants.length > 1;
+  const addons = choice && service.addOns.length > 0;
   return (
-    <View style={{ gap: space[2], paddingVertical: space[3] }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space[4] }}>
-        <View style={{ flex: 1 }}>
-          <Text role="body">{name}</Text>
-          <Text role="caption" tone="muted">
-            {formatDuration(service.variants[0]!.durationMinutes, t)} ·{" "}
-            {priceText(service.variants, language, t)}
-          </Text>
-        </View>
-        <Button
-          size="sm"
-          variant={choice ? "primary" : "secondary"}
-          label={choice ? t("booking.services.added") : t("booking.services.add")}
-          accessibilityLabel={`${choice ? t("booking.services.remove") : t("booking.services.add")} ${name}`}
-          accessibilityState={{ selected: choice != null }}
-          onPress={() =>
-            setPicked(
-              choice
-                ? picked.filter((p) => p.serviceId !== service.id)
-                : [
-                    ...picked,
-                    { serviceId: service.id, variantId: service.variants[0]!.id, addonIds: [] },
-                  ],
-            )
-          }
-        />
-      </View>
-      {choice && service.variants.length > 1 ? (
+    <ServiceRow
+      name={name}
+      meta={formatDuration(service.variants[0]!.durationMinutes, t)}
+      price={priceText(service.variants, language, t)}
+      selected={choice != null}
+      addLabel={`${choice ? t("booking.services.remove") : t("booking.services.add")} ${name}`}
+      onToggle={() =>
+        setPicked(
+          choice
+            ? picked.filter((p) => p.serviceId !== service.id)
+            : [
+                ...picked,
+                { serviceId: service.id, variantId: service.variants[0]!.id, addonIds: [] },
+              ],
+        )
+      }
+    >
+      {sizes || addons ? (
         <View style={{ marginHorizontal: -space[4] }}>
-          {service.variants.map((v) => (
-            <OptionRow
-              key={v.id}
-              title={pick(v.name, language) || formatDuration(v.durationMinutes, t)}
-              subtitle={`${formatDuration(v.durationMinutes, t)} · ${priceText([v], language, t)}`}
-              selected={choice.variantId === v.id}
-              onPress={() => update({ variantId: v.id })}
-            />
-          ))}
-        </View>
-      ) : null}
-      {choice && service.addOns.length > 0 ? (
-        <View style={{ gap: space[1] }}>
-          <Text role="label" tone="muted">
-            {t("venue.addons")}
-          </Text>
-          {service.addOns.map((a) => {
-            const on = choice.addonIds.includes(a.id);
-            return (
-              <Pressable
-                key={a.id}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}
-                onPress={() => {
-                  selectionFeedback();
-                  update({
-                    addonIds: on
-                      ? choice.addonIds.filter((x) => x !== a.id)
-                      : [...choice.addonIds, a.id],
-                  });
-                }}
-                style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: space[3] }}
+          {sizes ? (
+            <>
+              <Text
+                role="labelStrong"
+                style={{ paddingHorizontal: space[4], paddingTop: space[2] }}
               >
-                <View
-                  style={{
-                    width: 22,
-                    height: 22,
-                    borderRadius: radius.sm,
-                    borderWidth: 1.5,
-                    borderColor: on ? colors.primary : colors.borderStrong,
-                    backgroundColor: on ? colors.primary : "transparent",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  {on ? <Icon name="check" size="sm" tone="onPrimary" /> : null}
-                </View>
-                <Text role="body" style={{ flex: 1 }}>
-                  {pick(a.name, language)}
-                </Text>
-                <Text role="caption" tone="muted">
-                  {a.durationMinutes > 0 ? `+ ${formatDuration(a.durationMinutes, t)} · ` : ""}+{" "}
-                  {price(a.priceMinor, a.currency, language)}
-                </Text>
-              </Pressable>
-            );
-          })}
+                {t("booking.services.size")}
+              </Text>
+              {service.variants.map((v) => (
+                <OptionRow
+                  key={v.id}
+                  title={pick(v.name, language) || formatDuration(v.durationMinutes, t)}
+                  subtitle={`${formatDuration(v.durationMinutes, t)} · ${priceText([v], language, t)}`}
+                  selected={choice.variantId === v.id}
+                  onPress={() => update({ variantId: v.id })}
+                />
+              ))}
+            </>
+          ) : null}
+          {addons ? (
+            <>
+              <Text
+                role="labelStrong"
+                style={{ paddingHorizontal: space[4], paddingTop: space[2] }}
+              >
+                {t("venue.addons")}
+              </Text>
+              {service.addOns.map((a) => (
+                <CheckRow
+                  key={a.id}
+                  title={pick(a.name, language)}
+                  subtitle={`${a.durationMinutes > 0 ? `+ ${formatDuration(a.durationMinutes, t)} · ` : ""}+ ${price(a.priceMinor, a.currency, language)}`}
+                  checked={choice.addonIds.includes(a.id)}
+                  onPress={() =>
+                    update({
+                      addonIds: choice.addonIds.includes(a.id)
+                        ? choice.addonIds.filter((x) => x !== a.id)
+                        : [...choice.addonIds, a.id],
+                    })
+                  }
+                />
+              ))}
+            </>
+          ) : null}
         </View>
       ) : null}
-    </View>
+    </ServiceRow>
+  );
+}
+
+/** A professional to choose on the time step (Figma M-BK-02): a round photo (or initial), the name, a ring when chosen. */
+function Pro({
+  name,
+  photo,
+  selected,
+  onPress,
+}: {
+  name: string;
+  photo?: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useApp();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      accessibilityLabel={name}
+      onPress={() => {
+        selectionFeedback();
+        onPress();
+      }}
+      style={{ width: 72, alignItems: "center", gap: space[2] }}
+    >
+      <View
+        style={{
+          width: 64,
+          height: 64,
+          borderRadius: radius.full,
+          alignItems: "center",
+          justifyContent: "center",
+          borderWidth: selected ? 2 : 0,
+          borderColor: colors.primary,
+          backgroundColor: colors.surface,
+          overflow: "hidden",
+        }}
+      >
+        {photo ? (
+          <Image
+            source={{ uri: photo }}
+            style={{ width: "100%", height: "100%" }}
+            accessible={false}
+          />
+        ) : (
+          <Icon name="users" size="lg" tone="textMuted" />
+        )}
+      </View>
+      <Text role={selected ? "labelStrong" : "label"} lines={1} style={{ textAlign: "center" }}>
+        {name}
+      </Text>
+    </Pressable>
   );
 }

@@ -1,5 +1,5 @@
 import { Button, EmptyState, Skeleton, Text, useApp } from "@beavent/native";
-import { layout, radius, space } from "@beavent/ui";
+import { elevation, layout, radius, space } from "@beavent/ui";
 import {
   nextAvailableText,
   parseFilters,
@@ -240,9 +240,11 @@ function MapCard({
         gap: space[3],
         padding: space[3],
         borderRadius: radius.lg,
-        borderWidth: selected ? 1.5 : 1,
-        borderColor: selected ? colors.primary : colors.border,
-        backgroundColor: colors.background,
+        // A border (chosen) or the raised shadow, never both.
+        ...(selected
+          ? { borderWidth: 1.5, borderColor: colors.primary }
+          : { borderWidth: 0, ...elevation.raised }),
+        backgroundColor: colors.surfaceRaised,
       }}
     >
       <PlaceImage
@@ -252,7 +254,7 @@ function MapCard({
         height={88}
       />
       <View style={{ flex: 1, gap: space[1] }}>
-        <Text role="bodyStrong" lines={2}>
+        <Text role="title2" lines={2}>
           {pin.title}
         </Text>
         {meta ? (

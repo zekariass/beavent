@@ -1,21 +1,22 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { radioClass } from "@/components/business/ui";
 import { decide, reveal, type ReviewState } from "./actions";
 
 /** Shows the full account number once, after a fresh code and a reason (both audited). */
 export function RevealForm({ accountId }: { accountId: string }) {
   const [state, action, pending] = useActionState(reveal.bind(null, accountId), {} as ReviewState);
   return (
-    <form action={action} className="flex flex-col gap-2 text-sm">
-      <label className="flex flex-col gap-1">
+    <form action={action} className="bv-type-body flex flex-col gap-3">
+      <label className="bv-type-label flex flex-col gap-1.5">
         Why do you need the full number? (audited)
         <input
           name="reason"
           required
           minLength={5}
           maxLength={500}
-          className="rounded-lg border border-border-strong px-3 py-2"
+          className="bv-type-body min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-3 font-normal outline-none focus:border-primary focus:ring-1 focus:ring-primary"
         />
       </label>
       {state.error && (
@@ -30,7 +31,7 @@ export function RevealForm({ accountId }: { accountId: string }) {
       )}
       <button
         disabled={pending}
-        className="self-start rounded-lg bg-surface px-3 py-2 font-medium hover:bg-surface-pressed disabled:opacity-50"
+        className="inline-flex min-h-12 items-center self-start rounded-lg border border-border-strong bg-surface-raised px-5 font-semibold hover:bg-surface disabled:opacity-50"
       >
         Show the full number
       </button>
@@ -40,19 +41,32 @@ export function RevealForm({ accountId }: { accountId: string }) {
 
 export function DecisionForm({ accountId }: { accountId: string }) {
   const [state, action, pending] = useActionState(decide.bind(null, accountId), {} as ReviewState);
+  const [choice, setChoice] = useState("");
   return (
-    <form action={action} className="flex flex-col gap-2 text-sm">
-      <div className="flex gap-4">
+    <form action={action} className="bv-type-body flex flex-col gap-3">
+      <div className="flex flex-col">
         {[
           ["APPROVE", "Approve"],
           ["REJECT", "Reject"],
         ].map(([value, label]) => (
-          <label key={value} className="flex items-center gap-1.5">
-            <input type="radio" name="decision" value={value} required /> {label}
+          <label
+            key={value}
+            className="flex min-h-12 cursor-pointer items-center justify-between gap-4 border-b border-border"
+          >
+            {label}
+            <input
+              type="radio"
+              name="decision"
+              value={value}
+              required
+              checked={choice === value}
+              onChange={() => setChoice(value)}
+              className={radioClass}
+            />
           </label>
         ))}
       </div>
-      <label className="flex flex-col gap-1">
+      <label className="bv-type-label flex flex-col gap-1.5">
         Reason (audited; shown to the business when rejecting)
         <textarea
           name="reason"
@@ -60,7 +74,7 @@ export function DecisionForm({ accountId }: { accountId: string }) {
           minLength={5}
           maxLength={500}
           rows={2}
-          className="rounded-lg border border-border-strong px-3 py-2"
+          className="bv-type-body min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-3 font-normal outline-none focus:border-primary focus:ring-1 focus:ring-primary"
         />
       </label>
       {state.error && (
@@ -70,8 +84,8 @@ export function DecisionForm({ accountId }: { accountId: string }) {
       )}
       {state.done && <p className="text-success">{state.done}</p>}
       <button
-        disabled={pending}
-        className="self-start rounded-lg bg-primary px-4 py-2 font-medium text-on-primary hover:bg-primary-pressed disabled:opacity-50"
+        disabled={pending || !choice}
+        className="self-start inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90 disabled:opacity-50"
       >
         Save decision
       </button>

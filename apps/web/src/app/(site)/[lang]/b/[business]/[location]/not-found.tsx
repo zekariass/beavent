@@ -10,8 +10,8 @@ export default async function VenueNotFound() {
   const language = isLanguage(remembered) ? remembered : "am";
   const t = translator(language);
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-start justify-center gap-4 px-6 py-16">
-      <h1 className="bv-type-title1 text-fg">{t("venue.notFound")}</h1>
+    <main className="bv-column flex flex-1 flex-col items-start justify-center gap-4 py-16">
+      <h1 className="bv-display-m">{t("venue.notFound")}</h1>
       <Link
         href={`/${language}`}
         className="bv-type-label inline-flex min-h-12 items-center text-primary underline underline-offset-4"

@@ -26,7 +26,7 @@ export default async function NewSegmentPage({
       >
         {t("portal.marketing.segments")}
       </Link>
-      <h1 className="bv-type-title1">{t("portal.marketing.segments.new")}</h1>
+      <h1 className="bv-type-display text-balance">{t("portal.marketing.segments.new")}</h1>
       <SegmentForm
         language={language}
         orgId={orgId}

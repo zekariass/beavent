@@ -1,13 +1,13 @@
 import { Button, Text, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
-import { nextAvailableText, resultMeta, type SearchItem } from "@beavent/venue";
+import { nextAvailableText, resultMeta, resultPrice, type SearchItem } from "@beavent/venue";
 import { Pressable, View } from "react-native";
 
 import { RatingLine } from "../reviews/rating-line";
 import { HeartButton } from "./heart-button";
 import { PlaceImage } from "./place-image";
 
-export const CARD_WIDTH = 168;
+export const CARD_WIDTH = 272;
 
 /** A place in a rail (S-01 VenueCard): image-led and tappable, so a card; no border or background (DD9). */
 export function VenueCard({
@@ -27,6 +27,7 @@ export function VenueCard({
   const { t, language } = useApp();
   const next = nextAvailableText(item, language, t);
   const meta = resultMeta(item, language, t);
+  const from = resultPrice(item, language, t);
   return (
     <View style={{ width: CARD_WIDTH, gap: space[2] }}>
       <Pressable
@@ -42,13 +43,20 @@ export function VenueCard({
           aspectRatio={3 / 2}
         />
         <View style={{ gap: space[1] }}>
-          <Text role="bodyStrong" lines={2}>
-            {item.title}
-          </Text>
+          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[2] }}>
+            <Text role="title2" lines={2} style={{ flex: 1 }}>
+              {item.title}
+            </Text>
+            <RatingLine average={item.ratingAvg} count={item.ratingCount} />
+          </View>
           <Text role="label" tone="muted" lines={1}>
             {meta}
           </Text>
-          <RatingLine average={item.ratingAvg} count={item.ratingCount} />
+          {from ? (
+            <Text role="label" lines={1}>
+              {from}
+            </Text>
+          ) : null}
           {next ? (
             <Text role="label" lines={2}>
               {next}
@@ -62,7 +70,7 @@ export function VenueCard({
         </View>
       </Pressable>
       {heart && item.locationId ? (
-        <View style={{ position: "absolute", top: space[1], end: space[1] }}>
+        <View style={{ position: "absolute", top: space[2], end: space[2] }}>
           <HeartButton name={item.title} saved={heart.saved} onPress={heart.onToggle} onImage />
         </View>
       ) : null}

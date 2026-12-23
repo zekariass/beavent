@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { localDateOf, pick } from "@beavent/venue";
 import { dualClock, eventStartText, patternText } from "@beavent/venue";
 import { zoned } from "@beavent/calendar";
+import { Icon, type IconName } from "@/components/Icon";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TicketPicker } from "@/components/events/TicketPicker";
 import { customerApi } from "@/lib/customer/session";
@@ -153,17 +154,22 @@ export default async function EventPage({ params, searchParams }: Props) {
     })),
   };
 
-  const row = (label: string, children: React.ReactNode) => (
-    <div className="flex flex-col gap-1 border-b border-border py-4 sm:flex-row sm:gap-6">
-      <dt className="bv-type-label w-24 shrink-0 text-fg-muted">{label}</dt>
-      <dd className="bv-type-body flex min-w-0 flex-1 flex-col gap-1 text-fg">{children}</dd>
+  const row = (label: string, children: React.ReactNode, icon: IconName = "calendar") => (
+    <div className="flex gap-3">
+      <span className="mt-0.5 text-primary">
+        <Icon name={icon} />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <dt className="sr-only">{label}</dt>
+        <dd className="bv-type-body flex min-w-0 flex-col gap-0.5 text-fg">{children}</dd>
+      </div>
     </div>
   );
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path={`/e/${organizer}/${event}`} />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 pb-12 sm:px-6">
+      <main className="bv-column max-w-3xl flex flex-1 flex-col gap-8 pt-8 pb-16">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
@@ -173,11 +179,11 @@ export default async function EventPage({ params, searchParams }: Props) {
           <img
             src={e.coverVariants.w960 ?? e.coverUrl}
             alt={pick(e.coverAltText, language)}
-            className="aspect-video w-full rounded-lg bg-surface object-cover"
+            className="aspect-video w-full rounded-xl bg-surface object-cover"
           />
         ) : null}
         <header className="flex flex-col gap-2">
-          <h1 className="bv-type-display text-fg">{text?.title}</h1>
+          <h1 className="bv-display-m">{text?.title}</h1>
           <p className="bv-type-label text-fg-muted">
             <Link href={`/${language}/b/${e.organizer.slug}`} className="hover:text-primary">
               {t("event.by", { name: e.organizer.name })}
@@ -218,7 +224,7 @@ export default async function EventPage({ params, searchParams }: Props) {
           </p>
         ) : null}
 
-        <dl className="border-t border-border">
+        <dl className="grid gap-6 sm:grid-cols-2">
           {schedule
             ? row(
                 t("event.when"),
@@ -277,6 +283,7 @@ export default async function EventPage({ params, searchParams }: Props) {
                     </span>
                   ) : null}
                 </>,
+                "mapPin",
               )
             : null}
           {klass
@@ -324,7 +331,7 @@ export default async function EventPage({ params, searchParams }: Props) {
 
         {e.pattern && e.occurrences.length > 0 ? (
           <section className="flex flex-col gap-3">
-            <h2 className="bv-type-title2 text-fg">{t("event.dates")}</h2>
+            <h2 className="bv-type-title1 text-fg">{t("event.dates")}</h2>
             <ul className="divide-y divide-border border-y border-border">
               {e.occurrences.slice(0, 12).map((o) => {
                 const c = classDates.get(o.id);
@@ -371,7 +378,7 @@ export default async function EventPage({ params, searchParams }: Props) {
 
         {paragraphs.length > 0 || highlights.length > 0 ? (
           <section className="flex flex-col gap-3">
-            <h2 className="bv-type-title2 text-fg">{t("event.about")}</h2>
+            <h2 className="bv-type-title1 text-fg">{t("event.about")}</h2>
             {paragraphs.map((p, i) => (
               <p key={i} className="bv-type-body max-w-prose whitespace-pre-line text-fg">
                 {p}
@@ -391,7 +398,7 @@ export default async function EventPage({ params, searchParams }: Props) {
 
         {agenda.length > 0 ? (
           <section className="flex flex-col gap-3">
-            <h2 className="bv-type-title2 text-fg">{t("event.agenda")}</h2>
+            <h2 className="bv-type-title1 text-fg">{t("event.agenda")}</h2>
             <ul className="divide-y divide-border border-y border-border">
               {agenda.map((a, i) => {
                 const c = a.time ? dualClock(a.time, language) : null;
@@ -410,7 +417,7 @@ export default async function EventPage({ params, searchParams }: Props) {
 
         {lineup.length > 0 ? (
           <section className="flex flex-col gap-3">
-            <h2 className="bv-type-title2 text-fg">{t("event.lineup")}</h2>
+            <h2 className="bv-type-title1 text-fg">{t("event.lineup")}</h2>
             <ul className="divide-y divide-border border-y border-border">
               {lineup.map((p, i) => (
                 <li key={i} className="flex flex-col py-3">
@@ -426,7 +433,7 @@ export default async function EventPage({ params, searchParams }: Props) {
 
         {faqs.length > 0 ? (
           <section className="flex flex-col gap-3">
-            <h2 className="bv-type-title2 text-fg">{t("event.faqs")}</h2>
+            <h2 className="bv-type-title1 text-fg">{t("event.faqs")}</h2>
             <div className="divide-y divide-border border-y border-border">
               {faqs.map((f, i) => (
                 <details key={i} className="group py-1">
@@ -443,7 +450,7 @@ export default async function EventPage({ params, searchParams }: Props) {
         ) : null}
 
         <section className="flex flex-col gap-2">
-          <h2 className="bv-type-title2 text-fg">{t("event.good")}</h2>
+          <h2 className="bv-type-title1 text-fg">{t("event.good")}</h2>
           <ul className="flex max-w-prose flex-col gap-1">
             {e.settings.minAge ? (
               <li className="bv-type-body text-fg">
@@ -459,7 +466,7 @@ export default async function EventPage({ params, searchParams }: Props) {
 
         {links.length > 0 ? (
           <section className="flex flex-col gap-2">
-            <h2 className="bv-type-title2 text-fg">{t("event.links")}</h2>
+            <h2 className="bv-type-title1 text-fg">{t("event.links")}</h2>
             <ul className="flex flex-col">
               {links.map((l, i) => (
                 <li key={i}>

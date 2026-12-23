@@ -3,34 +3,45 @@ import type { ReactNode } from "react";
 
 export function PageTitle({ title, subtitle }: { title: string; subtitle?: ReactNode }) {
   return (
-    <div className="mb-6">
-      <h1 className="bv-type-title1">{title}</h1>
-      {subtitle && <p className="text-sm text-fg-muted">{subtitle}</p>}
+    <div className="mb-8 flex flex-col gap-1">
+      <h1 className="bv-type-display text-balance">{title}</h1>
+      {subtitle && <p className="bv-type-body max-w-3xl text-fg-muted">{subtitle}</p>}
     </div>
   );
 }
 
-const tones: Record<string, string> = {
-  // Subtle status fill + `text`-coloured label: the status colour alone would fail contrast on its subtle fill.
-  green: "bg-success-subtle text-fg",
-  amber: "bg-warning-subtle text-fg",
-  red: "bg-danger-subtle text-fg",
-  grey: "bg-surface text-fg",
+// Status labels come in four tones. A subtle fill with a `text`-coloured word and a dot in the status colour:
+// the status colour alone would fail contrast on its own subtle fill, and colour is never the only signal.
+const tones: Record<string, { box: string; dot: string }> = {
+  green: { box: "bg-success-subtle text-fg", dot: "bg-success" },
+  amber: { box: "bg-warning-subtle text-fg", dot: "bg-warning" },
+  red: { box: "bg-danger-subtle text-fg", dot: "bg-danger" },
+  grey: { box: "bg-surface text-fg", dot: "bg-fg-muted" },
 };
 
 const toneOf = (status: string) =>
   ["VERIFIED", "APPROVED", "ACTIVE", "ACCEPTED", "LIVE", "ENABLED"].includes(status)
     ? "green"
-    : ["PENDING", "OPEN", "IN_REVIEW", "AWAITING_INFO", "ONBOARDING", "PILOT", "BETA"].includes(
-          status,
-        )
+    : [
+          "PENDING",
+          "PENDING_REVIEW",
+          "OPEN",
+          "IN_REVIEW",
+          "AWAITING_INFO",
+          "ONBOARDING",
+          "PILOT",
+          "BETA",
+        ].includes(status)
       ? "amber"
       : ["REJECTED", "SUSPENDED", "CLOSED", "RESTRICTED", "LOCKED"].includes(status)
         ? "red"
         : "grey";
 
 /** "AWAITING_INFO" → "Awaiting info" (the raw code stays available as a tooltip). */
-const humanize = (code: string) => code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, " ");
+const humanize = (code: string) =>
+  code === "PENDING_REVIEW"
+    ? "Waiting"
+    : code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, " ");
 
 /** A status label in a tone (the label is always text: colour is never the only signal). */
 export function Pill({
@@ -42,11 +53,13 @@ export function Pill({
   children: ReactNode;
   title?: string;
 }) {
+  const look = tones[tone] ?? tones.grey!;
   return (
     <span
       title={title}
-      className={`rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap ${tones[tone]}`}
+      className={`bv-type-caption inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 font-medium whitespace-nowrap ${look.box}`}
     >
+      <span aria-hidden className={`size-1.5 rounded-full ${look.dot}`} />
       {children}
     </span>
   );
@@ -54,41 +67,49 @@ export function Pill({
 
 export function Badge({ status }: { status: string }) {
   return (
-    <span
-      title={status}
-      className={`rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap ${tones[toneOf(status)]}`}
-    >
+    <Pill tone={toneOf(status)} title={status}>
       {humanize(status)}
-    </span>
+    </Pill>
   );
 }
 
+/** A table: rounded outline, tinted header row, hairline dividers; the first column is the row's name. */
 export function Table({ head, children }: { head: string[]; children: ReactNode }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-border">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-surface text-fg-muted">
+      <table className="w-full text-start">
+        <thead className="bv-type-caption bg-surface text-fg-muted">
           <tr>
             {head.map((h) => (
-              <th key={h} className="px-3 py-2 font-medium">
+              <th key={h} className="px-4 py-3 text-start font-normal">
                 {h}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">{children}</tbody>
+        <tbody className="bv-type-body divide-y divide-border [&_td:first-child]:font-semibold">
+          {children}
+        </tbody>
       </table>
     </div>
   );
 }
 
 export const Cell = ({ children }: { children: ReactNode }) => (
-  <td className="px-3 py-2 align-top">{children}</td>
+  <td className="px-4 py-3 align-top">{children}</td>
 );
+
+/** A tab link in a row of queues: a text tab with an underline in the primary colour when it is the current one. */
+export const tabClass = (current: boolean) =>
+  `bv-type-label -mb-px inline-flex min-h-11 items-center border-b-2 px-3 ${
+    current
+      ? "border-primary font-semibold text-primary"
+      : "border-transparent text-fg-muted hover:text-fg"
+  }`;
 
 export function Empty({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-lg border border-dashed border-border-strong p-6 text-sm text-fg-muted">
+    <p className="bv-type-body rounded-lg border border-dashed border-border-strong p-6 text-fg-muted">
       {children}
     </p>
   );
@@ -96,7 +117,10 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export function NextPage({ href }: { href: string | null }) {
   return href ? (
-    <Link href={href} className="mt-4 inline-block text-sm underline">
+    <Link
+      href={href}
+      className="bv-type-label mt-4 inline-flex min-h-10 items-center font-semibold text-primary hover:underline"
+    >
       Next page
     </Link>
   ) : null;
@@ -112,14 +136,15 @@ export function SearchForm({
   placeholder: string;
 }) {
   return (
-    <form className="mb-4 flex gap-2">
+    <form role="search" className="mb-6 flex gap-2">
       <input
         name={name}
         defaultValue={value}
         placeholder={placeholder}
-        className="w-full max-w-md rounded-lg border border-border-strong px-3 py-2 text-sm"
+        aria-label={placeholder}
+        className="min-h-12 w-full max-w-md rounded-lg border border-border-strong bg-surface-raised px-4 text-base outline-none focus:border-primary focus:ring-1 focus:ring-primary"
       />
-      <button className="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-on-primary hover:bg-primary-pressed">
+      <button className="inline-flex min-h-12 items-center rounded-lg border border-border-strong bg-surface-raised px-5 font-semibold hover:bg-surface">
         Search
       </button>
     </form>

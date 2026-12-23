@@ -6,6 +6,7 @@ import {
   Field,
   FormMessage,
   buttonClass,
+  dangerButtonClass,
   inputClass,
   secondaryButtonClass,
   secondaryButtonLargeClass,
@@ -223,9 +224,9 @@ export function CancelForm({
         <div
           role="alertdialog"
           aria-label={t("events.ops.cancel.title")}
-          className="flex flex-col gap-3 border-s-4 border-danger ps-4"
+          className="flex flex-col gap-3"
         >
-          <p className="bv-type-body font-semibold">
+          <p className="bv-type-label-strong">
             {t("events.ops.cancel.summary", { tickets, amount: refundText })}
           </p>
           {state.stepUp ? (
@@ -239,7 +240,7 @@ export function CancelForm({
             />
           ) : null}
           <div className="flex flex-wrap gap-3">
-            <button disabled={pending} className={`${buttonClass} !bg-danger !text-on-danger`}>
+            <button disabled={pending} className={dangerButtonClass}>
               {t("events.ops.cancel.confirm")}
             </button>
             <button

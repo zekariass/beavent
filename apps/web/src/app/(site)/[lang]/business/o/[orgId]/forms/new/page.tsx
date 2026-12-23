@@ -21,7 +21,7 @@ export default async function NewFormPage({
         >
           ‹ {t("portal.forms.title")}
         </Link>
-        <h1 className="bv-type-title1">{t("portal.forms.newTitle")}</h1>
+        <h1 className="bv-type-display text-balance">{t("portal.forms.newTitle")}</h1>
       </div>
       <FormEditor
         language={language}

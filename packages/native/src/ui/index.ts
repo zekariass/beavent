@@ -1,10 +1,12 @@
 // Beavent React Native primitives, built only from @beavent/ui tokens (identity "Jacaranda").
 // Specs: docs/design/beavent/COMPONENT_GUIDELINES.md and the Figma Components page. Add components here (and to the
 // guidelines) before using new patterns in a screen.
+export { GradientBand, NavBar, ProgressSteps, Wordmark } from "./brand";
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from "./button";
 export { Chip } from "./chip";
 export { CodeCells } from "./code-cells";
 export { Checkbox, Radio, Switch } from "./controls";
+export { DatePill } from "./date-pill";
 export { DualLine } from "./dual-line";
 export { Banner, EmptyState, Skeleton, SkeletonRows } from "./feedback";
 export { Icon, type IconName } from "./icon";
@@ -18,6 +20,7 @@ export {
   SwitchRow,
   type ListRowProps,
 } from "./list-row";
+export { ServiceRow } from "./service-row";
 export { RatingInline } from "./rating-inline";
 export { Screen, ScreenScroll, ScreenTitle, Section } from "./screen";
 export { ScopeTabs } from "./scope-tabs";

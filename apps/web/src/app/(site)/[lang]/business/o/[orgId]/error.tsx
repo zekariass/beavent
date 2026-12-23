@@ -10,7 +10,7 @@ export default function WorkspaceError({ error, reset }: { error: Error; reset: 
   const t = createTranslator(isLanguage(lang) ? lang : "am");
   return (
     <div className="flex max-w-xl flex-col items-start gap-3">
-      <h1 className="bv-type-title1">{t("error.generic")}</h1>
+      <h1 className="bv-type-display text-balance">{t("error.generic")}</h1>
       {error.message && <p className="text-fg-muted">{error.message}</p>}
       <button onClick={reset} className={buttonClass}>
         {t("action.retry")}

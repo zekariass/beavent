@@ -3,7 +3,8 @@
 import { useActionState } from "react";
 import { goLive, suspend, type ProviderState } from "./actions";
 
-const field = "rounded-lg border border-border-strong px-3 py-2";
+const field =
+  "min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary";
 
 function Result({ state }: { state: ProviderState }) {
   return (
@@ -26,7 +27,7 @@ function Result({ state }: { state: ProviderState }) {
 export function GoLiveForm() {
   const [state, action, pending] = useActionState(goLive, {} as ProviderState);
   return (
-    <form action={action} className="flex max-w-xl flex-col gap-2 text-sm">
+    <form action={action} className="bv-type-body flex max-w-xl flex-col gap-3">
       <label className="flex flex-col gap-1">
         The live low-value payment, refund and payout (references, audited)
         <textarea
@@ -41,7 +42,7 @@ export function GoLiveForm() {
       <Result state={state} />
       <button
         disabled={pending}
-        className="self-start rounded-lg bg-primary px-4 py-2 font-medium text-on-primary hover:bg-primary-pressed disabled:opacity-50"
+        className="self-start inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90 disabled:opacity-50"
       >
         Make the provider live
       </button>
@@ -53,7 +54,7 @@ export function GoLiveForm() {
 export function SuspendForm() {
   const [state, action, pending] = useActionState(suspend, {} as ProviderState);
   return (
-    <form action={action} className="flex max-w-xl flex-col gap-2 text-sm">
+    <form action={action} className="bv-type-body flex max-w-xl flex-col gap-3">
       <label className="flex flex-col gap-1">
         Why (audited)
         <input name="reason" required minLength={3} maxLength={500} className={field} />
@@ -61,7 +62,7 @@ export function SuspendForm() {
       <Result state={state} />
       <button
         disabled={pending}
-        className="self-start rounded-lg bg-danger px-4 py-2 font-medium text-on-danger disabled:opacity-50"
+        className="self-start inline-flex min-h-12 items-center rounded-lg bg-danger px-5 font-semibold text-on-danger hover:opacity-90 disabled:opacity-50"
       >
         Stop new online payments
       </button>

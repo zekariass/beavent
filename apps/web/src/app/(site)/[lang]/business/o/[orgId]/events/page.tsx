@@ -1,9 +1,27 @@
 import Link from "next/link";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
-import { buttonClass, listClass } from "@/components/business/ui";
+import {
+  Chevron,
+  PageHeader,
+  StatusLabel,
+  buttonClass,
+  listClass,
+  type StatusTone,
+} from "@/components/business/ui";
 import { whenText } from "./when";
 import { eventKindKey } from "@/lib/event-text";
+
+const statusTone = (status: string): StatusTone =>
+  status === "PUBLISHED"
+    ? "success"
+    : status === "PENDING_REVIEW" || status === "SCHEDULED" || status === "SALES_PAUSED"
+      ? "warning"
+      : status === "CANCELLED"
+        ? "danger"
+        : status === "POSTPONED"
+          ? "info"
+          : "neutral";
 
 const TABS = ["UPCOMING", "DRAFTS", "PAST"] as const;
 type Tab = (typeof TABS)[number];
@@ -26,15 +44,15 @@ export default async function EventsPage({
   const base = `/${language}/business/o/${orgId}/events`;
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <h1 className="bv-type-title1">{t("portal.events.title")}</h1>
-          <p className="bv-type-body max-w-2xl text-fg-muted">{t("portal.events.intro")}</p>
-        </div>
-        <Link href={`${base}/new`} className={buttonClass}>
-          {t("portal.events.create")}
-        </Link>
-      </div>
+      <PageHeader
+        title={t("portal.events.title")}
+        subtitle={t("portal.events.intro")}
+        action={
+          <Link href={`${base}/new`} className={buttonClass}>
+            {t("portal.events.create")}
+          </Link>
+        }
+      />
 
       <nav aria-label={t("portal.events.title")} className="flex gap-2 border-b border-border">
         {TABS.map((x) => (
@@ -44,7 +62,7 @@ export default async function EventsPage({
             aria-current={x === tab ? "page" : undefined}
             className={`bv-type-label -mb-px inline-flex min-h-11 items-center border-b-2 px-3 ${
               x === tab
-                ? "border-primary text-fg"
+                ? "border-primary text-primary"
                 : "border-transparent text-fg-muted hover:text-fg"
             }`}
           >
@@ -61,25 +79,24 @@ export default async function EventsPage({
             <li key={e.id}>
               <Link
                 href={`${base}/${e.id}?step=${e.status === "DRAFT" ? "details" : "review"}`}
-                className="flex min-h-14 flex-col gap-1 px-3 py-3 hover:bg-surface"
+                className="flex min-h-18 items-center gap-4 px-3 py-3 hover:bg-surface"
               >
-                <span className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="bv-type-body font-semibold">
-                    {e.title || t("portal.events.untitled")}
-                  </span>
-                  <span className="bv-type-label text-fg-muted">
-                    {t(`portal.events.status.${e.status}`)}
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="bv-type-body">{e.title || t("portal.events.untitled")}</span>
+                  <span className="bv-type-caption text-fg-muted">
+                    {e.nextStartsAt && e.timezone
+                      ? whenText(e.nextStartsAt, e.timezone, language)
+                      : t("portal.events.noDate")}
+                    {" · "}
+                    {t(eventKindKey(e.kind))}
+                    {" · "}
+                    {t(`portal.events.format.${e.format as "IN_PERSON"}`)}
                   </span>
                 </span>
-                <span className="bv-type-caption text-fg-muted">
-                  {e.nextStartsAt && e.timezone
-                    ? whenText(e.nextStartsAt, e.timezone, language)
-                    : t("portal.events.noDate")}
-                  {" · "}
-                  {t(eventKindKey(e.kind))}
-                  {" · "}
-                  {t(`portal.events.format.${e.format as "IN_PERSON"}`)}
-                </span>
+                <StatusLabel tone={statusTone(e.status)}>
+                  {t(`portal.events.status.${e.status}`)}
+                </StatusLabel>
+                <Chevron />
               </Link>
             </li>
           ))}

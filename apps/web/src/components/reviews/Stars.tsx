@@ -50,10 +50,10 @@ export function RatingInline({
   if (!line || average === undefined) return null;
   return (
     <p
-      className="bv-type-label inline-flex items-center gap-1 text-fg"
+      className="bv-type-caption inline-flex shrink-0 items-center gap-1 text-fg"
       aria-label={`${ratingLabel(average, language, t)}, ${t("reviews.count", { count })}`}
     >
-      <StarIcon filled className="size-3.5" />
+      <StarIcon filled className="size-3.5 text-accent" />
       <span aria-hidden="true">{line}</span>
     </p>
   );

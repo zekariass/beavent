@@ -54,7 +54,7 @@ export function VenueResultRow({
           />
           <View style={{ flex: 1, gap: space[1] }}>
             <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[2] }}>
-              <Text role="bodyStrong" lines={2} style={{ flex: 1 }}>
+              <Text role="title2" lines={2} style={{ flex: 1 }}>
                 {item.title}
               </Text>
               {heart && item.locationId ? (

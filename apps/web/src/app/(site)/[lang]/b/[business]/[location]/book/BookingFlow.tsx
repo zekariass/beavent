@@ -27,11 +27,11 @@ export interface Picked {
 type Step = "services" | "pro" | "time" | "review" | "done";
 
 const primaryButton =
-  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-surface disabled:text-fg-subtle";
+  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-md bg-brand-gradient px-5 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-none disabled:bg-surface disabled:text-fg-subtle";
 const secondaryButton =
-  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg border border-border-strong px-4 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-md border border-border-strong bg-surface-raised px-4 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 const input =
-  "bv-type-body min-h-12 w-full rounded-lg border border-border-strong bg-background px-3 text-fg focus-visible:outline-2 focus-visible:outline-focus";
+  "bv-type-body min-h-12 w-full rounded-md border border-border-strong bg-surface-raised px-3 text-fg focus-visible:outline-2 focus-visible:outline-focus";
 
 /**
  * The booking flow (S-06 → S-10b, SERVICES_MARKETPLACE_DESIGN.md §5): services, professional (skipped when only one
@@ -280,12 +280,24 @@ export function BookingFlow({
 
   const summary = (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col">
-        <p className="bv-type-body-strong text-fg">{venue.businessName}</p>
-        {venue.landmark ? <p className="bv-type-caption text-fg-muted">{venue.landmark}</p> : null}
+      <div className="flex items-center gap-3">
+        {venue.gallery[0] ? (
+          // eslint-disable-next-line @next/next/no-img-element -- public CDN images already resized by the files pipeline
+          <img
+            src={venue.gallery[0].variants.w320 ?? venue.gallery[0].url}
+            alt=""
+            className="size-12 shrink-0 rounded-md bg-surface object-cover"
+          />
+        ) : null}
+        <div className="flex min-w-0 flex-col">
+          <p className="bv-type-label text-fg">{venue.businessName}</p>
+          {venue.landmark ? (
+            <p className="bv-type-caption text-fg-muted">{venue.landmark}</p>
+          ) : null}
+        </div>
       </div>
       {lines.length > 0 ? (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-3 border-t border-border pt-3">
           {lines.map((l) => (
             <li key={l.variant.id} className="flex items-start justify-between gap-3">
               <span className="flex flex-col">
@@ -362,8 +374,8 @@ export function BookingFlow({
   if (step === "done" && done) {
     const requested = done.status === "REQUESTED";
     return (
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-12 sm:px-6">
-        <h1 className="bv-type-title1 text-fg" role="status">
+      <main className="bv-column flex flex-1 flex-col gap-6 py-12">
+        <h1 className="bv-display-m" role="status">
           {requested ? t("booking.done.requested") : t("booking.done.booked")}
         </h1>
         <p className="bv-type-body-strong text-fg">
@@ -416,7 +428,7 @@ export function BookingFlow({
   return (
     <div className="flex flex-1 flex-col">
       <header className="sticky top-0 z-20 border-b border-border bg-background">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-2 sm:px-6">
+        <div className="bv-container flex min-h-16 items-center justify-between gap-4 py-2">
           {index > 0 ? (
             <button type="button" onClick={back} className={`${secondaryButton} border-0 px-2`}>
               ‹ {t("booking.back")}
@@ -424,8 +436,8 @@ export function BookingFlow({
           ) : (
             <span />
           )}
-          <span className="bv-type-caption text-fg-muted">
-            {t("booking.step", { n: index + 1, total: steps.length })}
+          <span className="bv-type-label min-w-0 truncate text-fg-muted">
+            {t("booking.step", { n: index + 1, total: steps.length })} · {venue.businessName}
           </span>
           <Link href={venueHref} className={`${secondaryButton} border-0 px-2`}>
             {t("booking.close")}
@@ -433,7 +445,7 @@ export function BookingFlow({
         </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-6xl flex-1 gap-8 px-4 pt-6 pb-32 sm:px-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:pb-12">
+      <div className="bv-container grid flex-1 gap-8 pt-6 pb-32 lg:grid-cols-[minmax(0,1fr)_22rem] lg:pt-8 lg:pb-12">
         <main className="flex min-w-0 flex-col gap-6">
           {error ? (
             <p role="alert" className="bv-type-body rounded-lg bg-danger-subtle px-4 py-3 text-fg">
@@ -453,7 +465,7 @@ export function BookingFlow({
 
           {step === "pro" ? (
             <section className="flex flex-col gap-3">
-              <h1 className="bv-type-title1 text-fg">{t("booking.pro.title")}</h1>
+              <h1 className="bv-display-m">{t("booking.pro.title")}</h1>
               <fieldset className="divide-y divide-border border-y border-border">
                 <legend className="sr-only">{t("booking.pro.title")}</legend>
                 {[
@@ -485,7 +497,7 @@ export function BookingFlow({
 
           {step === "time" ? (
             <section className="flex flex-col gap-4">
-              <h1 className="bv-type-title1 text-fg">{t("booking.time.title")}</h1>
+              <h1 className="bv-display-m">{t("booking.time.title")}</h1>
               {otherZone ? (
                 <p className="bv-type-caption text-fg-muted">{t("booking.time.zone")}</p>
               ) : null}
@@ -595,7 +607,7 @@ export function BookingFlow({
 
           {step === "review" && hold ? (
             <section className="flex flex-col gap-6">
-              <h1 className="bv-type-title1 text-fg">{t("booking.review.title")}</h1>
+              <h1 className="bv-display-m">{t("booking.review.title")}</h1>
               <ul className="divide-y divide-border border-y border-border">
                 {hold.booking.items.map((i) => (
                   <li key={i.variantId + i.start} className="flex justify-between gap-4 py-3">
@@ -813,7 +825,7 @@ export function BookingFlow({
         </main>
 
         <aside className="hidden lg:block">
-          <div className="sticky top-20 flex flex-col gap-4 rounded-lg border border-border p-5">
+          <div className="sticky top-20 flex flex-col gap-4 rounded-xl bg-surface-raised p-6 shadow-raised">
             {summary}
             {continueAction}
           </div>
@@ -821,7 +833,7 @@ export function BookingFlow({
       </div>
 
       {continueAction ? (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background px-4 py-3 lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-20 bg-surface-raised px-4 py-3 shadow-sticky lg:hidden">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
             <span className="flex flex-col">
               <span className="bv-type-body-strong text-fg">
@@ -871,7 +883,7 @@ export function ServicesStep({
   const named = venue.groups.filter((g) => g.id);
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="bv-type-title1 text-fg">{t("booking.services.title")}</h1>
+      <h1 className="bv-display-m">{t("booking.services.title")}</h1>
       {venue.groups.map((group) => (
         <div key={group.id ?? "other"} className="flex flex-col gap-2">
           {group.id || named.length > 0 ? (
@@ -898,10 +910,10 @@ export function ServicesStep({
                       aria-pressed={choice != null}
                       aria-label={`${choice ? t("booking.services.remove") : t("booking.services.add")} ${name}`}
                       onClick={() => toggle(service)}
-                      className={`bv-type-label inline-flex min-h-12 shrink-0 items-center rounded-lg px-4 focus-visible:outline-2 focus-visible:outline-focus ${
+                      className={`bv-type-label inline-flex min-h-12 shrink-0 items-center rounded-md px-4 focus-visible:outline-2 focus-visible:outline-focus ${
                         choice
                           ? "border border-primary bg-primary-subtle text-fg"
-                          : "border border-border-strong text-fg hover:bg-surface"
+                          : "border border-border-strong bg-surface-raised text-fg hover:bg-surface"
                       }`}
                     >
                       {choice ? t("booking.services.added") : t("booking.services.add")}

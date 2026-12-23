@@ -12,7 +12,7 @@ import { rescheduleAppointment } from "@/lib/customer/actions";
 import { findTimes, type ItemChoice } from "../../../../b/[business]/[location]/book/actions";
 
 const primary =
-  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-surface disabled:text-fg-subtle";
+  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-md bg-brand-gradient px-5 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-none disabled:bg-surface disabled:text-fg-subtle";
 const quiet =
   "bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg px-2 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus";
 
@@ -72,14 +72,14 @@ export function Reschedule({
   const current = `${formatDualDate(appointment.start, prefs, { weekday: true }).primary} · ${formatDualTime(appointment.start, prefs).primary}`;
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6">
+    <main className="bv-column max-w-4xl flex flex-1 flex-col gap-5 py-6">
       <Link
         href={`/${language}/account/bookings/${appointment.id}`}
         className={`${quiet} self-start`}
       >
         ‹ {t("appointment.title")}
       </Link>
-      <h1 className="bv-type-title1 text-fg">{t("appointment.reschedule")}</h1>
+      <h1 className="bv-display-m">{t("appointment.reschedule")}</h1>
       <p className="bv-type-body text-fg-muted">{t("appointment.currently", { time: current })}</p>
       {error ? (
         <p role="alert" className="bv-type-body rounded-lg bg-danger-subtle px-4 py-3 text-fg">

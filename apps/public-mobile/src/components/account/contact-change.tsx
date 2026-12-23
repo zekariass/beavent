@@ -1,5 +1,6 @@
 import {
   Banner,
+  CodeCells,
   Button,
   Screen,
   Skeleton,
@@ -271,19 +272,24 @@ export function ContactChange({ kind }: { kind: Kind }) {
         </View>
       ) : (
         <View style={{ gap: space[4] }}>
-          <TextField
-            label={t(sentTo, { destination: target })}
-            value={code}
-            onChangeText={setCode}
-            keyboardType="number-pad"
-            textContentType="oneTimeCode"
-            autoComplete="one-time-code"
-            maxLength={challenge.codeLength}
-            returnKeyType="done"
-            editable={!usedUp}
-            onSubmitEditing={() => code.trim().length >= 4 && void confirm()}
-            error={error}
-          />
+          <View style={{ gap: space[2] }}>
+            <Text role="body" tone="muted">
+              {t(sentTo, { destination: target })}
+            </Text>
+            <CodeCells
+              label={t("signIn.code.label")}
+              value={code}
+              onChangeText={setCode}
+              length={challenge.codeLength}
+              error={!!error}
+              autoFocus
+            />
+            {error ? (
+              <Text role="caption" tone="danger" accessibilityLiveRegion="polite">
+                {error}
+              </Text>
+            ) : null}
+          </View>
           <Button
             block
             size="lg"

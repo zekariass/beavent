@@ -18,7 +18,7 @@ function History({ items, language, zone }: { items: Action[]; language: Languag
       {items.map((a) => (
         <li key={a.id} className="flex flex-col gap-1 px-3 py-3">
           <span className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="bv-type-body font-semibold">{t(`events.ops.history.${a.kind}`)}</span>
+            <span className="bv-type-label-strong">{t(`events.ops.history.${a.kind}`)}</span>
             <span className="bv-type-caption text-fg-muted">{whenText(a.at, zone, language)}</span>
           </span>
           {a.reason ? <p className="bv-type-caption text-fg-muted">{a.reason}</p> : null}
@@ -50,7 +50,7 @@ function History({ items, language, zone }: { items: Action[]; language: Languag
                 {t(`events.ops.history.state.${a.state}`)}
               </p>
               {a.state === "AWAITING_PREFUND" ? (
-                <p role="status" className="bv-type-body border-s-4 border-danger ps-4">
+                <p role="status" className="bv-type-body rounded-lg bg-danger-subtle px-4 py-3">
                   {t("events.ops.prefund", {
                     amount: formatPrice(a.shortfallMinor, a.currency ?? "ETB", language),
                   })}
@@ -96,7 +96,7 @@ export function ManagePanel({
   const paused = status === "SALES_PAUSED";
   return (
     <div className="flex max-w-2xl flex-col gap-10">
-      <p className="bv-type-label text-fg-muted">
+      <p className="bv-type-title1">
         {t("events.ops.manage.status", { status: t(`portal.events.status.${status as "DRAFT"}`) })}
       </p>
 
@@ -126,8 +126,8 @@ export function ManagePanel({
             </section>
           ) : null}
 
-          <section className="flex flex-col gap-3">
-            <h2 className="bv-type-title2">{t("events.ops.cancel.title")}</h2>
+          <section className="flex flex-col gap-3 rounded-xl bg-danger-subtle p-6">
+            <h2 className="bv-type-title1">{t("events.ops.cancel.title")}</h2>
             <CancelForm
               language={language}
               orgId={orgId}

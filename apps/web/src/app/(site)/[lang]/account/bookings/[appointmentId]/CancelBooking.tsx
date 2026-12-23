@@ -97,7 +97,7 @@ export function CancelBooking({
         <button
           type="button"
           onClick={() => setAsking(false)}
-          className="bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg border border-border-strong px-5 text-fg hover:bg-surface"
+          className="bv-type-label inline-flex min-h-12 items-center justify-center rounded-md border border-border-strong bg-surface-raised px-5 text-fg hover:bg-surface"
         >
           {t("appointment.keep")}
         </button>

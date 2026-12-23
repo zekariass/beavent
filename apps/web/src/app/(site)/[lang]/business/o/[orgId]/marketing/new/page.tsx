@@ -17,7 +17,7 @@ export default async function NewCampaignPage({
   const places = locations.items.map((l) => ({ id: l.id, name: l.name }));
   return (
     <>
-      <h1 className="bv-type-title1">{t("portal.marketing.new")}</h1>
+      <h1 className="bv-type-display text-balance">{t("portal.marketing.new")}</h1>
       <CampaignForm
         language={language}
         orgId={orgId}
