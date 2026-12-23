@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { localized } from "@beavent/i18n";
-import { zoned } from "@beavent/calendar";
+import { defaultDisplayPreferences, formatDualDate, zoned } from "@beavent/calendar";
 import { localDateOf } from "@beavent/venue";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, publicApi, unwrap } from "@/lib/business/session";
@@ -15,6 +15,8 @@ import {
   toBirr,
   buttonClass,
   listClass,
+  tableHeadClass,
+  textButtonClass,
   tableWrapClass,
 } from "@/components/business/ui";
 import { pick } from "@beavent/venue";
@@ -422,8 +424,26 @@ export default async function EventPage({
           language,
         ),
       });
+    const prefs = { ...defaultDisplayPreferences(language), timeZone: zone };
+    const dayTime = (instant: string) =>
+      `${formatDualDate(instant, prefs, { year: false }).primary}, ${hhmm(instant, zone)}`;
+    const salesText = (x: (typeof types)[number]) => {
+      if (x.salesEndAt && Date.parse(x.salesEndAt) < Date.now())
+        return t("portal.events.tickets.salesEnded");
+      const starts =
+        x.salesStartAt && Date.parse(x.salesStartAt) > Date.now() ? x.salesStartAt : "";
+      if (starts && x.salesEndAt)
+        return t("portal.events.tickets.salesBetween", {
+          from: dayTime(starts),
+          to: dayTime(x.salesEndAt),
+        });
+      if (starts) return t("portal.events.tickets.salesFrom", { date: dayTime(starts) });
+      if (x.salesEndAt)
+        return t("portal.events.tickets.salesUntil", { date: dayTime(x.salesEndAt) });
+      return t("portal.events.tickets.salesNow");
+    };
     body = (
-      <div className="flex max-w-3xl flex-col gap-10">
+      <div className="flex max-w-4xl flex-col gap-10">
         <p className="bv-type-body max-w-2xl text-fg-muted">{t("portal.events.tickets.intro")}</p>
 
         <section className="flex flex-col gap-3">
@@ -431,46 +451,76 @@ export default async function EventPage({
           {types.length === 0 ? (
             <p className="bv-type-body text-fg-muted">{t("portal.events.tickets.none")}</p>
           ) : (
-            <ul className={`${tableWrapClass} divide-y divide-border`}>
-              {types.map((x) => (
-                <li key={x.id}>
-                  <Link
-                    href={`${base}?step=tickets&type=${x.id}`}
-                    aria-current={x.id === editing?.id ? "true" : undefined}
-                    className="flex min-h-14 items-center gap-4 px-4 py-3 hover:bg-surface aria-[current=true]:bg-surface"
-                  >
-                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="bv-type-label-strong">{label(x)}</span>
-                      <span className="bv-type-caption text-fg-muted">
-                        {priceText(x)}
-                        {" · "}
-                        {x.quantity === undefined
-                          ? t("portal.events.tickets.noLimit")
-                          : t("portal.events.tickets.perDate", { count: x.quantity })}
-                        {x.stock.sold + x.stock.held > 0
-                          ? ` · ${t("portal.events.tickets.taken", { sold: x.stock.sold, held: x.stock.held })}`
-                          : ""}
-                      </span>
-                    </span>
-                    <StatusLabel
-                      tone={
-                        x.status === "ACTIVE"
-                          ? "success"
-                          : x.status === "ARCHIVED"
-                            ? "neutral"
-                            : "warning"
-                      }
+            <div className={tableWrapClass}>
+              <table className="w-full border-collapse text-start">
+                <thead className={tableHeadClass}>
+                  <tr className="max-md:hidden">
+                    <th scope="col" className="px-4 py-3 text-start font-normal">
+                      {t("portal.events.tickets.col.ticket")}
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-start font-normal">
+                      {t("portal.events.tickets.col.price")}
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-start font-normal">
+                      {t("portal.events.tickets.col.perDate")}
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-start font-normal">
+                      {t("portal.events.tickets.col.perOrder")}
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-start font-normal">
+                      {t("portal.events.tickets.col.sales")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {types.map((x) => (
+                    <tr
+                      key={x.id}
+                      aria-current={x.id === editing?.id ? "true" : undefined}
+                      className="hover:bg-surface aria-[current=true]:bg-surface max-md:flex max-md:flex-col max-md:gap-1 max-md:px-4 max-md:py-3"
                     >
-                      {t(`portal.events.tickets.status.${x.status}`)}
-                    </StatusLabel>
-                    <Chevron />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+                      <td className="px-4 py-3 max-md:p-0">
+                        <Link
+                          href={`${base}?step=tickets&type=${x.id}`}
+                          className="bv-type-label-strong inline-flex min-h-12 items-center underline-offset-4 hover:underline"
+                        >
+                          {label(x)}
+                        </Link>
+                        {x.status !== "ACTIVE" ? (
+                          <span className="ms-2">
+                            <StatusLabel tone={x.status === "ARCHIVED" ? "neutral" : "warning"}>
+                              {t(`portal.events.tickets.status.${x.status}`)}
+                            </StatusLabel>
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="bv-type-body px-4 py-3 max-md:p-0">{priceText(x)}</td>
+                      <td className="bv-type-body px-4 py-3 max-md:p-0">
+                        {x.quantity === undefined ? t("portal.events.tickets.noLimit") : x.quantity}
+                        {x.stock.sold + x.stock.held > 0 ? (
+                          <span className="bv-type-caption block text-fg-muted">
+                            {t("portal.events.tickets.taken", {
+                              sold: x.stock.sold,
+                              held: x.stock.held,
+                            })}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="bv-type-body px-4 py-3 max-md:p-0">
+                        {x.minPerOrder ?? 1} – {x.maxPerOrder ?? event.settings.maxTicketsPerOrder}
+                      </td>
+                      <td className="bv-type-body px-4 py-3 max-md:p-0">{salesText(x)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
           {typeParam !== "new" ? (
-            <Link href={`${base}?step=tickets&type=new`} className={`self-start ${buttonClass}`}>
+            <Link
+              href={`${base}?step=tickets&type=new`}
+              className={`self-start ${textButtonClass}`}
+            >
               {t("portal.events.tickets.add")}
             </Link>
           ) : null}
@@ -479,7 +529,9 @@ export default async function EventPage({
         {typeParam === "new" || editing ? (
           <section className="flex flex-col gap-4 rounded-xl border border-border bg-surface-raised p-6">
             <h2 className="bv-type-title1">
-              {editing ? label(editing) : t("portal.events.tickets.add")}
+              {editing
+                ? t("portal.events.tickets.editTitle", { name: label(editing) })
+                : t("portal.events.tickets.add")}
             </h2>
             <TicketTypeForm
               key={editing?.id ?? "new"}
@@ -664,7 +716,7 @@ export default async function EventPage({
               </ul>
             )}
             {itemParam !== "new" ? (
-              <Link href={partLink("questions", "new")} className={`self-start ${buttonClass}`}>
+              <Link href={partLink("questions", "new")} className={`self-start ${textButtonClass}`}>
                 {t("events.questions.add")}
               </Link>
             ) : null}
@@ -798,7 +850,7 @@ export default async function EventPage({
               </ul>
             )}
             {itemParam !== "new" && hiddenTypes.length > 0 ? (
-              <Link href={partLink("codes", "new")} className={`self-start ${buttonClass}`}>
+              <Link href={partLink("codes", "new")} className={`self-start ${textButtonClass}`}>
                 {t("events.codes.add")}
               </Link>
             ) : null}
@@ -888,7 +940,7 @@ export default async function EventPage({
               </ul>
             )}
             {itemParam !== "new" ? (
-              <Link href={partLink("extras", "new")} className={`self-start ${buttonClass}`}>
+              <Link href={partLink("extras", "new")} className={`self-start ${textButtonClass}`}>
                 {t("events.extras.add")}
               </Link>
             ) : null}
@@ -1129,12 +1181,23 @@ export default async function EventPage({
               {ready ? t("portal.events.review.ready") : t("portal.events.review.needed")}
             </Notice>
             <p className="bv-type-body text-fg-muted">{t("portal.events.review.firstEvent")}</p>
-            {ready ? <SubmitForm language={language} orgId={orgId} eventId={eventId} /> : null}
-            <ConfirmButton
-              label={t("portal.events.review.delete")}
-              question={t("portal.events.review.deleteConfirm")}
-              action={deleteEvent.bind(null, language, orgId, eventId)}
-            />
+            {ready ? (
+              <SubmitForm language={language} orgId={orgId} eventId={eventId}>
+                <ConfirmButton
+                  quiet
+                  label={t("portal.events.review.delete")}
+                  question={t("portal.events.review.deleteConfirm")}
+                  action={deleteEvent.bind(null, language, orgId, eventId)}
+                />
+              </SubmitForm>
+            ) : (
+              <ConfirmButton
+                quiet
+                label={t("portal.events.review.delete")}
+                question={t("portal.events.review.deleteConfirm")}
+                action={deleteEvent.bind(null, language, orgId, eventId)}
+              />
+            )}
           </>
         ) : (
           <>
