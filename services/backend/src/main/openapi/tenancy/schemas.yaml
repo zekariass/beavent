@@ -3,24 +3,11 @@ OrganizationKind:
   enum: [BUSINESS, INDEPENDENT_PROFESSIONAL, EVENT_ORGANIZER, VENUE_OPERATOR, NON_PROFIT, COMMUNITY_GROUP]
 Capability:
   type: string
-  enum:
-    - APPOINTMENTS
-    - CLASSES
-    - EVENTS
-    - RESERVED_SEATING
-    - RETAIL
-    - ONLINE_STORE
-    - AT_HOME_SERVICES
-    - GIFT_CARDS
-    - MEMBERSHIPS
-    - PACKAGES
-    - LOYALTY
-    - MARKETING
-    - TEAM_PAY
-    - AI_CONCIERGE
-    - BOX_OFFICE
-    - PUBLIC_API
-    - VENDOR
+  description: >-
+    A switched-on part of the product. More capabilities may be added (`VENDOR` was): a client ignores one it does not
+    know.
+  x-extensible-enum: [APPOINTMENTS, CLASSES, EVENTS, RESERVED_SEATING, RETAIL, ONLINE_STORE, AT_HOME_SERVICES,
+    GIFT_CARDS, MEMBERSHIPS, PACKAGES, LOYALTY, MARKETING, TEAM_PAY, AI_CONCIERGE, BOX_OFFICE, PUBLIC_API, VENDOR]
 OrganizationCreate:
   type: object
   required: [displayName, kind, primaryCategoryId, defaultLanguage]

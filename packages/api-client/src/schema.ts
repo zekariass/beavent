@@ -9282,8 +9282,8 @@ export interface components {
         };
         /** @enum {string} */
         OrganizationKind: "BUSINESS" | "INDEPENDENT_PROFESSIONAL" | "EVENT_ORGANIZER" | "VENUE_OPERATOR" | "NON_PROFIT" | "COMMUNITY_GROUP";
-        /** @enum {string} */
-        Capability: "APPOINTMENTS" | "CLASSES" | "EVENTS" | "RESERVED_SEATING" | "RETAIL" | "ONLINE_STORE" | "AT_HOME_SERVICES" | "GIFT_CARDS" | "MEMBERSHIPS" | "PACKAGES" | "LOYALTY" | "MARKETING" | "TEAM_PAY" | "AI_CONCIERGE" | "BOX_OFFICE" | "PUBLIC_API" | "VENDOR";
+        /** @description A switched-on part of the product. More capabilities may be added (`VENDOR` was): a client ignores one it does not know. */
+        Capability: string;
         OrganizationCreate: {
             displayName: string;
             /** @description Generated from the name when omitted. */
@@ -13320,10 +13320,10 @@ export interface components {
              *     `REVIEWS` the person's reviews; `BUSINESS_APPOINTMENT` a booking in a business's calendar (`orgId`, `id`);
              *     `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`); `VENDOR_REQUEST` the
              *     person's quote request (`id`); `VENDOR_BOOKING` the person's vendor booking (`id`); `BUSINESS_VENDOR_LEAD` a
-             *     quote request in a vendor's inbox (`orgId`, `id` is the lead).
-             * @enum {string}
+             *     quote request in a vendor's inbox (`orgId`, `id` is the lead). More types may be added: a client shows an item
+             *     whose type it does not know without a link.
              */
-            type: "APPOINTMENT" | "WAITLIST" | "REVIEWS" | "BUSINESS_APPOINTMENT" | "BUSINESS_REVIEWS" | "BUSINESS_PAYOUTS" | "VENDOR_REQUEST" | "VENDOR_BOOKING" | "BUSINESS_VENDOR_LEAD";
+            type: string;
             id?: components["schemas"]["Uuid"];
             orgId?: components["schemas"]["Uuid"];
         };
@@ -14383,8 +14383,8 @@ export interface components {
         Category: {
             id: components["schemas"]["Uuid"];
             parentId?: components["schemas"]["Uuid"];
-            /** @enum {string} */
-            kind: "BUSINESS" | "SERVICE" | "EVENT" | "PRODUCT" | "VENDOR";
+            /** @description What the category is for. More kinds may be added (`VENDOR` was): a client skips a category whose kind it does not know. */
+            kind: string;
             vertical: string;
             code: string;
             name: components["schemas"]["LocalizedText"];
