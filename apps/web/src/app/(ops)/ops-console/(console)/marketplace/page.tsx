@@ -1,5 +1,13 @@
 import Link from "next/link";
-import { Badge, Empty, NextPage, PageTitle, formatInstant, withParams } from "@/components/ops/ui";
+import {
+  Badge,
+  Empty,
+  NextPage,
+  PageTitle,
+  formatInstant,
+  tabClass,
+  withParams,
+} from "@/components/ops/ui";
 import { adminPath } from "@/lib/admin-path";
 import { staffApi, unwrap } from "@/lib/ops/session";
 import { DecisionForm } from "./DecisionForm";
@@ -29,12 +37,12 @@ export default async function MarketplacePage({
         title="Marketplace"
         subtitle="Which businesses people can find in search. Listing a business makes it findable at once; it keeps its own booking link either way."
       />
-      <nav className="mb-4 flex flex-wrap gap-3 text-sm">
+      <nav className="mb-6 flex flex-wrap gap-1 border-b border-border">
         {statuses.map(([s, label]) => (
           <Link
             key={s}
             href={withParams(adminPath("/marketplace"), { status: s })}
-            className={current === s ? "font-semibold underline" : "underline"}
+            className={tabClass(current === s)}
           >
             {label}
           </Link>
@@ -43,56 +51,28 @@ export default async function MarketplacePage({
       {listings.items.length === 0 ? (
         <Empty>Nothing here.</Empty>
       ) : (
-        <ul className="divide-y divide-border border-y border-border">
+        <ul className="flex flex-col gap-4">
           {listings.items.map((l) => (
-            <li key={l.orgId} className="flex flex-col gap-3 py-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="font-medium">
-                  <Link href={adminPath(`/organizations/${l.orgId}`)} className="underline">
+            <li
+              key={l.orgId}
+              className="flex max-w-3xl flex-col gap-3 rounded-xl border border-border bg-surface-raised p-6"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <h2 className="bv-type-title2">
+                  <Link href={adminPath(`/organizations/${l.orgId}`)} className="hover:underline">
                     {l.organization}
-                  </Link>{" "}
-                  <span className="text-fg-muted">· {l.marketCode}</span>
-                </p>
-                {l.changedAt && (
-                  <p className="text-sm text-fg-muted">Changed {formatInstant(l.changedAt)}</p>
-                )}
+                  </Link>
+                </h2>
+                <Badge status={l.status} />
               </div>
-              <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                <div>
-                  <dt className="text-fg-muted">Business</dt>
-                  <dd>
-                    <Badge status={l.organizationStatus} />
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-fg-muted">Marketplace</dt>
-                  <dd>
-                    <Badge status={l.status} />
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-fg-muted">Locations</dt>
-                  <dd>{l.locations}</dd>
-                </div>
-                <div>
-                  <dt className="text-fg-muted">Services people can book online</dt>
-                  <dd>{l.services}</dd>
-                </div>
-                {l.note && (
-                  <div className="sm:col-span-2">
-                    <dt className="text-fg-muted">Last reason</dt>
-                    <dd>{l.note}</dd>
-                  </div>
-                )}
-              </dl>
-              {canDecide && (
-                <details className="text-sm">
-                  <summary className="cursor-pointer font-medium underline">Decide</summary>
-                  <div className="mt-3 max-w-xl">
-                    <DecisionForm orgId={l.orgId} status={l.status} />
-                  </div>
-                </details>
-              )}
+              <p className="bv-type-body text-fg-muted">
+                Business: <Badge status={l.organizationStatus} /> · {l.locations}{" "}
+                {l.locations === 1 ? "location" : "locations"} · {l.marketCode} · {l.services}{" "}
+                services people can book online
+                {l.changedAt ? ` · Changed ${formatInstant(l.changedAt)}` : ""}
+              </p>
+              {l.note && <p className="bv-type-body">Last reason: {l.note}</p>}
+              {canDecide && <DecisionForm orgId={l.orgId} status={l.status} />}
             </li>
           ))}
         </ul>

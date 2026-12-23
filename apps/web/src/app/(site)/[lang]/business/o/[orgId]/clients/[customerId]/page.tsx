@@ -70,7 +70,7 @@ export default async function ClientPage({
         <Link href={`${base}/clients`} className="bv-type-label text-fg-muted hover:text-fg">
           ‹ {t("portal.clients.title")}
         </Link>
-        <h1 className="bv-type-title1">{client.name}</h1>
+        <h1 className="bv-type-display text-balance">{client.name}</h1>
         <p className="bv-type-caption text-fg-muted">
           {[
             t("portal.clients.since", { date: dayOf(client.firstSeenAt, zone, language).primary }),

@@ -33,7 +33,7 @@ export interface ServiceOption {
 const field =
   "bv-type-body min-h-10 w-full rounded-lg border border-border-strong bg-background px-3 text-fg focus-visible:outline-2 focus-visible:outline-focus";
 const primary =
-  "bv-type-label inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-surface disabled:text-fg-subtle";
+  "bv-type-label inline-flex min-h-10 items-center justify-center rounded-lg bg-brand-gradient px-4 text-on-gradient hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-surface disabled:text-fg-subtle";
 const secondary =
   "bv-type-label inline-flex min-h-10 items-center justify-center rounded-lg border border-border-strong px-4 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus";
 const panel = "flex flex-col gap-4 rounded-lg border border-border p-4 lg:sticky lg:top-4 lg:w-80";

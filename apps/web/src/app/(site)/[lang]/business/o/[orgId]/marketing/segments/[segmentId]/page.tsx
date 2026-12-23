@@ -34,7 +34,7 @@ export default async function SegmentPage({
       >
         {t("portal.marketing.segments")}
       </Link>
-      <h1 className="bv-type-title1">{s.name}</h1>
+      <h1 className="bv-type-display text-balance">{s.name}</h1>
       <SegmentForm
         language={language}
         orgId={orgId}

@@ -24,14 +24,14 @@ export default async function FlagsPage() {
             <tr key={f.code}>
               <Cell>
                 <span className="font-mono">{f.code}</span>
-                <p className="text-xs text-fg-muted">{f.description}</p>
+                <p className="bv-type-caption text-fg-muted">{f.description}</p>
               </Cell>
               <Cell>
                 <Badge status={f.defaultEnabled ? "ENABLED" : "DISABLED"} />
               </Cell>
               <Cell>
                 {f.overrides.map((o, i) => (
-                  <p key={i} className="text-xs">
+                  <p key={i} className="bv-type-caption">
                     {o.marketCode ?? o.orgId ?? o.userId}: {o.enabled ? "on" : "off"}
                   </p>
                 ))}

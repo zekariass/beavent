@@ -17,13 +17,13 @@ export default function ConsoleError({ error, reset }: { error: Error; reset: ()
       <div className="flex gap-3">
         <button
           onClick={reset}
-          className="rounded-lg bg-primary px-4 py-2 font-medium text-on-primary hover:bg-primary-pressed"
+          className="inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90"
         >
           Try again
         </button>
         <Link
           href={home}
-          className="rounded-lg bg-surface px-4 py-2 font-medium hover:bg-surface-pressed"
+          className="inline-flex min-h-12 items-center rounded-lg border border-border-strong bg-surface-raised px-5 font-semibold hover:bg-surface"
         >
           Back to overview
         </Link>

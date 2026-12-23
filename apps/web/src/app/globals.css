@@ -36,6 +36,31 @@ html[data-script="Ethi"] .text-xs {
   }
 }
 
+/* Console: a gradient button that is disabled shows the flat disabled look instead of the gradient. */
+.bg-brand-gradient:disabled,
+.bg-brand-gradient[aria-disabled="true"] {
+  background-image: none;
+  background-color: var(--bv-color-surface);
+  color: var(--bv-color-text-subtle);
+}
+
+/* Keyboard focus on the midnight admin sidebar uses the light-on-dark ink so the ring stays visible. */
+.bv-on-midnight :focus-visible {
+  outline-color: var(--bv-color-on-midnight);
+}
+
+/* Console and admin: the type-role classes are unlayered, so they beat Tailwind's weight utilities. Inside the
+   consoles an explicit weight on an element refines its role (e.g. a strong row title). */
+.bv-console [class*="bv-type-"].font-semibold {
+  font-weight: 600;
+}
+.bv-console [class*="bv-type-"].font-medium {
+  font-weight: 500;
+}
+.bv-console [class*="bv-type-"].font-normal {
+  font-weight: 400;
+}
+
 /* Responsive web display roles for the public site (Fraunces via --font-display from @beavent/ui): XL landing hero
    only, L section heads, M page titles. Smaller on phones; the fixed roles are bv-type-display-hero / -web. */
 .bv-display-xl,

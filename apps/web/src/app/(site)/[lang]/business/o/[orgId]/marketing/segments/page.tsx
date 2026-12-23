@@ -3,7 +3,7 @@ import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
 import { calendarLanguage } from "@beavent/venue";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
-import { buttonClass, listClass } from "@/components/business/ui";
+import { Chevron, PageHeader, buttonClass, listClass } from "@/components/business/ui";
 import { ruleCount } from "./rules";
 
 /** Saved audiences: rules over the business's clients that narrow a campaign or an automation (plan 8.5). */
@@ -21,16 +21,20 @@ export default async function SegmentsPage({
   const base = `/${language}/business/o/${orgId}/marketing`;
   return (
     <>
-      <Link href={base} className="bv-type-label text-fg-muted hover:text-fg">
-        {t("portal.marketing.title")}
-      </Link>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="bv-type-title1">{t("portal.marketing.segments")}</h1>
-        <Link href={`${base}/segments/new`} className={buttonClass}>
-          {t("portal.marketing.segments.new")}
-        </Link>
-      </div>
-      <p className="bv-type-body max-w-2xl text-fg-muted">{t("portal.marketing.segments.intro")}</p>
+      <PageHeader
+        back={
+          <Link href={base} className="bv-type-label text-fg-muted hover:text-fg">
+            ‹ {t("portal.marketing.title")}
+          </Link>
+        }
+        title={t("portal.marketing.segments")}
+        subtitle={t("portal.marketing.segments.intro")}
+        action={
+          <Link href={`${base}/segments/new`} className={buttonClass}>
+            {t("portal.marketing.segments.new")}
+          </Link>
+        }
+      />
       {segments.length === 0 ? (
         <p className="bv-type-body text-fg-muted">{t("portal.marketing.segments.empty")}</p>
       ) : (
@@ -39,19 +43,22 @@ export default async function SegmentsPage({
             <li key={s.id}>
               <Link
                 href={`${base}/segments/${s.id}`}
-                className="flex min-h-14 flex-col gap-1 px-3 py-3 hover:bg-surface"
+                className="flex min-h-14 items-center justify-between gap-4 px-1 py-3 hover:bg-surface"
               >
-                <span className="bv-type-body font-semibold">{s.name}</span>
-                <span className="bv-type-caption text-fg-muted">
-                  {t("portal.marketing.segments.rules", { count: ruleCount(s.rules) })}
-                  {" · "}
-                  {s.lastCount !== undefined && s.countedAt
-                    ? t("portal.marketing.segments.counted", {
-                        count: s.lastCount,
-                        date: formatDualDate(s.countedAt, prefs, { year: false }).primary,
-                      })
-                    : t("portal.marketing.segments.notCounted")}
+                <span className="flex min-w-0 flex-col">
+                  <span className="bv-type-body">{s.name}</span>
+                  <span className="bv-type-caption text-fg-muted">
+                    {t("portal.marketing.segments.rules", { count: ruleCount(s.rules) })}
+                    {" · "}
+                    {s.lastCount !== undefined && s.countedAt
+                      ? t("portal.marketing.segments.counted", {
+                          count: s.lastCount,
+                          date: formatDualDate(s.countedAt, prefs, { year: false }).primary,
+                        })
+                      : t("portal.marketing.segments.notCounted")}
+                  </span>
                 </span>
+                <Chevron />
               </Link>
             </li>
           ))}

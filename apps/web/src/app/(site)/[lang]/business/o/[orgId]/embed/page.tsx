@@ -66,7 +66,7 @@ export default async function EmbedPage({ params }: PageProps<"/[lang]/business/
   ] as const;
   return (
     <>
-      <h1 className="bv-type-title1">{t("portal.embed.title")}</h1>
+      <h1 className="bv-type-display text-balance">{t("portal.embed.title")}</h1>
       <p className="bv-type-body max-w-prose text-fg-muted">{t("portal.embed.intro")}</p>
       <EmbedForm
         language={language}

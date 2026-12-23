@@ -16,7 +16,7 @@ export function Stamp({
   return (
     <span>
       {s.date} · {s.time}
-      <span className="block text-xs text-fg-muted">{s.other}</span>
+      <span className="bv-type-caption block text-fg-muted">{s.other}</span>
     </span>
   );
 }

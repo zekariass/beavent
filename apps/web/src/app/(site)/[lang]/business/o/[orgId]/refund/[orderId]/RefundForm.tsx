@@ -330,7 +330,7 @@ export function RefundForm({
         type="button"
         disabled={!ready}
         onClick={give}
-        className="bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-surface disabled:text-fg-subtle"
+        className="bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-brand-gradient px-5 text-on-gradient hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-surface disabled:text-fg-subtle"
       >
         {needsCode
           ? t("refund.stepUp.give", { amount: money(total) })

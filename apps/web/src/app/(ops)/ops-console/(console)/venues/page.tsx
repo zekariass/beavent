@@ -7,6 +7,7 @@ import {
   PageTitle,
   SearchForm,
   Table,
+  tabClass,
   withParams,
 } from "@/components/ops/ui";
 import { adminPath } from "@/lib/admin-path";
@@ -76,7 +77,7 @@ export default async function VenuesPage({ searchParams }: PageProps<"/ops-conso
     <Link
       href={withParams(adminPath("/venues"), { q, status: value })}
       aria-current={(value === "ARCHIVED") === archived ? "page" : undefined}
-      className={`rounded px-3 py-1.5 text-sm ${(value === "ARCHIVED") === archived ? "bg-surface font-semibold" : "hover:bg-surface"}`}
+      className={tabClass((value === "ARCHIVED") === archived)}
     >
       {label}
     </Link>
@@ -87,16 +88,16 @@ export default async function VenuesPage({ searchParams }: PageProps<"/ops-conso
         title="Shared venues"
         subtitle="Places many organizers can pick for their events. Events keep a link to the venue, so a correction shows on every event held there; archiving only takes it off the picker."
       />
-      <details className="mb-6 rounded-lg border border-border p-4">
-        <summary className="cursor-pointer font-medium">Add a venue</summary>
+      <details className="mb-6 rounded-xl border border-border bg-surface-raised p-6">
+        <summary className="bv-type-label-strong cursor-pointer text-primary">Add a venue</summary>
         <div className="mt-4">
           <VenueForm markets={codes} areas={areas} />
         </div>
       </details>
-      <div className="mb-3 flex gap-2">
+      <nav className="mb-6 flex flex-wrap gap-1 border-b border-border">
         {tab("Active")}
         {tab("Archived", "ARCHIVED")}
-      </div>
+      </nav>
       <SearchForm name="q" value={q} placeholder="Name, landmark, city or address" />
       {venues.items.length === 0 ? (
         <Empty>
@@ -107,16 +108,16 @@ export default async function VenuesPage({ searchParams }: PageProps<"/ops-conso
           {venues.items.map((v) => (
             <tr key={v.id}>
               <Cell>
-                <p className="font-medium">{v.name.en ?? v.name.am}</p>
+                <p>{v.name.en ?? v.name.am}</p>
                 {v.name.en && v.name.am ? (
-                  <p lang="am" className="text-xs text-fg-muted">
+                  <p lang="am" className="bv-type-caption font-normal text-fg-muted">
                     {v.name.am}
                   </p>
                 ) : null}
               </Cell>
               <Cell>
                 <p>{v.landmark.en ?? v.landmark.am ?? v.addressLine}</p>
-                <p className="text-xs text-fg-muted">
+                <p className="bv-type-caption font-normal text-fg-muted">
                   {[v.areaName, v.city].filter(Boolean).join(" · ")}
                 </p>
               </Cell>
@@ -127,8 +128,8 @@ export default async function VenuesPage({ searchParams }: PageProps<"/ops-conso
                 <Badge status={v.status} />
               </Cell>
               <Cell>
-                <details className="text-sm">
-                  <summary className="cursor-pointer font-medium underline">
+                <details>
+                  <summary className="bv-type-label-strong cursor-pointer text-primary">
                     {archived ? "Restore" : "Edit"}
                   </summary>
                   <div className="mt-3 flex flex-col gap-6">
