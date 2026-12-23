@@ -3017,7 +3017,8 @@ export const en = {
   "mobile.client.consentHint": "Consent and intake forms the client has answered.",
   "door.lookup.noName": "No name",
   "door.scan.scanning": "Scanning",
-  "door.lookup.footnote": "Searching by name or phone needs a connection. A serial works without one.",
+  "door.lookup.footnote":
+    "Searching by name or phone needs a connection. A serial works without one.",
   "mobile.more.myScheduleHint": "This week and next",
   "mobile.more.eventsHint": "Upcoming, drafts and past",
   "mobile.sales.sellHint": "Products without a visit",
