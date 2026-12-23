@@ -3489,6 +3489,12 @@ export const am: Catalogue = {
   "portal.embed.tickets.none": "መጀመሪያ ዝግጅት ያትሙ፤ ከዚያ ኮዱ እዚህ ይታያል።",
   "portal.embed.tickets.frameTitle": "የ{event} ትኬቶች",
   // Redesign v2: consumer app
+  "events.sheet.title": "ትኬቶችን ይምረጡ",
+  "events.sheet.upTo": "በአንድ ትዕዛዝ እስከ {count}",
+  "event.ticket.few": "ጥቂት ቀርተዋል",
+  "event.ticket.includesFee": "{fee} ክፍያን ጨምሮ",
+  "event.from": "ከ{price}",
+  "event.fromSummary": "ክፍያዎችን ጨምሮ",
   "booking.review.payment": "ክፍያ",
   "booking.review.cancellation": "ስረዛ",
   "booking.services.size": "መጠን",

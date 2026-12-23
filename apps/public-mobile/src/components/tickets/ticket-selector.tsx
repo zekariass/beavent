@@ -1,5 +1,5 @@
 import { localized } from "@beavent/i18n";
-import { Divider, Text, useApp } from "@beavent/native";
+import { Divider, StatusLabel, Text, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { eventStartText, price } from "@beavent/venue";
 import { View } from "react-native";
@@ -32,6 +32,7 @@ export function TicketSelector({
   timezone,
   sourceLanguage,
   disabled = false,
+  readOnly = false,
 }: {
   options: TicketOption[];
   selection: Selection;
@@ -44,6 +45,8 @@ export function TicketSelector({
   sourceLanguage: string;
   /** The event is not selling (cancelled, postponed, paused …): the list is shown but nothing can be chosen. */
   disabled?: boolean;
+  /** The list on the event page (Figma M-EV-02): names, states and all-in prices, no steppers. */
+  readOnly?: boolean;
 }) {
   const { t, language } = useApp();
   const room = Math.max(0, maxPerOrder - selectedCount(selection));
@@ -114,32 +117,71 @@ export function TicketSelector({
               }}
             >
               <View style={{ flex: 1, gap: space[1] }}>
-                <Text role="bodyStrong" tone={dim ? "muted" : "default"}>
-                  {name}
-                </Text>
-                <Text role="body" tone="muted" numeric>
-                  {cost}
-                </Text>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: space[2],
+                  }}
+                >
+                  <Text role="bodyStrong" tone={dim ? "muted" : "default"}>
+                    {name}
+                  </Text>
+                  {readOnly && (status || few) ? (
+                    <StatusLabel
+                      tone={
+                        status
+                          ? o.state === "SOLD_OUT" || o.left === 0
+                            ? "danger"
+                            : "neutral"
+                          : "warning"
+                      }
+                      label={status ?? t("event.ticket.few")}
+                    />
+                  ) : null}
+                </View>
+                {readOnly ? null : (
+                  <Text role="body" tone={dim ? "muted" : "default"} numeric>
+                    {cost}
+                  </Text>
+                )}
                 {description ? (
-                  <Text role="caption" tone="muted" lines={2}>
+                  <Text role="bodySmall" tone="muted" lines={2}>
                     {description}
                   </Text>
                 ) : null}
                 {facts.length > 0 ? (
-                  <Text role="caption" tone="muted">
+                  <Text role="bodySmall" tone="muted">
                     {facts.join(" · ")}
                   </Text>
                 ) : null}
-                {few ? (
+                {few && !readOnly ? (
                   <Text role="labelStrong" tone="warning">
                     {t("event.ticket.left", { count: o.left ?? 0 })}
                   </Text>
                 ) : null}
               </View>
-              {status ? (
-                <Text role="label" tone="muted" style={{ textAlign: "right", maxWidth: 140 }}>
-                  {status}
-                </Text>
+              {readOnly ? (
+                <View style={{ alignItems: "flex-end", gap: space[0.5] }}>
+                  <Text role="bodyStrong" tone={dim ? "muted" : "default"} numeric>
+                    {o.pricing === "PAID" && inAll
+                      ? price(inAll.totalMinor, o.currency, language)
+                      : cost}
+                  </Text>
+                  {o.pricing === "PAID" && inAll && inAll.feesMinor > 0 && !dim ? (
+                    <Text role="caption" tone="muted" numeric>
+                      {t("event.ticket.includesFee", {
+                        fee: price(inAll.feesMinor, o.currency, language),
+                      })}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : status ? (
+                <StatusLabel
+                  tone={o.state === "SOLD_OUT" || o.left === 0 ? "danger" : "neutral"}
+                  label={status}
+                />
               ) : can ? (
                 <QuantityStepper
                   name={name}

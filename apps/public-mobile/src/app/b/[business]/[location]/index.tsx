@@ -10,7 +10,6 @@ import {
   Divider,
   DualLine,
   EmptyState,
-  Icon,
   IconButton,
   ListRow,
   Screen,
@@ -155,10 +154,11 @@ function VenueContent({ venue }: { venue: Venue }) {
 
   // Tabs scroll to their section (Figma M-VN-01: Services · Team · Reviews · About).
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
-  const offsets = useRef<Record<string, number>>({});
+  const [offsets, setOffsets] = useState<Record<string, number>>({});
   const mark = (key: string) => ({
     onLayout: (e: { nativeEvent: { layout: { y: number } } }) => {
-      offsets.current[key] = e.nativeEvent.layout.y;
+      const y = e.nativeEvent.layout.y;
+      setOffsets((current) => (current[key] === y ? current : { ...current, [key]: y }));
     },
   });
   const [tab, setTab] = useState("services");
@@ -171,7 +171,7 @@ function VenueContent({ venue }: { venue: Venue }) {
   const goTo = (key: string) => {
     setTab(key);
     scroller.current?.scrollTo({
-      y: Math.max(0, (offsets.current[key] ?? 0) - space[4]),
+      y: Math.max(0, (offsets[key] ?? 0) - space[4]),
       animated: true,
     });
   };

@@ -3664,6 +3664,12 @@ export const en = {
   "portal.embed.tickets.none": "Publish an event first, then the code appears here.",
   "portal.embed.tickets.frameTitle": "Tickets for {event}",
   // Redesign v2: consumer app
+  "events.sheet.title": "Choose tickets",
+  "events.sheet.upTo": "up to {count} in one order",
+  "event.ticket.few": "Few left",
+  "event.ticket.includesFee": "includes {fee} fee",
+  "event.from": "From {price}",
+  "event.fromSummary": "Includes fees",
   "booking.review.payment": "Payment",
   "booking.review.cancellation": "Cancellation",
   "booking.services.size": "Size",

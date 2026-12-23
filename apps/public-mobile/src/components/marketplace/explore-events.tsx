@@ -8,7 +8,7 @@ import {
   Text,
   useApp,
 } from "@beavent/native";
-import { layout, space } from "@beavent/ui";
+import { space } from "@beavent/ui";
 import {
   addDays,
   pick,

@@ -24,8 +24,8 @@ function Glyph({ kind, color }: { kind: "minus" | "plus"; color: string }) {
 
 /**
  * How many of a ticket type (frame B4): fewer, the number, more. Both buttons are 48 dp targets with a translated label
- * that names the ticket; the "more" button is the one filled control of the row, and a button that cannot be used is
- * shown muted and says so to screen readers.
+ * that names the ticket; both are outlined circles (Figma Stepper), and a button that cannot be used is shown muted and says so to screen
+ * readers.
  */
 export function QuantityStepper({
   name,
@@ -45,7 +45,6 @@ export function QuantityStepper({
     glyph: "minus" | "plus",
     label: string,
     enabled: boolean,
-    filled: boolean,
     onPress: () => void,
   ) => (
     <Pressable
@@ -53,29 +52,24 @@ export function QuantityStepper({
       accessibilityLabel={label}
       accessibilityState={{ disabled: !enabled }}
       disabled={!enabled}
+      hitSlop={space[1]}
       onPress={() => {
         selectionFeedback();
         onPress();
       }}
       style={({ pressed }) => ({
-        width: size.touchTarget,
-        height: size.touchTarget,
+        width: size.touchTarget - space[2],
+        height: size.touchTarget - space[2],
         borderRadius: radius.full,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: filled
-          ? enabled
-            ? pressed
-              ? colors.primaryPressed
-              : colors.primary
-            : colors.surface
-          : pressed
-            ? colors.surfacePressed
-            : colors.surface,
-        opacity: enabled ? 1 : 0.45,
+        borderWidth: 1,
+        borderColor: enabled ? colors.borderStrong : colors.border,
+        backgroundColor: pressed ? colors.surfacePressed : "transparent",
+        opacity: enabled ? 1 : 0.5,
       })}
     >
-      <Glyph kind={glyph} color={filled && enabled ? colors.onPrimary : colors.text} />
+      <Glyph kind={glyph} color={enabled ? colors.text : colors.textSubtle} />
     </Pressable>
   );
   return (
@@ -85,13 +79,13 @@ export function QuantityStepper({
       accessibilityValue={{ text: String(value) }}
       style={{ flexDirection: "row", alignItems: "center", gap: space[1] }}
     >
-      {button("minus", t("events.checkout.fewer", { name }), value > 0, false, onFewer)}
+      {button("minus", t("events.checkout.fewer", { name }), value > 0, onFewer)}
       <View style={{ minWidth: space[8], alignItems: "center" }}>
         <Text role="bodyStrong" numeric>
           {value}
         </Text>
       </View>
-      {button("plus", t("events.checkout.more", { name }), canMore, true, onMore)}
+      {button("plus", t("events.checkout.more", { name }), canMore, onMore)}
     </View>
   );
 }
