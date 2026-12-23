@@ -1,5 +1,6 @@
 import type { Catalogue } from "./en.ts";
 import { sitePagesAm } from "./site-pages.am.ts";
+import { vendorsBusinessAm } from "./vendors-business.am.ts";
 import { consoleAccessAm } from "./console-access.am.ts";
 
 // Amharic (complete for the shells). Copy to be reviewed by a native-speaking editor before launch.
@@ -3723,6 +3724,8 @@ export const am: Catalogue = {
   // Ticket pass: not valid.
   "events.ticket.noEntry": "ይህ ትኬት ከእንግዲህ ወደ ውስጥ አያስገባዎትም።",
   "events.ticket.switchedOff": "ኮዱ በ{when} ተዘግቷል።",
+  // vendors (business): the vendor side of the event-vendor marketplace in the business app.
+  ...vendorsBusinessAm,
   ...consoleAccessAm,
   ...sitePagesAm,
 };
