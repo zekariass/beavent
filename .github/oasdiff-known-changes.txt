@@ -1,0 +1,11 @@
+# One-time acknowledgement for the event-vendor marketplace (PR #126), pending the owner's acceptance.
+# Org capabilities, category kinds and inbox target types in answers change from closed enums to extensible enums
+# (x-extensible-enum), so adding VENDOR (and any later value) is not a breaking change. These 6 lines are the whole
+# change. Once main has the extensible form they match nothing: delete this file and the --err-ignore flag in ci.yml.
+# Do not add other changes here.
+GET /v1/me/inbox removed the enum constraint from the `items/items/target/type` response property for the response status `200` [response-property-became-not-enum]
+POST /v1/orgs removed the enum constraint from the `capabilities/items/` response property for the response status `201` [response-property-became-not-enum]
+GET /v1/orgs/{orgId} removed the enum constraint from the `capabilities/items/` response property for the response status `200` [response-property-became-not-enum]
+PATCH /v1/orgs/{orgId} removed the enum constraint from the `capabilities/items/` response property for the response status `200` [response-property-became-not-enum]
+PUT /v1/orgs/{orgId}/capabilities removed the enum constraint from the `capabilities/items/` response property for the response status `200` [response-property-became-not-enum]
+GET /v1/ref/categories removed the enum constraint from the `items/items/kind` response property for the response status `200` [response-property-became-not-enum]
