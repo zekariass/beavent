@@ -1,17 +1,9 @@
 import { localized } from "@beavent/i18n";
-import {
-  Banner,
-  Button,
-  Group,
-  ListRow,
-  Section,
-  SkeletonRows,
-  Text,
-  useApp,
-} from "@beavent/native";
+import { Banner, Button, Section, SkeletonRows, Text, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { View } from "react-native";
 
+import { Row, Rows } from "@/components/rows";
 import { useLiveCounters } from "@/door/live";
 import { useDoor } from "@/door/provider";
 import { useNow } from "@/door/use-now";
@@ -54,15 +46,11 @@ export function LiveCounters() {
       </Section>
     );
   const totals = date.totals;
-  const number = (n: number) => (
-    <Text role="title2" numeric>
-      {String(n)}
-    </Text>
-  );
+  const n = (value: number) => String(value);
   return (
     <Section title={t("door.live.title")}>
       <View accessibilityLiveRegion="polite" style={{ gap: space[1] }}>
-        <Text role="caption" tone="muted" numeric>
+        <Text role="bodySmall" tone="muted" numeric>
           {counters.stale
             ? t("door.live.old", { age: ageText(counters.at, now, t) })
             : t("door.live.updated", { age: ageText(counters.at, now, t) })}
@@ -75,53 +63,53 @@ export function LiveCounters() {
         </Text>
       ) : (
         <>
-          <Group>
-            <ListRow title={t("door.live.inside")} trailing={number(totals.inside)} />
-            <ListRow title={t("door.live.remaining")} trailing={number(totals.remaining)} />
-            <ListRow title={t("door.live.admitted")} trailing={number(totals.admitted)} />
-            <ListRow title={t("door.live.sold")} trailing={number(totals.sold)} />
-          </Group>
+          <Rows>
+            <Row title={t("door.live.inside")} trailing={n(totals.inside)} trailingTone="strong" />
+            <Row
+              title={t("door.live.remaining")}
+              trailing={n(totals.remaining)}
+              trailingTone="strong"
+            />
+            <Row
+              title={t("door.live.admitted")}
+              trailing={n(totals.admitted)}
+              trailingTone="strong"
+            />
+            <Row title={t("door.live.sold")} trailing={n(totals.sold)} trailingTone="strong" />
+            {date.gates.map((gate) => (
+              <Row
+                key={gate.gate ?? "-"}
+                title={gate.gate ?? t("door.live.noGate")}
+                trailing={t("door.live.gateCounts", {
+                  entries: gate.admitted + gate.readmitted,
+                  exits: gate.exited,
+                })}
+              />
+            ))}
+          </Rows>
           {date.types.length > 1 ? (
             <View style={{ gap: space[2] }}>
               <Text role="label" tone="muted">
                 {t("door.live.types")}
               </Text>
-              <Group>
+              <Rows>
                 {date.types.map((type) => (
-                  <ListRow
+                  <Row
                     key={type.ticketTypeId}
                     title={localized(type.name, language)}
                     subtitle={t("door.live.typeCounts", {
                       inside: type.counts.inside,
                       remaining: type.counts.remaining,
                     })}
-                    trailing={number(type.counts.sold)}
+                    trailing={n(type.counts.sold)}
+                    trailingTone="strong"
                     accessibilityLabel={`${localized(type.name, language)}: ${t(
                       "door.live.typeCounts",
                       { inside: type.counts.inside, remaining: type.counts.remaining },
                     )}, ${type.counts.sold}`}
                   />
                 ))}
-              </Group>
-            </View>
-          ) : null}
-          {date.gates.length > 0 ? (
-            <View style={{ gap: space[2] }}>
-              <Text role="label" tone="muted">
-                {t("door.live.gates")}
-              </Text>
-              <Group>
-                {date.gates.map((gate) => (
-                  <ListRow
-                    key={gate.gate ?? "-"}
-                    title={gate.gate ?? t("door.live.noGate")}
-                    subtitle={t("door.live.gateCounts", {
-                      entries: gate.admitted + gate.readmitted,
-                      exits: gate.exited,
-                    })}
-                  />
-                ))}
-              </Group>
+              </Rows>
             </View>
           ) : null}
         </>

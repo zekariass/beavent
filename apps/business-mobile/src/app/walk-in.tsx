@@ -22,6 +22,7 @@ import { ActionBar } from "@/components/action-bar";
 import { SelectField } from "@/components/select-field";
 import { useRange } from "@/components/visit";
 import { useWorkspace } from "@/hooks/use-workspace";
+import { toE164 } from "@/lib/phone";
 
 interface Option {
   variantId: string;
@@ -111,13 +112,7 @@ export default function WalkInScreen() {
     if (workspace.state !== "ready" || !staffId || !chosenVariant) return;
     setBusy(true);
     setError(null);
-    const digits = phone.replace(/[^\d+]/g, "");
-    // The field already shows "+251": a person types the number with or without its leading 0.
-    const e164 = /^0[79]\d{8}$/.test(digits)
-      ? `+251${digits.slice(1)}`
-      : /^[79]\d{8}$/.test(digits)
-        ? `+251${digits}`
-        : digits || undefined;
+    const e164 = toE164(phone);
     const { data, error: problem } = await api.POST("/v1/orgs/{orgId}/appointments", {
       params: { path: { orgId: workspace.orgId } },
       body: {

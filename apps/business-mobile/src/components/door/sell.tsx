@@ -4,9 +4,8 @@ import {
   Banner,
   Button,
   Divider,
-  Group,
-  ListRow,
   Section,
+  StatusLabel,
   Text,
   TextField,
   useApp,
@@ -16,6 +15,7 @@ import { price } from "@beavent/venue";
 import { View } from "react-native";
 
 import { Step } from "@/components/counter/product-picker";
+import { Row, Rows } from "@/components/rows";
 import { whenOf } from "@/lib/when";
 
 export type Menu = Schemas["BoxOfficeMenu"];
@@ -27,18 +27,16 @@ type Option = Menu["tickets"][number];
  * cash drawer is open. Facts as sentences, not badges (DD9).
  */
 export function SaleContext({ menu }: { menu: Menu }) {
-  const { t, display } = useApp();
+  const { display } = useApp();
   const when = whenOf(menu.startsAt, display, menu.timezone);
-  const open = menu.drawer?.status === "OPEN";
   return (
-    <View style={{ gap: space[1] }} accessible accessibilityLabel={`${menu.title}, ${when.line}`}>
-      <Text role="title2" accessibilityRole="header">
-        {menu.title}
-      </Text>
-      <Text role="label" tone="muted" numeric>
-        {[when.line, open ? t("door.sell.drawerOpen") : t("door.sell.drawerClosed")].join(" · ")}
-      </Text>
-    </View>
+    <Text
+      role="title1"
+      accessibilityRole="header"
+      accessibilityLabel={`${menu.title}, ${when.line}`}
+    >
+      {`${menu.title} · ${when.day.primary}`}
+    </Text>
   );
 }
 
@@ -82,36 +80,44 @@ export function TicketPicker({
                 alignItems: "center",
                 justifyContent: "space-between",
                 gap: space[3],
-                paddingVertical: space[2],
+                paddingVertical: space[3],
               }}
             >
               <View style={{ flex: 1, gap: space[1] }}>
-                <Text role="body">{name}</Text>
-                <Text role="caption" tone="muted" numeric>
-                  {[o.pricing === "FREE" ? t("door.sell.free") : priceText(o, language), note]
-                    .filter(Boolean)
-                    .join(" · ")}
+                <Text role="body" tone={sellable ? "default" : "muted"}>
+                  {name}
                 </Text>
-              </View>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
-                <Step
-                  label={t("door.sell.remove", { name })}
-                  glyph="−"
-                  disabled={count === 0}
-                  onPress={() => onChange(o.id, count - 1)}
-                />
-                <View style={{ minWidth: space[6], alignItems: "center" }}>
-                  <Text role="body" numeric>
-                    {String(count)}
+                {o.state === "SOLD_OUT" ? null : (
+                  <Text role="bodySmall" tone="muted" numeric>
+                    {[o.pricing === "FREE" ? t("door.sell.free") : priceText(o, language), note]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </Text>
-                </View>
-                <Step
-                  label={t("door.sell.add", { name })}
-                  glyph="+"
-                  disabled={!sellable || count >= cap}
-                  onPress={() => onChange(o.id, count + 1)}
-                />
+                )}
               </View>
+              {o.state === "SOLD_OUT" ? (
+                <StatusLabel tone="danger" label={t("door.sell.soldOut")} />
+              ) : (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
+                  <Step
+                    label={t("door.sell.remove", { name })}
+                    glyph="−"
+                    disabled={count === 0}
+                    onPress={() => onChange(o.id, count - 1)}
+                  />
+                  <View style={{ minWidth: space[6], alignItems: "center" }}>
+                    <Text role="bodyStrong" numeric>
+                      {String(count)}
+                    </Text>
+                  </View>
+                  <Step
+                    label={t("door.sell.add", { name })}
+                    glyph="+"
+                    disabled={!sellable || count >= cap}
+                    onPress={() => onChange(o.id, count + 1)}
+                  />
+                </View>
+              )}
             </View>
           </View>
         );
@@ -172,7 +178,7 @@ export function SoldView({
   return (
     <View style={{ gap: space[6] }}>
       <View accessibilityLiveRegion="polite" style={{ gap: space[2] }}>
-        <Text role="title1">{t("door.sell.done.title")}</Text>
+        <Text role="headline">{t("door.sell.done.title")}</Text>
         <Text role="body" numeric>
           {sold.totalMinor > 0
             ? t("door.sell.done.total", { amount: money(sold.totalMinor), order: sold.orderNumber })
@@ -199,9 +205,9 @@ export function SoldView({
         <Text role="body" tone="muted">
           {t("door.sell.done.codesBody")}
         </Text>
-        <Group>
+        <Rows>
           {sold.tickets.map((ticket) => (
-            <ListRow
+            <Row
               key={ticket.id}
               title={ticket.serial}
               subtitle={[localized(ticket.ticketType.name, language), ticket.holderName ?? ""]
@@ -210,7 +216,7 @@ export function SoldView({
               accessibilityLabel={`${ticket.serial}, ${localized(ticket.ticketType.name, language)}`}
             />
           ))}
-        </Group>
+        </Rows>
       </Section>
       <Button size="lg" block label={t("door.sell.another")} onPress={onAnother} />
     </View>
