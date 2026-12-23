@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import type { Language } from "@beavent/i18n";
 import {
   buttonClass,
@@ -772,10 +772,13 @@ export function SubmitForm({
   language,
   orgId,
   eventId,
+  children,
 }: {
   language: Language;
   orgId: string;
   eventId: string;
+  /** Beside the buttons, outside the form (for example a delete action with its own form). */
+  children?: ReactNode;
 }) {
   const t = translator(language);
   const [state, action, pending] = useActionState(
@@ -784,30 +787,32 @@ export function SubmitForm({
   );
   const [later, setLater] = useState(false);
   return (
-    <form action={action} className="flex max-w-2xl flex-col gap-4">
-      <label className="flex min-h-11 items-center gap-3">
-        <input
-          type="checkbox"
-          checked={later}
-          onChange={(e) => setLater(e.target.checked)}
-          className="size-5 accent-primary"
-        />
-        <span className="bv-type-body">{t("portal.events.review.publishLater")}</span>
-      </label>
-      {later ? (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("portal.events.review.publishAt")}>
-            <input type="date" name="publishDate" required className={inputClass} />
-          </Field>
-          <Field label={t("portal.events.review.publishTime")}>
-            <input type="time" name="publishTime" required className={inputClass} />
-          </Field>
-        </div>
-      ) : null}
-      <FormMessage error={state.error} />
-      <button disabled={pending} className={`self-start ${buttonClass}`}>
-        {t("portal.events.review.submit")}
-      </button>
-    </form>
+    <div className="flex flex-wrap items-center gap-3">
+      <form action={action} className="contents">
+        {later ? (
+          <div className="grid w-full max-w-2xl gap-4 sm:grid-cols-2">
+            <Field label={t("portal.events.review.publishAt")}>
+              <input type="date" name="publishDate" required className={inputClass} />
+            </Field>
+            <Field label={t("portal.events.review.publishTime")}>
+              <input type="time" name="publishTime" required className={inputClass} />
+            </Field>
+          </div>
+        ) : null}
+        <FormMessage error={state.error} />
+        <button disabled={pending} className={buttonClass}>
+          {t("portal.events.review.submit")}
+        </button>
+        <button
+          type="button"
+          aria-pressed={later}
+          onClick={() => setLater(!later)}
+          className={`${secondaryButtonClass} min-h-12 px-5 font-semibold ${later ? "bg-surface" : ""}`}
+        >
+          {t("portal.events.review.publishLater")}
+        </button>
+      </form>
+      {children}
+    </div>
   );
 }

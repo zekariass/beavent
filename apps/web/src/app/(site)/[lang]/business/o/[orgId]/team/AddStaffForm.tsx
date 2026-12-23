@@ -1,7 +1,13 @@
 "use client";
 
 import { useActionState } from "react";
-import { Field, FormMessage, Section, buttonClass, inputClass } from "@/components/business/ui";
+import {
+  Field,
+  FormMessage,
+  Section,
+  inputClass,
+  secondaryButtonLargeClass,
+} from "@/components/business/ui";
 import { addStaff, type FormState } from "./actions";
 
 export function AddStaffForm({
@@ -51,7 +57,7 @@ export function AddStaffForm({
           ))}
         </fieldset>
         <FormMessage error={state.error} />
-        <button disabled={pending} className={`${buttonClass} self-start`}>
+        <button disabled={pending} className={`${secondaryButtonLargeClass} self-start`}>
           {labels.add}
         </button>
       </Section>

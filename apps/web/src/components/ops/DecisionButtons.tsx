@@ -22,12 +22,18 @@ export function DecisionButtons({
   title,
   reasonLabel,
   reasonHint = "5–500 characters. Recorded in the audit log.",
+  labels = { cancel: "Cancel", save: "Save decision" },
+  quiet = false,
 }: {
   choices: [value: string, label: string][];
   action: (state: DecisionState, form: FormData) => Promise<DecisionState>;
   title: string;
   reasonLabel: string;
   reasonHint?: string;
+  /** The dialog's two buttons, in the console's language. */
+  labels?: { cancel: string; save: string };
+  /** In a list with a decision per row no button takes the gradient: the screen keeps its one main action. */
+  quiet?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [choice, setChoice] = useState(choices[0]?.[0] ?? "");
@@ -47,7 +53,7 @@ export function DecisionButtons({
           <button
             key={value}
             type="button"
-            className={`${i === 0 ? primaryClass : quietClass} min-h-10 px-4`}
+            className={`${i === 0 && !quiet ? primaryClass : quietClass} min-h-10 px-4`}
             onClick={() => {
               setChoice(value);
               dialog.current?.showModal();
@@ -86,10 +92,10 @@ export function DecisionButtons({
           )}
           <div className="flex flex-wrap justify-end gap-3 pt-2">
             <button type="button" className={quietClass} onClick={() => dialog.current?.close()}>
-              Cancel
+              {labels.cancel}
             </button>
             <button disabled={pending} className={primaryClass}>
-              Save decision
+              {labels.save}
             </button>
           </div>
         </form>

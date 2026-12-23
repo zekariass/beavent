@@ -334,6 +334,21 @@ export function EmbedBooking({
     </p>
   );
 
+  /** The widget's own header (W-PU-10): who runs the booking, and a way out to the full page. */
+  const brandRow = (
+    <div className="bv-type-caption flex items-center justify-between gap-4 text-fg-muted">
+      <span>{t("embed.poweredBy", { name: siteName })}</span>
+      <a
+        href={venueHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-8 items-center font-medium text-primary underline-offset-4 hover:underline"
+      >
+        {t("embed.openOnBeavent", { name: siteName })}
+      </a>
+    </div>
+  );
+
   if (step === "done" && done) {
     const { appointment, payUrl } = done;
     const requested = appointment.status === "REQUESTED";
@@ -405,6 +420,7 @@ export function EmbedBooking({
   const continueLabel = t("booking.continue");
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 py-4">
+      {brandRow}
       <div className="flex min-h-12 items-center justify-between gap-4">
         {index > 0 ? (
           <button type="button" onClick={back} className={`${secondaryButton} border-0 px-2`}>
@@ -806,7 +822,6 @@ export function EmbedBooking({
           )}
         </section>
       ) : null}
-      {footer}
     </div>
   );
 }

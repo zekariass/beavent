@@ -55,7 +55,7 @@ export default async function WorkspaceLayout({
     ? [
         {
           heading: t("portal.nav.group.events"),
-          links: [link("events", t("portal.nav.events"))],
+          links: [link("events", t("portal.nav.events")), link("door", t("doorStaff.title"))],
         },
         money,
         {
@@ -119,7 +119,7 @@ export default async function WorkspaceLayout({
           ? [
               {
                 heading: t("portal.nav.group.events"),
-                links: [link("events", t("portal.nav.events"))],
+                links: [link("events", t("portal.nav.events")), link("door", t("doorStaff.title"))],
               },
             ]
           : []),

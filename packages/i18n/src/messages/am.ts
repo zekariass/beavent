@@ -1,4 +1,6 @@
 import type { Catalogue } from "./en.ts";
+import { sitePagesAm } from "./site-pages.am.ts";
+import { consoleAccessAm } from "./console-access.am.ts";
 
 // Amharic (complete for the shells). Copy to be reviewed by a native-speaking editor before launch.
 export const am: Catalogue = {
@@ -3681,4 +3683,6 @@ export const am: Catalogue = {
   "venue.bookService": "ያስይዙ",
   // Public site and customer account, redesign v2.
   "bookings.payNow": "አሁን ይክፈሉ",
+  ...consoleAccessAm,
+  ...sitePagesAm,
 };

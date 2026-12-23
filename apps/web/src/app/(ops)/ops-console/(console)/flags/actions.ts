@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { problemText, staffApi } from "@/lib/ops/session";
 import { OPS_INTERNAL } from "@/lib/admin-path";
+import { adminT } from "@/lib/ops/language";
+import { problemText, staffApi } from "@/lib/ops/session";
 
 export interface FlagState {
   error?: string;
+  saved?: boolean;
 }
 
 export async function setFlag(
@@ -14,15 +16,16 @@ export async function setFlag(
   _: FlagState,
   form: FormData,
 ): Promise<FlagState> {
+  const { t } = await adminT();
   const reason = String(form.get("reason") ?? "").trim();
-  if (reason.length < 5) return { error: "Give a reason (at least 5 characters)." };
+  if (reason.length < 5) return { error: t("admin.flags.reasonShort") };
   const { data, error } = await (
     await staffApi({ stepUp: true })
   ).PUT("/v1/admin/feature-flags/{code}", {
     params: { path: { code } },
     body: { defaultEnabled: enabled, reason },
   });
-  if (!data) return { error: problemText(error, "Not saved.") };
+  if (!data) return { error: problemText(error, t("admin.flags.notSaved")) };
   revalidatePath(`${OPS_INTERNAL}/flags`);
-  return {};
+  return { saved: true };
 }
