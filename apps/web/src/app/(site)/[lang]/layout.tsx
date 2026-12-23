@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
-import { Noto_Sans, Noto_Sans_Ethiopic } from "next/font/google";
 import { scriptOf } from "@beavent/i18n";
 import { routeLanguage, SITE_LANGUAGES, translator } from "@/lib/i18n";
+import { fontVariables } from "@/lib/fonts";
 import "@/app/globals.css";
-
-const latin = Noto_Sans({ variable: "--font-latin", subsets: ["latin"] });
-const ethiopic = Noto_Sans_Ethiopic({ variable: "--font-ethiopic", subsets: ["ethiopic"] });
 
 export function generateStaticParams() {
   return SITE_LANGUAGES.map((lang) => ({ lang }));
@@ -27,7 +24,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
     <html
       lang={language}
       data-script={scriptOf(language)}
-      className={`${latin.variable} ${ethiopic.variable} h-full antialiased`}
+      className={`${fontVariables} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">{children}</body>
     </html>

@@ -1,15 +1,16 @@
-import { layout, radius, space } from "@beavent/ui";
+import { elevation, layout, radius, space } from "@beavent/ui";
 import type { ReactNode } from "react";
 import { Modal, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useApp } from "../app-context";
 
-import { Button } from "./button";
+import { IconButton } from "./icon-button";
 import { Text } from "./text";
 
 /**
- * Bottom sheet (COMPONENT_GUIDELINES.md §7.1): `surfaceRaised`, top radius `xl`, a handle, the scrim behind. Height
+ * Bottom sheet (Figma Components › Sheets; COMPONENT_GUIDELINES.md §7.1): `surfaceRaised`, top radius `xl` (20), a handle,
+ * the title and a round close button, the scrim behind. Height
  * follows the content up to 90 % of the window, then the content scrolls; a footer stays visible below it. Closes from
  * the scrim, the Close button and the Android back button.
  */
@@ -59,6 +60,7 @@ export function BottomSheet({
             borderTopStartRadius: radius.xl,
             borderTopEndRadius: radius.xl,
             paddingBottom: Math.max(insets.bottom, space[4]),
+            ...elevation.overlay,
           }}
         >
           <View
@@ -67,7 +69,7 @@ export function BottomSheet({
               width: 36,
               height: 4,
               borderRadius: radius.full,
-              backgroundColor: colors.border,
+              backgroundColor: colors.borderStrong,
               marginTop: space[2],
             }}
           />
@@ -77,14 +79,14 @@ export function BottomSheet({
               alignItems: "center",
               gap: space[2],
               paddingStart: layout.gutter,
-              paddingEnd: space[2],
+              paddingEnd: layout.gutter,
               paddingTop: space[2],
             }}
           >
-            <Text role="title2" accessibilityRole="header" style={{ flex: 1 }}>
+            <Text role="title1" accessibilityRole="header" style={{ flex: 1 }}>
               {title}
             </Text>
-            <Button variant="tertiary" size="sm" label={closeLabel} onPress={onClose} />
+            <IconButton icon="close" label={closeLabel} onPress={onClose} />
           </View>
           <ScrollView
             keyboardShouldPersistTaps="handled"

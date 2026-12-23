@@ -1,12 +1,8 @@
 import type { Metadata } from "next";
-import { Noto_Sans, Noto_Sans_Ethiopic } from "next/font/google";
 import { scriptOf } from "@beavent/i18n";
 import { adminLanguage } from "@/lib/ops/language";
+import { fontVariables } from "@/lib/fonts";
 import "@/app/globals.css";
-
-// Same Latin face as the rest of the web platform (DESIGN_TOKENS.md §3.1).
-const latin = Noto_Sans({ variable: "--font-latin", subsets: ["latin"] });
-const ethiopic = Noto_Sans_Ethiopic({ variable: "--font-ethiopic", subsets: ["ethiopic"] });
 
 export const metadata: Metadata = {
   title: "Beavent admin",
@@ -20,7 +16,7 @@ export default async function RootLayout({ children }: LayoutProps<"/ops-console
     <html
       lang={language}
       data-script={scriptOf(language)}
-      className={`${latin.variable} ${ethiopic.variable} h-full antialiased`}
+      className={`${fontVariables} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">{children}</body>
     </html>

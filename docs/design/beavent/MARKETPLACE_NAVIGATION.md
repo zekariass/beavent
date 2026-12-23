@@ -197,7 +197,7 @@ Each spec: purpose · layout · content and data · actions · navigation · sta
 │ ★ 4.8 · from Br 350                  │
 │ …                                    │
 ├──────────────────────────────────────┤
-│  Explore   Saved   Bookings  Account │  native tabs
+│  Explore   Saved   Bookings  Account │  tab bar (gradient pill on the active tab)
 └──────────────────────────────────────┘
 ```
 
@@ -297,7 +297,7 @@ When a scope has little inventory (pilot), modules that fall below 3 items disap
 │ ( Upcoming │  Past )                 │  SegmentedControl
 │ (All) (Appointments) (Tickets)       │  chips, only if both kinds exist
 │                                      │
-│ ▌┌──────────────────────────────┐    │  Next up (PlanRow large, gold bar)
+│ ▌┌──────────────────────────────┐    │  Next up (PlanRow large, champagne bar)
 │ ▌│ 2:1 event image               │    │
 │ ▌└──────────────────────────────┘    │
 │ ▌Tonight · ማታ 2:00 (20:00)            │

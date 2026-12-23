@@ -1,11 +1,12 @@
-import { borderWidth, layout, radius, size as sizes, space } from "@beavent/ui";
+import { layout, radius, space } from "@beavent/ui";
 import { Children, Fragment, isValidElement, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { useApp } from "../app-context";
 import { selectionFeedback } from "../haptics";
 
-import { Icon } from "./icon";
+import { Checkbox, Radio, Switch } from "./controls";
+import { Icon, type IconName } from "./icon";
 import { Text } from "./text";
 
 /** Hairline divider inset to where the row text starts. */
@@ -46,6 +47,10 @@ export type ListRowProps = {
   subtitle?: string;
   /** Text or element shown at the trailing edge. */
   trailing?: ReactNode;
+  /** A string `trailing` is muted by default (a setting's value); `strong` is for prices and amounts. */
+  trailingTone?: "muted" | "strong";
+  /** Icon before the text (an address's pin). */
+  leadingIcon?: IconName;
   /** Navigation rows show a chevron. */
   onPress?: () => void;
   chevron?: boolean;
@@ -58,6 +63,8 @@ export function ListRow({
   title,
   subtitle,
   trailing,
+  trailingTone = "muted",
+  leadingIcon,
   onPress,
   chevron,
   tone = "default",
@@ -66,19 +73,25 @@ export function ListRow({
   const { colors } = useApp();
   const content = (
     <>
+      {leadingIcon && <Icon name={leadingIcon} tone={tone === "danger" ? "danger" : "text"} />}
       <View style={{ flex: 1, gap: space[1] }}>
         <Text role="body" tone={tone === "danger" ? "danger" : "default"}>
           {title}
         </Text>
         {subtitle && (
-          <Text role="label" tone="muted">
+          <Text role="bodySmall" tone="muted">
             {subtitle}
           </Text>
         )}
       </View>
       {typeof trailing === "string" ? (
         // Capped, so a long word at the end (or large text) never squeezes the title into a few letters.
-        <Text role="label" tone="muted" style={{ flexShrink: 1, maxWidth: "35%" }}>
+        <Text
+          role={trailingTone === "strong" ? "labelStrong" : "label"}
+          tone={trailingTone === "strong" ? "default" : "muted"}
+          numeric={trailingTone === "strong"}
+          style={{ flexShrink: 1, maxWidth: "35%" }}
+        >
           {trailing}
         </Text>
       ) : (
@@ -111,26 +124,32 @@ export function ListRow({
   );
 }
 
-/** A single-choice option row with a radio on the trailing edge. */
-export function OptionRow({
+/** Shared row shell of OptionRow, CheckRow and SwitchRow: text left, control at the trailing edge. */
+function ChoiceRow({
   title,
   subtitle,
-  selected,
+  role,
+  state,
+  strong,
   onPress,
+  children,
 }: {
   title: string;
   subtitle?: string;
-  selected: boolean;
+  role: "radio" | "checkbox" | "switch";
+  state: boolean;
+  strong?: boolean;
   onPress: () => void;
+  children: ReactNode;
 }) {
   const { colors } = useApp();
   return (
     <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ selected, checked: selected }}
+      accessibilityRole={role}
+      accessibilityState={{ checked: state, selected: role === "radio" ? state : undefined }}
       accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
       onPress={() => {
-        if (!selected) selectionFeedback();
+        if (role !== "radio" || !state) selectionFeedback();
         onPress();
       }}
       style={({ pressed }) => ({
@@ -144,43 +163,51 @@ export function OptionRow({
       })}
     >
       <View style={{ flex: 1, gap: space[1] }}>
-        <Text role={selected ? "bodyStrong" : "body"}>{title}</Text>
+        <Text role={strong ? "bodyStrong" : "body"}>{title}</Text>
         {subtitle && (
-          <Text role="label" tone="muted">
+          <Text role="bodySmall" tone="muted">
             {subtitle}
           </Text>
         )}
       </View>
-      <View
-        style={{
-          width: sizes.icon.lg,
-          height: sizes.icon.lg,
-          borderRadius: radius.full,
-          borderWidth: borderWidth.selected,
-          borderColor: selected ? colors.primary : colors.borderStrong,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {selected && (
-          <View
-            style={{
-              width: 12,
-              height: 12,
-              borderRadius: radius.full,
-              backgroundColor: colors.primary,
-            }}
-          />
-        )}
-      </View>
+      {children}
     </Pressable>
   );
 }
 
 /**
- * A multiple-choice or agreement row with a checkbox on the trailing edge (forms, switches such as "text the
- * customer"). Same size and press feedback as OptionRow; the box is filled with the primary colour when checked.
+ * A choice row (Figma Selection and code entry › Option row) with its control on the trailing edge: `radio` (default;
+ * single choice, the chosen row is stronger) or `checkbox` (multiple choice or an agreement). Put rows in a `Group` or
+ * between `Divider`s.
  */
+export function OptionRow({
+  title,
+  subtitle,
+  selected,
+  onPress,
+  variant = "radio",
+}: {
+  title: string;
+  subtitle?: string;
+  selected: boolean;
+  onPress: () => void;
+  variant?: "radio" | "checkbox";
+}) {
+  return (
+    <ChoiceRow
+      title={title}
+      subtitle={subtitle}
+      role={variant}
+      state={selected}
+      strong={variant === "radio" && selected}
+      onPress={onPress}
+    >
+      {variant === "radio" ? <Radio selected={selected} /> : <Checkbox checked={selected} />}
+    </ChoiceRow>
+  );
+}
+
+/** A multiple-choice or agreement row: `OptionRow` with a checkbox. */
 export function CheckRow({
   title,
   subtitle,
@@ -192,48 +219,38 @@ export function CheckRow({
   checked: boolean;
   onPress: () => void;
 }) {
-  const { colors } = useApp();
   return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
-      accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
-      onPress={() => {
-        selectionFeedback();
-        onPress();
-      }}
-      style={({ pressed }) => ({
-        minHeight: layout.rowMinHeight,
-        paddingVertical: layout.rowPaddingY,
-        paddingHorizontal: space[4],
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space[3],
-        backgroundColor: pressed ? colors.surfacePressed : "transparent",
-      })}
+    <OptionRow
+      title={title}
+      subtitle={subtitle}
+      selected={checked}
+      onPress={onPress}
+      variant="checkbox"
+    />
+  );
+}
+
+/** A setting row with a switch ("text the customer", "open now"): the row toggles it. */
+export function SwitchRow({
+  title,
+  subtitle,
+  value,
+  onValueChange,
+}: {
+  title: string;
+  subtitle?: string;
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+}) {
+  return (
+    <ChoiceRow
+      title={title}
+      subtitle={subtitle}
+      role="switch"
+      state={value}
+      onPress={() => onValueChange(!value)}
     >
-      <View style={{ flex: 1, gap: space[1] }}>
-        <Text role="body">{title}</Text>
-        {subtitle && (
-          <Text role="label" tone="muted">
-            {subtitle}
-          </Text>
-        )}
-      </View>
-      <View
-        style={{
-          width: sizes.icon.lg,
-          height: sizes.icon.lg,
-          borderRadius: radius.sm,
-          borderWidth: borderWidth.selected,
-          borderColor: checked ? colors.primary : colors.borderStrong,
-          backgroundColor: checked ? colors.primary : "transparent",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {checked && <Icon name="check" size="sm" tone="onPrimary" />}
-      </View>
-    </Pressable>
+      <Switch value={value} />
+    </ChoiceRow>
   );
 }
