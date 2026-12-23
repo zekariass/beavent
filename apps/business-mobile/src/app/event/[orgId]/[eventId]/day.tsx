@@ -1,26 +1,20 @@
-import {
-  Banner,
-  Button,
-  Divider,
-  EmptyState,
-  Screen,
-  SkeletonRows,
-  Text,
-  useApp,
-} from "@beavent/native";
+import { Banner, Button, EmptyState, Screen, SkeletonRows, Text, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { price } from "@beavent/venue";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
-import { Line } from "@/components/line";
+import { Row, Rows } from "@/components/rows";
 import { whenOf } from "@/lib/when";
 import type { Schemas } from "@beavent/api-client";
 
-type Row = Schemas["BoxOfficeSaleRow"];
+type SaleRow = Schemas["BoxOfficeSaleRow"];
 type State =
-  { kind: "loading" } | { kind: "error" } | { kind: "forbidden" } | { kind: "ready"; rows: Row[] };
+  | { kind: "loading" }
+  | { kind: "error" }
+  | { kind: "forbidden" }
+  | { kind: "ready"; rows: SaleRow[] };
 
 /**
  * The day's sales of the box office (plan 7.5): what was sold on this date, newest first, one row each with the total and
@@ -108,34 +102,36 @@ export default function DaySalesScreen() {
         <Text role="title1" numeric>
           {money(kept)}
         </Text>
-        <Text role="label" tone="muted" numeric>
+        <Text role="bodySmall" tone="muted" numeric>
           {t("door.day.summary", { count: rows.length })}
         </Text>
       </View>
-      <View>
+      <Rows>
         {rows.map((r) => {
           const when = whenOf(r.soldAt, display, r.timezone);
           const given = r.refundedMinor > 0;
           return (
-            <Line
+            <Row
               key={r.orderId}
-              label={r.buyerName ? `${r.orderNumber} · ${r.buyerName}` : r.orderNumber}
-              caption={[
+              titleRole="bodyStrong"
+              title={r.buyerName ? `${r.orderNumber} · ${r.buyerName}` : r.orderNumber}
+              subtitle={[
                 when.time.primary,
                 t("door.day.tickets", { valid: r.ticketsValid, count: r.tickets }),
                 given ? t("door.day.refunded", { amount: money(r.refundedMinor, r.currency) }) : "",
               ]
                 .filter(Boolean)
                 .join(" · ")}
-              value={money(r.totalMinor, r.currency)}
+              trailing={money(r.totalMinor, r.currency)}
+              trailingTone="strong"
+              chevron
               onPress={() =>
                 router.push(`/event/${orgId}/${eventId}/sale/${r.orderId}${d ? `?d=${d}` : ""}`)
               }
             />
           );
         })}
-        <Divider inset={0} />
-      </View>
+      </Rows>
     </Screen>
   );
 }

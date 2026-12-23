@@ -1,31 +1,53 @@
 import type { Schemas } from "@beavent/api-client";
 import {
   defaultDisplayPreferences,
-  formatDualTime,
   formatEthiopianTime,
   formatStandardTime,
   toEthiopianTime,
   zoned,
 } from "@beavent/calendar";
-import { Banner, Button, useApp } from "@beavent/native";
-import { space } from "@beavent/ui";
+import { useApp } from "@beavent/native";
 import { calendarLanguage } from "@beavent/venue";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
+
+import type { BarAction } from "@/components/action-bar";
+import { staffDualTime } from "@/lib/clock";
 
 export type Visit = Schemas["CalendarAppointment"];
 
-/** "09:00–12:30" and, for Amharic readers, the same range in Ethiopian time (partner tools, doc 06 §2.1). */
+/**
+ * A moment or a range in both conventions (DD7, Figma business app): the person's own convention first ("10:00 –
+ * 11:30"), the other one muted underneath ("ጠዋት 4:00 – 5:30"). `standard` and `ethiopian` are always the two
+ * readings; `ethiopian` is null for people who neither read Amharic nor chose Ethiopian time (the English list stays
+ * short); `primary` and `secondary` are the two to show.
+ */
 export function useRange(zone: string) {
-  const { language } = useApp();
-  return (start: string, end: string) => {
+  const { language, display } = useApp();
+  return (start: string, end?: string) => {
     const a = zoned(start, zone);
-    const b = zoned(end, zone);
-    const et = (h: number, m: number) => formatEthiopianTime(toEthiopianTime(h, m), "am");
+    const b = zoned(end ?? start, zone);
+    const single = end === undefined || end === start;
+    const et = (h: number, m: number) => toEthiopianTime(h, m);
+    const standard = single
+      ? formatStandardTime(a.hour, a.minute)
+      : `${formatStandardTime(a.hour, a.minute)} – ${formatStandardTime(b.hour, b.minute)}`;
+    const ea = et(a.hour, a.minute);
+    const eb = et(b.hour, b.minute);
+    const ethiopianText = (x: ReturnType<typeof et>) => formatEthiopianTime(x, "am");
+    const ethiopianAll = single
+      ? ethiopianText(ea)
+      : ea.period === eb.period
+        ? `${ethiopianText(ea)} – ${ethiopianText(eb).split(" ")[1]}`
+        : `${ethiopianText(ea)} – ${ethiopianText(eb)}`;
+    const ethiopian =
+      language === "am" || display.timeConvention === "ETHIOPIAN" ? ethiopianAll : null;
+    const ethiopianFirst = display.timeConvention === "ETHIOPIAN" && ethiopian !== null;
     return {
-      standard: `${formatStandardTime(a.hour, a.minute)}–${formatStandardTime(b.hour, b.minute)}`,
-      ethiopian: language === "am" ? `${et(a.hour, a.minute)}–${et(b.hour, b.minute)}` : null,
+      standard,
+      ethiopian,
+      primary: ethiopianFirst ? ethiopian : standard,
+      secondary: ethiopianFirst ? standard : ethiopian,
     };
   };
 }
@@ -34,7 +56,7 @@ export function useRange(zone: string) {
 export function useClockText(zone: string) {
   const { language } = useApp();
   return (at: number) =>
-    formatDualTime(at, defaultDisplayPreferences(calendarLanguage(language), zone)).primary;
+    staffDualTime(at, defaultDisplayPreferences(calendarLanguage(language), zone)).primary;
 }
 
 /** The service's current name in the reader's language, else the name it was booked under. */
@@ -46,9 +68,11 @@ export function useServiceName() {
 
 /**
  * The next steps for a visit (B-1): accept or decline a request; arrived, start, complete; no-show once it should have
- * started. Calls `onChanged` after a change so the screen reloads.
+ * started. `bar` is the visit's one or two main actions for the bottom bar (Figma B-VS-01/02: "Check out" and
+ * "Arrived", "Decline" and "Accept"); `more` are the other steps, quieter, for the end of the page. Calls `onChanged`
+ * after a change so the screen reloads.
  */
-export function VisitActions({
+export function useVisitActions({
   orgId,
   visit,
   onChanged,
@@ -56,10 +80,14 @@ export function VisitActions({
   orgId: string;
   visit: Visit;
   onChanged: () => void;
-}) {
+}): {
+  bar: { primary: BarAction; secondary?: BarAction } | null;
+  more: BarAction[];
+  error: string | null;
+} {
   const { api, t } = useApp();
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const s = visit.status;
   // When the screen opened: a no-show is offered once the visit should have started.
@@ -67,17 +95,19 @@ export function VisitActions({
   const started = new Date(visit.start).getTime() <= openedAt;
 
   async function status(to: "ARRIVED" | "IN_PROGRESS" | "COMPLETED" | "NO_SHOW") {
-    setBusy(true);
+    setBusy(to);
+    setError(null);
     const { data } = await api.POST("/v1/orgs/{orgId}/appointments/{appointmentId}/status", {
       params: { path: { orgId, appointmentId: visit.id } },
       body: { status: to },
     });
-    setBusy(false);
+    setBusy(null);
     if (data) onChanged();
     else setError(t("booking.error"));
   }
   async function answer(accept: boolean) {
-    setBusy(true);
+    setBusy(accept ? "ACCEPT" : "DECLINE");
+    setError(null);
     const { data } = accept
       ? await api.POST("/v1/orgs/{orgId}/appointments/{appointmentId}/accept", {
           params: { path: { orgId, appointmentId: visit.id } },
@@ -86,71 +116,49 @@ export function VisitActions({
           params: { path: { orgId, appointmentId: visit.id } },
           body: {},
         });
-    setBusy(false);
+    setBusy(null);
     if (data) onChanged();
     else setError(t("booking.error"));
   }
-
-  return (
-    <View style={{ gap: space[3] }}>
-      {error ? <Banner tone="danger">{error}</Banner> : null}
-      {s === "REQUESTED" ? (
-        <>
-          <Banner tone="info">{t("portal.calendar.requestWaiting")}</Banner>
-          <Button
-            block
-            loading={busy}
-            label={t("portal.calendar.accept")}
-            onPress={() => answer(true)}
-          />
-          <Button
-            block
-            variant="secondary"
-            label={t("portal.calendar.decline")}
-            onPress={() => answer(false)}
-          />
-        </>
-      ) : null}
-      {s === "CONFIRMED" ? (
-        <Button
-          block
-          loading={busy}
-          label={t("portal.calendar.arrived")}
-          onPress={() => status("ARRIVED")}
-        />
-      ) : null}
-      {s === "CONFIRMED" || s === "ARRIVED" ? (
-        <Button
-          block
-          variant={s === "ARRIVED" ? "primary" : "secondary"}
-          label={t("portal.calendar.start")}
-          onPress={() => status("IN_PROGRESS")}
-        />
-      ) : null}
-      {s === "CONFIRMED" || s === "ARRIVED" || s === "IN_PROGRESS" ? (
-        <Button
-          block
-          variant={s === "IN_PROGRESS" ? "primary" : "secondary"}
-          label={t("counter.checkout.link")}
-          onPress={() => router.push(`/checkout/${visit.id}`)}
-        />
-      ) : null}
-      {s === "CONFIRMED" || s === "ARRIVED" || s === "IN_PROGRESS" ? (
-        <Button
-          block
-          variant="secondary"
-          label={t("portal.calendar.complete")}
-          onPress={() => status("COMPLETED")}
-        />
-      ) : null}
-      {(s === "CONFIRMED" || s === "ARRIVED") && started ? (
-        <Button
-          block
-          variant="destructiveTertiary"
-          label={t("portal.calendar.noShow")}
-          onPress={() => status("NO_SHOW")}
-        />
-      ) : null}
-    </View>
+  const action = (label: string, key: string, run: () => void): BarAction => ({
+    label,
+    onPress: run,
+    loading: busy === key,
+    disabled: busy !== null && busy !== key,
+  });
+  const checkOut = (key = "CHECKOUT") =>
+    action(t("counter.checkout.link"), key, () => router.push(`/checkout/${visit.id}`));
+  const arrived = action(t("portal.calendar.arrived"), "ARRIVED", () => void status("ARRIVED"));
+  const start = action(t("portal.calendar.start"), "IN_PROGRESS", () => void status("IN_PROGRESS"));
+  const complete = action(
+    t("portal.calendar.complete"),
+    "COMPLETED",
+    () => void status("COMPLETED"),
   );
+  const noShow = action(t("portal.calendar.noShow"), "NO_SHOW", () => void status("NO_SHOW"));
+
+  if (s === "REQUESTED")
+    return {
+      bar: {
+        primary: action(t("portal.calendar.accept"), "ACCEPT", () => void answer(true)),
+        secondary: action(t("portal.calendar.decline"), "DECLINE", () => void answer(false)),
+      },
+      more: [],
+      error,
+    };
+  if (s === "CONFIRMED")
+    return {
+      bar: { primary: arrived, secondary: checkOut() },
+      more: [start, complete, ...(started ? [noShow] : [])],
+      error,
+    };
+  if (s === "ARRIVED")
+    return {
+      bar: { primary: start, secondary: checkOut() },
+      more: [complete, ...(started ? [noShow] : [])],
+      error,
+    };
+  if (s === "IN_PROGRESS")
+    return { bar: { primary: checkOut(), secondary: complete }, more: [], error };
+  return { bar: null, more: [], error };
 }

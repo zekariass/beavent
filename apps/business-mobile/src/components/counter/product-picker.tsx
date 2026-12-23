@@ -61,10 +61,10 @@ export function Step({
       style={({ pressed }) => ({
         width: size.touchTarget,
         height: size.touchTarget,
-        borderRadius: radius.lg,
+        borderRadius: radius.full,
         borderWidth: borderWidth.input,
         borderColor: colors.borderStrong,
-        backgroundColor: pressed ? colors.surfacePressed : colors.background,
+        backgroundColor: pressed ? colors.surfacePressed : colors.surfaceRaised,
         alignItems: "center",
         justifyContent: "center",
       })}
@@ -113,12 +113,12 @@ export function ProductPicker({
                 alignItems: "center",
                 justifyContent: "space-between",
                 gap: space[3],
-                paddingVertical: space[2],
+                paddingVertical: space[3],
               }}
             >
               <View style={{ flex: 1, gap: space[1] }}>
                 <Text role="body">{i.name}</Text>
-                <Text role="caption" tone="muted" numeric>
+                <Text role="bodySmall" tone="muted" numeric>
                   {price(i.priceMinor, i.currency, language)}
                   {i.onHand !== null ? ` · ${t("sell.stock", { count: String(i.onHand) })}` : ""}
                 </Text>
@@ -131,7 +131,7 @@ export function ProductPicker({
                   onPress={() => onChange(i.variantId, count - 1)}
                 />
                 <View style={{ minWidth: space[6], alignItems: "center" }}>
-                  <Text role="body" numeric>
+                  <Text role="bodyStrong" numeric>
                     {String(count)}
                   </Text>
                 </View>

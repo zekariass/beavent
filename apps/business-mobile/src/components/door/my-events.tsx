@@ -1,17 +1,9 @@
 import type { MessageKey } from "@beavent/i18n";
-import {
-  Banner,
-  Button,
-  EmptyState,
-  Group,
-  ListRow,
-  Section,
-  SkeletonRows,
-  useApp,
-} from "@beavent/native";
+import { Banner, Button, EmptyState, Section, SkeletonRows, useApp } from "@beavent/native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback } from "react";
 
+import { Row, Rows } from "@/components/rows";
 import { useAccess, type DoorAssignment, type DoorEventRow } from "@/access/provider";
 import { useNow } from "@/door/use-now";
 import { dateToWork } from "@/logic/access";
@@ -129,7 +121,11 @@ export function MyDoorEvents({ titled = true }: { titled?: boolean } = {}) {
     return (
       <Section title={titled ? t("door.mine.title") : undefined}>
         {partial ?? (
-          <EmptyState title={t("door.mine.empty.title")} body={t("door.mine.empty.body")} />
+          <EmptyState
+            icon="ticket"
+            title={t("door.mine.empty.title")}
+            body={t("door.mine.empty.body")}
+          />
         )}
       </Section>
     );
@@ -137,7 +133,7 @@ export function MyDoorEvents({ titled = true }: { titled?: boolean } = {}) {
   return (
     <Section title={titled ? t("door.mine.title") : undefined}>
       {partial}
-      <Group>
+      <Rows>
         {entries.map((e) => {
           const date = dateToWork(e.dates, now);
           const when = date ? whenOf(date.startsAt, display, date.timezone) : null;
@@ -167,7 +163,7 @@ export function MyDoorEvents({ titled = true }: { titled?: boolean } = {}) {
             business,
           ].filter(Boolean);
           return (
-            <ListRow
+            <Row
               key={e.key}
               title={e.title ?? t("door.mine.untitled")}
               subtitle={lines.join("\n")}
@@ -178,9 +174,9 @@ export function MyDoorEvents({ titled = true }: { titled?: boolean } = {}) {
           );
         })}
         {organizes ? (
-          <ListRow title={t("door.mine.all")} chevron onPress={() => router.push("/events")} />
+          <Row title={t("door.mine.all")} chevron onPress={() => router.push("/events")} />
         ) : null}
-      </Group>
+      </Rows>
     </Section>
   );
 }

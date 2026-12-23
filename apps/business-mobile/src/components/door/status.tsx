@@ -18,7 +18,7 @@ export function ageText(since: number, now: number, t: Translate): string {
 }
 
 /** Online or offline and how many scans wait: always visible while scanning (B-3 "Offline · 23 scans to sync"). */
-export function ConnectionLine() {
+export function ConnectionLine({ onDark }: { onDark?: boolean } = {}) {
   const { t } = useApp();
   const { connection, waiting } = useDoor();
   const text =
@@ -40,7 +40,7 @@ export function ConnectionLine() {
         size="sm"
         tone={connection === "offline" ? "warning" : connection === "online" ? "success" : "info"}
       />
-      <Text role="label" numeric style={{ flexShrink: 1 }}>
+      <Text role="label" tone={onDark ? "onGradient" : "default"} numeric style={{ flexShrink: 1 }}>
         {text}
       </Text>
     </View>

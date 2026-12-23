@@ -24,6 +24,7 @@ export function Pairing() {
   const [staff, setStaff] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [where, setWhere] = useState(false);
 
   async function pair() {
     if (code.replace("-", "").length < 8) {
@@ -99,14 +100,6 @@ export function Pairing() {
           returnKeyType="go"
           onSubmitEditing={() => void pair()}
         />
-        <View style={{ gap: space[2] }}>
-          <Text role="label">{t("door.pair.where.title")}</Text>
-          {([1, 2, 3] as const).map((n) => (
-            <Text key={n} role="label" tone="muted">
-              {`${n}. ${t(`door.pair.where.${n}`)}`}
-            </Text>
-          ))}
-        </View>
         <Button
           label={t("door.pair.submit")}
           size="lg"
@@ -114,6 +107,20 @@ export function Pairing() {
           loading={busy}
           onPress={() => void pair()}
         />
+        <View style={{ gap: space[2], alignItems: "flex-start" }}>
+          <Button
+            variant="tertiary"
+            label={t("door.pair.where.title")}
+            onPress={() => setWhere((open) => !open)}
+          />
+          {where
+            ? ([1, 2, 3] as const).map((n) => (
+                <Text key={n} role="bodySmall" tone="muted">
+                  {`${n}. ${t(`door.pair.where.${n}`)}`}
+                </Text>
+              ))
+            : null}
+        </View>
       </Section>
     </>
   );

@@ -16,6 +16,9 @@ import { whenOf } from "@/lib/when";
 const SAME_CODE_MS = 3_000;
 /** The viewfinder guide stays white on the camera picture in both themes. */
 const GUIDE = color.light.background;
+/** The camera picture is dark in both themes, so the text over it is `onGradient` (white) on this dim band. */
+const DARK = color.dark.background;
+const SCRIM = color.dark.scrim;
 
 /**
  * The scanner (B-3, a flow, so it covers the tab bar: DD3): the camera with a square guide, the connection state, and
@@ -80,122 +83,55 @@ export default function ScanScreen() {
     />
   );
 
+  const live = permission?.granted === true;
+  const ink = live ? ("onGradient" as const) : ("default" as const);
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: space[3],
-          paddingHorizontal: layout.gutter,
-          paddingVertical: space[2],
-        }}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("door.scan.close")}
-          onPress={() => router.back()}
-          hitSlop={space[2]}
+    <View style={{ flex: 1, backgroundColor: live ? DARK : colors.background }}>
+      {live ? (
+        <View
+          style={{ ...absoluteFill, backgroundColor: DARK }}
+          accessibilityLabel={t("door.scan.hint")}
+        >
+          <CameraView
+            style={{ flex: 1 }}
+            facing="back"
+            barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+            onBarcodeScanned={shown ? undefined : onCode}
+            onMountError={() => setCameraFailed(true)}
+          />
+        </View>
+      ) : null}
+      <SafeAreaView style={{ flex: 1 }}>
+        <View
           style={{
-            width: size.touchTarget,
-            height: size.touchTarget,
-            alignItems: "center",
-            justifyContent: "center",
-            marginStart: -space[3],
+            gap: space[1],
+            paddingHorizontal: layout.gutter,
+            paddingVertical: space[2],
+            backgroundColor: live ? SCRIM : "transparent",
           }}
         >
-          <Icon name="close" size="lg" />
-        </Pressable>
-        <View style={{ flex: 1, gap: space[1] }}>
-          <Text role="title2" accessibilityRole="header" lines={1}>
-            {door.event?.title ?? t("door.scan.title")}
-          </Text>
-          {where ? (
-            <Text role="label" tone="muted" numeric lines={1}>
-              {where}
-            </Text>
-          ) : null}
-          <ConnectionLine />
-        </View>
-      </View>
-
-      <View style={{ paddingHorizontal: layout.gutter, gap: space[3] }}>
-        <OfflineList />
-        <DoorNotices withConflicts={false} />
-      </View>
-
-      {permission === null ? (
-        <View style={{ padding: layout.gutter }}>
-          <SkeletonRows count={2} />
-        </View>
-      ) : !permission.granted ? (
-        <View style={{ flex: 1, padding: layout.gutter, gap: layout.sectionGap }}>
-          {permission.canAskAgain ? (
-            <EmptyState
-              title={t("door.camera.ask.title")}
-              body={t("door.camera.ask.body")}
-              action={{
-                label: t("door.camera.ask.action"),
-                onPress: () => void requestPermission(),
-                variant: "primary",
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("door.scan.close")}
+              onPress={() => router.back()}
+              hitSlop={space[2]}
+              style={{
+                width: size.touchTarget,
+                height: size.touchTarget,
+                alignItems: "center",
+                justifyContent: "center",
+                marginStart: -space[3],
               }}
-            />
-          ) : (
-            <EmptyState
-              title={t("door.camera.blocked.title")}
-              body={t("door.camera.blocked.body")}
-              action={{
-                label: t("door.camera.blocked.action"),
-                onPress: () => void Linking.openSettings(),
-                variant: "primary",
-              }}
-            />
-          )}
-          {byHand(true)}
-        </View>
-      ) : (
-        <>
-          <View
-            style={{ flex: 1, backgroundColor: colors.surface, marginTop: space[3] }}
-            accessibilityLabel={t("door.scan.hint")}
-          >
-            <CameraView
-              style={{ flex: 1 }}
-              facing="back"
-              barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-              onBarcodeScanned={shown ? undefined : onCode}
-              onMountError={() => setCameraFailed(true)}
-            />
-            <View
-              pointerEvents="none"
-              style={{ ...absoluteFill, alignItems: "center", justifyContent: "center" }}
             >
-              <View
-                style={{
-                  width: guide,
-                  height: guide,
-                  borderRadius: radius.xl,
-                  borderWidth: borderWidth.focus,
-                  borderColor: GUIDE,
-                }}
-              />
-            </View>
-            {cameraFailed && (
-              <View style={{ ...absoluteFill, padding: layout.gutter, justifyContent: "center" }}>
-                <EmptyState title={t("door.camera.error")} />
-              </View>
-            )}
-          </View>
-          <View style={{ padding: layout.gutter, gap: space[3] }}>
-            <Text role="body" tone="muted" style={{ textAlign: "center" }}>
-              {t("door.scan.hint")}
+              <Icon name="close" size="lg" tone={live ? "onGradient" : "text"} />
+            </Pressable>
+            <Text role="title2" tone={ink} accessibilityRole="header" lines={1} style={{ flex: 1 }}>
+              {t("door.scan.scanning")}
             </Text>
-            {door.occurrence?.allowReentry ? (
-              <View
-                accessibilityRole="radiogroup"
-                style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}
-              >
-                <Text role="label">{t("door.scan.direction")}</Text>
+            {live && door.occurrence?.allowReentry ? (
+              <View accessibilityRole="radiogroup" style={{ flexDirection: "row", gap: space[2] }}>
                 <Chip
                   label={t("door.scan.in")}
                   selected={direction === "IN"}
@@ -208,12 +144,90 @@ export default function ScanScreen() {
                 />
               </View>
             ) : null}
-            {byHand(false)}
           </View>
-        </>
-      )}
+          <Text role="label" tone={ink} numeric lines={1}>
+            {[door.event?.title, where].filter(Boolean).join(" · ")}
+          </Text>
+          <ConnectionLine onDark={live} />
+        </View>
+
+        <View style={{ paddingHorizontal: layout.gutter, paddingTop: space[3], gap: space[3] }}>
+          <OfflineList />
+          <DoorNotices withConflicts={false} />
+        </View>
+
+        {permission === null ? (
+          <View style={{ padding: layout.gutter }}>
+            <SkeletonRows count={2} />
+          </View>
+        ) : !permission.granted ? (
+          <View style={{ flex: 1, padding: layout.gutter, gap: layout.sectionGap }}>
+            {permission.canAskAgain ? (
+              <EmptyState
+                icon="camera"
+                title={t("door.camera.ask.title")}
+                body={t("door.camera.ask.body")}
+                action={{
+                  label: t("door.camera.ask.action"),
+                  onPress: () => void requestPermission(),
+                  variant: "primary",
+                }}
+              />
+            ) : (
+              <EmptyState
+                icon="camera"
+                title={t("door.camera.blocked.title")}
+                body={t("door.camera.blocked.body")}
+                action={{
+                  label: t("door.camera.blocked.action"),
+                  onPress: () => void Linking.openSettings(),
+                  variant: "primary",
+                }}
+              />
+            )}
+            {byHand(true)}
+          </View>
+        ) : (
+          <>
+            <View
+              pointerEvents="none"
+              style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space[4] }}
+            >
+              <View
+                style={{
+                  width: guide,
+                  height: guide,
+                  borderRadius: radius.xl,
+                  borderWidth: borderWidth.focus,
+                  borderColor: GUIDE,
+                }}
+              />
+              <Text role="body" tone="onGradient" style={{ textAlign: "center" }}>
+                {t("door.scan.hint")}
+              </Text>
+              {cameraFailed ? <EmptyState title={t("door.camera.error")} /> : null}
+            </View>
+            <View style={{ padding: layout.gutter, alignItems: "center" }}>
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => router.replace("/door/lookup")}
+                hitSlop={space[3]}
+                style={{ minHeight: size.touchTarget, justifyContent: "center" }}
+              >
+                <Text
+                  role="bodyStrong"
+                  tone="onGradient"
+                  style={{ textDecorationLine: "underline" }}
+                >
+                  {t("door.scan.byHand")}
+                </Text>
+              </Pressable>
+            </View>
+          </>
+        )}
+      </SafeAreaView>
       {shown ? <ResultPanel copy={shown} nextLabel={t("door.scan.next")} onNext={next} /> : null}
-    </SafeAreaView>
+    </View>
   );
 }
 

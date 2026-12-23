@@ -29,6 +29,8 @@ function Shell() {
               headerTitleStyle: { color: colors.text },
               headerStyle: { backgroundColor: colors.background },
               headerShadowVisible: false,
+              headerBackButtonDisplayMode: "minimal",
+              headerTitleAlign: "center",
               contentStyle: { backgroundColor: colors.background },
             }}
           >

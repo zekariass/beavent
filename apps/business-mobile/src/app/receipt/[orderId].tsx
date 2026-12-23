@@ -1,9 +1,10 @@
 import type { Schemas } from "@beavent/api-client";
 import type { MessageKey } from "@beavent/i18n";
-import { Banner, Button, Screen, SkeletonRows, useApp } from "@beavent/native";
+import { Banner, Button, Screen, ScreenScroll, SkeletonRows, useApp } from "@beavent/native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 
+import { ActionBar } from "@/components/action-bar";
 import { ReceiptBody } from "@/components/receipt-body";
 import { useLoaded } from "@/hooks/use-loaded";
 import { useWorkspace } from "@/hooks/use-workspace";
@@ -65,17 +66,19 @@ export default function ReceiptScreen() {
   };
 
   return (
-    <Screen edges={[]}>
+    <Screen edges={[]} scroll={false}>
       {title}
-      <ReceiptBody receipt={receipt} />
-      {via ? <Banner tone="success">{t(`receipt.sent.${via}` as MessageKey)}</Banner> : null}
-      {error ? <Banner tone="danger">{error}</Banner> : null}
-      <Button block variant="secondary" loading={busy} label={t("receipt.send")} onPress={send} />
-      <Button
-        block
-        variant="secondary"
-        label={t("refund.title")}
-        onPress={() => router.push(`/refund/${orderId}`)}
+      <ScreenScroll top>
+        <ReceiptBody receipt={receipt} />
+        {via ? <Banner tone="success">{t(`receipt.sent.${via}` as MessageKey)}</Banner> : null}
+        {error ? <Banner tone="danger">{error}</Banner> : null}
+      </ScreenScroll>
+      <ActionBar
+        secondary={{
+          label: t("refund.title"),
+          onPress: () => router.push(`/refund/${orderId}`),
+        }}
+        primary={{ label: t("receipt.send"), loading: busy, onPress: () => void send() }}
       />
     </Screen>
   );
