@@ -31,12 +31,11 @@ export default async function MarketsPage() {
       <Table
         head={[
           t("admin.markets.col.market"),
-          t("admin.markets.col.status"),
           t("admin.markets.col.currency"),
+          t("admin.markets.col.timezone"),
           t("admin.markets.col.languages"),
           t("admin.markets.col.calendar"),
-          t("admin.markets.col.features"),
-          t("admin.markets.col.readiness"),
+          t("admin.markets.col.status"),
         ]}
       >
         {list.items.map((m) => {
@@ -44,32 +43,24 @@ export default async function MarketsPage() {
           return (
             <tr key={m.code}>
               <Cell>
-                {m.name} <span className="bv-type-caption text-fg-muted">{m.code}</span>
-              </Cell>
-              <Cell>
-                <Badge status={m.status} />
-              </Cell>
-              <Cell>{m.currencies.map((c) => c.code).join(", ")}</Cell>
-              <Cell>{m.languages.map((l) => l.code).join(", ")}</Cell>
-              <Cell>{m.displayCalendar}</Cell>
-              <Cell>
-                {Object.entries(m.features ?? {}).map(([code, status]) => (
-                  <p key={code} className="bv-type-caption">
-                    {code}: {status}
-                  </p>
-                ))}
-              </Cell>
-              <Cell>
                 {id ? (
                   <Link
                     href={adminPath(`/markets/${id}`)}
-                    className="inline-flex min-h-12 items-center text-primary hover:underline"
+                    aria-label={t("admin.markets.openMarket", { market: m.name })}
+                    className="text-primary hover:underline"
                   >
-                    {t("admin.markets.open")}
+                    {m.name}
                   </Link>
                 ) : (
-                  <span className="text-fg-muted">—</span>
+                  m.name
                 )}
+              </Cell>
+              <Cell>{m.currencies.map((c) => c.code).join(", ")}</Cell>
+              <Cell>{m.defaultTimezone}</Cell>
+              <Cell>{m.languages.map((l) => l.code).join(", ")}</Cell>
+              <Cell>{m.displayCalendar}</Cell>
+              <Cell>
+                <Badge status={m.status} />
               </Cell>
             </tr>
           );

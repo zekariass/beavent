@@ -58,41 +58,29 @@ export default async function MarketPage({
         </Link>
       </p>
       <PageTitle
-        title={t("admin.readiness.heading", { market: market?.name ?? view.marketCode })}
-        subtitle={t("admin.readiness.subtitle")}
+        title={`${market?.name ?? view.marketCode} · ${
+          MARKET_STATUS_KEYS[view.marketStatus]
+            ? t(MARKET_STATUS_KEYS[view.marketStatus]!)
+            : view.marketStatus
+        }`}
+        subtitle={t("admin.readiness.progress", { met: view.counts.met, total: view.gates.length })}
       />
       {doneKey && (
         <p role="status" className="mb-6 max-w-xl rounded-lg bg-success-subtle p-4 bv-type-body">
           {t(doneKey)}
         </p>
       )}
-      <section aria-labelledby="summary" className="mb-8 flex flex-col gap-3">
-        <h2 id="summary" className="sr-only">
-          {t("admin.readiness.summary")}
-        </h2>
-        <p className="flex flex-wrap items-center gap-3">
-          <Pill tone={ready ? "green" : "amber"}>
-            {ready ? t("admin.readiness.ready") : t("admin.readiness.notReady")}
-          </Pill>
-          <span className="bv-type-body">
-            {t("admin.readiness.counts", {
-              met: view.counts.met,
-              total: view.gates.length,
-            })}
-          </span>
-        </p>
-        <p className="bv-type-caption text-fg-muted">
-          {t("admin.readiness.checkedAt")} <Stamp value={view.evaluatedAt} language={language} />
-        </p>
-      </section>
+      <p className="-mt-4 mb-6 bv-type-caption text-fg-muted">
+        {t("admin.readiness.checkedAt")} <Stamp value={view.evaluatedAt} language={language} />
+      </p>
 
       {!stepUp && <ConfirmPanel what="" text={confirmText(t, t("admin.readiness.stepUpWhat"))} />}
 
       <section aria-labelledby="gates" className="mb-10">
-        <h2 id="gates" className="bv-type-title2 mb-3">
+        <h2 id="gates" className="sr-only">
           {t("admin.readiness.gates")}
         </h2>
-        <ul className="divide-y divide-border border-y border-border">
+        <ul className="max-w-3xl divide-y divide-border border-b border-border">
           {view.gates.map((g) => {
             const status = GATE_STATUS[g.status] ?? GATE_STATUS.UNKNOWN!;
             const nameKey = GATE_NAMES[g.code];
@@ -100,69 +88,76 @@ export default async function MarketPage({
             const canConfirm = stepUp && g.confirmable && g.status === "MANUAL";
             const canWithdraw = stepUp && g.confirmable && g.confirmation;
             return (
-              <li key={g.code} className="flex flex-col gap-2 py-4">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="font-semibold">{nameKey ? t(nameKey) : g.code}</h3>
+              <li key={g.code} className="flex items-start gap-4 py-4">
+                <span className="w-40 shrink-0 pt-0.5">
                   <Pill tone={status.tone}>{t(status.label)}</Pill>
-                </div>
-                <p className="bv-type-body">{g.detail}</p>
-                <dl className="grid gap-x-6 gap-y-1 bv-type-caption text-fg-muted sm:grid-cols-[auto_1fr]">
-                  <dt>{t("admin.readiness.evidence")}</dt>
-                  <dd className="break-words">{g.evidence}</dd>
-                  <dt>{t("admin.readiness.owner")}</dt>
-                  <dd>{g.owner}</dd>
-                  <dt>{t("admin.readiness.reference")}</dt>
-                  <dd>{g.reference}</dd>
-                  {g.confirmation && (
-                    <>
-                      <dt>{t("admin.readiness.confirmed")}</dt>
-                      <dd>
-                        <Stamp value={g.confirmation.checkedAt} language={language} />
-                        <span className="block text-fg">{g.confirmation.note}</span>
-                      </dd>
-                    </>
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <h3 className="bv-type-body font-semibold">{nameKey ? t(nameKey) : g.code}</h3>
+                  <p className="bv-type-caption text-fg-muted">{g.detail}</p>
+                  {g.confirmable && g.status === "NOT_MET" && (
+                    <p className="bv-type-caption text-fg-muted">{t("admin.readiness.fixFirst")}</p>
                   )}
-                </dl>
-                {g.confirmable && g.status === "NOT_MET" && (
-                  <p className="bv-type-caption text-fg-muted">{t("admin.readiness.fixFirst")}</p>
-                )}
-                {(canConfirm || canWithdraw) && (
-                  <div className="flex flex-wrap gap-3">
-                    {canConfirm && (
-                      <ActionDialog
-                        trigger={t("admin.readiness.confirmGate")}
-                        title={t("admin.readiness.confirmTitle", {
-                          gate: nameKey ? t(nameKey) : g.code,
-                        })}
-                        description={askKey ? t(askKey) : t("admin.readiness.confirmBody")}
-                        submitLabel={t("admin.readiness.confirmSubmit")}
-                        cancelLabel={t("admin.cancel")}
-                        action={confirmGate.bind(null, marketId, g.code)}
-                      >
-                        <ReasonField
-                          label={t("admin.readiness.noteLabel")}
-                          hint={t("admin.readiness.noteHint")}
-                          min={3}
-                        />
-                      </ActionDialog>
-                    )}
-                    {canWithdraw && (
-                      <ActionDialog
-                        trigger={t("admin.readiness.withdraw")}
-                        title={t("admin.readiness.withdrawTitle", {
-                          gate: nameKey ? t(nameKey) : g.code,
-                        })}
-                        description={t("admin.readiness.withdrawBody")}
-                        submitLabel={t("admin.readiness.withdrawSubmit")}
-                        cancelLabel={t("admin.cancel")}
-                        tone="danger"
-                        action={withdrawGate.bind(null, marketId, g.code)}
-                      >
-                        <ReasonField label={t("admin.readiness.withdrawReason")} min={3} />
-                      </ActionDialog>
-                    )}
-                  </div>
-                )}
+                  <details className="group">
+                    <summary className="bv-type-label inline-flex min-h-10 cursor-pointer items-center text-primary hover:underline">
+                      {t("admin.readiness.details")}
+                    </summary>
+                    <dl className="grid gap-x-6 gap-y-1 pb-2 bv-type-caption text-fg-muted sm:grid-cols-[auto_1fr]">
+                      <dt>{t("admin.readiness.evidence")}</dt>
+                      <dd className="break-words">{g.evidence}</dd>
+                      <dt>{t("admin.readiness.owner")}</dt>
+                      <dd>{g.owner}</dd>
+                      <dt>{t("admin.readiness.reference")}</dt>
+                      <dd>{g.reference}</dd>
+                      {g.confirmation && (
+                        <>
+                          <dt>{t("admin.readiness.confirmed")}</dt>
+                          <dd>
+                            <Stamp value={g.confirmation.checkedAt} language={language} />
+                            <span className="block text-fg">{g.confirmation.note}</span>
+                          </dd>
+                        </>
+                      )}
+                    </dl>
+                  </details>
+                  {(canConfirm || canWithdraw) && (
+                    <div className="flex flex-wrap gap-3">
+                      {canConfirm && (
+                        <ActionDialog
+                          trigger={t("admin.readiness.confirmGate")}
+                          title={t("admin.readiness.confirmTitle", {
+                            gate: nameKey ? t(nameKey) : g.code,
+                          })}
+                          description={askKey ? t(askKey) : t("admin.readiness.confirmBody")}
+                          submitLabel={t("admin.readiness.confirmSubmit")}
+                          cancelLabel={t("admin.cancel")}
+                          action={confirmGate.bind(null, marketId, g.code)}
+                        >
+                          <ReasonField
+                            label={t("admin.readiness.noteLabel")}
+                            hint={t("admin.readiness.noteHint")}
+                            min={3}
+                          />
+                        </ActionDialog>
+                      )}
+                      {canWithdraw && (
+                        <ActionDialog
+                          trigger={t("admin.readiness.withdraw")}
+                          title={t("admin.readiness.withdrawTitle", {
+                            gate: nameKey ? t(nameKey) : g.code,
+                          })}
+                          description={t("admin.readiness.withdrawBody")}
+                          submitLabel={t("admin.readiness.withdrawSubmit")}
+                          cancelLabel={t("admin.cancel")}
+                          tone="danger"
+                          action={withdrawGate.bind(null, marketId, g.code)}
+                        >
+                          <ReasonField label={t("admin.readiness.withdrawReason")} min={3} />
+                        </ActionDialog>
+                      )}
+                    </div>
+                  )}
+                </div>
               </li>
             );
           })}

@@ -1,5 +1,14 @@
 import Link from "next/link";
-import { Badge, Cell, Empty, NextPage, PageTitle, Table, withParams } from "@/components/ops/ui";
+import {
+  Badge,
+  Cell,
+  Empty,
+  NextPage,
+  PageTitle,
+  SearchForm,
+  Table,
+  withParams,
+} from "@/components/ops/ui";
 import { Stamp } from "@/components/ops/Stamp";
 import { adminPath } from "@/lib/admin-path";
 import { adminT } from "@/lib/ops/language";
@@ -29,21 +38,13 @@ export default async function PeoplePage({ searchParams }: PageProps<"/ops-conso
   return (
     <>
       <PageTitle title={t("admin.people.title")} subtitle={t("admin.people.subtitle")} />
-      <form className="mb-4 flex flex-wrap gap-2" role="search">
-        <label className="sr-only" htmlFor="people-q">
-          {t("admin.people.searchLabel")}
-        </label>
-        <input
-          id="people-q"
-          name="q"
-          defaultValue={q}
-          placeholder={t("admin.people.placeholder")}
-          className="min-h-12 w-full max-w-md rounded-lg border border-border-strong bg-surface-raised px-4 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-        />
-        <button className="min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90">
-          {t("admin.people.search")}
-        </button>
-      </form>
+      <SearchForm
+        id="people-q"
+        name="q"
+        value={q}
+        placeholder={t("admin.people.placeholder")}
+        button={t("admin.people.search")}
+      />
       <p className="mb-4 bv-type-caption text-fg-muted">{t("admin.people.audited")}</p>
       {searched && !result && (
         <p role="alert" className="mb-4 bv-type-label text-danger">

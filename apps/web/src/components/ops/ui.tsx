@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/Icon";
 import type { ReactNode } from "react";
 
 export function PageTitle({ title, subtitle }: { title: string; subtitle?: ReactNode }) {
@@ -126,26 +127,36 @@ export function NextPage({ href }: { href: string | null }) {
   ) : null;
 }
 
+/** The search bar of a list (Figma A-15): a tinted bar with the search icon, the field, and a quiet button. */
 export function SearchForm({
   name,
   value,
   placeholder,
+  button = "Search",
+  id,
 }: {
   name: string;
   value?: string;
   placeholder: string;
+  button?: string;
+  id?: string;
 }) {
   return (
-    <form role="search" className="mb-6 flex gap-2">
+    <form
+      role="search"
+      className="mb-6 flex max-w-3xl items-center gap-3 rounded-xl bg-surface py-1.5 ps-4 pe-1.5 focus-within:outline-2 focus-within:outline-focus"
+    >
+      <Icon name="search" size={20} className="shrink-0 text-fg-muted" />
       <input
+        id={id}
         name={name}
         defaultValue={value}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="min-h-12 w-full max-w-md rounded-lg border border-border-strong bg-surface-raised px-4 text-base outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+        className="bv-type-body min-h-11 w-full min-w-0 bg-transparent outline-none placeholder:text-fg-muted"
       />
-      <button className="inline-flex min-h-12 items-center rounded-lg border border-border-strong bg-surface-raised px-5 font-semibold hover:bg-surface">
-        Search
+      <button className="bv-type-label inline-flex min-h-11 shrink-0 items-center rounded-lg border border-border-strong bg-surface-raised px-4 hover:bg-surface-pressed">
+        {button}
       </button>
     </form>
   );
