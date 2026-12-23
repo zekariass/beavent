@@ -9,12 +9,22 @@ import { actingClient, proofFrom, stepUpNeeded } from "@/lib/business/step-up";
 // Door devices and staff of one event (W-BC-26). Pairing codes are shown once, in the answer that makes them.
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
+/** Whole minutes from now, at least one (the page is rendered by the browser, so the server says it). */
+const minutesUntil = (iso: string) =>
+  Math.max(1, Math.round((Date.parse(iso) - Date.now()) / 60000));
+
 const page = (language: string, orgId: string) => `/${language}/business/o/${orgId}/door`;
 
 export interface PairState {
   error?: string;
   /** The code to type on the phone, shown once. */
-  code?: { deviceId: string; gate: string; pairingCode: string; expiresAt: string };
+  code?: {
+    deviceId: string;
+    gate: string;
+    pairingCode: string;
+    expiresAt: string;
+    minutes: number;
+  };
 }
 
 /** Registers a phone for the event (or one date of it) and answers with its one-time pairing code. */
@@ -49,6 +59,7 @@ export async function registerDevice(
       gate: data.device.gateName ?? data.device.name,
       pairingCode: data.pairingCode,
       expiresAt: data.pairingExpiresAt,
+      minutes: minutesUntil(data.pairingExpiresAt),
     },
   };
 }
@@ -74,6 +85,7 @@ export async function newPairingCode(
       gate: data.device.gateName ?? data.device.name,
       pairingCode: data.pairingCode,
       expiresAt: data.pairingExpiresAt,
+      minutes: minutesUntil(data.pairingExpiresAt),
     },
   };
 }

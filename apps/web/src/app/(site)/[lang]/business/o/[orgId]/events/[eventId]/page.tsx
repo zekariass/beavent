@@ -8,7 +8,6 @@ import { deleteEvent, deleteTicketType, releaseHold, withdrawEvent } from "../ac
 import { whenText } from "../when";
 import {
   CheckRow,
-  Chevron,
   Notice,
   StatusLabel,
   formatPrice,
@@ -428,10 +427,8 @@ export default async function EventPage({
     const dayTime = (instant: string) =>
       `${formatDualDate(instant, prefs, { year: false }).primary}, ${hhmm(instant, zone)}`;
     const salesText = (x: (typeof types)[number]) => {
-      if (x.salesEndAt && Date.parse(x.salesEndAt) < Date.now())
-        return t("portal.events.tickets.salesEnded");
-      const starts =
-        x.salesStartAt && Date.parse(x.salesStartAt) > Date.now() ? x.salesStartAt : "";
+      if (x.salesEndAt && !isUpcoming(x.salesEndAt)) return t("portal.events.tickets.salesEnded");
+      const starts = x.salesStartAt && isUpcoming(x.salesStartAt) ? x.salesStartAt : "";
       if (starts && x.salesEndAt)
         return t("portal.events.tickets.salesBetween", {
           from: dayTime(starts),

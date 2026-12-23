@@ -11,6 +11,8 @@ import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
 import { DoorDevices, type DeviceRow } from "./DoorDevices";
 import { DoorStaff, type AssignmentRow } from "./DoorStaff";
+/** Read once per request, outside the component. */
+const nowMs = () => Date.now();
 
 /** Door devices and staff (W-BC-26): pick an event and a date, pair phones for scanning, and choose who works the door. */
 export default async function DoorPage({
@@ -89,7 +91,7 @@ export default async function DoorPage({
       : null,
   ]);
   const dateOf = new Map(dates.map((d) => [d.occurrenceId, dateText(d.startsAt)]));
-  const now = Date.now();
+  const now = nowMs();
   const lastSeen = (iso?: string) => {
     if (!iso) return t("doorStaff.lastSeen.never");
     const minutes = Math.round((now - new Date(iso).getTime()) / 60000);

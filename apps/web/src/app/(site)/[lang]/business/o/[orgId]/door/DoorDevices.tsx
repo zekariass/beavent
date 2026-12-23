@@ -93,7 +93,6 @@ export function DoorDevices({
   // Partner tools keep the 24-hour clock (doc 06 §2.1).
   const ends = (iso: string) => ({
     time: ((z) => formatStandardTime(z.hour, z.minute))(zoned(iso, timezone)),
-    minutes: Math.max(1, Math.round((new Date(iso).getTime() - Date.now()) / 60000)),
   });
 
   return (
@@ -119,7 +118,7 @@ export function DoorDevices({
               <p className="bv-type-caption text-fg-muted">
                 {t("doorStaff.pair.codeBody", {
                   time: ends(visible.expiresAt).time,
-                  minutes: ends(visible.expiresAt).minutes,
+                  minutes: visible.minutes,
                 })}
               </p>
               <div className="flex flex-wrap gap-3">
