@@ -1,6 +1,6 @@
 import { formatDualDate, type DisplayPreferences } from "@beavent/calendar";
 
-import { staffDualTime } from "@/lib/clock";
+import { staffDualTime } from "./clock.ts";
 
 /** The zone door dates are shown in when the API did not name one (G13: the door device endpoints carry none). */
 export const DEFAULT_ZONE = "Africa/Addis_Ababa";

@@ -3,7 +3,7 @@
 // before staff names were kept has no name, a phone offline may not know it, and a gate may be unnamed.
 import type { DisplayPreferences } from "@beavent/calendar";
 
-import { staffDualTime } from "@/lib/clock";
+import { staffDualTime } from "../lib/clock.ts";
 import type { MessageKey, Translate } from "@beavent/i18n";
 
 import type { EarlierAdmission } from "./types.ts";

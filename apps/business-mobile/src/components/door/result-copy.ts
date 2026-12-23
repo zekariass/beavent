@@ -1,6 +1,6 @@
 import type { DisplayPreferences } from "@beavent/calendar";
 
-import { staffDualTime } from "@/lib/clock";
+import { staffDualTime } from "../../lib/clock.ts";
 import { localized, type Language, type MessageKey, type Translate } from "@beavent/i18n";
 
 import { opensAt } from "@/door/decide";
