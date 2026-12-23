@@ -36,22 +36,24 @@ export default async function PayLinkPage({
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path={`/pay/${token}`} />
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
-        <PayLink
-          language={language}
-          token={token}
-          outcome={outcome}
-          initial={link}
-          when={
-            link.startsAt
-              ? {
-                  date: formatDualDate(link.startsAt, prefs, { weekday: true }),
-                  time: formatDualTime(link.startsAt, prefs),
-                }
-              : null
-          }
-          until={link.expiresAt ? formatDualTime(link.expiresAt, prefs).primary : ""}
-        />
+      <main className="bv-column max-w-lg flex flex-1 flex-col justify-center py-12">
+        <div className="flex flex-col gap-6 rounded-xl border border-border bg-surface-raised p-6 sm:p-8">
+          <PayLink
+            language={language}
+            token={token}
+            outcome={outcome}
+            initial={link}
+            when={
+              link.startsAt
+                ? {
+                    date: formatDualDate(link.startsAt, prefs, { weekday: true }),
+                    time: formatDualTime(link.startsAt, prefs),
+                  }
+                : null
+            }
+            until={link.expiresAt ? formatDualTime(link.expiresAt, prefs).primary : ""}
+          />
+        </div>
       </main>
     </div>
   );

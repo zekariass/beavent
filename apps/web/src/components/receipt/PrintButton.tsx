@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Icon } from "@/components/Icon";
 
 /**
  * Prints the page in the light theme whatever the screen uses (a dark page prints as pale text on white paper): the theme
@@ -29,8 +30,9 @@ export function PrintButton({ label }: { label: string }) {
     <button
       type="button"
       onClick={() => window.print()}
-      className="bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus print:hidden"
+      className="bv-type-label inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-border-strong bg-surface-raised px-5 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus print:hidden"
     >
+      <Icon name="download" size={18} />
       {label}
     </button>
   );

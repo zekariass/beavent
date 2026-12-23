@@ -31,7 +31,7 @@ export default async function WaitlistPage({
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path={`/b/${business}/${location}/waitlist`} />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
+      <main className="bv-column flex flex-1 flex-col gap-6 py-6">
         <Link
           href={`/${language}/b/${business}/${location}/book`}
           className="bv-type-label inline-flex min-h-12 items-center self-start text-fg-muted hover:text-fg"
@@ -39,7 +39,7 @@ export default async function WaitlistPage({
           ‹ {venue.businessName}
         </Link>
         <div className="flex flex-col gap-2">
-          <h1 className="bv-type-title1 text-fg">{t("waitlist.title")}</h1>
+          <h1 className="bv-display-m">{t("waitlist.title")}</h1>
           <p className="bv-type-body text-fg-muted">{t("waitlist.intro")}</p>
         </div>
         <WaitlistJoin

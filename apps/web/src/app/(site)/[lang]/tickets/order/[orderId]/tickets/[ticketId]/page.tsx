@@ -33,12 +33,12 @@ export default async function GuestTicketPage({
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path={`/tickets/order/${orderId}/tickets/${ticketId}`} />
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
+      <main className="bv-column flex flex-1 flex-col gap-6 py-6">
         {ticket ? (
           <TicketScreen language={language} ticket={ticket} mode="guest" backHref={back} />
         ) : (
           <section className="flex flex-col gap-3">
-            <h1 className="bv-type-title1 text-fg">{t("events.tickets.guest.error.title")}</h1>
+            <h1 className="bv-display-m">{t("events.tickets.guest.error.title")}</h1>
             <p className="bv-type-body text-fg-muted">{t("events.tickets.guest.error.body")}</p>
             <Link href={back} className={`${primaryClass} self-start`}>
               {t("events.tickets.title")}
