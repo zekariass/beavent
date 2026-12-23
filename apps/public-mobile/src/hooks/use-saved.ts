@@ -1,4 +1,4 @@
-import { useApp } from "@beavent/native";
+import { useApp, useToast } from "@beavent/native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 
@@ -7,8 +7,9 @@ import { useCallback, useState } from "react";
  * view. Signed out, a heart opens the sign-in (DD10); the person taps it again once they are in.
  */
 export function useSaved() {
-  const { api, signedIn } = useApp();
+  const { api, signedIn, t } = useApp();
   const router = useRouter();
+  const toast = useToast();
   const [ids, setIds] = useState<Set<string>>(new Set());
 
   useFocusEffect(
@@ -33,14 +34,8 @@ export function useSaved() {
 
   const isSaved = (locationId: string | undefined) => (locationId ? ids.has(locationId) : false);
 
-  /** Saves or unsaves at once and goes back if the request failed. */
-  const toggle = (locationId: string | undefined) => {
-    if (!locationId) return;
-    if (!signedIn) {
-      router.push("/sign-in");
-      return;
-    }
-    const next = !ids.has(locationId);
+  /** Saves (`next`) or unsaves at once and goes back if the request failed. */
+  const set = (locationId: string, next: boolean, quiet = false) => {
     const apply = (on: boolean) =>
       setIds((current) => {
         const copy = new Set(current);
@@ -49,6 +44,14 @@ export function useSaved() {
         return copy;
       });
     apply(next);
+    // Saving is said in a toast; taking a place off the list can be undone from it.
+    if (!quiet) {
+      if (next) toast.show(t("saved.added"));
+      else
+        toast.show(t("saved.ev.removed"), {
+          action: { label: t("saved.ev.undo"), onPress: () => set(locationId, true, true) },
+        });
+    }
     const params = { params: { path: { locationId } } };
     (next
       ? api.PUT("/v1/me/saved/locations/{locationId}", params)
@@ -56,6 +59,15 @@ export function useSaved() {
     )
       .then(({ response }) => !response.ok && apply(!next))
       .catch(() => apply(!next));
+  };
+
+  const toggle = (locationId: string | undefined) => {
+    if (!locationId) return;
+    if (!signedIn) {
+      router.push("/sign-in");
+      return;
+    }
+    set(locationId, !ids.has(locationId));
   };
 
   return { signedIn, isSaved, toggle };

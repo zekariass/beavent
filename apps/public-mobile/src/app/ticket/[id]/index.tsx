@@ -12,6 +12,7 @@ import {
   Text,
   openWeb,
   useApp,
+  useToast,
 } from "@beavent/native";
 import { color, radius, space } from "@beavent/ui";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
@@ -38,6 +39,7 @@ export default function TicketPassScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, language, display, signedIn, api } = useApp();
   const router = useRouter();
+  const toast = useToast();
   const pass = usePass(id);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -132,8 +134,10 @@ export default function TicketPassScreen() {
       const { data } = await api.POST("/v1/me/ticket-transfers/{transferId}/cancel", {
         params: { path: { transferId: waiting.id } },
       });
-      if (data) pass.refresh();
-      else setProblem(t("events.transfer.error.generic"));
+      if (data) {
+        pass.refresh();
+        toast.show(t("events.transfer.cancelled"));
+      } else setProblem(t("events.transfer.error.generic"));
     } catch {
       setProblem(t("events.transfer.offline"));
     } finally {

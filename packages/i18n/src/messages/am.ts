@@ -3706,4 +3706,15 @@ export const am: Catalogue = {
   "help.q.phone": "የምገባበትን ስልክ ቁጥር መቀየር",
   "help.a.phone":
     "ወደ መለያ ከዚያም ስልክ ቁጥር ይሂዱ። ወደ አዲሱ ቁጥር ኮድ እንልካለን። ከለወጡ በኋላ ሌሎች መሣሪያዎች ይወጣሉ፤ አዲስ ኮድ የሚፈልጉ ተግባራት ለ24 ሰዓት ይቆማሉ።",
+
+  // Toasts and states.
+  "account.change.codeTitle": "ኮዱን ያስገቡ",
+  "saved.added": "ወደ ዝርዝርዎ ተቀምጧል",
+  "inbox.allRead": "ሁሉም መልዕክቶች እንደተነበቡ ተደርገዋል",
+  "inbox.removed": "መልዕክቱ ተወግዷል",
+  "account.devices.signedOut": "ከ{device} ወጥተዋል",
+  "account.devices.signedOutOthers": "ከሁሉም ሌሎች መሣሪያዎች ወጥተዋል",
+  "events.transfer.sentToast": "ትኬቱ ወደ {to} ተልኳል",
+  "events.transfer.cancelled": "ዝውውሩ ተሰርዟል። ትኬቱ እንደገና የእርስዎ ነው።",
+  "waitlist.declined": "ተላልፏል። አሁንም በተጠባባቂ ዝርዝር ላይ ነዎት።",
 };

@@ -3887,6 +3887,17 @@ export const en = {
   "help.q.phone": "Changing the phone number I sign in with",
   "help.a.phone":
     "Go to Account, then Phone number. We send a code to the new number. After the change, other devices are signed out and actions that need a fresh code are paused for 24 hours.",
+
+  // Toasts and states.
+  "account.change.codeTitle": "Enter the code",
+  "saved.added": "Saved to your list",
+  "inbox.allRead": "All messages marked as read",
+  "inbox.removed": "Message removed",
+  "account.devices.signedOut": "Signed out of {device}",
+  "account.devices.signedOutOthers": "Signed out of all other devices",
+  "events.transfer.sentToast": "Ticket sent to {to}",
+  "events.transfer.cancelled": "Transfer cancelled. The ticket is yours again.",
+  "waitlist.declined": "Passed on. You are still on the waitlist.",
 } as const;
 
 export type MessageKey = keyof typeof en;
