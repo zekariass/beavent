@@ -40,7 +40,7 @@ categories:
         required: false
         schema:
           type: string
-          enum: [BUSINESS, SERVICE, EVENT, PRODUCT]
+          enum: [BUSINESS, SERVICE, EVENT, PRODUCT, VENDOR]
     responses:
       '200':
         description: Categories.

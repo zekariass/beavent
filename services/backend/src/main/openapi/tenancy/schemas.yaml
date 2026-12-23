@@ -20,6 +20,7 @@ Capability:
     - AI_CONCIERGE
     - BOX_OFFICE
     - PUBLIC_API
+    - VENDOR
 OrganizationCreate:
   type: object
   required: [displayName, kind, primaryCategoryId, defaultLanguage]

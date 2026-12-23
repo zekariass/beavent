@@ -93,6 +93,9 @@ class PaymentsService implements Payments {
                     .set(PAYMENT_SCHEDULE.AMOUNT_MINOR, i.amountMinor())
                     .set(PAYMENT_SCHEDULE.CURRENCY_CODE, currency)
                     .set(PAYMENT_SCHEDULE.COLLECT_AT, i.collectAt())
+                    .set(
+                            PAYMENT_SCHEDULE.DUE_AT,
+                            i.dueAt() == null ? null : i.dueAt().atOffset(ZoneOffset.UTC))
                     .execute();
         }
     }

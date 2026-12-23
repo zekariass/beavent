@@ -231,7 +231,9 @@ class RefundService implements Refunds {
         // An event the organizer cancelled or moved is the business's doing, whoever asks for the money.
         boolean eventChange =
                 terms.reason().equals("EVENT_CANCELLED") || terms.reason().equals("EVENT_POSTPONED");
-        String feeCause = terms.reason().equals("APPOINTMENT_CANCELLED") || eventChange
+        String feeCause = terms.reason().equals("APPOINTMENT_CANCELLED")
+                        || terms.reason().equals("VENDOR_BOOKING_CANCELLED")
+                        || eventChange
                 ? switch (eventChange ? "ORGANIZATION" : terms.requestedBy()) {
                     case "CUSTOMER" -> FeeReturns.CUSTOMER_CANCELLED;
                     case "ORGANIZATION", "PLATFORM" -> FeeReturns.BUSINESS_CANCELLED;

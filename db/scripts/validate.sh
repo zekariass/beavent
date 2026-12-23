@@ -84,7 +84,7 @@ psql -X -d "$DB" -Atc "
       || ' schemas=' || count(distinct n.nspname)
   from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname in ('platform','ref','iam','tenant','team','catalog','crm','events','commerce','scheduling',
-                      'retention','stock','payments','ledger','billing','fiscal','marketing','comms','discovery','trust')"
+                      'retention','stock','payments','ledger','billing','fiscal','marketing','comms','discovery','trust','vendors')"
 
 if compgen -G "$ROOT/db/tests/*.sql" > /dev/null; then
   echo "tests:"

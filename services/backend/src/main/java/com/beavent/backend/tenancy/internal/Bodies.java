@@ -30,7 +30,7 @@ public final class Bodies {
             "BUSINESS|INDEPENDENT_PROFESSIONAL|EVENT_ORGANIZER|VENUE_OPERATOR|NON_PROFIT|COMMUNITY_GROUP";
     public static final String CAPABILITY = "APPOINTMENTS|CLASSES|EVENTS|RESERVED_SEATING|RETAIL|ONLINE_STORE"
             + "|AT_HOME_SERVICES|GIFT_CARDS|MEMBERSHIPS|PACKAGES|LOYALTY|MARKETING|TEAM_PAY|AI_CONCIERGE|BOX_OFFICE"
-            + "|PUBLIC_API";
+            + "|PUBLIC_API|VENDOR";
     public static final String TIME = "^([01][0-9]|2[0-3]):[0-5][0-9]$";
 
     public record Items<T>(List<T> items) {}

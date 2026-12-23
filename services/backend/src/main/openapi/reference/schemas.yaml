@@ -98,7 +98,7 @@ Category:
       $ref: ../common/schemas.yaml#/Uuid
     kind:
       type: string
-      enum: [BUSINESS, SERVICE, EVENT, PRODUCT]
+      enum: [BUSINESS, SERVICE, EVENT, PRODUCT, VENDOR]
     vertical:
       type: string
     code:

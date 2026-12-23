@@ -6,7 +6,7 @@ DO $$
 DECLARE
   v text;
   app_schemas text[] := ARRAY['platform','ref','iam','tenant','team','catalog','crm','events','commerce','scheduling',
-                              'retention','stock','payments','ledger','billing','fiscal','marketing','comms','discovery','trust'];
+                              'retention','stock','payments','ledger','billing','fiscal','marketing','comms','discovery','trust','vendors'];
   -- org_id tables intentionally without tenant RLS (the app role has no write access, or they have bespoke policies
   -- defined on other columns). Must match the `excluded` list in V1_90__security.sql minus those with bespoke RLS.
   rls_exempt text[] := ARRAY['platform.outbox','platform.audit_log','platform.feature_flag_overrides','discovery.listings',

@@ -475,7 +475,7 @@ class ListingSearch implements Search {
         List<CategoryHit> categories = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
         for (Record r : transactions.execute(status -> dsl.resultQuery(
-                        "SELECT code, kind, name_i18n FROM ref.categories WHERE is_active"
+                        "SELECT code, kind, name_i18n FROM ref.categories WHERE is_active AND kind <> 'VENDOR'"
                                 + " ORDER BY CASE kind WHEN 'SERVICE' THEN 0 WHEN 'EVENT' THEN 1 ELSE 2 END, sort_order")
                 .fetch())) {
             Map<String, String> name = text(r.get("name_i18n", JSONB.class));

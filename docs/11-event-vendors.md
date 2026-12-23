@@ -2,7 +2,7 @@
 
 **Status:** built on 23 Dec 2026 (backend only; the screens are another lane). **Design source:** Figma file
 `ttcEyPmF5esNsfsCeNl0s0`, page "Proposal · Event vendors", frames V-01 to V-10. **Schema:**
-[`V9_20__event_vendors.sql`](../db/migration/V10_01__event_vendors.sql). **Code:** `services/backend/.../vendors/`.
+[`V9_20__event_vendors.sql`](../db/migration/V9_20__event_vendors.sql). **Code:** `services/backend/.../vendors/`.
 **Contract:** `services/backend/src/main/openapi/vendors/`.
 
 A customer planning a wedding, graduation, birthday or company day asks a few caterers (or florists, photographers…)

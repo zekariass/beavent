@@ -27,8 +27,11 @@ import org.springframework.stereotype.Component;
 @Component
 class FeeRules implements Fees {
 
-    /** Charged on orders when placed; the new-client commission waits for a completed visit (docs/04 §11). */
-    private static final Set<String> ORDER_FEES = Set.of("BOOKING_FEE", "TICKET_SERVICE_FEE", "PAYMENT_PROCESSING");
+    /**
+     * Charged on orders when placed (the vendor commission on the whole quote, docs/11 §3); the new-client commission
+     * waits for a completed visit (docs/04 §11).
+     */
+    private static final Set<String> ORDER_FEES = Set.of("BOOKING_FEE", "TICKET_SERVICE_FEE", "PAYMENT_PROCESSING", "VENDOR_COMMISSION");
 
     private final DSLContext dsl;
 

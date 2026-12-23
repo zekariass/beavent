@@ -126,7 +126,7 @@ tasks.named('generateJooqClasses') {
 	// Outside com.beavent.backend so Spring Modulith does not treat generated code as an application module.
 	basePackageName = 'com.beavent.db'
 	schemas = ['platform', 'ref', 'iam', 'tenant', 'team', 'catalog', 'crm', 'events', 'commerce', 'scheduling',
-			'retention', 'stock', 'payments', 'ledger', 'billing', 'fiscal', 'marketing', 'comms', 'discovery', 'trust']
+			'retention', 'stock', 'payments', 'ledger', 'billing', 'fiscal', 'marketing', 'comms', 'discovery', 'trust', 'vendors']
 	migrationLocations.set([new dev.monosoul.jooq.migration.MigrationLocation.Filesystem(files("${rootDir}/../../db/migration"))])
 	outputDirectory = layout.buildDirectory.dir('generated-jooq')
 	flywayProperties.put('flyway.placeholderReplacement', 'false')
