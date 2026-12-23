@@ -1,7 +1,8 @@
 import {
   defaultDisplayPreferences,
+  formatClock,
   formatDualDate,
-  formatStandardTime,
+  toEthiopianTime,
   zoned,
 } from "@beavent/calendar";
 import {
@@ -9,6 +10,7 @@ import {
   Button,
   Chip,
   EmptyState,
+  IconButton,
   Screen,
   ScreenTitle,
   Section,
@@ -24,7 +26,6 @@ import { useCallback, useState } from "react";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 
 import { ClassRow, classTitle, useClassFacts, type ClassDate } from "@/components/class-row";
-import { DayStrip } from "@/components/day-strip";
 import { ProblemState } from "@/components/problem-state";
 import { useClockText, useRange, useServiceName } from "@/components/visit";
 import { VisitRow, staffNames } from "@/components/visit-row";
@@ -58,11 +59,6 @@ export default function CalendarScreen() {
   const calendar = useCalendar(workspace, from, to);
   const clockText = useClockText(zone);
   const prefs = defaultDisplayPreferences(calendarLanguage(language), zone);
-  const label = (d: string) => {
-    const [y, m, day] = d.split("-").map(Number) as [number, number, number];
-    const text = formatDualDate({ year: y, month: m, day }, prefs, { weekday: true });
-    return `${text.primary} · ${text.secondary}`;
-  };
   const title = (() => {
     const [y, m, day] = from.split("-").map(Number) as [number, number, number];
     return formatDualDate({ year: y, month: m, day }, prefs, { weekday: true });
@@ -94,131 +90,134 @@ export default function CalendarScreen() {
 
   return (
     <Screen inTabs>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: space[3],
-        }}
-      >
-        <ScreenTitle>{t("nav.calendar")}</ScreenTitle>
-        {workspace.state === "ready" ? (
-          <Button
-            size="sm"
-            variant="secondary"
-            label={t("mobile.today.walkIn")}
-            onPress={() => router.push("/walk-in")}
-          />
-        ) : null}
-      </View>
-      {workspace.state === "signed-out" ? (
-        <SignInPanel />
-      ) : workspace.state === "error" ? (
-        <ProblemState
-          title={t("mobile.calendar.errorTitle")}
-          body={t("mobile.calendar.errorBody")}
-          retryLabel={t("action.retry")}
-          onRetry={() => setAttempt((n) => n + 1)}
-        />
-      ) : workspace.state === "no-businesses" ? (
-        <EmptyState title={t("mobile.schedule.noBusinesses")} />
-      ) : (
-        <>
-          <View style={{ flexDirection: "row", gap: space[2] }}>
-            {(["day", "week"] as const).map((v) => (
-              <Chip
-                key={v}
-                selected={view === v}
-                label={t(v === "day" ? "mobile.calendar.day" : "mobile.calendar.week")}
-                onPress={() => setView(v)}
-              />
-            ))}
-          </View>
-          <DayStrip date={date} today={today} addDays={addDays} label={label} onChange={setDate} />
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
-            <Button
-              size="sm"
-              variant="secondary"
-              label="‹"
-              accessibilityLabel={t("portal.calendar.previous")}
+      <View style={{ gap: space[3] }}>
+        {workspace.state === "ready" || workspace.state === "loading" ? (
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: space[2],
+            }}
+          >
+            <IconButton
+              variant="plain"
+              icon="chevronBack"
+              label={t("portal.calendar.previous")}
               onPress={() => setDate(addDays(date, -step))}
             />
-            <View style={{ flex: 1, alignItems: "center" }}>
-              <Text role="label">{title.primary}</Text>
+            <View style={{ flexShrink: 1, gap: space[0.5] }}>
+              <Text role="title2" accessibilityRole="header" numeric>
+                {title.primary}
+              </Text>
               <Text role="caption" tone="muted">
                 {title.secondary}
               </Text>
             </View>
-            <Button
-              size="sm"
-              variant="secondary"
-              label="›"
-              accessibilityLabel={t("portal.calendar.next")}
+            <IconButton
+              variant="plain"
+              icon="chevron"
+              label={t("portal.calendar.next")}
               onPress={() => setDate(addDays(date, step))}
             />
-          </View>
-          {date !== today ? (
-            <View style={{ alignSelf: "center" }}>
-              <Button
-                size="sm"
-                variant="tertiary"
-                label={t("portal.calendar.today")}
-                onPress={() => setDate(today)}
-              />
+            <View style={{ flex: 1 }} />
+            <View style={{ flexDirection: "row", gap: space[2] }}>
+              {(["day", "week"] as const).map((v) => (
+                <Chip
+                  key={v}
+                  selected={view === v}
+                  label={t(v === "day" ? "mobile.calendar.day" : "mobile.calendar.week")}
+                  onPress={() => setView(v)}
+                />
+              ))}
             </View>
-          ) : null}
-          {savedShown && calendar.saved ? (
-            <Banner tone="warning">
-              {t("mobile.calendar.savedBanner", { time: clockText(calendar.saved.at) })}
-            </Banner>
-          ) : calendar.problem && calendar.data ? (
-            <Banner tone="warning">
-              {t("mobile.today.stale", { time: clockText(calendar.at ?? now) })}
-            </Banner>
-          ) : null}
-          {waitingForFirst ? (
-            <SkeletonRows count={5} />
-          ) : failed ? (
-            <ProblemState
-              title={t("mobile.calendar.errorTitle")}
-              body={
-                calendar.problem === "offline" ? t("error.offline") : t("mobile.calendar.errorBody")
-              }
-              retryLabel={t("action.retry")}
-              onRetry={() => {
-                setShowSaved(false);
-                calendar.reload();
-              }}
-              {...(calendar.saved
-                ? {
-                    alt: {
-                      label: t("mobile.calendar.savedView"),
-                      onPress: () => setShowSaved(true),
-                    },
-                    caption: t("mobile.calendar.updated", {
-                      time: clockText(calendar.saved.at),
-                    }),
-                  }
-                : {})}
+          </View>
+        ) : (
+          <ScreenTitle>{t("nav.calendar")}</ScreenTitle>
+        )}
+        {date !== today && workspace.state === "ready" ? (
+          <View style={{ alignSelf: "flex-start" }}>
+            <Button
+              size="sm"
+              variant="tertiary"
+              label={t("portal.calendar.today")}
+              onPress={() => setDate(today)}
             />
-          ) : calendar.problem === "forbidden" ? (
-            <Banner tone="info">{t("mobile.today.noCalendar")}</Banner>
-          ) : shown && view === "day" ? (
-            <DayGrid calendar={shown} zone={zone} today={today} now={now} onOpenClass={openClass} />
-          ) : shown ? (
-            <WeekList
-              calendar={shown}
-              zone={zone}
-              onOpenClass={openClass}
-              onOpenDay={(d) => {
-                setDate(d);
-                setView("day");
-              }}
-            />
-          ) : null}
-        </>
-      )}
+          </View>
+        ) : null}
+        {workspace.state === "signed-out" ? (
+          <SignInPanel />
+        ) : workspace.state === "error" ? (
+          <ProblemState
+            title={t("mobile.calendar.errorTitle")}
+            body={t("mobile.calendar.errorBody")}
+            retryLabel={t("action.retry")}
+            onRetry={() => setAttempt((n) => n + 1)}
+          />
+        ) : workspace.state === "no-businesses" ? (
+          <EmptyState title={t("mobile.schedule.noBusinesses")} />
+        ) : (
+          <>
+            {savedShown && calendar.saved ? (
+              <Banner tone="warning">
+                {t("mobile.calendar.savedBanner", { time: clockText(calendar.saved.at) })}
+              </Banner>
+            ) : calendar.problem && calendar.data ? (
+              <Banner tone="warning">
+                {t("mobile.today.stale", { time: clockText(calendar.at ?? now) })}
+              </Banner>
+            ) : null}
+            {waitingForFirst ? (
+              <SkeletonRows count={5} />
+            ) : failed ? (
+              <ProblemState
+                title={t("mobile.calendar.errorTitle")}
+                body={
+                  calendar.problem === "offline"
+                    ? t("error.offline")
+                    : t("mobile.calendar.errorBody")
+                }
+                retryLabel={t("action.retry")}
+                onRetry={() => {
+                  setShowSaved(false);
+                  calendar.reload();
+                }}
+                {...(calendar.saved
+                  ? {
+                      alt: {
+                        label: t("mobile.calendar.savedView"),
+                        onPress: () => setShowSaved(true),
+                      },
+                      caption: t("mobile.calendar.updated", {
+                        time: clockText(calendar.saved.at),
+                      }),
+                    }
+                  : {})}
+              />
+            ) : calendar.problem === "forbidden" ? (
+              <Banner tone="info">{t("mobile.today.noCalendar")}</Banner>
+            ) : shown && view === "day" ? (
+              <DayGrid
+                calendar={shown}
+                zone={zone}
+                today={today}
+                now={now}
+                onOpenClass={openClass}
+              />
+            ) : shown ? (
+              <WeekList
+                calendar={shown}
+                zone={zone}
+                onOpenClass={openClass}
+                onOpenDay={(d) => {
+                  setDate(d);
+                  setView("day");
+                }}
+              />
+            ) : null}
+          </>
+        )}
+      </View>
     </Screen>
   );
 }
@@ -334,7 +333,7 @@ function DayGrid({
   // A block under an hour has room for the time and the name only: a third line would be cut off (Ge'ez needs more room).
   const tallEnough = (a: string, b: string) => span(a, b) >= 60 * PX;
   const hours = Array.from({ length: (last - first) / 60 }, (_, i) => first + i * 60);
-  const available = Math.min(width, layout.maxContentWidth) - layout.gutter * 2 - 48;
+  const available = Math.min(width, layout.maxContentWidth) - layout.gutter * 2 - 56;
   // Two people side by side on a phone (scroll for more); one person fills the width.
   const columnWidth = calendar.staff.length === 1 ? available : Math.max(140, available / 2);
   // The current time, on today only and only inside the hours shown.
@@ -354,17 +353,33 @@ function DayGrid({
         </Text>
       ) : null}
       <View style={{ flexDirection: "row" }}>
-        <View style={{ width: 48, paddingTop: 40 }}>
+        <View style={{ width: 56, paddingTop: 40 }}>
           <View style={{ height: (last - first) * PX }}>
-            {hours.map((h) => (
-              <Text
-                key={h}
-                role="caption"
-                tone="muted"
-                style={{ position: "absolute", top: (h - first) * PX - 8 }}
+            {nowTop !== null ? (
+              <View
+                style={{
+                  position: "absolute",
+                  top: nowTop - 8,
+                  start: 0,
+                  end: 0,
+                  zIndex: 1,
+                  backgroundColor: colors.background,
+                }}
               >
-                {formatStandardTime(Math.floor(h / 60), 0)}
-              </Text>
+                <Text role="caption" tone="danger">
+                  {t("mobile.today.now")}
+                </Text>
+              </View>
+            ) : null}
+            {hours.map((h) => (
+              <View key={h} style={{ position: "absolute", top: (h - first) * PX - 8 }}>
+                <Text role="caption" numeric>
+                  {formatClock(Math.floor(h / 60), 0).replace(":00", "")}
+                </Text>
+                <Text role="caption" tone="subtle" numeric>
+                  {toEthiopianTime(Math.floor(h / 60), 0).hour}
+                </Text>
+              </View>
             ))}
           </View>
         </View>
@@ -374,8 +389,10 @@ function DayGrid({
               key={person.staffId}
               style={{ width: columnWidth, borderStartWidth: 1, borderColor: colors.border }}
             >
-              <View style={{ height: 40, alignItems: "center", justifyContent: "center" }}>
-                <Text role="label">{person.name}</Text>
+              <View style={{ height: 40, justifyContent: "center", paddingHorizontal: space[2] }}>
+                <Text role="labelStrong" lines={1}>
+                  {person.name}
+                </Text>
               </View>
               <View style={{ height: (last - first) * PX, backgroundColor: colors.surface }}>
                 {person.working
@@ -441,7 +458,7 @@ function DayGrid({
                       <Pressable
                         key={c.occurrenceId}
                         accessibilityRole="button"
-                        accessibilityLabel={`${t("portal.calendar.classOpen", { title })}, ${time.standard}`}
+                        accessibilityLabel={`${t("portal.calendar.classOpen", { title })}, ${time.primary}`}
                         onPress={() => onOpenClass(c)}
                         style={{
                           position: "absolute",
@@ -459,11 +476,11 @@ function DayGrid({
                           overflow: "hidden",
                         }}
                       >
-                        <Text role="caption" tone="muted" numeric lines={1}>
-                          {time.standard}
-                        </Text>
-                        <Text role="label" lines={1}>
+                        <Text role="labelStrong" lines={1}>
                           {title}
+                        </Text>
+                        <Text role="caption" tone="muted" numeric lines={1}>
+                          {time.primary}
                         </Text>
                         {tallEnough(c.start, c.end) ? (
                           <Text role="caption" tone="muted" lines={1}>
@@ -483,7 +500,7 @@ function DayGrid({
                         <Pressable
                           key={item.id}
                           accessibilityRole="button"
-                          accessibilityLabel={`${visit.customer.name}, ${range(item.start, item.end).standard}`}
+                          accessibilityLabel={`${visit.customer.name}, ${range(item.start, item.end).primary}`}
                           onPress={() => router.push(`/visit/${visit.id}?date=${date}`)}
                           style={{
                             position: "absolute",
@@ -505,6 +522,7 @@ function DayGrid({
                                 : colors.primarySubtle,
                             padding: space[1],
                             overflow: "hidden",
+                            opacity: done ? 0.65 : 1,
                           }}
                         >
                           {item.stages
@@ -523,17 +541,18 @@ function DayGrid({
                                 }}
                               />
                             ))}
-                          <Text role="caption" tone="muted" numeric lines={1}>
-                            {range(item.start, item.end).standard}
-                          </Text>
-                          <Text role="label" lines={1}>
+                          <Text role="labelStrong" lines={1}>
                             {visit.customer.name}
                           </Text>
-                          {tallEnough(item.start, item.end) ? (
-                            <Text role="caption" lines={1}>
-                              {nameOf(item)}
-                            </Text>
-                          ) : null}
+                          <Text role="caption" tone="muted" numeric lines={1}>
+                            {[
+                              requested ? t("status.REQUESTED") : null,
+                              tallEnough(item.start, item.end) ? nameOf(item) : null,
+                              range(item.start).primary,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </Text>
                         </Pressable>
                       );
                     }),

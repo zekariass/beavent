@@ -3015,6 +3015,7 @@ export const en = {
   "mobile.client.errorBody": "The client's notes are safe. Check your connection and try again.",
   "mobile.client.answered": "Answered {date}",
   "mobile.client.consentHint": "Consent and intake forms the client has answered.",
+  "mobile.visit.title": "Visit",
   "portal.marketing.segments": "Segments",
   "portal.marketing.segments.teaser":
     "Save a group of your clients chosen by what they did (last visit, visits, spending, tags) and use it to narrow a campaign or an automation.",

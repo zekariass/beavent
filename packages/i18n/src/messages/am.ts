@@ -2869,6 +2869,7 @@ export const am: Catalogue = {
   "mobile.client.errorBody": "የደንበኛው ማስታወሻዎች ደህና ናቸው። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።",
   "mobile.client.answered": "የተመለሰው {date}",
   "mobile.client.consentHint": "ደንበኛው የመለሳቸው የፈቃድ እና የመግቢያ ቅጾች።",
+  "mobile.visit.title": "ቀጠሮ",
   "portal.marketing.segments": "የደንበኛ ቡድኖች",
   "portal.marketing.segments.teaser":
     "ደንበኞችዎን በድርጊታቸው (የመጨረሻ ጉብኝት፣ የጉብኝት ብዛት፣ ወጪ፣ መለያዎች) መርጠው ቡድን ያስቀምጡ፤ ዘመቻን ወይም ራስ-ሰር መልዕክትን ለማጥበብ ይጠቀሙበት።",

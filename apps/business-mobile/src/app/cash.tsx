@@ -16,7 +16,7 @@ export default function CashScreen() {
   const workspace = useWorkspace();
   const zone = workspace.state === "ready" ? workspace.location.timezone : "Africa/Addis_Ababa";
   const range = useRange(zone);
-  const time = (iso: string) => range(iso, iso).standard.split("–")[0] ?? "";
+  const time = (iso: string) => range(iso).primary;
 
   const [state, load] = useLoaded(
     useCallback(async (): Promise<State | "error" | null> => {
