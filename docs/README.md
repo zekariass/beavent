@@ -24,6 +24,7 @@ One platform for **booking services** (salons, barbers, spas, clinics, gyms, fre
 | 08 | [Availability engine](08-availability-engine.md) | Spec for plan step 2.1: which times can be booked and with whom (inputs, rules, algorithm, edge cases, tests) |
 | 09 | [Ticket credential contract](09-ticket-credential-contract.md) | Plan step 6.5: the `tickets` table, QR text and hash, serial, statuses, announcements and endpoints the door (Stage 7) and the wallet build on |
 | 10 | [Door manifest and scan sync](10-door-manifest-and-scan-sync.md) | Plan steps 7.2 and 7.3: the signed offline manifest (versions, signature, key management), scan results, idempotent sync, double-admission conflicts and manual lookup |
+| 11 | [Event vendors](11-event-vendors.md) | Quote requests to up to N vendors, quotes, the deposit through the existing payment flow and the rest, fees, cancellation, the vendor's inbox and day capacity |
 | Ops | [Operating Beavent](ops/README.md) | Plan step 9.3: runbooks, on-call and alert routing, the metrics the API publishes (dashboards and alert rules as code are in [`ops/`](../ops/README.md)) |
 | Handoff | [Handoff, 9 Dec 2026](HANDOFF.md) | **Start here when continuing the work:** what is built, what is not, the Figma design status, decisions, how to run the stack, how the agents were run ([agent brief](handoff/agent-brief.md)) |
 | Pilot | [Pilot pack](pilot/README.md) | Stage 9.5 and 10 for the people who run them: activation gates, partner onboarding, support playbook, pilot exit, real-phone dry-run checklist |

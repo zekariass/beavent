@@ -116,6 +116,11 @@ when it is sent, and free until the end of that local day. Refunds go through `R
 `VENDOR_BOOKING_CANCELLED`: by API with Chapa, from the finance queue by hand with ArifPay (docs/04 §8). A cancelled
 booking frees its day. A dispute about the rest paid directly is a support case (out of scope).
 
+A cancelled booking ends its request (`WITHDRAWN`): the other vendors already lost it, so the customer asks again.
+Cancelling a booking that is still being paid (`HELD`) simply lets the hold go, as if it ran out. A vendor cannot
+send a new quote, or decline, while the customer is paying the deposit of its current one; other vendors of the same
+request may still quote.
+
 ## 5. Availability and capacity
 
 * `vendors.profiles.events_per_day` (1–20, default 1): bookings a vendor takes on one day (V-10 "Events you can do on
@@ -144,7 +149,18 @@ other side). Each notification has a dedupe key; a redelivered event adds nothin
 | Cancel a confirmed booking | `refunds.create` | step-up above the refund threshold; audited |
 | Customer actions | the signed-in customer who made the request | sign-in inline when needed (DD10) |
 
-## 8. Out of scope (recorded gaps)
+## 8. Endpoints
+
+| Who | Endpoints |
+|---|---|
+| Public | `GET /v1/public/vendor-categories`, `GET /v1/public/vendors?category&date&guests&area`, `GET /v1/public/vendors/{vendorId}?date` |
+| Vendor (`/v1/orgs/{orgId}`) | `GET`/`PUT /vendor-profile`; `GET`/`POST /vendor-packages`, `PUT`/`DELETE /vendor-packages/{id}`; `GET /vendor-availability?month`, `PUT`/`DELETE /vendor-availability/closed-days/{date}`; `GET /quote-requests?state`, `GET /quote-requests/{leadId}`, `POST …/quote-preview`, `POST …/quote`, `POST …/decline`; `GET /vendor-bookings?when`, `POST /vendor-bookings/{id}/balance-received`, `POST /vendor-bookings/{id}/cancel` |
+| Customer (`/v1/me`) | `POST`/`GET /quote-requests`, `GET /quote-requests/{id}`, `POST …/vendors`, `POST …/withdraw`; `POST /quotes/{quoteId}/accept`; `GET /vendor-bookings`, `GET /vendor-bookings/{id}`, `POST …/payment/check`, `POST …/cancel`, `POST …/balance-link`, `POST …/review` |
+
+The sweeps (`VendorSweeps`, every minute): release unpaid holds, complete bookings whose day ended (rest presumed
+settled, fee on it charged), close quotes past `valid_until` and requests whose day passed.
+
+## 9. Out of scope (recorded gaps)
 
 Messaging between customer and vendor ("Message the vendor" opens the vendor's phone for now), requests spanning
 several categories, instalments beyond deposit + rest, pre-event payouts beyond the existing risk rules, vendor replies
@@ -152,7 +168,7 @@ to and moderation of vendor reviews in the console (the reviews are stored in `d
 SQL until the console lists them), quote attachments (menus, PDFs), travel fees, admin-console screens for vendors,
 featured placement, and disputes about the rest paid directly.
 
-## 9. Open questions for the owner
+## 10. Open questions for the owner
 
 1. Fee: 5 % + VAT on the fee for Ethiopia, seller-paid, on the whole quote (including a rest paid directly)?
 2. A rest nobody recorded counts as settled directly at completion (so the fee on it is charged). Or should the vendor

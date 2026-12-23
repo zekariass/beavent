@@ -231,6 +231,9 @@ See [doc 04](04-payments-and-money.md). `providers`, `methods`, `provider_capabi
 ### discovery (7)
 `listings` (public read model for locations and events; written only by the projector; carries `search_text` for trigram matches and, in `attributes`, the hours and bookable dates the filters use, V8_01), `reviews` (verified only, one per visit/order), `follows`, `saved_items`, `collections`, `collection_items`, `search_events`.
 
+### vendors (8, V9_20, [doc 11](11-event-vendors.md))
+`profiles` (an organization with the `VENDOR` capability: base location, events per day, guest range, default deposit, free-cancellation and rest-due days; its row is locked by every booking so a day's capacity is checked one booking at a time), `profile_categories`, `packages` (per guest or fixed, all in), `closed_days`, `quote_requests` (the customer's, self-access RLS), `leads` (the request as one vendor sees it), `quotes` (revisions; one live per lead), `bookings` (an accepted quote and its order; at most one live per request, the `guard_booking_day` trigger keeps a day within capacity). Reviews of vendor bookings are `discovery.reviews.vendor_booking_id`.
+
 ### trust (6)
 `verification_cases` (KYB/KYC/payout account/event review; MANUAL, FAYDA, SMILE_ID, BANK_NAME_ENQUIRY), `verification_documents`, `risk_profiles` (payout delay, reserve, pre-event payout share, manual review), `content_reports`, `moderation_actions` (append-only), `fraud_signals`.
 
