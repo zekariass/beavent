@@ -13,9 +13,10 @@ import { homeTab, type TabName } from "@/logic/access";
  * tab shows (each asks to sign in or says what failed); the server refuses what the person may not do anyway.
  */
 const TABS: readonly (TabSpec & { name: TabName })[] = [
-  { name: "index", label: "nav.today", href: "/", sf: "clock", md: "schedule" },
+  { name: "index", icon: "clock", label: "nav.today", href: "/", sf: "clock", md: "schedule" },
   {
     name: "calendar",
+    icon: "calendarDays",
     label: "nav.calendar",
     href: "/calendar",
     sf: "calendar",
@@ -23,6 +24,7 @@ const TABS: readonly (TabSpec & { name: TabName })[] = [
   },
   {
     name: "checkin",
+    icon: "qr",
     label: "door.tab",
     href: "/checkin",
     sf: "qrcode.viewfinder",
@@ -30,12 +32,20 @@ const TABS: readonly (TabSpec & { name: TabName })[] = [
   },
   {
     name: "sales",
+    icon: "card",
     label: "nav.sales",
     href: "/sales",
     sf: "creditcard",
     md: "point_of_sale",
   },
-  { name: "more", label: "nav.more", href: "/more", sf: "ellipsis.circle", md: "more_horiz" },
+  {
+    name: "more",
+    icon: "more",
+    label: "nav.more",
+    href: "/more",
+    sf: "ellipsis.circle",
+    md: "more_horiz",
+  },
 ];
 
 export default function TabsLayout() {

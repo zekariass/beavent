@@ -1,5 +1,5 @@
-import { size as sizes, space } from "@beavent/ui";
-import { Pressable, StyleSheet, View } from "react-native";
+import { elevation, radius, size as sizes, space } from "@beavent/ui";
+import { Pressable, View } from "react-native";
 
 import { useApp } from "../app-context";
 import { selectionFeedback } from "../haptics";
@@ -7,10 +7,9 @@ import { selectionFeedback } from "../haptics";
 import { Text } from "./text";
 
 /**
- * Scope tabs (COMPONENT_GUIDELINES.md §5.3): the two things Beavent does, Beauty and Events, side by side under the
- * Explore search. Equal widths, each a 48 dp target; the selected tab is `labelStrong` with a 2 dp underline in the
- * text colour (selection here is navigation, not a choice inside a form). The two are never mixed, so there is always
- * exactly one selected and no "All".
+ * Scope switch (Figma Components › Scope switch): the two things Beavent does, Beauty and Events, as a segmented control
+ * under the Explore search. A `surface` track, the selected segment raised with the raised elevation; equal widths, each
+ * a 48 dp target. The two are never mixed, so there is always exactly one selected and no "All".
  */
 export function ScopeTabs<T extends string>({
   tabs,
@@ -24,15 +23,17 @@ export function ScopeTabs<T extends string>({
   /** Spoken name of the group ("Choose what to browse"). */
   label: string;
 }) {
-  const { colors } = useApp();
+  const { colors, scheme } = useApp();
   return (
     <View
       accessibilityRole="tablist"
       accessibilityLabel={label}
       style={{
         flexDirection: "row",
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: colors.border,
+        padding: space[1],
+        gap: space[1],
+        borderRadius: radius.lg,
+        backgroundColor: colors.surface,
       }}
     >
       {tabs.map((tab) => {
@@ -49,14 +50,14 @@ export function ScopeTabs<T extends string>({
             }}
             style={({ pressed }) => ({
               flex: 1,
-              minHeight: sizes.touchTarget,
+              minHeight: sizes.touchTarget - space[2],
               alignItems: "center",
               justifyContent: "center",
               paddingHorizontal: space[2],
-              opacity: pressed ? 0.7 : 1,
-              borderBottomWidth: 2,
-              borderBottomColor: selected ? colors.text : "transparent",
-              marginBottom: -StyleSheet.hairlineWidth,
+              borderRadius: radius.md,
+              backgroundColor: selected ? colors.surfaceRaised : "transparent",
+              opacity: pressed && !selected ? 0.7 : 1,
+              ...(selected && scheme === "light" ? elevation.raised : null),
             })}
           >
             <Text role={selected ? "labelStrong" : "label"} tone={selected ? "default" : "muted"}>
