@@ -2,7 +2,7 @@ import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
 import type { MessageKey } from "@beavent/i18n";
 import { calendarLanguage } from "@beavent/venue";
 import Link from "next/link";
-import { Section, formatPrice, listClass, toBirr } from "@/components/business/ui";
+import { Section, formatPrice, listClass, textButtonClass, toBirr } from "@/components/business/ui";
 import { portalApi, unwrap } from "@/lib/business/session";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { ProgramForm, VoidCard } from "./GiftCardForms";
@@ -116,7 +116,7 @@ export default async function GiftCardsPage({
         )}
         {list.page.nextCursor ? (
           <Link
-            className="bv-type-label underline"
+            className={textButtonClass}
             href={`${base}/gift-cards?cursor=${list.page.nextCursor}`}
           >
             {t("giftcards.list.next")}

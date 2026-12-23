@@ -495,6 +495,8 @@ export const en = {
   "portal.rota.next": "Next week",
   "portal.rota.off": "Off",
   "portal.policies.title": "Booking rules",
+  "portal.policies.intro":
+    "How far ahead people can book, deposits and what happens when plans change.",
   "portal.policies.sectionBook": "When people can book",
   "portal.policies.sectionDeposit": "Deposit",
   "portal.policies.sectionCancel": "Cancelling and not coming",
@@ -1255,6 +1257,9 @@ export const en = {
   "portal.events.format.ONLINE": "Online",
   "portal.events.format.HYBRID": "In person and online",
   "portal.events.new.title": "New event",
+  "portal.events.new.titleField": "Title",
+  "portal.events.new.intro":
+    "Start with the title. You can add the other language, the date and the place on the next pages.",
   "portal.events.new.name": "Event title",
   "portal.events.new.category": "Category",
   "portal.events.new.kind": "How does it run?",

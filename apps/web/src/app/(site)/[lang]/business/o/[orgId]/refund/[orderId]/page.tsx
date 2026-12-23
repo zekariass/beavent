@@ -73,7 +73,7 @@ export default async function RefundPage({
 
       <Link
         href={`${base}/receipts/${orderId}`}
-        className="bv-type-label inline-flex min-h-11 items-center self-start underline underline-offset-4"
+        className="bv-type-label inline-flex min-h-11 items-center self-start font-semibold text-primary underline underline-offset-4"
       >
         {t("refund.back")}
       </Link>

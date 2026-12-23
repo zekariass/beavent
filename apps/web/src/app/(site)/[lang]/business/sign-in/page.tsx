@@ -25,7 +25,7 @@ export default async function SignInPage({ params }: PageProps<"/[lang]/business
         />
         <Link
           href={`/${language}/business/onboarding`}
-          className="bv-type-label inline-flex min-h-10 items-center self-start font-semibold text-primary hover:underline"
+          className="bv-type-label-strong inline-flex min-h-10 items-center self-start text-primary hover:underline"
         >
           {t("portal.signIn.newHere")}
         </Link>

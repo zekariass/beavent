@@ -30,7 +30,7 @@ export function NewEventForm({
   );
   return (
     <form action={action} className="flex max-w-160 flex-col gap-8">
-      <Field label={t("portal.events.new.title")} hint={t("portal.events.new.hint")}>
+      <Field label={t("portal.events.new.titleField")} hint={t("portal.events.new.hint")}>
         <input name="title" required minLength={3} maxLength={120} className={inputClass} />
       </Field>
       <ChipGroup

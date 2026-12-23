@@ -20,10 +20,10 @@ export function WorkspaceNav({ groups, label }: { groups: readonly NavGroup[]; l
   return (
     <nav
       aria-label={label}
-      className="flex gap-x-1 overflow-x-auto lg:flex-col lg:gap-y-6 lg:overflow-visible"
+      className="flex gap-x-1 overflow-x-auto lg:flex-col lg:gap-y-5 lg:overflow-visible"
     >
       {groups.map((group) => (
-        <div key={group.heading} className="flex gap-1 lg:flex-col">
+        <div key={group.heading} className="flex gap-1 lg:flex-col lg:gap-0.5">
           <p className="bv-type-caption hidden px-3 pb-1 text-fg-muted lg:block">{group.heading}</p>
           {group.links.map(([href, text]) => {
             const current = pathname === href || pathname.startsWith(`${href}/`);
@@ -32,7 +32,7 @@ export function WorkspaceNav({ groups, label }: { groups: readonly NavGroup[]; l
                 key={href}
                 href={href}
                 aria-current={current ? "page" : undefined}
-                className={`bv-type-body flex min-h-10 shrink-0 items-center rounded-lg px-3 ${
+                className={`bv-type-label flex min-h-9 shrink-0 items-center rounded-lg px-3 ${
                   current
                     ? "bg-primary-subtle font-semibold text-primary"
                     : "text-fg hover:bg-surface-pressed"

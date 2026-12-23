@@ -27,7 +27,7 @@ export function AdminNav({
             key={item.href}
             href={item.href}
             aria-current={current ? "page" : undefined}
-            className={`bv-type-label flex min-h-10 items-center rounded-lg px-3 ${
+            className={`bv-type-label flex min-h-9 items-center rounded-lg px-3 ${
               current ? "bg-primary font-semibold text-on-primary" : "hover:bg-surface/10"
             }`}
           >

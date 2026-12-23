@@ -71,11 +71,6 @@ export default async function EarningsPage({
     [t("earnings.balance.available"), t("earnings.balance.availableHint"), e.availableMinor],
     [t("earnings.balance.onTheWay"), t("earnings.balance.onTheWayHint"), e.onTheWayMinor],
     [t("earnings.balance.paid"), undefined, e.paidOutMinor],
-    ...(e.feesOwedMinor > 0
-      ? ([
-          [t("earnings.balance.feesOwed"), t("earnings.balance.feesOwedHint"), e.feesOwedMinor],
-        ] as const)
-      : []),
   ] as const;
 
   return (
@@ -100,6 +95,12 @@ export default async function EarningsPage({
               </li>
             ))}
           </ul>
+          {e.feesOwedMinor > 0 ? (
+            <p className="bv-type-body text-fg-muted">
+              {t("earnings.balance.feesOwed")}: {price(e.feesOwedMinor)}
+              <span className="bv-type-caption block">{t("earnings.balance.feesOwedHint")}</span>
+            </p>
+          ) : null}
           <p className="bv-type-body text-fg-muted">{schedule}</p>
         </>
       )}

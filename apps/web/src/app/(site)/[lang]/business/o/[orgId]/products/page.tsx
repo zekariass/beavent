@@ -122,7 +122,7 @@ export default async function ProductsPage({
                     {p.status === "ACTIVE" ? (
                       <div className="flex flex-wrap gap-4">
                         <details>
-                          <summary className="bv-type-label cursor-pointer underline">
+                          <summary className="bv-type-label cursor-pointer font-semibold text-primary">
                             {t("products.setPrice")}
                           </summary>
                           <div className="pt-3">
@@ -139,7 +139,7 @@ export default async function ProductsPage({
                         {p.trackInventory && location ? (
                           <>
                             <details>
-                              <summary className="bv-type-label cursor-pointer underline">
+                              <summary className="bv-type-label cursor-pointer font-semibold text-primary">
                                 {t("products.stock.receive")}
                               </summary>
                               <div className="pt-3">
@@ -153,7 +153,7 @@ export default async function ProductsPage({
                               </div>
                             </details>
                             <details>
-                              <summary className="bv-type-label cursor-pointer underline">
+                              <summary className="bv-type-label cursor-pointer font-semibold text-primary">
                                 {t("products.stock.correct")}
                               </summary>
                               <div className="pt-3">

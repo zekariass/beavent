@@ -37,7 +37,7 @@ export default async function ConsoleLayout({ children }: LayoutProps<"/ops-cons
   const { language, t } = await adminT();
   const visible = sections.filter((s) => !s.any || s.any.some((p) => me.permissions.includes(p)));
   return (
-    <div className="flex flex-1 flex-col md:flex-row">
+    <div className="bv-console flex flex-1 flex-col md:flex-row">
       <aside className="bv-on-midnight flex shrink-0 flex-col gap-4 bg-midnight p-3 text-on-midnight md:sticky md:top-0 md:h-screen md:w-60 md:self-start md:overflow-y-auto md:py-6">
         <p className="bv-type-title2 px-3 md:pb-2">{t("admin.title")}</p>
         <AdminNav

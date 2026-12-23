@@ -40,6 +40,14 @@ export const switchClass =
 export const radioClass =
   "size-6 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-border-strong bg-surface-raised checked:border-primary checked:bg-primary checked:shadow-[inset_0_0_0_4px_var(--bv-color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
+/** A tab in a row of tabs: primary text and a primary underline when it is the current one. */
+export const tabLinkClass = (current: boolean) =>
+  `bv-type-label -mb-px inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 ${
+    current
+      ? "border-primary font-semibold text-primary"
+      : "border-transparent text-fg-muted hover:text-fg"
+  }`;
+
 /** A screen's heading: serif display title, a muted line under it and the page's one main action at the end. */
 export function PageHeader({
   title,

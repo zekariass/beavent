@@ -6,6 +6,7 @@ import {
   toEthiopianTime,
   zoned,
 } from "@beavent/calendar";
+import { textButtonClass } from "@/components/business/ui";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
 
@@ -65,13 +66,13 @@ export default async function RotaPage({
         <div className="flex gap-3 text-sm">
           <Link
             href={`${base}?week=${iso(new Date(start.getTime() - 7 * 86_400_000))}`}
-            className="underline"
+            className={textButtonClass}
           >
             {t("portal.rota.previous")}
           </Link>
           <Link
             href={`${base}?week=${iso(new Date(start.getTime() + 7 * 86_400_000))}`}
-            className="underline"
+            className={textButtonClass}
           >
             {t("portal.rota.next")}
           </Link>
@@ -83,7 +84,7 @@ export default async function RotaPage({
             <tr>
               <th />
               {dates.map((d, i) => (
-                <th key={i} className="px-2 py-1 text-left font-medium">
+                <th key={i} className="px-2 py-1 text-start font-medium">
                   {dayLabel(d, i)}
                 </th>
               ))}

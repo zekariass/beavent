@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ratingLine, reviewedService, visitedText } from "@beavent/venue";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
-import { listClass } from "@/components/business/ui";
+import { listClass, tabLinkClass } from "@/components/business/ui";
 import { StarRow } from "@/components/reviews/Stars";
 import { ReplyForm, ReportForm, type Labels } from "./ReviewForms";
 
@@ -44,14 +44,13 @@ export default async function ReviewsPage({
     },
   };
   const summary = ratingLine(page.summary.average, page.summary.count, language, t);
-  const tab = (active: boolean) =>
-    `bv-type-label inline-flex min-h-11 items-center px-1 ${active ? "font-semibold text-fg underline underline-offset-4" : "text-fg-muted hover:text-fg"}`;
+  const tab = tabLinkClass;
   return (
     <>
       <h1 className="bv-type-display text-balance">{t("portal.reviews.title")}</h1>
       <p className="bv-type-body max-w-2xl text-fg-muted">{t("portal.reviews.intro")}</p>
       {summary ? <p className="bv-type-title2">{summary}</p> : null}
-      <nav className="flex gap-4">
+      <nav className="flex gap-1 border-b border-border">
         <Link href={base} className={tab(!onlyUnanswered)}>
           {t("portal.reviews.all")}
         </Link>

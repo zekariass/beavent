@@ -1,6 +1,7 @@
 import { localized } from "@beavent/i18n";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { publicApi, unwrap } from "@/lib/business/session";
+import { PageHeader } from "@/components/business/ui";
 import { NewEventForm } from "./NewEventForm";
 
 /** A new event: its title, category and whether it is one date or several days. */
@@ -15,7 +16,7 @@ export default async function NewEventPage({
   );
   return (
     <>
-      <h1 className="bv-type-display text-balance">{t("portal.events.new.title")}</h1>
+      <PageHeader title={t("portal.events.new.title")} subtitle={t("portal.events.new.intro")} />
       <NewEventForm
         language={language}
         orgId={orgId}

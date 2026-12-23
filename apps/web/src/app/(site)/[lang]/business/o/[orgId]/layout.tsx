@@ -126,7 +126,7 @@ export default async function WorkspaceLayout({
       ];
 
   return (
-    <div className="flex flex-1 flex-col lg:flex-row">
+    <div className="bv-console flex flex-1 flex-col lg:flex-row">
       <aside className="flex shrink-0 flex-col gap-3 border-b border-border bg-surface px-4 py-3 lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:gap-6 lg:self-start lg:overflow-y-auto lg:border-e lg:border-b-0 lg:py-6 print:hidden">
         <Link
           href={`/${language}/business/orgs`}
