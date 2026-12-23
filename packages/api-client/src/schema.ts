@@ -7327,6 +7327,552 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/vendor-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The kinds of event services (flowers, catering …) */
+        get: operations["listVendorCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/vendors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find vendors of a category
+         * @description Listed vendors that offer the category, take the number of guests and work in the area (a vendor without
+         *     service areas works in the whole market). With `date`, only vendors that are open and not fully booked that day.
+         *     Best rated first.
+         */
+        get: operations["searchVendors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/vendors/{vendorId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A vendor's page: packages, photos and reviews */
+        get: operations["getVendor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/vendor-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The organization's event-services settings
+         * @description Needs `vendor.manage`.
+         */
+        get: operations["getVendorProfile"];
+        /**
+         * Set up or change the event-services settings (audited)
+         * @description Needs `vendor.manage` and the `VENDOR` capability. The base location gives the time zone, the currency and
+         *     the area; lowering `eventsPerDay` below what is booked on a day only stops new bookings that day.
+         */
+        put: operations["saveVendorProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/vendor-packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The vendor's packages, active first
+         * @description Needs `vendor.manage`.
+         */
+        get: operations["listVendorPackages"];
+        put?: never;
+        /**
+         * Add a package ("Classic buffet, Br 650 a guest")
+         * @description Needs `vendor.manage`; the settings must be saved first.
+         */
+        post: operations["createVendorPackage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/vendor-packages/{packageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a package
+         * @description Needs `vendor.manage`. Quotes already sent keep what they said.
+         */
+        put: operations["updateVendorPackage"];
+        post?: never;
+        /**
+         * Take a package off the vendor's page
+         * @description Needs `vendor.manage`.
+         */
+        delete: operations["archiveVendorPackage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/vendor-availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Booked and closed days of a month
+         * @description Needs `vendor.quotes`.
+         */
+        get: operations["getVendorAvailability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/vendor-availability/closed-days/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Close a day (no new bookings on it)
+         * @description Needs `vendor.manage`. Bookings already on the day stand.
+         */
+        put: operations["closeVendorDay"];
+        post?: never;
+        /**
+         * Open a closed day again
+         * @description Needs `vendor.manage`.
+         */
+        delete: operations["openVendorDay"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/quote-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The vendor's quote requests by state (the inbox)
+         * @description Needs `vendor.quotes`. `LOST` includes the requests the vendor declined. Newest first.
+         */
+        get: operations["listLeads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/quote-requests/{leadId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One quote request (marks it seen)
+         * @description Needs `vendor.quotes`.
+         */
+        get: operations["getLead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/quote-requests/{leadId}/quote-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a quote would come to: deposit, rest, Beavent's fee, what the vendor gets
+         * @description Needs `vendor.quotes`. Nothing is saved or sent.
+         */
+        post: operations["previewQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/quote-requests/{leadId}/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a quote to the customer (audited)
+         * @description Needs `vendor.quotes`. A quote sent earlier for the same request is replaced (`SUPERSEDED`). `CONFLICT` when
+         *     the request is no longer open, or the vendor's day is closed or fully booked.
+         */
+        post: operations["sendQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/quote-requests/{leadId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say the vendor cannot take the request
+         * @description Needs `vendor.quotes`. A quote it sent is withdrawn; the customer is told.
+         */
+        post: operations["declineLead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/vendor-bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The vendor's bookings, soonest event first
+         * @description Needs `vendor.quotes`. Upcoming (held and confirmed) by default; `past` for completed and cancelled.
+         */
+        get: operations["listOrgVendorBookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/vendor-bookings/{bookingId}/balance-received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record that the rest was paid directly (cash, transfer; audited)
+         * @description Needs `vendor.quotes`. `CONFLICT` when the booking is not confirmed or the rest was already settled.
+         */
+        post: operations["recordVendorBalance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/vendor-bookings/{bookingId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a booking as the vendor: everything paid goes back (audited)
+         * @description Needs `refunds.create`, and a fresh one-time code (step-up) when the refund is above the threshold. The
+         *     customer is told. Only before the event day ends.
+         */
+        post: operations["cancelVendorBookingAsVendor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/quote-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The person's quote requests, newest first */
+        get: operations["listMyQuoteRequests"];
+        put?: never;
+        /**
+         * Ask vendors for a quote
+         * @description Sends the request to each vendor (one lead each), who is told. Nothing is paid until a quote is accepted.
+         *     `CONFLICT` when a vendor is not found, paused, does not offer the category, or the vendors use different currencies.
+         */
+        post: operations["createQuoteRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/quote-requests/{requestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A request with each vendor's answer */
+        get: operations["getMyQuoteRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/quote-requests/{requestId}/vendors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask more vendors (while the request is open) */
+        post: operations["addVendorsToQuoteRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/quote-requests/{requestId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw a request; the vendors are told
+         * @description `CONFLICT` once a quote was accepted (cancel the booking instead).
+         */
+        post: operations["withdrawQuoteRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/quotes/{quoteId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept a quote and start paying its deposit
+         * @description Holds the vendor's day, places the order and starts the deposit payment (ArifPay, or Chapa where switched on).
+         *     When the deposit is paid the booking is confirmed and the other vendors are told. Accepting the same quote again
+         *     resumes the payment. `CONFLICT` when the quote is no longer valid, another quote of the request is being paid or was
+         *     accepted, or the vendor is fully booked that day.
+         */
+        post: operations["acceptQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/vendor-bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The person's vendor bookings, latest event first */
+        get: operations["listMyVendorBookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/vendor-bookings/{bookingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One vendor booking */
+        get: operations["getMyVendorBooking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/vendor-bookings/{bookingId}/payment/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The person came back from paying: ask the provider now */
+        post: operations["checkVendorBookingPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/vendor-bookings/{bookingId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a booking
+         * @description On or before the free-cancellation day everything paid comes back; after it the vendor keeps the deposit and
+         *     only a rest paid through Beavent comes back. The vendor is told.
+         */
+        post: operations["cancelMyVendorBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/vendor-bookings/{bookingId}/balance-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay the rest online: a payment link
+         * @description `CONFLICT` when nothing is left to pay or the booking is not confirmed.
+         */
+        post: operations["requestVendorBalanceLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/vendor-bookings/{bookingId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review the vendor after the event
+         * @description Once per booking, after the event day.
+         */
+        post: operations["reviewVendorBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8609,7 +9155,7 @@ export interface components {
         /** @enum {string} */
         OrganizationKind: "BUSINESS" | "INDEPENDENT_PROFESSIONAL" | "EVENT_ORGANIZER" | "VENUE_OPERATOR" | "NON_PROFIT" | "COMMUNITY_GROUP";
         /** @enum {string} */
-        Capability: "APPOINTMENTS" | "CLASSES" | "EVENTS" | "RESERVED_SEATING" | "RETAIL" | "ONLINE_STORE" | "AT_HOME_SERVICES" | "GIFT_CARDS" | "MEMBERSHIPS" | "PACKAGES" | "LOYALTY" | "MARKETING" | "TEAM_PAY" | "AI_CONCIERGE" | "BOX_OFFICE" | "PUBLIC_API";
+        Capability: "APPOINTMENTS" | "CLASSES" | "EVENTS" | "RESERVED_SEATING" | "RETAIL" | "ONLINE_STORE" | "AT_HOME_SERVICES" | "GIFT_CARDS" | "MEMBERSHIPS" | "PACKAGES" | "LOYALTY" | "MARKETING" | "TEAM_PAY" | "AI_CONCIERGE" | "BOX_OFFICE" | "PUBLIC_API" | "VENDOR";
         OrganizationCreate: {
             displayName: string;
             /** @description Generated from the name when omitted. */
@@ -12644,10 +13190,12 @@ export interface components {
             /**
              * @description `APPOINTMENT` a booking of the person's (`id`); `WAITLIST` a waitlist offer (`id` is the waitlist entry);
              *     `REVIEWS` the person's reviews; `BUSINESS_APPOINTMENT` a booking in a business's calendar (`orgId`, `id`);
-             *     `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`).
+             *     `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`); `VENDOR_REQUEST` the
+             *     person's quote request (`id`); `VENDOR_BOOKING` the person's vendor booking (`id`); `BUSINESS_VENDOR_LEAD` a
+             *     quote request in a vendor's inbox (`orgId`, `id` is the lead).
              * @enum {string}
              */
-            type: "APPOINTMENT" | "WAITLIST" | "REVIEWS" | "BUSINESS_APPOINTMENT" | "BUSINESS_REVIEWS" | "BUSINESS_PAYOUTS";
+            type: "APPOINTMENT" | "WAITLIST" | "REVIEWS" | "BUSINESS_APPOINTMENT" | "BUSINESS_REVIEWS" | "BUSINESS_PAYOUTS" | "VENDOR_REQUEST" | "VENDOR_BOOKING" | "BUSINESS_VENDOR_LEAD";
             id?: components["schemas"]["Uuid"];
             orgId?: components["schemas"]["Uuid"];
         };
@@ -13596,7 +14144,7 @@ export interface components {
             id: components["schemas"]["Uuid"];
             parentId?: components["schemas"]["Uuid"];
             /** @enum {string} */
-            kind: "BUSINESS" | "SERVICE" | "EVENT" | "PRODUCT";
+            kind: "BUSINESS" | "SERVICE" | "EVENT" | "PRODUCT" | "VENDOR";
             vertical: string;
             code: string;
             name: components["schemas"]["LocalizedText"];
@@ -13643,6 +14191,471 @@ export interface components {
         };
         PermissionList: {
             items: components["schemas"]["Permission"][];
+        };
+        VendorCategory: {
+            id: components["schemas"]["Uuid"];
+            /** @description `FLOWERS`, `CATERING`, `PHOTO_VIDEO`, `MUSIC_DJ`, `DECOR`, `CAKES` (more may follow). */
+            code: string;
+            name: components["schemas"]["LocalizedText"];
+        };
+        VendorCategoryList: {
+            items: components["schemas"]["VendorCategory"][];
+        };
+        Money: {
+            /**
+             * Format: int64
+             * @description Integer amount in the currency's minor units (ETB 1,500.00 → 150000).
+             */
+            amountMinor: number;
+            currency: components["schemas"]["CurrencyCode"];
+        };
+        /**
+         * @description `PER_GUEST` a price for each guest; `FIXED` one price for the event.
+         * @enum {string}
+         */
+        Pricing: "PER_GUEST" | "FIXED";
+        /** @description A vendor in a list (search). Prices are all in. */
+        VendorCard: {
+            id: components["schemas"]["Uuid"];
+            slug: string;
+            name: string;
+            description?: components["schemas"]["LocalizedText"];
+            categories: components["schemas"]["VendorCategory"][];
+            /** Format: uri */
+            logoUrl?: string;
+            /** Format: uri */
+            coverUrl?: string;
+            /** @description The area the vendor works from (sub-city or city), in the reader's language when known. */
+            area?: string;
+            landmark?: string;
+            rating?: number;
+            reviewCount: number;
+            fromPrice?: components["schemas"]["Money"];
+            fromPricing?: components["schemas"]["Pricing"];
+            /** @description Present when a date was asked for (always true in a search filtered by date). */
+            available?: boolean;
+            /** @description How long the vendor usually takes to send a quote (last 90 days); absent without enough answers. */
+            typicalReplyMinutes?: number;
+        };
+        VendorPage: {
+            items: components["schemas"]["VendorCard"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        VendorPackage: {
+            id: components["schemas"]["Uuid"];
+            categoryCode: string;
+            name: components["schemas"]["LocalizedText"];
+            description?: components["schemas"]["LocalizedText"];
+            pricing: components["schemas"]["Pricing"];
+            price: components["schemas"]["Money"];
+            minGuests?: number;
+            maxGuests?: number;
+            /** @description How long the service lasts, when it is timed (a DJ, a photographer). */
+            hours?: number;
+            /** @enum {string} */
+            status: "ACTIVE" | "ARCHIVED";
+            sortOrder: number;
+        };
+        VendorGalleryItem: {
+            /** Format: uri */
+            url: string;
+            alt?: components["schemas"]["LocalizedText"];
+        };
+        VendorReview: {
+            id: components["schemas"]["Uuid"];
+            rating: number;
+            body?: string;
+            /** @description The author's given name. */
+            author?: string;
+            createdAt: components["schemas"]["Instant"];
+        };
+        /** @description A vendor's public page. */
+        VendorDetail: {
+            id: components["schemas"]["Uuid"];
+            slug: string;
+            name: string;
+            description?: components["schemas"]["LocalizedText"];
+            categories: components["schemas"]["VendorCategory"][];
+            /** Format: uri */
+            logoUrl?: string;
+            /** Format: uri */
+            coverUrl?: string;
+            area?: string;
+            landmark?: string;
+            /** @description The number to call or message the vendor on. */
+            phone?: string;
+            rating?: number;
+            reviewCount: number;
+            minGuests?: number;
+            maxGuests?: number;
+            /** @description The deposit the vendor usually asks for when a quote is accepted. */
+            depositPercent: number;
+            /** @description Cancelling up to this many days before the event gives the deposit back. */
+            freeCancelDays: number;
+            typicalReplyMinutes?: number;
+            timezone: string;
+            currency: components["schemas"]["CurrencyCode"];
+            fromPrice?: components["schemas"]["Money"];
+            fromPricing?: components["schemas"]["Pricing"];
+            /** @description Whether the vendor is free on the `date` asked for (absent without one). */
+            available?: boolean;
+            packages: components["schemas"]["VendorPackage"][];
+            gallery: components["schemas"]["VendorGalleryItem"][];
+            /** @description The latest published reviews (up to 10). */
+            reviews: components["schemas"]["VendorReview"][];
+        };
+        /** @description The organization's event-services settings, as its console sees them. */
+        VendorProfile: {
+            /** @description False until the settings were saved once (the fields below are then absent). */
+            configured: boolean;
+            /** @description Whether the organization has the `VENDOR` capability on (it must be, to save the settings). */
+            capabilityEnabled: boolean;
+            /** @description The organization's marketplace status; vendors are found by customers only when `LISTED`. */
+            marketplaceStatus: string;
+            locationId?: components["schemas"]["Uuid"];
+            categories: components["schemas"]["VendorCategory"][];
+            eventsPerDay?: number;
+            minGuests?: number;
+            maxGuests?: number;
+            depositPercent?: number;
+            freeCancelDays?: number;
+            balanceDueDays?: number;
+            /** @enum {string} */
+            status?: "ACTIVE" | "PAUSED";
+        };
+        VendorProfileInput: {
+            locationId: components["schemas"]["Uuid"];
+            /** @description Vendor category codes. */
+            categories: string[];
+            eventsPerDay: number;
+            minGuests?: number;
+            maxGuests?: number;
+            /** @description The default deposit of a quote (at least the market's minimum, 10 % in Ethiopia). */
+            depositPercent: number;
+            freeCancelDays: number;
+            /** @description The rest is due this many days before the event. */
+            balanceDueDays: number;
+            /**
+             * @description A paused vendor is not found and gets no new requests.
+             * @default ACTIVE
+             * @enum {string}
+             */
+            status: "ACTIVE" | "PAUSED";
+        };
+        VendorPackageList: {
+            items: components["schemas"]["VendorPackage"][];
+        };
+        VendorPackageInput: {
+            categoryCode: string;
+            name: components["schemas"]["LocalizedText"];
+            description?: components["schemas"]["LocalizedText"];
+            pricing: components["schemas"]["Pricing"];
+            /**
+             * Format: int64
+             * @description All in (tax inside where the market's prices include it), in the base location's currency.
+             */
+            priceMinor: number;
+            minGuests?: number;
+            maxGuests?: number;
+            hours?: number;
+            sortOrder?: number;
+        };
+        VendorDay: {
+            /** Format: date */
+            date: string;
+            /** @description Bookings on the day (confirmed, completed, or being paid). */
+            booked: number;
+            closed: boolean;
+            full: boolean;
+            note?: string;
+        };
+        VendorAvailability: {
+            month: string;
+            eventsPerDay: number;
+            /** @description The days of the month that have a booking or are closed; any other day is open. */
+            days: components["schemas"]["VendorDay"][];
+        };
+        ClosedDayInput: {
+            note?: string;
+        };
+        /** @enum {string} */
+        LeadStatus: "NEW" | "QUOTED" | "WON" | "LOST" | "DECLINED";
+        /** @enum {string} */
+        EventType: "WEDDING" | "GRADUATION" | "BIRTHDAY" | "COMPANY" | "OTHER";
+        /** @description A vendor's price for a request. All amounts are all in; `fee` and `youGet` are shown to the vendor only. */
+        Quote: {
+            id: components["schemas"]["Uuid"];
+            vendorId: components["schemas"]["Uuid"];
+            vendorName?: string;
+            packageId?: components["schemas"]["Uuid"];
+            description: string;
+            pricing: components["schemas"]["Pricing"];
+            unitPrice: components["schemas"]["Money"];
+            quantity: number;
+            total: components["schemas"]["Money"];
+            depositPercent: number;
+            deposit: components["schemas"]["Money"];
+            balance: components["schemas"]["Money"];
+            /** Format: date */
+            balanceDueOn: string;
+            /**
+             * Format: date
+             * @description Cancelling until the end of this day (vendor's time) gives the deposit back.
+             */
+            freeCancelOn: string;
+            validUntil: components["schemas"]["Instant"];
+            note?: string;
+            /** @enum {string} */
+            status: "SENT" | "SUPERSEDED" | "WITHDRAWN" | "ACCEPTED" | "CLOSED" | "EXPIRED";
+            sentAt: components["schemas"]["Instant"];
+            fee?: components["schemas"]["Money"];
+            youGet?: components["schemas"]["Money"];
+        };
+        VendorRefund: {
+            amount: components["schemas"]["Money"];
+            /** @enum {string} */
+            state: "ON_THE_WAY" | "SENT" | "CREDITED" | "NONE";
+        };
+        /** @description An accepted quote. Amounts are all in. */
+        VendorBooking: {
+            id: components["schemas"]["Uuid"];
+            vendorId: components["schemas"]["Uuid"];
+            vendorName?: string;
+            /** @description The customer's given name (the vendor's view). */
+            customerName?: string;
+            /** @description The customer's number, once the booking is confirmed (the vendor's view). */
+            customerPhone?: string;
+            requestId: components["schemas"]["Uuid"];
+            quoteId: components["schemas"]["Uuid"];
+            /** Format: date */
+            eventOn: string;
+            timezone: string;
+            /**
+             * @description `HELD` the deposit is being paid (until `holdExpiresAt`).
+             * @enum {string}
+             */
+            status: "HELD" | "CONFIRMED" | "COMPLETED" | "CANCELLED" | "EXPIRED";
+            holdExpiresAt?: components["schemas"]["Instant"];
+            description: string;
+            guests?: number;
+            place?: string;
+            total: components["schemas"]["Money"];
+            deposit: components["schemas"]["Money"];
+            balance: components["schemas"]["Money"];
+            /** @description What was paid through Beavent. */
+            paid: components["schemas"]["Money"];
+            /** Format: date */
+            balanceDueOn: string;
+            /** Format: date */
+            freeCancelOn: string;
+            /**
+             * @description How the rest was settled; absent while it is open.
+             * @enum {string}
+             */
+            balanceSettled?: "ONLINE" | "DIRECT" | "PRESUMED";
+            /** @enum {string} */
+            paymentState?: "NOT_REQUIRED" | "AWAITING_PAYMENT" | "PAID" | "FAILED" | "EXPIRED";
+            /** @enum {string} */
+            cancelledBy?: "CUSTOMER" | "VENDOR" | "SYSTEM";
+            cancelReason?: string;
+            refund?: components["schemas"]["VendorRefund"];
+            /** @description The customer can review the vendor now (the event day ended, no review yet). */
+            reviewable?: boolean;
+        };
+        /** @description A quote request as the vendor sees it. */
+        Lead: {
+            id: components["schemas"]["Uuid"];
+            requestId: components["schemas"]["Uuid"];
+            status: components["schemas"]["LeadStatus"];
+            /** @enum {string} */
+            lostReason?: "CHOSE_OTHER" | "WITHDRAWN" | "EXPIRED";
+            declineReason?: string;
+            category: components["schemas"]["VendorCategory"];
+            eventType: components["schemas"]["EventType"];
+            /** Format: date */
+            eventOn: string;
+            timezone: string;
+            guests: number;
+            place: string;
+            area?: string;
+            budget?: components["schemas"]["Money"];
+            notes?: string;
+            /** @description The customer's given name. */
+            customerName: string;
+            createdAt: components["schemas"]["Instant"];
+            replyBy: components["schemas"]["Instant"];
+            seen: boolean;
+            /** @description How many other vendors were asked. */
+            otherVendors: number;
+            quote?: components["schemas"]["Quote"];
+            booking?: components["schemas"]["VendorBooking"];
+        };
+        LeadCounts: {
+            new: number;
+            quoted: number;
+            won: number;
+            /** @description Lost and declined. */
+            lost: number;
+        };
+        LeadPage: {
+            items: components["schemas"]["Lead"][];
+            counts: components["schemas"]["LeadCounts"];
+            page: components["schemas"]["PageInfo"];
+        };
+        QuoteInput: {
+            packageId?: components["schemas"]["Uuid"];
+            description: string;
+            pricing: components["schemas"]["Pricing"];
+            /**
+             * Format: int64
+             * @description All in; per guest or for the event.
+             */
+            unitPriceMinor: number;
+            /** @description Guests for `PER_GUEST`; 1 for `FIXED`. */
+            quantity: number;
+            /** @description The vendor's default when absent; at least the market's minimum. */
+            depositPercent?: number;
+            /**
+             * @description How long the customer has to accept (never past the event day).
+             * @default 7
+             */
+            validDays: number;
+            note?: string;
+        };
+        /** @description What a quote would come to; the fee is Beavent's (with VAT) as the market's rule says today. */
+        QuotePreview: {
+            total: components["schemas"]["Money"];
+            deposit: components["schemas"]["Money"];
+            balance: components["schemas"]["Money"];
+            fee: components["schemas"]["Money"];
+            youGet: components["schemas"]["Money"];
+            depositPercent: number;
+            /** Format: date */
+            balanceDueOn: string;
+            /** Format: date */
+            freeCancelOn: string;
+            validUntil: components["schemas"]["Instant"];
+        };
+        DeclineLeadInput: {
+            reason?: string;
+        };
+        VendorBookingPage: {
+            items: components["schemas"]["VendorBooking"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        CancelVendorBookingInput: {
+            reason?: string;
+        };
+        /**
+         * @description `ACCEPTING` a quote was accepted and its deposit is being paid.
+         * @enum {string}
+         */
+        QuoteRequestStatus: "OPEN" | "ACCEPTING" | "BOOKED" | "WITHDRAWN" | "EXPIRED";
+        QuoteRequestRow: {
+            id: components["schemas"]["Uuid"];
+            category: components["schemas"]["VendorCategory"];
+            eventType: components["schemas"]["EventType"];
+            /** Format: date */
+            eventOn: string;
+            guests: number;
+            status: components["schemas"]["QuoteRequestStatus"];
+            vendorCount: number;
+            /** @description Quotes that can be accepted now. */
+            quoteCount: number;
+            createdAt: components["schemas"]["Instant"];
+        };
+        QuoteRequestPage: {
+            items: components["schemas"]["QuoteRequestRow"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        QuoteRequestInput: {
+            categoryCode: string;
+            eventType: components["schemas"]["EventType"];
+            /**
+             * Format: date
+             * @description The day of the event, in the vendors' time zone.
+             */
+            eventOn: string;
+            guests: number;
+            /** @description Where the event is, landmark first ("Near Bole Medhanialem, Skylight Hotel"). */
+            place: string;
+            areaId?: components["schemas"]["Uuid"];
+            /** Format: int64 */
+            budgetMinor?: number;
+            notes?: string;
+            /** @description The vendors to ask (at most the market's limit, 5 in Ethiopia), all offering the category. */
+            vendorIds: components["schemas"]["Uuid"][];
+        };
+        QuoteRequestVendor: {
+            leadId: components["schemas"]["Uuid"];
+            vendorId: components["schemas"]["Uuid"];
+            vendorName: string;
+            slug?: string;
+            /** Format: uri */
+            logoUrl?: string;
+            /**
+             * @description `NEW` waiting for the vendor; `DECLINED` the vendor cannot take it.
+             * @enum {string}
+             */
+            status: "NEW" | "QUOTED" | "WON" | "LOST" | "DECLINED";
+            /** @enum {string} */
+            lostReason?: "CHOSE_OTHER" | "WITHDRAWN" | "EXPIRED";
+            quote?: components["schemas"]["Quote"];
+        };
+        QuoteRequest: {
+            id: components["schemas"]["Uuid"];
+            category: components["schemas"]["VendorCategory"];
+            eventType: components["schemas"]["EventType"];
+            /** Format: date */
+            eventOn: string;
+            timezone: string;
+            guests: number;
+            place: string;
+            areaId?: components["schemas"]["Uuid"];
+            budget?: components["schemas"]["Money"];
+            notes?: string;
+            currency: components["schemas"]["CurrencyCode"];
+            status: components["schemas"]["QuoteRequestStatus"];
+            createdAt: components["schemas"]["Instant"];
+            vendors: components["schemas"]["QuoteRequestVendor"][];
+            booking?: components["schemas"]["VendorBooking"];
+        };
+        AddVendorsInput: {
+            vendorIds: components["schemas"]["Uuid"][];
+        };
+        AcceptQuoteInput: {
+            /** @description The language of the pages the payment provider sends the person back to. */
+            language?: string;
+        };
+        VendorPaymentStart: {
+            attemptId: components["schemas"]["Uuid"];
+            /**
+             * Format: uri
+             * @description The provider's page to send the person to.
+             */
+            redirectUrl?: string;
+            expiresAt: components["schemas"]["Instant"];
+            /** Format: int64 */
+            amountMinor: number;
+            currency: components["schemas"]["CurrencyCode"];
+        };
+        VendorAcceptance: {
+            bookingId: components["schemas"]["Uuid"];
+            orderId: components["schemas"]["Uuid"];
+            payment: components["schemas"]["VendorPaymentStart"];
+        };
+        VendorBalanceLink: {
+            /** Format: uri */
+            url: string;
+            expiresAt: components["schemas"]["Instant"];
+            amount: components["schemas"]["Money"];
+        };
+        VendorReviewInput: {
+            rating: number;
+            body?: string;
+        };
+        VendorReviewCreated: {
+            id: components["schemas"]["Uuid"];
         };
     };
     responses: {
@@ -26450,7 +27463,7 @@ export interface operations {
     listCategories: {
         parameters: {
             query?: {
-                kind?: "BUSINESS" | "SERVICE" | "EVENT" | "PRODUCT";
+                kind?: "BUSINESS" | "SERVICE" | "EVENT" | "PRODUCT" | "VENDOR";
             };
             header?: never;
             path?: never;
@@ -26539,6 +27552,869 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    listVendorCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The categories. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorCategoryList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+        };
+    };
+    searchVendors: {
+        parameters: {
+            query: {
+                category: string;
+                date?: string;
+                guests?: number;
+                /** @description An administrative area (a sub-city, a city); vendors serving it or a part of it. */
+                area?: components["schemas"]["Uuid"];
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of vendors. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+        };
+    };
+    getVendor: {
+        parameters: {
+            query?: {
+                /** @description Says whether the vendor is free that day (`available` is absent without it). */
+                date?: string;
+            };
+            header?: never;
+            path: {
+                vendorId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The vendor. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getVendorProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorProfile"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveVendorProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VendorProfileInput"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorProfile"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listVendorPackages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The packages. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorPackageList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createVendorPackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VendorPackageInput"];
+            };
+        };
+        responses: {
+            /** @description Added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorPackage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateVendorPackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                packageId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VendorPackageInput"];
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorPackage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    archiveVendorPackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                packageId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: components["responses"]["NoContent"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getVendorAvailability: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The month. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorAvailability"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    closeVendorDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ClosedDayInput"];
+            };
+        };
+        responses: {
+            204: components["responses"]["NoContent"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    openVendorDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: components["responses"]["NoContent"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listLeads: {
+        parameters: {
+            query?: {
+                state?: "NEW" | "QUOTED" | "WON" | "LOST";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of requests. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getLead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                leadId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Lead"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    previewQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                leadId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteInput"];
+            };
+        };
+        responses: {
+            /** @description The figures. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotePreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    sendQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                leadId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteInput"];
+            };
+        };
+        responses: {
+            /** @description Sent. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    declineLead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                leadId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DeclineLeadInput"];
+            };
+        };
+        responses: {
+            204: components["responses"]["NoContent"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listOrgVendorBookings: {
+        parameters: {
+            query?: {
+                when?: "upcoming" | "past";
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of bookings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorBookingPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    recordVendorBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                bookingId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The booking. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorBooking"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    cancelVendorBookingAsVendor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                bookingId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CancelVendorBookingInput"];
+            };
+        };
+        responses: {
+            /** @description Cancelled. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorBooking"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listMyQuoteRequests: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of requests. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteRequestPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    createQuoteRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteRequestInput"];
+            };
+        };
+        responses: {
+            /** @description Sent. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteRequest"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getMyQuoteRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteRequest"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    addVendorsToQuoteRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddVendorsInput"];
+            };
+        };
+        responses: {
+            /** @description The request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteRequest"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    withdrawQuoteRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteRequest"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    acceptQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quoteId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AcceptQuoteInput"];
+            };
+        };
+        responses: {
+            /** @description The deposit payment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorAcceptance"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listMyVendorBookings: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of bookings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorBookingPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getMyVendorBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookingId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The booking. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorBooking"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    checkVendorBookingPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookingId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The booking. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorBooking"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    cancelMyVendorBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookingId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CancelVendorBookingInput"];
+            };
+        };
+        responses: {
+            /** @description Cancelled. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorBooking"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    requestVendorBalanceLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookingId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorBalanceLink"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    reviewVendorBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookingId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VendorReviewInput"];
+            };
+        };
+        responses: {
+            /** @description Published. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorReviewCreated"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
 }

@@ -234,7 +234,6 @@ CREATE TABLE vendors.bookings (
   created_at          timestamptz NOT NULL DEFAULT now(),
   updated_at          timestamptz NOT NULL DEFAULT now(),
   UNIQUE (org_id, id),
-  UNIQUE (quote_id),
   UNIQUE (order_id),
   FOREIGN KEY (org_id, quote_id) REFERENCES vendors.quotes (org_id, id),
   FOREIGN KEY (org_id, lead_id) REFERENCES vendors.leads (org_id, id),
@@ -246,6 +245,8 @@ CREATE TABLE vendors.bookings (
 -- cannot book both.
 CREATE UNIQUE INDEX bookings_one_live_per_request ON vendors.bookings (request_id)
   WHERE status IN ('HELD','CONFIRMED','COMPLETED');
+-- A quote accepted again after its hold ran out gets a new booking (and order); the expired one stays as history.
+CREATE INDEX bookings_quote_idx ON vendors.bookings (quote_id);
 CREATE INDEX bookings_day_idx ON vendors.bookings (org_id, event_on) WHERE status IN ('HELD','CONFIRMED','COMPLETED');
 CREATE INDEX bookings_customer_idx ON vendors.bookings (customer_user_id, event_on DESC);
 CREATE INDEX bookings_held_idx ON vendors.bookings (hold_expires_at) WHERE status = 'HELD';
