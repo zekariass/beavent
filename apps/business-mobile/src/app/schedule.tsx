@@ -1,7 +1,7 @@
 import {
   formatDualDate,
   formatEthiopianTime,
-  formatStandardTime,
+  formatClock,
   toEthiopianTime,
   zoned,
 } from "@beavent/calendar";
@@ -46,7 +46,7 @@ function fortnight(): { from: string; to: string } {
 }
 
 /**
- * Schedule tab: "My schedule" for the signed-in team member. Partner tools use the 24-hour clock; people who read
+ * Schedule tab: "My schedule" for the signed-in team member. Times are 12-hour (Figma business app); people who read
  * Ethiopian time also see it underneath (doc 06 §2.1, SERVICES_MARKETPLACE_DESIGN.md §9).
  */
 export default function ScheduleScreen() {
@@ -99,7 +99,7 @@ export default function ScheduleScreen() {
   const clock = (instant: string) => {
     const local = zoned(instant, ZONE);
     return {
-      standard: formatStandardTime(local.hour, local.minute),
+      standard: formatClock(local.hour, local.minute),
       ethiopian: formatEthiopianTime(toEthiopianTime(local.hour, local.minute), display.language),
     };
   };
@@ -167,7 +167,7 @@ export default function ScheduleScreen() {
                 </View>
                 <View style={{ alignItems: "flex-end", gap: space[1] }}>
                   {d.intervals.length === 0 ? (
-                    <Text role="label" tone="muted">
+                    <Text role="bodySmall" tone="muted">
                       {t("mobile.schedule.off")}
                     </Text>
                   ) : (
