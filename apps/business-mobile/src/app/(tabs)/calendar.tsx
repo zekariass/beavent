@@ -1,6 +1,6 @@
 import {
   defaultDisplayPreferences,
-  formatClock,
+  formatStandardTime,
   formatDualDate,
   toEthiopianTime,
   zoned,
@@ -374,7 +374,7 @@ function DayGrid({
             {hours.map((h) => (
               <View key={h} style={{ position: "absolute", top: (h - first) * PX - 8 }}>
                 <Text role="caption" numeric>
-                  {formatClock(Math.floor(h / 60), 0).replace(":00", "")}
+                  {formatStandardTime(Math.floor(h / 60), 0).replace(":00", "")}
                 </Text>
                 <Text role="caption" tone="subtle" numeric>
                   {toEthiopianTime(Math.floor(h / 60), 0).hour}

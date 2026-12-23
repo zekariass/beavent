@@ -1,9 +1,8 @@
 import type { Schemas } from "@beavent/api-client";
 import {
   defaultDisplayPreferences,
-  formatDualTime,
   formatEthiopianTime,
-  formatClock,
+  formatStandardTime,
   toEthiopianTime,
   zoned,
 } from "@beavent/calendar";
@@ -13,15 +12,13 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 
 import type { BarAction } from "@/components/action-bar";
+import { staffDualTime } from "@/lib/clock";
 
 export type Visit = Schemas["CalendarAppointment"];
 
-/** The AM/PM of a clock reading, to drop the first one of a range that shares it ("10:00 – 11:30 AM"). */
-const meridiem = (hour: number) => (hour < 12 ? "AM" : "PM");
-
 /**
  * A moment or a range in both conventions (DD7, Figma business app): the person's own convention first ("10:00 –
- * 11:30 AM"), the other one muted underneath ("ጠዋት 4:00 – 5:30"). `standard` and `ethiopian` are always the two
+ * 11:30"), the other one muted underneath ("ጠዋት 4:00 – 5:30"). `standard` and `ethiopian` are always the two
  * readings; `ethiopian` is null for people who neither read Amharic nor chose Ethiopian time (the English list stays
  * short); `primary` and `secondary` are the two to show.
  */
@@ -33,10 +30,8 @@ export function useRange(zone: string) {
     const single = end === undefined || end === start;
     const et = (h: number, m: number) => toEthiopianTime(h, m);
     const standard = single
-      ? formatClock(a.hour, a.minute)
-      : meridiem(a.hour) === meridiem(b.hour)
-        ? `${formatClock(a.hour, a.minute).replace(/ [AP]M$/, "")} – ${formatClock(b.hour, b.minute)}`
-        : `${formatClock(a.hour, a.minute)} – ${formatClock(b.hour, b.minute)}`;
+      ? formatStandardTime(a.hour, a.minute)
+      : `${formatStandardTime(a.hour, a.minute)} – ${formatStandardTime(b.hour, b.minute)}`;
     const ea = et(a.hour, a.minute);
     const eb = et(b.hour, b.minute);
     const ethiopianText = (x: ReturnType<typeof et>) => formatEthiopianTime(x, "am");
@@ -61,7 +56,7 @@ export function useRange(zone: string) {
 export function useClockText(zone: string) {
   const { language } = useApp();
   return (at: number) =>
-    formatDualTime(at, defaultDisplayPreferences(calendarLanguage(language), zone)).primary;
+    staffDualTime(at, defaultDisplayPreferences(calendarLanguage(language), zone)).primary;
 }
 
 /** The service's current name in the reader's language, else the name it was booked under. */

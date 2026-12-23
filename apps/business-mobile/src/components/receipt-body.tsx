@@ -1,10 +1,12 @@
 import type { Schemas } from "@beavent/api-client";
-import { defaultDisplayPreferences, formatDualDate, formatDualTime } from "@beavent/calendar";
+import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
 import type { MessageKey } from "@beavent/i18n";
 import { Divider, Text, useApp } from "@beavent/native";
 import { radius, space } from "@beavent/ui";
 import { calendarLanguage, price } from "@beavent/venue";
 import { View } from "react-native";
+
+import { staffDualTime } from "@/lib/clock";
 
 export type Receipt = Schemas["ReceiptView"];
 
@@ -15,7 +17,7 @@ export function ReceiptBody({ receipt }: { receipt: Receipt }) {
   const prefs = defaultDisplayPreferences(calendarLanguage(language), receipt.timezone);
   const issued = new Date(receipt.issuedAt);
   const date = formatDualDate(issued, prefs, { year: true });
-  const time = formatDualTime(issued, prefs);
+  const time = staffDualTime(issued, prefs);
   const methodLabel = (method: string, name: string) => {
     const key = `receipt.method.${method}` as MessageKey;
     const text = t(key);

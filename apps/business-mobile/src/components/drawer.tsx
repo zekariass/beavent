@@ -59,7 +59,7 @@ export function DrawerView({
   actions: DrawerActions;
   /** An instant as a time of day in the place's zone. */
   time: (iso: string) => string;
-  /** The same with the other time convention after it ("8:15 AM · ጠዋት 2:15"), for the heading; defaults to `time`. */
+  /** The same with the other time convention after it ("08:15 · ጠዋት 2:15"), for the heading; defaults to `time`. */
   dualTime?: (iso: string) => string;
   onChanged: () => void | Promise<void>;
 }) {
