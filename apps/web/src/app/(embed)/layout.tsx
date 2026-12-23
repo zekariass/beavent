@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
-import { Noto_Sans, Noto_Sans_Ethiopic } from "next/font/google";
 import { headers } from "next/headers";
 import { scriptOf } from "@beavent/i18n";
 import { embedColorMode, embedLanguage } from "@/lib/embed";
+import { fontVariables } from "@/lib/fonts";
 import "@/app/globals.css";
-
-// Same faces as the rest of the web platform (DESIGN_TOKENS.md §3.1).
-const latin = Noto_Sans({ variable: "--font-latin", subsets: ["latin"] });
-const ethiopic = Noto_Sans_Ethiopic({ variable: "--font-ethiopic", subsets: ["ethiopic"] });
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -24,7 +20,7 @@ export default async function EmbedLayout({ children }: { children: React.ReactN
       lang={language}
       data-script={scriptOf(language)}
       data-theme={mode === "AUTO" ? undefined : mode.toLowerCase()}
-      className={`${latin.variable} ${ethiopic.variable} antialiased`}
+      className={`${fontVariables} antialiased`}
     >
       <body>{children}</body>
     </html>
