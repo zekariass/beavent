@@ -36,7 +36,7 @@ export default async function SubmissionPage({
         >
           ‹ {client.name}
         </Link>
-        <h1 className="bv-type-title1">{localized(answers.title, language)}</h1>
+        <h1 className="bv-type-display text-balance">{localized(answers.title, language)}</h1>
         <p className="bv-type-caption text-fg-muted">
           {[
             t(`portal.forms.purpose.${answers.purpose}`),

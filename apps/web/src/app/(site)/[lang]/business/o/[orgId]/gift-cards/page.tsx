@@ -35,7 +35,7 @@ export default async function GiftCardsPage({
 
   return (
     <>
-      <h1 className="bv-type-title1">{t("giftcards.title")}</h1>
+      <h1 className="bv-type-display text-balance">{t("giftcards.title")}</h1>
       <p className="bv-type-body max-w-2xl text-fg-muted">{t("giftcards.intro")}</p>
 
       <Section title={t("giftcards.setup.title")}>

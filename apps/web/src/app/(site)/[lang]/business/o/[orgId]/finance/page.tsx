@@ -87,7 +87,7 @@ export default async function FinancePage({
 
   return (
     <>
-      <h1 className="bv-type-title1">{t("finance.title")}</h1>
+      <h1 className="bv-type-display text-balance">{t("finance.title")}</h1>
       <p className="bv-type-body max-w-2xl text-fg-muted">{t("finance.intro")}</p>
 
       <nav aria-label={t("finance.title")} className="flex flex-wrap gap-3">

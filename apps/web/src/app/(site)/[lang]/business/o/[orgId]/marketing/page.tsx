@@ -21,7 +21,7 @@ export default async function MarketingPage({
   const base = `/${language}/business/o/${orgId}/marketing`;
   return (
     <>
-      <h1 className="bv-type-title1">{t("portal.marketing.title")}</h1>
+      <h1 className="bv-type-display text-balance">{t("portal.marketing.title")}</h1>
       <p className="bv-type-body max-w-2xl text-fg-muted">{t("portal.marketing.intro")}</p>
 
       <Section title={t("portal.marketing.campaigns")}>

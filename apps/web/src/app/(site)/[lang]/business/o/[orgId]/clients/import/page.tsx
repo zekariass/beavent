@@ -18,7 +18,7 @@ export default async function ImportPage({
         >
           ‹ {t("portal.clients.title")}
         </Link>
-        <h1 className="bv-type-title1">{t("portal.clients.importTitle")}</h1>
+        <h1 className="bv-type-display text-balance">{t("portal.clients.importTitle")}</h1>
       </div>
       <p className="bv-type-body max-w-2xl text-fg-muted">{t("portal.clients.importIntro")}</p>
       <ImportForm language={language} orgId={orgId} />

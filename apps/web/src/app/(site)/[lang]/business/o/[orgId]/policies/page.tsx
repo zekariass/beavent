@@ -28,10 +28,13 @@ export default async function PoliciesPage({
     "lateFee",
     "noShowFee",
     "save",
+    "sectionBook",
+    "sectionDeposit",
+    "sectionCancel",
   ] as const;
   return (
     <>
-      <h1 className="bv-type-title1">{t("portal.policies.title")}</h1>
+      <h1 className="bv-type-display text-balance">{t("portal.policies.title")}</h1>
       <PolicyForm
         language={language}
         orgId={orgId}

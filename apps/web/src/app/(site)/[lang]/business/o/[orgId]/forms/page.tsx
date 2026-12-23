@@ -19,7 +19,7 @@ export default async function FormsPage({ params }: PageProps<"/[lang]/business/
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="bv-type-title1">{t("portal.forms.title")}</h1>
+          <h1 className="bv-type-display text-balance">{t("portal.forms.title")}</h1>
           <p className="bv-type-body text-fg-muted">{t("portal.forms.intro")}</p>
         </div>
         <Link href={`${base}/new`} className={buttonClass}>

@@ -45,7 +45,7 @@ export default async function AutomationsPage({
       >
         {t("portal.marketing.title")}
       </Link>
-      <h1 className="bv-type-title1">{t("portal.marketing.automations")}</h1>
+      <h1 className="bv-type-display text-balance">{t("portal.marketing.automations")}</h1>
       <p className="bv-type-body max-w-2xl text-fg-muted">{t("portal.marketing.auto.intro")}</p>
       {automations.map((a) => {
         const label = (suffix: string) => `portal.marketing.auto.${a.trigger}${suffix}` as never;

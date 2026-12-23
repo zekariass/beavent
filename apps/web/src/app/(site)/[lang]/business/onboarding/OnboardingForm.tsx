@@ -1,7 +1,14 @@
 "use client";
 
 import { useActionState } from "react";
-import { Field, FormMessage, Section, buttonClass, inputClass } from "@/components/business/ui";
+import {
+  ChipGroup,
+  Field,
+  FormMessage,
+  Section,
+  buttonClass,
+  inputClass,
+} from "@/components/business/ui";
 import { createBusiness, type OnboardingState } from "./actions";
 
 export interface Option {
@@ -25,42 +32,44 @@ export function OnboardingForm({
     {} as OnboardingState,
   );
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form action={action} className="flex flex-col gap-8">
       <Section title={labels.business!}>
         <Field label={labels.name!}>
           <input name="name" required minLength={2} maxLength={120} className={inputClass} />
         </Field>
-        <Field label={labels.category!}>
-          <select name="categoryId" required className={inputClass}>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <ChipGroup
+          legend={labels.category!}
+          name="categoryId"
+          required
+          defaultValue={categories[0]?.id}
+          options={categories.map((c) => ({ value: c.id, label: c.label }))}
+        />
       </Section>
       <Section title={labels.legal!}>
         <Field label={labels.registeredName!}>
           <input name="registeredName" maxLength={200} className={inputClass} />
         </Field>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="">
-            <select name="entityType" className={inputClass} defaultValue="SOLE_PROPRIETOR">
-              <option value="SOLE_PROPRIETOR">Sole proprietor / ግለሰብ ነጋዴ</option>
-              <option value="PLC">PLC / ኃ.የተ.የግ.ማ.</option>
-              <option value="SHARE_COMPANY">Share company / አክሲዮን ማህበር</option>
-              <option value="PARTNERSHIP">Partnership / ሽርክና</option>
-            </select>
-          </Field>
-          <Field label={labels.taxRegime!}>
-            <select name="taxRegime" className={inputClass} defaultValue="TOT">
-              <option value="TOT">TOT / ተ.ሽ.ታ.</option>
-              <option value="VAT">VAT / ተ.እ.ታ.</option>
-              <option value="PRESUMPTIVE">Presumptive / ግምታዊ</option>
-            </select>
-          </Field>
-        </div>
+        <ChipGroup
+          legend={labels.entityType!}
+          name="entityType"
+          defaultValue="SOLE_PROPRIETOR"
+          options={[
+            { value: "SOLE_PROPRIETOR", label: "Sole proprietor / ግለሰብ ነጋዴ" },
+            { value: "PLC", label: "PLC / ኃ.የተ.የግ.ማ." },
+            { value: "SHARE_COMPANY", label: "Share company / አክሲዮን ማህበር" },
+            { value: "PARTNERSHIP", label: "Partnership / ሽርክና" },
+          ]}
+        />
+        <ChipGroup
+          legend={labels.taxRegime!}
+          name="taxRegime"
+          defaultValue="TOT"
+          options={[
+            { value: "TOT", label: "TOT / ተ.ሽ.ታ." },
+            { value: "VAT", label: "VAT / ተ.እ.ታ." },
+            { value: "PRESUMPTIVE", label: "Presumptive / ግምታዊ" },
+          ]}
+        />
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={labels.tin!}>
             <input name="tin" inputMode="numeric" maxLength={30} className={inputClass} />

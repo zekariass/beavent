@@ -25,7 +25,7 @@ export default async function RefundPage({
   const noteText = refundNoteText(t, refundable.refundableNote);
   return (
     <>
-      <h1 className="bv-type-title1">{t("refund.title")}</h1>
+      <h1 className="bv-type-display text-balance">{t("refund.title")}</h1>
       <p className="bv-type-body max-w-2xl text-fg-muted">{t("refund.intro")}</p>
       <p className="bv-type-body text-fg-muted">
         {t("refund.sale", { number: refundable.number })} ·{" "}

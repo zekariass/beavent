@@ -42,7 +42,7 @@ export default async function VerificationPage({
 
   return (
     <>
-      <h1 className="bv-type-title1">{t("verification.title")}</h1>
+      <h1 className="bv-type-display text-balance">{t("verification.title")}</h1>
       <p className="bv-type-body max-w-2xl text-fg-muted">{t("verification.intro")}</p>
 
       <p role="status" className="bv-type-body max-w-2xl">

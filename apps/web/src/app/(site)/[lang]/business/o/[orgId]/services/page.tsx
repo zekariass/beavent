@@ -30,7 +30,7 @@ export default async function ServicesPage({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="bv-type-title1">{t("portal.menu.title")}</h1>
+        <h1 className="bv-type-display text-balance">{t("portal.menu.title")}</h1>
         <Link href={`/${language}/business/o/${orgId}/services/new`} className={buttonClass}>
           {t("portal.menu.addService")}
         </Link>

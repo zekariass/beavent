@@ -20,7 +20,7 @@ export default async function ReceiptPage({
   return (
     <>
       <div className="print:hidden">
-        <h1 className="bv-type-title1">{t("receipt.title")}</h1>
+        <h1 className="bv-type-display text-balance">{t("receipt.title")}</h1>
       </div>
       <ReceiptSheet receipt={receipt} language={language} />
       <div className="mx-auto flex w-full max-w-sm flex-col gap-3 print:hidden">

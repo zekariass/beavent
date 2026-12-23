@@ -28,7 +28,7 @@ export default async function EventsPage({
     <>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h1 className="bv-type-title1">{t("portal.events.title")}</h1>
+          <h1 className="bv-type-display text-balance">{t("portal.events.title")}</h1>
           <p className="bv-type-body max-w-2xl text-fg-muted">{t("portal.events.intro")}</p>
         </div>
         <Link href={`${base}/new`} className={buttonClass}>

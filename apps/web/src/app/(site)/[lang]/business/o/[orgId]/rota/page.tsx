@@ -61,7 +61,7 @@ export default async function RotaPage({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="bv-type-title1">{t("portal.rota.title")}</h1>
+        <h1 className="bv-type-display text-balance">{t("portal.rota.title")}</h1>
         <div className="flex gap-3 text-sm">
           <Link
             href={`${base}?week=${iso(new Date(start.getTime() - 7 * 86_400_000))}`}

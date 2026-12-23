@@ -154,7 +154,7 @@ export function CheckoutForm({
         </ul>
         <Link
           href={`${base}/receipts/${done.orderId}`}
-          className="bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-brand-gradient px-5 text-on-gradient hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           {t("receipt.open")}
         </Link>
@@ -177,7 +177,7 @@ export function CheckoutForm({
         {bill.orderId ? (
           <Link
             href={`${base}/receipts/${bill.orderId}`}
-            className="bv-type-label inline-flex min-h-12 items-center justify-center self-start rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="bv-type-label inline-flex min-h-12 items-center justify-center self-start rounded-lg bg-brand-gradient px-5 text-on-gradient hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {t("receipt.open")}
           </Link>
@@ -569,7 +569,7 @@ export function CheckoutForm({
           (discountOn && discountMinor > 0 && discountReason.trim().length < 3)
         }
         onClick={take}
-        className="bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-surface disabled:text-fg-subtle"
+        className="bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-brand-gradient px-5 text-on-gradient hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-surface disabled:text-fg-subtle"
       >
         {owe > 0 && !valueUsed
           ? t("counter.checkout.take", { amount: money(owe) })

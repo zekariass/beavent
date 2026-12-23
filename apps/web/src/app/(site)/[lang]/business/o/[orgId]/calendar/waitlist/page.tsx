@@ -38,7 +38,7 @@ export default async function WaitlistPage({
         <Link href={`${base}/calendar`} className="bv-type-label text-fg-muted hover:text-fg">
           ‹ {t("portal.nav.calendar")}
         </Link>
-        <h1 className="bv-type-title1">{t("portal.waitlist.title")}</h1>
+        <h1 className="bv-type-display text-balance">{t("portal.waitlist.title")}</h1>
         <p className="bv-type-body text-fg-muted">{t("portal.waitlist.intro")}</p>
       </div>
       {entries.length === 0 ? (

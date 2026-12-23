@@ -25,7 +25,7 @@ export default async function SegmentsPage({
         {t("portal.marketing.title")}
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="bv-type-title1">{t("portal.marketing.segments")}</h1>
+        <h1 className="bv-type-display text-balance">{t("portal.marketing.segments")}</h1>
         <Link href={`${base}/segments/new`} className={buttonClass}>
           {t("portal.marketing.segments.new")}
         </Link>

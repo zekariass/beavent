@@ -1,7 +1,15 @@
 "use client";
 
 import { useActionState } from "react";
-import { Field, FormMessage, buttonClass, inputClass } from "@/components/business/ui";
+import {
+  ChipGroup,
+  Field,
+  FormMessage,
+  Section,
+  buttonClass,
+  inputClass,
+  switchClass,
+} from "@/components/business/ui";
 import { savePolicy, type FormState } from "./actions";
 
 export interface PolicyValues {
@@ -33,29 +41,30 @@ export function PolicyForm({
     savePolicy.bind(null, language, orgId),
     {} as FormState,
   );
+  const num = (name: string, label: string, defaultValue: number | string, min: number, max?: number, step?: string) => (
+    <Field label={label}>
+      <input
+        type="number"
+        name={name}
+        min={min}
+        max={max}
+        step={step}
+        defaultValue={defaultValue}
+        className={inputClass}
+      />
+    </Field>
+  );
+  const toggle = (name: string, label: string, checked: boolean) => (
+    <label className="bv-type-body flex min-h-14 items-center justify-between gap-4 py-2">
+      {label}
+      <input type="checkbox" role="switch" name={name} defaultChecked={checked} className={switchClass} />
+    </label>
+  );
   return (
-    <form action={action} className="flex flex-col gap-4">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Field label={labels.notice!}>
-          <input
-            type="number"
-            name="minNoticeMinutes"
-            min={0}
-            max={43200}
-            defaultValue={values.minNoticeMinutes}
-            className={inputClass}
-          />
-        </Field>
-        <Field label={labels.horizon!}>
-          <input
-            type="number"
-            name="maxAdvanceDays"
-            min={1}
-            max={730}
-            defaultValue={values.maxAdvanceDays}
-            className={inputClass}
-          />
-        </Field>
+    <form action={action} className="flex max-w-160 flex-col gap-8">
+      <Section title={labels.sectionBook!}>
+        {num("minNoticeMinutes", labels.notice!, values.minNoticeMinutes, 0, 43200)}
+        {num("maxAdvanceDays", labels.horizon!, values.maxAdvanceDays, 1, 730)}
         <Field label={labels.slot!}>
           <select
             name="slotIntervalMinutes"
@@ -69,77 +78,31 @@ export function PolicyForm({
             ))}
           </select>
         </Field>
-      </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="requiresApproval" defaultChecked={values.requiresApproval} />{" "}
-        {labels.approval}
-      </label>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="allowPayAtVenue" defaultChecked={values.allowPayAtVenue} />{" "}
-        {labels.payAtVenue}
-      </label>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Field label={labels.deposit!}>
-          <select name="depositMode" defaultValue={values.depositMode} className={inputClass}>
-            <option value="NONE">{labels.depositNone}</option>
-            <option value="PERCENT">{labels.depositPercent}</option>
-            <option value="FIXED">{labels.depositFixed}</option>
-            <option value="FULL">{labels.depositFull}</option>
-          </select>
-        </Field>
-        <Field label={labels.depositPercent!}>
-          <input
-            type="number"
-            name="depositPercent"
-            min={1}
-            max={100}
-            defaultValue={values.depositPercent || ""}
-            className={inputClass}
-          />
-        </Field>
-        <Field label={labels.depositFixed!}>
-          <input
-            type="number"
-            name="depositFixed"
-            min={1}
-            step="0.01"
-            defaultValue={values.depositFixedBirr || ""}
-            className={inputClass}
-          />
-        </Field>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Field label={labels.cancellation!}>
-          <input
-            type="number"
-            name="cancellationHours"
-            min={0}
-            max={720}
-            defaultValue={values.cancellationHours}
-            className={inputClass}
-          />
-        </Field>
-        <Field label={labels.lateFee!}>
-          <input
-            type="number"
-            name="lateCancelFeePercent"
-            min={0}
-            max={100}
-            defaultValue={values.lateCancelFeePercent}
-            className={inputClass}
-          />
-        </Field>
-        <Field label={labels.noShowFee!}>
-          <input
-            type="number"
-            name="noShowFeePercent"
-            min={0}
-            max={100}
-            defaultValue={values.noShowFeePercent}
-            className={inputClass}
-          />
-        </Field>
-      </div>
+        <div className="divide-y divide-border border-b border-border">
+          {toggle("requiresApproval", labels.approval!, values.requiresApproval)}
+          {toggle("allowPayAtVenue", labels.payAtVenue!, values.allowPayAtVenue)}
+        </div>
+      </Section>
+      <Section title={labels.sectionDeposit!}>
+        <ChipGroup
+          legend={labels.deposit!}
+          name="depositMode"
+          defaultValue={values.depositMode}
+          options={[
+            { value: "NONE", label: labels.depositNone! },
+            { value: "PERCENT", label: labels.depositPercent! },
+            { value: "FIXED", label: labels.depositFixed! },
+            { value: "FULL", label: labels.depositFull! },
+          ]}
+        />
+        {num("depositPercent", labels.depositPercent!, values.depositPercent || "", 1, 100)}
+        {num("depositFixed", labels.depositFixed!, values.depositFixedBirr || "", 1, undefined, "0.01")}
+      </Section>
+      <Section title={labels.sectionCancel!}>
+        {num("cancellationHours", labels.cancellation!, values.cancellationHours, 0, 720)}
+        {num("lateCancelFeePercent", labels.lateFee!, values.lateCancelFeePercent, 0, 100)}
+        {num("noShowFeePercent", labels.noShowFee!, values.noShowFeePercent, 0, 100)}
+      </Section>
       <FormMessage error={state.error} done={state.done} />
       <button disabled={pending} className={`${buttonClass} self-start`}>
         {labels.save}

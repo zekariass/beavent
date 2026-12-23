@@ -48,7 +48,7 @@ export default async function ReviewsPage({
     `bv-type-label inline-flex min-h-11 items-center px-1 ${active ? "font-semibold text-fg underline underline-offset-4" : "text-fg-muted hover:text-fg"}`;
   return (
     <>
-      <h1 className="bv-type-title1">{t("portal.reviews.title")}</h1>
+      <h1 className="bv-type-display text-balance">{t("portal.reviews.title")}</h1>
       <p className="bv-type-body max-w-2xl text-fg-muted">{t("portal.reviews.intro")}</p>
       {summary ? <p className="bv-type-title2">{summary}</p> : null}
       <nav className="flex gap-4">

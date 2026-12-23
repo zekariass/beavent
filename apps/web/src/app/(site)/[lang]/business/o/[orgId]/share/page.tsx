@@ -39,7 +39,7 @@ export default async function SharePage({ params }: PageProps<"/[lang]/business/
   );
   return (
     <>
-      <h1 className="bv-type-title1">{t("portal.share.title")}</h1>
+      <h1 className="bv-type-display text-balance">{t("portal.share.title")}</h1>
       <p className="bv-type-body max-w-prose text-fg-muted">{t("portal.share.intro")}</p>
       <p className="bv-type-caption max-w-prose text-fg-muted">{t("portal.share.qrHint")}</p>
       <ul className={listClass}>

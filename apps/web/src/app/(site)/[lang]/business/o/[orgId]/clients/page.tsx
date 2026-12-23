@@ -46,7 +46,7 @@ export default async function ClientsPage({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="bv-type-title1">{t("portal.clients.title")}</h1>
+        <h1 className="bv-type-display text-balance">{t("portal.clients.title")}</h1>
         <div className="flex flex-wrap gap-2">
           <Link href={`${base}/import`} className={secondaryButtonLargeClass}>
             {t("portal.clients.import")}

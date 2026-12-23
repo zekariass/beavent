@@ -15,7 +15,7 @@ export default async function NewEventPage({
   );
   return (
     <>
-      <h1 className="bv-type-title1">{t("portal.events.new.title")}</h1>
+      <h1 className="bv-type-display text-balance">{t("portal.events.new.title")}</h1>
       <NewEventForm
         language={language}
         orgId={orgId}

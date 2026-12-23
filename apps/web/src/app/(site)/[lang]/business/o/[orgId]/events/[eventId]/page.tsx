@@ -1156,7 +1156,7 @@ export default async function EventPage({
         >
           {t("portal.events.title")}
         </Link>
-        <h1 className="bv-type-title1">{title}</h1>
+        <h1 className="bv-type-display text-balance">{title}</h1>
         <p className="bv-type-label text-fg-muted">
           {t(`portal.events.status.${event.status}`)} · {t(eventKindKey(event.kind))}
         </p>

@@ -12,7 +12,7 @@ import { cancelSale, paySale } from "../actions";
 const secondary =
   "bv-type-label inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-border-strong px-4 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus disabled:text-fg-subtle";
 const primary =
-  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-surface disabled:text-fg-subtle";
+  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-brand-gradient px-5 text-on-gradient hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-surface disabled:text-fg-subtle";
 
 function minor(value: string): number {
   const n = Number(value.replace(/,/g, "").trim());

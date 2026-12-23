@@ -33,7 +33,7 @@ export default async function EditServicePage({
   const performers = team.items.filter((s) => service.staffIds.includes(s.id));
   return (
     <>
-      <h1 className="bv-type-title1">{localized(service.name, language)}</h1>
+      <h1 className="bv-type-display text-balance">{localized(service.name, language)}</h1>
       <ServiceForm
         language={language}
         orgId={orgId}

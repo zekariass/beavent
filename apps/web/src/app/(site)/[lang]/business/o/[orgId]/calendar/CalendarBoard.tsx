@@ -591,7 +591,7 @@ function AppointmentPanel({
               type="button"
               disabled={pending}
               onClick={() => run(() => answerRequest(language, orgId, appointment.id, true))}
-              className="bv-type-label inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-on-primary hover:bg-primary-pressed"
+              className="bv-type-label inline-flex min-h-10 items-center justify-center rounded-lg bg-brand-gradient px-4 text-on-gradient hover:opacity-90"
             >
               {t("portal.calendar.accept")}
             </button>
@@ -608,7 +608,7 @@ function AppointmentPanel({
         {s === "CONFIRMED" || s === "ARRIVED" || s === "IN_PROGRESS" ? (
           <Link
             href={`/${language}/business/o/${orgId}/checkout/${appointment.id}`}
-            className="bv-type-label inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="bv-type-label inline-flex min-h-10 items-center justify-center rounded-lg bg-brand-gradient px-4 text-on-gradient hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {t("counter.checkout.link")}
           </Link>

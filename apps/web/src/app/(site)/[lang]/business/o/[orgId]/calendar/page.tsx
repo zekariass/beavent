@@ -63,7 +63,7 @@ export default async function CalendarPage({
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col">
-          <h1 className="bv-type-title1">{title.primary}</h1>
+          <h1 className="bv-type-display text-balance">{title.primary}</h1>
           <p className="bv-type-caption text-fg-muted">{title.secondary}</p>
         </div>
         <nav className="flex flex-wrap items-center gap-2" aria-label={t("portal.nav.calendar")}>

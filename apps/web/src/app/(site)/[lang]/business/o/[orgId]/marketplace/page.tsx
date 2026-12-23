@@ -27,7 +27,7 @@ export default async function MarketplacePage({
   );
   return (
     <>
-      <h1 className="bv-type-title1">{t("portal.marketplace.title")}</h1>
+      <h1 className="bv-type-display text-balance">{t("portal.marketplace.title")}</h1>
       <p className="bv-type-body max-w-2xl text-fg-muted">{t("portal.marketplace.intro")}</p>
 
       <Section title={t(`portal.marketplace.status.${status.status}`)}>

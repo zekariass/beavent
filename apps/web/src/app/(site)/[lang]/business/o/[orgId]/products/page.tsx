@@ -60,7 +60,7 @@ export default async function ProductsPage({
 
   return (
     <>
-      <h1 className="bv-type-title1">{t("products.title")}</h1>
+      <h1 className="bv-type-display text-balance">{t("products.title")}</h1>
       <p className="bv-type-body max-w-2xl text-fg-muted">{t("products.intro")}</p>
       {locations.length > 1 && (
         <nav className="flex flex-wrap gap-2">

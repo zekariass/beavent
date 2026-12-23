@@ -65,7 +65,7 @@ export default async function GetPaidPage({
 
   return (
     <>
-      <h1 className="bv-type-title1">{t("getPaid.title")}</h1>
+      <h1 className="bv-type-display text-balance">{t("getPaid.title")}</h1>
       <p className="bv-type-body max-w-2xl text-fg-muted">{t("getPaid.intro")}</p>
 
       <Section title={t("getPaid.status.title")}>

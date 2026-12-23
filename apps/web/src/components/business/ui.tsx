@@ -1,24 +1,119 @@
 import { formatDisplay, money, toPlainAmount } from "@beavent/money";
 import type { ReactNode } from "react";
 
-// Partner-portal primitives on Beavent tokens (docs/design/beavent/COMPONENT_GUIDELINES.md §9). Desktop density:
-// 44 px controls (md); colours, radii and type roles come from @beavent/ui/tokens.css.
+// Partner-portal primitives on Beavent tokens (Figma "Web · Business & organizer console"). Desktop density: 48 px
+// fields and buttons; colours, radii and type roles come from @beavent/ui/tokens.css.
 
 /** Input look without a width; combine with a width class (two width utilities on one element conflict). */
 export const inputBaseClass =
-  "min-h-11 rounded-lg border border-border-strong bg-background px-3 py-2 text-base text-fg placeholder:text-fg-muted outline-none focus-visible:outline-none focus:border-primary focus:ring-1 focus:ring-primary aria-[invalid=true]:border-danger";
+  "min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2 text-base text-fg placeholder:text-fg-muted outline-none focus-visible:outline-none focus:border-primary focus:ring-1 focus:ring-primary aria-[invalid=true]:border-danger";
 export const inputClass = `${inputBaseClass} w-full`;
+/** The one main action of a screen: the brand gradient (the global `.bg-brand-gradient:disabled` rule dims it). */
 export const buttonClass =
-  "inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 font-semibold text-on-primary hover:bg-primary-pressed disabled:bg-surface disabled:text-fg-subtle";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90";
+/** Outline button (Secondary). */
 export const secondaryButtonClass =
-  "inline-flex min-h-9 items-center justify-center rounded-lg bg-surface px-3 text-sm font-medium text-fg hover:bg-surface-pressed disabled:text-fg-subtle";
+  "inline-flex min-h-10 items-center justify-center rounded-lg border border-border-strong bg-surface-raised px-4 text-sm font-medium text-fg hover:bg-surface disabled:text-fg-subtle";
 /** Secondary at the primary button's size, for a pair of page-level actions. */
 export const secondaryButtonLargeClass =
-  "inline-flex min-h-11 items-center justify-center rounded-lg bg-surface px-4 font-semibold text-fg hover:bg-surface-pressed";
+  "inline-flex min-h-12 items-center justify-center rounded-lg border border-border-strong bg-surface-raised px-5 font-semibold text-fg hover:bg-surface disabled:text-fg-subtle";
+/** Text action (Tertiary): primary-coloured, no fill. */
+export const textButtonClass =
+  "inline-flex min-h-10 items-center font-semibold text-primary hover:underline";
+export const dangerTextButtonClass =
+  "inline-flex min-h-10 items-center font-semibold text-danger hover:underline";
 /** Rows of a list: hairline dividers, no outer card (DD9). */
 export const listClass = "divide-y divide-border border-y border-border";
 export const rowLinkClass =
   "flex min-h-14 items-center justify-between gap-4 px-3 py-3 hover:bg-surface";
+/** A table: rounded outline, tinted header row, hairline row dividers. */
+export const tableWrapClass = "overflow-hidden rounded-lg border border-border";
+export const tableHeadClass = "bv-type-caption bg-surface text-fg-muted";
+/** A choice shown as a chip (wrap a visually hidden radio or checkbox: `<label class=chipClass><input class="sr-only">`). */
+export const chipClass =
+  "bv-type-label inline-flex min-h-10 cursor-pointer items-center rounded-full border border-border bg-surface-raised px-4 text-fg hover:bg-surface has-[:checked]:border-primary has-[:checked]:bg-primary-subtle has-[:checked]:text-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus";
+/** A native checkbox shown as a switch (an `appearance-none` input with this class). */
+export const switchClass =
+  "relative h-8 w-13 shrink-0 cursor-pointer appearance-none rounded-full bg-border-strong transition-colors checked:bg-primary after:absolute after:start-1 after:top-1 after:size-6 after:rounded-full after:bg-surface-raised after:transition-[inset-inline-start] checked:after:start-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+
+/** A screen's heading: serif display title, a muted line under it and the page's one main action at the end. */
+export function PageHeader({
+  title,
+  subtitle,
+  action,
+  back,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  action?: ReactNode;
+  back?: ReactNode;
+}) {
+  return (
+    <header className="flex flex-col gap-3">
+      {back}
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="bv-type-display text-balance">{title}</h1>
+          {subtitle ? <p className="bv-type-body text-fg-muted">{subtitle}</p> : null}
+        </div>
+        {action}
+      </div>
+    </header>
+  );
+}
+
+const statusTones = {
+  neutral: "bg-surface text-fg",
+  success: "bg-success-subtle text-fg",
+  warning: "bg-warning-subtle text-fg",
+  danger: "bg-danger-subtle text-fg",
+  info: "bg-info-subtle text-fg",
+} as const;
+const statusDots = {
+  neutral: "bg-fg-muted",
+  success: "bg-success",
+  warning: "bg-warning",
+  danger: "bg-danger",
+  info: "bg-info",
+} as const;
+export type StatusTone = keyof typeof statusTones;
+
+/** A status label: a dot and a word on a subtle fill (colour is never the only signal: the word says it). */
+export function StatusLabel({ tone, children }: { tone: StatusTone; children: ReactNode }) {
+  return (
+    <span
+      className={`bv-type-caption inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 font-medium whitespace-nowrap ${statusTones[tone]}`}
+    >
+      <span aria-hidden className={`size-1.5 rounded-full ${statusDots[tone]}`} />
+      {children}
+    </span>
+  );
+}
+
+const noticeTones = {
+  info: "bg-info-subtle",
+  success: "bg-success-subtle",
+  warning: "bg-warning-subtle",
+  danger: "bg-danger-subtle",
+} as const;
+
+/** A notice: a subtle fill in a status tone; the text carries the meaning. */
+export function Notice({
+  tone = "info",
+  children,
+}: {
+  tone?: keyof typeof noticeTones;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      role={tone === "danger" ? "alert" : undefined}
+      className={`bv-type-body rounded-lg px-4 py-3 text-fg ${noticeTones[tone]}`}
+    >
+      {children}
+    </div>
+  );
+}
 
 export function Field({
   label,
@@ -45,6 +140,42 @@ export function Section({ title, children }: { title: string; children: ReactNod
       <h2 className="bv-type-title2">{title}</h2>
       {children}
     </section>
+  );
+}
+
+/** One choice from a few, shown as chips (native radios inside, so keyboard and form posts work unchanged). */
+export function ChipGroup({
+  legend,
+  name,
+  options,
+  defaultValue,
+  required,
+}: {
+  legend: string;
+  name: string;
+  options: readonly { value: string; label: string }[];
+  defaultValue?: string;
+  required?: boolean;
+}) {
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="bv-type-label mb-2">{legend}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((o) => (
+          <label key={o.value} className={chipClass}>
+            <input
+              type="radio"
+              name={name}
+              value={o.value}
+              defaultChecked={o.value === defaultValue}
+              required={required}
+              className="sr-only"
+            />
+            {o.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

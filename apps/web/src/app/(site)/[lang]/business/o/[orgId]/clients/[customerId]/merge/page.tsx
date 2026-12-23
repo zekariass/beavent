@@ -34,7 +34,7 @@ export default async function MergePage({
       <Link href={`${base}/${client.id}`} className="bv-type-label text-fg-muted hover:text-fg">
         ‹ {client.name}
       </Link>
-      <h1 className="bv-type-title1">{t("portal.clients.mergeTitle", { name: client.name })}</h1>
+      <h1 className="bv-type-display text-balance">{t("portal.clients.mergeTitle", { name: client.name })}</h1>
     </div>
   );
 
