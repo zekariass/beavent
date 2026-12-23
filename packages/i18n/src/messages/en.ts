@@ -3898,6 +3898,10 @@ export const en = {
   "events.transfer.sentToast": "Ticket sent to {to}",
   "events.transfer.cancelled": "Transfer cancelled. The ticket is yours again.",
   "waitlist.declined": "Passed on. You are still on the waitlist.",
+
+  // Ticket pass: not valid.
+  "events.ticket.noEntry": "This ticket no longer gets you in.",
+  "events.ticket.switchedOff": "The code was switched off on {when}.",
 } as const;
 
 export type MessageKey = keyof typeof en;

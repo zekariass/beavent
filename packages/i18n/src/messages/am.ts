@@ -3717,4 +3717,8 @@ export const am: Catalogue = {
   "events.transfer.sentToast": "ትኬቱ ወደ {to} ተልኳል",
   "events.transfer.cancelled": "ዝውውሩ ተሰርዟል። ትኬቱ እንደገና የእርስዎ ነው።",
   "waitlist.declined": "ተላልፏል። አሁንም በተጠባባቂ ዝርዝር ላይ ነዎት።",
+
+  // Ticket pass: not valid.
+  "events.ticket.noEntry": "ይህ ትኬት ከእንግዲህ ወደ ውስጥ አያስገባዎትም።",
+  "events.ticket.switchedOff": "ኮዱ በ{when} ተዘግቷል።",
 };

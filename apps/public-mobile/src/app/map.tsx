@@ -1,5 +1,5 @@
-import { Button, EmptyState, Skeleton, Text, useApp } from "@beavent/native";
-import { elevation, layout, radius, space } from "@beavent/ui";
+import { Button, EmptyState, Icon, Skeleton, Text, useApp } from "@beavent/native";
+import { elevation, layout, radius, size, space } from "@beavent/ui";
 import {
   nextAvailableText,
   parseFilters,
@@ -146,7 +146,12 @@ export default function MapScreen() {
             }}
           >
             {moved ? (
-              <Button variant="secondary" label={t("map.searchArea")} onPress={searchHere} />
+              <Button
+                variant="secondary"
+                icon="refresh"
+                label={t("map.searchArea")}
+                onPress={searchHere}
+              />
             ) : null}
           </View>
           <View
@@ -154,7 +159,27 @@ export default function MapScreen() {
             style={{ position: "absolute", bottom: space[4], start: 0, end: 0, gap: space[3] }}
           >
             <View style={{ flexDirection: "row", justifyContent: "center" }}>
-              <Button variant="secondary" label={t("map.list")} onPress={() => router.back()} />
+              {/* The one dark pill on the map (Figma M-SR-05): the way back to the list. */}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("map.list")}
+                onPress={() => router.back()}
+                style={{
+                  minHeight: size.touchTarget,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: space[2],
+                  paddingHorizontal: space[5],
+                  borderRadius: radius.full,
+                  backgroundColor: colors.inverse,
+                  ...elevation.raised,
+                }}
+              >
+                <Icon name="list" size="sm" tone="textInverse" />
+                <Text role="labelStrong" tone="inverse">
+                  {t("map.list")}
+                </Text>
+              </Pressable>
             </View>
             {state.status === "loading" ? (
               <View style={{ paddingHorizontal: layout.gutter }}>
