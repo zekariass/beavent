@@ -35,6 +35,44 @@ class TextsTest {
     }
 
     @Test
+    void everyVendorMessageRendersInAmharicAndEnglish() {
+        Map<String, Object> data = new java.util.HashMap<>();
+        data.put("vendorName", "Habesha Catering");
+        data.put("customerName", "Selam");
+        data.put("category", Map.of("en", "Catering", "am", "የምግብ አቅርቦት"));
+        data.put("guests", 150);
+        data.put("eventOn", "2027-01-16");
+        data.put("balanceDueOn", "2027-01-15");
+        data.put("timezone", "Africa/Addis_Ababa");
+        data.put("totalMinor", 9_750_000);
+        data.put("depositMinor", 2_925_000);
+        data.put("balanceMinor", 6_825_000);
+        data.put("currency", "ETB");
+        for (String code : new String[] {
+            VendorTexts.LEAD_NEW,
+            VendorTexts.QUOTE_RECEIVED,
+            VendorTexts.QUOTE_DECLINED,
+            VendorTexts.BOOKING_CONFIRMED,
+            VendorTexts.LEAD_WON,
+            VendorTexts.LEAD_LOST,
+            VendorTexts.LEAD_WITHDRAWN,
+            VendorTexts.CANCELLED_BY_CUSTOMER,
+            VendorTexts.CANCELLED_BY_VENDOR
+        }) {
+            for (String language : new String[] {"am", "en", null}) {
+                Texts.Message m = Texts.render(code, language, data);
+                assertThat(m.subject()).as(code).isNotBlank();
+                assertThat(m.text().length()).as(code + " fits two SMS").isBetween(20, 300);
+            }
+        }
+        assertThat(Texts.render(VendorTexts.QUOTE_RECEIVED, "en", data).text()).contains("Br 97,500");
+        assertThat(Texts.render(VendorTexts.BOOKING_CONFIRMED, "am", data).text())
+                .contains("ብር 29,250")
+                .contains("ብር 68,250");
+        assertThat(Texts.render(VendorTexts.LEAD_NEW, "am", data).text()).contains("የምግብ አቅርቦት");
+    }
+
+    @Test
     void aChangeOfInstructorOrRoomForOneClassDateIsToldInBothLanguages() {
         Map<String, Object> data = Map.of(
                 "business", "Abeba Beauty",
