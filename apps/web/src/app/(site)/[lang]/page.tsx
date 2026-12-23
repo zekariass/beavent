@@ -208,8 +208,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         {showEvents ? (
           <section className="bg-brand-gradient-diagonal py-20 text-on-gradient">
             <div className="bv-container flex flex-col gap-8">
-              <div className="flex items-end justify-between gap-4">
-                <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="flex min-w-0 flex-col gap-2">
                   <p className="bv-type-label">{t("home.events.kicker")}</p>
                   <h2 className="bv-display-l text-on-gradient">{t("home.events.title")}</h2>
                 </div>
