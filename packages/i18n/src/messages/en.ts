@@ -3663,6 +3663,16 @@ export const en = {
   "portal.embed.tickets.event": "Event",
   "portal.embed.tickets.none": "Publish an event first, then the code appears here.",
   "portal.embed.tickets.frameTitle": "Tickets for {event}",
+  // Redesign v2: consumer app
+  "explore.title.beauty": "Book beauty near you",
+  "explore.title.events": "Nights out in {city}",
+  "events.featured": "Featured this weekend",
+  "events.browseKind": "Browse by kind",
+  "filter.timeOfDay": "Time of day",
+  "filter.more": "More",
+  "signIn.code.title": "Enter your code",
+  "signIn.code.label": "Six-digit code",
+  "signIn.name.hint": "Add your name once, so businesses know who is coming.",
 } as const;
 
 export type MessageKey = keyof typeof en;

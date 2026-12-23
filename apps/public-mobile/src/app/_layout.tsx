@@ -55,7 +55,10 @@ function Shell() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="sign-in" options={{ presentation: "modal", title: t("nav.signIn") }} />
+        <Stack.Screen
+          name="sign-in"
+          options={{ presentation: "modal", headerShown: false, title: t("nav.signIn") }}
+        />
         {/* Search covers the tabs and fades in (MARKETPLACE_NAVIGATION.md §4); results and places push over them. */}
         <Stack.Screen
           name="search"

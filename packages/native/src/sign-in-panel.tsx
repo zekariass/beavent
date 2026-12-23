@@ -3,7 +3,7 @@ import { space } from "@beavent/ui";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Button, Text, TextField } from "./ui";
+import { Button, CodeCells, Text, TextField, Wordmark } from "./ui";
 import { useApp } from "./app-context";
 import { authProblemText } from "./auth-problems";
 import { checkEmail, isPhone, normalizePhone } from "./contact";
@@ -22,12 +22,15 @@ interface Challenge {
  * Sign in with a code sent to a phone (SMS) or email address (C-6). With `askName` (the consumer app), someone without a
  * name on file then says what to call them (step 3) before the session starts, so the action that asked for sign-in
  * continues with the name saved and businesses see a name rather than a phone number. `intro` is a sentence above the
- * field that goes away once the code is sent (the field then says where it went).
+ * field that goes away once the code is sent (the field then says where it went). With `headings` (the sign-in screen of
+ * the consumer app, Figma M-SI-01..04) each step has its own title: the wordmark and "Sign in", "Enter your code" with
+ * code cells, "What should we call you?".
  */
 export function SignInPanel({
   askName = false,
   intro,
-}: { askName?: boolean; intro?: string } = {}) {
+  headings = false,
+}: { askName?: boolean; intro?: string; headings?: boolean } = {}) {
   const { api, t, language, signIn, clientApp, display } = useApp();
   const [destination, setDestination] = useState("");
   const [challenge, setChallenge] = useState<Challenge | null>(null);
@@ -139,9 +142,16 @@ export function SignInPanel({
   if (pending) {
     return (
       <View style={{ gap: space[4], alignSelf: "stretch" }}>
-        <Text role="title2" accessibilityRole="header">
-          {t("signIn.name.title")}
-        </Text>
+        <View style={{ gap: space[2] }}>
+          <Text role={headings ? "headline" : "title2"} accessibilityRole="header">
+            {t("signIn.name.title")}
+          </Text>
+          {headings ? (
+            <Text role="body" tone="muted">
+              {t("signIn.name.hint")}
+            </Text>
+          ) : null}
+        </View>
         <TextField
           label={t("signIn.name.given")}
           value={given}
@@ -177,6 +187,35 @@ export function SignInPanel({
   const usedUp = wrongCodes >= WRONG_CODES_ALLOWED;
   return (
     <View style={{ gap: space[4], alignSelf: "stretch" }}>
+      {headings && !challengeId ? (
+        <View style={{ gap: space[2] }}>
+          <Wordmark />
+          <Text role="display" accessibilityRole="header">
+            {t("nav.signIn")}
+          </Text>
+        </View>
+      ) : null}
+      {headings && challengeId ? (
+        <View style={{ gap: space[2] }}>
+          <Text role="display" accessibilityRole="header">
+            {t("signIn.code.title")}
+          </Text>
+          <View
+            style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] }}
+          >
+            <Text role="body" tone="muted">
+              {t("portal.signIn.codeSentTo", { destination })}
+            </Text>
+            <Button
+              variant="tertiary"
+              size="sm"
+              label={t("signIn.code.change")}
+              accessibilityLabel={t("signIn.code.changeLabel")}
+              onPress={changeDestination}
+            />
+          </View>
+        </View>
+      ) : null}
       {intro && !challengeId ? (
         <Text role="body" tone="muted">
           {intro}
@@ -194,6 +233,22 @@ export function SignInPanel({
           onSubmitEditing={() => void submit()}
           error={error}
         />
+      ) : headings ? (
+        <View style={{ gap: space[2] }}>
+          <CodeCells
+            label={t("signIn.code.label")}
+            value={code}
+            onChangeText={setCode}
+            length={challenge?.codeLength ?? 6}
+            error={!!error}
+            autoFocus
+          />
+          {error ? (
+            <Text role="caption" tone="danger" accessibilityLiveRegion="polite">
+              {error}
+            </Text>
+          ) : null}
+        </View>
       ) : (
         <TextField
           label={t("portal.signIn.codeSentTo", { destination })}
@@ -219,13 +274,15 @@ export function SignInPanel({
       />
       {challengeId ? (
         <View style={{ gap: space[2], alignItems: "flex-start" }}>
-          <Button
-            variant="tertiary"
-            size="sm"
-            label={t("signIn.code.change")}
-            accessibilityLabel={t("signIn.code.changeLabel")}
-            onPress={changeDestination}
-          />
+          {headings ? null : (
+            <Button
+              variant="tertiary"
+              size="sm"
+              label={t("signIn.code.change")}
+              accessibilityLabel={t("signIn.code.changeLabel")}
+              onPress={changeDestination}
+            />
+          )}
           {resent && wait > 0 ? (
             <Text role="label" tone="muted" accessibilityLiveRegion="polite">
               {t("signIn.resend.sent")}

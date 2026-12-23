@@ -3488,4 +3488,14 @@ export const am: Catalogue = {
   "portal.embed.tickets.event": "ዝግጅት",
   "portal.embed.tickets.none": "መጀመሪያ ዝግጅት ያትሙ፤ ከዚያ ኮዱ እዚህ ይታያል።",
   "portal.embed.tickets.frameTitle": "የ{event} ትኬቶች",
+  // Redesign v2: consumer app
+  "explore.title.beauty": "ውበትን በቅርብዎ ያስይዙ",
+  "explore.title.events": "በ{city} የምሽት ዝግጅቶች",
+  "events.featured": "የዚህ ሳምንት ዋና ዝግጅት",
+  "events.browseKind": "በአይነት ያስሱ",
+  "filter.timeOfDay": "የቀን ሰዓት",
+  "filter.more": "ተጨማሪ",
+  "signIn.code.title": "ኮዱን ያስገቡ",
+  "signIn.code.label": "ባለ ስድስት አኃዝ ኮድ",
+  "signIn.name.hint": "ስምዎን አንድ ጊዜ ያስገቡ፤ ንግዶች ማን እንደሚመጣ እንዲያውቁ።",
 };

@@ -12,7 +12,7 @@ import {
 } from "@beavent/venue";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 
 import { useMenuNames } from "../../hooks/use-menu-names";
 import { useSaved } from "../../hooks/use-saved";
@@ -26,6 +26,7 @@ import {
   type Category,
 } from "../../lib/places";
 import { CARD_WIDTH, VenueCard } from "./venue-card";
+import { Rail } from "./rail";
 import { VenueResultRow } from "./venue-result-row";
 
 /** Below this many places the groups would only repeat each other: one list of everything instead (DD12). */
@@ -163,11 +164,7 @@ export function ExploreBeauty({
         <>
           {state.data.categories.length >= MIN_PER_GROUP ? (
             <Section title={t("home.browse")}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: space[2] }}
-              >
+              <Rail gap={space[2]}>
                 {state.data.categories.map((c) => (
                   <Chip
                     key={c.id}
@@ -176,17 +173,13 @@ export function ExploreBeauty({
                     onPress={() => results({ category: c.code })}
                   />
                 ))}
-              </ScrollView>
+              </Rail>
             </Section>
           ) : null}
 
           {bookAgain.length > 0 ? (
             <Section title={t("home.bookAgain")}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: layout.railGap }}
-              >
+              <Rail>
                 {bookAgain.map(({ visit, item }) => (
                   <VenueCard
                     key={visit.locationId}
@@ -212,7 +205,7 @@ export function ExploreBeauty({
                     }}
                   />
                 ))}
-              </ScrollView>
+              </Rail>
             </Section>
           ) : null}
 
@@ -236,11 +229,7 @@ export function ExploreBeauty({
                 title={g.title}
                 action={{ label: t("home.seeAll"), onPress: () => results(g.filters) }}
               >
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: layout.railGap }}
-                >
+                <Rail>
                   {g.page.items.map((item) => (
                     <VenueCard
                       key={item.id}
@@ -252,7 +241,7 @@ export function ExploreBeauty({
                       }}
                     />
                   ))}
-                </ScrollView>
+                </Rail>
               </Section>
             ))
           ) : (
