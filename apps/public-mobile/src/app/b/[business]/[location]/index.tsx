@@ -150,7 +150,10 @@ function VenueContent({ venue }: { venue: Venue }) {
       svc.variants[0]!.priceMinMinor !== svc.variants[0]!.priceMaxMinor ||
       svc.variants[0]!.priceType === "FROM",
   );
-  const bookHref = `/b/${venue.businessSlug}/${venue.locationSlug}/book` as const;
+  const bookRoute = {
+    pathname: "/b/[business]/[location]/book",
+    params: { business: venue.businessSlug, location: venue.locationSlug },
+  } as const;
 
   // Tabs scroll to their section (Figma M-VN-01: Services · Team · Reviews · About).
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -587,7 +590,10 @@ function VenueContent({ venue }: { venue: Venue }) {
             summary={`${t("booking.services.count", { count: picked.length })} · ${formatDuration(minutes, t)}`}
             label={t("venue.chooseTime")}
             onPress={() =>
-              router.push({ pathname: bookHref, params: { service: chosen.join(",") } })
+              router.push({
+                ...bookRoute,
+                params: { ...bookRoute.params, service: chosen.join(",") },
+              })
             }
           />
         ) : (
@@ -595,7 +601,7 @@ function VenueContent({ venue }: { venue: Venue }) {
             label={
               venue.policy.requiresApproval ? t("booking.review.requestBook") : t("booking.bookNow")
             }
-            onPress={() => router.push(bookHref)}
+            onPress={() => router.push(bookRoute)}
           />
         )
       ) : venue.phone ? (
