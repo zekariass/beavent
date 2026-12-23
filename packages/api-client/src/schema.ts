@@ -7191,6 +7191,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/markets/{marketId}/support-contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A market's support contacts (what the Help screens show, plus the escalation contact)
+         * @description Needs `admin.support` or `admin.markets.manage` in the market. `defaults` are the platform's hours, days and time zone (`beavent.support.*`) that apply when the market sets none.
+         */
+        get: operations["getMarketSupportContacts"];
+        /**
+         * Change a market's support contacts (step-up, audited)
+         * @description Needs `admin.markets.manage` in the market and a fresh code. Replaces the phone, email, hours, days, escalation contact and the message shown outside the hours (per language); a blank or absent field is removed (hours and days then fall back to the platform's). Audited as `market.support_contacts_changed` with the reason. Feeds `GET /v1/public/support` and the readiness gate `SUPPORT_CONTACTS`.
+         */
+        put: operations["changeMarketSupportContacts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Platform staff and their roles
+         * @description Needs `admin.staff.manage` for all markets (super admin). Everyone holding at least one active staff role, by name; contact details masked. `signInWith` lists where the person's sign-in codes can go (verified phone, verified email); `lastActiveAt` is the latest admin-console sign-in or refresh.
+         */
+        get: operations["listPlatformStaff"];
+        put?: never;
+        /**
+         * Give a person a staff role (super admin, step-up, audited)
+         * @description Needs `admin.staff.manage` for all markets and a fresh code. The person is found by exactly one of a verified phone, a verified email or an id; their account must exist and be active (404: ask them to sign in to Beavent once). `marketCode` absent = all markets; `SUPER_ADMIN` is always for all markets. Holding the same role in the same market twice is refused (409). Audited as `staff_role.granted` with the reason. 30 changes per hour.
+         */
+        post: operations["invitePlatformStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/staff-roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The staff roles that can be granted, with their permissions
+         * @description Needs `admin.staff.manage` for all markets.
+         */
+        get: operations["listStaffRoles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/staff/grants/{grantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the role or market of one staff role (super admin, step-up, audited)
+         * @description Needs `admin.staff.manage` for all markets and a fresh code. The old role ends and a new one starts (history is kept). Beavent keeps at least one super admin: changing your own last `SUPER_ADMIN` role, or the platform's last, is refused (409). Audited as `staff_role.changed`.
+         */
+        put: operations["changeStaffGrant"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/staff/grants/{grantId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take one staff role away (super admin, step-up, audited)
+         * @description Needs `admin.staff.manage` for all markets and a fresh code. The role stops at once; the person's admin-console sessions end (not when you take away one of your own roles). Their other roles stay. Your own last `SUPER_ADMIN` role, and the platform's last, cannot be taken away (409). Audited as `staff_role.revoked`.
+         */
+        post: operations["revokeStaffGrant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/support": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How to reach support in a market (public, cacheable)
+         * @description What a person asking for help sees: the market's support phone and email, its hours and days (the platform's when the market sets none), the hours while an event is on sale or running, the time zone of the hours, and the message shown outside the hours by language. No internal fields. Cached for five minutes.
+         */
+        get: operations["getPublicSupport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/feature-flags": {
         parameters: {
             query?: never;
@@ -13529,6 +13657,118 @@ export interface components {
                 pilotMinWeeks: number;
             };
         };
+        /** @description Language code to text, for example `{ "am": "...", "en": "..." }`. */
+        SupportMessages: {
+            [key: string]: string;
+        };
+        MarketSupportContacts: {
+            marketId: components["schemas"]["Uuid"];
+            marketCode: string;
+            phone?: string;
+            email?: string;
+            /** @description Local `HH:mm-HH:mm` in the market's time zone; absent = the platform's. */
+            hours?: string;
+            /** @description A range such as `MON-SAT`; absent = the platform's. */
+            days?: string;
+            /** @description Who support escalates to (staff only; never public). */
+            escalation?: string;
+            outOfHoursMessage?: components["schemas"]["SupportMessages"];
+            defaults: {
+                hours: string;
+                days: string;
+                timezone: string;
+            };
+            marketTimezone: string;
+        };
+        /** @description A blank or absent field is removed. */
+        SupportContactsChange: {
+            phone?: string;
+            email?: string;
+            hours?: string;
+            days?: string;
+            escalation?: string;
+            outOfHoursMessage?: components["schemas"]["SupportMessages"];
+            reason: string;
+        };
+        StaffGrant: {
+            id: components["schemas"]["Uuid"];
+            /** @example FINANCE */
+            roleCode: string;
+            marketId?: components["schemas"]["Uuid"];
+            /** @description Absent = all markets. */
+            marketCode?: string;
+            grantedAt: components["schemas"]["Instant"];
+            expiresAt?: components["schemas"]["Instant"];
+        };
+        StaffMember: {
+            userId: components["schemas"]["Uuid"];
+            displayName?: string;
+            /** @description Masked. */
+            phone?: string;
+            /** @description Masked. */
+            email?: string;
+            /** @description The account status (extensible). */
+            status: string;
+            /** @description Where the person's sign-in codes can go (the verified contacts). */
+            signInWith: ("PHONE" | "EMAIL")[];
+            lastActiveAt?: components["schemas"]["Instant"];
+            roles: components["schemas"]["StaffGrant"][];
+        };
+        StaffMemberList: {
+            items: components["schemas"]["StaffMember"][];
+        };
+        /** @description Exactly one of `phone`, `email` or `userId`. */
+        StaffInvite: {
+            /** @description The person's verified phone, E.164. */
+            phone?: string;
+            /**
+             * Format: email
+             * @description The person's verified email.
+             */
+            email?: string;
+            userId?: components["schemas"]["Uuid"];
+            /** @example SUPPORT_AGENT */
+            roleCode: string;
+            /** @description Absent = all markets. Not allowed with `SUPER_ADMIN`. */
+            marketCode?: string;
+            reason: string;
+        };
+        StaffRoleInfo: {
+            code: string;
+            name: string;
+            description?: string;
+            permissions: string[];
+        };
+        StaffRoleList: {
+            items: components["schemas"]["StaffRoleInfo"][];
+        };
+        StaffGrantChange: {
+            roleCode: string;
+            /** @description Absent = all markets. Not allowed with `SUPER_ADMIN`. */
+            marketCode?: string;
+            reason: string;
+        };
+        StaffRevocation: {
+            userId: components["schemas"]["Uuid"];
+            grantId: components["schemas"]["Uuid"];
+            /** @description Admin-console sessions ended (0 when you took away one of your own roles). */
+            sessionsEnded: number;
+        };
+        PublicSupport: {
+            marketCode: string;
+            /** @description E.164. */
+            phone?: string;
+            email?: string;
+            /** @description Local `HH:mm-HH:mm` in `timezone`. */
+            hours: string;
+            /** @description A range such as `MON-SAT`. */
+            days: string;
+            /** @description Local `HH:mm-HH:mm`, every day while an event is on sale or running. */
+            eventDayHours: string;
+            /** @description IANA zone of the hours. */
+            timezone: string;
+            outOfHoursMessage?: components["schemas"]["SupportMessages"];
+        };
         Flag: {
             code: string;
             description: string;
@@ -13800,6 +14040,7 @@ export interface components {
         IdempotencyKey: string;
         marketIdParam: components["schemas"]["Uuid"];
         gateCodeParam: string;
+        grantIdParam: components["schemas"]["Uuid"];
     };
     requestBodies: never;
     headers: never;
@@ -26351,6 +26592,228 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    getMarketSupportContacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                marketId: components["parameters"]["marketIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketSupportContacts"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    changeMarketSupportContacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                marketId: components["parameters"]["marketIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportContactsChange"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketSupportContacts"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listPlatformStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffMemberList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    invitePlatformStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffInvite"];
+            };
+        };
+        responses: {
+            /** @description Granted. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffMember"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listStaffRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRoleList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    changeStaffGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grantId: components["parameters"]["grantIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffGrantChange"];
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffMember"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    revokeStaffGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grantId: components["parameters"]["grantIdParam"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVenueReason"];
+            };
+        };
+        responses: {
+            /** @description Taken away. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRevocation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getPublicSupport: {
+        parameters: {
+            query: {
+                /** @description Market code, for example `ET`. */
+                market: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    /** @description `public, max-age=300` */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSupport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
         };
     };
     listFeatureFlags: {

@@ -1683,3 +1683,244 @@ adminVenueRestore:
         $ref: ../common/responses.yaml#/Forbidden
       '404':
         $ref: ../common/responses.yaml#/NotFound
+adminMarketSupportContacts:
+  get:
+    tags: [Admin]
+    operationId: getMarketSupportContacts
+    summary: A market's support contacts (what the Help screens show, plus the escalation contact)
+    description: >-
+      Needs `admin.support` or `admin.markets.manage` in the market. `defaults` are the platform's hours, days and time
+      zone (`beavent.support.*`) that apply when the market sets none.
+    parameters:
+      - $ref: '#/marketIdParam'
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/MarketSupportContacts
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  put:
+    tags: [Admin]
+    operationId: changeMarketSupportContacts
+    summary: Change a market's support contacts (step-up, audited)
+    description: >-
+      Needs `admin.markets.manage` in the market and a fresh code. Replaces the phone, email, hours, days, escalation
+      contact and the message shown outside the hours (per language); a blank or absent field is removed (hours and days
+      then fall back to the platform's). Audited as `market.support_contacts_changed` with the reason. Feeds
+      `GET /v1/public/support` and the readiness gate `SUPPORT_CONTACTS`.
+    parameters:
+      - $ref: '#/marketIdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/SupportContactsChange
+    responses:
+      '200':
+        description: Saved.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/MarketSupportContacts
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+publicSupport:
+  get:
+    tags: [Reference]
+    operationId: getPublicSupport
+    summary: How to reach support in a market (public, cacheable)
+    description: >-
+      What a person asking for help sees: the market's support phone and email, its hours and days (the platform's
+      when the market sets none), the hours while an event is on sale or running, the time zone of the hours, and the
+      message shown outside the hours by language. No internal fields. Cached for five minutes.
+    security: []
+    parameters:
+      - name: market
+        in: query
+        required: true
+        description: Market code, for example `ET`.
+        schema:
+          type: string
+    responses:
+      '200':
+        description: OK.
+        headers:
+          Cache-Control:
+            schema:
+              type: string
+            description: '`public, max-age=300`'
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/PublicSupport
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+adminStaff:
+  get:
+    tags: [Admin]
+    operationId: listPlatformStaff
+    summary: Platform staff and their roles
+    description: >-
+      Needs `admin.staff.manage` for all markets (super admin). Everyone holding at least one active staff role, by
+      name; contact details masked. `signInWith` lists where the person's sign-in codes can go (verified phone, verified
+      email); `lastActiveAt` is the latest admin-console sign-in or refresh.
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/StaffMemberList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+  post:
+    tags: [Admin]
+    operationId: invitePlatformStaff
+    summary: Give a person a staff role (super admin, step-up, audited)
+    description: >-
+      Needs `admin.staff.manage` for all markets and a fresh code. The person is found by exactly one of a verified
+      phone, a verified email or an id; their account must exist and be active (404: ask them to sign in to Beavent
+      once). `marketCode` absent = all markets; `SUPER_ADMIN` is always for all markets. Holding the same role in the
+      same market twice is refused (409). Audited as `staff_role.granted` with the reason. 30 changes per hour.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/StaffInvite
+    responses:
+      '201':
+        description: Granted.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/StaffMember
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+adminStaffRoles:
+  get:
+    tags: [Admin]
+    operationId: listStaffRoles
+    summary: The staff roles that can be granted, with their permissions
+    description: Needs `admin.staff.manage` for all markets.
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/StaffRoleList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+adminStaffGrant:
+  put:
+    tags: [Admin]
+    operationId: changeStaffGrant
+    summary: Change the role or market of one staff role (super admin, step-up, audited)
+    description: >-
+      Needs `admin.staff.manage` for all markets and a fresh code. The old role ends and a new one starts (history is
+      kept). Beavent keeps at least one super admin: changing your own last `SUPER_ADMIN` role, or the platform's last,
+      is refused (409). Audited as `staff_role.changed`.
+    parameters:
+      - $ref: '#/grantIdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/StaffGrantChange
+    responses:
+      '200':
+        description: Changed.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/StaffMember
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+adminStaffGrantRevoke:
+  post:
+    tags: [Admin]
+    operationId: revokeStaffGrant
+    summary: Take one staff role away (super admin, step-up, audited)
+    description: >-
+      Needs `admin.staff.manage` for all markets and a fresh code. The role stops at once; the person's admin-console
+      sessions end (not when you take away one of your own roles). Their other roles stay. Your own last `SUPER_ADMIN`
+      role, and the platform's last, cannot be taken away (409). Audited as `staff_role.revoked`.
+    parameters:
+      - $ref: '#/grantIdParam'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/AdminVenueReason
+    responses:
+      '200':
+        description: Taken away.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/StaffRevocation
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+grantIdParam:
+  name: grantId
+  in: path
+  required: true
+  schema:
+    $ref: ../common/schemas.yaml#/Uuid

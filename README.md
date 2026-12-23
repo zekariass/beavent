@@ -59,7 +59,7 @@ PGHOST=localhost PGPORT=5433 PGUSER=beavent PGDATABASE=beavent PGPASSWORD=beaven
   db/scripts/grant-staff-role.sh +251911234567 SUPER_ADMIN      # or e.g. RISK_ANALYST ET
 ```
 
-Locally, one-time codes appear in the API log (`SMS_PROVIDER=log`).
+After that, a super admin gives and takes away staff roles in the console (**Staff and roles**; a fresh code and a reason for each change). Locally, one-time codes appear in the API log (`SMS_PROVIDER=log`).
 
 ## Container images
 

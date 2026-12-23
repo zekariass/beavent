@@ -35,7 +35,7 @@ Gates only a person can judge. They show their facts and are `MANUAL` until staf
 
 **Not in the view** (not in the plan's list; still tracked below): doc 06 gates 1, 4, 6, 13 and 15, the metrics endpoint, the paging path, sign-in providers (D12), sign-in code limits, script policy, the pen test and real-device checks.
 
-**Assumptions the owner should confirm:** terms may be global (`market_id` null) or per market; "each of the market's languages" is read as the market's default language plus English (Ethiopia: Amharic and English), not every language row; the keys in `support_contacts` are `phone`, `email`, `hours` and `escalation` (nothing reads that column yet); the four fee codes are the minimum for the pilot; plan prices are needed for every public paid plan.
+**Assumptions the owner should confirm:** terms may be global (`market_id` null) or per market; "each of the market's languages" is read as the market's default language plus English (Ethiopia: Amharic and English), not every language row; the keys in `support_contacts` are `phone`, `email`, `hours` and `escalation` (plus the optional `days` and `outOfHoursMessage`; staff set them on the Support settings page, `PUT /v1/admin/markets/{marketId}/support-contacts`, and the Help screens read them from `GET /v1/public/support`); the four fee codes are the minimum for the pilot; plan prices are needed for every public paid plan.
 
 ## The nine plan gates
 

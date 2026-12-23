@@ -1,0 +1,43 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { OPS_INTERNAL } from "@/lib/admin-path";
+import { normalizePhone } from "@/lib/customer/session";
+import { adminT } from "@/lib/ops/language";
+import { problemText, staffApi } from "@/lib/ops/session";
+
+export interface ContactsState {
+  error?: string;
+  saved?: boolean;
+}
+
+const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
+
+/** Replaces a market's support contacts. Needs a fresh code; audited. Blank fields are removed. */
+export async function saveSupportContacts(
+  marketId: string,
+  _: ContactsState,
+  form: FormData,
+): Promise<ContactsState> {
+  const { t } = await adminT();
+  const reason = text(form, "reason");
+  if (reason.length < 5) return { error: t("admin.err.reasonShort") };
+  const phone = text(form, "phone");
+  const { data, error } = await (
+    await staffApi({ stepUp: true })
+  ).PUT("/v1/admin/markets/{marketId}/support-contacts", {
+    params: { path: { marketId } },
+    body: {
+      phone: phone ? normalizePhone(phone) : "",
+      email: text(form, "email"),
+      hours: text(form, "hours"),
+      days: text(form, "days").toUpperCase(),
+      escalation: text(form, "escalation"),
+      outOfHoursMessage: { en: text(form, "messageEn"), am: text(form, "messageAm") },
+      reason,
+    },
+  });
+  if (!data) return { error: problemText(error, t("admin.err.notSaved")) };
+  revalidatePath(`${OPS_INTERNAL}/support-settings`);
+  return { saved: true };
+}

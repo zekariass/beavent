@@ -6,8 +6,11 @@ import { ADMIN_LANGUAGES, adminT } from "@/lib/ops/language";
 import { staffApi, unwrap } from "@/lib/ops/session";
 import { setLanguage, signOut } from "./actions";
 
-/** `any` of the listed permissions shows the entry; no list shows it to every signed-in staff member. */
-const sections: { href: string; label: MessageKey; any?: string[] }[] = [
+/**
+ * `any` of the listed permissions shows the entry; no list shows it to every signed-in staff member. `superAdmin`
+ * entries are for super admins for all markets only (the API refuses everyone else).
+ */
+const sections: { href: string; label: MessageKey; any?: string[]; superAdmin?: boolean }[] = [
   { href: "/", label: "admin.nav.overview" },
   { href: "/verification", label: "admin.nav.verification" },
   { href: "/organizations", label: "admin.nav.organizations" },
@@ -22,6 +25,7 @@ const sections: { href: string; label: MessageKey; any?: string[] }[] = [
   { href: "/reconciliation", label: "admin.nav.reconciliation" },
   { href: "/provider", label: "admin.nav.provider" },
   { href: "/people", label: "admin.nav.people", any: ["admin.users.manage", "admin.support"] },
+  { href: "/staff", label: "admin.nav.staff", superAdmin: true },
   { href: "/audit", label: "admin.nav.audit" },
   { href: "/flags", label: "admin.nav.flags" },
   { href: "/markets", label: "admin.nav.markets" },
@@ -35,7 +39,10 @@ const sections: { href: string; label: MessageKey; any?: string[] }[] = [
 export default async function ConsoleLayout({ children }: LayoutProps<"/ops-console">) {
   const me = unwrap(await (await staffApi()).GET("/v1/admin/me"));
   const { language, t } = await adminT();
-  const visible = sections.filter((s) => !s.any || s.any.some((p) => me.permissions.includes(p)));
+  const superAdmin = me.roles.some((r) => r.roleCode === "SUPER_ADMIN" && !r.marketCode);
+  const visible = sections.filter((s) =>
+    s.superAdmin ? superAdmin : !s.any || s.any.some((p) => me.permissions.includes(p)),
+  );
   return (
     <div className="bv-console flex flex-1 flex-col md:flex-row">
       <aside className="bv-on-midnight flex shrink-0 flex-col gap-4 bg-midnight p-3 text-on-midnight md:sticky md:top-0 md:h-screen md:w-60 md:self-start md:overflow-y-auto md:py-6">
