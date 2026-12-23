@@ -29,10 +29,13 @@ export function ActionDialog({
   submitLabel,
   cancelLabel,
   tone = "primary",
+  triggerTone = "quiet",
   action,
   children,
 }: {
   trigger: string;
+  /** The page's one primary action may open its dialog from a primary button. */
+  triggerTone?: "quiet" | "primary";
   title: string;
   description: ReactNode;
   submitLabel: string;
@@ -53,7 +56,11 @@ export function ActionDialog({
   }, [state.done, pathname, router]);
   return (
     <>
-      <button type="button" className={tones.quiet} onClick={() => dialog.current?.showModal()}>
+      <button
+        type="button"
+        className={tones[triggerTone]}
+        onClick={() => dialog.current?.showModal()}
+      >
         {trigger}
       </button>
       <dialog

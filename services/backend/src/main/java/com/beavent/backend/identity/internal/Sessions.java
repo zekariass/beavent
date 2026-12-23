@@ -188,6 +188,18 @@ public class Sessions {
         return families.size();
     }
 
+    /** Revokes every session of the user signed in to {@code clientApp} (for example {@code ADMIN_CONSOLE}). */
+    public int revokeAllOfClient(UUID userId, String clientApp, String reason) {
+        List<UUID> families = dsl.update(SESSIONS)
+                .set(SESSIONS.REVOKED_AT, OffsetDateTime.now())
+                .set(SESSIONS.REVOKE_REASON, reason)
+                .where(SESSIONS.USER_ID.eq(userId), SESSIONS.CLIENT_APP.eq(clientApp), SESSIONS.REVOKED_AT.isNull())
+                .returning(SESSIONS.FAMILY_ID)
+                .fetch(SESSIONS.FAMILY_ID);
+        revocations.ended(new java.util.LinkedHashSet<>(families));
+        return families.size();
+    }
+
     public boolean revokeOwnFamily(UUID userId, UUID familyId) {
         int changed = dsl.update(SESSIONS)
                 .set(SESSIONS.REVOKED_AT, OffsetDateTime.now())

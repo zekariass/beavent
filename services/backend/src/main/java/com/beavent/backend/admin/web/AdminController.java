@@ -20,6 +20,8 @@ import com.beavent.backend.admin.internal.ReconciliationDesk;
 import com.beavent.backend.admin.internal.RefundDesk;
 import com.beavent.backend.admin.internal.ReviewModeration;
 import com.beavent.backend.admin.internal.StaffAccess;
+import com.beavent.backend.admin.internal.StaffDesk;
+import com.beavent.backend.admin.internal.SupportContacts;
 import com.beavent.backend.admin.internal.SupportSettings;
 import com.beavent.backend.admin.internal.UserDesk;
 import com.beavent.backend.admin.internal.VenueDesk;
@@ -62,6 +64,8 @@ class AdminController {
     private final MarketReadiness marketReadiness;
     private final SupportSettings supportSettings;
     private final MarketLifecycle marketLifecycle;
+    private final StaffDesk staffDesk;
+    private final SupportContacts supportContacts;
     private final DSLContext system;
 
     AdminController(
@@ -83,6 +87,8 @@ class AdminController {
             MarketReadiness marketReadiness,
             SupportSettings supportSettings,
             MarketLifecycle marketLifecycle,
+            StaffDesk staffDesk,
+            SupportContacts supportContacts,
             @SystemDb DSLContext system) {
         this.directory = directory;
         this.userDesk = userDesk;
@@ -102,6 +108,8 @@ class AdminController {
         this.marketReadiness = marketReadiness;
         this.supportSettings = supportSettings;
         this.marketLifecycle = marketLifecycle;
+        this.staffDesk = staffDesk;
+        this.supportContacts = supportContacts;
         this.system = system;
     }
 
@@ -332,6 +340,45 @@ class AdminController {
     @GetMapping("/v1/admin/support-settings")
     AdminBodies.SupportSettings supportSettings() {
         return supportSettings.view(StaffAccess.current());
+    }
+
+    @GetMapping("/v1/admin/markets/{marketId}/support-contacts")
+    AdminBodies.MarketSupportContacts marketSupportContacts(@PathVariable UUID marketId) {
+        return supportContacts.view(StaffAccess.current(), marketId);
+    }
+
+    @PutMapping("/v1/admin/markets/{marketId}/support-contacts")
+    AdminBodies.MarketSupportContacts changeMarketSupportContacts(
+            @PathVariable UUID marketId, @Valid @RequestBody AdminBodies.SupportContactsChange body) {
+        return supportContacts.change(StaffAccess.current(), marketId, body);
+    }
+
+    @GetMapping("/v1/admin/staff")
+    AdminBodies.Items<AdminBodies.StaffMember> staff() {
+        return new AdminBodies.Items<>(staffDesk.list(StaffAccess.current()));
+    }
+
+    @PostMapping("/v1/admin/staff")
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.CREATED)
+    AdminBodies.StaffMember inviteStaff(@Valid @RequestBody AdminBodies.StaffInvite body) {
+        return staffDesk.grant(StaffAccess.current(), body);
+    }
+
+    @GetMapping("/v1/admin/staff-roles")
+    AdminBodies.Items<AdminBodies.StaffRoleInfo> staffRoles() {
+        return new AdminBodies.Items<>(staffDesk.roles(StaffAccess.current()));
+    }
+
+    @PutMapping("/v1/admin/staff/grants/{grantId}")
+    AdminBodies.StaffMember changeStaffGrant(
+            @PathVariable UUID grantId, @Valid @RequestBody AdminBodies.StaffGrantChange body) {
+        return staffDesk.change(StaffAccess.current(), grantId, body);
+    }
+
+    @PostMapping("/v1/admin/staff/grants/{grantId}/revoke")
+    AdminBodies.StaffRevocation revokeStaffGrant(
+            @PathVariable UUID grantId, @Valid @RequestBody AdminBodies.Reason body) {
+        return staffDesk.revoke(StaffAccess.current(), grantId, body.reason());
     }
 
     @GetMapping("/v1/admin/markets")
