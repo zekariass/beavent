@@ -2,21 +2,23 @@ import type { Schemas } from "@beavent/api-client";
 import {
   Banner,
   Button,
-  Divider,
+  IconButton,
   Screen,
+  ScreenScroll,
   Section,
   SkeletonRows,
   Text,
   useApp,
 } from "@beavent/native";
-import { space } from "@beavent/ui";
 import { price } from "@beavent/venue";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
+import { ActionBar } from "@/components/action-bar";
 import { DoneView, useMethodLabel } from "@/components/counter/done";
 import { PaymentSection, usePayment } from "@/components/counter/payment";
+import { Row, Rows } from "@/components/rows";
 import { useLoaded } from "@/hooks/use-loaded";
 import { useWorkspace } from "@/hooks/use-workspace";
 import { problemText } from "@/lib/money";
@@ -100,8 +102,16 @@ function SaleForm({
     );
   if (done)
     return (
-      <Screen edges={[]}>
-        {title}
+      <Screen edges={[]} scroll={false}>
+        <Stack.Screen
+          options={{
+            title: "",
+            headerBackVisible: false,
+            headerRight: () => (
+              <IconButton icon="close" label={t("booking.close")} onPress={onNewSale} />
+            ),
+          }}
+        />
         <DoneView done={done} onClose={onNewSale} closeLabel={t("sell.new")} />
       </Screen>
     );
@@ -165,64 +175,55 @@ function SaleForm({
   ];
 
   return (
-    <Screen edges={[]}>
+    <Screen edges={[]} scroll={false}>
       {title}
-      <Text role="body" tone="muted">
-        {t("sell.sale", { number: sale.number })}
-      </Text>
-      <Section title={t("counter.checkout.bill")}>
-        <View>
-          {rows.map((r, k) => (
-            <View key={k}>
-              <Divider inset={0} />
-              <View
-                style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  gap: space[4],
-                  paddingVertical: space[3],
-                }}
-              >
-                <Text role="body" tone={r.muted ? "muted" : "default"}>
-                  {r.label}
-                </Text>
-                <Text role="body" tone={r.muted ? "muted" : "default"} numeric>
-                  {r.amount < 0 ? `−${money(-r.amount)}` : money(r.amount)}
-                </Text>
-              </View>
-            </View>
-          ))}
-          <Divider inset={0} />
-        </View>
-      </Section>
+      <ScreenScroll top>
+        <Text role="bodyMedium" tone="muted" numeric>
+          {t("sell.sale", { number: sale.number })}
+        </Text>
+        <Section title={t("counter.checkout.bill")}>
+          <Rows>
+            {rows.map((r, k) => (
+              <Row
+                key={k}
+                title={r.label}
+                trailing={r.amount < 0 ? `−${money(-r.amount)}` : money(r.amount)}
+                trailingTone={r.muted ? "muted" : "strong"}
+                titleRole={k === rows.length - 1 ? "bodyStrong" : "body"}
+              />
+            ))}
+          </Rows>
+        </Section>
 
-      <PaymentSection
-        payment={payment}
-        owe={owe}
-        currency={sale.currency}
-        balanceMinor={sale.balanceMinor}
-        drawerOpen={sale.drawerOpen}
-        locationId={sale.locationId}
-        orgId={orgId}
-        onDrawerOpened={reload}
+        <PaymentSection
+          payment={payment}
+          owe={owe}
+          currency={sale.currency}
+          balanceMinor={sale.balanceMinor}
+          drawerOpen={sale.drawerOpen}
+          locationId={sale.locationId}
+          orgId={orgId}
+          onDrawerOpened={reload}
+        />
+
+        {error ? <Banner tone="danger">{error}</Banner> : null}
+        {sale.canCancel ? (
+          <View style={{ alignItems: "flex-start" }}>
+            <Button variant="destructiveTertiary" label={t("sell.cancel")} onPress={cancel} />
+          </View>
+        ) : null}
+      </ScreenScroll>
+      <ActionBar
+        primary={{
+          loading: busy,
+          disabled: (owe > 0 && !enough) || (owe > 0 && !payment.valueUsed && !sale.drawerOpen),
+          label:
+            owe > 0 && !payment.valueUsed
+              ? t("counter.checkout.take", { amount: money(owe) })
+              : t("counter.checkout.complete"),
+          onPress: take,
+        }}
       />
-
-      {error ? <Banner tone="danger">{error}</Banner> : null}
-
-      <Button
-        block
-        loading={busy}
-        disabled={(owe > 0 && !enough) || (owe > 0 && !payment.valueUsed && !sale.drawerOpen)}
-        label={
-          owe > 0 && !payment.valueUsed
-            ? t("counter.checkout.take", { amount: money(owe) })
-            : t("counter.checkout.complete")
-        }
-        onPress={take}
-      />
-      {sale.canCancel ? (
-        <Button block variant="secondary" label={t("sell.cancel")} onPress={cancel} />
-      ) : null}
     </Screen>
   );
 }

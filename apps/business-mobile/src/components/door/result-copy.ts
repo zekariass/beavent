@@ -1,4 +1,6 @@
-import { formatDualTime, type DisplayPreferences } from "@beavent/calendar";
+import type { DisplayPreferences } from "@beavent/calendar";
+
+import { staffDualTime } from "../../lib/clock.ts";
 import { localized, type Language, type MessageKey, type Translate } from "@beavent/i18n";
 
 import { opensAt } from "@/door/decide";
@@ -23,7 +25,7 @@ export interface ResultCopy {
 }
 
 const time = (instant: string, display: DisplayPreferences) => {
-  const dual = formatDualTime(instant, display);
+  const dual = staffDualTime(instant, display);
   return `${dual.primary} (${dual.secondary})`;
 };
 

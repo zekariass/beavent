@@ -1,23 +1,28 @@
-import { formatStandardTime, zoned } from "@beavent/calendar";
 import { formatDuration } from "@beavent/i18n";
 import {
   Banner,
-  Button,
+  BottomSheet,
+  Divider,
+  IconButton,
   OptionRow,
   Screen,
+  ScreenScroll,
   SkeletonRows,
+  SwitchRow,
   Text,
   TextField,
-  selectionFeedback,
   useApp,
 } from "@beavent/native";
-import { radius, space } from "@beavent/ui";
 import { pick, todayIn } from "@beavent/venue";
 import { Stack, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
+import { ActionBar } from "@/components/action-bar";
+import { SelectField } from "@/components/select-field";
+import { useRange } from "@/components/visit";
 import { useWorkspace } from "@/hooks/use-workspace";
+import { toE164 } from "@/lib/phone";
 
 interface Option {
   variantId: string;
@@ -34,7 +39,7 @@ const nextStart = (now: number) => new Date(Math.ceil(now / 300_000) * 300_000).
  * person shows "Book anyway"; the customer gets a text message only when asked.
  */
 export default function WalkInScreen() {
-  const { api, t, language, colors } = useApp();
+  const { api, t, language } = useApp();
   const router = useRouter();
   const workspace = useWorkspace();
   const [staff, setStaff] = useState<{ id: string; name: string }[] | null>(null);
@@ -47,6 +52,7 @@ export default function WalkInScreen() {
   const [busy, setBusy] = useState(false);
   const [taken, setTaken] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [picking, setPicking] = useState<"person" | "service" | null>(null);
   const [start] = useState(() => nextStart(Date.now()));
 
   useEffect(() => {
@@ -101,14 +107,12 @@ export default function WalkInScreen() {
       ? variantId
       : forPerson[0]?.variantId;
   const zone = workspace.state === "ready" ? workspace.location.timezone : "Africa/Addis_Ababa";
-  const at = zoned(start, zone);
 
   async function book(anyway: boolean) {
     if (workspace.state !== "ready" || !staffId || !chosenVariant) return;
     setBusy(true);
     setError(null);
-    const digits = phone.replace(/[^\d+]/g, "");
-    const e164 = /^0[79]\d{8}$/.test(digits) ? `+251${digits.slice(1)}` : digits || undefined;
+    const e164 = toE164(phone);
     const { data, error: problem } = await api.POST("/v1/orgs/{orgId}/appointments", {
       params: { path: { orgId: workspace.orgId } },
       body: {
@@ -127,104 +131,123 @@ export default function WalkInScreen() {
     else setError(t("booking.error"));
   }
 
+  const chosenOption = forPerson.find((o) => o.variantId === chosenVariant);
+  const chosenStaff = staff?.find((s) => s.id === staffId);
+  const time = useRange(zone)(start);
+  const primary = taken
+    ? { label: t("portal.calendar.bookAnyway"), onPress: () => void book(true) }
+    : {
+        label: t("portal.calendar.book"),
+        onPress: () => void book(false),
+        disabled: !name.trim() || !chosenVariant,
+      };
+
   return (
-    <Screen edges={[]}>
-      <Stack.Screen options={{ title: t("mobile.walkIn.title") }} />
-      <Text role="body" tone="muted">
-        {t("mobile.walkIn.starts", { time: formatStandardTime(at.hour, at.minute) })}
-      </Text>
-      {staff == null ? (
-        <SkeletonRows count={4} />
-      ) : (
-        <>
-          <View style={{ gap: space[1] }}>
-            <Text role="label" tone="muted">
-              {t("portal.calendar.person")}
-            </Text>
-            <View style={{ marginHorizontal: -space[4] }}>
-              {staff.map((s) => (
-                <OptionRow
-                  key={s.id}
-                  title={s.name}
-                  selected={staffId === s.id}
-                  onPress={() => setStaffId(s.id)}
-                />
-              ))}
-            </View>
-          </View>
-          <View style={{ gap: space[1] }}>
-            <Text role="label" tone="muted">
-              {t("portal.calendar.service")}
-            </Text>
-            <View style={{ marginHorizontal: -space[4] }}>
-              {forPerson.map((o) => (
-                <OptionRow
-                  key={o.variantId}
-                  title={o.label}
-                  subtitle={formatDuration(o.durationMinutes, t)}
-                  selected={chosenVariant === o.variantId}
-                  onPress={() => setVariantId(o.variantId)}
-                />
-              ))}
-            </View>
-          </View>
-          <TextField
-            label={t("portal.calendar.customerName")}
-            value={name}
-            onChangeText={setName}
-          />
-          <TextField
-            label={t("portal.calendar.customerPhone")}
-            value={phone}
-            onChangeText={setPhone}
-            keyboardType="phone-pad"
-          />
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: notify }}
-            onPress={() => {
-              selectionFeedback();
-              setNotify(!notify);
-            }}
-            style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: space[3] }}
-          >
-            <View
-              style={{
-                width: 22,
-                height: 22,
-                borderRadius: radius.sm,
-                borderWidth: 1.5,
-                borderColor: notify ? colors.primary : colors.borderStrong,
-                backgroundColor: notify ? colors.primary : "transparent",
-              }}
+    <Screen edges={[]} scroll={false}>
+      <Stack.Screen
+        options={{
+          title: t("mobile.walkIn.title"),
+          headerBackVisible: false,
+          headerRight: () => (
+            <IconButton icon="close" label={t("booking.close")} onPress={() => router.back()} />
+          ),
+        }}
+      />
+      <ScreenScroll top>
+        {staff == null ? (
+          <SkeletonRows count={4} />
+        ) : (
+          <>
+            <SelectField
+              label={t("portal.calendar.person")}
+              value={chosenStaff?.name ?? null}
+              onPress={() => setPicking("person")}
             />
-            <Text role="body" style={{ flex: 1 }}>
-              {t("portal.calendar.notify")}
-            </Text>
-          </Pressable>
-          {error ? <Banner tone="danger">{error}</Banner> : null}
-          {taken ? (
-            <View style={{ gap: space[3] }}>
-              <Banner tone="warning">{t("portal.calendar.busy")}</Banner>
-              <Button
-                block
-                variant="secondary"
-                loading={busy}
-                label={t("portal.calendar.bookAnyway")}
-                onPress={() => book(true)}
+            <SelectField
+              label={t("portal.calendar.service")}
+              value={
+                chosenOption
+                  ? `${chosenOption.label} · ${formatDuration(chosenOption.durationMinutes, t)}`
+                  : null
+              }
+              onPress={() => setPicking("service")}
+            />
+            <TextField
+              label={t("portal.calendar.customerName")}
+              value={name}
+              onChangeText={setName}
+              autoComplete="name"
+            />
+            <TextField
+              label={t("portal.calendar.customerPhone")}
+              prefix="+251"
+              value={phone}
+              onChangeText={setPhone}
+              keyboardType="phone-pad"
+              autoComplete="tel"
+            />
+            <View>
+              <SwitchRow
+                title={t("portal.calendar.notify")}
+                value={notify}
+                onValueChange={setNotify}
               />
+              <Divider inset={0} />
             </View>
-          ) : (
-            <Button
-              block
-              loading={busy}
-              disabled={!name.trim() || !chosenVariant}
-              label={t("portal.calendar.book")}
-              onPress={() => book(false)}
-            />
-          )}
-        </>
-      )}
+            <Text role="bodyStrong" numeric>
+              {t("mobile.walkIn.starts", {
+                time: [time.primary, time.secondary].filter(Boolean).join(" · "),
+              })}
+            </Text>
+            {error ? <Banner tone="danger">{error}</Banner> : null}
+            {taken ? (
+              <Banner tone="warning" icon="timer">
+                {t("portal.calendar.busy")}
+              </Banner>
+            ) : null}
+          </>
+        )}
+      </ScreenScroll>
+      {staff != null ? <ActionBar primary={{ ...primary, loading: busy }} /> : null}
+      <BottomSheet
+        visible={picking === "person"}
+        onClose={() => setPicking(null)}
+        title={t("portal.calendar.person")}
+        closeLabel={t("booking.close")}
+      >
+        {(staff ?? []).map((s) => (
+          <OptionRow
+            key={s.id}
+            title={s.name}
+            selected={staffId === s.id}
+            onPress={() => {
+              setStaffId(s.id);
+              setTaken(false);
+              setPicking(null);
+            }}
+          />
+        ))}
+      </BottomSheet>
+      <BottomSheet
+        visible={picking === "service"}
+        onClose={() => setPicking(null)}
+        title={t("portal.calendar.service")}
+        closeLabel={t("booking.close")}
+      >
+        {forPerson.map((o) => (
+          <OptionRow
+            key={o.variantId}
+            title={o.label}
+            subtitle={formatDuration(o.durationMinutes, t)}
+            selected={chosenVariant === o.variantId}
+            onPress={() => {
+              setVariantId(o.variantId);
+              setTaken(false);
+              setPicking(null);
+            }}
+          />
+        ))}
+      </BottomSheet>
     </Screen>
   );
 }

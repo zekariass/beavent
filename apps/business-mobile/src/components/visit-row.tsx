@@ -1,5 +1,5 @@
 import type { Schemas } from "@beavent/api-client";
-import { Divider, Text, useApp } from "@beavent/native";
+import { Divider, Icon, StatusLabel, Text, useApp, type StatusTone } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { Pressable, View } from "react-native";
 
@@ -15,9 +15,22 @@ export function peopleOf(visit: Visit, staff: Map<string, string>): string {
 export const staffNames = (columns: Schemas["CalendarColumn"][]): Map<string, string> =>
   new Map(columns.map((s) => [s.staffId, s.name]));
 
+/** The tone of a visit's status label (Figma: waiting = warning, payment = info, done = success, no-show = neutral). */
+export const statusTone = (status: Visit["status"]): StatusTone =>
+  status === "REQUESTED"
+    ? "warning"
+    : status === "COMPLETED"
+      ? "success"
+      : status === "NO_SHOW"
+        ? "neutral"
+        : status === "CONFIRMED"
+          ? "success"
+          : "info";
+
 /**
- * One visit in a plain list (DD9: rows with dividers): the time in the location's zone (and Ethiopian time for Amharic
- * readers), who, what and with whom, and the status when it is not simply confirmed. The divider is above the row.
+ * One visit in a plain list (DD9: rows with dividers; Figma B-TD-01): the start time in the person's convention with
+ * the other one under it, who, what and with whom, a status label when it is not simply confirmed, a chevron. The
+ * divider is above the row.
  */
 export function VisitRow({
   visit,
@@ -35,44 +48,57 @@ export function VisitRow({
   const { t, colors } = useApp();
   const range = useRange(zone);
   const nameOf = useServiceName();
-  const time = range(visit.start, visit.end);
-  const needsAnswer = visit.status === "REQUESTED";
+  const time = range(visit.start);
+  const people = peopleOf(visit, staff);
+  const what = visit.items.map(nameOf).join(", ");
   return (
     <View>
       {first ? null : <Divider inset={0} />}
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={[
+          visit.customer.name,
+          time.primary,
+          what,
+          visit.status !== "CONFIRMED" ? t(`status.${visit.status}`) : "",
+        ]
+          .filter(Boolean)
+          .join(", ")}
         onPress={onPress}
         style={({ pressed }) => ({
           flexDirection: "row",
+          alignItems: "flex-start",
           gap: space[4],
           minHeight: 56,
-          paddingVertical: space[3],
+          paddingVertical: space[4],
           backgroundColor: pressed ? colors.surfacePressed : "transparent",
         })}
       >
-        <View style={{ width: 120 }}>
-          <Text role="label" numeric>
-            {time.standard}
+        <View style={{ width: 88, gap: space[0.5] }}>
+          <Text role="labelStrong" numeric>
+            {time.primary}
           </Text>
-          {time.ethiopian ? (
-            <Text role="caption" tone="muted">
-              {time.ethiopian}
+          {time.secondary ? (
+            <Text role="caption" tone="muted" numeric>
+              {time.secondary}
             </Text>
           ) : null}
         </View>
         <View style={{ flex: 1, gap: space[1] }}>
-          <Text role="bodyStrong">{visit.customer.name}</Text>
-          <Text role="caption" tone="muted">
-            {[visit.items.map(nameOf).join(", "), peopleOf(visit, staff)]
+          <Text role="body">{visit.customer.name}</Text>
+          <Text role="bodySmall" tone="muted">
+            {[what, people ? t("mobile.today.withStaff", { name: people }) : ""]
               .filter(Boolean)
               .join(" · ")}
           </Text>
           {visit.status !== "CONFIRMED" ? (
-            <Text role={needsAnswer ? "label" : "caption"} tone={needsAnswer ? "default" : "muted"}>
-              {t(`status.${visit.status}`)}
-            </Text>
+            <View style={{ marginTop: space[1] }}>
+              <StatusLabel tone={statusTone(visit.status)} label={t(`status.${visit.status}`)} />
+            </View>
           ) : null}
+        </View>
+        <View style={{ height: 24, justifyContent: "center" }}>
+          <Icon name="chevron" size="sm" tone="textMuted" />
         </View>
       </Pressable>
     </View>

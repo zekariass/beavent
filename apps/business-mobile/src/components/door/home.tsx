@@ -2,8 +2,6 @@ import {
   BottomSheet,
   Banner,
   Button,
-  Group,
-  ListRow,
   ScreenTitle,
   Section,
   SkeletonRows,
@@ -15,6 +13,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
+import { Row, Rows } from "@/components/rows";
 import { useEventOrg } from "@/access/use-event-org";
 import { useDoor, useDoorEngine } from "@/door/provider";
 import { useNow } from "@/door/use-now";
@@ -42,10 +41,13 @@ export function DoorHome() {
   return (
     <>
       <View style={{ gap: space[2] }}>
-        <ScreenTitle>{door.event?.title ?? t("door.tab")}</ScreenTitle>
+        <ScreenTitle>{t("door.tab")}</ScreenTitle>
+        <Text role="title2" accessibilityRole="header">
+          {door.event?.title ?? t("door.tab")}
+        </Text>
         {day && start ? (
           <View accessible accessibilityLabel={`${day.primary}, ${start.primary}`}>
-            <Text role="body" numeric>
+            <Text role="bodyMedium" tone="muted" numeric>
               {`${day.primary} · ${start.primary}`}
             </Text>
             <Text role="caption" tone="muted" numeric>
@@ -53,7 +55,7 @@ export function DoorHome() {
             </Text>
           </View>
         ) : null}
-        <Text role="label" tone="muted">
+        <Text role="bodySmall" tone="muted">
           {t("door.home.pairedAs", { device: door.device?.name ?? "" })}
         </Text>
       </View>
@@ -62,13 +64,13 @@ export function DoorHome() {
         <ConnectionLine />
         {manifest.state === "loading" ? (
           <>
-            <Text role="label" tone="muted">
+            <Text role="bodySmall" tone="muted">
               {t("door.manifest.loading")}
             </Text>
             <SkeletonRows count={1} />
           </>
         ) : manifest.state === "ready" ? (
-          <Text role="label" tone="muted" numeric>
+          <Text role="bodySmall" tone="muted" numeric>
             {t("door.manifest.ready", {
               count: manifest.count,
               age: ageText(manifest.syncedAt ?? now, now, t),
@@ -102,34 +104,55 @@ export function DoorHome() {
           onPress={() => router.push("/door/sell")}
         />
         {orgId && door.event ? (
-          <Button
-            label={t("door.home.event")}
-            variant="tertiary"
-            block
-            onPress={() => router.push(`/event/${orgId}/${door.event!.id}`)}
-          />
+          <View style={{ alignItems: "center" }}>
+            <Button
+              label={t("door.home.event")}
+              variant="tertiary"
+              onPress={() => router.push(`/event/${orgId}/${door.event!.id}`)}
+            />
+          </View>
         ) : null}
       </View>
 
       <LiveCounters />
 
       <Section title={t("door.home.thisPhone")}>
-        <Group>
-          <ListRow title={t("door.count.admitted")} trailing={String(door.counters.admitted)} />
-          <ListRow title={t("door.count.already")} trailing={String(door.counters.alreadyInside)} />
-          <ListRow title={t("door.count.refused")} trailing={String(door.counters.refused)} />
-          <ListRow title={t("door.count.exited")} trailing={String(door.counters.exited)} />
-          <ListRow title={t("door.count.conflicts")} trailing={String(door.counters.conflicts)} />
-        </Group>
+        <Rows>
+          <Row
+            title={t("door.count.admitted")}
+            trailing={String(door.counters.admitted)}
+            trailingTone="strong"
+          />
+          <Row
+            title={t("door.count.already")}
+            trailing={String(door.counters.alreadyInside)}
+            trailingTone="strong"
+          />
+          <Row
+            title={t("door.count.refused")}
+            trailing={String(door.counters.refused)}
+            trailingTone="strong"
+          />
+          <Row
+            title={t("door.count.exited")}
+            trailing={String(door.counters.exited)}
+            trailingTone="strong"
+          />
+          <Row
+            title={t("door.count.conflicts")}
+            trailing={String(door.counters.conflicts)}
+            trailingTone="strong"
+          />
+        </Rows>
+      </Section>
+
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[4] }}>
         <Button
           variant="tertiary"
           label={t("door.sync.now")}
           loading={door.sync.busy}
           onPress={() => void engine.syncNow()}
         />
-      </Section>
-
-      <View style={{ alignItems: "center" }}>
         <Button
           variant="destructiveTertiary"
           label={t("door.unpair.action")}

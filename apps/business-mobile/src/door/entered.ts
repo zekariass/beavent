@@ -1,7 +1,9 @@
 // "Who entered, at which gate": the words for an earlier admission (docs/10 §3.1). Pure, so the choice of sentence for
 // each combination of known facts is unit-tested. Every part but the time is optional: a scan synced from a phone set up
 // before staff names were kept has no name, a phone offline may not know it, and a gate may be unnamed.
-import { formatDualTime, type DisplayPreferences } from "@beavent/calendar";
+import type { DisplayPreferences } from "@beavent/calendar";
+
+import { staffDualTime } from "../lib/clock.ts";
 import type { MessageKey, Translate } from "@beavent/i18n";
 
 import type { EarlierAdmission } from "./types.ts";
@@ -17,17 +19,17 @@ export function enteredKey(e: Pick<EarlierAdmission, "gate" | "staffName">): Mes
   return "door.who.enteredTime";
 }
 
-/** A time as the door shows it, in the zone of the date's place: "8:04 PM (2:04 AM)" with both clocks (DD7). */
+/** A time as the door shows it, in the zone of the date's place: "20:04 (ማታ 2:04)" with both clocks (DD7). */
 export function enteredTime(
   at: string,
   display: DisplayPreferences,
   zone: string | undefined,
 ): string {
-  const dual = formatDualTime(at, { ...display, timeZone: zone || FALLBACK_ZONE });
+  const dual = staffDualTime(at, { ...display, timeZone: zone || FALLBACK_ZONE });
   return `${dual.primary} (${dual.secondary})`;
 }
 
-/** "Entered at 8:04 PM at Gate A by Abel T.", with whatever is missing left out. */
+/** "Entered at 20:04 at Gate A by Abel T.", with whatever is missing left out. */
 export function enteredLine(
   e: EarlierAdmission,
   t: Translate,

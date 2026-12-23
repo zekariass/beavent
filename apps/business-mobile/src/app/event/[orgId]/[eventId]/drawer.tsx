@@ -68,6 +68,10 @@ export default function EventDrawerScreen() {
 
   // The drawer answer names the zone of the date's place; the event's own zone is only the fallback (display only).
   const time = (iso: string) => whenOf(iso, display, state.timezone ?? zone).time.primary;
+  const dualTime = (iso: string) => {
+    const at = whenOf(iso, display, state.timezone ?? zone).time;
+    return [at.primary, at.secondary].filter(Boolean).join(" · ");
+  };
   const sessionId = state.current?.id ?? "";
   const done = (r: { response: Response; data?: unknown; error?: unknown }) => ({
     ok: !!r.data,
@@ -110,6 +114,7 @@ export default function EventDrawerScreen() {
         history={state.history}
         actions={actions}
         time={time}
+        dualTime={dualTime}
         onChanged={load}
       />
     </Screen>

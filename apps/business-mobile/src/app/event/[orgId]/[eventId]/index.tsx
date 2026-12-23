@@ -2,11 +2,8 @@ import type { MessageKey } from "@beavent/i18n";
 import {
   Banner,
   EmptyState,
-  Group,
-  ListRow,
   OptionRow,
   Screen,
-  ScreenTitle,
   Section,
   SignInPanel,
   SkeletonRows,
@@ -20,6 +17,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { useEvent } from "@/access/use-event";
+import { Bleed, IconCircle, Row, Rows } from "@/components/rows";
 import { useDoor, useDoorEngine } from "@/door/provider";
 import { useNow } from "@/door/use-now";
 import { whenOf } from "@/lib/when";
@@ -126,7 +124,9 @@ export default function EventScreen() {
     <Screen edges={[]}>
       {title}
       <View style={{ gap: space[2] }}>
-        <ScreenTitle>{info.title || t("door.mine.untitled")}</ScreenTitle>
+        <Text role="headline" accessibilityRole="header">
+          {info.title || t("door.mine.untitled")}
+        </Text>
         {info.status ? (
           <Text role="label" tone="muted">
             {t(`portal.events.status.${info.status as "DRAFT"}` as MessageKey)}
@@ -134,7 +134,7 @@ export default function EventScreen() {
         ) : null}
         {when ? (
           <View accessible accessibilityLabel={`${when.day.primary}, ${when.time.primary}`}>
-            <Text role="body" numeric>
+            <Text role="bodySmall" tone="muted" numeric>
               {when.line}
             </Text>
             <Text role="caption" tone="muted" numeric>
@@ -146,32 +146,34 @@ export default function EventScreen() {
 
       {info.dates.length > 1 ? (
         <Section title={t("door.event.date")}>
-          <Group>
+          <Rows>
             {info.dates.map((x) => {
               const w = whenOf(x.startsAt, display, x.timezone);
               return (
-                <OptionRow
-                  key={x.id}
-                  title={w.line}
-                  subtitle={w.secondLine}
-                  selected={x.id === date}
-                  onPress={() => setChosen(x.id)}
-                />
+                <Bleed key={x.id}>
+                  <OptionRow
+                    title={w.line}
+                    subtitle={w.secondLine}
+                    selected={x.id === date}
+                    onPress={() => setChosen(x.id)}
+                  />
+                </Bleed>
               );
             })}
-          </Group>
+          </Rows>
         </Section>
       ) : null}
 
       {nothing ? (
-        <EmptyState title={t("door.event.nothing")} />
+        <EmptyState icon="lock" title={t("door.event.nothing")} />
       ) : (
         <>
           {canDoor || canSell || canDrawer ? (
             <Section title={t("door.event.atDoor")}>
-              <Group>
+              <Rows>
                 {canDoor && here ? (
-                  <ListRow
+                  <Row
+                    leading={<IconCircle icon="scan" tone="neutral" />}
                     title={t("door.home.scan")}
                     subtitle={t("door.event.paired")}
                     chevron
@@ -179,14 +181,16 @@ export default function EventScreen() {
                   />
                 ) : null}
                 {canDoor && here ? (
-                  <ListRow
+                  <Row
+                    leading={<IconCircle icon="search" tone="neutral" />}
                     title={t("door.home.find")}
                     chevron
                     onPress={() => router.push("/door/lookup")}
                   />
                 ) : null}
                 {canDoor && !here && canManageDoor ? (
-                  <ListRow
+                  <Row
+                    leading={<IconCircle icon="device" tone="neutral" />}
                     title={t("door.event.pair.row")}
                     subtitle={t("door.event.pair.hint")}
                     chevron
@@ -194,7 +198,8 @@ export default function EventScreen() {
                   />
                 ) : null}
                 {canDoor && !here && !canManageDoor ? (
-                  <ListRow
+                  <Row
+                    leading={<IconCircle icon="device" tone="neutral" />}
                     title={t("door.event.pair.code")}
                     subtitle={t("door.event.pair.codeHint")}
                     chevron
@@ -202,7 +207,8 @@ export default function EventScreen() {
                   />
                 ) : null}
                 {canSell ? (
-                  <ListRow
+                  <Row
+                    leading={<IconCircle icon="ticket" tone="neutral" />}
                     title={t("door.home.sell")}
                     chevron
                     onPress={() =>
@@ -213,27 +219,30 @@ export default function EventScreen() {
                   />
                 ) : null}
                 {canSell ? (
-                  <ListRow
+                  <Row
+                    leading={<IconCircle icon="receipt" tone="neutral" />}
                     title={t("door.day.title")}
                     chevron
                     onPress={() => router.push(`/event/${orgId}/${eventId}/day${q}`)}
                   />
                 ) : null}
                 {canDrawer ? (
-                  <ListRow
+                  <Row
+                    leading={<IconCircle icon="wallet" tone="neutral" />}
                     title={t("door.drawer.title")}
                     chevron
                     onPress={() => router.push(`/event/${orgId}/${eventId}/drawer${q}`)}
                   />
                 ) : null}
                 {canDoor ? (
-                  <ListRow
+                  <Row
+                    leading={<IconCircle icon="warning" tone="neutral" />}
                     title={t("door.conflicts.screen.title")}
                     chevron
                     onPress={() => router.push(`/event/${orgId}/${eventId}/conflicts${q}`)}
                   />
                 ) : null}
-              </Group>
+              </Rows>
               {pairError ? <Banner tone="danger">{pairError}</Banner> : null}
               {pairing ? (
                 <Text role="label" tone="muted" accessibilityLiveRegion="polite">
@@ -245,29 +254,32 @@ export default function EventScreen() {
 
           {canNumbers || canAttendees || canControls ? (
             <Section title={t("door.event.organizer")}>
-              <Group>
+              <Rows>
                 {canNumbers ? (
-                  <ListRow
+                  <Row
+                    leading={<IconCircle icon="chart" tone="neutral" />}
                     title={t("door.event.numbers")}
                     chevron
                     onPress={() => router.push(`/event/${orgId}/${eventId}/numbers`)}
                   />
                 ) : null}
                 {canAttendees ? (
-                  <ListRow
+                  <Row
+                    leading={<IconCircle icon="users" tone="neutral" />}
                     title={t("events.ops.step.attendees")}
                     chevron
                     onPress={() => router.push(`/event/${orgId}/${eventId}/attendees${q}`)}
                   />
                 ) : null}
                 {canControls ? (
-                  <ListRow
+                  <Row
+                    leading={<IconCircle icon="settings" tone="neutral" />}
                     title={t("events.ops.step.manage")}
                     chevron
                     onPress={() => router.push(`/event/${orgId}/${eventId}/manage`)}
                   />
                 ) : null}
-              </Group>
+              </Rows>
             </Section>
           ) : null}
         </>

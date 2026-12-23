@@ -50,14 +50,14 @@ export function ClassRow({
   const { t, language, colors } = useApp();
   const range = useRange(zone);
   const facts = useClassFacts();
-  const time = range(cls.start, cls.end);
+  const time = range(cls.start);
   const title = classTitle(cls, language);
   return (
     <View>
       {first ? null : <Divider inset={0} />}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${t("portal.calendar.classOpen", { title })}, ${time.standard}`}
+        accessibilityLabel={`${t("portal.calendar.classOpen", { title })}, ${time.primary}`}
         onPress={onPress}
         style={({ pressed }) => ({
           flexDirection: "row",
@@ -67,13 +67,13 @@ export function ClassRow({
           backgroundColor: pressed ? colors.surfacePressed : "transparent",
         })}
       >
-        <View style={{ width: 120 }}>
-          <Text role="label" numeric>
-            {time.standard}
+        <View style={{ width: 88, gap: space[0.5] }}>
+          <Text role="labelStrong" numeric>
+            {time.primary}
           </Text>
-          {time.ethiopian ? (
-            <Text role="caption" tone="muted">
-              {time.ethiopian}
+          {time.secondary ? (
+            <Text role="caption" tone="muted" numeric>
+              {time.secondary}
             </Text>
           ) : null}
         </View>
