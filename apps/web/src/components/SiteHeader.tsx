@@ -1,37 +1,61 @@
 import Link from "next/link";
-import type { Language } from "@beavent/i18n";
-import { InboxBell } from "@/components/customer/InboxBell";
-import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { LANGUAGE_NAMES, type Language } from "@beavent/i18n";
+import { HeaderAccount } from "@/components/customer/HeaderAccount";
+import { Icon } from "@/components/Icon";
+import { Wordmark } from "@/components/Wordmark";
 import { translator } from "@/lib/i18n";
+import { searchHref } from "@/lib/search-filters";
 
 /**
- * Header of the public site's pages: brand, Bookings, and the language switch that keeps the reader on the same page
- * (`path` is the page's path after the language).
+ * Header of the public site (W-PU header): wordmark, the places you can go, the other language, your account and
+ * "List your business". `path` is the page's path after the language, so the language link keeps the reader on the
+ * same page.
  */
 export function SiteHeader({ language, path }: { language: Language; path: string }) {
   const t = translator(language);
+  const other: Language = language === "en" ? "am" : "en";
+  const nav = [
+    { href: searchHref(language, {}), label: t("nav.beauty") },
+    { href: searchHref(language, { scope: "events" }), label: t("nav.events") },
+    { href: `/${language}/business`, label: t("nav.forBusinesses") },
+  ];
   return (
-    <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-6">
-      <Link href={`/${language}`} className="bv-type-title2 text-fg">
-        {t("app.name")}
-      </Link>
-      <nav className="ms-auto flex items-center gap-4">
-        <Link
-          href={`/${language}/account/saved`}
-          className="bv-type-label inline-flex min-h-12 items-center text-fg hover:text-primary"
+    <header className="border-b border-border bg-background">
+      <div className="bv-container flex min-h-16 flex-wrap items-center gap-x-8 gap-y-0 lg:min-h-20">
+        <Wordmark href={`/${language}`} label={t("app.name")} />
+        <nav
+          aria-label={t("nav.primary")}
+          className="order-last flex w-full items-center gap-x-6 overflow-x-auto pb-1 lg:order-none lg:w-auto lg:pb-0"
         >
-          {t("nav.saved")}
-        </Link>
-        <Link
-          href={`/${language}/account/bookings`}
-          className="bv-type-label inline-flex min-h-12 items-center text-fg hover:text-primary"
-        >
-          {t("nav.bookings")}
-        </Link>
-        <InboxBell language={language} />
-      </nav>
-      <div className="flex w-full justify-end whitespace-nowrap sm:w-auto">
-        <LanguageSwitch current={language} path={path} label={t("language.label")} />
+          {nav.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="bv-type-label inline-flex min-h-12 shrink-0 items-center text-fg hover:text-primary focus-visible:outline-2 focus-visible:outline-focus"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="ms-auto flex items-center gap-1 sm:gap-3">
+          <Link
+            href={`/${other}${path}`}
+            lang={other}
+            hrefLang={other}
+            aria-label={`${t("language.label")}: ${LANGUAGE_NAMES[other]}`}
+            className="bv-type-label inline-flex min-h-12 items-center gap-1.5 rounded-md px-2 text-fg hover:text-primary focus-visible:outline-2 focus-visible:outline-focus"
+          >
+            <Icon name="globe" size={18} />
+            <span>{LANGUAGE_NAMES[other]}</span>
+          </Link>
+          <HeaderAccount language={language} />
+          <Link
+            href={`/${language}/business`}
+            className="bv-type-label hidden min-h-12 items-center rounded-md border border-border-strong bg-surface-raised px-5 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus md:inline-flex"
+          >
+            {t("nav.listBusiness")}
+          </Link>
+        </div>
       </div>
     </header>
   );

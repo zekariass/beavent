@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Noto_Sans, Noto_Sans_Ethiopic } from "next/font/google";
 import { scriptOf } from "@beavent/i18n";
 import { routeLanguage, SITE_LANGUAGES, translator } from "@/lib/i18n";
+import { SiteFooter } from "@/components/SiteFooter";
 import "@/app/globals.css";
 
 const latin = Noto_Sans({ variable: "--font-latin", subsets: ["latin"] });
@@ -29,7 +30,10 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
       data-script={scriptOf(language)}
       className={`${latin.variable} ${ethiopic.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        {children}
+        <SiteFooter />
+      </body>
     </html>
   );
 }
