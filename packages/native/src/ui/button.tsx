@@ -119,7 +119,11 @@ export function Button({
         }}
       >
         {icon ? (
-          <Icon name={icon} size={size === "sm" ? "sm" : "md"} tone={disabled ? "textSubtle" : spec.spinner} />
+          <Icon
+            name={icon}
+            size={size === "sm" ? "sm" : "md"}
+            tone={disabled ? "textSubtle" : spec.spinner}
+          />
         ) : null}
         <Text
           role={size === "sm" ? "labelStrong" : "buttonLarge"}
