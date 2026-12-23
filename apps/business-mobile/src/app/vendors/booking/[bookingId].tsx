@@ -66,13 +66,19 @@ export default function BookingScreen() {
     }, [api, orgId, bookingId]),
   );
   const title = t("vendorConsole.booking.title");
-  if (!allowed(workspace, "quotes")) return <Blocked workspace={workspace} need="quotes" title={title} />;
+  if (!allowed(workspace, "quotes"))
+    return <Blocked workspace={workspace} need="quotes" title={title} />;
   return (
     <Screen edges={[]} scroll={false}>
       <Stack.Screen options={{ title }} />
       <RemoteGate remote={remote} reload={reload} rows={5}>
         {(booking) => (
-          <Detail orgId={workspace.orgId} rights={workspace.rights} booking={booking} onChanged={set} />
+          <Detail
+            orgId={workspace.orgId}
+            rights={workspace.rights}
+            booking={booking}
+            onChanged={set}
+          />
         )}
       </RemoteGate>
     </Screen>
@@ -143,7 +149,7 @@ function Detail({
     t("vendorConsole.cancel.stepUp"),
   );
 
-  const day = f.longDay(booking.eventOn);
+  const day = f.shortDay(booking.eventOn);
   const restLine = booking.balanceSettled
     ? t(`vendorConsole.rest.settled.${booking.balanceSettled}`)
     : booking.balance.amountMinor === 0
@@ -175,11 +181,24 @@ function Detail({
         ) : null}
         <Section title={t("vendorConsole.booking.event")}>
           <Rows>
-            <Row title={t("vendorConsole.request.date")} trailing={<View style={{ alignItems: "flex-end", maxWidth: "60%" }}><DualLine value={day} role="bodyStrong" /></View>} />
+            <Row
+              title={t("vendorConsole.request.date")}
+              trailing={
+                <View style={{ alignItems: "flex-end", maxWidth: "60%" }}>
+                  <DualLine value={day} role="bodyStrong" />
+                </View>
+              }
+            />
             {booking.guests ? (
-              <Row title={t("vendorConsole.booking.guests")} trailing={String(booking.guests)} trailingTone="strong" />
+              <Row
+                title={t("vendorConsole.booking.guests")}
+                trailing={String(booking.guests)}
+                trailingTone="strong"
+              />
             ) : null}
-            {booking.place ? <Row title={t("vendorConsole.request.place")} subtitle={booking.place} /> : null}
+            {booking.place ? (
+              <Row title={t("vendorConsole.request.place")} subtitle={booking.place} />
+            ) : null}
             <Row title={t("vendorConsole.booking.agreed")} subtitle={booking.description} />
             {booking.customerPhone ? (
               <Row
@@ -194,7 +213,11 @@ function Detail({
         </Section>
         <Section title={t("vendorConsole.booking.payment")}>
           <Rows>
-            <Row title={t("vendorConsole.quote.total")} trailing={f.money(booking.total)} trailingTone="strong" />
+            <Row
+              title={t("vendorConsole.quote.total")}
+              trailing={f.money(booking.total)}
+              trailingTone="strong"
+            />
             <Row
               title={t("vendorConsole.booking.depositPaid")}
               subtitle={t("vendorConsole.booking.throughBeavent")}
@@ -206,7 +229,9 @@ function Detail({
               trailing={f.money(booking.balance)}
             />
             <Row
-              title={t("vendorConsole.booking.freeCancel", { date: f.shortDay(booking.freeCancelOn).primary })}
+              title={t("vendorConsole.booking.freeCancel", {
+                date: f.shortDay(booking.freeCancelOn).primary,
+              })}
             />
           </Rows>
         </Section>
@@ -238,7 +263,12 @@ function Detail({
         title={t("vendorConsole.rest.title")}
         closeLabel={t("vendorConsole.close")}
         footer={
-          <Button block loading={busy} label={t("vendorConsole.rest.confirm")} onPress={() => void recordRest()} />
+          <Button
+            block
+            loading={busy}
+            label={t("vendorConsole.rest.confirm")}
+            onPress={() => void recordRest()}
+          />
         }
       >
         <View style={{ gap: space[3] }}>

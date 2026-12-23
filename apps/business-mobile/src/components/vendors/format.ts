@@ -5,7 +5,7 @@ import { useApp } from "@beavent/native";
 import { price } from "@beavent/venue";
 
 import { staffDualTime } from "@/lib/clock";
-import { askedWhen, parseIsoDate, shortDualDate, type Asked } from "@/logic/vendors";
+import { askedWhen, parseIsoDate, shortDualDate, todayIn, type Asked } from "@/logic/vendors";
 
 type Money = Schemas["Money"];
 
@@ -25,9 +25,18 @@ export function useVendorFormat() {
     longDay: (iso: string): DualText =>
       formatDualDate(parseIsoDate(iso), display, { weekday: true }),
     /** An instant in the vendor's own zone: the day (both calendars) and the 24-hour time (both conventions). */
-    instant: (iso: string, timeZone: string) => {
-      const prefs = { ...display, timeZone };
-      return { day: formatDualDate(iso, prefs, { weekday: true }), time: staffDualTime(iso, prefs) };
+    instant: (iso: string, timeZone: string) => ({
+      day: shortDualDate(todayIn(timeZone, Date.parse(iso)), display),
+      time: staffDualTime(iso, { ...display, timeZone }),
+    }),
+    /** The same as one line in each calendar and clock: "Wed 23 Dec \u00B7 22:01" and "Wed 15 Tah \u00B7 4:01 night". */
+    at: (iso: string, timeZone: string): DualText => {
+      const day = shortDualDate(todayIn(timeZone, Date.parse(iso)), display);
+      const time = staffDualTime(iso, { ...display, timeZone });
+      return {
+        primary: `${day.primary} \u00B7 ${time.primary}`,
+        secondary: `${day.secondary} \u00B7 ${time.secondary}`,
+      };
     },
     guests: (count: number) => t("vendorConsole.guests", { count }),
     eventType: (type: string) => t(`vendorConsole.eventType.${type}` as MessageKey),

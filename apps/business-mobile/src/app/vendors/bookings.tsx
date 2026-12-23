@@ -19,11 +19,15 @@ export default function BookingsScreen() {
   const workspace = useVendorWorkspace();
   const [when, setWhen] = useState<When>("upcoming");
   const title = t("vendorConsole.bookings.title");
-  if (!allowed(workspace, "quotes")) return <Blocked workspace={workspace} need="quotes" title={title} />;
+  if (!allowed(workspace, "quotes"))
+    return <Blocked workspace={workspace} need="quotes" title={title} />;
   return (
     <Screen edges={[]}>
       <Stack.Screen options={{ title }} />
-      <View accessibilityRole="tablist" style={{ flexDirection: "row", gap: space[2], flexWrap: "wrap" }}>
+      <View
+        accessibilityRole="tablist"
+        style={{ flexDirection: "row", gap: space[2], flexWrap: "wrap" }}
+      >
         {(["upcoming", "past"] as const).map((value) => (
           <Chip
             key={value}
@@ -49,7 +53,11 @@ function List({ orgId, when }: { orgId: string; when: When }) {
       [api, orgId, when],
     ),
   );
-  const [more, setMore] = useState<{ base: Page; items: Schemas["VendorBooking"][]; cursor: string | null } | null>(null);
+  const [more, setMore] = useState<{
+    base: Page;
+    items: Schemas["VendorBooking"][];
+    cursor: string | null;
+  } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -88,11 +96,18 @@ function List({ orgId, when }: { orgId: string; when: When }) {
                   setLoadingMore(true);
                   setError(null);
                   try {
-                    const { data, error: problem } = await api.GET("/v1/orgs/{orgId}/vendor-bookings", {
-                      params: { path: { orgId }, query: { when, limit: 30, cursor } },
-                    });
+                    const { data, error: problem } = await api.GET(
+                      "/v1/orgs/{orgId}/vendor-bookings",
+                      {
+                        params: { path: { orgId }, query: { when, limit: 30, cursor } },
+                      },
+                    );
                     if (data)
-                      setMore({ base: page, items: [...(extra?.items ?? []), ...data.items], cursor: data.page.nextCursor ?? null });
+                      setMore({
+                        base: page,
+                        items: [...(extra?.items ?? []), ...data.items],
+                        cursor: data.page.nextCursor ?? null,
+                      });
                     else setError(problemText(problem, t("error.generic")));
                   } catch {
                     setError(t("error.offline"));

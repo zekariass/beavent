@@ -42,30 +42,60 @@ type Profile = Schemas["VendorProfile"];
  * it (with a note) or open it again, and "Events you can do on one day" can be changed.
  */
 export default function AvailabilityScreen() {
-  const { t, api, display } = useApp();
+  const { t, display } = useApp();
   const workspace = useVendorWorkspace();
   const zone = DEFAULT_ZONE;
   const [month, setMonth] = useState(() => monthOf(todayIn(zone)));
   const title = t("vendorConsole.availability.title");
-  if (!allowed(workspace, "quotes")) return <Blocked workspace={workspace} need="quotes" title={title} />;
+  if (!allowed(workspace, "quotes"))
+    return <Blocked workspace={workspace} need="quotes" title={title} />;
   const name = monthTitle(month, display);
   return (
     <Screen edges={[]}>
       <Stack.Screen options={{ title }} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
-        <View style={{ flex: 1 }} accessible accessibilityRole="header" accessibilityLabel={`${name.primary}, ${name.secondary}`}>
+        <View
+          style={{ flex: 1 }}
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel={`${name.primary}, ${name.secondary}`}
+        >
           <Text role="title2">{`${name.primary} \u00B7 ${name.secondary}`}</Text>
         </View>
-        <IconButton icon="chevronBack" label={t("vendorConsole.availability.prev")} onPress={() => setMonth(shiftMonth(month, -1))} />
-        <IconButton icon="chevron" label={t("vendorConsole.availability.next")} onPress={() => setMonth(shiftMonth(month, 1))} />
+        <IconButton
+          icon="chevronBack"
+          label={t("vendorConsole.availability.prev")}
+          onPress={() => setMonth(shiftMonth(month, -1))}
+        />
+        <IconButton
+          icon="chevron"
+          label={t("vendorConsole.availability.next")}
+          onPress={() => setMonth(shiftMonth(month, 1))}
+        />
       </View>
-      <Loader key={month} orgId={workspace.orgId} month={month} canManage={workspace.rights.manage} zone={zone} />
+      <Loader
+        key={month}
+        orgId={workspace.orgId}
+        month={month}
+        canManage={workspace.rights.manage}
+        zone={zone}
+      />
     </Screen>
   );
 }
 
 /** One month's load: it starts afresh (skeleton) whenever the month changes. */
-function Loader({ orgId, month, canManage, zone }: { orgId: string; month: string; canManage: boolean; zone: string }) {
+function Loader({
+  orgId,
+  month,
+  canManage,
+  zone,
+}: {
+  orgId: string;
+  month: string;
+  canManage: boolean;
+  zone: string;
+}) {
   const { api } = useApp();
   const [remote, reload, set] = useRemote<Availability>(
     useCallback(
@@ -143,7 +173,13 @@ function Month({
       if (call.response.ok) {
         setDay(null);
         setNote("");
-        toast.show(t(cell.kind === "closed" ? "vendorConsole.availability.opened" : "vendorConsole.availability.closedDone"));
+        toast.show(
+          t(
+            cell.kind === "closed"
+              ? "vendorConsole.availability.opened"
+              : "vendorConsole.availability.closedDone",
+          ),
+        );
         onChanged();
       } else setError(problemText(call.error, t("vendorConsole.availability.error")));
     } catch {
@@ -157,7 +193,9 @@ function Month({
     setCapacityError(null);
     try {
       // The settings are saved as a whole (PUT): the capacity changes, the rest stays as the vendor set it.
-      const current = await api.GET("/v1/orgs/{orgId}/vendor-profile", { params: { path: { orgId } } });
+      const current = await api.GET("/v1/orgs/{orgId}/vendor-profile", {
+        params: { path: { orgId } },
+      });
       const p: Profile | undefined = current.data;
       if (!p || !p.configured || !p.locationId) {
         setCapacityError(t("vendorConsole.availability.setupFirst"));
@@ -190,11 +228,27 @@ function Month({
   const dayName = day ? f.longDay(day.date) : null;
   return (
     <>
-      <MonthGrid weeks={weeks} onPressDay={(cell) => { setError(null); setNote(cell.note ?? ""); setDay(cell); }} />
+      <MonthGrid
+        weeks={weeks}
+        onPressDay={(cell) => {
+          setError(null);
+          setNote(cell.note ?? "");
+          setDay(cell);
+        }}
+      />
       <View style={{ gap: space[2] }} accessibilityLabel={t("vendorConsole.availability.key")}>
-        <Key fill={DAY_FILL.booked} label={t("vendorConsole.availability.keyBooked", { count: bookedDays })} />
-        <Key fill={DAY_FILL.full} label={t("vendorConsole.availability.keyFull", { count: fullDays })} />
-        <Key fill={DAY_FILL.closed} label={t("vendorConsole.availability.keyClosed", { count: closedDays })} />
+        <Key
+          fill={DAY_FILL.booked}
+          label={t("vendorConsole.availability.keyBooked", { count: bookedDays })}
+        />
+        <Key
+          fill={DAY_FILL.full}
+          label={t("vendorConsole.availability.keyFull", { count: fullDays })}
+        />
+        <Key
+          fill={DAY_FILL.closed}
+          label={t("vendorConsole.availability.keyClosed", { count: closedDays })}
+        />
       </View>
       <Section title={t("vendorConsole.availability.perDay")}>
         {canManage ? (
@@ -204,17 +258,30 @@ function Month({
               value={capacity}
               onChangeText={(v) => setCapacity(v.replace(/\D/g, "").slice(0, 2))}
               keyboardType="number-pad"
-              helper={t("vendorConsole.availability.perDayHelper", { count: validCapacity ? perDay : data.eventsPerDay })}
-              error={capacity !== "" && !validCapacity ? t("vendorConsole.availability.perDayInvalid") : null}
+              helper={t("vendorConsole.availability.perDayHelper", {
+                count: validCapacity ? perDay : data.eventsPerDay,
+              })}
+              error={
+                capacity !== "" && !validCapacity
+                  ? t("vendorConsole.availability.perDayInvalid")
+                  : null
+              }
             />
-            {capacityError ? (
-              <Banner tone="danger">{capacityError}</Banner>
-            ) : null}
+            {capacityError ? <Banner tone="danger">{capacityError}</Banner> : null}
             {capacityError === t("vendorConsole.availability.setupFirst") ? (
-              <Button variant="secondary" label={t("vendorConsole.availability.openProfile")} onPress={() => router.push("/vendors/profile")} />
+              <Button
+                variant="secondary"
+                label={t("vendorConsole.availability.openProfile")}
+                onPress={() => router.push("/vendors/profile")}
+              />
             ) : null}
             {validCapacity && perDay !== data.eventsPerDay ? (
-              <Button variant="secondary" loading={saving} label={t("vendorConsole.save")} onPress={() => void saveCapacity()} />
+              <Button
+                variant="secondary"
+                loading={saving}
+                label={t("vendorConsole.save")}
+                onPress={() => void saveCapacity()}
+              />
             ) : null}
           </View>
         ) : (
@@ -239,7 +306,11 @@ function Month({
               block
               variant={day.kind === "closed" ? "secondary" : "primary"}
               loading={busy}
-              label={t(day.kind === "closed" ? "vendorConsole.availability.open" : "vendorConsole.availability.close")}
+              label={t(
+                day.kind === "closed"
+                  ? "vendorConsole.availability.open"
+                  : "vendorConsole.availability.close",
+              )}
               onPress={() => void toggle(day)}
             />
           ) : undefined
@@ -256,14 +327,21 @@ function Month({
               {day.kind === "full"
                 ? t("vendorConsole.availability.sheet.full", { count: day.booked })
                 : day.kind === "booked"
-                  ? t("vendorConsole.availability.sheet.booked", { count: day.booked, max: data.eventsPerDay })
+                  ? t("vendorConsole.availability.sheet.booked", {
+                      count: day.booked,
+                      max: data.eventsPerDay,
+                    })
                   : day.kind === "closed"
                     ? t("vendorConsole.availability.sheet.closed")
                     : t("vendorConsole.availability.sheet.open")}
             </Text>
-            {day.kind === "closed" && day.note ? <Text role="bodySmall" tone="muted">{`\u201C${day.note}\u201D`}</Text> : null}
+            {day.kind === "closed" && day.note ? (
+              <Text role="bodySmall" tone="muted">{`\u201C${day.note}\u201D`}</Text>
+            ) : null}
             {day.booked > 0 && day.kind !== "closed" && canManage ? (
-              <Text role="bodySmall" tone="muted">{t("vendorConsole.availability.sheet.standNote")}</Text>
+              <Text role="bodySmall" tone="muted">
+                {t("vendorConsole.availability.sheet.standNote")}
+              </Text>
             ) : null}
             {canManage && day.kind !== "closed" ? (
               <TextField

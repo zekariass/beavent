@@ -96,10 +96,10 @@ export function replyLabel(
 }
 
 /** The status word and tone of a request in the lists (the tabs say it for the rest). */
-export function leadStatus(lead: {
-  status: string;
-  lostReason?: string | undefined;
-}): { key: MessageKey; tone: "neutral" | "success" | "warning" | "danger" | "info" } {
+export function leadStatus(lead: { status: string; lostReason?: string | undefined }): {
+  key: MessageKey;
+  tone: "neutral" | "success" | "warning" | "danger" | "info";
+} {
   switch (lead.status) {
     case "NEW":
       return { key: "vendorConsole.lead.status.NEW", tone: "info" };
@@ -129,7 +129,11 @@ export type Asked =
 export function askedWhen(createdAt: string, now: number, timeZone: string): Asked {
   const created = Date.parse(createdAt);
   const diff = Math.max(0, now - created);
-  if (diff < 60 * 60 * 1000) return { kind: "minutes", count: Math.max(1, Math.floor(diff / 60000)) };
+  if (diff < 60 * 60 * 1000)
+    return { kind: "minutes", count: Math.max(1, Math.floor(diff / 60000)) };
+  // Within half a day it is "hours ago", even across midnight; beyond that it is yesterday or a date.
+  if (diff < 12 * 60 * 60 * 1000)
+    return { kind: "hours", count: Math.max(1, Math.floor(diff / (60 * 60 * 1000))) };
   const a = zoned(created, timeZone);
   const b = zoned(now, timeZone);
   const dayOf = (d: { year: number; month: number; day: number }) =>
@@ -282,11 +286,9 @@ export function bookingActions(
 ): { recordRest: boolean; cancel: boolean } {
   return {
     recordRest:
-      rights.quotes &&
-      b.status === "CONFIRMED" &&
-      b.balance.amountMinor > 0 &&
-      !b.balanceSettled,
-    cancel: rights.cancel && (b.status === "HELD" || b.status === "CONFIRMED") && b.eventOn >= today,
+      rights.quotes && b.status === "CONFIRMED" && b.balance.amountMinor > 0 && !b.balanceSettled,
+    cancel:
+      rights.cancel && (b.status === "HELD" || b.status === "CONFIRMED") && b.eventOn >= today,
   };
 }
 
@@ -334,7 +336,11 @@ export function dayKind(day: Pick<DayFact, "booked" | "closed" | "full"> | undef
 }
 
 /** The month as weeks from Monday (null before the 1st and after the last day), ready to draw. */
-export function monthGrid(month: string, days: readonly DayFact[], today: string): (GridCell | null)[][] {
+export function monthGrid(
+  month: string,
+  days: readonly DayFact[],
+  today: string,
+): (GridCell | null)[][] {
   const [year, m] = month.split("-").map(Number) as [number, number];
   const length = new Date(Date.UTC(year, m, 0)).getUTCDate();
   const byDate = new Map(days.map((d) => [d.date, d]));

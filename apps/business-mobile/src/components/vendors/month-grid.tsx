@@ -42,7 +42,12 @@ export function MonthGrid({
         <View key={w} style={{ flexDirection: "row" }}>
           {week.map((cell, i) =>
             cell ? (
-              <Cell key={cell.date} cell={cell} onPress={() => onPressDay(cell)} label={dayLabel(cell, f.shortDay(cell.date).primary, t)} />
+              <Cell
+                key={cell.date}
+                cell={cell}
+                onPress={() => onPressDay(cell)}
+                label={dayLabel(cell, f.shortDay(cell.date).primary, t)}
+              />
             ) : (
               <View key={`blank-${i}`} style={{ flex: 1 }} />
             ),
@@ -53,11 +58,7 @@ export function MonthGrid({
   );
 }
 
-function dayLabel(
-  cell: GridCell,
-  date: string,
-  t: ReturnType<typeof useApp>["t"],
-): string {
+function dayLabel(cell: GridCell, date: string, t: ReturnType<typeof useApp>["t"]): string {
   const state =
     cell.kind === "full"
       ? t("vendorConsole.availability.day.full")
@@ -85,11 +86,7 @@ function Cell({ cell, onPress, label }: { cell: GridCell; onPress: () => void; l
           borderRadius: radius.md,
           borderWidth: cell.today ? 1.5 : 0,
           borderColor: colors.primary,
-          backgroundColor: fill
-            ? colors[fill]
-            : pressed
-              ? colors.surfacePressed
-              : "transparent",
+          backgroundColor: fill ? colors[fill] : pressed ? colors.surfacePressed : "transparent",
         })}
       >
         <Text

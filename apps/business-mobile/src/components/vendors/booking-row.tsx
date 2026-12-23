@@ -18,7 +18,10 @@ export function BookingRow({ booking }: { booking: Schemas["VendorBooking"] }) {
   return (
     <Row
       title={title || booking.description}
-      subtitle={[`${day.primary}${booking.place ? ` \u00B7 ${booking.place}` : ""}`, booking.description].join("\n")}
+      subtitle={[
+        `${day.primary}${booking.place ? ` \u00B7 ${booking.place}` : ""}`,
+        booking.description,
+      ].join("\n")}
       trailing={<StatusLabel tone={status.tone} label={t(status.key)} />}
       chevron
       accessibilityLabel={`${title}. ${day.primary}, ${day.secondary}. ${t(status.key)}`}

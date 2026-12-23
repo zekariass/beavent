@@ -56,8 +56,7 @@ export const vendorsBusinessAm = {
   "vendorConsole.requests.empty.QUOTED": "መልስ የሚጠብቅ የዋጋ ጥቅስ የለም",
   "vendorConsole.requests.empty.WON": "እስካሁን የተያዘ ጥያቄ የለም",
   "vendorConsole.requests.empty.LOST": "የጠፋ ወይም ያልተቀበሉት የለም",
-  "vendorConsole.requests.emptyNewBody":
-    "ደንበኛ የዋጋ ጥያቄ ሲልክ እዚህ ይታያል፤ ማሳወቂያም ይደርስዎታል።",
+  "vendorConsole.requests.emptyNewBody": "ደንበኛ የዋጋ ጥያቄ ሲልክ እዚህ ይታያል፤ ማሳወቂያም ይደርስዎታል።",
   "vendorConsole.requests.caption": "በ3 ሰዓት ውስጥ መልስ የሚያገኙ ሰዎች በእጥፍ ይበልጥ ቦታ ያስይዛሉ።",
   "vendorConsole.lead.status.NEW": "አዲስ",
   "vendorConsole.lead.status.QUOTED": "ጥቅስ ተልኳል",
@@ -88,8 +87,7 @@ export const vendorsBusinessAm = {
   "vendorConsole.request.decline": "አልቀበልም",
   "vendorConsole.decline.title": "ይህንን ጥያቄ አልቀበልም",
   "vendorConsole.decline.body": "ይህንን ጥያቄ መቀበል እንደማይችሉ ለደንበኛው ይነገረዋል።",
-  "vendorConsole.decline.bodyQuoted":
-    "የላኩት ዋጋ ይመለሳል፤ ይህንን ጥያቄ መቀበል እንደማይችሉም ለደንበኛው ይነገረዋል።",
+  "vendorConsole.decline.bodyQuoted": "የላኩት ዋጋ ይመለሳል፤ ይህንን ጥያቄ መቀበል እንደማይችሉም ለደንበኛው ይነገረዋል።",
   "vendorConsole.decline.reason": "ምክንያት (አማራጭ)",
   "vendorConsole.decline.reasonHelper": "ደንበኛው ይህንን ማንበብ ይችላል።",
   "vendorConsole.decline.confirm": "ጥያቄውን አልቀበልም",
@@ -150,8 +148,7 @@ export const vendorsBusinessAm = {
   "vendorConsole.booking.status.COMPLETED": "ተጠናቋል",
   "vendorConsole.booking.status.CANCELLED": "ተሰርዟል",
   "vendorConsole.booking.status.EXPIRED": "በጊዜ አልተከፈለም",
-  "vendorConsole.booking.heldNote":
-    "ደንበኛው ቅድሚያ ክፍያውን እየከፈለ ነው። እስኪጨርስ ድረስ ቀኑ ለእርስዎ ተይዟል።",
+  "vendorConsole.booking.heldNote": "ደንበኛው ቅድሚያ ክፍያውን እየከፈለ ነው። እስኪጨርስ ድረስ ቀኑ ለእርስዎ ተይዟል።",
   "vendorConsole.booking.cancelledBy.CUSTOMER": "ደንበኛው ሰርዟል።",
   "vendorConsole.booking.cancelledBy.VENDOR": "እርስዎ ሰርዘዋል።",
   "vendorConsole.booking.cancelledBy.SYSTEM": "ተሰርዟል።",
@@ -190,8 +187,7 @@ export const vendorsBusinessAm = {
   "vendorConsole.cancel.confirm": "ቦታ ማስያዙን ሰርዝ",
   "vendorConsole.cancel.done": "ቦታ ማስያዙ ተሰርዟል",
   "vendorConsole.cancel.error": "ቦታ ማስያዙ አልተሰረዘም። እንደገና ይሞክሩ።",
-  "vendorConsole.cancel.stepUp":
-    "ይህን ያህል ገንዘብ ለመመለስ አዲስ ኮድ ያስፈልጋል። ይህ የንግድዎን ገንዘብ ይጠብቃል።",
+  "vendorConsole.cancel.stepUp": "ይህን ያህል ገንዘብ ለመመለስ አዲስ ኮድ ያስፈልጋል። ይህ የንግድዎን ገንዘብ ይጠብቃል።",
 
   // Availability (V-10).
   "vendorConsole.availability.title": "ክፍት ቀናት",
@@ -230,8 +226,7 @@ export const vendorsBusinessAm = {
 
   // Profile and packages.
   "vendorConsole.profile.title": "መገለጫ እና ጥቅሎች",
-  "vendorConsole.profile.notEnabled":
-    "የዝግጅት አገልግሎቶች ለንግድዎ አልበሩም። እንዲበሩ የቢቨንት ድጋፍን ይጠይቁ።",
+  "vendorConsole.profile.notEnabled": "የዝግጅት አገልግሎቶች ለንግድዎ አልበሩም። እንዲበሩ የቢቨንት ድጋፍን ይጠይቁ።",
   "vendorConsole.profile.setup": "የሚሰጡትን አገልግሎት ይምረጡና ያስቀምጡ፤ ከዚያ ጥቅሎችዎን ይጨምሩ።",
   "vendorConsole.profile.notListed":
     "ንግድዎ በቢቨንት ላይ ከተዘረዘረ በኋላ ደንበኞች ያገኙዎታል። እስከዚያ በቀጥታ የተላኩልዎትን ጥያቄዎች ብቻ ያገኛሉ።",
@@ -276,7 +271,6 @@ export const vendorsBusinessAm = {
   "vendorConsole.packages.error": "ጥቅሉ አልተቀመጠም። እንደገና ይሞክሩ።",
   "vendorConsole.packages.archive": "ከገጼ አንሳ",
   "vendorConsole.packages.archiveTitle": "ይህንን ጥቅል ከገጽዎ አንሳ",
-  "vendorConsole.packages.archiveBody":
-    "ደንበኞች ከእንግዲህ አያዩትም። ቀደም ብለው የላኳቸው ጥቅሶች የተናገሩትን ይዘው ይቆያሉ።",
+  "vendorConsole.packages.archiveBody": "ደንበኞች ከእንግዲህ አያዩትም። ቀደም ብለው የላኳቸው ጥቅሶች የተናገሩትን ይዘው ይቆያሉ።",
   "vendorConsole.packages.archivedDone": "ጥቅሉ ከገጽዎ ተነስቷል",
 };

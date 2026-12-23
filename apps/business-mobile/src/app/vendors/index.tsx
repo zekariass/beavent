@@ -34,7 +34,8 @@ export default function VendorsHub() {
       });
     }, [api, orgId, quotes]),
   );
-  if (!allowed(workspace, null)) return <Blocked workspace={workspace} need={null} title={t("vendorConsole.title")} />;
+  if (!allowed(workspace, null))
+    return <Blocked workspace={workspace} need={null} title={t("vendorConsole.title")} />;
   const newCount = waiting.state === "ready" ? waiting.data.counts.new : null;
   return (
     <Screen edges={[]}>

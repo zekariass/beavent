@@ -40,7 +40,12 @@ interface Loaded {
 }
 
 /** Defaults offered for a business that has not saved its event-services settings yet (the vendor changes them here). */
-const DEFAULTS = { eventsPerDay: "1", depositPercent: "30", freeCancelDays: "14", balanceDueDays: "1" } as const;
+const DEFAULTS = {
+  eventsPerDay: "1",
+  depositPercent: "30",
+  freeCancelDays: "14",
+  balanceDueDays: "1",
+} as const;
 
 /**
  * Event-services settings and packages (`vendor.manage`): the categories offered, the base location, events per day and
@@ -74,7 +79,8 @@ export default function ProfileScreen() {
     }, [api, orgId]),
   );
   const title = t("vendorConsole.profile.title");
-  if (!allowed(workspace, "manage")) return <Blocked workspace={workspace} need="manage" title={title} />;
+  if (!allowed(workspace, "manage"))
+    return <Blocked workspace={workspace} need="manage" title={title} />;
   return (
     <Screen edges={[]} scroll={false}>
       <Stack.Screen options={{ title }} />
@@ -85,20 +91,32 @@ export default function ProfileScreen() {
   );
 }
 
-function ProfileForm({ orgId, loaded, onSaved }: { orgId: string; loaded: Loaded; onSaved: () => void }) {
+function ProfileForm({
+  orgId,
+  loaded,
+  onSaved,
+}: {
+  orgId: string;
+  loaded: Loaded;
+  onSaved: () => void;
+}) {
   const { t, api } = useApp();
   const router = useRouter();
   const toast = useToast();
   const f = useVendorFormat();
   const { profile, categories, locations, packages } = loaded;
   const [codes, setCodes] = useState<string[]>(profile.categories.map((c) => c.code));
-  const [locationId, setLocationId] = useState<string | null>(profile.locationId ?? locations[0]?.id ?? null);
+  const [locationId, setLocationId] = useState<string | null>(
+    profile.locationId ?? locations[0]?.id ?? null,
+  );
   const [picking, setPicking] = useState(false);
   const [perDay, setPerDay] = useState(String(profile.eventsPerDay ?? DEFAULTS.eventsPerDay));
   const [minGuests, setMinGuests] = useState(profile.minGuests ? String(profile.minGuests) : "");
   const [maxGuests, setMaxGuests] = useState(profile.maxGuests ? String(profile.maxGuests) : "");
   const [deposit, setDeposit] = useState(String(profile.depositPercent ?? DEFAULTS.depositPercent));
-  const [freeCancel, setFreeCancel] = useState(String(profile.freeCancelDays ?? DEFAULTS.freeCancelDays));
+  const [freeCancel, setFreeCancel] = useState(
+    String(profile.freeCancelDays ?? DEFAULTS.freeCancelDays),
+  );
   const [restDue, setRestDue] = useState(String(profile.balanceDueDays ?? DEFAULTS.balanceDueDays));
   const [active, setActive] = useState(profile.status !== "PAUSED");
   const [saving, setSaving] = useState(false);
@@ -172,7 +190,11 @@ function ProfileForm({ orgId, loaded, onSaved }: { orgId: string; loaded: Loaded
                   checked={codes.includes(c.code)}
                   onPress={() =>
                     setCodes((now) =>
-                      now.includes(c.code) ? now.filter((x) => x !== c.code) : now.length < 6 ? [...now, c.code] : now,
+                      now.includes(c.code)
+                        ? now.filter((x) => x !== c.code)
+                        : now.length < 6
+                          ? [...now, c.code]
+                          : now,
                     )
                   }
                 />
@@ -199,13 +221,27 @@ function ProfileForm({ orgId, loaded, onSaved }: { orgId: string; loaded: Loaded
             />
             <View style={{ flexDirection: "row", gap: space[3] }}>
               <View style={{ flex: 1 }}>
-                <TextField label={t("vendorConsole.profile.minGuests")} value={minGuests} onChangeText={setMinGuests} keyboardType="number-pad" />
+                <TextField
+                  label={t("vendorConsole.profile.minGuests")}
+                  value={minGuests}
+                  onChangeText={setMinGuests}
+                  keyboardType="number-pad"
+                />
               </View>
               <View style={{ flex: 1 }}>
-                <TextField label={t("vendorConsole.profile.maxGuests")} value={maxGuests} onChangeText={setMaxGuests} keyboardType="number-pad" />
+                <TextField
+                  label={t("vendorConsole.profile.maxGuests")}
+                  value={maxGuests}
+                  onChangeText={setMaxGuests}
+                  keyboardType="number-pad"
+                />
               </View>
             </View>
-            {problems.guests ? <Text role="caption" tone="danger">{t("vendorConsole.profile.guestsInvalid")}</Text> : null}
+            {problems.guests ? (
+              <Text role="caption" tone="danger">
+                {t("vendorConsole.profile.guestsInvalid")}
+              </Text>
+            ) : null}
           </View>
         </Section>
 

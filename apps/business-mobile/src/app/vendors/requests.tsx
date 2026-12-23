@@ -1,19 +1,11 @@
 import type { Schemas } from "@beavent/api-client";
-import {
-  Banner,
-  Button,
-  Chip,
-  Divider,
-  EmptyState,
-  Screen,
-  Text,
-  useApp,
-} from "@beavent/native";
+import { Banner, Button, Chip, Divider, EmptyState, Screen, Text, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { Stack } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
+import { useNow } from "@/door/use-now";
 import { LeadRow } from "@/components/vendors/lead-row";
 import { allowed, Blocked, RemoteGate } from "@/components/vendors/states";
 import { useRemote, useVendorWorkspace } from "@/hooks/use-vendor";
@@ -41,7 +33,9 @@ export default function RequestsScreen() {
     }, [api, orgId]),
   );
   if (!allowed(workspace, "quotes"))
-    return <Blocked workspace={workspace} need="quotes" title={t("vendorConsole.requests.title")} />;
+    return (
+      <Blocked workspace={workspace} need="quotes" title={t("vendorConsole.requests.title")} />
+    );
   return (
     <Screen edges={[]}>
       <Stack.Screen options={{ title: t("vendorConsole.requests.title") }} />
@@ -78,12 +72,14 @@ function Inbox({ orgId, tab }: { orgId: string; tab: LeadTab }) {
       [api, orgId, tab],
     ),
   );
-  const [more, setMore] = useState<{ base: LeadPage; items: Schemas["Lead"][]; cursor: string | null } | null>(
-    null,
-  );
+  const [more, setMore] = useState<{
+    base: LeadPage;
+    items: Schemas["Lead"][];
+    cursor: string | null;
+  } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const now = Date.now();
+  const now = useNow(60_000);
   return (
     <RemoteGate remote={remote} reload={reload}>
       {(page) => {
@@ -120,9 +116,12 @@ function Inbox({ orgId, tab }: { orgId: string; tab: LeadTab }) {
                   setLoadingMore(true);
                   setError(null);
                   try {
-                    const { data, error: problem } = await api.GET("/v1/orgs/{orgId}/quote-requests", {
-                      params: { path: { orgId }, query: { state: tab, limit: 30, cursor } },
-                    });
+                    const { data, error: problem } = await api.GET(
+                      "/v1/orgs/{orgId}/quote-requests",
+                      {
+                        params: { path: { orgId }, query: { state: tab, limit: 30, cursor } },
+                      },
+                    );
                     if (data)
                       setMore({
                         base: page,

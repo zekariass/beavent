@@ -178,7 +178,10 @@ describe("the quote form", () => {
     });
   });
   test("one price for the event has quantity 1; a custom quote has no package", () => {
-    const body = quoteBody({ ...draft, packageId: null, pricing: "FIXED", price: "9,500", note: "" }, 150);
+    const body = quoteBody(
+      { ...draft, packageId: null, pricing: "FIXED", price: "9,500", note: "" },
+      150,
+    );
     assert.equal(body?.quantity, 1);
     assert.equal(body?.unitPriceMinor, 950000);
     assert.equal("packageId" in body!, false);
@@ -222,7 +225,10 @@ describe("bookings", () => {
     );
     assert.equal(bookingStatus({ ...base, status: "HELD" }).tone, "warning");
     assert.equal(bookingStatus({ ...base, status: "CANCELLED" }).tone, "danger");
-    assert.equal(bookingStatus({ ...base, status: "EXPIRED" }).key, "vendorConsole.booking.status.EXPIRED");
+    assert.equal(
+      bookingStatus({ ...base, status: "EXPIRED" }).key,
+      "vendorConsole.booking.status.EXPIRED",
+    );
   });
   test("recording the rest needs vendor.quotes, a confirmed booking and a rest left", () => {
     assert.equal(bookingActions(base, all, "2027-01-01").recordRest, true);

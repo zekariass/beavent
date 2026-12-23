@@ -29,9 +29,7 @@ export function useVendorWorkspace(): VendorWorkspace {
 export type Failure = "offline" | "forbidden" | "error";
 
 export type Remote<T> =
-  | { state: "loading" }
-  | { state: "ready"; data: T }
-  | { state: "failed"; why: Failure };
+  { state: "loading" } | { state: "ready"; data: T } | { state: "failed"; why: Failure };
 
 /** What an API call gives back (the shape `openapi-fetch` returns). */
 interface Answer<T> {

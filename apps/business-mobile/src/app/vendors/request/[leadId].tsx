@@ -21,6 +21,7 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
+import { useNow } from "@/door/use-now";
 import { useVendorFormat } from "@/components/vendors/format";
 import { allowed, Blocked, RemoteGate } from "@/components/vendors/states";
 import { useRemote, useVendorWorkspace } from "@/hooks/use-vendor";
@@ -66,11 +67,9 @@ function Detail({ orgId, lead }: { orgId: string; lead: Schemas["Lead"] }) {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const now = Date.now();
+  const now = useNow(60_000);
   const status = leadStatus(lead);
   const reply = replyLabel(lead, now);
-  const asked = f.instant(lead.createdAt, lead.timezone);
-  const replyBy = f.instant(lead.replyBy, lead.timezone);
   const quote = lead.quote;
 
   async function decline() {
@@ -107,18 +106,29 @@ function Detail({ orgId, lead }: { orgId: string; lead: Schemas["Lead"] }) {
             {reply ? (
               <StatusLabel
                 tone={reply === "late" ? "danger" : "warning"}
-                label={t(reply === "late" ? "vendorConsole.reply.late" : "vendorConsole.reply.today")}
+                label={t(
+                  reply === "late" ? "vendorConsole.reply.late" : "vendorConsole.reply.today",
+                )}
               />
             ) : null}
           </View>
         </View>
         {lead.status === "DECLINED" && lead.declineReason ? (
-          <Banner tone="info">{t("vendorConsole.request.declined", { reason: lead.declineReason })}</Banner>
+          <Banner tone="info">
+            {t("vendorConsole.request.declined", { reason: lead.declineReason })}
+          </Banner>
         ) : null}
         <Section title={t("vendorConsole.request.details")}>
           <Rows>
-            <Row title={t("vendorConsole.request.customer")} trailing={lead.customerName} trailingTone="strong" />
-            <Row title={t("vendorConsole.request.date")} trailing={<Dual value={f.longDay(lead.eventOn)} />} />
+            <Row
+              title={t("vendorConsole.request.customer")}
+              trailing={lead.customerName}
+              trailingTone="strong"
+            />
+            <Row
+              title={t("vendorConsole.request.date")}
+              trailing={<Dual value={f.shortDay(lead.eventOn)} />}
+            />
             <Row
               title={t("vendorConsole.request.place")}
               subtitle={lead.area}
@@ -131,18 +141,16 @@ function Detail({ orgId, lead }: { orgId: string; lead: Schemas["Lead"] }) {
             />
             <Row
               title={t("vendorConsole.request.asked")}
-              trailing={<Dual value={{ primary: asked.day.primary, secondary: asked.time.primary }} />}
+              trailing={<Dual value={f.at(lead.createdAt, lead.timezone)} />}
             />
             {lead.status === "NEW" ? (
               <Row
                 title={t("vendorConsole.request.replyBy")}
-                trailing={<Dual value={{ primary: replyBy.day.primary, secondary: replyBy.time.primary }} />}
+                trailing={<Dual value={f.at(lead.replyBy, lead.timezone)} />}
               />
             ) : null}
             {lead.otherVendors > 0 ? (
-              <Row
-                title={t("vendorConsole.request.others", { count: lead.otherVendors })}
-              />
+              <Row title={t("vendorConsole.request.others", { count: lead.otherVendors })} />
             ) : null}
           </Rows>
         </Section>
@@ -154,8 +162,15 @@ function Detail({ orgId, lead }: { orgId: string; lead: Schemas["Lead"] }) {
         {quote ? (
           <Section title={t("vendorConsole.request.yourQuote")}>
             <Rows>
-              <Row title={quote.description} subtitle={t(`vendorConsole.quote.status.${quote.status}`)} />
-              <Row title={t("vendorConsole.quote.total")} trailing={f.money(quote.total)} trailingTone="strong" />
+              <Row
+                title={quote.description}
+                subtitle={t(`vendorConsole.quote.status.${quote.status}`)}
+              />
+              <Row
+                title={t("vendorConsole.quote.total")}
+                trailing={f.money(quote.total)}
+                trailingTone="strong"
+              />
               <Row
                 title={t("vendorConsole.quote.deposit", { percent: quote.depositPercent })}
                 trailing={f.money(quote.deposit)}
@@ -182,7 +197,10 @@ function Detail({ orgId, lead }: { orgId: string; lead: Schemas["Lead"] }) {
             label: t(quote ? "vendorConsole.request.sendNew" : "vendorConsole.request.send"),
             onPress: () => router.push(`/vendors/quote/${lead.id}`),
           }}
-          secondary={{ label: t("vendorConsole.request.decline"), onPress: () => setDeclining(true) }}
+          secondary={{
+            label: t("vendorConsole.request.decline"),
+            onPress: () => setDeclining(true),
+          }}
         />
       ) : null}
       <BottomSheet

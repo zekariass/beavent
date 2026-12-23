@@ -59,8 +59,11 @@ export default function PackageScreen() {
       };
     }, [api, orgId]),
   );
-  const title = t(packageId === "new" ? "vendorConsole.packages.addTitle" : "vendorConsole.packages.editTitle");
-  if (!allowed(workspace, "manage")) return <Blocked workspace={workspace} need="manage" title={title} />;
+  const title = t(
+    packageId === "new" ? "vendorConsole.packages.addTitle" : "vendorConsole.packages.editTitle",
+  );
+  if (!allowed(workspace, "manage"))
+    return <Blocked workspace={workspace} need="manage" title={title} />;
   return (
     <Screen edges={[]} scroll={false}>
       <Stack.Screen options={{ title }} />
@@ -69,7 +72,9 @@ export default function PackageScreen() {
           <PackageForm
             orgId={workspace.orgId}
             categories={loaded.categories}
-            existing={packageId === "new" ? undefined : loaded.packages.find((p) => p.id === packageId)}
+            existing={
+              packageId === "new" ? undefined : loaded.packages.find((p) => p.id === packageId)
+            }
           />
         )}
       </RemoteGate>
@@ -108,16 +113,22 @@ function PackageForm({
     ...(en.trim() ? { en: en.trim() } : {}),
     ...(am.trim() ? { am: am.trim() } : {}),
   });
-  const whole = (v: string) => (v.trim() === "" ? undefined : /^\d+$/.test(v.trim()) ? Number(v) : NaN);
+  const whole = (v: string) =>
+    v.trim() === "" ? undefined : /^\d+$/.test(v.trim()) ? Number(v) : NaN;
   const min = whole(minGuests);
   const max = whole(maxGuests);
   const hrs = whole(hours);
   const rangeBad =
-    Number.isNaN(min) || Number.isNaN(max) || Number.isNaN(hrs) ||
+    Number.isNaN(min) ||
+    Number.isNaN(max) ||
+    Number.isNaN(hrs) ||
     (min !== undefined && max !== undefined && min > max) ||
     (hrs !== undefined && (hrs < 1 || hrs > 48));
   const valid =
-    !!category && (nameEn.trim() !== "" || nameAm.trim() !== "") && parseBirr(price) > 0 && !rangeBad;
+    !!category &&
+    (nameEn.trim() !== "" || nameAm.trim() !== "") &&
+    parseBirr(price) > 0 &&
+    !rangeBad;
 
   async function save() {
     setSaving(true);
@@ -154,9 +165,12 @@ function PackageForm({
     setSaving(true);
     setError(null);
     try {
-      const { response, error: problem } = await api.DELETE("/v1/orgs/{orgId}/vendor-packages/{packageId}", {
-        params: { path: { orgId, packageId: existing.id } },
-      });
+      const { response, error: problem } = await api.DELETE(
+        "/v1/orgs/{orgId}/vendor-packages/{packageId}",
+        {
+          params: { path: { orgId, packageId: existing.id } },
+        },
+      );
       if (response.ok) {
         setArchiving(false);
         toast.show(t("vendorConsole.packages.archivedDone"));
@@ -175,25 +189,60 @@ function PackageForm({
           <Rows>
             {categories.map((c) => (
               <Bleed key={c.id}>
-                <OptionRow title={f.named(c.name, c.code)} selected={category === c.code} onPress={() => setCategory(c.code)} />
+                <OptionRow
+                  title={f.named(c.name, c.code)}
+                  selected={category === c.code}
+                  onPress={() => setCategory(c.code)}
+                />
               </Bleed>
             ))}
           </Rows>
         </Section>
-        <TextField label={t("vendorConsole.packages.nameEn")} value={nameEn} onChangeText={setNameEn} maxLength={120} />
-        <TextField label={t("vendorConsole.packages.nameAm")} value={nameAm} onChangeText={setNameAm} maxLength={120} />
-        <TextField label={t("vendorConsole.packages.descEn")} value={descEn} onChangeText={setDescEn} maxLength={500} multiline />
-        <TextField label={t("vendorConsole.packages.descAm")} value={descAm} onChangeText={setDescAm} maxLength={500} multiline />
+        <TextField
+          label={t("vendorConsole.packages.nameEn")}
+          value={nameEn}
+          onChangeText={setNameEn}
+          maxLength={120}
+        />
+        <TextField
+          label={t("vendorConsole.packages.nameAm")}
+          value={nameAm}
+          onChangeText={setNameAm}
+          maxLength={120}
+        />
+        <TextField
+          label={t("vendorConsole.packages.descEn")}
+          value={descEn}
+          onChangeText={setDescEn}
+          maxLength={500}
+          multiline
+        />
+        <TextField
+          label={t("vendorConsole.packages.descAm")}
+          value={descAm}
+          onChangeText={setDescAm}
+          maxLength={500}
+          multiline
+        />
         <View style={{ gap: space[2] }}>
           <Text role="label">{t("vendorConsole.quote.pricing")}</Text>
           <View style={{ flexDirection: "row", gap: space[2], flexWrap: "wrap" }}>
             {(["PER_GUEST", "FIXED"] as const).map((p) => (
-              <Chip key={p} label={t(`vendorConsole.pricing.${p}`)} selected={pricing === p} onPress={() => setPricing(p)} />
+              <Chip
+                key={p}
+                label={t(`vendorConsole.pricing.${p}`)}
+                selected={pricing === p}
+                onPress={() => setPricing(p)}
+              />
             ))}
           </View>
         </View>
         <TextField
-          label={t(pricing === "PER_GUEST" ? "vendorConsole.quote.priceGuest" : "vendorConsole.quote.priceEvent")}
+          label={t(
+            pricing === "PER_GUEST"
+              ? "vendorConsole.quote.priceGuest"
+              : "vendorConsole.quote.priceEvent",
+          )}
           helper={t("vendorConsole.packages.priceHelper")}
           value={price}
           onChangeText={setPrice}
@@ -201,10 +250,20 @@ function PackageForm({
         />
         <View style={{ flexDirection: "row", gap: space[3] }}>
           <View style={{ flex: 1 }}>
-            <TextField label={t("vendorConsole.profile.minGuests")} value={minGuests} onChangeText={setMinGuests} keyboardType="number-pad" />
+            <TextField
+              label={t("vendorConsole.profile.minGuests")}
+              value={minGuests}
+              onChangeText={setMinGuests}
+              keyboardType="number-pad"
+            />
           </View>
           <View style={{ flex: 1 }}>
-            <TextField label={t("vendorConsole.profile.maxGuests")} value={maxGuests} onChangeText={setMaxGuests} keyboardType="number-pad" />
+            <TextField
+              label={t("vendorConsole.profile.maxGuests")}
+              value={maxGuests}
+              onChangeText={setMaxGuests}
+              keyboardType="number-pad"
+            />
           </View>
         </View>
         <TextField
@@ -214,23 +273,42 @@ function PackageForm({
           onChangeText={setHours}
           keyboardType="number-pad"
         />
-        {rangeBad ? <Banner tone="warning">{t("vendorConsole.packages.rangeInvalid")}</Banner> : null}
+        {rangeBad ? (
+          <Banner tone="warning">{t("vendorConsole.packages.rangeInvalid")}</Banner>
+        ) : null}
         {error ? <Banner tone="danger">{error}</Banner> : null}
         {existing && existing.status === "ACTIVE" ? (
           <View style={{ alignItems: "flex-start" }}>
-            <Button variant="destructiveTertiary" label={t("vendorConsole.packages.archive")} onPress={() => setArchiving(true)} />
+            <Button
+              variant="destructiveTertiary"
+              label={t("vendorConsole.packages.archive")}
+              onPress={() => setArchiving(true)}
+            />
           </View>
         ) : null}
       </ScreenScroll>
       <ActionBar
-        primary={{ label: t("vendorConsole.save"), onPress: () => void save(), loading: saving, disabled: !valid || saving }}
+        primary={{
+          label: t("vendorConsole.save"),
+          onPress: () => void save(),
+          loading: saving,
+          disabled: !valid || saving,
+        }}
       />
       <BottomSheet
         visible={archiving}
         onClose={() => setArchiving(false)}
         title={t("vendorConsole.packages.archiveTitle")}
         closeLabel={t("vendorConsole.close")}
-        footer={<Button block variant="destructive" loading={saving} label={t("vendorConsole.packages.archive")} onPress={() => void archive()} />}
+        footer={
+          <Button
+            block
+            variant="destructive"
+            loading={saving}
+            label={t("vendorConsole.packages.archive")}
+            onPress={() => void archive()}
+          />
+        }
       >
         <Text role="body">{t("vendorConsole.packages.archiveBody")}</Text>
       </BottomSheet>

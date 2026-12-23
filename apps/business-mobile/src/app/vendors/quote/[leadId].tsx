@@ -18,7 +18,7 @@ import {
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { useVendorFormat } from "@/components/vendors/format";
@@ -89,8 +89,18 @@ export default function QuoteScreen() {
               orgId={workspace.orgId}
               manage={workspace.rights.manage}
               lead={found}
-              packages={packages.state === "ready" ? packages.data.items.filter((p) => p.status === "ACTIVE" && p.categoryCode === found.category.code) : []}
-              defaultDeposit={profile.state === "ready" && profile.data?.depositPercent ? profile.data.depositPercent : null}
+              packages={
+                packages.state === "ready"
+                  ? packages.data.items.filter(
+                      (p) => p.status === "ACTIVE" && p.categoryCode === found.category.code,
+                    )
+                  : []
+              }
+              defaultDeposit={
+                profile.state === "ready" && profile.data?.depositPercent
+                  ? profile.data.depositPercent
+                  : null
+              }
             />
           )
         }
@@ -121,23 +131,22 @@ function Form({
     first ? fromPackage(first, f.named(first.name)) : custom(),
   );
   const [isCustom, setIsCustom] = useState(!first);
-  const [preview, setPreview] = useState<
-    { state: "idle" | "loading" } | { state: "ready"; data: Preview } | { state: "failed"; message: string }
-  >({ state: "idle" });
+  // What the server said the quote comes to, for the form as it was when asked (`key`).
+  const [answer, setAnswer] = useState<
+    | { key: string; data: Preview; message?: undefined }
+    | { key: string; data?: undefined; message: string }
+    | null
+  >(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const body = quoteBody(draft, lead.guests);
   const bodyKey = JSON.stringify(body);
-  const sequence = useRef(0);
-  // The preview follows the form: after a pause, ask the server what the quote would come to.
+  // The preview follows the form: after a pause, ask the server what the quote would come to. An answer to an older
+  // form is not shown (the amounts go back to loading until the new one arrives).
   useEffect(() => {
-    if (!body) {
-      setPreview({ state: "idle" });
-      return;
-    }
-    setPreview((p) => (p.state === "ready" ? p : { state: "loading" }));
-    const mine = (sequence.current += 1);
+    if (!body) return;
+    let current = true;
     const timer = setTimeout(() => {
       void (async () => {
         try {
@@ -145,21 +154,36 @@ function Form({
             "/v1/orgs/{orgId}/quote-requests/{leadId}/quote-preview",
             { params: { path: { orgId, leadId: lead.id } }, body },
           );
-          if (mine !== sequence.current) return;
-          setPreview(
+          if (!current) return;
+          setAnswer(
             data
-              ? { state: "ready", data }
-              : { state: "failed", message: problemText(problem, t("vendorConsole.quote.previewError")) },
+              ? { key: bodyKey, data }
+              : {
+                  key: bodyKey,
+                  message: problemText(problem, t("vendorConsole.quote.previewError")),
+                },
           );
         } catch {
-          if (mine === sequence.current)
-            setPreview({ state: "failed", message: t("error.offline") });
+          if (current) setAnswer({ key: bodyKey, message: t("error.offline") });
         }
       })();
     }, PREVIEW_DELAY_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `bodyKey` stands for `body`
   }, [bodyKey, api, orgId, lead.id]);
+  const preview:
+    | { state: "idle" | "loading" }
+    | { state: "ready"; data: Preview }
+    | { state: "failed"; message: string } = !body
+    ? { state: "idle" }
+    : answer?.key !== bodyKey
+      ? { state: "loading" }
+      : answer.data
+        ? { state: "ready", data: answer.data }
+        : { state: "failed", message: answer.message };
 
   const set = (patch: Partial<QuoteDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const package_ = packages.find((p) => p.id === draft.packageId);
@@ -173,10 +197,13 @@ function Form({
     setSending(true);
     setError(null);
     try {
-      const { data, error: problem } = await api.POST("/v1/orgs/{orgId}/quote-requests/{leadId}/quote", {
-        params: { path: { orgId, leadId: lead.id } },
-        body,
-      });
+      const { data, error: problem } = await api.POST(
+        "/v1/orgs/{orgId}/quote-requests/{leadId}/quote",
+        {
+          params: { path: { orgId, leadId: lead.id } },
+          body,
+        },
+      );
       if (data) {
         toast.show(t("vendorConsole.quote.sent"));
         router.dismissTo("/vendors/requests");
@@ -223,7 +250,12 @@ function Form({
                   selected={!isCustom && draft.packageId === p.id}
                   onPress={() => {
                     setIsCustom(false);
-                    setDraft((d) => ({ ...fromPackage(p, f.named(p.name)), depositPercent: d.depositPercent, validDays: d.validDays, note: d.note }));
+                    setDraft((d) => ({
+                      ...fromPackage(p, f.named(p.name)),
+                      depositPercent: d.depositPercent,
+                      validDays: d.validDays,
+                      note: d.note,
+                    }));
                   }}
                 />
               </Bleed>
@@ -235,7 +267,12 @@ function Form({
                 selected={isCustom}
                 onPress={() => {
                   setIsCustom(true);
-                  setDraft((d) => ({ ...custom(), depositPercent: d.depositPercent, validDays: d.validDays, note: d.note }));
+                  setDraft((d) => ({
+                    ...custom(),
+                    depositPercent: d.depositPercent,
+                    validDays: d.validDays,
+                    note: d.note,
+                  }));
                 }}
               />
             </Bleed>
@@ -256,7 +293,11 @@ function Form({
                 {(["PER_GUEST", "FIXED"] as const).map((p) => (
                   <Chip
                     key={p}
-                    label={t(p === "PER_GUEST" ? "vendorConsole.pricing.PER_GUEST" : "vendorConsole.pricing.FIXED")}
+                    label={t(
+                      p === "PER_GUEST"
+                        ? "vendorConsole.pricing.PER_GUEST"
+                        : "vendorConsole.pricing.FIXED",
+                    )}
                     selected={draft.pricing === p}
                     onPress={() => set({ pricing: p })}
                   />
@@ -267,11 +308,19 @@ function Form({
         ) : null}
 
         <TextField
-          label={t(draft.pricing === "PER_GUEST" ? "vendorConsole.quote.priceGuest" : "vendorConsole.quote.priceEvent")}
+          label={t(
+            draft.pricing === "PER_GUEST"
+              ? "vendorConsole.quote.priceGuest"
+              : "vendorConsole.quote.priceEvent",
+          )}
           value={draft.price}
           onChangeText={(price) => set({ price })}
           keyboardType="decimal-pad"
-          helper={discount ? t("vendorConsole.quote.discount", { price: f.money(discount.price) }) : undefined}
+          helper={
+            discount
+              ? t("vendorConsole.quote.discount", { price: f.money(discount.price) })
+              : undefined
+          }
         />
         <TextField
           label={t("vendorConsole.quote.note")}
@@ -283,7 +332,9 @@ function Form({
         <TextField
           label={t("vendorConsole.quote.depositPercent")}
           value={draft.depositPercent}
-          onChangeText={(depositPercent) => set({ depositPercent: depositPercent.replace(/\D/g, "").slice(0, 3) })}
+          onChangeText={(depositPercent) =>
+            set({ depositPercent: depositPercent.replace(/\D/g, "").slice(0, 3) })
+          }
           keyboardType="number-pad"
           placeholder={defaultDeposit ? String(defaultDeposit) : undefined}
           helper={
@@ -309,19 +360,29 @@ function Form({
           </View>
           <Text role="caption" tone="muted">
             {ready
-              ? t("vendorConsole.quote.validUntil", { date: f.instant(preview.data.validUntil, lead.timezone).day.primary })
+              ? t("vendorConsole.quote.validUntil", {
+                  date: f.instant(preview.data.validUntil, lead.timezone).day.primary,
+                })
               : t("vendorConsole.quote.validHelper")}
           </Text>
         </View>
 
         {preview.state === "failed" ? <Banner tone="danger">{preview.message}</Banner> : null}
         <Rows bottomLine={false}>
-          <Amount label={t("vendorConsole.quote.customerPays")} value={ready ? f.money(preview.data.total) : null} strong />
+          <Amount
+            label={t("vendorConsole.quote.customerPays")}
+            value={ready ? f.money(preview.data.total) : null}
+            strong
+          />
           <Amount
             label={t("vendorConsole.quote.fee")}
             value={ready ? `\u2212 ${f.money(preview.data.fee)}` : null}
           />
-          <Amount label={t("vendorConsole.quote.youGet")} value={ready ? f.money(preview.data.youGet) : null} strong />
+          <Amount
+            label={t("vendorConsole.quote.youGet")}
+            value={ready ? f.money(preview.data.youGet) : null}
+            strong
+          />
         </Rows>
         {ready ? (
           <View style={{ gap: space[1] }}>
@@ -332,7 +393,9 @@ function Form({
               })}
             </Text>
             <Text role="caption" tone="muted">
-              {t("vendorConsole.quote.freeCancel", { date: f.shortDay(preview.data.freeCancelOn).primary })}
+              {t("vendorConsole.quote.freeCancel", {
+                date: f.shortDay(preview.data.freeCancelOn).primary,
+              })}
             </Text>
             {manage ? (
               <Text role="caption" tone="muted">
@@ -355,7 +418,15 @@ function Form({
   );
 }
 
-function Amount({ label, value, strong }: { label: string; value: string | null; strong?: boolean }) {
+function Amount({
+  label,
+  value,
+  strong,
+}: {
+  label: string;
+  value: string | null;
+  strong?: boolean;
+}) {
   return (
     <Row
       title={label}

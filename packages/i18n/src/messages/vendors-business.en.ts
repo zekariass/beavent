@@ -142,7 +142,8 @@ export const vendorsBusinessEn = {
   "vendorConsole.bookings.past": "Past",
   "vendorConsole.bookings.empty.upcoming": "No upcoming bookings",
   "vendorConsole.bookings.empty.past": "No past bookings",
-  "vendorConsole.bookings.emptyBody": "When a customer accepts a quote and pays the deposit, it shows here.",
+  "vendorConsole.bookings.emptyBody":
+    "When a customer accepts a quote and pays the deposit, it shows here.",
   "vendorConsole.booking.title": "Booking",
   "vendorConsole.booking.status.HELD": "Deposit being paid",
   "vendorConsole.booking.status.CONFIRMED": "Deposit paid",
@@ -176,7 +177,8 @@ export const vendorsBusinessEn = {
   "vendorConsole.rest.settled.PRESUMED": "Counted as paid directly after the event",
   "vendorConsole.rest.action": "Record the rest as paid",
   "vendorConsole.rest.title": "Record the rest as paid",
-  "vendorConsole.rest.body": "Confirm that {name} paid you {amount} directly, in cash or by bank transfer.",
+  "vendorConsole.rest.body":
+    "Confirm that {name} paid you {amount} directly, in cash or by bank transfer.",
   "vendorConsole.rest.audit": "This is recorded in your business's audit log and cannot be undone.",
   "vendorConsole.rest.confirm": "Record payment",
   "vendorConsole.rest.done": "Payment recorded",
@@ -219,7 +221,8 @@ export const vendorsBusinessEn = {
     "{count} of {max} events booked. Customers can still book this day.",
   "vendorConsole.availability.sheet.full": "Fully booked: {count} events.",
   "vendorConsole.availability.sheet.closed": "Closed. Customers cannot book this day.",
-  "vendorConsole.availability.sheet.standNote": "Bookings already on this day stand if you close it.",
+  "vendorConsole.availability.sheet.standNote":
+    "Bookings already on this day stand if you close it.",
   "vendorConsole.availability.note": "Note (optional)",
   "vendorConsole.availability.noteHelper": "Only you see this, for example Holiday.",
   "vendorConsole.availability.close": "Close this day",
@@ -242,13 +245,16 @@ export const vendorsBusinessEn = {
   "vendorConsole.profile.perDayInvalid": "Enter a number from 1 to 20.",
   "vendorConsole.profile.minGuests": "Fewest guests",
   "vendorConsole.profile.maxGuests": "Most guests",
-  "vendorConsole.profile.guestsInvalid": "Check the guest numbers: the fewest cannot be above the most.",
+  "vendorConsole.profile.guestsInvalid":
+    "Check the guest numbers: the fewest cannot be above the most.",
   "vendorConsole.profile.defaults": "Your usual terms",
   "vendorConsole.profile.deposit": "Deposit (%)",
-  "vendorConsole.profile.depositHelper": "What the customer pays when they accept. Beavent sets a minimum.",
+  "vendorConsole.profile.depositHelper":
+    "What the customer pays when they accept. Beavent sets a minimum.",
   "vendorConsole.profile.depositInvalid": "Enter a whole number from 1 to 100.",
   "vendorConsole.profile.freeCancel": "Free cancellation (days before)",
-  "vendorConsole.profile.freeCancelHelper": "The customer gets the deposit back until this many days before the event.",
+  "vendorConsole.profile.freeCancelHelper":
+    "The customer gets the deposit back until this many days before the event.",
   "vendorConsole.profile.freeCancelInvalid": "Enter a number from 0 to 90.",
   "vendorConsole.profile.restDue": "The rest is due (days before)",
   "vendorConsole.profile.restDueHelper": "The rest is paid to you directly, or through Beavent.",
@@ -270,7 +276,8 @@ export const vendorsBusinessEn = {
   "vendorConsole.packages.descAm": "Description in Amharic (optional)",
   "vendorConsole.packages.priceHelper": "All in: tax is part of the price.",
   "vendorConsole.packages.hours": "Hours (optional)",
-  "vendorConsole.packages.hoursHelper": "For a service that lasts a set time, such as a DJ or a photographer.",
+  "vendorConsole.packages.hoursHelper":
+    "For a service that lasts a set time, such as a DJ or a photographer.",
   "vendorConsole.packages.rangeInvalid": "Check the guest range and the hours.",
   "vendorConsole.packages.saved": "Package saved",
   "vendorConsole.packages.error": "The package was not saved. Try again.",
