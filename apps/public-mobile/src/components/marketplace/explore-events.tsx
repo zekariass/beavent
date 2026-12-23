@@ -3,6 +3,7 @@ import {
   Chip,
   EmptyState,
   GradientBand,
+  ListRow,
   Section,
   Skeleton,
   Text,
@@ -112,16 +113,19 @@ export function ExploreEvents({
   }
   if (state.status === "error") {
     return (
-      <EmptyState
-        title={t("results.error")}
-        action={{
-          label: t("action.retry"),
-          onPress: () => {
-            setState({ status: "loading" });
-            setAttempt((n) => n + 1);
-          },
-        }}
-      />
+      <>
+        <EventServicesEntry />
+        <EmptyState
+          title={t("results.error")}
+          action={{
+            label: t("action.retry"),
+            onPress: () => {
+              setState({ status: "loading" });
+              setAttempt((n) => n + 1);
+            },
+          }}
+        />
+      </>
     );
   }
 
@@ -129,18 +133,21 @@ export function ExploreEvents({
   const total = all.total ?? all.items.length;
   if (total === 0) {
     return (
-      <EmptyState
-        title={t("events.empty.title", { city: areaName })}
-        body={t("events.empty.body")}
-        action={
-          area
-            ? {
-                label: t("search.allOf", { city: cityName }),
-                onPress: () => onChooseArea(undefined),
-              }
-            : { label: t("events.empty.beauty"), onPress: onBrowseBeauty }
-        }
-      />
+      <>
+        <EventServicesEntry />
+        <EmptyState
+          title={t("events.empty.title", { city: areaName })}
+          body={t("events.empty.body")}
+          action={
+            area
+              ? {
+                  label: t("search.allOf", { city: cityName }),
+                  onPress: () => onChooseArea(undefined),
+                }
+              : { label: t("events.empty.beauty"), onPress: onBrowseBeauty }
+          }
+        />
+      </>
     );
   }
 
@@ -150,6 +157,7 @@ export function ExploreEvents({
   const [featured, ...others] = all.items;
   return (
     <>
+      <EventServicesEntry />
       <Rail gap={space[2]}>
         <Chip label={t("home.today")} selected={false} onPress={() => results({ date: today })} />
         <Chip
@@ -255,5 +263,26 @@ function FeaturedBand({ item, onOpen }: { item: SearchItem; onOpen: () => void }
         <Button variant="secondary" label={t("tickets.bar.get")} onPress={onOpen} />
       </View>
     </GradientBand>
+  );
+}
+
+/**
+ * The way into event services (V-01): flowers, food and photos for an event of your own. A quiet row, not a banner, so
+ * the featured event stays the one brand moment of the screen.
+ */
+function EventServicesEntry() {
+  const { t } = useApp();
+  const router = useRouter();
+  return (
+    <View style={{ marginHorizontal: -space[4] }}>
+      <ListRow
+        title={t("eventServices.entry.title")}
+        subtitle={t("eventServices.entry.body")}
+        leadingIcon="sparkles"
+        leadingBadge
+        chevron
+        onPress={() => router.push("/vendors")}
+      />
+    </View>
   );
 }

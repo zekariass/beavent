@@ -676,6 +676,11 @@ export function inboxAppRoute(target: InboxTarget | undefined): string | null {
       return target.id ? `/waitlist/${target.id}` : null;
     case "REVIEWS":
       return "/reviews";
+    // Event services: the request with its quotes, and the booking (an unknown type has no link).
+    case "VENDOR_REQUEST":
+      return target.id ? `/quote-request/${target.id}` : null;
+    case "VENDOR_BOOKING":
+      return target.id ? `/vendor-booking/${target.id}` : null;
     default:
       return null;
   }
