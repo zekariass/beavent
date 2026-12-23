@@ -36,38 +36,6 @@ html[data-script="Ethi"] .text-xs {
   }
 }
 
-/* TEMP until redesign-v2-foundation merges: Jacaranda utilities the console shells need (values from the Figma spec).
-   Lane A's tokens.css replaces these; delete this block when it lands. */
-:root {
-  --bv-gradient-brand: linear-gradient(90deg, #4b2aad 0%, #8a36b8 50%, #c2367f 100%);
-  --bv-color-on-gradient: #ffffff;
-  --bv-color-midnight: #1a1b2e;
-  --bv-color-on-midnight: #ffffff;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bv-color-midnight: #232540;
-    --bv-color-on-midnight: #f6efe9;
-  }
-}
-:root[data-theme="dark"] {
-  --bv-color-midnight: #232540;
-  --bv-color-on-midnight: #f6efe9;
-}
-@utility bg-brand-gradient {
-  background-image: var(--bv-gradient-brand);
-}
-@utility text-on-gradient {
-  color: var(--bv-color-on-gradient);
-}
-@utility bg-midnight {
-  background-color: var(--bv-color-midnight);
-}
-@utility text-on-midnight {
-  color: var(--bv-color-on-midnight);
-}
-/* end TEMP */
-
 /* Console: a gradient button that is disabled shows the flat disabled look instead of the gradient. */
 .bg-brand-gradient:disabled,
 .bg-brand-gradient[aria-disabled="true"] {
