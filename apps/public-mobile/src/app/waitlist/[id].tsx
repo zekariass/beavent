@@ -10,6 +10,7 @@ import {
   SkeletonRows,
   Text,
   useApp,
+  useToast,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { calendarLanguage, pick, waitlistWhen } from "@beavent/venue";
@@ -31,6 +32,7 @@ export default function WaitlistEntryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { api, t, language, signedIn } = useApp();
   const router = useRouter();
+  const toast = useToast();
   const [entry, setEntry] = useState<Load>(null);
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -146,7 +148,10 @@ export default function WaitlistEntryScreen() {
       else if (leave) {
         setLeaving(false);
         setLeft(true);
-      } else setAttempt((n) => n + 1);
+      } else {
+        toast.show(t("waitlist.declined"));
+        setAttempt((n) => n + 1);
+      }
     } catch {
       setMessage(t("error.offline"));
     } finally {
@@ -168,7 +173,7 @@ export default function WaitlistEntryScreen() {
       {header}
       {offer ? (
         <View style={{ gap: space[1] }}>
-          <Text role="label" tone="muted">
+          <Text role="label" tone="primary">
             {t("waitlist.offerTitle")}
           </Text>
           <Text role="title1" accessibilityRole="header">

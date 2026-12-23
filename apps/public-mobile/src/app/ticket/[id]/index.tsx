@@ -12,6 +12,7 @@ import {
   Text,
   openWeb,
   useApp,
+  useToast,
 } from "@beavent/native";
 import { color, radius, space } from "@beavent/ui";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
@@ -36,8 +37,9 @@ import { useBrightScreen } from "@/wallet/use-brightness.ts";
  */
 export default function TicketPassScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { t, language, display, signedIn, api } = useApp();
+  const { t, language, display, signedIn, api, colors } = useApp();
   const router = useRouter();
+  const toast = useToast();
   const pass = usePass(id);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -132,8 +134,10 @@ export default function TicketPassScreen() {
       const { data } = await api.POST("/v1/me/ticket-transfers/{transferId}/cancel", {
         params: { path: { transferId: waiting.id } },
       });
-      if (data) pass.refresh();
-      else setProblem(t("events.transfer.error.generic"));
+      if (data) {
+        pass.refresh();
+        toast.show(t("events.transfer.cancelled"));
+      } else setProblem(t("events.transfer.error.generic"));
     } catch {
       setProblem(t("events.transfer.offline"));
     } finally {
@@ -282,11 +286,34 @@ export default function TicketPassScreen() {
       ) : kind === "taken" ? (
         <View style={{ gap: space[3] }}>
           <Banner tone="danger">
-            {t(`events.ticket.void.${ticket.status as "REFUNDED" | "CANCELLED" | "VOID"}`)}
+            {t(`events.ticket.void.${ticket.status as "REFUNDED" | "CANCELLED" | "VOID"}`)}.{" "}
+            {t("events.ticket.noEntry")}
           </Banner>
-          <Text role="label" tone="muted">
-            {t("events.ticket.serial")} {ticket.serial}
-          </Text>
+          {/* The code is not drawn: only the serial, struck through, so nobody holds it up at a door. */}
+          <View
+            style={{
+              gap: space[2],
+              alignItems: "center",
+              padding: space[5],
+              borderRadius: radius.xl,
+              backgroundColor: colors.surface,
+            }}
+          >
+            <Text
+              role="headline"
+              tone="muted"
+              numeric
+              accessibilityLabel={`${t("events.ticket.serial")} ${ticket.serial}`}
+              style={{ textDecorationLine: "line-through" }}
+            >
+              {ticket.serial}
+            </Text>
+            {ticket.voidedAt ? (
+              <Text role="caption" tone="muted" style={{ textAlign: "center" }}>
+                {t("events.ticket.switchedOff", { when: momentText(ticket.voidedAt, display) })}
+              </Text>
+            ) : null}
+          </View>
           <Button
             variant="secondary"
             label={t("tickets.pass.viewOrder")}

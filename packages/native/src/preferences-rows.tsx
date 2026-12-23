@@ -1,8 +1,11 @@
 import { LANGUAGE_NAMES, LANGUAGES } from "@beavent/i18n";
-import { BottomSheet, OptionRow, Section, useApp, type Appearance } from "@beavent/native";
 import { useState } from "react";
 
-import { Bleed, Row, Rows } from "@/components/rows";
+import { useApp, type Appearance } from "./app-context";
+import { BottomSheet } from "./ui/sheet";
+import { OptionRow } from "./ui/list-row";
+import { Section } from "./ui/screen";
+import { Bleed, Row, Rows } from "./ui/rows";
 
 /**
  * Display preferences of More (Figma B-MO-01): language and time convention as choices on the page, calendar and

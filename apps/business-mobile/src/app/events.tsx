@@ -10,6 +10,8 @@ import {
   SignInPanel,
   SkeletonRows,
   useApp,
+  Row as EventRow,
+  Rows,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
@@ -17,7 +19,6 @@ import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 
 import { useAccess } from "@/access/provider";
-import { Row as EventRow, Rows } from "@/components/rows";
 import { whenOf } from "@/lib/when";
 
 type Row = Schemas["EventRow"];

@@ -152,6 +152,12 @@ export default function AccountScreen() {
 
       <PreferencesSections />
 
+      <Section>
+        <Group>
+          <ListRow title={t("help.row")} chevron onPress={() => router.push("/help")} />
+        </Group>
+      </Section>
+
       <Section title={t("account.forBusiness")}>
         <Group>
           {/* Business tools live in the separate Beavent Business app; the web console is the way in from here. */}

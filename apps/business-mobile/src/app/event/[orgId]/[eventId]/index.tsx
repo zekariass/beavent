@@ -9,6 +9,10 @@ import {
   SkeletonRows,
   Text,
   useApp,
+  Bleed,
+  IconCircle,
+  Row,
+  Rows,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import * as Device from "expo-device";
@@ -17,7 +21,6 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { useEvent } from "@/access/use-event";
-import { Bleed, IconCircle, Row, Rows } from "@/components/rows";
 import { useDoor, useDoorEngine } from "@/door/provider";
 import { useNow } from "@/door/use-now";
 import { whenOf } from "@/lib/when";

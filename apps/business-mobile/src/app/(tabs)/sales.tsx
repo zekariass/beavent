@@ -1,9 +1,8 @@
-import { Screen, ScreenTitle, SignInPanel, useApp } from "@beavent/native";
+import { Screen, ScreenTitle, SignInPanel, useApp, IconCircle, Row, Rows } from "@beavent/native";
 import { price } from "@beavent/venue";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 
-import { IconCircle, Row, Rows } from "@/components/rows";
 import { useWorkspace } from "@/hooks/use-workspace";
 
 /** Sales (DD13): selling goods at the counter and the cash drawer; visits are checked out from their own screen. */

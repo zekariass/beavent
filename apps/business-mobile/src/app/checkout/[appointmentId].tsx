@@ -12,6 +12,7 @@ import {
   Text,
   TextField,
   useApp,
+  ActionBar,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { price } from "@beavent/venue";
@@ -19,7 +20,6 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 
-import { ActionBar } from "@/components/action-bar";
 import { DoneView, useMethodLabel } from "@/components/counter/done";
 import { ProblemState } from "@/components/problem-state";
 import { PaymentSection, usePayment } from "@/components/counter/payment";

@@ -14,6 +14,8 @@ import {
   Text,
   TextField,
   useApp,
+  Row,
+  Rows,
 } from "@beavent/native";
 import { layout, radius, space } from "@beavent/ui";
 import { calendarLanguage, localDateOf } from "@beavent/venue";
@@ -22,7 +24,6 @@ import { useEffect, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 
 import { ProblemState } from "@/components/problem-state";
-import { Row, Rows } from "@/components/rows";
 import { useRange, type Visit } from "@/components/visit";
 import { statusTone } from "@/components/visit-row";
 import { useWorkspace } from "@/hooks/use-workspace";

@@ -9,13 +9,14 @@ import {
   Text,
   TextField,
   useApp,
+  Row,
+  Rows,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { price } from "@beavent/venue";
 import { View } from "react-native";
 
 import { Step } from "@/components/counter/product-picker";
-import { Row, Rows } from "@/components/rows";
 import { whenOf } from "@/lib/when";
 
 export type Menu = Schemas["BoxOfficeMenu"];

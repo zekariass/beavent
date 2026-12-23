@@ -5,17 +5,20 @@ import {
   Chip,
   Divider,
   EmptyState,
+  Icon,
   ListRow,
   OptionRow,
   Screen,
   Section,
   SignInPanel,
   SkeletonRows,
+  StickyActionBar,
   Text,
   useApp,
 } from "@beavent/native";
-import { space } from "@beavent/ui";
-import { pick, todayIn, waitlistWhen, type Venue } from "@beavent/venue";
+import { formatDuration } from "@beavent/i18n";
+import { radius, space } from "@beavent/ui";
+import { pick, price, todayIn, waitlistWhen, type Venue } from "@beavent/venue";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
@@ -56,6 +59,16 @@ export default function WaitlistJoinScreen() {
       cancelled = true;
     };
   }, [api, params.business, params.location, attempt]);
+  if (venue && venue !== "error" && venue !== "offline")
+    return (
+      <>
+        <Stack.Screen options={{ title: t("waitlist.join") }} />
+        <Join
+          venue={venue}
+          preselect={{ variantId: params.variant, staffId: params.staff, day: params.day }}
+        />
+      </>
+    );
   return (
     <Screen edges={[]}>
       <Stack.Screen options={{ title: t("waitlist.join") }} />
@@ -71,13 +84,8 @@ export default function WaitlistJoinScreen() {
             },
           }}
         />
-      ) : !venue ? (
-        <SkeletonRows count={5} />
       ) : (
-        <Join
-          venue={venue}
-          preselect={{ variantId: params.variant, staffId: params.staff, day: params.day }}
-        />
+        <SkeletonRows count={5} />
       )}
     </Screen>
   );
@@ -90,7 +98,7 @@ function Join({
   venue: Venue;
   preselect: { variantId?: string; staffId?: string; day?: string };
 }) {
-  const { api, t, language, signedIn } = useApp();
+  const { api, t, language, signedIn, colors } = useApp();
   const router = useRouter();
   const options = venue.groups
     .flatMap((g) => g.services)
@@ -99,6 +107,7 @@ function Join({
         serviceId: s.id,
         variantId: v.id,
         label: [pick(s.name, language), pick(v.name, language)].filter(Boolean).join(" · "),
+        detail: `${formatDuration(v.durationMinutes, t)} · ${price(v.priceMinMinor, v.currency, language)}`,
       })),
     );
   const today = todayIn(venue.timezone);
@@ -128,41 +137,55 @@ function Join({
 
   if (done)
     return (
-      <View style={{ gap: space[4] }}>
-        <Text role="title1" accessibilityRole="header" accessibilityLiveRegion="polite">
-          {t("waitlist.joinedTitle")}
-        </Text>
-        <View style={{ gap: space[1] }}>
-          <Text role="bodyStrong">{options.find((o) => o.variantId === variantId)?.label}</Text>
-          <Text role="caption" tone="muted">
-            {[venue.businessName, pros.find((p) => p.id === staffId)?.displayName]
-              .filter(Boolean)
-              .join(" · ")}
+      <Screen edges={[]}>
+        <View style={{ gap: space[4] }}>
+          <View
+            style={{
+              width: 64,
+              height: 64,
+              borderRadius: radius.full,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: colors.primarySubtle,
+            }}
+          >
+            <Icon name="bell" size="lg" tone="primary" />
+          </View>
+          <Text role="headline" accessibilityRole="header" accessibilityLiveRegion="polite">
+            {t("waitlist.joinedTitle")}
           </Text>
-          <Text role="caption" tone="muted">
-            {waitlistWhen(
-              [...days].sort(),
-              PARTS.filter((p) => parts.has(p)),
-              language,
-              t,
-            )}
+          <View style={{ gap: space[1] }}>
+            <Text role="bodyStrong">{options.find((o) => o.variantId === variantId)?.label}</Text>
+            <Text role="caption" tone="muted">
+              {[venue.businessName, pros.find((p) => p.id === staffId)?.displayName]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+            <Text role="caption" tone="muted">
+              {waitlistWhen(
+                [...days].sort(),
+                PARTS.filter((p) => parts.has(p)),
+                language,
+                t,
+              )}
+            </Text>
+          </View>
+          <Text role="body" tone="muted">
+            {t("waitlist.joined")}
           </Text>
+          <Button
+            block
+            label={t("waitlist.view")}
+            onPress={() => router.replace(`/waitlist/${done}`)}
+          />
+          <Button
+            block
+            variant="secondary"
+            label={t("booking.done.viewBookings")}
+            onPress={() => router.replace("/bookings")}
+          />
         </View>
-        <Text role="body" tone="muted">
-          {t("waitlist.joined")}
-        </Text>
-        <Button
-          block
-          label={t("waitlist.view")}
-          onPress={() => router.replace(`/waitlist/${done}`)}
-        />
-        <Button
-          block
-          variant="secondary"
-          label={t("booking.done.viewBookings")}
-          onPress={() => router.replace("/bookings")}
-        />
-      </View>
+      </Screen>
     );
 
   async function join() {
@@ -191,105 +214,122 @@ function Join({
       );
   }
 
-  if (options.length === 0) return <EmptyState title={t("waitlist.noServices")} />;
+  if (options.length === 0)
+    return (
+      <Screen edges={[]}>
+        <EmptyState title={t("waitlist.noServices")} />
+      </Screen>
+    );
 
+  const chosen = options.find((o) => o.variantId === variantId);
   return (
-    <>
-      <View style={{ gap: space[2] }}>
-        <Text role="title1" accessibilityRole="header">
-          {t("waitlist.title")}
-        </Text>
-        <Text role="body" tone="muted">
-          {t("waitlist.intro")}
-        </Text>
-      </View>
-      <Section title={t("waitlist.service")}>
-        <View style={{ marginHorizontal: -space[4] }}>
-          {options.map((o, k) => (
-            <View key={o.variantId}>
-              {k > 0 && <Divider />}
-              <OptionRow
-                title={o.label}
-                selected={variantId === o.variantId}
-                onPress={() => {
-                  setVariantId(o.variantId);
-                  setStaffId(null);
-                }}
-              />
-            </View>
-          ))}
+    <View style={{ flex: 1 }}>
+      <Screen edges={[]}>
+        <View style={{ gap: space[2] }}>
+          <Text role="title1" accessibilityRole="header">
+            {t("waitlist.title")}
+          </Text>
+          <Text role="body" tone="muted">
+            {t("waitlist.intro")}
+          </Text>
         </View>
-      </Section>
-      {pros.length > 1 ? (
-        <Section title={t("waitlist.pro")}>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-            <Chip
-              label={t("booking.pro.anyone")}
-              selected={staffId == null}
-              onPress={() => setStaffId(null)}
-            />
-            {pros.map((p) => (
+        <Section title={t("waitlist.service")}>
+          <View style={{ marginHorizontal: -space[4] }}>
+            {options.map((o, k) => (
+              <View key={o.variantId}>
+                {k > 0 && <Divider />}
+                <OptionRow
+                  title={o.label}
+                  subtitle={o.detail}
+                  selected={variantId === o.variantId}
+                  onPress={() => {
+                    setVariantId(o.variantId);
+                    setStaffId(null);
+                  }}
+                />
+              </View>
+            ))}
+          </View>
+        </Section>
+        {pros.length > 1 ? (
+          <Section title={t("waitlist.pro")}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
               <Chip
-                key={p.id}
-                label={p.displayName}
-                selected={staffId === p.id}
-                onPress={() => setStaffId(p.id)}
+                label={t("booking.pro.anyone")}
+                selected={staffId == null}
+                onPress={() => setStaffId(null)}
+              />
+              {pros.map((p) => (
+                <Chip
+                  key={p.id}
+                  label={p.displayName}
+                  selected={staffId === p.id}
+                  onPress={() => setStaffId(p.id)}
+                />
+              ))}
+            </View>
+          </Section>
+        ) : null}
+        <Section title={t("waitlist.days")}>
+          <Text role="caption" tone="muted">
+            {t("waitlist.daysHint")}
+          </Text>
+          <DayStrip
+            from={today}
+            count={14}
+            selected={days}
+            withTimes={null}
+            onSelect={(d) => setDays(toggle(days, d, 7))}
+          />
+        </Section>
+        <Section title={t("waitlist.parts")}>
+          <Text role="caption" tone="muted">
+            {t("waitlist.partsHint")}
+          </Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+            {PARTS.map((p) => (
+              <Chip
+                key={p}
+                label={t(PART_LABEL[p])}
+                selected={parts.has(p)}
+                onPress={() => setParts(toggle(parts, p, 3))}
               />
             ))}
           </View>
         </Section>
-      ) : null}
-      <Section title={t("waitlist.days")}>
-        <Text role="caption" tone="muted">
-          {t("waitlist.daysHint")}
-        </Text>
-        <DayStrip
-          from={today}
-          count={14}
-          selected={days}
-          withTimes={null}
-          onSelect={(d) => setDays(toggle(days, d, 7))}
-        />
-      </Section>
-      <Section title={t("waitlist.parts")}>
-        <Text role="caption" tone="muted">
-          {t("waitlist.partsHint")}
-        </Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-          {PARTS.map((p) => (
-            <Chip
-              key={p}
-              label={t(PART_LABEL[p])}
-              selected={parts.has(p)}
-              onPress={() => setParts(toggle(parts, p, 3))}
+        <Section title={t("waitlist.notify.title")}>
+          <Text role="body" tone="muted">
+            {t("waitlist.notify.body")}
+          </Text>
+          <View style={{ marginHorizontal: -space[4] }}>
+            <ListRow
+              title={t("waitlist.notify.settings")}
+              chevron
+              onPress={() => router.push("/notifications")}
             />
-          ))}
-        </View>
-      </Section>
-      <Section title={t("waitlist.notify.title")}>
-        <Text role="body" tone="muted">
-          {t("waitlist.notify.body")}
-        </Text>
-        <View style={{ marginHorizontal: -space[4] }}>
-          <ListRow
-            title={t("waitlist.notify.settings")}
-            chevron
-            onPress={() => router.push("/notifications")}
-          />
-        </View>
-      </Section>
-      {days.size > 0 && parts.size > 0 ? (
-        <Text role="label">{t("waitlist.summary", { days: days.size, parts: parts.size })}</Text>
-      ) : null}
-      {error ? <Banner tone="danger">{error}</Banner> : null}
+          </View>
+        </Section>
+        {error ? <Banner tone="danger">{error}</Banner> : null}
+        {!signedIn ? (
+          <View style={{ gap: space[3] }}>
+            <Text role="body">{t("waitlist.signIn")}</Text>
+            <SignInPanel askName />
+          </View>
+        ) : null}
+      </Screen>
       {signedIn ? (
-        <Button block label={t("waitlist.submit")} loading={busy} onPress={join} />
-      ) : (
-        <View style={{ gap: space[3] }}>
-          <Text role="body">{t("waitlist.signIn")}</Text>
-          <SignInPanel askName />
-        </View>
-      )}
-    </>
+        <StickyActionBar
+          price={
+            days.size > 0 && parts.size > 0
+              ? t("waitlist.summary", { days: days.size, parts: parts.size })
+              : undefined
+          }
+          summary={chosen?.label}
+          label={t("waitlist.submit")}
+          loading={busy}
+          onPress={join}
+        />
+      ) : null}
+    </View>
   );
 }

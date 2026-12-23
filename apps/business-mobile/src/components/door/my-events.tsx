@@ -1,9 +1,17 @@
 import type { MessageKey } from "@beavent/i18n";
-import { Banner, Button, EmptyState, Section, SkeletonRows, useApp } from "@beavent/native";
+import {
+  Banner,
+  Button,
+  EmptyState,
+  Section,
+  SkeletonRows,
+  useApp,
+  Row,
+  Rows,
+} from "@beavent/native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback } from "react";
 
-import { Row, Rows } from "@/components/rows";
 import { useAccess, type DoorAssignment, type DoorEventRow } from "@/access/provider";
 import { useNow } from "@/door/use-now";
 import { dateToWork } from "@/logic/access";

@@ -3865,6 +3865,46 @@ export const en = {
   "venue.bookService": "Book",
   // Public site and customer account, redesign v2.
   "bookings.payNow": "Pay now",
+
+  // --- Mobile completion (lane G): help, toasts, waitlist, account states. ---
+  "help.title": "Help",
+  "help.row": "Help",
+  "help.talk": "Talk to us",
+  "help.call": "Call support",
+  "help.message": "Send a message",
+  "help.messageHint": "We answer within one working day",
+  "help.questions": "Common questions",
+  "help.closed": "Support is closed right now. Leave a message and we answer when we open.",
+  "help.noContact": "Support contact details are not available right now. Please try again later.",
+  "help.error": "We could not load the help details.",
+  "help.openError": "We could not open that. Try again, or use the other way to reach us.",
+  "help.q.refund": "How do I get a refund?",
+  "help.a.refund":
+    "Open the booking or the ticket order and choose the refund option. Where the place or organizer allows it, you see the amount you get back before you confirm. The money goes back the way you paid.",
+  "help.q.unconfirmed": "I paid but my booking is not confirmed",
+  "help.a.unconfirmed":
+    "Payments can take a few minutes to reach us. Open Bookings and pull down to refresh. If it still shows as waiting after 15 minutes, call or message support and have your phone number and the time you paid ready.",
+  "help.q.give": "How do I give my ticket to someone?",
+  "help.a.give":
+    "Open the ticket and choose Give to someone else. Enter their phone number or email. They get a link; when they accept, the ticket moves to them with a new code and your code stops working.",
+  "help.q.phone": "Changing the phone number I sign in with",
+  "help.a.phone":
+    "Go to Account, then Phone number. We send a code to the new number. After the change, other devices are signed out and actions that need a fresh code are paused for 24 hours.",
+
+  // Toasts and states.
+  "account.change.codeTitle": "Enter the code",
+  "saved.added": "Saved to your list",
+  "inbox.allRead": "All messages marked as read",
+  "inbox.removed": "Message removed",
+  "account.devices.signedOut": "Signed out of {device}",
+  "account.devices.signedOutOthers": "Signed out of all other devices",
+  "events.transfer.sentToast": "Ticket sent to {to}",
+  "events.transfer.cancelled": "Transfer cancelled. The ticket is yours again.",
+  "waitlist.declined": "Passed on. You are still on the waitlist.",
+
+  // Ticket pass: not valid.
+  "events.ticket.noEntry": "This ticket no longer gets you in.",
+  "events.ticket.switchedOff": "The code was switched off on {when}.",
   ...consoleAccessEn,
   ...sitePagesEn,
 } as const;

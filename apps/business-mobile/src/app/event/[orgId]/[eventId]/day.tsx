@@ -1,11 +1,20 @@
-import { Banner, Button, EmptyState, Screen, SkeletonRows, Text, useApp } from "@beavent/native";
+import {
+  Banner,
+  Button,
+  EmptyState,
+  Screen,
+  SkeletonRows,
+  Text,
+  useApp,
+  Row,
+  Rows,
+} from "@beavent/native";
 import { space } from "@beavent/ui";
 import { price } from "@beavent/venue";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
-import { Row, Rows } from "@/components/rows";
 import { whenOf } from "@/lib/when";
 import type { Schemas } from "@beavent/api-client";
 

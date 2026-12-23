@@ -1,14 +1,11 @@
 import type { Schemas } from "@beavent/api-client";
-import { Icon, ScreenScroll, Text, useApp } from "@beavent/native";
+import { Icon, ScreenScroll, Text, useApp, ActionBar, Row, Rows } from "@beavent/native";
 import { radius, space } from "@beavent/ui";
 import { price } from "@beavent/venue";
 import { useRouter } from "expo-router";
 import { View } from "react-native";
 
 import type { MessageKey } from "@beavent/i18n";
-
-import { ActionBar } from "@/components/action-bar";
-import { Row, Rows } from "@/components/rows";
 
 /** How a payment method is named: its translated label, else the name the API gives it. */
 export function useMethodLabel() {

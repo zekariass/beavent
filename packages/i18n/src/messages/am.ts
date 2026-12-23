@@ -3683,6 +3683,46 @@ export const am: Catalogue = {
   "venue.bookService": "ያስይዙ",
   // Public site and customer account, redesign v2.
   "bookings.payNow": "አሁን ይክፈሉ",
+
+  // --- Mobile completion (lane G): help, toasts, waitlist, account states. ---
+  "help.title": "እገዛ",
+  "help.row": "እገዛ",
+  "help.talk": "ያነጋግሩን",
+  "help.call": "ድጋፍ ይደውሉ",
+  "help.message": "መልዕክት ይላኩ",
+  "help.messageHint": "በአንድ የሥራ ቀን ውስጥ እንመልሳለን",
+  "help.questions": "በተደጋጋሚ የሚጠየቁ",
+  "help.closed": "ድጋፍ አሁን ዝግ ነው። መልዕክት ይላኩልን፤ ስንከፍት እንመልሳለን።",
+  "help.noContact": "የድጋፍ አድራሻ አሁን አይገኝም። እባክዎ ቆይተው ይሞክሩ።",
+  "help.error": "የእገዛ መረጃውን መጫን አልተቻለም።",
+  "help.openError": "ይህን መክፈት አልተቻለም። እንደገና ይሞክሩ ወይም ሌላውን መንገድ ይጠቀሙ።",
+  "help.q.refund": "ገንዘቤን እንዴት እመልሳለሁ?",
+  "help.a.refund":
+    "ቦታ ማስያዣውን ወይም የትኬት ትዕዛዙን ከፍተው የገንዘብ መመለስ አማራጩን ይምረጡ። ቦታው ወይም አዘጋጁ ከፈቀደ፣ ከማረጋገጥዎ በፊት የሚመለስልዎትን መጠን ያያሉ። ገንዘቡ በከፈሉበት መንገድ ይመለሳል።",
+  "help.q.unconfirmed": "ከፍያለሁ ግን ቦታ ማስያዣዬ አልተረጋገጠም",
+  "help.a.unconfirmed":
+    "ክፍያ ወደ እኛ ለመድረስ ጥቂት ደቂቃዎች ሊወስድ ይችላል። ቦታ ማስያዣዎችን ከፍተው ወደ ታች በመሳብ ያድሱ። ከ15 ደቂቃ በኋላም በመጠበቅ ላይ ከሆነ፣ ስልክ ቁጥርዎንና የከፈሉበትን ሰዓት አዘጋጅተው ለድጋፍ ይደውሉ ወይም መልዕክት ይላኩ።",
+  "help.q.give": "ትኬቴን ለሌላ ሰው እንዴት እሰጣለሁ?",
+  "help.a.give":
+    "ትኬቱን ከፍተው «ለሌላ ሰው ይስጡ»ን ይምረጡ። ስልክ ቁጥራቸውን ወይም ኢሜላቸውን ያስገቡ። ሊንክ ይደርሳቸዋል፤ ሲቀበሉ ትኬቱ በአዲስ ኮድ ወደ እነሱ ይሄዳል፤ የእርስዎ ኮድ መሥራት ያቆማል።",
+  "help.q.phone": "የምገባበትን ስልክ ቁጥር መቀየር",
+  "help.a.phone":
+    "ወደ መለያ ከዚያም ስልክ ቁጥር ይሂዱ። ወደ አዲሱ ቁጥር ኮድ እንልካለን። ከለወጡ በኋላ ሌሎች መሣሪያዎች ይወጣሉ፤ አዲስ ኮድ የሚፈልጉ ተግባራት ለ24 ሰዓት ይቆማሉ።",
+
+  // Toasts and states.
+  "account.change.codeTitle": "ኮዱን ያስገቡ",
+  "saved.added": "ወደ ዝርዝርዎ ተቀምጧል",
+  "inbox.allRead": "ሁሉም መልዕክቶች እንደተነበቡ ተደርገዋል",
+  "inbox.removed": "መልዕክቱ ተወግዷል",
+  "account.devices.signedOut": "ከ{device} ወጥተዋል",
+  "account.devices.signedOutOthers": "ከሁሉም ሌሎች መሣሪያዎች ወጥተዋል",
+  "events.transfer.sentToast": "ትኬቱ ወደ {to} ተልኳል",
+  "events.transfer.cancelled": "ዝውውሩ ተሰርዟል። ትኬቱ እንደገና የእርስዎ ነው።",
+  "waitlist.declined": "ተላልፏል። አሁንም በተጠባባቂ ዝርዝር ላይ ነዎት።",
+
+  // Ticket pass: not valid.
+  "events.ticket.noEntry": "ይህ ትኬት ከእንግዲህ ወደ ውስጥ አያስገባዎትም።",
+  "events.ticket.switchedOff": "ኮዱ በ{when} ተዘግቷል።",
   ...consoleAccessAm,
   ...sitePagesAm,
 };

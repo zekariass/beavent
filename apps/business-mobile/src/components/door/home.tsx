@@ -7,13 +7,14 @@ import {
   SkeletonRows,
   Text,
   useApp,
+  Row,
+  Rows,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Row, Rows } from "@/components/rows";
 import { useEventOrg } from "@/access/use-event-org";
 import { useDoor, useDoorEngine } from "@/door/provider";
 import { useNow } from "@/door/use-now";

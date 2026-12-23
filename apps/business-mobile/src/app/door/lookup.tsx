@@ -10,6 +10,8 @@ import {
   Text,
   TextField,
   useApp,
+  Row,
+  Rows,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { Stack, useRouter } from "expo-router";
@@ -19,7 +21,6 @@ import { View } from "react-native";
 import { failureCopy, outcomeCopy, type ResultCopy } from "@/components/door/result-copy";
 import { ResultPanel } from "@/components/door/result-panel";
 import { ConnectionLine } from "@/components/door/status";
-import { Row, Rows } from "@/components/rows";
 import { normalizeSerial } from "@/door/manifest";
 import { useDoor, useDoorEngine } from "@/door/provider";
 import type { DoorTicketHit } from "@/door/types";

@@ -11,6 +11,7 @@ import {
   Text,
   TextField,
   useApp,
+  ActionBar,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { price } from "@beavent/venue";
@@ -18,7 +19,6 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { ActionBar } from "@/components/action-bar";
 import {
   DrawerClosed,
   FAILURE_KEYS,

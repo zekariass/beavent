@@ -9,16 +9,17 @@ import {
   SkeletonRows,
   Text,
   useApp,
+  ActionBar,
+  Row,
+  Rows,
 } from "@beavent/native";
 import { price } from "@beavent/venue";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
-import { ActionBar } from "@/components/action-bar";
 import { DoneView, useMethodLabel } from "@/components/counter/done";
 import { PaymentSection, usePayment } from "@/components/counter/payment";
-import { Row, Rows } from "@/components/rows";
 import { useLoaded } from "@/hooks/use-loaded";
 import { useWorkspace } from "@/hooks/use-workspace";
 import { problemText } from "@/lib/money";

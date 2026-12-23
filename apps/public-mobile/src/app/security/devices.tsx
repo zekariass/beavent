@@ -10,12 +10,11 @@ import {
   SkeletonRows,
   Text,
   useApp,
+  useToast,
   whenText,
 } from "@beavent/native";
-import { space } from "@beavent/ui";
 import { Stack, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { View } from "react-native";
 
 import { ConfirmSheet } from "../../components/account/confirm-sheet";
 
@@ -29,6 +28,7 @@ type Target = Session | "others" | null;
 export default function DevicesScreen() {
   const { api, t, display, signedIn } = useApp();
   const router = useRouter();
+  const toast = useToast();
   const [sessions, setSessions] = useState<Session[] | "loading" | "error" | "offline">("loading");
   const [target, setTarget] = useState<Target>(null);
   const [busy, setBusy] = useState(false);
@@ -59,6 +59,8 @@ export default function DevicesScreen() {
     load();
   };
 
+  // A browser gets a globe, a phone app a phone.
+  const iconOf = (session: Session) => (session.clientApp.endsWith("_APP") ? "device" : "globe");
   const appName = (session: Session) => t(`account.devices.app.${session.clientApp}`);
   // The device's own name when it has one, then the app; without a name the app is the title and is not said twice.
   const detail = (session: Session) =>
@@ -84,6 +86,11 @@ export default function DevicesScreen() {
         return;
       }
       setTarget(null);
+      toast.show(
+        target === "others"
+          ? t("account.devices.signedOutOthers")
+          : t("account.devices.signedOut", { device: target.deviceLabel ?? appName(target) }),
+      );
       retry();
     } catch {
       setProblem(t("error.offline"));
@@ -138,7 +145,13 @@ export default function DevicesScreen() {
         <Section title={t("account.devices.current")}>
           <Group>
             {current.map((s) => (
-              <ListRow key={s.id} title={s.deviceLabel ?? appName(s)} subtitle={detail(s)} />
+              <ListRow
+                key={s.id}
+                leadingIcon={iconOf(s)}
+                leadingBadge
+                title={s.deviceLabel ?? appName(s)}
+                subtitle={detail(s)}
+              />
             ))}
           </Group>
         </Section>
@@ -152,9 +165,13 @@ export default function DevicesScreen() {
           <>
             <Group>
               {others.map((s) => (
-                <View key={s.id} style={{ paddingBottom: space[3] }}>
-                  <ListRow title={s.deviceLabel ?? appName(s)} subtitle={detail(s)} />
-                  <View style={{ alignItems: "flex-start", paddingHorizontal: space[4] }}>
+                <ListRow
+                  key={s.id}
+                  leadingIcon={iconOf(s)}
+                  leadingBadge
+                  title={s.deviceLabel ?? appName(s)}
+                  subtitle={detail(s)}
+                  trailing={
                     <Button
                       variant="secondary"
                       size="sm"
@@ -165,8 +182,8 @@ export default function DevicesScreen() {
                         setTarget(s);
                       }}
                     />
-                  </View>
-                </View>
+                  }
+                />
               ))}
             </Group>
             {others.length > 1 ? (

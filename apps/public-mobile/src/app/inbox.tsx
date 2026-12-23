@@ -1,4 +1,13 @@
-import { Button, EmptyState, Screen, Section, SkeletonRows, Text, useApp } from "@beavent/native";
+import {
+  Button,
+  EmptyState,
+  Screen,
+  Section,
+  SkeletonRows,
+  Text,
+  useApp,
+  useToast,
+} from "@beavent/native";
 import { size, space } from "@beavent/ui";
 import { inboxAppRoute, inboxTime, type InboxItem, type InboxPage } from "@beavent/venue";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
@@ -15,7 +24,8 @@ type Loaded = { items: InboxItem[]; cursor?: string; unread: number };
 export default function InboxScreen() {
   const { api, t, language, signedIn, colors } = useApp();
   const router = useRouter();
-  const [data, setData] = useState<Loaded | null | "error">(null);
+  const toast = useToast();
+  const [data, setData] = useState<Loaded | null | "error" | "offline">(null);
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -35,16 +45,16 @@ export default function InboxScreen() {
             page ? { items: page.items, cursor: page.nextCursor, unread: page.unread } : "error",
           );
         })
-        .catch(() => !cancelled && setData("error"));
+        .catch(() => !cancelled && setData("offline"));
       return () => {
         cancelled = true;
       };
     }, [api, signedIn, lang, reload]),
   );
 
-  const loaded = data !== null && data !== "error" ? data : null;
+  const loaded = data !== null && data !== "error" && data !== "offline" ? data : null;
   const change = (patch: (d: Loaded) => Loaded) =>
-    setData((d) => (d && d !== "error" ? patch(d) : d));
+    setData((d) => (d && d !== "error" && d !== "offline" ? patch(d) : d));
   const failed = (before: Loaded) => {
     setData(before);
     setMessage(t("inbox.actionError"));
@@ -77,7 +87,7 @@ export default function InboxScreen() {
     change((d) => ({ ...d, unread: 0, items: d.items.map((i) => ({ ...i, read: true })) }));
     void api
       .POST("/v1/me/inbox/read-all")
-      .then(({ response }) => !response.ok && failed(before))
+      .then(({ response }) => (response.ok ? toast.show(t("inbox.allRead")) : failed(before)))
       .catch(() => failed(before));
   };
 
@@ -92,7 +102,9 @@ export default function InboxScreen() {
     }));
     void api
       .DELETE("/v1/me/inbox/{itemId}", { params: { path: { itemId: item.id } } })
-      .then(({ response }) => !(response.ok || response.status === 404) && failed(before))
+      .then(({ response }) =>
+        response.ok || response.status === 404 ? toast.show(t("inbox.removed")) : failed(before),
+      )
       .catch(() => failed(before));
   };
 
@@ -129,10 +141,10 @@ export default function InboxScreen() {
         />
       ) : data === null ? (
         <SkeletonRows count={4} />
-      ) : data === "error" ? (
+      ) : data === "error" || data === "offline" ? (
         <EmptyState
           title={t("inbox.error.title")}
-          body={t("inbox.error.body")}
+          body={data === "offline" ? t("error.offline") : t("inbox.error.body")}
           action={{
             label: t("action.retry"),
             onPress: () => {
@@ -183,10 +195,7 @@ export default function InboxScreen() {
                         </Text>
                       ) : null}
                       <Text role="caption" tone="muted" numeric>
-                        {time.primary}
-                      </Text>
-                      <Text role="caption" tone="subtle" numeric>
-                        {time.secondary}
+                        {time.primary} · {time.secondary}
                       </Text>
                     </View>
                   </Pressable>

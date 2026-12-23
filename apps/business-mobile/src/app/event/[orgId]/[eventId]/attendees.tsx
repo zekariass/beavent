@@ -14,6 +14,8 @@ import {
   TextField,
   stepUpRequired,
   useApp,
+  Row,
+  Rows,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { Stack, useLocalSearchParams } from "expo-router";
@@ -22,7 +24,6 @@ import { View } from "react-native";
 
 import { useEvent } from "@/access/use-event";
 import { useGuarded } from "@/components/guarded";
-import { Row, Rows } from "@/components/rows";
 import { enteredLine } from "@/door/entered";
 import { whenOf } from "@/lib/when";
 import { problemText } from "@/lib/money";
