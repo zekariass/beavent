@@ -1,5 +1,8 @@
 // Source catalogue: every key exists here. Other languages may lag; missing keys fall back to English.
 // Messages use {name} placeholders and {count, plural, one {…} other {…}} (ICU subset, see ../index.ts).
+import { sitePagesEn } from "./site-pages.en.ts";
+import { consoleAccessEn } from "./console-access.en.ts";
+
 export const en = {
   "app.name": "Beavent",
   "app.tagline": "Book beauty and wellness. Find events. All in one place.",
@@ -3790,6 +3793,8 @@ export const en = {
   "venue.bookService": "Book",
   // Public site and customer account, redesign v2.
   "bookings.payNow": "Pay now",
+  ...consoleAccessEn,
+  ...sitePagesEn,
 } as const;
 
 export type MessageKey = keyof typeof en;
