@@ -94,7 +94,7 @@ export function PlacesMap({
           coordinates: { latitude: pin.latitude, longitude: pin.longitude },
           text: label(pin),
           textColor: pin.id === selectedId ? colors.onPrimary : colors.text,
-          backgroundColor: pin.id === selectedId ? colors.primary : colors.background,
+          backgroundColor: pin.id === selectedId ? colors.primary : colors.surfaceRaised,
           title: pin.title,
         }))}
         onAnnotationClick={(event) => event.id && onSelect(event.id)}

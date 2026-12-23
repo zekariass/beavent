@@ -225,13 +225,24 @@ export default function AppointmentScreen() {
         <PaymentWaiting payment={a.payment} busy={busy} onPay={pay} onCheck={checkPaid} />
       ) : null}
       <View style={{ gap: space[1] }}>
-        <Text role="label" tone="muted">
+        <Text
+          role="labelStrong"
+          tone={
+            a.status === "CONFIRMED" || a.status === "COMPLETED"
+              ? "success"
+              : a.status === "PENDING_PAYMENT" || a.status === "REQUESTED"
+                ? "warning"
+                : a.status === "CANCELLED" || a.status === "DECLINED" || a.status === "NO_SHOW"
+                  ? "danger"
+                  : "muted"
+          }
+        >
           {t(`status.${a.status}`)}
         </Text>
-        <Text role="title1" accessibilityRole="header">
+        <Text role="display" accessibilityRole="header">
           {date.primary}
         </Text>
-        <Text role="body">
+        <Text role="bodyStrong">
           {time.primary} · {formatDuration(minutes, t)}
         </Text>
         <Text role="caption" tone="muted">

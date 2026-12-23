@@ -63,6 +63,8 @@ export function TicketsSection({ wallet, past }: { wallet: Wallet; past: boolean
                       : t("events.tickets.offers.someone")
                   }
                   subtitle={o.event.title}
+                  leadingIcon="gift"
+                  leadingBadge
                   chevron
                   onPress={() => router.push(`/ticket-offer/${o.id}`)}
                 />
@@ -89,7 +91,7 @@ export function TicketsSection({ wallet, past }: { wallet: Wallet; past: boolean
             const event = group[0]!.ticket.event;
             return (
               <View key={event.occurrenceId} style={{ gap: space[1] }}>
-                <Text role="labelStrong" accessibilityRole="header">
+                <Text role="title2" accessibilityRole="header">
                   {event.title}
                 </Text>
                 <Text role="label" tone="muted">
@@ -102,6 +104,8 @@ export function TicketsSection({ wallet, past }: { wallet: Wallet; past: boolean
                       <ListRow
                         title={localized(e.ticket.ticketType.name, language)}
                         subtitle={`${e.ticket.serial} · ${t(stateKey(e.ticket, wallet.now))}`}
+                        leadingIcon="ticket"
+                        leadingBadge
                         chevron
                         onPress={() => router.push(`/ticket/${e.ticket.id}`)}
                       />

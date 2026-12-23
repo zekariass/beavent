@@ -165,7 +165,7 @@ export default function BookingsScreen() {
           ) : (
             [...days.entries()].map(([day, group]) => (
               <View key={day} style={{ gap: space[1] }}>
-                <Text role="label" tone="muted" accessibilityRole="header">
+                <Text role="title2" accessibilityRole="header">
                   {day}
                 </Text>
                 <View style={{ marginHorizontal: -space[4] }}>
@@ -194,6 +194,7 @@ export default function BookingsScreen() {
                           trailing={
                             a.status === "PENDING_PAYMENT" ? t("payment.dueNow") : undefined
                           }
+                          trailingTone="warning"
                           chevron
                           onPress={() => router.push(`/appointment/${a.id}`)}
                         />
