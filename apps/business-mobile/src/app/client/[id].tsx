@@ -6,21 +6,25 @@ import {
   Button,
   Chip,
   Divider,
+  Icon,
   Screen,
   Section,
   Skeleton,
+  StatusLabel,
   Text,
   TextField,
   useApp,
 } from "@beavent/native";
-import { layout, space } from "@beavent/ui";
-import { calendarLanguage } from "@beavent/venue";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { layout, radius, space } from "@beavent/ui";
+import { calendarLanguage, localDateOf } from "@beavent/venue";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Linking, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
 
 import { ProblemState } from "@/components/problem-state";
-import { useRange } from "@/components/visit";
+import { Row, Rows } from "@/components/rows";
+import { useRange, type Visit } from "@/components/visit";
+import { statusTone } from "@/components/visit-row";
 import { useWorkspace } from "@/hooks/use-workspace";
 
 type Client = Schemas["Client"];
@@ -37,6 +41,7 @@ export default function ClientScreen() {
   const workspace = useWorkspace();
   const [attempt, setAttempt] = useState(0);
   const [openedAt] = useState(() => Date.now());
+  const [addingNote, setAddingNote] = useState(false);
   const [client, setClient] = useState<Client | "error" | "offline" | null>(null);
 
   useEffect(() => {
@@ -90,184 +95,195 @@ export default function ClientScreen() {
 
   return (
     <Screen edges={[]}>
-      <Stack.Screen options={{ title: client.name }} />
-      <View style={{ gap: space[1] }}>
-        <Text role="title1" accessibilityRole="header">
-          {client.name}
-        </Text>
-        {client.phone ? (
-          <Text role="body" tone="muted" numeric>
-            {client.phone}
-          </Text>
-        ) : null}
-        {client.tags.length > 0 ? (
-          <Text role="caption" tone="muted">
-            {client.tags.join(language === "am" ? "፣ " : ", ")}
-          </Text>
-        ) : null}
-        {client.blocked ? <Text role="body">{t("portal.clients.blockedBanner")}</Text> : null}
-      </View>
+      <Stack.Screen options={{ title: t("mobile.client.title") }} />
       {alerts.length > 0 ? (
         <Banner tone="warning">
           {alerts.map((a) => `${t(`portal.clients.note.${a.kind}`)}: ${a.body}`).join("\n")}
         </Banner>
       ) : null}
       <View style={{ gap: space[3] }}>
-        <View style={{ flexDirection: "row", gap: space[4] }}>
-          <Stat value={String(client.stats.visits)} label={t("mobile.client.visitsLabel")} />
-          <Stat
-            value={
-              client.lastVisitAt
-                ? formatDualDate(client.lastVisitAt, prefs).primary
-                : t("mobile.client.never")
-            }
-            label={t("mobile.client.lastVisit")}
-          />
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[3] }}>
+          <View style={{ flex: 1, gap: space[1] }}>
+            <Text role="headline" accessibilityRole="header">
+              {client.name}
+            </Text>
+            <Text role="bodySmall" tone="muted">
+              {t("portal.clients.since", {
+                date: formatDualDate(client.firstSeenAt, prefs).primary,
+              })}
+            </Text>
+          </View>
+          {client.phone ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              label={t("mobile.client.call")}
+              accessibilityLabel={`${t("venue.call")} ${client.phone}`}
+              onPress={() => Linking.openURL(`tel:${client.phone}`)}
+            />
+          ) : null}
         </View>
-        {stats ? (
-          <Text role="caption" tone="muted">
-            {stats}
-          </Text>
-        ) : null}
-        <Text role="caption" tone="muted">
-          {t("portal.clients.since", {
-            date: formatDualDate(client.firstSeenAt, prefs).primary,
-          })}
+        {client.blocked ? <Banner tone="danger">{t("portal.clients.blockedBanner")}</Banner> : null}
+        <Text role="bodyMedium" tone="muted" numeric>
+          {[
+            t("mobile.client.visitsCount", { count: client.stats.visits }),
+            client.lastVisitAt
+              ? t("mobile.client.lastVisitOn", {
+                  date: formatDualDate(client.lastVisitAt, prefs, { weekday: true }).primary,
+                })
+              : t("mobile.client.never"),
+            stats,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </Text>
       </View>
-      {client.phone ? (
-        <View style={{ alignSelf: "flex-start" }}>
-          <Button
-            variant="secondary"
-            label={t("mobile.client.call")}
-            accessibilityLabel={`${t("venue.call")} ${client.phone}`}
-            onPress={() => Linking.openURL(`tel:${client.phone}`)}
-          />
-        </View>
+
+      {client.upcoming.length > 0 || client.past.length === 0 ? (
+        <Section title={t("portal.clients.upcoming")}>
+          <Visits visits={client.upcoming} empty={t("portal.clients.noUpcoming")} />
+        </Section>
       ) : null}
-
-      <Section title={t("portal.clients.upcoming")}>
-        <Visits visits={client.upcoming} empty={t("portal.clients.noUpcoming")} />
-      </Section>
-
-      <Section title={t("portal.clients.notes")}>
-        {client.notes.length === 0 ? (
-          <Text role="body" tone="muted">
-            {t("portal.clients.noNotes")}
-          </Text>
-        ) : (
-          <View>
-            {client.notes.map((n, i) => (
-              <View key={n.id}>
-                {i > 0 ? <Divider inset={0} /> : null}
-                <View style={{ paddingVertical: space[3], gap: space[1] }}>
-                  <Text role="caption" tone="muted">
-                    {[
-                      n.kind === "GENERAL" ? null : t(`portal.clients.note.${n.kind}`),
-                      formatDualDate(n.createdAt, prefs).primary,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </Text>
-                  <Text role="body">{n.body}</Text>
-                </View>
-              </View>
-            ))}
-          </View>
-        )}
-        {client.you.edit ? (
-          <NoteForm
-            orgId={workspace.orgId}
-            customerId={client.id}
-            onAdded={() => setAttempt((n) => n + 1)}
-          />
-        ) : null}
-      </Section>
 
       <Section title={t("portal.clients.past")}>
         <Visits visits={client.past} empty={t("portal.clients.noPast")} />
       </Section>
 
-      <Section title={t("portal.clients.forms")}>
-        {client.forms.length === 0 ? (
+      <Section
+        title={t("portal.clients.notes")}
+        {...(client.you.edit
+          ? {
+              action: {
+                label: t("portal.clients.addNote"),
+                onPress: () => setAddingNote((open) => !open),
+              },
+            }
+          : {})}
+      >
+        {addingNote && client.you.edit ? (
+          <NoteForm
+            orgId={workspace.orgId}
+            customerId={client.id}
+            onAdded={() => {
+              setAddingNote(false);
+              setAttempt((n) => n + 1);
+            }}
+          />
+        ) : null}
+        {client.notes.length === 0 ? (
           <Text role="body" tone="muted">
-            {t("portal.clients.noForms")}
+            {t("portal.clients.noNotes")}
           </Text>
         ) : (
-          <View>
-            {client.forms.map((f, i) => (
-              <View key={f.id}>
-                {i > 0 ? <Divider inset={0} /> : null}
-                <View style={{ paddingVertical: space[3], gap: space[1] }}>
-                  <Text role="body">
-                    {f.title[language] ?? f.title.en ?? Object.values(f.title)[0] ?? ""}
-                  </Text>
-                  <Text role="caption" tone="muted">
-                    {t("mobile.client.answered", {
-                      date: formatDualDate(f.submittedAt, prefs).primary,
-                    })}
-                  </Text>
-                </View>
-              </View>
+          <Rows>
+            {client.notes.map((n) => (
+              <Row
+                key={n.id}
+                title={n.body}
+                subtitle={[
+                  n.kind === "GENERAL" ? null : t(`portal.clients.note.${n.kind}`),
+                  formatDualDate(n.createdAt, prefs).primary,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              />
             ))}
-          </View>
+          </Rows>
         )}
       </Section>
 
-      <Section title={t("portal.clients.patchTests")}>
-        {client.patchTests.length === 0 ? (
-          <Text role="body" tone="muted">
-            {t("portal.clients.noPatchTests")}
-          </Text>
-        ) : (
-          <View>
-            {client.patchTests.map((p, i) => {
+      {client.tags.length > 0 ? (
+        <Section title={t("mobile.client.tags")}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+            {client.tags.map((tag) => (
+              <TagPill key={tag} label={tag} />
+            ))}
+          </View>
+        </Section>
+      ) : null}
+
+      {client.forms.length > 0 ? (
+        <Section title={t("portal.clients.forms")}>
+          <Rows>
+            {client.forms.map((f) => (
+              <Row
+                key={f.id}
+                title={f.title[language] ?? f.title.en ?? Object.values(f.title)[0] ?? ""}
+                subtitle={t("mobile.client.answered", {
+                  date: formatDualDate(f.submittedAt, prefs).primary,
+                })}
+              />
+            ))}
+          </Rows>
+        </Section>
+      ) : null}
+
+      {client.patchTests.length > 0 ? (
+        <Section title={t("portal.clients.patchTests")}>
+          <Rows>
+            {client.patchTests.map((p) => {
               const expired = !!p.validUntil && Date.parse(p.validUntil) < openedAt;
               return (
-                <View key={p.id}>
-                  {i > 0 ? <Divider inset={0} /> : null}
-                  <View style={{ paddingVertical: space[3], gap: space[1] }}>
-                    <Text role="body">
-                      {p.serviceName[language] ??
-                        p.serviceName.en ??
-                        Object.values(p.serviceName)[0] ??
-                        ""}
-                    </Text>
-                    <Text role="caption" tone="muted">
-                      {[
-                        t(`portal.clients.patch.${p.result}`),
-                        formatDualDate(p.performedAt, prefs).primary,
-                        p.validUntil
-                          ? expired
-                            ? t("portal.clients.patch.expired")
-                            : t("portal.clients.patch.validUntil", {
-                                date: formatDualDate(p.validUntil, prefs).primary,
-                              })
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </Text>
-                  </View>
-                </View>
+                <Row
+                  key={p.id}
+                  title={
+                    p.serviceName[language] ??
+                    p.serviceName.en ??
+                    Object.values(p.serviceName)[0] ??
+                    ""
+                  }
+                  subtitle={[
+                    formatDualDate(p.performedAt, prefs).primary,
+                    p.validUntil
+                      ? expired
+                        ? t("portal.clients.patch.expired")
+                        : t("portal.clients.patch.validUntil", {
+                            date: formatDualDate(p.validUntil, prefs).primary,
+                          })
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  trailing={
+                    <StatusLabel
+                      tone={
+                        p.result === "FAIL"
+                          ? "danger"
+                          : expired
+                            ? "warning"
+                            : p.result === "PASS"
+                              ? "success"
+                              : "neutral"
+                      }
+                      label={t(`portal.clients.patch.${p.result}`)}
+                    />
+                  }
+                />
               );
             })}
-          </View>
-        )}
-      </Section>
+          </Rows>
+        </Section>
+      ) : null}
     </Screen>
   );
 }
 
-function Stat({ value, label }: { value: string; label: string }) {
+/** A tag the business put on the client: a quiet outlined pill, not a button. */
+function TagPill({ label }: { label: string }) {
+  const { colors } = useApp();
   return (
-    <View style={{ flex: 1, gap: space[1] }}>
-      <Text role="title2" numeric>
-        {value}
-      </Text>
-      <Text role="caption" tone="muted">
-        {label}
-      </Text>
+    <View
+      style={{
+        minHeight: 36,
+        paddingHorizontal: 14,
+        borderRadius: radius.full,
+        borderWidth: 1,
+        borderColor: colors.border,
+        backgroundColor: colors.surfaceRaised,
+        justifyContent: "center",
+      }}
+    >
+      <Text role="label">{label}</Text>
     </View>
   );
 }
@@ -297,6 +313,7 @@ function ClientSkeleton() {
 function Visits({ visits, empty }: { visits: Schemas["ClientVisit"][]; empty: string }) {
   const { t, language } = useApp();
   const workspace = useWorkspace();
+  const router = useRouter();
   const zone = workspace.state === "ready" ? workspace.location.timezone : "Africa/Addis_Ababa";
   const range = useRange(zone);
   if (visits.length === 0)
@@ -309,33 +326,61 @@ function Visits({ visits, empty }: { visits: Schemas["ClientVisit"][]; empty: st
     <View>
       {visits.map((v, i) => {
         const prefs = defaultDisplayPreferences(calendarLanguage(language), v.timezone);
-        const time = range(v.start, v.end);
+        const day = formatDualDate(v.start, prefs, { weekday: true });
+        const time = range(v.start);
         const services = v.items
           .map(
             (item) => item.names.service?.[language] ?? item.names.service?.en ?? item.serviceName,
           )
           .join(language === "am" ? "፣ " : ", ");
+        const date = localDateOf(v.start, v.timezone);
         return (
           <View key={v.id}>
             {i > 0 ? <Divider inset={0} /> : null}
-            <View style={{ paddingVertical: space[3], gap: space[1] }}>
-              <Text role="label">{formatDualDate(v.start, prefs, { weekday: true }).primary}</Text>
-              <Text role="caption" tone="muted" numeric>
-                {[time.standard, time.ethiopian].filter(Boolean).join(" · ")}
-              </Text>
-              <Text role="body">{services}</Text>
-              {v.items[0]?.staffName ? (
-                <Text role="caption" tone="muted">
-                  {t("mobile.today.withStaff", { name: v.items[0].staffName })}
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={`${day.primary}, ${services}`}
+              onPress={() => router.push(`/visit/${v.id}?date=${date}`)}
+              style={{
+                flexDirection: "row",
+                alignItems: "flex-start",
+                gap: space[3],
+                paddingVertical: space[4],
+              }}
+            >
+              <View style={{ width: 88, gap: space[0.5] }}>
+                <Text role="labelStrong" numeric>
+                  {day.primary}
                 </Text>
-              ) : null}
-              {v.status !== "CONFIRMED" && v.status !== "COMPLETED" ? (
-                <Text role="caption">{t(`status.${v.status}` as MessageKey)}</Text>
-              ) : null}
-            </View>
+                <Text role="caption" tone="muted" numeric>
+                  {day.secondary}
+                </Text>
+              </View>
+              <View style={{ flex: 1, gap: space[1] }}>
+                <Text role="body">{services}</Text>
+                <Text role="bodySmall" tone="muted" numeric>
+                  {[
+                    time.primary,
+                    v.items[0]?.staffName
+                      ? t("mobile.today.withStaff", { name: v.items[0].staffName })
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </Text>
+                {v.status !== "COMPLETED" ? (
+                  <StatusLabel
+                    tone={statusTone(v.status as Visit["status"])}
+                    label={t(`status.${v.status}` as MessageKey)}
+                  />
+                ) : null}
+              </View>
+              <Icon name="chevron" size="sm" tone="textMuted" />
+            </Pressable>
           </View>
         );
       })}
+      <Divider inset={0} />
     </View>
   );
 }

@@ -1,5 +1,5 @@
 import { Divider, Icon, Text, useApp, type IconName } from "@beavent/native";
-import { radius, space } from "@beavent/ui";
+import { layout, radius, space } from "@beavent/ui";
 import { Children, Fragment, isValidElement, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
@@ -26,6 +26,14 @@ export function IconCircle({
       <Icon name={icon} tone={tone === "primary" ? "primary" : "textMuted"} />
     </View>
   );
+}
+
+/**
+ * Pulls a row that brings its own 16 dp padding (`OptionRow`, `SwitchRow`, `ListRow`) out to the screen edge, so its
+ * text lines up with the screen's gutter. Put each such row in a `Bleed` inside `Rows`: the hairlines stay in the gutter.
+ */
+export function Bleed({ children }: { children: ReactNode }) {
+  return <View style={{ marginHorizontal: -layout.gutter }}>{children}</View>;
 }
 
 /**

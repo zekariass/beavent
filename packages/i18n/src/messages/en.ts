@@ -3015,6 +3015,11 @@ export const en = {
   "mobile.client.errorBody": "The client's notes are safe. Check your connection and try again.",
   "mobile.client.answered": "Answered {date}",
   "mobile.client.consentHint": "Consent and intake forms the client has answered.",
+  "counter.checkout.giveChangeLabel": "Give change",
+  "mobile.client.title": "Client",
+  "mobile.client.visitsCount": "{count, plural, one {# visit} other {# visits}}",
+  "mobile.client.lastVisitOn": "last visit {date}",
+  "mobile.client.tags": "Tags",
   "mobile.visit.title": "Visit",
   "portal.marketing.segments": "Segments",
   "portal.marketing.segments.teaser":

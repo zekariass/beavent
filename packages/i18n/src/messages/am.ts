@@ -2869,6 +2869,11 @@ export const am: Catalogue = {
   "mobile.client.errorBody": "የደንበኛው ማስታወሻዎች ደህና ናቸው። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።",
   "mobile.client.answered": "የተመለሰው {date}",
   "mobile.client.consentHint": "ደንበኛው የመለሳቸው የፈቃድ እና የመግቢያ ቅጾች።",
+  "counter.checkout.giveChangeLabel": "ቀሪ ይስጡ",
+  "mobile.client.title": "ደንበኛ",
+  "mobile.client.visitsCount": "{count, plural, one {# ቀጠሮ} other {# ቀጠሮዎች}}",
+  "mobile.client.lastVisitOn": "የመጨረሻ ጉብኝት {date}",
+  "mobile.client.tags": "መለያዎች",
   "mobile.visit.title": "ቀጠሮ",
   "portal.marketing.segments": "የደንበኛ ቡድኖች",
   "portal.marketing.segments.teaser":

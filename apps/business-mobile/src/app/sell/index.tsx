@@ -1,10 +1,18 @@
-import { Banner, Button, EmptyState, Screen, SkeletonRows, Text, useApp } from "@beavent/native";
-import { space } from "@beavent/ui";
+import {
+  Banner,
+  Button,
+  EmptyState,
+  Screen,
+  ScreenScroll,
+  SkeletonRows,
+  Text,
+  useApp,
+} from "@beavent/native";
 import { price } from "@beavent/venue";
 import { Stack, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { View } from "react-native";
 
+import { ActionBar } from "@/components/action-bar";
 import { ProductPicker, sellables, type Sellable } from "@/components/counter/product-picker";
 import { useLoaded } from "@/hooks/use-loaded";
 import { useWorkspace } from "@/hooks/use-workspace";
@@ -51,7 +59,7 @@ export default function SellScreen() {
     return (
       <Screen edges={[]}>
         {title}
-        <EmptyState title={t("sell.none")} />
+        <EmptyState icon="tag" title={t("sell.none")} />
       </Screen>
     );
 
@@ -82,29 +90,29 @@ export default function SellScreen() {
   };
 
   return (
-    <Screen edges={[]}>
+    <Screen edges={[]} scroll={false}>
       {title}
-      <Text role="body" tone="muted">
-        {t("sell.intro")}
-      </Text>
-      <ProductPicker
-        items={items}
-        quantities={quantities}
-        onChange={(id, q) => setQuantities({ ...quantities, [id]: Math.max(q, 0) })}
-      />
-      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space[4] }}>
-        <Text role="title2">{t("sell.total")}</Text>
-        <Text role="title2" numeric>
-          {price(total, currency, language)}
+      <ScreenScroll top>
+        <Text role="body" tone="muted">
+          {t("sell.intro")}
         </Text>
-      </View>
-      {error ? <Banner tone="danger">{error}</Banner> : null}
-      <Button
-        block
-        loading={busy}
-        disabled={chosen.length === 0}
-        label={t("sell.start")}
-        onPress={start}
+        <ProductPicker
+          items={items}
+          quantities={quantities}
+          onChange={(id, q) => setQuantities({ ...quantities, [id]: Math.max(q, 0) })}
+        />
+        {error ? <Banner tone="danger">{error}</Banner> : null}
+      </ScreenScroll>
+      <ActionBar
+        primary={{
+          loading: busy,
+          disabled: chosen.length === 0,
+          label:
+            total > 0
+              ? `${t("sell.start")} · ${price(total, currency, language)}`
+              : t("sell.start"),
+          onPress: start,
+        }}
       />
     </Screen>
   );
