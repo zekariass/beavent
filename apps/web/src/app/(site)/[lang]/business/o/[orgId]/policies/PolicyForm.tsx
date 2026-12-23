@@ -41,7 +41,14 @@ export function PolicyForm({
     savePolicy.bind(null, language, orgId),
     {} as FormState,
   );
-  const num = (name: string, label: string, defaultValue: number | string, min: number, max?: number, step?: string) => (
+  const num = (
+    name: string,
+    label: string,
+    defaultValue: number | string,
+    min: number,
+    max?: number,
+    step?: string,
+  ) => (
     <Field label={label}>
       <input
         type="number"
@@ -57,7 +64,13 @@ export function PolicyForm({
   const toggle = (name: string, label: string, checked: boolean) => (
     <label className="bv-type-body flex min-h-14 items-center justify-between gap-4 py-2">
       {label}
-      <input type="checkbox" role="switch" name={name} defaultChecked={checked} className={switchClass} />
+      <input
+        type="checkbox"
+        role="switch"
+        name={name}
+        defaultChecked={checked}
+        className={switchClass}
+      />
     </label>
   );
   return (
@@ -96,7 +109,14 @@ export function PolicyForm({
           ]}
         />
         {num("depositPercent", labels.depositPercent!, values.depositPercent || "", 1, 100)}
-        {num("depositFixed", labels.depositFixed!, values.depositFixedBirr || "", 1, undefined, "0.01")}
+        {num(
+          "depositFixed",
+          labels.depositFixed!,
+          values.depositFixedBirr || "",
+          1,
+          undefined,
+          "0.01",
+        )}
       </Section>
       <Section title={labels.sectionCancel!}>
         {num("cancellationHours", labels.cancellation!, values.cancellationHours, 0, 720)}
