@@ -22,16 +22,26 @@ const tones: Record<string, { box: string; dot: string }> = {
 const toneOf = (status: string) =>
   ["VERIFIED", "APPROVED", "ACTIVE", "ACCEPTED", "LIVE", "ENABLED"].includes(status)
     ? "green"
-    : ["PENDING", "OPEN", "IN_REVIEW", "AWAITING_INFO", "ONBOARDING", "PILOT", "BETA"].includes(
-          status,
-        )
+    : [
+          "PENDING",
+          "PENDING_REVIEW",
+          "OPEN",
+          "IN_REVIEW",
+          "AWAITING_INFO",
+          "ONBOARDING",
+          "PILOT",
+          "BETA",
+        ].includes(status)
       ? "amber"
       : ["REJECTED", "SUSPENDED", "CLOSED", "RESTRICTED", "LOCKED"].includes(status)
         ? "red"
         : "grey";
 
 /** "AWAITING_INFO" → "Awaiting info" (the raw code stays available as a tooltip). */
-const humanize = (code: string) => code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, " ");
+const humanize = (code: string) =>
+  code === "PENDING_REVIEW"
+    ? "Waiting"
+    : code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, " ");
 
 /** A status label in a tone (the label is always text: colour is never the only signal). */
 export function Pill({

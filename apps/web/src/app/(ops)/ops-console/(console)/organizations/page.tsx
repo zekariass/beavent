@@ -36,11 +36,11 @@ export default async function OrganizationsPage({
               <Cell>
                 <Link
                   href={adminPath(`/organizations/${o.id}`)}
-                  className="font-medium text-primary underline"
+                  className="font-semibold text-primary hover:underline"
                 >
                   {o.displayName}
                 </Link>
-                <p className="text-xs text-fg-muted">{o.slug}</p>
+                <p className="bv-type-caption text-fg-muted">{o.slug}</p>
               </Cell>
               <Cell>{o.kind}</Cell>
               <Cell>

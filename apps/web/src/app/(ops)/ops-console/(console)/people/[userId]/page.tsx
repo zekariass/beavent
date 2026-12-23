@@ -51,10 +51,10 @@ export default async function PersonPage({
   ]);
   const person = unwrap(found).items.find((u) => u.id === userId);
   const back = (
-    <p className="mb-2 text-sm">
+    <p className="mb-2 bv-type-body">
       <Link
         href={adminPath("/people")}
-        className="inline-flex min-h-12 items-center text-primary underline"
+        className="inline-flex min-h-12 items-center text-primary hover:underline"
       >
         {t("admin.person.back")}
       </Link>
@@ -95,11 +95,11 @@ export default async function PersonPage({
         }
       />
       {doneText && (
-        <p role="status" className="mb-6 max-w-xl rounded-lg bg-success-subtle p-4 text-sm">
+        <p role="status" className="mb-6 max-w-xl rounded-lg bg-success-subtle p-4 bv-type-body">
           {doneText}
         </p>
       )}
-      <dl className="mb-8 grid max-w-2xl gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+      <dl className="mb-8 grid max-w-2xl gap-x-6 gap-y-2 bv-type-body sm:grid-cols-[auto_1fr]">
         <dt className="text-fg-muted">{t("admin.people.col.phone")}</dt>
         <dd>{person.phone ?? "—"}</dd>
         <dt className="text-fg-muted">{t("admin.people.col.email")}</dt>
@@ -134,12 +134,14 @@ export default async function PersonPage({
                 <li key={o.orgId}>
                   <Link
                     href={adminPath(`/organizations/${o.orgId}`)}
-                    className="inline-flex min-h-12 items-center text-primary underline"
+                    className="inline-flex min-h-12 items-center text-primary hover:underline"
                   >
                     {o.displayName}
                   </Link>
                   {o.isOwner && (
-                    <span className="ml-2 text-xs text-fg-muted">{t("admin.person.owner")}</span>
+                    <span className="ms-2 bv-type-caption text-fg-muted">
+                      {t("admin.person.owner")}
+                    </span>
                   )}
                 </li>
               ))}
@@ -153,11 +155,11 @@ export default async function PersonPage({
           {t("admin.person.actions")}
         </h2>
         {person.isStaff || own ? (
-          <p className="text-sm text-fg-muted">
+          <p className="bv-type-caption text-fg-muted">
             {own ? t("admin.person.own") : t("admin.person.staffAccount")}
           </p>
         ) : !canAct ? (
-          <p className="text-sm text-fg-muted">
+          <p className="bv-type-caption text-fg-muted">
             {t("admin.person.noActRole", { permission: MANAGE })}
           </p>
         ) : !stepUp ? (
@@ -202,7 +204,7 @@ export default async function PersonPage({
               </ActionDialog>
             )}
             {!actable && person.status !== "SUSPENDED" && (
-              <p className="text-sm text-fg-muted">{t("admin.person.noActions")}</p>
+              <p className="bv-type-caption text-fg-muted">{t("admin.person.noActions")}</p>
             )}
           </div>
         )}
@@ -213,20 +215,20 @@ export default async function PersonPage({
           {t("admin.person.trail")}
         </h2>
         {!audit ? (
-          <p className="text-sm text-fg-muted">
+          <p className="bv-type-caption text-fg-muted">
             {t("admin.person.trailNoAccess", { permission: AUDIT })}
           </p>
         ) : !audit.data ? (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="bv-type-label text-danger">
             {t("admin.person.trailFailed")}
           </p>
         ) : audit.data.items.length === 0 ? (
           <Empty>{t("admin.person.trailEmpty")}</Empty>
         ) : (
-          <ul className="divide-y divide-border border-y border-border text-sm">
+          <ul className="divide-y divide-border border-y border-border bv-type-body">
             {audit.data.items.map((a) => (
               <li key={a.id} className="flex flex-col gap-1 py-3">
-                <p className="font-medium">
+                <p className="font-semibold">
                   {AUDIT_ACTIONS[a.action] ? t(AUDIT_ACTIONS[a.action]!) : a.action}
                 </p>
                 <p className="text-fg-muted">

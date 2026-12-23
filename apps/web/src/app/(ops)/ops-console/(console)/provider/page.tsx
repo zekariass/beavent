@@ -1,5 +1,5 @@
 import { ConfirmPanel } from "@/components/ops/ConfirmPanel";
-import { Badge, PageTitle, formatInstant } from "@/components/ops/ui";
+import { Badge, PageTitle, Pill, formatInstant } from "@/components/ops/ui";
 import { hasStepUp, staffApi, unwrap } from "@/lib/ops/session";
 import { GoLiveForm, SuspendForm } from "./ProviderForms";
 
@@ -31,19 +31,24 @@ export default async function ProviderPage() {
       <p className="mb-4 flex flex-wrap items-center gap-3">
         <Badge status={c.status} />
         {c.verifiedAt && (
-          <span className="text-sm text-fg-muted">Verified {formatInstant(c.verifiedAt)}</span>
+          <span className="bv-type-caption text-fg-muted">
+            Verified {formatInstant(c.verifiedAt)}
+          </span>
         )}
       </p>
-      <ul className="mb-8 divide-y divide-border border-y border-border">
+      <ul className="mb-8 divide-y divide-border rounded-lg border border-border">
         {c.checks.map((check) => (
-          <li key={check.code} className="flex flex-wrap items-baseline justify-between gap-2 py-3">
+          <li
+            key={check.code}
+            className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+          >
             <span>
-              <span className="font-medium">{checkText[check.code] ?? check.code}</span>
-              <span className="block text-sm text-fg-muted">{check.detail}</span>
+              <span className="bv-type-body font-semibold">
+                {checkText[check.code] ?? check.code}
+              </span>
+              <span className="bv-type-caption block text-fg-muted">{check.detail}</span>
             </span>
-            <span className={check.passed ? "text-success" : "text-danger"}>
-              {check.passed ? "Done" : "Not yet"}
-            </span>
+            <Pill tone={check.passed ? "green" : "amber"}>{check.passed ? "Done" : "Not yet"}</Pill>
           </li>
         ))}
       </ul>
@@ -52,13 +57,13 @@ export default async function ProviderPage() {
         <div className="flex flex-col gap-8">
           {c.status !== "LIVE" && c.ready && (
             <section className="flex flex-col gap-3">
-              <h2 className="text-lg font-semibold">Go live</h2>
+              <h2 className="bv-type-title2">Go live</h2>
               <GoLiveForm />
             </section>
           )}
           {c.status !== "SUSPENDED" && (
             <section className="flex flex-col gap-3">
-              <h2 className="text-lg font-semibold">Suspend</h2>
+              <h2 className="bv-type-title2">Suspend</h2>
               <SuspendForm />
             </section>
           )}

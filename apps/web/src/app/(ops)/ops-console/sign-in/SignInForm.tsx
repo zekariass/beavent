@@ -40,7 +40,7 @@ export function SignInForm() {
         </label>
       )}
       {state.error && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="bv-type-label text-danger">
           {state.error}
         </p>
       )}

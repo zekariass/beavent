@@ -47,56 +47,44 @@ export default async function ReviewsPage({ searchParams }: PageProps<"/ops-cons
       {reviews.items.length === 0 ? (
         <Empty>Nothing here.</Empty>
       ) : (
-        <ul className="divide-y divide-border border-y border-border">
+        <ul className="flex flex-col gap-4">
           {reviews.items.map((r) => {
             const open = r.reports.filter((x) => x.status === "OPEN" || x.status === "IN_REVIEW");
             return (
-              <li key={r.id} className="flex flex-col gap-3 py-4">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="font-medium">
-                    <Link
-                      href={adminPath(`/organizations/${r.orgId}`)}
-                      className="text-primary underline"
-                    >
+              <li
+                key={r.id}
+                className="flex max-w-3xl flex-col gap-3 rounded-xl border border-border bg-surface-raised p-6"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <h2 className="bv-type-title2">
+                    {r.authorName ?? "No name given"} on{" "}
+                    <Link href={adminPath(`/organizations/${r.orgId}`)} className="hover:underline">
                       {r.businessName}
-                    </Link>{" "}
-                    <span className="text-fg-muted">· {r.placeName}</span>
-                  </p>
-                  <p className="text-sm text-fg-muted">
-                    {formatInstant(r.createdAt)} · <Badge status={r.status} />
-                  </p>
+                    </Link>
+                    {r.placeName !== r.businessName ? (
+                      <span className="text-fg-muted"> · {r.placeName}</span>
+                    ) : null}
+                  </h2>
+                  <span className="bv-type-label-strong text-fg-muted">{r.rating} of 5</span>
                 </div>
-                <p className="text-sm">
-                  <span className="font-medium">{r.rating} of 5</span>
-                  <span className="text-fg-muted"> · {r.authorName ?? "No name given"}</span>
-                </p>
-                {r.body ? <p className="max-w-prose whitespace-pre-line">{r.body}</p> : null}
+                {r.body ? <p className="bv-type-body whitespace-pre-line">{r.body}</p> : null}
                 {r.response ? (
-                  <p className="max-w-prose whitespace-pre-line border-s-2 border-border-strong ps-3 text-sm text-fg-muted">
+                  <p className="bv-type-caption border-s-2 border-border-strong ps-3 whitespace-pre-line text-fg-muted">
                     Business replied: {r.response.body}
                   </p>
                 ) : null}
-                {r.reports.length > 0 ? (
-                  <ul className="flex flex-col gap-1 text-sm">
-                    {r.reports.map((x) => (
-                      <li key={x.id}>
-                        <span className="font-medium">{x.reason}</span>
-                        <span className="text-fg-muted">
-                          {" "}
-                          · {x.status} · {formatInstant(x.at)}
-                        </span>
-                        {x.details ? <span> — {x.details}</span> : null}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
+                <p className="bv-type-caption text-fg-muted">
+                  {formatInstant(r.createdAt)} · <Badge status={r.status} />
+                  {r.reports.map((x) => (
+                    <span key={x.id}>
+                      {" · "}
+                      {x.reason}
+                      {x.details ? `: ${x.details}` : ""}
+                    </span>
+                  ))}
+                </p>
                 {canDecide && (
-                  <details className="text-sm">
-                    <summary className="cursor-pointer font-semibold text-primary">Decide</summary>
-                    <div className="mt-3 max-w-xl">
-                      <DecisionForm reviewId={r.id} status={r.status} reported={open.length > 0} />
-                    </div>
-                  </details>
+                  <DecisionForm reviewId={r.id} status={r.status} reported={open.length > 0} />
                 )}
               </li>
             );

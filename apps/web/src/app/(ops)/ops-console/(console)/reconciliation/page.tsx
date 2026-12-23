@@ -1,5 +1,6 @@
 import { formatDisplay, money } from "@beavent/money";
-import { Badge, Empty, PageTitle, formatInstant } from "@/components/ops/ui";
+import { Fragment } from "react";
+import { Badge, Cell, Empty, PageTitle, Table, formatInstant } from "@/components/ops/ui";
 import { staffApi, unwrap } from "@/lib/ops/session";
 import { ResolveForm, UploadForm } from "./ReconForms";
 
@@ -32,76 +33,103 @@ export default async function ReconciliationPage() {
       />
       {staff.permissions.includes("admin.reconciliation") ? (
         <section className="mb-8 flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">Upload a statement</h2>
+          <h2 className="bv-type-title2">Upload a statement</h2>
           <UploadForm accounts={unwrap(accounts).items} />
         </section>
       ) : null}
 
       <section className="mb-8 flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">To explain ({open.length})</h2>
+        <h2 className="bv-type-title2">To explain ({open.length})</h2>
         {open.length === 0 ? (
           <Empty>Everything matches.</Empty>
         ) : (
-          <ul className="divide-y divide-border border-y border-border">
+          <Table head={["What", "Amount", "Reference", "When"]}>
             {open.map((e) => (
-              <li
-                key={`${e.statementId}-${e.lineId ?? e.attemptId ?? e.kind}`}
-                className="flex flex-col gap-2 py-4"
-              >
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="font-medium">{kindText[e.kind] ?? e.kind}</p>
-                  <p className="text-lg font-semibold">{amount(e.amountMinor, e.currency)}</p>
-                </div>
-                <p className="text-sm text-fg-muted">
-                  {e.lineType} · {e.reference ?? "no reference"} · {formatInstant(e.occurredAt)}
-                </p>
-                {e.note && <p className="text-sm">{e.note}</p>}
-                <details className="text-sm">
-                  <summary className="cursor-pointer font-semibold text-primary">
-                    Explain it
-                  </summary>
-                  <div className="mt-3">
-                    <ResolveForm
-                      statementId={e.statementId}
-                      lineId={e.lineId ?? null}
-                      attemptId={e.attemptId ?? null}
-                    />
-                  </div>
-                </details>
-              </li>
+              <Fragment key={`${e.statementId}-${e.lineId ?? e.attemptId ?? e.kind}`}>
+                <tr>
+                  <Cell>
+                    {kindText[e.kind] ?? e.kind}
+                    {e.note && (
+                      <span className="bv-type-caption block font-normal text-fg-muted">
+                        {e.note}
+                      </span>
+                    )}
+                  </Cell>
+                  <Cell>
+                    <span className="text-fg-muted">{amount(e.amountMinor, e.currency)}</span>
+                  </Cell>
+                  <Cell>
+                    <span className="text-fg-muted">
+                      {e.lineType} · {e.reference ?? "no reference"}
+                    </span>
+                  </Cell>
+                  <Cell>
+                    <span className="text-fg-muted">{formatInstant(e.occurredAt)}</span>
+                  </Cell>
+                </tr>
+                <tr>
+                  <td colSpan={4} className="px-4 pb-4">
+                    <details>
+                      <summary className="bv-type-label-strong cursor-pointer text-primary">
+                        Explain it
+                      </summary>
+                      <div className="mt-3 max-w-xl">
+                        <ResolveForm
+                          statementId={e.statementId}
+                          lineId={e.lineId ?? null}
+                          attemptId={e.attemptId ?? null}
+                        />
+                      </div>
+                    </details>
+                  </td>
+                </tr>
+              </Fragment>
             ))}
-          </ul>
+          </Table>
         )}
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Statements</h2>
+        <h2 className="bv-type-title2">Statements</h2>
         {rows.length === 0 ? (
           <Empty>No statement has been imported yet.</Empty>
         ) : (
-          <ul className="divide-y divide-border border-y border-border">
+          <Table head={["Provider", "Days", "Lines", "Balance", "Status"]}>
             {rows.map((s) => (
-              <li key={s.id} className="flex flex-col gap-1 py-4">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="font-medium">
-                    {s.provider} · {s.from === s.to ? s.from : `${s.from} to ${s.to}`}
-                  </p>
+              <tr key={s.id}>
+                <Cell>
+                  {s.provider}
+                  <span className="bv-type-caption block font-normal text-fg-muted">
+                    Imported {formatInstant(s.importedAt)}
+                  </span>
+                </Cell>
+                <Cell>
+                  <span className="text-fg-muted">
+                    {s.from === s.to ? s.from : `${s.from} to ${s.to}`}
+                  </span>
+                </Cell>
+                <Cell>
+                  <span className="text-fg-muted">
+                    {s.lines} · {s.matched} matched · {s.exceptions} to explain
+                  </span>
+                </Cell>
+                <Cell>
+                  {s.differenceMinor != null ? (
+                    <span className="text-fg-muted">
+                      Statement {amount(s.closingBalanceMinor ?? 0, s.currency)}, ledger{" "}
+                      {amount(s.ledgerBalanceMinor ?? 0, s.currency)}, difference{" "}
+                      {amount(s.differenceMinor, s.currency)}
+                    </span>
+                  ) : (
+                    "—"
+                  )}
+                </Cell>
+                <Cell>
                   <Badge status={s.status} />
-                </div>
-                <p className="text-sm text-fg-muted">
-                  {s.lines} {s.lines === 1 ? "line" : "lines"} · {s.matched} matched ·{" "}
-                  {s.exceptions} to explain · imported {formatInstant(s.importedAt)}
-                </p>
-                {s.differenceMinor != null && (
-                  <p className="text-sm">
-                    Balance: statement {amount(s.closingBalanceMinor ?? 0, s.currency)}, ledger{" "}
-                    {amount(s.ledgerBalanceMinor ?? 0, s.currency)}, difference{" "}
-                    {amount(s.differenceMinor, s.currency)}
-                  </p>
-                )}
-              </li>
+                </Cell>
+              </tr>
             ))}
-          </ul>
+          </Table>
         )}
       </section>
     </>

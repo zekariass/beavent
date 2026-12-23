@@ -24,18 +24,18 @@ export default async function AuditPage({ searchParams }: PageProps<"/ops-consol
   return (
     <>
       <PageTitle title="Audit log" subtitle="Who changed what, when and why. Newest first." />
-      <form className="mb-4 flex flex-wrap gap-2 text-sm">
+      <form className="mb-4 flex flex-wrap gap-2">
         <input
           name="orgId"
           defaultValue={orgId}
           placeholder="Organization id"
-          className="w-80 min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2"
+          className="bv-type-body min-h-12 w-80 max-w-full rounded-lg border border-border-strong bg-surface-raised px-4 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary"
         />
         <input
           name="action"
           defaultValue={action}
           placeholder="Action, e.g. verification_case.approve"
-          className="w-80 min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2"
+          className="bv-type-body min-h-12 w-80 max-w-full rounded-lg border border-border-strong bg-surface-raised px-4 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary"
         />
         <button className="inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90">
           Filter
@@ -50,15 +50,17 @@ export default async function AuditPage({ searchParams }: PageProps<"/ops-consol
               <Cell>{formatInstant(a.occurredAt)}</Cell>
               <Cell>
                 {a.actorKind}
-                <p className="text-xs text-fg-muted">{a.actorUserId ?? ""}</p>
+                <p className="bv-type-caption text-fg-muted">{a.actorUserId ?? ""}</p>
               </Cell>
-              <Cell>{a.action}</Cell>
+              <Cell>
+                <span className="font-mono">{a.action}</span>
+              </Cell>
               <Cell>
                 {a.targetType}
-                <p className="text-xs text-fg-muted">{a.targetId}</p>
+                <p className="bv-type-caption text-fg-muted">{a.targetId}</p>
               </Cell>
               <Cell>
-                <code className="text-xs">
+                <code className="bv-type-caption break-all">
                   {a.before ? JSON.stringify(a.before) : ""}{" "}
                   {a.after ? `→ ${JSON.stringify(a.after)}` : ""}
                 </code>

@@ -49,10 +49,10 @@ export default async function MarketPage({
   const doneKey = done ? DONE_KEYS[done] : undefined;
   return (
     <>
-      <p className="mb-2 text-sm">
+      <p className="mb-2 bv-type-body">
         <Link
           href={adminPath("/markets")}
-          className="inline-flex min-h-12 items-center text-primary underline"
+          className="inline-flex min-h-12 items-center text-primary hover:underline"
         >
           {t("admin.readiness.back")}
         </Link>
@@ -62,7 +62,7 @@ export default async function MarketPage({
         subtitle={t("admin.readiness.subtitle")}
       />
       {doneKey && (
-        <p role="status" className="mb-6 max-w-xl rounded-lg bg-success-subtle p-4 text-sm">
+        <p role="status" className="mb-6 max-w-xl rounded-lg bg-success-subtle p-4 bv-type-body">
           {t(doneKey)}
         </p>
       )}
@@ -74,14 +74,14 @@ export default async function MarketPage({
           <Pill tone={ready ? "green" : "amber"}>
             {ready ? t("admin.readiness.ready") : t("admin.readiness.notReady")}
           </Pill>
-          <span className="text-sm">
+          <span className="bv-type-body">
             {t("admin.readiness.counts", {
               met: view.counts.met,
               total: view.gates.length,
             })}
           </span>
         </p>
-        <p className="text-sm text-fg-muted">
+        <p className="bv-type-caption text-fg-muted">
           {t("admin.readiness.checkedAt")} <Stamp value={view.evaluatedAt} language={language} />
         </p>
       </section>
@@ -102,11 +102,11 @@ export default async function MarketPage({
             return (
               <li key={g.code} className="flex flex-col gap-2 py-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="font-medium">{nameKey ? t(nameKey) : g.code}</h3>
+                  <h3 className="font-semibold">{nameKey ? t(nameKey) : g.code}</h3>
                   <Pill tone={status.tone}>{t(status.label)}</Pill>
                 </div>
-                <p className="text-sm">{g.detail}</p>
-                <dl className="grid gap-x-6 gap-y-1 text-sm text-fg-muted sm:grid-cols-[auto_1fr]">
+                <p className="bv-type-body">{g.detail}</p>
+                <dl className="grid gap-x-6 gap-y-1 bv-type-caption text-fg-muted sm:grid-cols-[auto_1fr]">
                   <dt>{t("admin.readiness.evidence")}</dt>
                   <dd className="break-words">{g.evidence}</dd>
                   <dt>{t("admin.readiness.owner")}</dt>
@@ -124,7 +124,7 @@ export default async function MarketPage({
                   )}
                 </dl>
                 {g.confirmable && g.status === "NOT_MET" && (
-                  <p className="text-sm text-fg-muted">{t("admin.readiness.fixFirst")}</p>
+                  <p className="bv-type-caption text-fg-muted">{t("admin.readiness.fixFirst")}</p>
                 )}
                 {(canConfirm || canWithdraw) && (
                   <div className="flex flex-wrap gap-3">
@@ -173,7 +173,7 @@ export default async function MarketPage({
         <h2 id="lifecycle" className="bv-type-title2">
           {t("admin.lifecycle.title")}
         </h2>
-        <p className="flex flex-wrap items-center gap-3 text-sm">
+        <p className="flex flex-wrap items-center gap-3 bv-type-body">
           {t("admin.lifecycle.current")}
           <Pill
             tone={
@@ -196,13 +196,13 @@ export default async function MarketPage({
           )}
         </p>
         {moves.length === 0 ? (
-          <p className="text-sm text-fg-muted">{t("admin.lifecycle.none")}</p>
+          <p className="bv-type-caption text-fg-muted">{t("admin.lifecycle.none")}</p>
         ) : !stepUp ? (
-          <p className="text-sm text-fg-muted">{t("admin.lifecycle.needsCode")}</p>
+          <p className="bv-type-caption text-fg-muted">{t("admin.lifecycle.needsCode")}</p>
         ) : (
           <>
             {moves.includes("LIVE") && !ready && (
-              <p className="text-sm text-fg-muted">
+              <p className="bv-type-caption text-fg-muted">
                 {t("admin.lifecycle.guard", { count: unmet })}
               </p>
             )}

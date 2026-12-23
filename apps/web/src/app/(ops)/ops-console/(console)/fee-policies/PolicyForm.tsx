@@ -3,7 +3,8 @@
 import { useActionState } from "react";
 import { changePolicy, type PolicyState } from "./actions";
 
-const field = "min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2";
+const field =
+  "bv-type-body min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2 font-normal outline-none focus:border-primary focus:ring-1 focus:ring-primary";
 
 export function PolicyForm({
   marketCode,
@@ -19,8 +20,8 @@ export function PolicyForm({
     {} as PolicyState,
   );
   return (
-    <form action={action} className="flex flex-col gap-2 text-sm">
-      <label className="flex flex-col gap-1">
+    <form action={action} className="bv-type-body flex flex-col gap-3">
+      <label className="bv-type-label flex flex-col gap-1.5">
         Share of the fee given back (percent)
         <input
           name="percent"
@@ -30,8 +31,8 @@ export function PolicyForm({
           className={field}
         />
       </label>
-      <label className="flex flex-col gap-1">
-        Why (audited)
+      <label className="bv-type-label flex flex-col gap-1.5">
+        Reason (recorded in the audit log)
         <input name="reason" required minLength={5} maxLength={500} className={field} />
       </label>
       {state.error && (

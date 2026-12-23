@@ -3,7 +3,8 @@
 import { useActionState } from "react";
 import { createVenue, setVenueStatus, updateVenue, type VenueState } from "./actions";
 
-const field = "min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2";
+const field =
+  "min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary";
 const primary =
   "self-start inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90 disabled:opacity-50";
 
@@ -59,7 +60,7 @@ export function VenueForm({
   const market = initial?.marketCode ?? markets[0];
   const options = areas[venueId ? market : "*"] ?? Object.values(areas).flat();
   return (
-    <form action={action} className="flex max-w-2xl flex-col gap-3 text-sm">
+    <form action={action} className="bv-type-body flex max-w-2xl flex-col gap-3">
       {venueId ? (
         <input type="hidden" name="marketCode" value={market} />
       ) : (
@@ -222,7 +223,7 @@ export function StatusForm({
     {} as VenueState,
   );
   return (
-    <form action={action} className="flex max-w-xl flex-col gap-2 text-sm">
+    <form action={action} className="bv-type-body flex max-w-xl flex-col gap-3">
       <p className="text-fg-muted">
         {kind === "archive"
           ? "An archived venue can no longer be picked. Events already held there keep it."

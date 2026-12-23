@@ -38,15 +38,15 @@ export default async function PeoplePage({ searchParams }: PageProps<"/ops-conso
           name="q"
           defaultValue={q}
           placeholder={t("admin.people.placeholder")}
-          className="min-h-12 w-full max-w-md rounded-lg border border-border-strong bg-surface-raised px-4 py-2"
+          className="min-h-12 w-full max-w-md rounded-lg border border-border-strong bg-surface-raised px-4 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary"
         />
         <button className="min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90">
           {t("admin.people.search")}
         </button>
       </form>
-      <p className="mb-4 text-sm text-fg-muted">{t("admin.people.audited")}</p>
+      <p className="mb-4 bv-type-caption text-fg-muted">{t("admin.people.audited")}</p>
       {searched && !result && (
-        <p role="alert" className="mb-4 text-sm text-danger">
+        <p role="alert" className="mb-4 bv-type-label text-danger">
           {problemText(searched.error, t("admin.people.failed"))}
         </p>
       )}
@@ -69,12 +69,14 @@ export default async function PeoplePage({ searchParams }: PageProps<"/ops-conso
                 <Cell>
                   <Link
                     href={adminPath(`/people/${u.id}`)}
-                    className="inline-flex min-h-12 items-center text-primary underline"
+                    className="inline-flex min-h-12 items-center text-primary hover:underline"
                   >
                     {u.displayName ?? t("admin.people.unnamed")}
                   </Link>
                   {u.isStaff && (
-                    <span className="ml-2 text-xs text-fg-muted">{t("admin.people.staff")}</span>
+                    <span className="ms-2 bv-type-caption text-fg-muted">
+                      {t("admin.people.staff")}
+                    </span>
                   )}
                 </Cell>
                 <Cell>{u.phone ?? "—"}</Cell>

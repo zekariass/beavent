@@ -53,7 +53,7 @@ export default async function VerificationQueuePage({
               <Cell>
                 <Link
                   href={adminPath(`/verification/${c.id}`)}
-                  className="font-medium text-primary underline"
+                  className="font-semibold text-primary hover:underline"
                 >
                   {c.orgName}
                 </Link>

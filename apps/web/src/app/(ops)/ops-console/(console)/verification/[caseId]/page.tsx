@@ -24,26 +24,33 @@ export default async function VerificationCasePage({
         title={c.orgName}
         subtitle={
           <>
-            {c.subject} · submitted {formatInstant(c.createdAt)} · <Badge status={c.status} />{" "}
-            <Link href={adminPath(`/organizations/${c.orgId}`)} className="text-primary underline">
-              Organization 360
-            </Link>
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>
+                {c.subject} · sent {formatInstant(c.createdAt)}
+              </span>
+              <Badge status={c.status} />
+              <Link
+                href={adminPath(`/organizations/${c.orgId}`)}
+                className="bv-type-label-strong text-primary hover:underline"
+              >
+                Organization 360
+              </Link>
+            </span>
           </>
         }
       />
       {detail.legalEntity && (
-        <section className="mb-6 text-sm">
-          <h2 className="mb-2 font-medium">Legal entity</h2>
-          <p>
-            {detail.legalEntity.registeredName} · {detail.legalEntity.countryCode} · TIN{" "}
-            {detail.legalEntity.tin ?? "—"} · {detail.legalEntity.taxRegime} ·{" "}
-            <Badge status={detail.legalEntity.verificationStatus} />
-          </p>
-        </section>
+        <p className="bv-type-body mb-6 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span>
+            Legal entity: {detail.legalEntity.registeredName} · {detail.legalEntity.countryCode} ·
+            TIN {detail.legalEntity.tin ?? "—"} · {detail.legalEntity.taxRegime}
+          </span>
+          <Badge status={detail.legalEntity.verificationStatus} />
+        </p>
       )}
       {!confirmed && <ConfirmPanel what="open documents or decide" />}
-      <section className="mb-6">
-        <h2 className="mb-2 font-medium">Documents</h2>
+      <section className="mb-8 flex flex-col gap-3">
+        <h2 className="bv-type-title2">Documents</h2>
         <Table head={["Type", "Status", "Expires", ""]}>
           {detail.documents.map((d) => (
             <tr key={d.id}>
@@ -59,7 +66,7 @@ export default async function VerificationCasePage({
                     href={adminPath(`/verification/${caseId}/documents/${d.id}`)}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-primary underline"
+                    className="text-fg-muted hover:text-fg hover:underline"
                   >
                     Open (60 s link)
                   </a>
@@ -69,7 +76,9 @@ export default async function VerificationCasePage({
           ))}
         </Table>
       </section>
-      {c.decisionReason && <p className="mb-6 text-sm">Last reason: {c.decisionReason}</p>}
+      {c.decisionReason && (
+        <p className="bv-type-body mb-6 text-fg-muted">Last reason: {c.decisionReason}</p>
+      )}
       {OPEN.includes(c.status) && me.permissions.includes("admin.kyb.decide") && (
         <DecisionForm caseId={caseId} />
       )}

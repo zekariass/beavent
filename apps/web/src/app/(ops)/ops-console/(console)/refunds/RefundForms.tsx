@@ -3,7 +3,8 @@
 import { useActionState } from "react";
 import { approveRefund, payRefund, type RefundState } from "./actions";
 
-const field = "min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2";
+const field =
+  "min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary";
 
 function Result({ state }: { state: RefundState }) {
   return (
@@ -28,7 +29,7 @@ export function ApproveForm({ refundId }: { refundId: string }) {
     {} as RefundState,
   );
   return (
-    <form action={action} className="flex flex-col gap-2 text-sm">
+    <form action={action} className="bv-type-body flex flex-col gap-3">
       <label className="flex flex-col gap-1">
         Note (optional, audited)
         <input name="note" maxLength={500} className={field} />
@@ -48,7 +49,7 @@ export function PayForm({ refundId }: { refundId: string }) {
     {} as RefundState,
   );
   return (
-    <form action={action} className="flex flex-col gap-2 text-sm">
+    <form action={action} className="bv-type-body flex flex-col gap-3">
       <label className="flex flex-col gap-1">
         Reference of the transfer
         <input name="reference" required maxLength={120} className={field} />

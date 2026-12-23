@@ -1,5 +1,6 @@
 import { formatDisplay, money } from "@beavent/money";
-import { Empty, PageTitle } from "@/components/ops/ui";
+import { Fragment } from "react";
+import { Cell, Empty, PageTitle, Table } from "@/components/ops/ui";
 import { ConfirmPanel } from "@/components/ops/ConfirmPanel";
 import { hasStepUp, staffApi, unwrap } from "@/lib/ops/session";
 import { TermsForm, TransferForm } from "./ReceivableForms";
@@ -37,13 +38,13 @@ export default async function ReceivablesPage() {
             Refunds are not paid from Beavent&apos;s balance with this payment provider.
           </Empty>
         ) : (
-          <ul className="divide-y divide-border border-y border-border">
+          <ul className="divide-y divide-border rounded-lg border border-border">
             {floats.map((f) => (
-              <li key={`${f.provider}-${f.currency}`} className="flex flex-col gap-1 py-3">
-                <p className="font-medium">
+              <li key={`${f.provider}-${f.currency}`} className="flex flex-col gap-1 px-4 py-3">
+                <p className="bv-type-body font-semibold">
                   {f.provider} · {show(f.availableMinor, f.currency)} available
                 </p>
-                <p className="text-sm text-fg-muted">
+                <p className="bv-type-caption text-fg-muted">
                   The books say {show(f.holdsMinor, f.currency)} is held there, and{" "}
                   {show(f.promisedMinor, f.currency)} is promised in refunds not yet paid. Minimum{" "}
                   {show(f.minimumMinor, f.currency)}.
@@ -64,73 +65,75 @@ export default async function ReceivablesPage() {
       {sellers.length === 0 ? (
         <Empty>No business owes Beavent anything.</Empty>
       ) : (
-        <ul className="divide-y divide-border border-y border-border">
+        <Table
+          head={[
+            "Organization",
+            "Owed",
+            "Refunds paid for it",
+            "Fees at the venue",
+            "Paid back",
+            "Pays back",
+          ]}
+        >
           {sellers.map((s) => (
-            <li key={`${s.orgId}-${s.currency}`} className="flex flex-col gap-3 py-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="font-medium">{s.organization}</p>
-                <p className="text-lg font-semibold">
-                  {show(s.refundsOwedMinor + s.feesOwedMinor, s.currency)}
-                </p>
-              </div>
-              <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                <div>
-                  <dt className="text-fg-muted">Refunds Beavent paid for it</dt>
-                  <dd>{show(s.refundsOwedMinor, s.currency)}</dd>
-                </div>
-                <div>
-                  <dt className="text-fg-muted">Fees on sales paid at the venue</dt>
-                  <dd>{show(s.feesOwedMinor, s.currency)}</dd>
-                </div>
-                <div>
-                  <dt className="text-fg-muted">Paid back so far</dt>
-                  <dd>{show(s.recoveredMinor, s.currency)}</dd>
-                </div>
-                <div>
-                  <dt className="text-fg-muted">Pays back</dt>
-                  <dd>
+            <Fragment key={`${s.orgId}-${s.currency}`}>
+              <tr>
+                <Cell>{s.organization}</Cell>
+                <Cell>{show(s.refundsOwedMinor + s.feesOwedMinor, s.currency)}</Cell>
+                <Cell>
+                  <span className="text-fg-muted">{show(s.refundsOwedMinor, s.currency)}</span>
+                </Cell>
+                <Cell>
+                  <span className="text-fg-muted">{show(s.feesOwedMinor, s.currency)}</span>
+                </Cell>
+                <Cell>
+                  <span className="text-fg-muted">{show(s.recoveredMinor, s.currency)}</span>
+                </Cell>
+                <Cell>
+                  <span className="text-fg-muted">
                     {modeText[s.mode] ?? s.mode}
                     {s.mode === "SPLIT_TOP_UP" && `, up to ${s.capBps / 100} % of a payment`}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-fg-muted">Most funded in refunds</dt>
-                  <dd>
-                    {show(s.exposureCapMinor, s.currency)}
+                  </span>
+                  <span className="bv-type-caption block text-fg-muted">
+                    Most funded in refunds: {show(s.exposureCapMinor, s.currency)}
                     {!s.exposureCapSet && " (Beavent's own limit)"}
-                  </dd>
-                </div>
-              </dl>
+                  </span>
+                </Cell>
+              </tr>
               {acting && (
-                <div className="flex flex-col gap-2">
-                  <details className="text-sm">
-                    <summary className="cursor-pointer font-semibold text-primary">
-                      Record a transfer
-                    </summary>
-                    <div className="mt-3 max-w-xl">
-                      <TransferForm orgId={s.orgId} currency={s.currency} />
+                <tr>
+                  <td colSpan={6} className="px-4 pb-4">
+                    <div className="flex flex-col gap-2">
+                      <details>
+                        <summary className="bv-type-label-strong cursor-pointer text-primary">
+                          Record a transfer
+                        </summary>
+                        <div className="mt-3 max-w-xl">
+                          <TransferForm orgId={s.orgId} currency={s.currency} />
+                        </div>
+                      </details>
+                      <details>
+                        <summary className="bv-type-label-strong cursor-pointer text-primary">
+                          Change terms
+                        </summary>
+                        <div className="mt-3 max-w-xl">
+                          <TermsForm
+                            orgId={s.orgId}
+                            currency={s.currency}
+                            mode={s.mode}
+                            capBps={s.capBps}
+                            limit={s.exposureCapMinor}
+                            limitSet={s.exposureCapSet}
+                          />
+                        </div>
+                      </details>
                     </div>
-                  </details>
-                  <details className="text-sm">
-                    <summary className="cursor-pointer font-semibold text-primary">
-                      Change terms
-                    </summary>
-                    <div className="mt-3 max-w-xl">
-                      <TermsForm
-                        orgId={s.orgId}
-                        currency={s.currency}
-                        mode={s.mode}
-                        capBps={s.capBps}
-                        limit={s.exposureCapMinor}
-                        limitSet={s.exposureCapSet}
-                      />
-                    </div>
-                  </details>
-                </div>
+                  </td>
+                </tr>
               )}
-            </li>
+            </Fragment>
           ))}
-        </ul>
+        </Table>
       )}
     </>
   );

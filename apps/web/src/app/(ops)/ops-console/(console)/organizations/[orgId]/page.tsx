@@ -22,19 +22,21 @@ export default async function OrganizationPage({
           </>
         }
       />
-      <dl className="mb-8 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-2 text-sm">
-        <dt className="text-fg-muted">Owner</dt>
-        <dd>{view.owner ? `${view.owner.displayName ?? "—"} · ${view.owner.phone ?? ""}` : "—"}</dd>
-        <dt className="text-fg-muted">Team members</dt>
-        <dd>{view.memberCount}</dd>
-        <dt className="text-fg-muted">Locations</dt>
-        <dd>{view.locationCount}</dd>
-        <dt className="text-fg-muted">Capabilities</dt>
-        <dd>{view.capabilities.join(", ") || "—"}</dd>
-        <dt className="text-fg-muted">Created</dt>
-        <dd>{formatInstant(o.createdAt)}</dd>
+      <dl className="mb-8 flex flex-wrap gap-x-10 gap-y-4">
+        {[
+          ["Owner", view.owner ? `${view.owner.displayName ?? "—"}` : "—"],
+          ["Team members", String(view.memberCount)],
+          ["Locations", String(view.locationCount)],
+          ["Capabilities", view.capabilities.join(", ") || "—"],
+          ["Created", formatInstant(o.createdAt)],
+        ].map(([label, value]) => (
+          <div key={label} className="flex flex-col gap-0.5">
+            <dt className="bv-type-caption text-fg-muted">{label}</dt>
+            <dd className="bv-type-body font-semibold">{value}</dd>
+          </div>
+        ))}
       </dl>
-      <h2 className="mb-2 font-medium">Legal entities</h2>
+      <h2 className="bv-type-title2 mb-3">Legal entities</h2>
       {view.legalEntities.length === 0 ? (
         <Empty>None yet.</Empty>
       ) : (
@@ -52,7 +54,7 @@ export default async function OrganizationPage({
           ))}
         </Table>
       )}
-      <h2 className="mt-8 mb-2 font-medium">Verification cases</h2>
+      <h2 className="bv-type-title2 mt-8 mb-3">Verification cases</h2>
       {view.verificationCases.length === 0 ? (
         <Empty>None submitted.</Empty>
       ) : (
@@ -60,7 +62,10 @@ export default async function OrganizationPage({
           {view.verificationCases.map((c) => (
             <tr key={c.id}>
               <Cell>
-                <Link href={adminPath(`/verification/${c.id}`)} className="text-primary underline">
+                <Link
+                  href={adminPath(`/verification/${c.id}`)}
+                  className="text-primary hover:underline"
+                >
                   {c.subject}
                 </Link>
               </Cell>
@@ -73,11 +78,11 @@ export default async function OrganizationPage({
           ))}
         </Table>
       )}
-      <h2 className="mt-8 mb-2 font-medium">
+      <h2 className="bv-type-title2 mt-8 mb-3">
         Recent activity{" "}
         <Link
           href={adminPath(`/audit?orgId=${orgId}`)}
-          className="text-sm font-normal text-primary underline"
+          className="bv-type-label ms-3 text-primary hover:underline"
         >
           full audit log
         </Link>

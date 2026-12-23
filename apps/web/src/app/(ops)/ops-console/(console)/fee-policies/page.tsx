@@ -1,4 +1,5 @@
-import { Empty, PageTitle } from "@/components/ops/ui";
+import { Fragment } from "react";
+import { Cell, Empty, PageTitle, Table } from "@/components/ops/ui";
 import { ConfirmPanel } from "@/components/ops/ConfirmPanel";
 import { hasStepUp, staffApi, unwrap } from "@/lib/ops/session";
 import { PolicyForm } from "./PolicyForm";
@@ -34,43 +35,49 @@ export default async function FeePoliciesPage() {
       {markets.length === 0 ? (
         <Empty>No market has a policy.</Empty>
       ) : (
-        markets.map((market) => (
-          <section key={market} className="mb-8">
-            <h2 className="bv-type-title2 mb-3">{market}</h2>
-            <ul className="divide-y divide-border border-y border-border">
-              {policies
-                .filter((p) => p.marketCode === market)
-                .map((p) => (
-                  <li key={p.cause} className="flex flex-col gap-2 py-3">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p>{causeText[p.cause] ?? p.cause}</p>
-                      <p className="font-semibold">
+        <Table head={["Market", "When", "How much of the fee goes back"]}>
+          {markets.flatMap((market) =>
+            policies
+              .filter((p) => p.marketCode === market)
+              .map((p) => (
+                <Fragment key={`${market}-${p.cause}`}>
+                  <tr>
+                    <Cell>{market}</Cell>
+                    <Cell>
+                      <span className="text-fg-muted">{causeText[p.cause] ?? p.cause}</span>
+                    </Cell>
+                    <Cell>
+                      <span className="text-fg-muted">
                         {p.returnedBps === 10_000
                           ? "All of it goes back"
                           : p.returnedBps === 0
                             ? "Beavent keeps it"
                             : `${p.returnedBps / 100} % goes back`}
-                      </p>
-                    </div>
-                    {acting && (
-                      <details className="text-sm">
-                        <summary className="cursor-pointer font-semibold text-primary">
-                          Change
-                        </summary>
-                        <div className="mt-3 max-w-xl">
-                          <PolicyForm
-                            marketCode={market}
-                            cause={p.cause}
-                            percent={p.returnedBps / 100}
-                          />
-                        </div>
-                      </details>
-                    )}
-                  </li>
-                ))}
-            </ul>
-          </section>
-        ))
+                      </span>
+                    </Cell>
+                  </tr>
+                  {acting && (
+                    <tr>
+                      <td colSpan={3} className="px-4 pb-4">
+                        <details>
+                          <summary className="bv-type-label-strong cursor-pointer text-primary">
+                            Change
+                          </summary>
+                          <div className="mt-3 max-w-xl rounded-xl border border-border bg-surface-raised p-6">
+                            <PolicyForm
+                              marketCode={market}
+                              cause={p.cause}
+                              percent={p.returnedBps / 100}
+                            />
+                          </div>
+                        </details>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              )),
+          )}
+        </Table>
       )}
     </>
   );
