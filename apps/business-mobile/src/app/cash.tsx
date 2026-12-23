@@ -17,6 +17,8 @@ export default function CashScreen() {
   const zone = workspace.state === "ready" ? workspace.location.timezone : "Africa/Addis_Ababa";
   const range = useRange(zone);
   const time = (iso: string) => range(iso).primary;
+  const dualTime = (iso: string) =>
+    [range(iso).primary, range(iso).secondary].filter(Boolean).join(" · ");
 
   const [state, load] = useLoaded(
     useCallback(async (): Promise<State | "error" | null> => {
@@ -84,6 +86,7 @@ export default function CashScreen() {
         history={state.history}
         actions={actions}
         time={time}
+        dualTime={dualTime}
         onChanged={load}
       />
     </Screen>

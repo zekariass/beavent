@@ -1,5 +1,14 @@
 import type { Schemas } from "@beavent/api-client";
-import { Banner, Button, Divider, EmptyState, Screen, SkeletonRows, useApp } from "@beavent/native";
+import {
+  Banner,
+  Button,
+  Divider,
+  EmptyState,
+  Screen,
+  SkeletonRows,
+  Text,
+  useApp,
+} from "@beavent/native";
 import { Stack } from "expo-router";
 import { useCallback } from "react";
 import { View } from "react-native";
@@ -42,16 +51,22 @@ export default function RefundRequestsScreen() {
     <Screen edges={[]}>
       {title}
       {items.length === 0 ? (
-        <EmptyState title={t("refundRequests.empty")} />
+        <EmptyState icon="refresh" title={t("refundRequests.empty")} />
       ) : (
-        <View>
-          {items.map((item, k) => (
-            <View key={item.id}>
-              {k > 0 && <Divider inset={0} />}
-              <RequestRow orgId={workspace.orgId} item={item} onAnswered={reload} />
-            </View>
-          ))}
-        </View>
+        <>
+          <Text role="body" tone="muted">
+            {t("refundRequests.intro")}
+          </Text>
+          <View>
+            {items.map((item, k) => (
+              <View key={item.id}>
+                {k > 0 && <Divider inset={0} />}
+                <RequestRow orgId={workspace.orgId} item={item} onAnswered={reload} />
+              </View>
+            ))}
+            <Divider inset={0} />
+          </View>
+        </>
       )}
     </Screen>
   );

@@ -1,19 +1,12 @@
-import {
-  Button,
-  Group,
-  ListRow,
-  PreferencesSections,
-  Screen,
-  ScreenTitle,
-  SignInPanel,
-  SignedInSummary,
-  useApp,
-} from "@beavent/native";
+import { Button, Screen, ScreenTitle, SignInPanel, Skeleton, Text, useApp } from "@beavent/native";
+import { space } from "@beavent/ui";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { useAccess } from "@/access/provider";
+import { PreferencesRows } from "@/components/preferences";
+import { Row, Rows } from "@/components/rows";
 import { useWorkspace } from "@/hooks/use-workspace";
 
 /** More (B-5): who is signed in, "My schedule", display preferences, sign out. Customers and messages join later. */
@@ -32,6 +25,19 @@ export default function MoreScreen() {
     access.state === "ready" && (access.doorEvents.length > 0 || access.assignments.length > 0);
   // How many refund requests wait for an answer (only those who may answer them are told).
   const [waiting, setWaiting] = useState<{ count: number } | null>(null);
+  // Who is signed in: name and phone or email from `/v1/me`.
+  const [who, setWho] = useState<{ name?: string; contact?: string } | null>(null);
+  useEffect(() => {
+    if (!signedIn) return;
+    let cancelled = false;
+    void app.api.GET("/v1/me").then(({ data }) => {
+      if (cancelled || !data) return;
+      setWho({ name: data.displayName ?? data.firstName, contact: data.phone ?? data.email });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [signedIn, app.api]);
   useEffect(() => {
     if (workspace.state !== "ready") return;
     let cancelled = false;
@@ -47,40 +53,62 @@ export default function MoreScreen() {
   }, [app.api, workspace]);
   return (
     <Screen inTabs>
-      <ScreenTitle>{t("nav.more")}</ScreenTitle>
+      <View style={{ gap: space[3] }}>
+        <ScreenTitle>{t("nav.more")}</ScreenTitle>
+        {signedIn ? (
+          <View style={{ gap: space[1] }}>
+            {who ? (
+              <>
+                <Text role="title1">{who.name ?? t("account.signedIn")}</Text>
+                <Text role="bodySmall" tone="muted" numeric>
+                  {[who.contact, workspace.state === "ready" ? workspace.orgName : null]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </Text>
+              </>
+            ) : (
+              <Skeleton width="50%" height={24} />
+            )}
+          </View>
+        ) : null}
+      </View>
       {signedIn === false && <SignInPanel />}
-      <SignedInSummary />
       {signedIn ? (
-        <Group>
-          <ListRow
+        <Rows>
+          <Row
             title={t("mobile.more.mySchedule")}
+            subtitle={t("mobile.more.myScheduleHint")}
             chevron
             onPress={() => router.push("/schedule")}
           />
           {doorEvents ? (
-            <ListRow
+            <Row
               title={t("door.mine.title")}
+              trailing={access.state === "ready" ? String(access.doorEvents.length) : undefined}
               chevron
               onPress={() => router.push("/door/events")}
             />
           ) : null}
           {organizes ? (
-            <ListRow title={t("events.app.title")} chevron onPress={() => router.push("/events")} />
+            <Row
+              title={t("events.app.title")}
+              subtitle={t("mobile.more.eventsHint")}
+              chevron
+              onPress={() => router.push("/events")}
+            />
           ) : null}
           {waiting ? (
-            <ListRow
-              title={
-                waiting.count > 0
-                  ? `${t("refundRequests.title")} (${waiting.count})`
-                  : t("refundRequests.title")
-              }
+            <Row
+              title={t("refundRequests.title")}
+              trailing={waiting.count > 0 ? String(waiting.count) : undefined}
+              trailingTone="primary"
               chevron
               onPress={() => router.push("/refund-requests")}
             />
           ) : null}
-        </Group>
+        </Rows>
       ) : null}
-      <PreferencesSections />
+      <PreferencesRows />
       {signedIn && (
         <View style={{ alignItems: "center" }}>
           <Button
