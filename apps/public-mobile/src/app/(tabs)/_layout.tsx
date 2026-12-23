@@ -2,9 +2,17 @@ import { BeaventTabs, type TabSpec } from "@beavent/native";
 
 /** Consumer tabs: Explore · Saved · Bookings · Account (MARKETPLACE_NAVIGATION.md §2.4). */
 const TABS: readonly TabSpec[] = [
-  { name: "index", label: "nav.explore", href: "/", sf: "magnifyingglass", md: "search" },
+  {
+    name: "index",
+    icon: "compass",
+    label: "nav.explore",
+    href: "/",
+    sf: "magnifyingglass",
+    md: "search",
+  },
   {
     name: "saved",
+    icon: "heart",
     label: "nav.saved",
     href: "/saved",
     sf: { default: "heart", selected: "heart.fill" },
@@ -12,6 +20,7 @@ const TABS: readonly TabSpec[] = [
   },
   {
     name: "bookings",
+    icon: "calendarDays",
     label: "nav.bookings",
     href: "/bookings",
     sf: "calendar",
@@ -19,6 +28,7 @@ const TABS: readonly TabSpec[] = [
   },
   {
     name: "account",
+    icon: "user",
     label: "nav.account",
     href: "/account",
     sf: { default: "person.crop.circle", selected: "person.crop.circle.fill" },

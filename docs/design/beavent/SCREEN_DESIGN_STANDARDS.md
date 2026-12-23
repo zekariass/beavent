@@ -83,7 +83,7 @@ Never: card inside a card; a card around a whole section; a card containing a si
 2. **Numbers right, words left.** Prices, quantities and totals align to the trailing edge in rows and summaries; tabular figures keep columns aligned.
 3. **One primary button per screen** (sticky bar or sheet footer). Secondary actions are `secondary`/`tertiary` and visually lighter.
 4. **Facts as sentences.** MetaLine (`a · b · c`) instead of badges or icon rows. Maximum 4 facts per MetaLine, 2 lines.
-5. **One status label per card/row**, one Banner per screen region, one gold accent per screen.
+5. **One status label per card/row**, one Banner per screen region, one champagne accent per screen, one gradient button per screen.
 6. **Images earn their place.** Images appear where they help choose (venues, events, work photos, professionals). No decorative imagery, no icons as illustrations.
 7. **Repetition is fine, monotony is not.** Feed rails, result rows and detail sections are different templates on purpose; don't build every screen as "title + list of cards".
 8. **Above the fold (360 × 640):**
@@ -145,7 +145,7 @@ Run before requesting review; paste the checklist into the pull request with scr
 - [ ] No hex colours, raw font sizes or off-scale spacing in the diff (only tokens).
 - [ ] Every element is a documented component (or the component was added to COMPONENT_GUIDELINES first).
 - [ ] One primary button; one display text; ≤ 3 hierarchy levels per viewport.
-- [ ] No cards where rows belong; no border + shadow; no gradients; no badge rows; no decorative icons.
+- [ ] No cards where rows belong; no border + shadow; no gradient outside the brand moments (one gradient button, active tab pill, brand bands; never a gradient button on a gradient band); no badge rows; no decorative icons.
 
 **Content**
 - [ ] All strings come from `@beavent/i18n` (am and en present; om falls back).

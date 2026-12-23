@@ -1,5 +1,6 @@
-import { radius, size as sizes, space, type ColorToken } from "@beavent/ui";
-import { ActivityIndicator, Pressable, View, type PressableProps } from "react-native";
+import { gradient, radius, size as sizes, space, type ColorToken } from "@beavent/ui";
+import { LinearGradient } from "expo-linear-gradient";
+import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } from "react-native";
 
 import { useApp } from "../app-context";
 
@@ -11,16 +12,29 @@ export type ButtonSize = "lg" | "md" | "sm";
 
 const FILL: Record<
   ButtonVariant,
-  { rest?: ColorToken; pressed?: ColorToken; label: TextTone; spinner: ColorToken }
+  {
+    rest?: ColorToken;
+    pressed?: ColorToken;
+    border?: ColorToken;
+    label: TextTone;
+    spinner: ColorToken;
+  }
 > = {
-  primary: { rest: "primary", pressed: "primaryPressed", label: "onPrimary", spinner: "onPrimary" },
-  secondary: { rest: "surface", pressed: "surfacePressed", label: "default", spinner: "text" },
-  tertiary: { pressed: "surfacePressed", label: "primary", spinner: "primary" },
+  // Primary is the brand gradient (drawn separately); `pressed` is only the fallback when the gradient is off.
+  primary: { label: "onGradient", spinner: "onGradient" },
+  secondary: {
+    rest: "surfaceRaised",
+    pressed: "surfacePressed",
+    border: "borderStrong",
+    label: "default",
+    spinner: "text",
+  },
+  tertiary: { pressed: "primarySubtle", label: "primary", spinner: "primary" },
   destructive: { rest: "danger", pressed: "danger", label: "onDanger", spinner: "onDanger" },
-  destructiveTertiary: { pressed: "surfacePressed", label: "danger", spinner: "danger" },
+  destructiveTertiary: { pressed: "dangerSubtle", label: "danger", spinner: "danger" },
 };
 
-const PADDING: Record<ButtonSize, number> = { lg: space[5], md: space[4], sm: space[3] };
+const PADDING: Record<ButtonSize, number> = { lg: space[6], md: space[5], sm: space[4] };
 
 export type ButtonProps = Omit<PressableProps, "children" | "style"> & {
   label: string;
@@ -32,8 +46,10 @@ export type ButtonProps = Omit<PressableProps, "children" | "style"> & {
 };
 
 /**
- * Buttons (COMPONENT_GUIDELINES.md §3.1): one `primary` per screen; label is a verb phrase. Loading keeps the width
- * and disables the button; disabled uses the surface fill with subtle text.
+ * Buttons (Figma Components › Buttons): `primary` is the brand gradient with white text — one per screen, and never on a
+ * gradient band (use `secondary` there); `secondary` is an outlined raised button; `tertiary` is text in the primary
+ * colour; `destructive` is danger-filled. Label is a verb phrase. Loading keeps the width and disables the button;
+ * disabled uses the pressed fill with subtle text.
  */
 export function Button({
   label,
@@ -48,6 +64,7 @@ export function Button({
   const spec = FILL[variant];
   const inactive = disabled || loading;
   const height = sizes.button[size];
+  const gradientFill = variant === "primary" && !disabled;
   return (
     <Pressable
       accessibilityRole="button"
@@ -58,21 +75,36 @@ export function Button({
       style={({ pressed }) => ({
         minHeight: height,
         paddingHorizontal: PADDING[size],
-        borderRadius: radius.lg,
+        borderRadius: size === "sm" ? radius.md : radius.lg,
         alignItems: "center",
         justifyContent: "center",
         alignSelf: block ? "stretch" : "flex-start",
-        backgroundColor:
-          disabled && spec.rest
-            ? colors.surface
+        overflow: "hidden",
+        borderWidth: !disabled && spec.border ? 1 : 0,
+        borderColor: spec.border ? colors[spec.border] : undefined,
+        backgroundColor: disabled
+          ? variant === "tertiary" || variant === "destructiveTertiary"
+            ? "transparent"
+            : colors.surfacePressed
+          : gradientFill
+            ? "transparent"
             : pressed && spec.pressed
               ? colors[spec.pressed]
               : spec.rest
                 ? colors[spec.rest]
                 : "transparent",
-        opacity: variant === "destructive" && pressed ? 0.85 : 1,
+        opacity: (variant === "destructive" || gradientFill) && pressed ? 0.88 : 1,
       })}
     >
+      {gradientFill && (
+        <LinearGradient
+          colors={gradient.colors}
+          locations={gradient.locations}
+          start={gradient.horizontal.start}
+          end={gradient.horizontal.end}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
       <View style={{ opacity: loading ? 0 : 1 }}>
         <Text
           role={size === "sm" ? "labelStrong" : "buttonLarge"}

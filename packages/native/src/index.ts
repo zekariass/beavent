@@ -17,7 +17,13 @@ export {
 } from "./auth-problems";
 export { checkEmail, isPhone, normalizePhone, type EmailCheck } from "./contact";
 export { clockText, useSecondsUntil } from "./hooks/use-countdown";
-export { ETHIOPIC_FAMILY, ETHIOPIC_FONT_FILES } from "./constants/fonts";
+export {
+  ETHIOPIC_FAMILY,
+  ETHIOPIC_FONT_FILES,
+  FONT_FILES,
+  LATIN_FONT_FILES,
+  latinFamily,
+} from "./constants/fonts";
 export { TAB_BAR_INSET } from "./constants/layout";
 export { useColorScheme } from "./hooks/use-color-scheme";
 export { useBeaventShell } from "./shell";

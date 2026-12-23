@@ -83,19 +83,21 @@ Show what the decision needs and no more: a venue row shows name, rating, area/l
 *Rules out:* badge rows, icon-per-fact rows, "NEW!" stickers, dashboards on consumer screens.
 
 ### P8. Respect the platform
-Native tabs (`expo-router/native-tabs`, already in use), native back gestures, system font scale, system dark mode, platform symbols via `expo-symbols`. Beavent's identity lives in colour, type, spacing and content — not in re-implementing platform controls.
-*Rules out:* custom tab bars on mobile, hijacked back gestures, custom fonts for Latin text on mobile (see [DESIGN_TOKENS.md §3](DESIGN_TOKENS.md#3-typography)).
+Native back gestures, system font scale, system dark mode, safe areas, the system keyboard and share sheet. Beavent's identity lives in colour, type, spacing, the tab bar and content — not in re-implementing platform behaviour. *Updated 23 Dec 2026:* the tab bar is drawn by Beavent (a gradient pill behind the active icon) because that is the signature of the Jacaranda identity; everything about how it navigates stays standard.
+*Rules out:* hijacked back gestures, custom scroll physics, custom pickers where the system has one people know.
 
 ## 4. Visual direction
 
-**Name of the direction:** *Warm canvas, emerald ink, Adey gold.*
+**Name of the direction:** *Jacaranda: ivory canvas, violet gradient, champagne accent.* Chosen by the owner on 23 Dec 2026 from the Figma file "Beavent — Product design" (key `ttcEyPmF5esNsfsCeNl0s0`); it replaces the earlier *Warm canvas, emerald ink, Adey gold* (DD1, 19 Nov 2026). The jacaranda is the purple-blooming street tree of Addis Ababa; the identity is that colour on warm ivory paper.
 
-- **Warm canvas.** White pages with a warm off-white surface (`#F5F4F1`) for grouped content and fields; warm greys for secondary text. Warmth reads as hospitality and keeps photography of skin tones and hair looking natural (cool grey frames make warm photography look muddy).
-- **Emerald ink** (`#0B6B53` light / `#5CC8A1` dark) is the single brand colour: primary buttons, selected states, links, focus, the active tab. It is deliberately **not** violet (Fresha's territory and the current provisional `#5b3fd9`) and **not** orange (Eventbrite's). Deep green reads as calm, premium and trustworthy — appropriate for a product that handles people's money and appointments — and has strong contrast with white in both directions (6.5:1).
-- **Adey gold** (`#F0B323`) — named after the *Adey Abeba*, the yellow Meskel daisy that marks the Ethiopian New Year — is the accent. It is used sparingly: rating stars, the brand mark, and at most one highlight per screen (e.g. the "Next up" marker in Bookings). Never for text on white (1.9:1); text placed on gold is ink.
-- **Photography first.** Venue photos at 3:2, event covers at 2:1, people as circles. No stock imagery, no illustrations of people, no emoji in UI chrome.
-- **Typography.** Platform system font for Latin on mobile (SF Pro / Roboto), Noto Sans for Latin on web (already loaded), Noto Sans Ethiopic for Ge'ez everywhere. A compact scale (28 / 22 / 18 / 16 / 14 / 12); the largest size appears once per screen at most. Weights 400 / 500 / 600 only. Tabular figures for prices, times and counts.
-- **Shape.** 12 px radius for buttons, inputs and images; full pills for chips and avatars; 16 px top corners on sheets. Hairline dividers between rows instead of cards around rows.
+- **Ivory canvas.** Warm ivory pages (`#FBF8F4`, dark `#14100E`) with a slightly deeper `surface` (`#F3EDE6`) for grouped content, fields and skeletons, and white `surfaceRaised` for sheets, bars and fields. Warmth reads as hospitality and keeps photography of skin tones and hair looking natural.
+- **Violet primary.** `primary` (`#6E2FB3` light / `#C3A6FF` dark) is for links, selection, focus, toggles and text actions. It is a solid colour, never a fill behind long text.
+- **The brand gradient** (`#4B2AAD` → `#8A36B8` → `#C2367F`, left to right; a diagonal variant for bands) is the identity's signature and is **rationed**: the one main button of a screen, the active tab pill, featured and event bands, the logo and the app icon. Everything on the gradient is white (`onGradient`). **Never a gradient button on a gradient band** (use the secondary button there), **at most one gradient button per screen**, no gradient text, no gradient backgrounds for ordinary content, no gradient borders. It is the same in light and dark.
+- **Champagne accent** (`accent` `#C9A15A`, dark `#D9B46E`) at most once per screen: a rating star, a "Next up" mark. Never text on the canvas; text on champagne is ink. **Midnight** (`#1A1B2E`) is the supporting dark for the admin sidebar and dark bands.
+- **Photography first.** Venue photos at 3:2, event covers at 2:1, people as circles. Free, properly credited photos (Figma page "Photo credits"); no stock-looking imagery, no illustrations of people, no emoji in UI chrome.
+- **Typography.** **Fraunces** SemiBold for `display` and `headline` (the words that name a screen) and **Instrument Sans** for everything else; Noto Sans Ethiopic for Ge'ez everywhere. Mobile scale 32 / 24 / 20 / 17 / 16 / 15 / 14 / 13 / 12; display type is at most 32 px in the apps (the web landing hero alone is 64 px, web headings 44 px). Weights 400 / 500 / 600 only. Tabular figures for prices, times and counts.
+- **Shape.** Radii 4 / 6 / 10 / 14 / 20 / full: 14 px for large buttons, 10 px for inputs, chips are pills, 20 px top corners on sheets. Hairline dividers between rows instead of cards around rows. Elevation is three soft shadow levels for things that float, never together with a border.
+- **Icons.** Lucide, 1.75 px stroke, one set on every platform.
 
 ### What makes it recognisably Beavent (and not a Fresha or Eventbrite clone)
 
@@ -105,7 +107,7 @@ Native tabs (`expo-router/native-tabs`, already in use), native back gestures, s
 | Landmark-first addresses (`Behind Edna Mall, 2nd gate · Bole`) | Venue header, appointment detail, at-home booking |
 | One Bookings tab that interleaves appointments and tickets on one timeline | Bookings tab ([MARKETPLACE_NAVIGATION.md §5.4](MARKETPLACE_NAVIGATION.md#54-c-4-bookings)) |
 | The "approve on your phone" payment wait, designed as a first-class screen (mobile money push via Chapa) | Shared checkout ([MARKETPLACE_NAVIGATION.md §5.7](MARKETPLACE_NAVIGATION.md#57-c-7-payment-and-payment-waiting)) |
-| Emerald actions on a warm canvas, gold used once | Everywhere |
+| One violet gradient button per screen on an ivory canvas, champagne used once | Everywhere |
 | Offline-ready ticket with a short SMS serial under the QR | Ticket pass ([EVENTS_MARKETPLACE_DESIGN.md E-11](EVENTS_MARKETPLACE_DESIGN.md#e-11-ticket-pass-qr)) |
 
 ## 5. Anti-patterns (banned unless a doc in this folder makes an exception)
@@ -115,12 +117,12 @@ These are the failure modes typical of generated UI. Each has a concrete replace
 | Don't | Do instead |
 |---|---|
 | Wrap every group of content in a card with a border and a shadow | Use sections separated by 32 dp of space and a title; use rows with hairline dividers. Cards are only for tappable objects with an image (venue, event) — [SCREEN_DESIGN_STANDARDS.md §3](SCREEN_DESIGN_STANDARDS.md#3-when-to-use-a-card) |
-| Gradients (backgrounds, buttons, text) | Solid tokens. The only permitted gradient is the 0→48 % black scrim at the bottom of a photo to keep overlaid controls legible |
+| Gradients outside the brand moments (backgrounds of content, text, borders, a second gradient button, a gradient button on a gradient band) | Solid tokens. The brand gradient is for the one main button, the active tab pill, featured and event bands, the logo and the app icon. The other permitted gradient is the black scrim at the bottom of a photo that keeps overlaid controls legible |
 | Shadows on resting content | Elevation only for things that float: sheets, dialogs, the sticky action bar while content scrolls under it, toasts |
 | Badges for every attribute | Facts as a `·`-separated sentence; one status label per card, only if actionable |
 | An icon before every label | Icons only in navigation, in icon-only buttons (with an accessible label), and where they replace a word users already know (back, close, share, save, search, map) |
 | A hero banner with a headline on the home screen | Search first, then content. Headline copy belongs on the web landing page, not the app |
-| Section titles at 24–32 px | Section titles are `title2` (18 px). `display` (28 px) is for the one name/headline that defines a screen |
+| Section titles at 24–32 px | Section titles are `title2` (17 px). `display` (Fraunces 32 px) is for the one name or screen title that defines a screen; the apps never go larger |
 | Every screen the same "header + cards list" | Use the screen template that fits the job ([SCREEN_DESIGN_STANDARDS.md §2](SCREEN_DESIGN_STANDARDS.md#2-screen-templates)) |
 | Dashboards (KPI tiles, charts) on consumer screens | Consumer screens show plans and places. Charts belong to the partner portal |
 | Emoji, exclamation marks and "Oops!" in copy | Plain, warm, specific copy: what happened, what to do |
@@ -196,7 +198,7 @@ Numbered so other docs and pull requests can cite them.
 
 | # | Decision | Rationale |
 |---|---|---|
-| DD1 | **Emerald primary + Adey gold accent on a warm neutral canvas** (§4). Token *names* unchanged; values replaced. | Distinct from both benchmarks; accessible in both themes; calm and trustworthy for money and time. |
+| DD1 | **Jacaranda: violet brand gradient (rationed), solid violet primary and champagne accent on an ivory canvas** (§4). Replaces the emerald + Adey gold decision of 19 Nov 2026 (owner, 23 Dec 2026). Token *names* unchanged; values replaced; new tokens added (`gradient*`, `onGradient`, `midnight`, `inverse`, `accentSubtle`, aliases `raised`, `pressed`, `fgSubtle`, `imageOverlay`). | The owner chose it from the redesigned Figma file. Every text-on-colour pair is tested (white on each gradient stop ≥ 4.5:1); the gradient is rationed so the product still reads calm for money and time. |
 | DD2 | **Four consumer tabs at pilot — Explore · Saved · Bookings · Account — with Inbox added as a fifth when messaging ships.** Bookings holds appointments *and* tickets on one timeline. **Explore, Search and Saved are scoped, Beauty · Events, and the two are never mixed: there is no "All" scope (owner decision, 3 Dec 2026).** | One product (D1, doc 02 §3.9); the existing `nav.*` keys anticipate it. Reasoning and alternatives in [MARKETPLACE_NAVIGATION.md §2](MARKETPLACE_NAVIGATION.md#2-bottom-navigation-recommendation). |
 | DD3 | **Detail screens and flows cover the tab bar**; tab roots and result lists show it. | A detail screen's sticky action bar and a tab bar must never stack. |
 | DD4 | **Booking flow = full-screen modal stack**: Services → Professional → Time → Review → (Pay) → Confirmation. Steps are skipped when they have only one answer. | Fresha-proven sequence; skipping keeps independents (one professional) to three steps. |
@@ -206,7 +208,7 @@ Numbered so other docs and pull requests can cite them.
 | DD8 | **No uppercase, no letter-spacing as hierarchy.** | Ge'ez has no case (P4). |
 | DD9 | **Cards only for image-led tappable objects; rows with dividers for everything else.** | Calm density (P3, P7). |
 | DD10 | **Sign-in is inline at the moment it is needed** (save, confirm booking, checkout), as a sheet; browsing is never gated. | Phone OTP is light enough to feel like a guest step; keeps discovery open for direct-link arrivals. |
-| DD11 | **System font for Latin on mobile; Noto Sans Ethiopic for Ge'ez everywhere; Noto Sans for Latin on web.** | Keeps app size and cold start down (budget), keeps Ge'ez consistent. |
+| DD11 | **Fraunces (display, headline) and Instrument Sans (everything else) for Latin on mobile and web; Noto Sans Ethiopic for Ge'ez everywhere.** *Revised 23 Dec 2026; was: system font on mobile.* | Part of the Jacaranda identity. Open-licence Google fonts (`@expo-google-fonts/*` on mobile, `next/font/google` on web); only the weights in use are bundled; the bundle check stays in CI. Ge'ez keeps its own font because neither Latin face has Ethiopic glyphs. |
 | DD12 | **A rail needs at least 3 items or it becomes part of a list.** | Pilot inventory is small (10–20 businesses, 3–5 organizers, doc 07 §10.1); one-card rails look broken. |
 | DD13 | **Business is its own app with its own tab set** (Schedule · Calendar · Check-in · Sales · More, filtered by capability; today Schedule and More). *Revised 24 Nov 2026 (D20): originally Business mode swapped the consumer app's tab bar.* | Clear mental model: you are either buying (`public-mobile`) or working (`business-mobile`); same split as Fresha and Eventbrite. |
 | DD14 | **RN components shared by both mobile apps live in `packages/native` (`@beavent/native`), consumer-only ones in `apps/public-mobile/src/components/`; web components in each Next.js app until a shared-components decision is made.** `packages/ui` stays tokens + pure helpers. | No new dependencies in `packages/ui` (it has no React); avoids a premature cross-platform abstraction. |
@@ -217,7 +219,7 @@ Decisions this documentation cannot make alone. Each blocks the screens noted.
 
 | # | Question | Blocks | Recommendation |
 |---|---|---|---|
-| Q1 | Approve the visual direction (DD1) and commission a logo/wordmark, app icon and splash | Store builds (Stage 9), all screens' final polish | Approve the palette now so screens can be built; brand mark can follow |
+| Q1 | ~~Approve the visual direction (DD1)~~ **Approved 23 Dec 2026 (Jacaranda).** Commission a logo/wordmark, app icon and splash | Store builds (Stage 9), all screens' final polish | Approve the palette now so screens can be built; brand mark can follow |
 | Q2 | Amharic (and Afaan Oromo) label for the unified **Bookings** tab. The current `am` string `ቀጠሮዎች` means *appointments* only | Tab bar | Native-speaking editor to choose a word covering appointments and tickets |
 | Q3 | Map library for mobile (`expo-maps` or `react-native-maps`) and a web map provider; quality of Ethiopian map data | Results map (S-03, E-03), venue location preview | Decide before Stage 8; until then use a static "Open in maps" link |
 | Q4 | Bundle Noto Sans Ethiopic on iOS (consistent glyphs, adds app size) or rely on Kefa | Typography consistency on iOS | Bundle it; measure against the 25 MB download budget |
@@ -234,10 +236,22 @@ Decisions this documentation cannot make alone. Each blocks the screens noted.
 
 | # | Decision |
 |---|---|
-| Q1 | **Placeholder logo** until a real one is designed: the plain emerald "b" mark (app icon, splash, adaptive icon, favicons). Replace the image files only; no other code depends on them |
+| Q1 | **Placeholder logo** until a real one is designed: the plain "b" mark (app icon, splash, adaptive icon, favicons; being redrawn on the brand gradient with the Jacaranda identity, 23 Dec 2026). Replace the image files only; no other code depends on them |
 | Q2 | The Amharic UI uses the **English word "Bookings"** for the tab (`nav.bookings` in `am.ts`) until a native term covering appointments and tickets is chosen |
 | Q3, Q8 | **Dependencies approved:** map library, `expo-brightness`, `expo-haptics`, `expo-camera`. Chosen packages: `expo-maps` (~58.0.11) for mobile maps (Expo-first rule in `apps/public-mobile/AGENTS.md`), MapLibre GL JS for web maps (tile provider still to choose), `expo-brightness` (~58.0.3) for the ticket pass, `expo-camera` (~58.0.14) for check-in. `expo-haptics` is installed and used; the others are installed by the stage that builds their screen (keeps unused native code out of the download) |
 | Q4 | **Noto Sans Ethiopic is bundled** on every platform (`@expo-google-fonts/noto-sans-ethiopic`, weights 400/500/600 only) |
 | Q7 | **12-hour international time with AM/PM** for people in every language (`9:00 AM`, `ጠዋት 3:00 (9:00 AM)`); partner and staff tools keep the 24-hour clock (doc 06 §2.1) |
 | Budget | `mobileBundleKb` means gzip-compressed Hermes bytecode; enforced in CI by `npm run bundle:check -w @beavent/public-mobile` |
 | Q9 / apps | **Apps, 19 Nov 2026:** two mobile apps — `apps/public-mobile` (customers) and `apps/business-mobile` (business owners, staff and organizers) — and **one web platform** `apps/web` containing the public site, the business and organizer console (`/[lang]/business`) and the admin console behind a secret path (`ADMIN_PATH`). The separate `business/` and `admin-console/` web apps were merged into it |
+
+**Owner decision, 23 Dec 2026 — the Jacaranda identity (Step 1 of the Figma redesign):**
+
+| # | Decision |
+|---|---|
+| Identity | **Jacaranda** replaces *Warm canvas, emerald ink, Adey gold*: brand gradient `#4B2AAD → #8A36B8 → #C2367F`, solid primary `#6E2FB3` / `#C3A6FF`, champagne accent `#C9A15A` / `#D9B46E`, ivory canvas `#FBF8F4` / `#14100E`, midnight `#1A1B2E`. Source: Figma file `ttcEyPmF5esNsfsCeNl0s0`; copies of the implementation spec, frame index and plan in [`docs/design/figma-v2/`](../figma-v2/) |
+| Gradient rules | Brand moments only (the one main button, active tab pill, featured and event bands, logo, app icon); white text and icons on it; one gradient button per screen; never a gradient button on a gradient band; champagne at most once per screen |
+| Type | Fraunces SemiBold for `display` / `headline`, Instrument Sans for the rest, Noto Sans Ethiopic for Ge'ez (line height 1.7, headings 1.5, never below 14 px). Display type up to 32 px in the apps; 44 px web headings; a 64 px display only on the web landing hero |
+| Icons | Lucide, 1.75 stroke (`lucide-react-native`, `lucide-react`) replace SF Symbols / Material Symbols |
+| Dependencies approved with it | `@expo-google-fonts/fraunces`, `@expo-google-fonts/instrument-sans`, `lucide-react-native`, `lucide-react`, `expo-linear-gradient`, `react-native-svg` (needed by Lucide on mobile) |
+| Design-led changes | Filters as chip groups on one sheet; "Choose tickets" as a bottom sheet; business console sidebar grouped by capability; a footer on the public web site; the admin console on a midnight sidebar. Frames marked "proposed" (and the event-vendor proposal) have no backend and are not built yet |
+| Unchanged | Everything in DD2–DD10, DD12–DD14: tabs Explore · Saved · Bookings · Account, business tabs, dual dates and times, all-in prices, landmark addresses, no uppercase, cards only for image-led tappable objects, localisation and accessibility rules |

@@ -1,6 +1,6 @@
 # Instructions for AI agents implementing Beavent screens
 
-**Status:** v2, 19 Nov 2026 (v1 described the target API; v2 describes what is implemented). **Audience:** AI coding
+**Status:** v3, 23 Dec 2026 — identity **Jacaranda** (v2, 19 Nov 2026, described the emerald + gold system). **Audience:** AI coding
 agents and humans building or changing any Beavent UI in `apps/public-mobile/`, `apps/business-mobile/`, `apps/web/` (public site, business console, admin console) or a future
 frontend. **Authority:** these instructions and the documents they point to are the design decisions. The short,
 always-loaded version is the root [`AGENTS.md`](../../../AGENTS.md); this is the detailed reference.
@@ -42,8 +42,10 @@ Do these, in order, before writing UI code. Put the answers in your plan or PR d
    and time zone they use; Ge'ez and long-English text fit.
 8. **Themes:** anything that must stay fixed across themes (QR panels, photos)?
 9. **States:** loading, empty, error (with retry), offline, signed out, success — and the screen-specific ones.
-10. **Identity check:** does the plan use warm neutrals, emerald for actions/selection, gold at most once, rows not
-    cards, one primary button? If not, change the plan, not the system.
+10. **Identity check (Jacaranda):** ivory canvas and warm neutrals; solid violet `primary` for links and selection; the
+    brand gradient only on the one main button, the active tab pill and brand bands (white content, never a gradient
+    button on a gradient band); champagne at most once; Fraunces only for `display`/`headline`; rows not cards; one
+    primary button. If not, change the plan, not the system.
 
 ## 3. Hard rules
 
@@ -63,16 +65,31 @@ Do these, in order, before writing UI code. Put the answers in your plan or PR d
 
 1. Hard-code hex colours, `fontSize`, `fontWeight`, `lineHeight`, `color` or off-scale spacing in screens (the
    mobile `Text` component does not even accept them).
-2. Add dependencies (npm or Expo modules) that aren't approved. Approved (DESIGN_PHILOSOPHY.md §8): `expo-haptics`
-   and Noto Sans Ethiopic (installed), `expo-maps` + MapLibre GL JS, `expo-brightness`, `expo-camera` (install with
-   `npx expo install` when their screen is built). Ask for anything else.
-3. Use gradients, decorative shadows, cards around sections, card-in-card, badge rows, icon-per-fact rows,
-   uppercase or letter-spaced labels, emoji in UI copy, stock photos, illustrations, floating action buttons.
+2. Add dependencies (npm or Expo modules) that aren't approved. Approved (DESIGN_PHILOSOPHY.md §8): installed —
+   `expo-haptics`, Noto Sans Ethiopic, `@expo-google-fonts/fraunces`, `@expo-google-fonts/instrument-sans`,
+   `lucide-react-native` (+ `react-native-svg`), `lucide-react`, `expo-linear-gradient`; to install with `npx expo install`
+   when their screen is built — `expo-maps` + MapLibre GL JS, `expo-brightness`, `expo-camera`. Ask for anything else.
+3. Use the gradient outside its brand moments (see §3a), decorative shadows, cards around sections, card-in-card,
+   badge rows, icon-per-fact rows, uppercase or letter-spaced labels, emoji in UI copy, stock-looking photos,
+   illustrations, floating action buttons.
 4. Concatenate translated strings, call `toLocaleString`/`Intl`/`Date` formatting in screens, or use float money.
 5. Show success before the server confirms, or use optimistic UI for money or inventory.
 6. Change the navigation structure (tabs, route groups, modal vs push) outside MARKETPLACE_NAVIGATION.md.
 7. Copy Fresha, Eventbrite, Airbnb, Vinted or Revolut branding, assets, layouts or wording.
 8. Hide network-dependent actions offline — disable them with an explanation.
+
+## 3a. The gradient and the accent (Jacaranda rules)
+
+1. The brand gradient (`gradient` / `bg-brand-gradient`) appears **only** on: the one main button of a screen
+   (`Button` variant `primary` — it draws the gradient itself), the active tab pill, featured and event bands, the
+   logo and the app icon.
+2. Everything on the gradient is white: `onGradient` (`text-on-gradient`, `Text tone="onGradient"`).
+3. **One gradient button per screen**, and **never a gradient button on a gradient band**: use `secondary` there.
+4. No gradient text, borders, card backgrounds, dividers or page backgrounds. The black scrim on a photo is the only
+   other gradient.
+5. Champagne (`accent`) at most once per screen; the rating star counts as the use on a results list.
+6. Solid `primary` (not the gradient) is for links, selected chips/rows/slots, focus and toggles.
+7. Dark mode keeps the same gradient and white text.
 
 ## 4. What exists: tokens, components, formatters
 
@@ -82,43 +99,60 @@ Do these, in order, before writing UI code. Put the answers in your plan or PR d
 |---|---|
 | `color.light` / `color.dark` | Semantic colours (DESIGN_TOKENS.md §2.2), `Palette` type |
 | `contrastPairs`, `contrastRatio` | Allowed foreground/background pairs, checked by the package test |
-| `space`, `layout`, `size`, `radius`, `borderWidth`, `breakpoints` | Spacing scale, layout roles (gutter 16, sectionGap 32, titleGap 12 …), component sizes, radii |
-| `textRoles`, `textStyle(role, script)`, `fontSizePx`, `lineHeightPx`, `scriptOfText` | Type roles with Ge'ez metrics |
-| `elevation`, `duration`, `easing` | Floating elements and motion |
+| `gradient` | Brand gradient: `colors`, `locations`, `horizontal`, `diagonal` for `expo-linear-gradient` |
+| `space`, `layout`, `size`, `radius`, `borderWidth`, `iconStroke`, `breakpoints` | Spacing scale (incl. `0.5`, `1.5`, `20`), layout roles (gutter 16, sectionGap 32, titleGap 12 …), component sizes, radii (4/6/10/14/20/999), icon stroke 1.75 |
+| `textRoles`, `textStyle(role, script)`, `roleMetrics`, `roleFont`, `fontFamily`, `fontSizePx`, `lineHeightPx`, `scriptOfText` | Type roles (Fraunces / Instrument Sans) with Ge'ez metrics |
+| `elevation`, `shadowLayers`, `duration`, `easing` | Floating elements (`boxShadow` fragments) and motion |
 | `tokenStylesheet()` → `tokens.css` | Web stylesheet (generated; `npm run generate -w @beavent/ui`) |
 
 ### 4.2 React Native components (`@beavent/native`, source `packages/native/src/ui`)
 
 | Component | Use |
 |---|---|
-| `Text` (`role`, `tone`, `numeric`, `lines`) | All text. Applies Ge'ez size/line height automatically; refuses font/colour styles |
-| `Button` (`variant`: primary · secondary · tertiary · destructive · destructiveTertiary; `size`: lg · md · sm; `block`, `loading`) | Actions |
-| `TextField` (`label`, `helper`, `error`) | Inputs (label above, 52 dp, 2 dp focus/error outline) |
-| `Screen` (`inTabs`, `edges`), `ScreenTitle`, `Section` (`title`, `action`) | Screen frame, title1 heading, title2 sections with 32 dp rhythm |
-| `ListRow`, `OptionRow`, `Group`, `Divider` | Rows; radio options; inset-grouped settings lists |
-| `Chip` | Choice chips |
-| `Banner` (`tone`), `EmptyState`, `Skeleton`, `SkeletonRows` | Feedback and states |
+| `Text` (`role`, `tone`, `numeric`, `lines`) | All text. Applies the role's family (Fraunces / Instrument Sans / Noto Sans Ethiopic), Ge'ez size and line height automatically; refuses font/colour styles. Tones include `onGradient`, `onMidnight` |
+| `Button` (`variant`: primary (gradient) · secondary (outlined) · tertiary (text) · destructive · destructiveTertiary; `size`: lg · md · sm; `block`, `loading`) | Actions. One `primary` per screen; never on a gradient band |
+| `IconButton` (`icon`, `label`, `onPress`, `variant`) | Icon-only control with a required translated label (close, share, back) |
+| `TextField` (`label`, `helper`, `error`, `prefix`) | Inputs (label above, helper/error below, 52 dp, raised fill, 2 dp focus/error outline) |
+| `CodeCells` (`value`, `onChangeText`, `length`, `error`, `label`, `onComplete`) | One-time-code entry: 48 × 56 cells over one hidden input |
+| `SearchField` (`placeholder`, `value`, `subtitle`, `onPress`, `onFilterPress`, `filterLabel`; or `onChangeText`) | Search bar: entry form with place · time summary and filter button, or the active field |
+| `ScopeTabs` | Segmented Beauty · Events switch |
+| `Screen` (`inTabs`, `edges`), `ScreenTitle` (display), `Section` (`title`, `action`) | Screen frame, Fraunces display title, title2 sections with 32 dp rhythm |
+| `ListRow` (`leadingIcon`, `trailing`, `trailingTone`, `chevron`), `OptionRow` (`variant`: radio · checkbox), `CheckRow`, `SwitchRow`, `Group`, `Divider` | Rows; radio/checkbox/switch choices; inset-grouped settings lists |
+| `Radio`, `Checkbox`, `Switch` | The bare controls (rows normally wrap them) |
+| `Chip` (`icon`) | Choice chips; filters are chip groups on one sheet |
+| `StatusLabel` (`tone`: neutral · success · warning · danger · info · accent) | Small status pill: dot + words |
+| `TimeSlot` (`value: DualText`, `selected`, `disabled`) | Time button: Ethiopian time with part-of-day word large, international small |
+| `RatingInline` (`value`, `count`) | Star + average + count |
+| `StickyActionBar` (`price`, `summary`, `label`) | Price and summary left, the one main button right; below the scroll view |
+| `BottomSheet` | Sheet with handle, title, round close button, footer |
+| `Banner` (`tone`: info · success · warning · danger, `icon`), `EmptyState` (`icon`, `align`), `Skeleton` (`rounded`), `SkeletonRows` | Feedback and states |
 | `DualLine` | A date/time in the preferred convention with the other one muted |
-| `Icon` | Documented symbols only (info, success, warning, error, chevron, check) |
+| `Icon` (`name`, `size`, `tone`) | Lucide icons by semantic name (`IconName`); decorative |
 | `PreferencesSections`, `SignedInSummary` | Language, calendar, time and appearance option groups; who is signed in (Account in the consumer app, More in the business app) |
-| `BeaventTabs` (`tabs: TabSpec[]`) | The tab bar, native and web variants, from a list of tabs with translated labels and symbols |
+| `BeaventTabs` (`tabs: TabSpec[]`, each with an `icon`) | The tab bar: native variant is a raised bar with a gradient pill behind the active icon; web variant is a top bar |
 | `SignInPanel`, `useBeaventShell()`, `AppProvider`, `openWeb(path)` | Sign-in by one-time code; root-layout readiness and navigation theme; the provider (`apiUrl`, `clientApp` props); open a web-platform page in the in-app browser |
 
-Ge'ez text uses the bundled Noto Sans Ethiopic automatically (`packages/native/src/constants/fonts.ts`; `useBeaventShell()`
-loads it before the first render). Choices give a haptic tick through `selectionFeedback()` (`packages/native/src/haptics.ts`).
+Fonts are bundled and loaded by `useBeaventShell()` before the first render (`packages/native/src/constants/fonts.ts`:
+Instrument Sans 400/500/600, Fraunces 600, Noto Sans Ethiopic 400/500/600). Choices give a haptic tick through
+`selectionFeedback()` (`packages/native/src/haptics.ts`).
 
 App state: `useApp()` from `@beavent/native` (`packages/native/src/app-context.tsx`) → `t`, `language`, `display` (calendar/time
 preferences for formatters), `colors`, `scheme`, `signedIn`, `api`, setters for preferences, `ready`.
 
 ### 4.3 Web utilities (`@beavent/ui/tokens.css`)
 
-Tailwind colours: `background`, `surface`, `surface-raised`, `surface-pressed`, `fg`, `fg-muted`, `fg-subtle`,
-`fg-inverse`, `border`, `border-strong`, `primary`, `primary-pressed`, `primary-subtle`, `on-primary`, `accent`,
-`on-accent`, `success(-subtle)`, `warning(-subtle)`, `danger(-subtle)`, `on-danger`, `info(-subtle)`, `focus` — use as
-`bg-*`, `text-*`, `border-*`. Radii: `rounded-sm` 4, `rounded-md` 8, `rounded-lg` 12, `rounded-xl` 16. Type roles:
-`bv-type-display`, `bv-type-title1`, `bv-type-title2`, `bv-type-body`, `bv-type-body-strong`, `bv-type-label`,
-`bv-type-label-strong`, `bv-type-caption`, `bv-type-button-large`; `bv-numeric` for tabular figures. Spacing: only
-Tailwind steps that exist in the Beavent scale (`1 2 3 4 5 6 8 10 12 16`).
+Tailwind colours: `background`, `surface`, `surface-raised` (= `raised`), `surface-pressed` (= `pressed`), `inverse`,
+`midnight`, `fg`, `fg-muted`, `fg-subtle`, `fg-inverse`, `on-midnight`, `on-gradient`, `border`, `border-strong`,
+`primary`, `primary-pressed`, `primary-subtle`, `on-primary`, `accent`, `accent-subtle`, `on-accent`, `success(-subtle)`,
+`warning(-subtle)`, `danger(-subtle)`, `on-danger`, `info(-subtle)`, `focus` — use as `bg-*`, `text-*`, `border-*`.
+Gradient: `bg-brand-gradient` (left to right) and `bg-brand-gradient-diagonal`, content `text-on-gradient`. Shadows:
+`shadow-raised`, `shadow-sticky`, `shadow-overlay`. Radii: `rounded-xs` 4, `rounded-sm` 6, `rounded-md` 10, `rounded-lg` 14,
+`rounded-xl` 20, `rounded-full`. Type roles: `bv-type-display`, `bv-type-headline`, `bv-type-title1`, `bv-type-title2`,
+`bv-type-title-small`, `bv-type-body`, `bv-type-body-strong`, `bv-type-body-medium`, `bv-type-body-small`, `bv-type-label`,
+`bv-type-label-strong`, `bv-type-caption`, `bv-type-button-large`; web-only `bv-type-display-hero` (landing hero),
+`bv-type-display-web`, `bv-type-title-web`, `bv-type-title-medium-web`, `bv-type-body-web`, `bv-type-label-web`;
+`bv-numeric` for tabular figures. Icons: `apps/web/src/components/Icon.tsx` (Lucide, same names as the mobile `Icon`).
+Spacing: only Tailwind steps that exist in the Beavent scale (`0.5 1 1.5 2 3 4 5 6 8 10 12 16 20`).
 
 Business-console primitives (`apps/web/src/components/business/ui.tsx`): `inputClass` / `inputBaseClass`, `buttonClass`,
 `secondaryButtonClass`, `secondaryButtonLargeClass`, `listClass`, `rowLinkClass`, `Field`, `Section`,
@@ -139,9 +173,10 @@ Business-console primitives (`apps/web/src/components/business/ui.tsx`): `inputC
 
 ## 5. Typography requirements
 
-- Roles only (DESIGN_TOKENS.md §3.2). The apps top out at `display` 28 px, once per screen; screen titles `title1`
-  22, section titles `title2` 18. `text-3xl` (34) only for web marketing headings.
-- Weights 400/500/600. No uppercase, letter-spacing (except ticket serials) or italics as hierarchy.
+- Roles only (DESIGN_TOKENS.md §3.2). The apps top out at `display` (Fraunces 32 px), once per screen — it is the
+  screen title on tab roots; sheet and step titles `headline` 24 / `title1` 20, section titles `title2` 17. Web marketing
+  headings may use `displayWeb` (44); `displayHero` (64) only on the landing hero.
+- Weights 400/500/600. No uppercase, letter-spacing (beyond what the role defines, and ticket serials) or italics as hierarchy.
 - Ge'ez: line height 1.7 body / 1.5 headings, minimum 14 px — automatic via `Text` and `bv-type-*` (and for user
   text in Ge'ez inside an English UI, via `scriptOfText`).
 - Tabular figures (`numeric` / `bv-numeric`) for prices, times, counts.

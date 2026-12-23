@@ -12,7 +12,7 @@
 | **Baseline (must be perfect)** | Android 9+, 2–3 GB RAM, 360 × 640 dp, ~2× density, slow 3G, **Amharic UI** | The launch-market majority (doc 06 §2.5) |
 | Small | 320 dp wide Android | Must not break (no horizontal overflow, buttons still full labels) |
 | Large phone | 412–430 dp (Pixel, iPhone Pro Max) | Grids switch to 4 slot columns; rails show more peek |
-| iPhone | Current iOS, notch/Dynamic Island, home indicator | Safe areas, native tabs (iOS 26 look), VoiceOver |
+| iPhone | Current iOS, notch/Dynamic Island, home indicator | Safe areas (tab bar and sticky bars pad the home indicator), VoiceOver |
 | Tablet / web in Expo | ≥ 600 dp | `maxContentWidth` 800 centring, 2-up grids |
 
 Every screen is checked in: light + dark · `am` + `en` · system font scale 100 % and 200 % · online + offline · slow network (throttled) before it is considered done ([SCREEN_DESIGN_STANDARDS.md §7](SCREEN_DESIGN_STANDARDS.md#7-visual-qa-checklist)).
@@ -126,7 +126,7 @@ Target: WCAG 2.2 AA equivalents on mobile (contrast pairs in [DESIGN_TOKENS.md �
 
 | Area | iOS | Android |
 |---|---|---|
-| Tabs | Native tabs (system appearance) | Native tabs (Material) |
+| Tabs | `BeaventTabs` (Beavent bar, gradient active pill) | `BeaventTabs` (same) |
 | Back | Swipe from edge + header chevron | System back + header arrow; predictive back disabled for now (`app.json`) |
 | Action menus | Native action sheet | Bottom sheet list |
 | Switches | `Switch` (iOS style) | `Switch` (Material) |

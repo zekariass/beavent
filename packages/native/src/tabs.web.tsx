@@ -1,12 +1,13 @@
-import { layout, radius, space } from "@beavent/ui";
+import { gradient, layout, radius, space } from "@beavent/ui";
 import { TabList, TabSlot, TabTrigger, Tabs, type TabTriggerSlotProps } from "expo-router/ui";
+import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { useApp } from "./app-context";
 import type { BeaventTabsProps } from "./tabs-types";
 import { Text } from "./ui/text";
 
-/** Web build of the apps: a token-styled top bar with the same tabs as the native apps. */
+/** Web build of the apps: a token-styled top bar with the same tabs as the native apps (active tab = gradient pill). */
 export function BeaventTabs({ tabs, title }: BeaventTabsProps) {
   const { t, colors } = useApp();
   return (
@@ -16,7 +17,7 @@ export function BeaventTabs({ tabs, title }: BeaventTabsProps) {
           style={{
             borderBottomWidth: StyleSheet.hairlineWidth,
             borderBottomColor: colors.border,
-            backgroundColor: colors.background,
+            backgroundColor: colors.surfaceRaised,
           }}
         >
           <View
@@ -33,7 +34,7 @@ export function BeaventTabs({ tabs, title }: BeaventTabsProps) {
               paddingVertical: space[2],
             }}
           >
-            <Text role="title2" style={{ marginEnd: "auto", flexShrink: 0 }}>
+            <Text role="headline" style={{ marginEnd: "auto", flexShrink: 0 }}>
               {title ?? t("app.name")}
             </Text>
             {tabs
@@ -62,16 +63,22 @@ function TabButton({ children, isFocused, ref, ...props }: TabTriggerSlotProps) 
       style={({ pressed }) => ({
         minHeight: 36,
         justifyContent: "center",
-        paddingHorizontal: space[3],
+        paddingHorizontal: space[4],
         borderRadius: radius.full,
-        backgroundColor: isFocused
-          ? colors.primarySubtle
-          : pressed
-            ? colors.surfacePressed
-            : "transparent",
+        overflow: "hidden",
+        backgroundColor: !isFocused && pressed ? colors.surfacePressed : "transparent",
       })}
     >
-      <Text role={isFocused ? "labelStrong" : "label"} tone={isFocused ? "primary" : "muted"}>
+      {isFocused && (
+        <LinearGradient
+          colors={gradient.colors}
+          locations={gradient.locations}
+          start={gradient.horizontal.start}
+          end={gradient.horizontal.end}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
+      <Text role={isFocused ? "labelStrong" : "label"} tone={isFocused ? "onGradient" : "muted"}>
         {children}
       </Text>
     </Pressable>

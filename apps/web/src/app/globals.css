@@ -1,5 +1,5 @@
 @import "tailwindcss";
-/* Beavent tokens: colours (light/dark), radii, type scale, type roles — generated from packages/ui. */
+/* Beavent tokens (Jacaranda): colours (light/dark), gradient, radii, shadows, type scale, type roles — generated from packages/ui. */
 @import "@beavent/ui/tokens.css";
 /* Map (MapLibre GL JS): its own controls and attribution. */
 @import "maplibre-gl/dist/maplibre-gl.css";
@@ -36,38 +36,8 @@ html[data-script="Ethi"] .text-xs {
   }
 }
 
-/* TEMP until redesign-v2-foundation merges: Jacaranda brand gradient, display type and elevation (SPEC.md values).
-   Lane A defines `bg-brand-gradient`, `text-on-gradient` and the web type roles in packages/ui; delete this block then. */
-:root {
-  --bv-gradient-brand: linear-gradient(90deg, #4b2aad 0%, #8a36b8 50%, #c2367f 100%);
-  --bv-gradient-brand-diagonal: linear-gradient(159deg, #4b2aad 0%, #8a36b8 50%, #c2367f 100%);
-  --bv-color-on-gradient: #ffffff;
-}
-@theme inline {
-  --color-on-gradient: var(--bv-color-on-gradient);
-}
-@utility bg-brand-gradient {
-  background-image: var(--bv-gradient-brand);
-}
-@utility bg-brand-gradient-diagonal {
-  background-image: var(--bv-gradient-brand-diagonal);
-}
-@utility shadow-raised {
-  box-shadow:
-    0 1px 2px #1e17140d,
-    0 4px 12px #1e17140f;
-}
-@utility shadow-overlay {
-  box-shadow:
-    0 12px 32px #1e171424,
-    0 2px 6px #1e17140f;
-}
-@utility shadow-sticky {
-  box-shadow:
-    0 -1px 0 #1e17140f,
-    0 -8px 24px #1e171414;
-}
-/* Web display roles (Fraunces from lane A as --font-display): XL landing hero only, L section heads, M page titles. */
+/* Responsive web display roles for the public site (Fraunces via --font-display from @beavent/ui): XL landing hero
+   only, L section heads, M page titles. Smaller on phones; the fixed roles are bv-type-display-hero / -web. */
 .bv-display-xl,
 .bv-display-l,
 .bv-display-m {
@@ -115,7 +85,6 @@ html[data-script="Ethi"] .text-xs {
   line-height: 1.5;
   letter-spacing: 0;
 }
-/* END TEMP */
 
 @layer components {
   /* Page container of the public site: 1240 px content on wide screens, 16/24 px gutters below. */
