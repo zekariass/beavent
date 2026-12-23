@@ -13,6 +13,8 @@ import {
   Text,
   TextField,
   useApp,
+  Row,
+  Rows,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -20,7 +22,6 @@ import { useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { useEvent } from "@/access/use-event";
-import { Row, Rows } from "@/components/rows";
 import { whoTail } from "@/door/entered";
 import { problemText } from "@/lib/money";
 import { whenOf } from "@/lib/when";

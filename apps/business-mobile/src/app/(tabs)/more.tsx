@@ -1,12 +1,21 @@
-import { Button, Screen, ScreenTitle, SignInPanel, Skeleton, Text, useApp } from "@beavent/native";
+import {
+  Button,
+  Screen,
+  ScreenTitle,
+  SignInPanel,
+  Skeleton,
+  Text,
+  useApp,
+  PreferencesRows,
+  Row,
+  Rows,
+} from "@beavent/native";
 import { space } from "@beavent/ui";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { useAccess } from "@/access/provider";
-import { PreferencesRows } from "@/components/preferences";
-import { Row, Rows } from "@/components/rows";
 import { useWorkspace } from "@/hooks/use-workspace";
 
 /** More (B-5): who is signed in, "My schedule", display preferences, sign out. Customers and messages join later. */

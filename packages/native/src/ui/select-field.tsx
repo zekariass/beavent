@@ -1,6 +1,10 @@
-import { Icon, Text, useApp } from "@beavent/native";
 import { borderWidth, radius, size as sizes, space } from "@beavent/ui";
 import { Pressable, View } from "react-native";
+
+import { useApp } from "../app-context";
+
+import { Icon } from "./icon";
+import { Text } from "./text";
 
 /**
  * A field that opens a list to choose from (Figma B-WI-01: Person, Service): label above like `TextField`, the chosen

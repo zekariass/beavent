@@ -6,12 +6,11 @@ import {
   toEthiopianTime,
   zoned,
 } from "@beavent/calendar";
-import { useApp } from "@beavent/native";
+import { useApp, type BarAction } from "@beavent/native";
 import { calendarLanguage } from "@beavent/venue";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 
-import type { BarAction } from "@/components/action-bar";
 import { staffDualTime } from "@/lib/clock";
 
 export type Visit = Schemas["CalendarAppointment"];

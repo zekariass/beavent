@@ -1,10 +1,17 @@
 import type { Schemas } from "@beavent/api-client";
 import type { MessageKey } from "@beavent/i18n";
-import { Banner, Button, Screen, ScreenScroll, SkeletonRows, useApp } from "@beavent/native";
+import {
+  Banner,
+  Button,
+  Screen,
+  ScreenScroll,
+  SkeletonRows,
+  useApp,
+  ActionBar,
+} from "@beavent/native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 
-import { ActionBar } from "@/components/action-bar";
 import { ReceiptBody } from "@/components/receipt-body";
 import { useLoaded } from "@/hooks/use-loaded";
 import { useWorkspace } from "@/hooks/use-workspace";

@@ -14,6 +14,10 @@ import {
   TextField,
   stepUpRequired,
   useApp,
+  ActionBar,
+  Bleed,
+  Row,
+  Rows,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { price } from "@beavent/venue";
@@ -21,9 +25,7 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { ActionBar } from "@/components/action-bar";
 import { Step } from "@/components/counter/product-picker";
-import { Bleed, Row, Rows } from "@/components/rows";
 import { useLoaded } from "@/hooks/use-loaded";
 import { useWorkspace } from "@/hooks/use-workspace";
 import { parseBirr, problemText } from "@/lib/money";

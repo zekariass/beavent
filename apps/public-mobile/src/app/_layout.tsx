@@ -1,4 +1,4 @@
-import { AppProvider, useApp, useBeaventShell } from "@beavent/native";
+import { AppProvider, ToastProvider, useApp, useBeaventShell } from "@beavent/native";
 import { Stack, ThemeProvider, useRouter, type Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -9,7 +9,9 @@ import { walletStore } from "../wallet/kv.ts";
 export default function RootLayout() {
   return (
     <AppProvider>
-      <Shell />
+      <ToastProvider>
+        <Shell />
+      </ToastProvider>
     </AppProvider>
   );
 }

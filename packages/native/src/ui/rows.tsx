@@ -1,7 +1,12 @@
-import { Divider, Icon, Text, useApp, type IconName } from "@beavent/native";
 import { layout, radius, space } from "@beavent/ui";
 import { Children, Fragment, isValidElement, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
+
+import { useApp } from "../app-context";
+
+import { Icon, type IconName } from "./icon";
+import { Divider } from "./list-row";
+import { Text } from "./text";
 
 /** A round 40 dp icon on a soft fill: `primary` for things to do (Sell, Cash drawer), `neutral` for the rest. */
 export function IconCircle({

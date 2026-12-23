@@ -1,14 +1,24 @@
 import type { Schemas } from "@beavent/api-client";
-import { Banner, Button, Screen, ScreenScroll, SkeletonRows, Text, useApp } from "@beavent/native";
+import {
+  Banner,
+  Button,
+  Screen,
+  ScreenScroll,
+  SkeletonRows,
+  Text,
+  useApp,
+  ActionBar,
+  IconCircle,
+  Row,
+  Rows,
+} from "@beavent/native";
 import { space } from "@beavent/ui";
 import { price } from "@beavent/venue";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, View } from "react-native";
 
-import { ActionBar } from "@/components/action-bar";
 import { ProblemState } from "@/components/problem-state";
-import { IconCircle, Row, Rows } from "@/components/rows";
 import { useRange, useServiceName, useVisitActions, type Visit } from "@/components/visit";
 import { useWorkspace } from "@/hooks/use-workspace";
 

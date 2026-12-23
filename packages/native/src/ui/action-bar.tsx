@@ -1,7 +1,10 @@
-import { Button, useApp } from "@beavent/native";
 import { elevation, layout, space } from "@beavent/ui";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { useApp } from "../app-context";
+
+import { Button } from "./button";
 
 export interface BarAction {
   label: string;

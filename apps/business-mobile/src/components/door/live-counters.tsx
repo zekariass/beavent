@@ -1,9 +1,8 @@
 import { localized } from "@beavent/i18n";
-import { Banner, Button, Section, SkeletonRows, Text, useApp } from "@beavent/native";
+import { Banner, Button, Section, SkeletonRows, Text, useApp, Row, Rows } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { View } from "react-native";
 
-import { Row, Rows } from "@/components/rows";
 import { useLiveCounters } from "@/door/live";
 import { useDoor } from "@/door/provider";
 import { useNow } from "@/door/use-now";

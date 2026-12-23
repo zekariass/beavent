@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } f
 
 import { useApp } from "../app-context";
 
+import { Icon, type IconName } from "./icon";
 import { Text, type TextTone } from "./text";
 
 export type ButtonVariant =
@@ -43,12 +44,14 @@ export type ButtonProps = Omit<PressableProps, "children" | "style"> & {
   /** Full width (sticky action bars, sheets, forms). */
   block?: boolean;
   loading?: boolean;
+  /** Optional leading icon (Lucide through `Icon`), tinted like the label. Never the only content: `label` stays. */
+  icon?: IconName;
 };
 
 /**
  * Buttons (Figma Components › Buttons): `primary` is the brand gradient with white text — one per screen, and never on a
  * gradient band (use `secondary` there); `secondary` is an outlined raised button; `tertiary` is text in the primary
- * colour; `destructive` is danger-filled. Label is a verb phrase. Loading keeps the width and disables the button;
+ * colour; `destructive` is danger-filled. Label is a verb phrase; `icon` adds an optional leading glyph. Loading keeps the width and disables the button;
  * disabled uses the pressed fill with subtle text.
  */
 export function Button({
@@ -58,6 +61,7 @@ export function Button({
   block,
   loading,
   disabled,
+  icon,
   ...rest
 }: ButtonProps) {
   const { colors } = useApp();
@@ -105,7 +109,18 @@ export function Button({
           style={StyleSheet.absoluteFill}
         />
       )}
-      <View style={{ opacity: loading ? 0 : 1 }}>
+      <View
+        style={{
+          opacity: loading ? 0 : 1,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: space[2],
+        }}
+      >
+        {icon ? (
+          <Icon name={icon} size={size === "sm" ? "sm" : "md"} tone={disabled ? "textSubtle" : spec.spinner} />
+        ) : null}
         <Text
           role={size === "sm" ? "labelStrong" : "buttonLarge"}
           tone={disabled ? "subtle" : spec.label}

@@ -7,12 +7,12 @@ import {
   SkeletonRows,
   Text,
   useApp,
+  ActionBar,
 } from "@beavent/native";
 import { price } from "@beavent/venue";
 import { Stack, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 
-import { ActionBar } from "@/components/action-bar";
 import { ProductPicker, sellables, type Sellable } from "@/components/counter/product-picker";
 import { useLoaded } from "@/hooks/use-loaded";
 import { useWorkspace } from "@/hooks/use-workspace";

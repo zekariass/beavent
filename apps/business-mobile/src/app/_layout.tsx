@@ -1,4 +1,4 @@
-import { AppProvider, useApp, useBeaventShell } from "@beavent/native";
+import { AppProvider, ToastProvider, useApp, useBeaventShell } from "@beavent/native";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
@@ -9,7 +9,9 @@ import { DoorProvider } from "@/door/provider";
 export default function RootLayout() {
   return (
     <AppProvider clientApp="BUSINESS_APP">
-      <Shell />
+      <ToastProvider>
+        <Shell />
+      </ToastProvider>
     </AppProvider>
   );
 }
