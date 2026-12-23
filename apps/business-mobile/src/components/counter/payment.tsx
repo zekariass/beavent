@@ -1,4 +1,14 @@
-import { Banner, Button, CheckRow, Chip, Section, Text, TextField, useApp } from "@beavent/native";
+import {
+  Banner,
+  Button,
+  CheckRow,
+  Chip,
+  Icon,
+  Section,
+  Text,
+  TextField,
+  useApp,
+} from "@beavent/native";
 import { space } from "@beavent/ui";
 import { price } from "@beavent/venue";
 import { useState } from "react";
@@ -142,9 +152,12 @@ export function PaymentSection({
         drawerOpen || payment.valueUsed ? (
           <Section>
             {drawerOpen ? (
-              <Text role="caption" tone="muted">
-                {t("counter.checkout.drawerOpen")}
-              </Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
+                <Icon name="wallet" size="sm" tone="textMuted" />
+                <Text role="caption" tone="muted">
+                  {t("counter.checkout.drawerOpen")}
+                </Text>
+              </View>
             ) : null}
             <TextField
               label={t("counter.checkout.cash")}
@@ -153,7 +166,7 @@ export function PaymentSection({
               onChangeText={payment.setCash}
             />
             {!payment.valueUsed ? (
-              <Text role="body" tone={enough ? "default" : "danger"} numeric>
+              <Text role="bodyStrong" tone={enough ? "success" : "danger"} numeric>
                 {enough
                   ? t("counter.checkout.change", { amount: money(handed - owe) })
                   : t("counter.checkout.short", { amount: money(owe - handed) })}
@@ -172,6 +185,7 @@ export function PaymentSection({
             {openError ? <Banner tone="danger">{openError}</Banner> : null}
             <Button
               block
+              variant="secondary"
               loading={opening}
               label={t("counter.checkout.openDrawer")}
               onPress={openDrawer}

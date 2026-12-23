@@ -51,6 +51,7 @@ export function DrawerView({
   history,
   actions,
   time,
+  dualTime,
   onChanged,
 }: {
   session: DrawerSession | null;
@@ -58,6 +59,8 @@ export function DrawerView({
   actions: DrawerActions;
   /** An instant as a time of day in the place's zone. */
   time: (iso: string) => string;
+  /** The same with the other time convention after it ("08:15 · ጠዋት 2:15"), for the heading; defaults to `time`. */
+  dualTime?: (iso: string) => string;
   onChanged: () => void | Promise<void>;
 }) {
   const { t, language } = useApp();
@@ -67,7 +70,7 @@ export function DrawerView({
     <>
       {session ? (
         <>
-          <Section title={t("cash.summary.opened", { time: time(session.openedAt) })}>
+          <Section title={t("cash.summary.opened", { time: (dualTime ?? time)(session.openedAt) })}>
             <View>
               {(
                 [
@@ -89,7 +92,7 @@ export function DrawerView({
           </Section>
 
           {session.movements.length > 0 ? (
-            <View>
+            <Section title={t("cash.movements")}>
               {session.movements.map((m) => (
                 <Line
                   key={m.id}
@@ -99,7 +102,7 @@ export function DrawerView({
                 />
               ))}
               <Divider inset={0} />
-            </View>
+            </Section>
           ) : null}
 
           <MoveForm actions={actions} onSaved={onChanged} />
@@ -283,17 +286,11 @@ function CloseForm({
         onChangeText={setCounted}
       />
       {typed ? (
-        <Text
-          role="label"
-          tone={difference === 0 ? "default" : "danger"}
-          accessibilityLiveRegion="polite"
-        >
-          {t("door.drawer.expected", {
+        <Banner tone={difference === 0 ? "success" : difference < 0 ? "danger" : "warning"}>
+          {`${t("door.drawer.expected", {
             amount: price(session.expectedMinor, session.currency, language),
-          })}
-          {" · "}
-          {variance(difference, session.currency)}
-        </Text>
+          })} · ${variance(difference, session.currency)}`}
+        </Banner>
       ) : null}
       {submit.error ? <Banner tone="danger">{submit.error}</Banner> : null}
       <Button

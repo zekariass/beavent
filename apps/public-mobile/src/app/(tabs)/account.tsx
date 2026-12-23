@@ -64,7 +64,7 @@ export default function AccountScreen() {
             <Skeleton width="50%" height={24} />
           ) : loaded ? (
             <View style={{ gap: space[1] }}>
-              <Text role="title2">
+              <Text role="title1">
                 {loaded.displayName ?? loaded.firstName ?? t("account.signedIn")}
               </Text>
               {loaded.phone || loaded.email ? (
@@ -126,6 +126,7 @@ export default function AccountScreen() {
             <ListRow
               title={t("inbox.title")}
               trailing={unread > 0 ? String(unread) : undefined}
+              trailingTone="strong"
               accessibilityLabel={unread > 0 ? t("inbox.navUnread", { count: unread }) : undefined}
               chevron
               onPress={() => router.push("/inbox")}
@@ -150,6 +151,12 @@ export default function AccountScreen() {
       )}
 
       <PreferencesSections />
+
+      <Section>
+        <Group>
+          <ListRow title={t("help.row")} chevron onPress={() => router.push("/help")} />
+        </Group>
+      </Section>
 
       <Section title={t("account.forBusiness")}>
         <Group>

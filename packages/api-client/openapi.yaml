@@ -13792,6 +13792,227 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/admin/markets/{marketId}/support-contacts:
+    get:
+      tags:
+        - Admin
+      operationId: getMarketSupportContacts
+      summary: A market's support contacts (what the Help screens show, plus the escalation contact)
+      description: Needs `admin.support` or `admin.markets.manage` in the market. `defaults` are the platform's hours, days and time zone (`beavent.support.*`) that apply when the market sets none.
+      parameters:
+        - $ref: '#/components/parameters/marketIdParam'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketSupportContacts'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Admin
+      operationId: changeMarketSupportContacts
+      summary: Change a market's support contacts (step-up, audited)
+      description: Needs `admin.markets.manage` in the market and a fresh code. Replaces the phone, email, hours, days, escalation contact and the message shown outside the hours (per language); a blank or absent field is removed (hours and days then fall back to the platform's). Audited as `market.support_contacts_changed` with the reason. Feeds `GET /v1/public/support` and the readiness gate `SUPPORT_CONTACTS`.
+      parameters:
+        - $ref: '#/components/parameters/marketIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportContactsChange'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketSupportContacts'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/staff:
+    get:
+      tags:
+        - Admin
+      operationId: listPlatformStaff
+      summary: Platform staff and their roles
+      description: Needs `admin.staff.manage` for all markets (super admin). Everyone holding at least one active staff role, by name; contact details masked. `signInWith` lists where the person's sign-in codes can go (verified phone, verified email); `lastActiveAt` is the latest admin-console sign-in or refresh.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffMemberList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - Admin
+      operationId: invitePlatformStaff
+      summary: Give a person a staff role (super admin, step-up, audited)
+      description: 'Needs `admin.staff.manage` for all markets and a fresh code. The person is found by exactly one of a verified phone, a verified email or an id; their account must exist and be active (404: ask them to sign in to Beavent once). `marketCode` absent = all markets; `SUPER_ADMIN` is always for all markets. Holding the same role in the same market twice is refused (409). Audited as `staff_role.granted` with the reason. 30 changes per hour.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffInvite'
+      responses:
+        '201':
+          description: Granted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffMember'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/admin/staff-roles:
+    get:
+      tags:
+        - Admin
+      operationId: listStaffRoles
+      summary: The staff roles that can be granted, with their permissions
+      description: Needs `admin.staff.manage` for all markets.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffRoleList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/staff/grants/{grantId}:
+    put:
+      tags:
+        - Admin
+      operationId: changeStaffGrant
+      summary: Change the role or market of one staff role (super admin, step-up, audited)
+      description: 'Needs `admin.staff.manage` for all markets and a fresh code. The old role ends and a new one starts (history is kept). Beavent keeps at least one super admin: changing your own last `SUPER_ADMIN` role, or the platform''s last, is refused (409). Audited as `staff_role.changed`.'
+      parameters:
+        - $ref: '#/components/parameters/grantIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffGrantChange'
+      responses:
+        '200':
+          description: Changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffMember'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/admin/staff/grants/{grantId}/revoke:
+    post:
+      tags:
+        - Admin
+      operationId: revokeStaffGrant
+      summary: Take one staff role away (super admin, step-up, audited)
+      description: Needs `admin.staff.manage` for all markets and a fresh code. The role stops at once; the person's admin-console sessions end (not when you take away one of your own roles). Their other roles stay. Your own last `SUPER_ADMIN` role, and the platform's last, cannot be taken away (409). Audited as `staff_role.revoked`.
+      parameters:
+        - $ref: '#/components/parameters/grantIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueReason'
+      responses:
+        '200':
+          description: Taken away.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffRevocation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/public/support:
+    get:
+      tags:
+        - Reference
+      operationId: getPublicSupport
+      summary: How to reach support in a market (public, cacheable)
+      description: 'What a person asking for help sees: the market''s support phone and email, its hours and days (the platform''s when the market sets none), the hours while an event is on sale or running, the time zone of the hours, and the message shown outside the hours by language. No internal fields. Cached for five minutes.'
+      security: []
+      parameters:
+        - name: market
+          in: query
+          required: true
+          description: Market code, for example `ET`.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: '`public, max-age=300`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSupport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/admin/feature-flags:
     get:
       tags:
@@ -30061,6 +30282,265 @@ components:
               type: integer
             pilotMinWeeks:
               type: integer
+    SupportMessages:
+      type: object
+      description: 'Language code to text, for example `{ "am": "...", "en": "..." }`.'
+      additionalProperties:
+        type: string
+        maxLength: 300
+    MarketSupportContacts:
+      type: object
+      required:
+        - marketId
+        - marketCode
+        - defaults
+        - marketTimezone
+      properties:
+        marketId:
+          $ref: '#/components/schemas/Uuid'
+        marketCode:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        hours:
+          type: string
+          description: Local `HH:mm-HH:mm` in the market's time zone; absent = the platform's.
+        days:
+          type: string
+          description: A range such as `MON-SAT`; absent = the platform's.
+        escalation:
+          type: string
+          description: Who support escalates to (staff only; never public).
+        outOfHoursMessage:
+          $ref: '#/components/schemas/SupportMessages'
+        defaults:
+          type: object
+          required:
+            - hours
+            - days
+            - timezone
+          properties:
+            hours:
+              type: string
+            days:
+              type: string
+            timezone:
+              type: string
+        marketTimezone:
+          type: string
+    SupportContactsChange:
+      type: object
+      description: A blank or absent field is removed.
+      required:
+        - reason
+      properties:
+        phone:
+          type: string
+          pattern: ^$|^\+[1-9][0-9]{6,14}$
+        email:
+          type: string
+          maxLength: 254
+        hours:
+          type: string
+          pattern: ^$|^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-4]):[0-5][0-9]$
+        days:
+          type: string
+          pattern: ^$|^(MON|TUE|WED|THU|FRI|SAT|SUN)([-,](MON|TUE|WED|THU|FRI|SAT|SUN))*$
+        escalation:
+          type: string
+          maxLength: 300
+        outOfHoursMessage:
+          $ref: '#/components/schemas/SupportMessages'
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+    StaffGrant:
+      type: object
+      required:
+        - id
+        - roleCode
+        - grantedAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        roleCode:
+          type: string
+          examples:
+            - FINANCE
+        marketId:
+          $ref: '#/components/schemas/Uuid'
+        marketCode:
+          type: string
+          description: Absent = all markets.
+        grantedAt:
+          $ref: '#/components/schemas/Instant'
+        expiresAt:
+          $ref: '#/components/schemas/Instant'
+    StaffMember:
+      type: object
+      required:
+        - userId
+        - status
+        - signInWith
+        - roles
+      properties:
+        userId:
+          $ref: '#/components/schemas/Uuid'
+        displayName:
+          type: string
+        phone:
+          type: string
+          description: Masked.
+        email:
+          type: string
+          description: Masked.
+        status:
+          type: string
+          description: The account status (extensible).
+        signInWith:
+          type: array
+          description: Where the person's sign-in codes can go (the verified contacts).
+          items:
+            type: string
+            enum:
+              - PHONE
+              - EMAIL
+        lastActiveAt:
+          $ref: '#/components/schemas/Instant'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffGrant'
+    StaffMemberList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffMember'
+    StaffInvite:
+      type: object
+      description: Exactly one of `phone`, `email` or `userId`.
+      required:
+        - roleCode
+        - reason
+      properties:
+        phone:
+          type: string
+          pattern: ^\+[1-9][0-9]{6,14}$
+          description: The person's verified phone, E.164.
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: The person's verified email.
+        userId:
+          $ref: '#/components/schemas/Uuid'
+        roleCode:
+          type: string
+          pattern: ^[A-Z_]{2,40}$
+          examples:
+            - SUPPORT_AGENT
+        marketCode:
+          type: string
+          pattern: ^[A-Z]{2,3}$
+          description: Absent = all markets. Not allowed with `SUPER_ADMIN`.
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+    StaffRoleInfo:
+      type: object
+      required:
+        - code
+        - name
+        - permissions
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        permissions:
+          type: array
+          items:
+            type: string
+    StaffRoleList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffRoleInfo'
+    StaffGrantChange:
+      type: object
+      required:
+        - roleCode
+        - reason
+      properties:
+        roleCode:
+          type: string
+          pattern: ^[A-Z_]{2,40}$
+        marketCode:
+          type: string
+          pattern: ^[A-Z]{2,3}$
+          description: Absent = all markets. Not allowed with `SUPER_ADMIN`.
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+    StaffRevocation:
+      type: object
+      required:
+        - userId
+        - grantId
+        - sessionsEnded
+      properties:
+        userId:
+          $ref: '#/components/schemas/Uuid'
+        grantId:
+          $ref: '#/components/schemas/Uuid'
+        sessionsEnded:
+          type: integer
+          description: Admin-console sessions ended (0 when you took away one of your own roles).
+    PublicSupport:
+      type: object
+      required:
+        - marketCode
+        - hours
+        - days
+        - eventDayHours
+        - timezone
+      properties:
+        marketCode:
+          type: string
+        phone:
+          type: string
+          description: E.164.
+        email:
+          type: string
+        hours:
+          type: string
+          description: Local `HH:mm-HH:mm` in `timezone`.
+        days:
+          type: string
+          description: A range such as `MON-SAT`.
+        eventDayHours:
+          type: string
+          description: Local `HH:mm-HH:mm`, every day while an event is on sale or running.
+        timezone:
+          type: string
+          description: IANA zone of the hours.
+        outOfHoursMessage:
+          $ref: '#/components/schemas/SupportMessages'
     Flag:
       type: object
       required:
@@ -31828,3 +32308,9 @@ components:
       schema:
         type: string
         pattern: ^[A-Z][A-Z0-9_]{2,63}$
+    grantIdParam:
+      name: grantId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Uuid'

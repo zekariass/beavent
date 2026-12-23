@@ -1,9 +1,12 @@
 import {
   Banner,
+  CodeCells,
   Button,
+  Icon,
   Screen,
   Skeleton,
   StepUpSheet,
+  StickyActionBar,
   Text,
   TextField,
   authProblemText,
@@ -16,7 +19,7 @@ import {
   useSecondsUntil,
   whenText,
 } from "@beavent/native";
-import { space } from "@beavent/ui";
+import { radius, space } from "@beavent/ui";
 import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
@@ -46,7 +49,7 @@ interface Done {
  * 24-hour hold on actions that need a fresh code. Nothing shows as changed before the API confirms.
  */
 export function ContactChange({ kind }: { kind: Kind }) {
-  const { api, t, language, display } = useApp();
+  const { api, t, language, display, colors } = useApp();
   const router = useRouter();
   const { state, retry } = useMe();
   const [value, setValue] = useState("");
@@ -191,142 +194,168 @@ export function ContactChange({ kind }: { kind: Kind }) {
   if (done) {
     const heldWhen = done.heldUntil ? whenText(done.heldUntil, display) : null;
     return (
-      <Screen edges={[]}>
-        {header}
-        <View style={{ gap: space[3] }}>
-          <Text role="title1" accessibilityRole="header">
-            {kind === "phone" ? t("account.phone.doneTitle") : t("account.email.doneTitle")}
-          </Text>
-          <Text role="body">
-            {kind === "phone"
-              ? t("account.phone.doneBody", { phone: target })
-              : t("account.email.doneBody", { email: target })}
-          </Text>
-          <Text role="body" tone="muted">
-            {t("account.change.otherDevices", { count: done.otherSessionsEnded })}
-          </Text>
-          <Text role="body" tone="muted">
-            {t("account.change.notice")}
-          </Text>
-        </View>
-        <View style={{ gap: space[3] }}>
-          <Text role="title2" accessibilityRole="header">
-            {t("account.change.hold.title")}
-          </Text>
-          <Banner tone="info">
-            {heldWhen
-              ? t("account.change.hold.body", { when: heldWhen })
-              : t("account.change.hold.bodyNoTime")}
-          </Banner>
-        </View>
-        <Button block size="lg" label={t("account.change.done")} onPress={() => router.back()} />
-      </Screen>
+      <View style={{ flex: 1 }}>
+        <Screen edges={[]}>
+          {header}
+          <View style={{ gap: space[3] }}>
+            <View
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: radius.full,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: colors.successSubtle,
+              }}
+            >
+              <Icon name="success" size="lg" tone="success" />
+            </View>
+            <Text role="title1" accessibilityRole="header">
+              {kind === "phone" ? t("account.phone.doneTitle") : t("account.email.doneTitle")}
+            </Text>
+            <Text role="body">
+              {kind === "phone"
+                ? t("account.phone.doneBody", { phone: target })
+                : t("account.email.doneBody", { email: target })}
+            </Text>
+            <Text role="body" tone="muted">
+              {t("account.change.otherDevices", { count: done.otherSessionsEnded })}
+            </Text>
+            <Text role="body" tone="muted">
+              {t("account.change.notice")}
+            </Text>
+          </View>
+          <View style={{ gap: space[3] }}>
+            <Text role="title2" accessibilityRole="header">
+              {t("account.change.hold.title")}
+            </Text>
+            <Banner tone="info">
+              {heldWhen
+                ? t("account.change.hold.body", { when: heldWhen })
+                : t("account.change.hold.bodyNoTime")}
+            </Banner>
+          </View>
+        </Screen>
+        <StickyActionBar label={t("account.change.done")} onPress={() => router.back()} />
+      </View>
     );
   }
 
   const sentTo = kind === "phone" ? "account.phone.codeSentTo" : "account.email.codeSentTo";
   return (
-    <Screen edges={[]}>
-      {header}
-      <Text role="body" tone="muted">
-        {kind === "phone" ? t("account.phone.intro") : t("account.email.intro")}
-      </Text>
-      {current ? (
-        <View style={{ gap: space[1] }}>
-          <Text role="caption" tone="muted">
-            {kind === "phone" ? t("account.phone.row") : t("account.email.row")}
+    <View style={{ flex: 1 }}>
+      <Screen edges={[]}>
+        {header}
+        {challenge ? (
+          <Text role="title1" accessibilityRole="header">
+            {t("account.change.codeTitle")}
           </Text>
-          <Text role="body" numeric>
-            {current}
+        ) : (
+          <Text role="body">
+            {kind === "phone" ? t("account.phone.intro") : t("account.email.intro")}
           </Text>
-        </View>
-      ) : null}
+        )}
+        {current && !challenge ? (
+          <View style={{ gap: space[1] }}>
+            <Text role="caption" tone="muted">
+              {kind === "phone" ? t("account.phone.row") : t("account.email.row")}
+            </Text>
+            <Text role="bodyStrong" numeric>
+              {current}
+            </Text>
+          </View>
+        ) : null}
 
-      {!challenge ? (
-        <View style={{ gap: space[4] }}>
-          <TextField
-            label={kind === "phone" ? t("account.phone.new") : t("account.email.new")}
-            helper={kind === "phone" ? t("account.phone.newHint") : t("account.email.newHint")}
-            value={value}
-            onChangeText={setValue}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType={kind === "phone" ? "phone-pad" : "email-address"}
-            textContentType={kind === "phone" ? "telephoneNumber" : "emailAddress"}
-            returnKeyType="send"
-            onSubmitEditing={() => void requestCode()}
-            error={error}
-          />
-          <Text role="label" tone="muted">
-            {t("account.change.warning")}
-          </Text>
-          <Button
-            block
-            size="lg"
-            loading={busy}
-            disabled={value.trim().length === 0}
-            label={t("account.change.continue")}
-            onPress={() => void requestCode()}
-          />
-        </View>
-      ) : (
-        <View style={{ gap: space[4] }}>
-          <TextField
-            label={t(sentTo, { destination: target })}
-            value={code}
-            onChangeText={setCode}
-            keyboardType="number-pad"
-            textContentType="oneTimeCode"
-            autoComplete="one-time-code"
-            maxLength={challenge.codeLength}
-            returnKeyType="done"
-            editable={!usedUp}
-            onSubmitEditing={() => code.trim().length >= 4 && void confirm()}
-            error={error}
-          />
-          <Button
-            block
-            size="lg"
-            loading={busy}
-            disabled={usedUp || code.trim().length < 4}
-            label={t("account.change.confirm")}
-            onPress={() => void confirm()}
-          />
-          <View style={{ gap: space[2], alignItems: "flex-start" }}>
-            {wait > 0 ? (
-              <Text role="label" tone="muted" numeric>
-                {t("account.change.resendWait", { time: clockText(wait) })}
+        {!challenge ? (
+          <View style={{ gap: space[4] }}>
+            <TextField
+              label={kind === "phone" ? t("account.phone.new") : t("account.email.new")}
+              helper={kind === "phone" ? t("account.phone.newHint") : t("account.email.newHint")}
+              value={value}
+              onChangeText={setValue}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType={kind === "phone" ? "phone-pad" : "email-address"}
+              textContentType={kind === "phone" ? "telephoneNumber" : "emailAddress"}
+              returnKeyType="send"
+              onSubmitEditing={() => void requestCode()}
+              error={error}
+            />
+            <Banner tone="warning" icon="timer">
+              {t("account.change.warning")}
+            </Banner>
+          </View>
+        ) : (
+          <View style={{ gap: space[4] }}>
+            <View style={{ gap: space[2] }}>
+              <Text role="body" tone="muted">
+                {t(sentTo, { destination: target })}
               </Text>
-            ) : (
+              <CodeCells
+                label={t("signIn.code.label")}
+                value={code}
+                onChangeText={setCode}
+                length={challenge.codeLength}
+                error={!!error}
+                autoFocus
+              />
+              {error ? (
+                <Text role="caption" tone="danger" accessibilityLiveRegion="polite">
+                  {error}
+                </Text>
+              ) : null}
+            </View>
+            <View style={{ gap: space[2], alignItems: "flex-start" }}>
+              {wait > 0 ? (
+                <Text role="label" tone="muted" numeric>
+                  {t("account.change.resendWait", { time: clockText(wait) })}
+                </Text>
+              ) : (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy}
+                  label={t("account.change.resend")}
+                  onPress={() => void requestCode()}
+                />
+              )}
               <Button
-                variant="secondary"
+                variant="tertiary"
                 size="sm"
                 disabled={busy}
-                label={t("account.change.resend")}
-                onPress={() => void requestCode()}
+                label={t("account.change.back")}
+                onPress={chooseAnother}
               />
-            )}
-            <Button
-              variant="tertiary"
-              size="sm"
-              disabled={busy}
-              label={t("account.change.back")}
-              onPress={chooseAnother}
-            />
+            </View>
           </View>
-        </View>
-      )}
+        )}
 
-      {/* The fresh code to the number or email they sign in with now; confirming sends the same request again. */}
-      <StepUpSheet
-        visible={sheet}
-        why={t("account.change.stepUpWhy")}
-        onClose={() => setSheet(false)}
-        onConfirmed={() => {
-          setSheet(false);
-          void requestCode();
-        }}
-      />
-    </Screen>
+        {/* The fresh code to the number or email they sign in with now; confirming sends the same request again. */}
+        <StepUpSheet
+          visible={sheet}
+          why={t("account.change.stepUpWhy")}
+          onClose={() => setSheet(false)}
+          onConfirmed={() => {
+            setSheet(false);
+            void requestCode();
+          }}
+        />
+      </Screen>
+      {challenge ? (
+        <StickyActionBar
+          label={t("account.change.confirm")}
+          loading={busy}
+          disabled={usedUp || code.trim().length < 4}
+          onPress={() => void confirm()}
+        />
+      ) : (
+        <StickyActionBar
+          label={t("account.change.continue")}
+          loading={busy}
+          disabled={value.trim().length === 0}
+          onPress={() => void requestCode()}
+        />
+      )}
+    </View>
   );
 }

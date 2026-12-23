@@ -14,14 +14,15 @@ import {
   TextField,
   useApp,
 } from "@beavent/native";
-import { space } from "@beavent/ui";
+import { radius, space } from "@beavent/ui";
 import { price } from "@beavent/venue";
 import { Stack, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
+import { Image } from "expo-image";
 import { Linking, View } from "react-native";
 
 import { QuantityStepper } from "@/components/tickets/quantity-stepper";
-import { StickyBar, STICKY_BAR_SPACE } from "@/components/tickets/sticky-bar";
+import { StickyBar } from "@/components/tickets/sticky-bar";
 import { useTicketOptions } from "@/hooks/use-ticket-options";
 import {
   amountToMinor,
@@ -387,7 +388,11 @@ function Flow({
       <View style={{ flex: 1 }}>
         <Screen edges={[]}>
           {header}
-          <EventHeading title={title} when={when} />
+          <EventHeading
+            title={title}
+            when={when}
+            cover={event.coverVariants.w320 ?? event.coverUrl}
+          />
           {types.some((o) => asksAmount(o) && (selection[o.id] ?? 0) > 0) ? (
             <View style={{ gap: space[3] }}>
               {types
@@ -440,7 +445,7 @@ function Flow({
 
           {questions.length > 0 ? (
             <View style={{ gap: space[4] }}>
-              <Text role="title2" accessibilityRole="header">
+              <Text role="title1" accessibilityRole="header">
                 {t("events.checkout.questions")}
               </Text>
               {questions.map((q) =>
@@ -496,7 +501,7 @@ function Flow({
 
           {sellingExtras.length > 0 ? (
             <View style={{ gap: space[2] }}>
-              <Text role="title2" accessibilityRole="header">
+              <Text role="title1" accessibilityRole="header">
                 {t("events.checkout.extras.title")}
               </Text>
               <Text role="caption" tone="muted">
@@ -550,7 +555,6 @@ function Flow({
               })}
             </View>
           ) : null}
-          <View style={{ height: STICKY_BAR_SPACE }} />
         </Screen>
         <StickyBar
           note={
@@ -582,7 +586,11 @@ function Flow({
     <View style={{ flex: 1 }}>
       <Screen edges={[]}>
         {header}
-        <EventHeading title={title} when={when} />
+        <EventHeading
+          title={title}
+          when={when}
+          cover={event.coverVariants.w320 ?? event.coverUrl}
+        />
         {detailsNeeded ? (
           <View style={{ alignItems: "flex-start", marginTop: -space[4] }}>
             <Button
@@ -724,7 +732,7 @@ function Flow({
         {problem ? <Banner tone="danger">{problem}</Banner> : null}
         {needsSignIn ? (
           <View style={{ gap: space[3] }}>
-            <Text role="title2" accessibilityRole="header">
+            <Text role="title1" accessibilityRole="header">
               {t("tickets.review.signIn")}
             </Text>
             <Text role="body" tone="muted">
@@ -733,7 +741,6 @@ function Flow({
             <SignInPanel askName />
           </View>
         ) : null}
-        <View style={{ height: needsSignIn ? 0 : STICKY_BAR_SPACE }} />
       </Screen>
 
       {needsSignIn ? null : (
@@ -764,14 +771,39 @@ function Flow({
   );
 }
 
-function EventHeading({ title, when }: { title: string; when: ReturnType<typeof eventWhen> }) {
+/** The event being bought (Figma M-TK-01): a small photo, the name and when, both calendars and clocks. */
+function EventHeading({
+  title,
+  when,
+  cover,
+}: {
+  title: string;
+  when: ReturnType<typeof eventWhen>;
+  cover?: string | undefined;
+}) {
+  const { colors } = useApp();
   return (
-    <View style={{ gap: space[1] }}>
-      <Text role="title1" accessibilityRole="header">
-        {title}
-      </Text>
-      <DualLine value={when.date} />
-      <DualLine value={when.time} />
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
+      {cover ? (
+        <Image
+          source={{ uri: cover }}
+          accessible={false}
+          contentFit="cover"
+          style={{
+            width: 56,
+            height: 56,
+            borderRadius: radius.md,
+            backgroundColor: colors.surface,
+          }}
+        />
+      ) : null}
+      <View style={{ flex: 1, gap: space[0.5] }}>
+        <Text role="title2" accessibilityRole="header" lines={2}>
+          {title}
+        </Text>
+        <DualLine value={when.date} />
+        <DualLine value={when.time} />
+      </View>
     </View>
   );
 }

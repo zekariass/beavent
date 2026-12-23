@@ -5,7 +5,6 @@ import {
   BottomSheet,
   Button,
   Chip,
-  Divider,
   EmptyState,
   Group,
   OptionRow,
@@ -14,6 +13,8 @@ import {
   Text,
   TextField,
   useApp,
+  Row,
+  Rows,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -21,7 +22,6 @@ import { useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { useEvent } from "@/access/use-event";
-import { Line } from "@/components/line";
 import { whoTail } from "@/door/entered";
 import { problemText } from "@/lib/money";
 import { whenOf } from "@/lib/when";
@@ -112,12 +112,11 @@ export default function ConflictsScreen() {
         />
       ) : null}
       {state.kind === "ready" && state.items.length > 0 ? (
-        <View>
+        <Rows>
           {state.items.map((c) => (
             <ConflictLine key={c.id} conflict={c} onPress={() => setPicked(c)} />
           ))}
-          <Divider inset={0} />
-        </View>
+        </Rows>
       ) : null}
       {picked ? (
         <DecideSheet
@@ -146,9 +145,11 @@ function ConflictLine({ conflict: c, onPress }: { conflict: Conflict; onPress: (
       })
     : null;
   return (
-    <Line
-      label={`${c.serial}${c.holderName ? ` · ${c.holderName}` : ""}`}
-      caption={[
+    <Row
+      titleRole="bodyStrong"
+      chevron
+      title={`${c.serial}${c.holderName ? ` · ${c.holderName}` : ""}`}
+      subtitle={[
         t("door.conflicts.screen.first", {
           device: c.first.deviceName,
           time: time(c.first.scannedAt),

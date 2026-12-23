@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
-import { decide, type MarketplaceState } from "./actions";
+import { DecisionButtons } from "@/components/ops/DecisionButtons";
+import { decide } from "./actions";
 
 const CHOICES: Record<string, [string, string][]> = {
   PENDING_REVIEW: [
@@ -14,41 +14,12 @@ const CHOICES: Record<string, [string, string][]> = {
 };
 
 export function DecisionForm({ orgId, status }: { orgId: string; status: string }) {
-  const [state, action, pending] = useActionState(decide.bind(null, orgId), {} as MarketplaceState);
-  const choices = CHOICES[status] ?? [];
   return (
-    <form action={action} className="flex flex-col gap-2 text-sm">
-      <div className="flex flex-wrap gap-4">
-        {choices.map(([value, label], i) => (
-          <label key={value} className="flex items-center gap-1.5">
-            <input type="radio" name="decision" value={value} required defaultChecked={i === 0} />{" "}
-            {label}
-          </label>
-        ))}
-      </div>
-      <label className="flex flex-col gap-1">
-        Reason (audited; shown to the business when sending back or taking off)
-        <textarea
-          name="reason"
-          required
-          minLength={5}
-          maxLength={500}
-          rows={2}
-          className="rounded-lg border border-border-strong px-3 py-2"
-        />
-      </label>
-      {state.error && (
-        <p role="alert" className="text-danger">
-          {state.error}
-        </p>
-      )}
-      {state.done && <p className="text-success">{state.done}</p>}
-      <button
-        disabled={pending}
-        className="self-start rounded-lg bg-primary px-4 py-2 font-medium text-on-primary hover:bg-primary-pressed disabled:opacity-50"
-      >
-        Save decision
-      </button>
-    </form>
+    <DecisionButtons
+      choices={CHOICES[status] ?? []}
+      action={decide.bind(null, orgId)}
+      title="Marketplace"
+      reasonLabel="Reason (audited; shown to the business when sending back or taking off)"
+    />
   );
 }

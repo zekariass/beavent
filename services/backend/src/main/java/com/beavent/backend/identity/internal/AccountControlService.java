@@ -112,6 +112,22 @@ class AccountControlService implements AccountControl {
         });
     }
 
+    @Override
+    public int endAdminConsoleSessions(UUID userId, UUID actorUserId, String reason) {
+        Integer ended = transactions.execute(status -> {
+            int count = sessions.revokeAllOfClient(userId, "ADMIN_CONSOLE", "ADMIN");
+            audit.record(entry(
+                    actorUserId,
+                    "user.admin_sessions_ended",
+                    userId,
+                    null,
+                    Map.of("clientApp", "ADMIN_CONSOLE", "sessionsEnded", count),
+                    reason));
+            return count;
+        });
+        return ended == null ? 0 : ended;
+    }
+
     /** The account, locked for this transaction, after the rules that hold for every action. */
     private UsersRecord lockedTarget(UUID userId, UUID actorUserId) {
         if (userId.equals(actorUserId)) {

@@ -10,6 +10,7 @@ import {
   SkeletonRows,
   Text,
   useApp,
+  useToast,
 } from "@beavent/native";
 import {
   QUIET_PRESETS,
@@ -30,7 +31,8 @@ import { disablePush, enablePush, pushState, type PushState } from "../lib/push"
 export default function NotificationsScreen() {
   const { api, t, language, signedIn } = useApp();
   const router = useRouter();
-  const [settings, setSettings] = useState<NotificationSettings | null | "error">(null);
+  const toast = useToast();
+  const [settings, setSettings] = useState<NotificationSettings | null | "error" | "offline">(null);
   const [message, setMessage] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const [phone, setPhone] = useState<PushState | null>(null);
@@ -58,14 +60,14 @@ export default function NotificationsScreen() {
     api
       .GET("/v1/me/notification-settings")
       .then(({ data }) => !cancelled && setSettings(data ?? "error"))
-      .catch(() => !cancelled && setSettings("error"));
+      .catch(() => !cancelled && setSettings("offline"));
     return () => {
       cancelled = true;
     };
   }, [api, signedIn, reload]);
 
   const change = (patch: Partial<NotificationSettings>) => {
-    if (settings === null || settings === "error") return;
+    if (settings === null || settings === "error" || settings === "offline") return;
     const before = settings;
     const next = { ...settings, ...patch };
     setSettings(next);
@@ -73,7 +75,7 @@ export default function NotificationsScreen() {
     api
       .PUT("/v1/me/notification-settings", { body: next })
       .then(({ response }) => {
-        if (response.ok) setMessage(t("notifications.saved"));
+        if (response.ok) toast.show(t("notifications.saved"));
         else {
           setSettings(before);
           setMessage(t("notifications.error"));
@@ -100,10 +102,17 @@ export default function NotificationsScreen() {
         />
       ) : settings === null ? (
         <SkeletonRows count={3} />
-      ) : settings === "error" ? (
+      ) : settings === "error" || settings === "offline" ? (
         <EmptyState
           title={t("results.error")}
-          action={{ label: t("action.retry"), onPress: () => setReload((n) => n + 1) }}
+          body={settings === "offline" ? t("error.offline") : undefined}
+          action={{
+            label: t("action.retry"),
+            onPress: () => {
+              setSettings(null);
+              setReload((n) => n + 1);
+            },
+          }}
         />
       ) : (
         <>

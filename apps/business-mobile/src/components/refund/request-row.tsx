@@ -66,8 +66,8 @@ export function RequestRow({
 
   return (
     <View style={{ gap: space[3], paddingVertical: space[4] }}>
-      <View style={{ gap: space[1] }}>
-        <Text role="bodyStrong">
+      <View style={{ gap: space[2] }}>
+        <Text role="title2">
           {item.customerName ?? ""}
           {item.reference ? ` · ${item.reference}` : ""}
         </Text>
@@ -77,10 +77,12 @@ export function RequestRow({
             reason: t(`refundRequest.reason.${item.reason}`),
           })}
         </Text>
-        <Text role="body" tone="muted">
-          {item.message}
-        </Text>
-        <Text role="caption" tone="muted">
+        {item.message ? (
+          <Text role="bodySmall" tone="muted">
+            {`\u201C${item.message}\u201D`}
+          </Text>
+        ) : null}
+        <Text role="bodySmall" tone="muted" numeric>
           {t("refundRequests.left", { amount: money(item.askableMinor) })}
         </Text>
       </View>
@@ -97,22 +99,26 @@ export function RequestRow({
         maxLength={300}
       />
       {error ? <Banner tone="danger">{error}</Banner> : null}
-      <View style={{ gap: space[3] }}>
-        <Button
-          block
-          loading={busy === "APPROVE"}
-          disabled={busy !== null || give === 0}
-          label={t("refundRequests.approve", { amount: money(give) })}
-          onPress={() => void answer("APPROVE")}
-        />
-        <Button
-          block
-          variant="secondary"
-          loading={busy === "DECLINE"}
-          disabled={busy !== null}
-          label={t("refundRequests.decline")}
-          onPress={() => void answer("DECLINE")}
-        />
+      <View style={{ flexDirection: "row", gap: space[3] }}>
+        <View style={{ flex: 1 }}>
+          <Button
+            block
+            variant="secondary"
+            loading={busy === "DECLINE"}
+            disabled={busy !== null}
+            label={t("refundRequests.decline")}
+            onPress={() => void answer("DECLINE")}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button
+            block
+            loading={busy === "APPROVE"}
+            disabled={busy !== null || give === 0}
+            label={t("refundRequests.approve", { amount: money(give) })}
+            onPress={() => void answer("APPROVE")}
+          />
+        </View>
       </View>
       <StepUpSheet
         visible={needsCode}

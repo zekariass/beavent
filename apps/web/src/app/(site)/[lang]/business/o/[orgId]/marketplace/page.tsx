@@ -1,6 +1,6 @@
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
-import { Section, listClass } from "@/components/business/ui";
+import { CheckRow, Notice, PageHeader, Section, listClass } from "@/components/business/ui";
 import { MarketplaceButton } from "./MarketplaceButton";
 
 /** Being found in search: where the business stands, what it still needs, and the one thing it can do next. */
@@ -15,7 +15,6 @@ export default async function MarketplacePage({
       await portalApi(language)
     ).GET("/v1/orgs/{orgId}/marketplace", { params: { path: { orgId } } }),
   );
-  const missing = status.requirements.filter((r) => !r.met);
   const button = (requested: boolean, label: string, primary?: boolean) => (
     <MarketplaceButton
       language={language}
@@ -25,47 +24,49 @@ export default async function MarketplacePage({
       primary={primary}
     />
   );
+  const tone = {
+    LISTED: "success",
+    PENDING_REVIEW: "warning",
+    DELISTED: "danger",
+    HIDDEN: "info",
+  } as const;
+  const showNeeds = status.status === "HIDDEN" || status.status === "LISTED";
   return (
     <>
-      <h1 className="bv-type-title1">{t("portal.marketplace.title")}</h1>
-      <p className="bv-type-body max-w-2xl text-fg-muted">{t("portal.marketplace.intro")}</p>
-
-      <Section title={t(`portal.marketplace.status.${status.status}`)}>
-        {status.note ? (
-          <p className="bv-type-body max-w-2xl">
-            {t("portal.marketplace.note", { note: status.note })}
-          </p>
-        ) : null}
+      <PageHeader title={t("portal.marketplace.title")} subtitle={t("portal.marketplace.intro")} />
+      <div className="flex max-w-160 flex-col gap-6">
+        <Notice tone={tone[status.status]}>
+          {t(`portal.marketplace.status.${status.status}`)}
+          {status.note ? <> {t("portal.marketplace.note", { note: status.note })}</> : null}
+        </Notice>
         {status.status === "PENDING_REVIEW" ? (
           <>
             <p className="bv-type-body text-fg-muted">{t("portal.marketplace.pendingHint")}</p>
             {button(false, t("portal.marketplace.withdraw"))}
           </>
-        ) : status.status === "LISTED" ? (
-          button(false, t("portal.marketplace.unlist"))
         ) : status.status === "DELISTED" ? (
           <p className="bv-type-body text-fg-muted">{t("portal.marketplace.delistedHint")}</p>
-        ) : (
-          <>
-            {missing.length > 0 ? (
-              <>
-                <p className="bv-type-label text-fg-muted">{t("portal.marketplace.needs")}</p>
-                <ul className={listClass}>
-                  {status.requirements.map((r) => (
-                    <li key={r.code} className="flex items-center justify-between gap-4 py-3">
-                      <span className="bv-type-body">{t(`portal.marketplace.req.${r.code}`)}</span>
-                      <span className={`bv-type-label ${r.met ? "text-success" : "text-fg-muted"}`}>
-                        {r.met ? t("portal.marketplace.met") : t("portal.marketplace.missing")}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : null}
-            {status.canRequest ? button(true, t("portal.marketplace.ask"), true) : null}
-          </>
-        )}
-      </Section>
+        ) : null}
+        {showNeeds ? (
+          <Section title={t("portal.marketplace.needs")}>
+            <ul className={listClass.replace("border-y", "border-b")}>
+              {status.requirements.map((r) => (
+                <CheckRow key={r.code} done={r.met}>
+                  {t(`portal.marketplace.req.${r.code}`)}
+                  <span className="sr-only">
+                    {" "}
+                    {r.met ? t("portal.marketplace.met") : t("portal.marketplace.missing")}
+                  </span>
+                </CheckRow>
+              ))}
+            </ul>
+          </Section>
+        ) : null}
+        {status.status === "LISTED" ? button(false, t("portal.marketplace.unlist")) : null}
+        {status.status === "HIDDEN" && status.canRequest
+          ? button(true, t("portal.marketplace.ask"), true)
+          : null}
+      </div>
     </>
   );
 }

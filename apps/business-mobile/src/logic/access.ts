@@ -64,6 +64,25 @@ export function isDoorOnly(access: AccessView): boolean {
   );
 }
 
+/** The door tab set (DD13): what a phone paired as a door device offers, whoever (if anyone) is signed in on it. */
+export const DOOR_TABS: readonly TabName[] = ["checkin", "more"];
+
+/**
+ * Routes a door device may open when nobody is signed in on it: its own Check-in and More tabs, the scanner, lookup and
+ * door sale (`/door/*`) and the event screen its home links to (`/event/...`, which asks the server again for every
+ * right). Everything else in the app (Today, calendar, sales, visits, refunds, the business's events list) belongs to a
+ * signed-in person's role and is not offered to the device.
+ */
+export function doorDeviceMayOpen(pathname: string): boolean {
+  return (
+    pathname === "/checkin" ||
+    pathname === "/more" ||
+    pathname === "/door" ||
+    pathname.startsWith("/door/") ||
+    pathname.startsWith("/event/")
+  );
+}
+
 export interface TabContext {
   /** A phone paired as a door device works signed out and in any account: Check-in is always there for it. */
   paired: boolean;
@@ -79,6 +98,9 @@ export interface TabContext {
  *  - More always.
  */
 export function visibleTabs(access: AccessView, context: TabContext): TabName[] {
+  // A paired phone whose account holds no business role is a door device and nothing more.
+  if (context.paired && access.memberships.length === 0 && access.assignments.length === 0)
+    return [...DOOR_TABS];
   const doorOnly = isDoorOnly(access);
   const calendar = anyOrg(
     access,

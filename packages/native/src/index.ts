@@ -28,6 +28,7 @@ export { TAB_BAR_INSET } from "./constants/layout";
 export { useColorScheme } from "./hooks/use-color-scheme";
 export { useBeaventShell } from "./shell";
 export { PreferencesSections, SignedInSummary } from "./preferences";
+export { PreferencesRows } from "./preferences-rows";
 export { openWeb, webUrl } from "./links";
 export { BeaventTabs } from "./tabs";
 export type { BeaventTabsProps, TabSpec } from "./tabs-types";

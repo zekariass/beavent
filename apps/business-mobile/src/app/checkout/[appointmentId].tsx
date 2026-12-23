@@ -4,12 +4,15 @@ import {
   Button,
   Chip,
   Divider,
+  IconButton,
   Screen,
+  ScreenScroll,
   Section,
   SkeletonRows,
   Text,
   TextField,
   useApp,
+  ActionBar,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { price } from "@beavent/venue";
@@ -216,8 +219,16 @@ function CheckoutForm({
 
   if (done)
     return (
-      <Screen edges={[]}>
-        <Stack.Screen options={{ title: t("counter.checkout.title") }} />
+      <Screen edges={[]} scroll={false}>
+        <Stack.Screen
+          options={{
+            title: "",
+            headerBackVisible: false,
+            headerRight: () => (
+              <IconButton icon="close" label={t("booking.close")} onPress={onClose} />
+            ),
+          }}
+        />
         <DoneView done={done} onClose={onClose} closeLabel={t("counter.checkout.back")} />
       </Screen>
     );
@@ -240,201 +251,201 @@ function CheckoutForm({
     );
 
   return (
-    <Screen edges={[]}>
+    <Screen edges={[]} scroll={false}>
       <Stack.Screen options={{ title: t("counter.checkout.title") }} />
-      <View style={{ gap: space[1] }}>
-        <Text role="title1" accessibilityRole="header">
-          {bill.customerName ?? bill.reference}
+      <ScreenScroll top>
+        <Text role="bodyMedium" tone="muted" numeric>
+          {[bill.reference, bill.customerName].filter(Boolean).join(" · ")}
         </Text>
-        <Text role="caption" tone="muted" numeric>
-          {bill.reference}
-        </Text>
-      </View>
 
-      <Section title={t("counter.checkout.bill")}>
-        <View>
-          {bill.lines.map((l, i) => (
-            <BillRow money={money} key={i} label={l.description} amount={l.totalMinor} />
-          ))}
-          {goods.map((p) => (
+        <Section title={t("counter.checkout.bill")}>
+          <View>
+            {bill.lines.map((l, i) => (
+              <BillRow money={money} key={i} label={l.description} amount={l.totalMinor} />
+            ))}
+            {goods.map((p) => (
+              <BillRow
+                money={money}
+                key={p.variantId}
+                label={t("counter.checkout.products.row", {
+                  name: p.name,
+                  count: String(quantities[p.variantId] ?? 0),
+                })}
+                amount={p.priceMinor * (quantities[p.variantId] ?? 0)}
+              />
+            ))}
+            {discountMinor > 0 ? (
+              <BillRow
+                money={money}
+                label={t("counter.checkout.discount.row")}
+                amount={-discountMinor}
+              />
+            ) : null}
+            {bill.paidMinor > 0 ? (
+              <BillRow
+                money={money}
+                label={t("counter.checkout.paidOnline")}
+                amount={-bill.paidMinor}
+                muted
+              />
+            ) : null}
+            {bill.tenders.map((x, i) => (
+              <BillRow
+                money={money}
+                key={`t${i}`}
+                label={`${t("counter.checkout.paidSoFar")} · ${methodLabel(x.method)}`}
+                amount={-x.amountMinor}
+                muted
+              />
+            ))}
             <BillRow
               money={money}
-              key={p.variantId}
-              label={t("counter.checkout.products.row", {
-                name: p.name,
-                count: String(quantities[p.variantId] ?? 0),
-              })}
-              amount={p.priceMinor * (quantities[p.variantId] ?? 0)}
+              label={tipTotal > 0 ? t("counter.checkout.subtotal") : t("counter.checkout.due")}
+              amount={bill.dueMinor - discountMinor + goodsTotal}
+              strong={tipTotal === 0}
             />
-          ))}
-          {discountMinor > 0 ? (
-            <BillRow
-              money={money}
-              label={t("counter.checkout.discount.row")}
-              amount={-discountMinor}
-            />
-          ) : null}
-          {bill.paidMinor > 0 ? (
-            <BillRow
-              money={money}
-              label={t("counter.checkout.paidOnline")}
-              amount={-bill.paidMinor}
-              muted
-            />
-          ) : null}
-          {bill.tenders.map((x, i) => (
-            <BillRow
-              money={money}
-              key={`t${i}`}
-              label={`${t("counter.checkout.paidSoFar")} · ${methodLabel(x.method)}`}
-              amount={-x.amountMinor}
-              muted
-            />
-          ))}
-          <BillRow
-            money={money}
-            label={tipTotal > 0 ? t("counter.checkout.subtotal") : t("counter.checkout.due")}
-            amount={bill.dueMinor - discountMinor + goodsTotal}
-            strong={tipTotal === 0}
-          />
-          {tipTotal > 0 ? (
-            <>
-              <BillRow money={money} label={t("counter.checkout.tip")} amount={tipTotal} />
-              <BillRow money={money} label={t("counter.checkout.totalToPay")} amount={owe} strong />
-            </>
-          ) : null}
-          <Divider inset={0} />
-        </View>
-      </Section>
-
-      {products.length > 0 ? (
-        <Section title={t("counter.checkout.products")}>
-          <ProductPicker
-            items={products}
-            quantities={quantities}
-            onChange={(id, q) => {
-              setQuantities({ ...quantities, [id]: Math.max(q, 0) });
-              payment.setCash(null);
-            }}
-          />
-        </Section>
-      ) : null}
-
-      {bill.canDiscount ? (
-        <Section title={t("counter.checkout.discount")}>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-            <Chip
-              selected={!discountOn}
-              label={t("counter.checkout.discount.none")}
-              onPress={() => {
-                setDiscountOn(false);
-                payment.setCash(null);
-              }}
-            />
-            <Chip
-              selected={discountOn}
-              label={t("counter.checkout.discount")}
-              onPress={() => {
-                setDiscountOn(true);
-                payment.setCash(null);
-              }}
-            />
+            {tipTotal > 0 ? (
+              <>
+                <BillRow money={money} label={t("counter.checkout.tip")} amount={tipTotal} />
+                <BillRow
+                  money={money}
+                  label={t("counter.checkout.totalToPay")}
+                  amount={owe}
+                  strong
+                />
+              </>
+            ) : null}
+            <Divider inset={0} />
           </View>
-          {discountOn ? (
-            <>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-                {(["PERCENT", "AMOUNT"] as const).map((k) => (
-                  <Chip
-                    key={k}
-                    selected={discountKind === k}
-                    label={t(`counter.checkout.discount.${k}`)}
-                    onPress={() => setDiscountKind(k)}
-                  />
-                ))}
-              </View>
-              <TextField
-                label={t("counter.checkout.discount.value")}
-                keyboardType="decimal-pad"
-                value={discountValue}
-                onChangeText={(v) => {
-                  setDiscountValue(v);
+        </Section>
+
+        {products.length > 0 ? (
+          <Section title={t("counter.checkout.products")}>
+            <ProductPicker
+              items={products}
+              quantities={quantities}
+              onChange={(id, q) => {
+                setQuantities({ ...quantities, [id]: Math.max(q, 0) });
+                payment.setCash(null);
+              }}
+            />
+          </Section>
+        ) : null}
+
+        {bill.canDiscount ? (
+          <Section title={t("counter.checkout.discount")}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+              <Chip
+                selected={!discountOn}
+                label={t("counter.checkout.discount.none")}
+                onPress={() => {
+                  setDiscountOn(false);
                   payment.setCash(null);
                 }}
               />
-              <TextField
-                label={t("counter.checkout.discount.reason")}
-                value={discountReason}
-                onChangeText={setDiscountReason}
-                maxLength={200}
-              />
-            </>
-          ) : null}
-        </Section>
-      ) : null}
-
-      {bill.team.length > 0 ? (
-        <Section title={t("counter.checkout.tip")}>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-            {(["none", ...PRESETS, "other"] as const).map((p) => (
               <Chip
-                key={p}
-                selected={preset === p}
-                label={
-                  p === "none"
-                    ? t("counter.checkout.tip.none")
-                    : p === "other"
-                      ? t("counter.checkout.tip.other")
-                      : `${p}%`
-                }
-                onPress={() => choose(p)}
+                selected={discountOn}
+                label={t("counter.checkout.discount")}
+                onPress={() => {
+                  setDiscountOn(true);
+                  payment.setCash(null);
+                }}
               />
-            ))}
-          </View>
-          {preset !== "none"
-            ? bill.team.map((p) => (
+            </View>
+            {discountOn ? (
+              <>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+                  {(["PERCENT", "AMOUNT"] as const).map((k) => (
+                    <Chip
+                      key={k}
+                      selected={discountKind === k}
+                      label={t(`counter.checkout.discount.${k}`)}
+                      onPress={() => setDiscountKind(k)}
+                    />
+                  ))}
+                </View>
                 <TextField
-                  key={p.staffId}
-                  label={t("counter.checkout.tip.for", { name: p.name })}
+                  label={t("counter.checkout.discount.value")}
                   keyboardType="decimal-pad"
-                  value={tips[p.staffId] ?? ""}
+                  value={discountValue}
                   onChangeText={(v) => {
-                    setTips({ ...tips, [p.staffId]: v });
-                    setPreset("other");
+                    setDiscountValue(v);
                     payment.setCash(null);
                   }}
                 />
-              ))
-            : null}
-        </Section>
-      ) : null}
+                <TextField
+                  label={t("counter.checkout.discount.reason")}
+                  value={discountReason}
+                  onChangeText={setDiscountReason}
+                  maxLength={200}
+                />
+              </>
+            ) : null}
+          </Section>
+        ) : null}
 
-      <PaymentSection
-        payment={payment}
-        owe={owe}
-        currency={bill.currency}
-        balanceMinor={bill.balanceMinor}
-        drawerOpen={bill.drawerOpen}
-        locationId={bill.locationId}
-        orgId={orgId}
-        onDrawerOpened={reload}
-      />
+        {bill.team.length > 0 ? (
+          <Section title={t("counter.checkout.tip")}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+              {(["none", ...PRESETS, "other"] as const).map((p) => (
+                <Chip
+                  key={p}
+                  selected={preset === p}
+                  label={
+                    p === "none"
+                      ? t("counter.checkout.tip.none")
+                      : p === "other"
+                        ? t("counter.checkout.tip.other")
+                        : `${p}%`
+                  }
+                  onPress={() => choose(p)}
+                />
+              ))}
+            </View>
+            {preset !== "none"
+              ? bill.team.map((p) => (
+                  <TextField
+                    key={p.staffId}
+                    label={t("counter.checkout.tip.for", { name: p.name })}
+                    keyboardType="decimal-pad"
+                    value={tips[p.staffId] ?? ""}
+                    onChangeText={(v) => {
+                      setTips({ ...tips, [p.staffId]: v });
+                      setPreset("other");
+                      payment.setCash(null);
+                    }}
+                  />
+                ))
+              : null}
+          </Section>
+        ) : null}
 
-      {error ? <Banner tone="danger">{error}</Banner> : null}
+        <PaymentSection
+          payment={payment}
+          owe={owe}
+          currency={bill.currency}
+          balanceMinor={bill.balanceMinor}
+          drawerOpen={bill.drawerOpen}
+          locationId={bill.locationId}
+          orgId={orgId}
+          onDrawerOpened={reload}
+        />
 
-      <Button
-        block
-        loading={busy}
-        disabled={
-          (owe > 0 && !enough) ||
-          (owe > 0 && !payment.valueUsed && !bill.drawerOpen) ||
-          (discountOn && discountMinor > 0 && discountReason.trim().length < 3)
-        }
-        label={
-          owe > 0 && !payment.valueUsed
-            ? t("counter.checkout.take", { amount: money(owe) })
-            : t("counter.checkout.complete")
-        }
-        onPress={take}
+        {error ? <Banner tone="danger">{error}</Banner> : null}
+      </ScreenScroll>
+      <ActionBar
+        primary={{
+          loading: busy,
+          disabled:
+            (owe > 0 && !enough) ||
+            (owe > 0 && !payment.valueUsed && !bill.drawerOpen) ||
+            (discountOn && discountMinor > 0 && discountReason.trim().length < 3),
+          label:
+            owe > 0 && !payment.valueUsed
+              ? t("counter.checkout.take", { amount: money(owe) })
+              : t("counter.checkout.complete"),
+          onPress: take,
+        }}
       />
     </Screen>
   );

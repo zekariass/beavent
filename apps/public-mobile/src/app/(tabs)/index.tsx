@@ -1,4 +1,13 @@
-import { Icon, Screen, ScreenScroll, ScopeTabs, SearchField, Text, useApp } from "@beavent/native";
+import {
+  Icon,
+  IconButton,
+  Screen,
+  ScreenScroll,
+  ScopeTabs,
+  SearchField,
+  Text,
+  useApp,
+} from "@beavent/native";
 import { space } from "@beavent/ui";
 import { pick } from "@beavent/venue";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -55,21 +64,32 @@ export default function ExploreScreen() {
 
   const header = (
     <View style={{ gap: space[3] }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${t("explore.location")}: ${areaName}`}
-        onPress={() => city && setPicking(true)}
-        style={{ flexDirection: "row", alignItems: "center", gap: space[1], minHeight: 48 }}
-      >
-        <Text role="labelStrong">{areaName || t("explore.location")}</Text>
-        <View style={{ transform: [{ rotate: "90deg" }] }}>
-          <Icon name="chevron" size="sm" />
-        </View>
-      </Pressable>
-      <SearchField
-        placeholder={t(scope === "events" ? "search.placeholder.events" : "search.placeholder")}
-        onPress={() => router.push("/search")}
-      />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${t("explore.location")}: ${areaName}`}
+          onPress={() => city && setPicking(true)}
+          style={{
+            flex: 1,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: space[2],
+            minHeight: 48,
+          }}
+        >
+          <Icon name="pin" tone="primary" />
+          <Text role="label" lines={1} style={{ flexShrink: 1 }}>
+            {areaName || t("explore.location")}
+          </Text>
+          <Icon name="chevronDown" size="sm" />
+        </Pressable>
+        <IconButton icon="bell" label={t("inbox.title")} onPress={() => router.push("/inbox")} />
+      </View>
+      <Text role="display" accessibilityRole="header">
+        {scope === "events"
+          ? t("explore.title.events", { city: cityName })
+          : t("explore.title.beauty")}
+      </Text>
       <ScopeTabs
         label={t("explore.scope.label")}
         value={scope}
@@ -78,6 +98,19 @@ export default function ExploreScreen() {
           { value: "beauty", label: t("explore.scope.beauty") },
           { value: "events", label: t("explore.scope.events") },
         ]}
+      />
+      <SearchField
+        placeholder={t(scope === "events" ? "search.placeholder.events" : "search.placeholder")}
+        subtitle={[areaName, t("search.anyDate")].filter(Boolean).join(" · ")}
+        onPress={() => router.push("/search")}
+        filterLabel={t("filter.label")}
+        onFilterPress={() =>
+          router.push(
+            scope === "events"
+              ? { pathname: "/results", params: { scope: "events", ...(area ? { area } : {}) } }
+              : { pathname: "/results", params: { sheet: "1", ...(area ? { area } : {}) } },
+          )
+        }
       />
     </View>
   );

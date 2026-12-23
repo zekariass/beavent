@@ -25,7 +25,7 @@ describe("who entered, at which gate", () => {
   });
 
   test("times are shown in the zone of the date's place, not the phone's", () => {
-    assert.match(enteredTime(AT, display, "Africa/Addis_Ababa"), /^8:04\s?PM/);
+    assert.match(enteredTime(AT, display, "Africa/Addis_Ababa"), /^20:04/);
     // The answer's own zone wins over the date's.
     const line = enteredLine(
       { at: AT, timezone: "Africa/Addis_Ababa", gate: "Gate A", staffName: "Abel T." },
@@ -33,13 +33,13 @@ describe("who entered, at which gate", () => {
       display,
       "UTC",
     );
-    assert.match(line, /^Entered at 8:04\s?PM .* at Gate A by Abel T\.$/);
+    assert.match(line, /^Entered at 20:04 .* at Gate A by Abel T\.$/);
   });
 
   test("an answer without a name or a gate reads as plainly, with nothing blank in it", () => {
     const t = createTranslator("en");
     const line = enteredLine({ at: AT }, t, display, "Africa/Addis_Ababa");
-    assert.match(line, /^Entered at 8:04\s?PM/);
+    assert.match(line, /^Entered at 20:04/);
     assert.ok(!line.includes(" by ") && !line.includes(" at  "));
     assert.equal(
       enteredLine({ at: AT, staffName: "Abel T." }, t, display, "Africa/Addis_Ababa").endsWith(

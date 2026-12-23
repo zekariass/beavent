@@ -1,13 +1,18 @@
 import Link from "next/link";
-import { LanguageSwitch } from "@/components/LanguageSwitch";
-import { WorkspaceNav } from "@/components/business/WorkspaceNav";
+import {
+  ConsoleMain,
+  LanguageLinks,
+  WorkspaceNav,
+  type NavGroup,
+} from "@/components/business/WorkspaceNav";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
 import { signOut } from "../../actions";
 
 /**
- * Partner-portal shell (COMPONENT_GUIDELINES.md §9 AppShell): a 240 px sidebar on desktop with the business name,
- * sections and account actions; a top bar with scrolling section links below 1024 px.
+ * Console shell (Figma W-BC): a 240 px sidebar with the business switcher on top, links grouped by what the business
+ * does (its capabilities), language and sign-out at the bottom; the main column is to its right. Below 1024 px the
+ * sidebar becomes a top bar whose groups scroll in one row.
  */
 export default async function WorkspaceLayout({
   children,
@@ -28,66 +33,128 @@ export default async function WorkspaceLayout({
     })
   ).data;
   const base = `/${language}/business/o/${orgId}`;
-  const links = [
-    [`${base}/calendar`, t("portal.nav.calendar")],
-    [`${base}/clients`, t("portal.nav.clients")],
-    [`${base}/forms`, t("portal.nav.forms")],
-    [`${base}/services`, t("portal.nav.menu")],
-    [`${base}/team`, t("portal.nav.team")],
-    [`${base}/rota`, t("portal.nav.rota")],
-    [`${base}/policies`, t("portal.nav.policies")],
-    [`${base}/sell`, t("portal.nav.sell")],
-    [`${base}/products`, t("portal.nav.products")],
-    ...(waiting
-      ? ([
-          [
-            `${base}/refund-requests`,
-            waiting.count > 0
-              ? `${t("portal.nav.refundRequests")} (${waiting.count})`
-              : t("portal.nav.refundRequests"),
+  const link = (path: string, text: string) => [`${base}/${path}`, text] as const;
+
+  // What the business does decides the groups. An organization without capability data yet shows everything.
+  const caps = new Set<string>(org.capabilities);
+  const unknown = caps.size === 0;
+  const bookable = unknown || caps.has("APPOINTMENTS") || caps.has("CLASSES");
+  const hasEvents = unknown || caps.has("EVENTS");
+  const organizerOnly = hasEvents && !bookable;
+
+  const money = {
+    heading: t("portal.nav.group.money"),
+    links: [
+      link("earnings", t("portal.nav.earnings")),
+      link("finance", t("portal.nav.finance")),
+      link("verification", t("portal.nav.verification")),
+      link("get-paid", t("portal.nav.getPaid")),
+    ],
+  };
+  const groups: NavGroup[] = organizerOnly
+    ? [
+        {
+          heading: t("portal.nav.group.events"),
+          links: [link("events", t("portal.nav.events")), link("door", t("doorStaff.title"))],
+        },
+        money,
+        {
+          heading: t("portal.nav.group.found"),
+          links: [
+            link("marketplace", t("portal.nav.marketplace")),
+            link("reviews", t("portal.nav.reviews")),
+            link("marketing", t("portal.nav.marketing")),
+            link("embed", t("portal.nav.ticketWidget")),
           ],
-        ] as const)
-      : []),
-    [`${base}/cash`, t("portal.nav.cash")],
-    [`${base}/gift-cards`, t("portal.nav.giftCards")],
-    [`${base}/earnings`, t("portal.nav.earnings")],
-    [`${base}/finance`, t("portal.nav.finance")],
-    [`${base}/verification`, t("portal.nav.verification")],
-    [`${base}/get-paid`, t("portal.nav.getPaid")],
-    [`${base}/marketplace`, t("portal.nav.marketplace")],
-    [`${base}/reviews`, t("portal.nav.reviews")],
-    [`${base}/events`, t("portal.nav.events")],
-    [`${base}/marketing`, t("portal.nav.marketing")],
-    [`${base}/share`, t("portal.nav.share")],
-    [`${base}/embed`, t("portal.nav.embed")],
-  ] as const;
+        },
+        {
+          heading: t("portal.nav.group.business"),
+          links: [link("team", t("portal.nav.teamRoles"))],
+        },
+      ]
+    : [
+        {
+          heading: t("portal.nav.group.bookings"),
+          links: [
+            link("calendar", t("portal.nav.calendar")),
+            link("clients", t("portal.nav.clients")),
+            link("forms", t("portal.nav.forms")),
+            link("services", t("portal.nav.menu")),
+            link("team", t("portal.nav.team")),
+            link("rota", t("portal.nav.rota")),
+            link("policies", t("portal.nav.policies")),
+          ],
+        },
+        {
+          heading: t("portal.nav.group.sales"),
+          links: [
+            link("sell", t("portal.nav.sell")),
+            link("products", t("portal.nav.products")),
+            ...(waiting
+              ? [
+                  link(
+                    "refund-requests",
+                    waiting.count > 0
+                      ? `${t("portal.nav.refundRequests")} (${waiting.count})`
+                      : t("portal.nav.refundRequests"),
+                  ),
+                ]
+              : []),
+            link("cash", t("portal.nav.cash")),
+            link("gift-cards", t("portal.nav.giftCards")),
+          ],
+        },
+        money,
+        {
+          heading: t("portal.nav.group.found"),
+          links: [
+            link("marketplace", t("portal.nav.marketplace")),
+            link("reviews", t("portal.nav.reviews")),
+            link("marketing", t("portal.nav.marketing")),
+            link("share", t("portal.nav.share")),
+            link("embed", t("portal.nav.embed")),
+          ],
+        },
+        ...(hasEvents
+          ? [
+              {
+                heading: t("portal.nav.group.events"),
+                links: [link("events", t("portal.nav.events")), link("door", t("doorStaff.title"))],
+              },
+            ]
+          : []),
+      ];
+
   return (
-    <div className="flex flex-1 flex-col lg:flex-row">
-      <aside className="flex shrink-0 flex-col gap-4 border-b border-border bg-surface px-4 py-3 lg:w-60 lg:border-r lg:border-b-0 lg:py-6 print:hidden">
+    <div className="bv-console flex flex-1 flex-col lg:flex-row">
+      <aside className="flex shrink-0 flex-col gap-3 border-b border-border bg-surface px-4 py-3 lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:gap-6 lg:self-start lg:overflow-y-auto lg:border-e lg:border-b-0 lg:py-6 print:hidden">
         <Link
           href={`/${language}/business/orgs`}
-          className="bv-type-title2 rounded-lg px-3 hover:text-primary"
-          title={t("portal.nav.switch")}
+          className="group flex items-start justify-between gap-2 rounded-lg px-3 py-1 hover:bg-surface-pressed"
         >
-          {org.displayName}
+          <span className="flex min-w-0 flex-col">
+            <span className="bv-type-title2 text-fg">{org.displayName}</span>
+            <span className="bv-type-caption text-fg-muted">{t("portal.nav.switch")}</span>
+          </span>
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            className="mt-1 size-5 shrink-0 fill-none stroke-fg-muted stroke-[1.75]"
+          >
+            <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </Link>
-        <WorkspaceNav links={links} label={org.displayName} />
-        <div className="flex items-center gap-4 px-3 lg:mt-auto lg:flex-col lg:items-start">
-          <LanguageSwitch
-            current={language}
-            path={`/business/o/${orgId}/services`}
-            label={t("language.label")}
-          />
+        <WorkspaceNav groups={groups} label={org.displayName} />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 lg:mt-auto lg:flex-col lg:items-start">
+          <LanguageLinks current={language} label={t("language.label")} />
           <form action={signOut.bind(null, language)}>
-            <button className="bv-type-label text-fg-muted underline hover:text-fg">
+            <button className="bv-type-label inline-flex min-h-10 items-center font-semibold text-danger hover:underline">
               {t("portal.signOut")}
             </button>
           </form>
         </div>
       </aside>
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-6 py-8">
-        {children}
-      </main>
+      <ConsoleMain>{children}</ConsoleMain>
     </div>
   );
 }

@@ -1,5 +1,14 @@
-import { Button, Chip, EmptyState, Section, Skeleton, useApp } from "@beavent/native";
-import { layout, space } from "@beavent/ui";
+import {
+  Button,
+  Chip,
+  EmptyState,
+  GradientBand,
+  Section,
+  Skeleton,
+  Text,
+  useApp,
+} from "@beavent/native";
+import { space } from "@beavent/ui";
 import {
   addDays,
   pick,
@@ -12,11 +21,15 @@ import {
 } from "@beavent/venue";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { fetchCategories, fetchEvents, MARKET, type Category } from "../../lib/places";
 import { EventCard } from "./event-card";
+import { DateBadge } from "./date-badge";
+import { eventLines } from "./event-text";
 import { EventResultRow } from "./event-result-row";
+import { PlaceImage } from "./place-image";
+import { Rail } from "./rail";
 
 // `key` is the area the answer is for; an answer for another area counts as still loading.
 type State =
@@ -134,28 +147,47 @@ export function ExploreEvents({
   const today = todayIn(MARKET.timeZone);
   const rail = total >= MIN_EVENTS_FOR_RAIL && all.items.length >= MIN_CHIPS;
   const open = (item: SearchItem) => router.push(resultHref(item) as never);
+  const [featured, ...others] = all.items;
   return (
     <>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: space[2] }}
-      >
+      <Rail gap={space[2]}>
         <Chip label={t("home.today")} selected={false} onPress={() => results({ date: today })} />
         <Chip
           label={t("events.chip.tomorrow")}
           selected={false}
           onPress={() => results({ date: addDays(today, 1) })}
         />
-      </ScrollView>
+      </Rail>
+
+      {featured ? <FeaturedBand item={featured} onOpen={() => open(featured)} /> : null}
+
+      {rail ? (
+        <Section
+          title={t("events.upcoming")}
+          action={{ label: t("home.seeAll"), onPress: () => results({}) }}
+        >
+          <Rail>
+            {others.slice(0, 8).map((item) => (
+              <EventCard key={item.id} item={item} onPress={() => open(item)} />
+            ))}
+          </Rail>
+        </Section>
+      ) : others.length > 0 ? (
+        <Section title={t("events.allIn", { city: areaName })}>
+          <View>
+            {others.map((item) => (
+              <EventResultRow key={item.id} item={item} onOpen={() => open(item)} />
+            ))}
+          </View>
+          {total > all.items.length ? (
+            <Button variant="secondary" label={t("home.seeAll")} onPress={() => results({})} />
+          ) : null}
+        </Section>
+      ) : null}
 
       {categories.length >= MIN_CHIPS ? (
-        <Section title={t("home.browse")}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: space[2] }}
-          >
+        <Section title={t("events.browseKind")}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
             {categories.map((c) => (
               <Chip
                 key={c.id}
@@ -164,37 +196,64 @@ export function ExploreEvents({
                 onPress={() => results({ category: c.code })}
               />
             ))}
-          </ScrollView>
+          </View>
         </Section>
       ) : null}
-
-      {rail ? (
-        <Section
-          title={t("events.upcoming")}
-          action={{ label: t("home.seeAll"), onPress: () => results({}) }}
-        >
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: layout.railGap }}
-          >
-            {all.items.slice(0, 8).map((item) => (
-              <EventCard key={item.id} item={item} onPress={() => open(item)} />
-            ))}
-          </ScrollView>
-        </Section>
-      ) : (
-        <Section title={t("events.allIn", { city: areaName })}>
-          <View>
-            {all.items.map((item) => (
-              <EventResultRow key={item.id} item={item} onOpen={() => open(item)} />
-            ))}
-          </View>
-          {total > all.items.length ? (
-            <Button variant="secondary" label={t("home.seeAll")} onPress={() => results({})} />
-          ) : null}
-        </Section>
-      )}
     </>
+  );
+}
+
+/**
+ * The featured event (Figma Cards › Featured band): the soonest event on the brand gradient, its photo with the date,
+ * the name in the display face, when and where, the all-in "from" price and the one action. A brand moment, once on the
+ * screen; the action is the raised secondary button, never a gradient one on the gradient.
+ */
+function FeaturedBand({ item, onOpen }: { item: SearchItem; onOpen: () => void }) {
+  const { t, language } = useApp();
+  const { when, where, price } = eventLines(item, language, t);
+  return (
+    <GradientBand rounded>
+      <Text role="label" tone="onGradient">
+        {t("events.featured")}
+      </Text>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={[item.title, when, where, price].filter(Boolean).join(", ")}
+        onPress={onOpen}
+        style={{ gap: space[3] }}
+      >
+        <View>
+          <PlaceImage
+            uri={item.imageVariants.w960 ?? item.imageUrl}
+            name={item.title}
+            width="100%"
+            aspectRatio={16 / 10}
+          />
+          {item.nextStartsAt && item.timezone ? (
+            <View style={{ position: "absolute", top: space[2], start: space[2] }}>
+              <DateBadge startsAt={item.nextStartsAt} timeZone={item.timezone} />
+            </View>
+          ) : null}
+        </View>
+        <Text role="headline" tone="onGradient" lines={3}>
+          {item.title}
+        </Text>
+        {when || where ? (
+          <Text role="body" tone="onGradient" lines={3}>
+            {[when, where].filter(Boolean).join(" · ")}
+          </Text>
+        ) : null}
+      </Pressable>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
+        {price ? (
+          <Text role="title2" tone="onGradient" style={{ flex: 1 }} numeric>
+            {price}
+          </Text>
+        ) : (
+          <View style={{ flex: 1 }} />
+        )}
+        <Button variant="secondary" label={t("tickets.bar.get")} onPress={onOpen} />
+      </View>
+    </GradientBand>
   );
 }

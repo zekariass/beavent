@@ -3,9 +3,10 @@
 import { useActionState } from "react";
 import { recordTransfer, setTerms, type ReceivableState } from "./actions";
 
-const field = "rounded-lg border border-border-strong px-3 py-2";
+const field =
+  "min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary";
 const button =
-  "self-start rounded-lg bg-primary px-4 py-2 font-medium text-on-primary hover:bg-primary-pressed disabled:opacity-50";
+  "self-start inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90 disabled:opacity-50";
 
 function Result({ state }: { state: ReceivableState }) {
   return (
@@ -27,7 +28,7 @@ export function TransferForm({ orgId, currency }: { orgId: string; currency: str
     {} as ReceivableState,
   );
   return (
-    <form action={action} className="flex flex-col gap-2 text-sm">
+    <form action={action} className="bv-type-body flex flex-col gap-3">
       <label className="flex flex-col gap-1">
         Amount received ({currency})
         <input name="amount" required inputMode="decimal" className={field} />
@@ -65,7 +66,7 @@ export function TermsForm({
     {} as ReceivableState,
   );
   return (
-    <form action={action} className="flex flex-col gap-2 text-sm">
+    <form action={action} className="bv-type-body flex flex-col gap-3">
       <label className="flex flex-col gap-1">
         How it pays back
         <select name="mode" defaultValue={mode} className={field}>

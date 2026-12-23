@@ -4,6 +4,7 @@ import { describe, test } from "node:test";
 import {
   canAtEvent,
   dateToWork,
+  doorDeviceMayOpen,
   homeTab,
   isDoorOnly,
   organizerRights,
@@ -30,6 +31,42 @@ const checkIn = {
   role: "CHECK_IN",
   permissions: ["events.checkin"],
 } as const;
+
+describe("a phone paired as a door device (DD13)", () => {
+  test("a paired phone whose account holds no business role sees only Check-in and More", () => {
+    assert.deepEqual(visibleTabs(access([]), { paired: true }), ["checkin", "more"]);
+    assert.deepEqual(visibleTabs(access([]), { paired: false }), ["index", "more"]);
+  });
+
+  test("a signed-out door device opens the door screens and nothing else", () => {
+    for (const open of [
+      "/checkin",
+      "/more",
+      "/door/scan",
+      "/door/lookup",
+      "/door/sell",
+      "/event/o/e",
+    ])
+      assert.equal(doorDeviceMayOpen(open), true, open);
+    for (const shut of [
+      "/",
+      "/calendar",
+      "/sales",
+      "/sell",
+      "/cash",
+      "/events",
+      "/schedule",
+      "/walk-in",
+      "/refund-requests",
+      "/visit/1",
+      "/receipt/1",
+      "/client/1",
+      "/checkout/1",
+      "/refund/1",
+    ])
+      assert.equal(doorDeviceMayOpen(shut), false, shut);
+  });
+});
 
 describe("which tabs a person sees", () => {
   test("an owner sees every tab", () => {

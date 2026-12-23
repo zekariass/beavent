@@ -1,4 +1,4 @@
-import { Group, ListRow, Screen, ScreenTitle, SignInPanel, useApp } from "@beavent/native";
+import { Screen, ScreenTitle, SignInPanel, useApp, IconCircle, Row, Rows } from "@beavent/native";
 import { price } from "@beavent/venue";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
@@ -16,10 +16,19 @@ export default function SalesScreen() {
     currency: string;
   } | null>(null);
 
+  // How many refund requests wait for an answer (only those who may answer them are told).
+  const [waiting, setWaiting] = useState<{ count: number } | null>(null);
+
   useFocusEffect(
     useCallback(() => {
       if (workspace.state !== "ready") return;
       let cancelled = false;
+      api
+        .GET("/v1/orgs/{orgId}/refund-requests/waiting", {
+          params: { path: { orgId: workspace.orgId } },
+        })
+        .then(({ data }) => !cancelled && setWaiting(data ?? null))
+        .catch(() => undefined);
       api
         .GET("/v1/orgs/{orgId}/cash-drawer", {
           params: {
@@ -47,9 +56,16 @@ export default function SalesScreen() {
       <ScreenTitle>{t("nav.sales")}</ScreenTitle>
       {signedIn === false ? <SignInPanel /> : null}
       {signedIn ? (
-        <Group>
-          <ListRow title={t("portal.nav.sell")} chevron onPress={() => router.push("/sell")} />
-          <ListRow
+        <Rows>
+          <Row
+            leading={<IconCircle icon="tag" />}
+            title={t("portal.nav.sell")}
+            subtitle={t("mobile.sales.sellHint")}
+            chevron
+            onPress={() => router.push("/sell")}
+          />
+          <Row
+            leading={<IconCircle icon="wallet" />}
             title={t("cash.title")}
             subtitle={
               drawer === null
@@ -63,7 +79,17 @@ export default function SalesScreen() {
             chevron
             onPress={() => router.push("/cash")}
           />
-        </Group>
+          {waiting ? (
+            <Row
+              leading={<IconCircle icon="refresh" tone="neutral" />}
+              title={t("refundRequests.title")}
+              trailing={waiting.count > 0 ? String(waiting.count) : undefined}
+              trailingTone="primary"
+              chevron
+              onPress={() => router.push("/refund-requests")}
+            />
+          ) : null}
+        </Rows>
       ) : null}
     </Screen>
   );

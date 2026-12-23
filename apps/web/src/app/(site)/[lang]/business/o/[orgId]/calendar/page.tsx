@@ -57,19 +57,23 @@ export default async function CalendarPage({
   const href = (to: string) =>
     `/${language}/business/o/${orgId}/calendar?date=${to}${locations.length > 1 ? `&location=${location.id}` : ""}`;
   const step =
-    "bv-type-label inline-flex min-h-10 items-center rounded-lg border border-border-strong px-3 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus";
+    "bv-type-label inline-flex min-h-10 items-center rounded-lg border border-border-strong bg-surface-raised px-4 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus";
+  const arrow =
+    "bv-type-title2 inline-flex size-10 items-center justify-center rounded-full border border-border-strong bg-surface-raised text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus";
+  const chip =
+    "bv-type-label inline-flex min-h-10 items-center rounded-full border px-4 hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus";
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col">
-          <h1 className="bv-type-title1">{title.primary}</h1>
+          <h1 className="bv-type-display text-balance">{title.primary}</h1>
           <p className="bv-type-caption text-fg-muted">{title.secondary}</p>
         </div>
         <nav className="flex flex-wrap items-center gap-2" aria-label={t("portal.nav.calendar")}>
           <Link
             href={href(addDays(date, -1))}
-            className={step}
+            className={arrow}
             aria-label={t("portal.calendar.previous")}
           >
             ‹
@@ -83,14 +87,14 @@ export default async function CalendarPage({
           </Link>
           <Link
             href={href(addDays(date, 1))}
-            className={step}
+            className={arrow}
             aria-label={t("portal.calendar.next")}
           >
             ›
           </Link>
           <Link
             href={`/${language}/business/o/${orgId}/calendar/waitlist?location=${location.id}`}
-            className={step}
+            className="bv-type-label inline-flex min-h-10 items-center px-2 font-semibold text-primary hover:underline"
           >
             {t("portal.calendar.waitlist")}
           </Link>
@@ -100,7 +104,7 @@ export default async function CalendarPage({
                   key={l.id}
                   href={`/${language}/business/o/${orgId}/calendar?date=${date}&location=${l.id}`}
                   aria-current={l.id === location.id ? "page" : undefined}
-                  className={`${step} ${l.id === location.id ? "border-primary bg-primary-subtle" : ""}`}
+                  className={`${chip} ${l.id === location.id ? "border-primary bg-primary-subtle text-primary" : "border-border bg-surface-raised text-fg"}`}
                 >
                   {l.name}
                 </Link>

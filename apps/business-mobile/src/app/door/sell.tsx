@@ -2,15 +2,16 @@ import type { Schemas } from "@beavent/api-client";
 import { randomId } from "@beavent/api-client";
 import {
   Banner,
-  Button,
   EmptyState,
   Screen,
+  ScreenScroll,
   Section,
   SignInPanel,
   SkeletonRows,
   Text,
   TextField,
   useApp,
+  ActionBar,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { price } from "@beavent/venue";
@@ -30,6 +31,7 @@ import {
 import { ConnectionLine } from "@/components/door/status";
 import { useDoor } from "@/door/provider";
 import { parseBirr } from "@/lib/money";
+import { toE164 } from "@/lib/phone";
 
 type Box =
   | { kind: "loading" }
@@ -171,7 +173,7 @@ export default function SellScreen() {
       items,
       ...(total > 0 && cash.trim() ? { cashTenderedMinor: handed } : {}),
       ...(name.trim() ? { buyerName: name.trim() } : {}),
-      ...(phone.trim() ? { buyerPhone: phone.trim() } : {}),
+      ...(toE164(phone) ? { buyerPhone: toE164(phone)! } : {}),
       language: language === "am" ? ("am" as const) : ("en" as const),
     };
     // The same sale keeps its key, so a retry after a lost answer returns the sale instead of making another.
@@ -245,7 +247,7 @@ export default function SellScreen() {
     return (
       <Screen edges={[]}>
         {title}
-        <SoldView sold={sold} phone={phone.trim()} onAnother={another} />
+        <SoldView sold={sold} phone={toE164(phone) ?? ""} onAnother={another} />
       </Screen>
     );
   if (box.kind === "loading" || !menu)
@@ -276,79 +278,84 @@ export default function SellScreen() {
     );
 
   return (
-    <Screen edges={[]}>
+    <Screen edges={[]} scroll={false}>
       {title}
-      <SaleContext menu={menu} />
-      <ConnectionLine />
-      {menu.tickets.length === 0 ? (
-        <EmptyState title={t("door.sell.noTickets")} />
-      ) : (
-        <>
-          <Section title={t("door.sell.tickets")}>
+      <ScreenScroll top>
+        <SaleContext menu={menu} />
+        {menu.tickets.length === 0 ? (
+          <EmptyState icon="ticket" title={t("door.sell.noTickets")} />
+        ) : (
+          <>
             <TicketPicker menu={menu} quantities={quantities} onChange={setQuantity} />
-          </Section>
-          {needsDrawer ? (
-            <DrawerClosed
-              float={float}
-              onFloat={setFloat}
-              busy={opening}
-              error={openError}
-              onOpen={() => void openDrawer()}
-            />
-          ) : null}
-          <Section title={t("door.sell.buyer")}>
-            <TextField
-              label={t("door.sell.name")}
-              value={name}
-              onChangeText={setName}
-              autoComplete="name"
-              maxLength={120}
-            />
-            <TextField
-              label={t("door.sell.phone")}
-              helper={t("door.sell.phoneHelp")}
-              value={phone}
-              onChangeText={setPhone}
-              keyboardType="phone-pad"
-              autoComplete="tel"
-              maxLength={30}
-            />
-          </Section>
-          {total > 0 ? (
-            <Section title={t("door.sell.cash")}>
-              <TextField
-                label={t("door.sell.cashReceived")}
-                helper={t("door.sell.cashHelp")}
-                value={cash}
-                onChangeText={setCash}
-                keyboardType="decimal-pad"
-                error={short ? t("door.sell.error.cash") : null}
+            {needsDrawer ? (
+              <DrawerClosed
+                float={float}
+                onFloat={setFloat}
+                busy={opening}
+                error={openError}
+                onOpen={() => void openDrawer()}
               />
-              {handed > total ? (
-                <Text role="title2" numeric>
-                  {t("door.sell.change", { amount: money(handed - total) })}
-                </Text>
-              ) : null}
+            ) : null}
+            <Section title={t("door.sell.buyer")}>
+              <TextField
+                label={t("door.sell.name")}
+                value={name}
+                onChangeText={setName}
+                autoComplete="name"
+                maxLength={120}
+              />
+              <TextField
+                label={t("door.sell.phone")}
+                helper={t("door.sell.phoneHelp")}
+                prefix="+251"
+                value={phone}
+                onChangeText={setPhone}
+                keyboardType="phone-pad"
+                autoComplete="tel"
+                maxLength={30}
+              />
             </Section>
-          ) : null}
-          {failure ? <Banner tone="danger">{t(FAILURE_KEYS[failure]!)}</Banner> : null}
-          {quote === "error" ? <Banner tone="warning">{t("door.sell.error.quote")}</Banner> : null}
-          <Button
-            size="lg"
-            block
-            loading={busy}
-            disabled={!ready}
-            label={
+            {total > 0 ? (
+              <View style={{ gap: space[3] }}>
+                <TextField
+                  label={t("door.sell.cashReceived")}
+                  helper={t("door.sell.cashHelp")}
+                  value={cash}
+                  onChangeText={setCash}
+                  keyboardType="decimal-pad"
+                  error={short ? t("door.sell.error.cash") : null}
+                />
+                <Text role="bodyMedium" tone="muted" numeric>
+                  {[
+                    t("door.sell.change", { amount: money(Math.max(handed - total, 0)) }),
+                    drawerOpen ? t("door.sell.drawerOpen") : t("door.sell.drawerClosed"),
+                  ].join(" · ")}
+                </Text>
+              </View>
+            ) : null}
+            {failure ? <Banner tone="danger">{t(FAILURE_KEYS[failure]!)}</Banner> : null}
+            {quote === "error" ? (
+              <Banner tone="warning">{t("door.sell.error.quote")}</Banner>
+            ) : null}
+            <ConnectionLine />
+          </>
+        )}
+      </ScreenScroll>
+      {menu.tickets.length > 0 ? (
+        <ActionBar
+          primary={{
+            loading: busy,
+            disabled: !ready,
+            label:
               items.length === 0
                 ? t("door.sell.choose")
                 : total > 0
                   ? t("door.sell.take", { amount: money(total) })
-                  : t("door.sell.issue")
-            }
-            onPress={() => void take()}
-          />
-        </>
-      )}
+                  : t("door.sell.issue"),
+            onPress: () => void take(),
+          }}
+        />
+      ) : null}
     </Screen>
   );
 }

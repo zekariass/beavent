@@ -800,6 +800,18 @@ paths:
     $ref: ./admin/paths.yaml#/adminAuditLog
   /v1/admin/support-settings:
     $ref: ./admin/paths.yaml#/adminSupportSettings
+  /v1/admin/markets/{marketId}/support-contacts:
+    $ref: ./admin/paths.yaml#/adminMarketSupportContacts
+  /v1/admin/staff:
+    $ref: ./admin/paths.yaml#/adminStaff
+  /v1/admin/staff-roles:
+    $ref: ./admin/paths.yaml#/adminStaffRoles
+  /v1/admin/staff/grants/{grantId}:
+    $ref: ./admin/paths.yaml#/adminStaffGrant
+  /v1/admin/staff/grants/{grantId}/revoke:
+    $ref: ./admin/paths.yaml#/adminStaffGrantRevoke
+  /v1/public/support:
+    $ref: ./admin/paths.yaml#/publicSupport
   /v1/admin/feature-flags:
     $ref: ./admin/paths.yaml#/adminFlags
   /v1/admin/feature-flags/{code}:

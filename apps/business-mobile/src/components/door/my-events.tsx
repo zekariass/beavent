@@ -3,11 +3,11 @@ import {
   Banner,
   Button,
   EmptyState,
-  Group,
-  ListRow,
   Section,
   SkeletonRows,
   useApp,
+  Row,
+  Rows,
 } from "@beavent/native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback } from "react";
@@ -129,7 +129,11 @@ export function MyDoorEvents({ titled = true }: { titled?: boolean } = {}) {
     return (
       <Section title={titled ? t("door.mine.title") : undefined}>
         {partial ?? (
-          <EmptyState title={t("door.mine.empty.title")} body={t("door.mine.empty.body")} />
+          <EmptyState
+            icon="ticket"
+            title={t("door.mine.empty.title")}
+            body={t("door.mine.empty.body")}
+          />
         )}
       </Section>
     );
@@ -137,7 +141,7 @@ export function MyDoorEvents({ titled = true }: { titled?: boolean } = {}) {
   return (
     <Section title={titled ? t("door.mine.title") : undefined}>
       {partial}
-      <Group>
+      <Rows>
         {entries.map((e) => {
           const date = dateToWork(e.dates, now);
           const when = date ? whenOf(date.startsAt, display, date.timezone) : null;
@@ -167,7 +171,7 @@ export function MyDoorEvents({ titled = true }: { titled?: boolean } = {}) {
             business,
           ].filter(Boolean);
           return (
-            <ListRow
+            <Row
               key={e.key}
               title={e.title ?? t("door.mine.untitled")}
               subtitle={lines.join("\n")}
@@ -178,9 +182,9 @@ export function MyDoorEvents({ titled = true }: { titled?: boolean } = {}) {
           );
         })}
         {organizes ? (
-          <ListRow title={t("door.mine.all")} chevron onPress={() => router.push("/events")} />
+          <Row title={t("door.mine.all")} chevron onPress={() => router.push("/events")} />
         ) : null}
-      </Group>
+      </Rows>
     </Section>
   );
 }

@@ -31,21 +31,21 @@ export function ConfirmPanel({ what, text }: { what: string; text?: ConfirmText 
   return (
     <form
       action={action}
-      className="mb-6 flex max-w-xl flex-col gap-3 rounded-lg bg-warning-subtle p-4 text-sm"
+      className="bv-type-body mb-8 flex max-w-3xl flex-col gap-3 rounded-lg bg-warning-subtle p-5"
     >
       <p>
         {text?.intro ??
           `To ${what}, confirm it is you with a code sent to your phone or email. The confirmation lasts five minutes.`}
       </p>
       {state.challengeId && !state.confirmed && (
-        <label className="flex flex-col gap-1">
+        <label className="bv-type-label flex flex-col gap-2">
           {text?.codeLabel ?? "Code sent to"} {state.sentTo}
           <input
             name="code"
             inputMode="numeric"
             autoComplete="one-time-code"
             required
-            className="rounded-lg border border-border-strong px-3 py-2"
+            className="min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 outline-none focus:border-primary focus:ring-1 focus:ring-primary"
           />
         </label>
       )}
@@ -56,7 +56,11 @@ export function ConfirmPanel({ what, text }: { what: string; text?: ConfirmText 
       )}
       <button
         disabled={pending || state.confirmed}
-        className="self-start rounded-lg bg-primary px-4 py-2 font-medium text-on-primary hover:bg-primary-pressed disabled:opacity-50"
+        className={`inline-flex min-h-11 items-center self-start rounded-lg px-5 font-semibold disabled:opacity-50 ${
+          state.challengeId
+            ? "bg-brand-gradient text-on-gradient hover:opacity-90"
+            : "border border-border-strong bg-surface-raised text-fg hover:bg-surface"
+        }`}
       >
         {state.challengeId ? (text?.confirm ?? "Confirm") : (text?.send ?? "Send code")}
       </button>

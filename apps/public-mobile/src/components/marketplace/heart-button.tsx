@@ -1,6 +1,6 @@
 import { Icon, useApp } from "@beavent/native";
 import { size } from "@beavent/ui";
-import { Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 
 /** The heart (C-3): saves a place or takes it off the list. 48 dp, with a translated label naming the place. */
 export function HeartButton({
@@ -28,14 +28,26 @@ export function HeartButton({
         borderRadius: size.touchTarget / 2,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: onImage
-          ? colors.background
-          : pressed
-            ? colors.surfacePressed
-            : "transparent",
+        backgroundColor: !onImage && pressed ? colors.surfacePressed : "transparent",
       })}
     >
-      <Icon name={saved ? "heartFilled" : "heart"} size="lg" tone={saved ? "primary" : "text"} />
+      {onImage ? (
+        // A 36 dp raised circle on the photo (Figma Cards), inside the 48 dp target.
+        <View
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: 18,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: colors.surfaceRaised,
+          }}
+        >
+          <Icon name={saved ? "heartFilled" : "heart"} tone={saved ? "primary" : "text"} />
+        </View>
+      ) : (
+        <Icon name={saved ? "heartFilled" : "heart"} size="lg" tone={saved ? "primary" : "text"} />
+      )}
     </Pressable>
   );
 }

@@ -1,6 +1,17 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { formatDisplay, money } from "@beavent/money";
-import { Badge, Empty, NextPage, PageTitle, formatInstant, withParams } from "@/components/ops/ui";
+import {
+  Badge,
+  Cell,
+  Empty,
+  NextPage,
+  PageTitle,
+  Table,
+  formatInstant,
+  tabClass,
+  withParams,
+} from "@/components/ops/ui";
 import { ConfirmPanel } from "@/components/ops/ConfirmPanel";
 import { adminPath } from "@/lib/admin-path";
 import { hasStepUp, staffApi, unwrap } from "@/lib/ops/session";
@@ -42,12 +53,12 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/ops-cons
       {!confirmed && canDecide && (
         <ConfirmPanel what="approve, export a bank batch or mark payouts" />
       )}
-      <nav className="mb-4 flex flex-wrap gap-3 text-sm">
+      <nav className="mb-6 flex flex-wrap gap-1 border-b border-border">
         {queues.map(([code, label]) => (
           <Link
             key={code}
             href={withParams(adminPath("/payouts"), { queue: code })}
-            className={current === code ? "font-semibold underline" : "underline"}
+            className={tabClass(current === code)}
           >
             {label}
           </Link>
@@ -55,10 +66,10 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/ops-cons
       </nav>
       {current === "READY" && acting && payouts.items.length > 0 && (
         <form method="post" action={adminPath("/payouts/export")} className="mb-4">
-          <button className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-pressed">
+          <button className="inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90">
             Download the bank batch
           </button>
-          <p className="mt-1 text-xs text-fg-muted">
+          <p className="bv-type-caption mt-2 text-fg-muted">
             A CSV with full account numbers. The payouts move to “In a bank batch”.
           </p>
         </form>
@@ -66,87 +77,86 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/ops-cons
       {payouts.items.length === 0 ? (
         <Empty>Nothing here.</Empty>
       ) : (
-        <ul className="divide-y divide-border border-y border-border">
+        <Table
+          head={[
+            "Organization",
+            "Amount",
+            "To",
+            current === "APPROVAL" ? "Why it needs approval" : "Status",
+            "Created",
+          ]}
+        >
           {payouts.items.map((p) => (
-            <li key={p.id} className="flex flex-col gap-3 py-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="font-medium">
-                  <Link href={adminPath(`/organizations/${p.orgId}`)} className="underline">
+            <Fragment key={p.id}>
+              <tr>
+                <Cell>
+                  <Link href={adminPath(`/organizations/${p.orgId}`)} className="hover:underline">
                     {p.organization}
-                  </Link>{" "}
-                  <span className="text-fg-muted">· {p.marketCode}</span>
-                </p>
-                <p className="text-lg font-semibold">
-                  {formatDisplay(money(p.amountMinor, p.currency), "en")}
-                </p>
-              </div>
-              <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                <div>
-                  <dt className="text-fg-muted">To</dt>
-                  <dd>
+                  </Link>
+                  <span className="bv-type-caption block font-normal text-fg-muted">
+                    {p.marketCode}
+                  </span>
+                </Cell>
+                <Cell>
+                  <span className="text-fg-muted">
+                    {formatDisplay(money(p.amountMinor, p.currency), "en")}
+                  </span>
+                </Cell>
+                <Cell>
+                  <span className="text-fg-muted">
                     {p.institutionName} · {p.accountNumberMasked}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-fg-muted">Holder</dt>
-                  <dd>{p.accountName}</dd>
-                </div>
-                <div>
-                  <dt className="text-fg-muted">Created</dt>
-                  <dd>
-                    {formatInstant(p.createdAt)} · <Badge status={p.status} />
-                  </dd>
-                </div>
-                {p.approvalReasons.length > 0 && (
-                  <div>
-                    <dt className="text-fg-muted">Held for approval because</dt>
-                    <dd>{p.approvalReasons.map((r) => reasonText[r] ?? r).join(", ")}</dd>
-                  </div>
-                )}
-                {p.reference && (
-                  <div>
-                    <dt className="text-fg-muted">Bank reference</dt>
-                    <dd>{p.reference}</dd>
-                  </div>
-                )}
-                {p.note && (
-                  <div className="sm:col-span-2">
-                    <dt className="text-fg-muted">Note</dt>
-                    <dd>{p.note}</dd>
-                  </div>
-                )}
-              </dl>
-              {acting && current === "APPROVAL" && (
-                <details className="text-sm">
-                  <summary className="cursor-pointer font-medium underline">Review</summary>
-                  <div className="mt-3 max-w-xl">
-                    <DecisionForm payoutId={p.id} />
-                  </div>
-                </details>
+                  </span>
+                  <span className="bv-type-caption block text-fg-muted">{p.accountName}</span>
+                </Cell>
+                <Cell>
+                  {current === "APPROVAL" && p.approvalReasons.length > 0 ? (
+                    <span className="text-fg-muted">
+                      {p.approvalReasons.map((r) => reasonText[r] ?? r).join(", ")}
+                    </span>
+                  ) : (
+                    <Badge status={p.status} />
+                  )}
+                  {p.reference && (
+                    <span className="bv-type-caption block text-fg-muted">
+                      Bank reference: {p.reference}
+                    </span>
+                  )}
+                  {p.note && (
+                    <span className="bv-type-caption block text-fg-muted">Note: {p.note}</span>
+                  )}
+                </Cell>
+                <Cell>
+                  <span className="text-fg-muted">{formatInstant(p.createdAt)}</span>
+                </Cell>
+              </tr>
+              {acting && ["APPROVAL", "READY", "PROCESSING", "PAID"].includes(current) && (
+                <tr>
+                  <td colSpan={5} className="px-4 pb-4">
+                    <details>
+                      <summary className="bv-type-label-strong cursor-pointer text-primary">
+                        {current === "APPROVAL"
+                          ? "Review"
+                          : current === "PAID"
+                            ? "The bank sent it back"
+                            : "Record what happened"}
+                      </summary>
+                      <div className="mt-3 max-w-xl">
+                        {current === "APPROVAL" ? (
+                          <DecisionForm payoutId={p.id} />
+                        ) : (
+                          <SettleForm
+                            payoutId={p.id}
+                            outcomes={current === "PAID" ? ["RETURNED"] : ["PAID", "FAILED"]}
+                          />
+                        )}
+                      </div>
+                    </details>
+                  </td>
+                </tr>
               )}
-              {acting && (current === "READY" || current === "PROCESSING") && (
-                <details className="text-sm">
-                  <summary className="cursor-pointer font-medium underline">
-                    Record what happened
-                  </summary>
-                  <div className="mt-3 max-w-xl">
-                    <SettleForm payoutId={p.id} outcomes={["PAID", "FAILED"]} />
-                  </div>
-                </details>
-              )}
-              {acting && current === "PAID" && (
-                <details className="text-sm">
-                  <summary className="cursor-pointer font-medium underline">
-                    The bank sent it back
-                  </summary>
-                  <div className="mt-3 max-w-xl">
-                    <SettleForm payoutId={p.id} outcomes={["RETURNED"]} />
-                  </div>
-                </details>
-              )}
-            </li>
+            </Fragment>
           ))}
-        </ul>
+        </Table>
       )}
       <NextPage
         href={

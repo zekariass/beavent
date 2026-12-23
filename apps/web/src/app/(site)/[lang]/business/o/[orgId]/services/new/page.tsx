@@ -12,7 +12,7 @@ export default async function NewServicePage({
   const data = await editorData(await portalApi(language), orgId, language, t);
   return (
     <>
-      <h1 className="bv-type-title1">{t("portal.service.newTitle")}</h1>
+      <h1 className="bv-type-display text-balance">{t("portal.service.newTitle")}</h1>
       <ServiceForm
         language={language}
         orgId={orgId}

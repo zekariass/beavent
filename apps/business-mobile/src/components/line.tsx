@@ -41,7 +41,7 @@ export function Line({
           {label}
         </Text>
         {caption ? (
-          <Text role="caption" tone="muted" numeric>
+          <Text role="bodySmall" tone="muted" numeric>
             {caption}
           </Text>
         ) : null}

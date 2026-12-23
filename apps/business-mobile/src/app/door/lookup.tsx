@@ -1,17 +1,20 @@
 import { localized } from "@beavent/i18n";
 import {
   Banner,
+  Button,
   EmptyState,
-  Group,
-  ListRow,
+  IconButton,
   Screen,
-  SearchField,
   SignInPanel,
   SkeletonRows,
   Text,
+  TextField,
   useApp,
+  Row,
+  Rows,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
+import { Stack, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 
@@ -35,6 +38,7 @@ type Search =
  */
 export default function LookupScreen() {
   const { t, api, signedIn, language, display, colors } = useApp();
+  const router = useRouter();
   const engine = useDoorEngine();
   const door = useDoor();
   const [query, setQuery] = useState("");
@@ -111,23 +115,34 @@ export default function LookupScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <Stack.Screen
+        options={{
+          title: t("door.lookup.title"),
+          headerBackVisible: false,
+          headerRight: () => (
+            <IconButton icon="close" label={t("booking.close")} onPress={() => router.back()} />
+          ),
+        }}
+      />
       <Screen edges={[]}>
-        <SearchField
-          placeholder={t("door.lookup.placeholder")}
-          clearLabel={t("door.lookup.clear")}
+        <TextField
+          label={t("door.lookup.placeholder")}
+          helper={t("door.lookup.help")}
           value={query}
           onChangeText={(text) => {
             setQuery(text);
             if (search.kind !== "loading") setSearch({ kind: "idle" });
           }}
-          onSubmit={() => void run(query)}
+          onSubmitEditing={() => void run(query)}
+          returnKeyType="search"
+          autoCapitalize="none"
+          autoCorrect={false}
           autoFocus
         />
-        <ConnectionLine />
 
         {serial ? (
-          <Group>
-            <ListRow
+          <Rows>
+            <Row
               title={t("door.lookup.serial", { serial })}
               subtitle={
                 known
@@ -139,18 +154,21 @@ export default function LookupScreen() {
                             ? "door.admission.outside"
                             : "door.admission.none"
                         : (`door.status.${known.status}` as "door.status.VOID"),
-                    )} · ${t("door.lookup.serialAction")}`
+                    )}`
                   : t("door.lookup.serialAction")
               }
-              trailing={t("door.lookup.checkIn")}
-              onPress={() => void checkIn(serial)}
+              trailing={
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  label={t("door.lookup.checkIn")}
+                  accessibilityLabel={`${t("door.lookup.serial", { serial })}, ${t("door.lookup.checkIn")}`}
+                  onPress={() => void checkIn(serial)}
+                />
+              }
             />
-          </Group>
-        ) : query.trim().length < 2 ? (
-          <Text role="body" tone="muted">
-            {t("door.lookup.help")}
-          </Text>
-        ) : needsSignIn ? (
+          </Rows>
+        ) : query.trim().length < 2 ? null : needsSignIn ? (
           <View style={{ gap: space[4] }}>
             <Banner tone="info">{t("door.lookup.signIn")}</Banner>
             <SignInPanel />
@@ -159,6 +177,7 @@ export default function LookupScreen() {
           <SkeletonRows count={3} />
         ) : search.kind === "error" ? (
           <EmptyState
+            icon={search.reason === "offline" ? "wifiOff" : "warning"}
             title={t(
               search.reason === "noAccess"
                 ? "door.lookup.noAccess"
@@ -176,32 +195,41 @@ export default function LookupScreen() {
           />
         ) : search.kind === "hits" ? (
           search.hits.length === 0 ? (
-            <EmptyState title={t("door.lookup.empty", { query: search.query })} />
+            <EmptyState icon="search" title={t("door.lookup.empty", { query: search.query })} />
           ) : (
-            <Group>
+            <Rows>
               {search.hits.map((hit) => (
-                <ListRow
+                <Row
                   key={hit.ticketId}
-                  title={hit.holderName ?? hit.serial}
+                  title={t("door.lookup.serial", { serial: hit.serial })}
                   subtitle={[
+                    hit.holderName ?? t("door.lookup.noName"),
                     localized(hit.ticketType, language),
-                    hit.serial,
                     hit.phoneHint ? t("door.lookup.phone", { hint: hit.phoneHint }) : "",
+                    admission(hit),
                   ]
                     .filter(Boolean)
                     .join(" · ")}
-                  trailing={admission(hit)}
-                  onPress={() => void checkIn(hit.serial)}
-                  accessibilityLabel={`${hit.holderName ?? hit.serial}, ${admission(hit)}, ${t("door.lookup.checkIn")}`}
+                  trailing={
+                    hit.status === "VALID" && hit.admission !== "INSIDE" ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        label={t("door.lookup.checkIn")}
+                        accessibilityLabel={`${hit.holderName ?? hit.serial}, ${admission(hit)}, ${t("door.lookup.checkIn")}`}
+                        onPress={() => void checkIn(hit.serial)}
+                      />
+                    ) : undefined
+                  }
                 />
               ))}
-            </Group>
+            </Rows>
           )
-        ) : (
-          <Text role="body" tone="muted">
-            {t("door.lookup.help")}
-          </Text>
-        )}
+        ) : null}
+        <Text role="bodySmall" tone="muted">
+          {t("door.lookup.footnote")}
+        </Text>
+        <ConnectionLine />
       </Screen>
       {shown ? <ResultPanel copy={shown} nextLabel={t("door.scan.next")} onNext={next} /> : null}
     </View>

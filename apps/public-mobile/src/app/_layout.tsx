@@ -1,4 +1,4 @@
-import { AppProvider, useApp, useBeaventShell } from "@beavent/native";
+import { AppProvider, ToastProvider, useApp, useBeaventShell } from "@beavent/native";
 import { Stack, ThemeProvider, useRouter, type Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -9,7 +9,9 @@ import { walletStore } from "../wallet/kv.ts";
 export default function RootLayout() {
   return (
     <AppProvider>
-      <Shell />
+      <ToastProvider>
+        <Shell />
+      </ToastProvider>
     </AppProvider>
   );
 }
@@ -55,7 +57,10 @@ function Shell() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="sign-in" options={{ presentation: "modal", title: t("nav.signIn") }} />
+        <Stack.Screen
+          name="sign-in"
+          options={{ presentation: "modal", headerShown: false, title: t("nav.signIn") }}
+        />
         {/* Search covers the tabs and fades in (MARKETPLACE_NAVIGATION.md §4); results and places push over them. */}
         <Stack.Screen
           name="search"

@@ -2,19 +2,22 @@ import type { Schemas } from "@beavent/api-client";
 import {
   Banner,
   Button,
-  CheckRow,
   Chip,
-  Divider,
-  Group,
   OptionRow,
   Screen,
+  ScreenScroll,
   Section,
   SkeletonRows,
   StepUpSheet,
+  SwitchRow,
   Text,
   TextField,
   stepUpRequired,
   useApp,
+  ActionBar,
+  Bleed,
+  Row,
+  Rows,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { price } from "@beavent/venue";
@@ -144,231 +147,212 @@ export default function RefundScreen() {
       <Screen edges={[]}>
         {title}
         <Banner tone="success">{t("refund.done", { amount: money(result.refundedMinor) })}</Banner>
-        <View>
+        <Rows>
           {result.feeBackMinor > 0 ? (
-            <View style={{ paddingVertical: space[3] }}>
-              <Text role="body">
-                {t("refund.fee.back", { amount: money(result.feeBackMinor) })}
-              </Text>
-            </View>
+            <Row title={t("refund.fee.back", { amount: money(result.feeBackMinor) })} />
           ) : null}
           {result.given.map((g, i) => (
-            <View key={i}>
-              {(i > 0 || result.feeBackMinor > 0) && <Divider inset={0} />}
-              <View style={{ paddingVertical: space[3] }}>
-                <Text role="body">
-                  {g.method === "CASH"
-                    ? t("refund.cash", { amount: money(g.amountMinor) })
-                    : g.method === "STORE_CREDIT"
-                      ? t("refund.credit", { amount: money(g.amountMinor) })
-                      : g.method === "GIFT_CARD"
-                        ? t("refund.card", { amount: money(g.amountMinor) })
-                        : t("refund.online", { amount: money(g.amountMinor) })}
-                </Text>
-              </View>
-            </View>
+            <Row
+              key={i}
+              title={
+                g.method === "CASH"
+                  ? t("refund.cash", { amount: money(g.amountMinor) })
+                  : g.method === "STORE_CREDIT"
+                    ? t("refund.credit", { amount: money(g.amountMinor) })
+                    : g.method === "GIFT_CARD"
+                      ? t("refund.card", { amount: money(g.amountMinor) })
+                      : t("refund.online", { amount: money(g.amountMinor) })
+              }
+            />
           ))}
-        </View>
+        </Rows>
       </Screen>
     );
 
   return (
-    <Screen edges={[]}>
+    <Screen edges={[]} scroll={false}>
       {title}
-      <Text role="body" tone="muted">
-        {t("refund.intro")}
-      </Text>
-      <Text role="caption" tone="muted" numeric>
-        {t("refund.sale", { number: data.number })} ·{" "}
-        {t("refund.summary", {
-          paid: money(data.paidMinor),
-          refunded: money(data.refundedMinor),
-          left: money(data.refundableMinor),
-        })}
-      </Text>
+      <ScreenScroll top>
+        <View style={{ gap: space[1] }}>
+          <Text role="title1" accessibilityRole="header">
+            {t("refund.sale", { number: data.number })}
+          </Text>
+          <Text role="bodySmall" tone="muted" numeric>
+            {t("refund.summary", {
+              paid: money(data.paidMinor),
+              refunded: money(data.refundedMinor),
+              left: money(data.refundableMinor),
+            })}
+          </Text>
+        </View>
+        <Text role="bodySmall" tone="muted">
+          {t("refund.intro")}
+        </Text>
 
-      {data.refundableMinor === 0 ? (
-        <Banner tone="info">{t("refund.nothing")}</Banner>
-      ) : (
-        <>
-          <View style={{ flexDirection: "row", gap: space[3], flexWrap: "wrap" }}>
-            {(["lines", "amount"] as const).map((m) => (
-              <Chip
-                key={m}
-                label={t(`refund.mode.${m}`)}
-                selected={mode === m}
-                onPress={() => setMode(m)}
-              />
-            ))}
-          </View>
+        {data.refundableMinor === 0 ? (
+          <Banner tone="info">{t("refund.nothing")}</Banner>
+        ) : (
+          <>
+            <View style={{ flexDirection: "row", gap: space[2], flexWrap: "wrap" }}>
+              {(["lines", "amount"] as const).map((m) => (
+                <Chip
+                  key={m}
+                  label={t(`refund.mode.${m}`)}
+                  selected={mode === m}
+                  onPress={() => setMode(m)}
+                />
+              ))}
+            </View>
 
-          {mode === "lines" ? (
-            <View>
-              {data.lines.map((l, k) => {
-                const left = l.quantity - l.refundedQuantity;
-                const q = quantities[l.id] ?? 0;
-                return (
-                  <View key={l.id}>
-                    {k > 0 && <Divider inset={0} />}
-                    <View style={{ gap: space[2], paddingVertical: space[3] }}>
-                      <View
-                        style={{
-                          flexDirection: "row",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: space[3],
-                        }}
-                      >
-                        <View style={{ flex: 1, gap: space[1] }}>
-                          <Text role="body">{l.description}</Text>
-                          <Text role="caption" tone="muted" numeric>
-                            {t("refund.line.sub", {
-                              amount: money(l.totalMinor - l.refundedMinor),
-                              count: String(left),
-                            })}
-                          </Text>
-                        </View>
-                        {left > 0 ? (
-                          <View
-                            style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}
-                          >
-                            <Step
-                              label={`− ${l.description}`}
-                              glyph="−"
-                              disabled={q === 0}
-                              onPress={() => setQuantities({ ...quantities, [l.id]: q - 1 })}
-                            />
-                            <View style={{ minWidth: space[6], alignItems: "center" }}>
-                              <Text role="body" numeric>
-                                {String(q)}
-                              </Text>
+            {mode === "lines" ? (
+              <Rows>
+                {data.lines.map((l) => {
+                  const left = l.quantity - l.refundedQuantity;
+                  const q = quantities[l.id] ?? 0;
+                  return (
+                    <View key={l.id}>
+                      <Row
+                        title={l.description}
+                        subtitle={t("refund.line.sub", {
+                          amount: money(l.totalMinor - l.refundedMinor),
+                          count: String(left),
+                        })}
+                        trailing={
+                          left > 0 ? (
+                            <View
+                              style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}
+                            >
+                              <Step
+                                label={`− ${l.description}`}
+                                glyph="−"
+                                disabled={q === 0}
+                                onPress={() => setQuantities({ ...quantities, [l.id]: q - 1 })}
+                              />
+                              <View style={{ minWidth: space[6], alignItems: "center" }}>
+                                <Text role="bodyStrong" numeric>
+                                  {String(q)}
+                                </Text>
+                              </View>
+                              <Step
+                                label={`+ ${l.description}`}
+                                glyph="+"
+                                disabled={q >= left}
+                                onPress={() => setQuantities({ ...quantities, [l.id]: q + 1 })}
+                              />
                             </View>
-                            <Step
-                              label={`+ ${l.description}`}
-                              glyph="+"
-                              disabled={q >= left}
-                              onPress={() => setQuantities({ ...quantities, [l.id]: q + 1 })}
-                            />
-                          </View>
-                        ) : null}
-                      </View>
+                          ) : undefined
+                        }
+                      />
                       {l.product && q > 0 ? (
-                        <CheckRow
-                          title={t("refund.restock")}
-                          checked={!!restock[l.id]}
-                          onPress={() => setRestock({ ...restock, [l.id]: !restock[l.id] })}
-                        />
+                        <Bleed>
+                          <SwitchRow
+                            title={t("refund.restock")}
+                            value={!!restock[l.id]}
+                            onValueChange={(on) => setRestock({ ...restock, [l.id]: on })}
+                          />
+                        </Bleed>
                       ) : null}
                     </View>
-                  </View>
-                );
-              })}
-            </View>
-          ) : (
+                  );
+                })}
+              </Rows>
+            ) : (
+              <TextField
+                label={t("refund.amount")}
+                value={amount}
+                onChangeText={setAmount}
+                keyboardType="decimal-pad"
+              />
+            )}
+
+            <Section title={t("refund.reason")}>
+              <Rows>
+                {REASONS.map((r) => (
+                  <Bleed key={r}>
+                    <OptionRow
+                      title={t(`refund.reason.${r}`)}
+                      selected={reason === r}
+                      onPress={() => setReason(r)}
+                    />
+                  </Bleed>
+                ))}
+              </Rows>
+              {data.feesMinor > 0 && feeBps < 10_000 ? (
+                <Text role="caption" tone="muted">
+                  {feeBps === 0
+                    ? t("refund.fee.kept", { amount: money(data.feesMinor) })
+                    : t("refund.fee.part", { percent: String(feeBps / 100) })}
+                </Text>
+              ) : null}
+            </Section>
+
+            <Section title={t("refund.destination")}>
+              <Rows>
+                {(["ORIGINAL", "CREDIT"] as const).map((d) => (
+                  <Bleed key={d}>
+                    <OptionRow
+                      title={t(`refund.destination.${d}`)}
+                      {...(d === "CREDIT" && !data.canCredit
+                        ? { subtitle: t("refund.noClient") }
+                        : {})}
+                      selected={destination === d}
+                      onPress={() =>
+                        d === "CREDIT" && !data.canCredit ? undefined : setDestination(d)
+                      }
+                    />
+                  </Bleed>
+                ))}
+              </Rows>
+            </Section>
+
             <TextField
-              label={t("refund.amount")}
-              value={amount}
-              onChangeText={setAmount}
-              keyboardType="decimal-pad"
+              label={t("refund.note")}
+              value={note}
+              onChangeText={setNote}
+              maxLength={300}
             />
-          )}
 
-          <View style={{ gap: space[2] }}>
-            <Text role="label">{t("refund.reason")}</Text>
-            <Group>
-              {REASONS.map((r) => (
-                <OptionRow
-                  key={r}
-                  title={t(`refund.reason.${r}`)}
-                  selected={reason === r}
-                  onPress={() => setReason(r)}
+            {!cashDue ? <Banner tone="warning">{t("refund.drawerClosed")}</Banner> : null}
+            {error ? <Banner tone="danger">{error}</Banner> : null}
+            <StepUpSheet
+              visible={needsCode}
+              why={t("refund.stepUp.why")}
+              onClose={() => setNeedsCode(false)}
+              onConfirmed={() => {
+                setNeedsCode(false);
+                void give();
+              }}
+            />
+          </>
+        )}
+
+        {data.refunds.length > 0 ? (
+          <Section title={t("refund.past")}>
+            <Rows>
+              {data.refunds.map((r) => (
+                <Row
+                  key={r.id}
+                  title={t(`refund.method.${r.method}` as "refund.method.CASH")}
+                  subtitle={`${t(`refund.status.${r.status}` as "refund.status.SUCCEEDED")} · ${t(
+                    `refund.reason.${r.reason}` as "refund.reason.GOODWILL",
+                  )}`}
+                  trailing={money(r.amountMinor)}
+                  trailingTone="strong"
                 />
               ))}
-            </Group>
-            {data.feesMinor > 0 && feeBps < 10_000 ? (
-              <Text role="caption" tone="muted">
-                {feeBps === 0
-                  ? t("refund.fee.kept", { amount: money(data.feesMinor) })
-                  : t("refund.fee.part", { percent: String(feeBps / 100) })}
-              </Text>
-            ) : null}
-          </View>
-
-          <TextField label={t("refund.note")} value={note} onChangeText={setNote} maxLength={300} />
-
-          <View style={{ gap: space[2] }}>
-            <Text role="label">{t("refund.destination")}</Text>
-            <View style={{ flexDirection: "row", gap: space[3], flexWrap: "wrap" }}>
-              {(["ORIGINAL", "CREDIT"] as const).map((d) => (
-                <Chip
-                  key={d}
-                  label={t(`refund.destination.${d}`)}
-                  selected={destination === d}
-                  onPress={() =>
-                    d === "CREDIT" && !data.canCredit ? undefined : setDestination(d)
-                  }
-                />
-              ))}
-            </View>
-            {!data.canCredit ? (
-              <Text role="caption" tone="muted">
-                {t("refund.noClient")}
-              </Text>
-            ) : null}
-          </View>
-
-          {!cashDue ? <Banner tone="warning">{t("refund.drawerClosed")}</Banner> : null}
-          {error ? <Banner tone="danger">{error}</Banner> : null}
-          <Button
-            block
-            loading={busy}
-            disabled={!ready}
-            label={t("refund.give", { amount: money(total) })}
-            onPress={() => void give()}
-          />
-          <StepUpSheet
-            visible={needsCode}
-            why={t("refund.stepUp.why")}
-            onClose={() => setNeedsCode(false)}
-            onConfirmed={() => {
-              setNeedsCode(false);
-              void give();
-            }}
-          />
-        </>
-      )}
-
-      {data.refunds.length > 0 ? (
-        <Section title={t("refund.past")}>
-          <View>
-            {data.refunds.map((r, k) => (
-              <View key={r.id}>
-                {k > 0 && <Divider inset={0} />}
-                <View
-                  style={{
-                    flexDirection: "row",
-                    justifyContent: "space-between",
-                    gap: space[3],
-                    paddingVertical: space[3],
-                  }}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text role="body">
-                      {t(`refund.method.${r.method}` as "refund.method.CASH")}
-                    </Text>
-                    <Text role="caption" tone="muted">
-                      {t(`refund.status.${r.status}` as "refund.status.SUCCEEDED")} ·{" "}
-                      {t(`refund.reason.${r.reason}` as "refund.reason.GOODWILL")}
-                    </Text>
-                  </View>
-                  <Text role="body" numeric>
-                    {money(r.amountMinor)}
-                  </Text>
-                </View>
-              </View>
-            ))}
-          </View>
-        </Section>
+            </Rows>
+          </Section>
+        ) : null}
+      </ScreenScroll>
+      {data.refundableMinor > 0 ? (
+        <ActionBar
+          primary={{
+            loading: busy,
+            disabled: !ready,
+            label: t("refund.give", { amount: money(total) }),
+            onPress: () => void give(),
+          }}
+        />
       ) : null}
     </Screen>
   );

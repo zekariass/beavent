@@ -5,15 +5,17 @@ import {
   BottomSheet,
   Button,
   Chip,
-  Divider,
   EmptyState,
   Screen,
   SearchField,
   SkeletonRows,
+  StatusLabel,
   Text,
   TextField,
   stepUpRequired,
   useApp,
+  Row,
+  Rows,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { Stack, useLocalSearchParams } from "expo-router";
@@ -22,7 +24,6 @@ import { View } from "react-native";
 
 import { useEvent } from "@/access/use-event";
 import { useGuarded } from "@/components/guarded";
-import { Line } from "@/components/line";
 import { enteredLine } from "@/door/entered";
 import { whenOf } from "@/lib/when";
 import { problemText } from "@/lib/money";
@@ -157,33 +158,48 @@ export default function AttendeesScreen() {
       ) : null}
       {state.kind === "ready" && state.rows.length > 0 ? (
         <View>
-          <Text role="label" tone="muted" numeric>
+          <Text role="bodySmall" tone="muted" numeric>
             {t("events.ops.attendees.count", { count: state.matching })}
           </Text>
-          {state.rows.map((a) => (
-            <Line
-              key={a.ticketId}
-              label={a.holderName ?? t("events.ops.attendees.noName")}
-              caption={[
-                a.serial,
-                localized(a.ticketType, language),
-                // With one date chosen every row has it: say it only across dates.
-                a.startsAt && !d ? whenOf(a.startsAt, display, a.timezone).line : "",
-                a.phone ?? "",
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-              value={t(
-                a.status === "VALID"
-                  ? (`events.ops.checkIn.${a.checkIn}` as MessageKey)
-                  : (`events.ops.status.${a.status}` as MessageKey),
-              )}
-              tone={a.status === "VALID" ? "default" : "muted"}
-              onPress={() => setPicked(a)}
-              accessibilityLabel={`${a.holderName ?? t("events.ops.attendees.noName")}, ${a.serial}`}
-            />
-          ))}
-          <Divider inset={0} />
+          <Rows>
+            {state.rows.map((a) => (
+              <Row
+                key={a.ticketId}
+                title={a.holderName ?? t("events.ops.attendees.noName")}
+                titleRole="bodyStrong"
+                subtitle={[
+                  a.serial,
+                  localized(a.ticketType, language),
+                  // With one date chosen every row has it: say it only across dates.
+                  a.startsAt && !d ? whenOf(a.startsAt, display, a.timezone).line : "",
+                  a.phone ?? "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                trailing={
+                  <StatusLabel
+                    tone={
+                      a.status !== "VALID"
+                        ? a.status === "REFUNDED" || a.status === "VOID"
+                          ? "danger"
+                          : "neutral"
+                        : a.checkIn === "INSIDE"
+                          ? "success"
+                          : "neutral"
+                    }
+                    label={t(
+                      a.status === "VALID"
+                        ? (`events.ops.checkIn.${a.checkIn}` as MessageKey)
+                        : (`events.ops.status.${a.status}` as MessageKey),
+                    )}
+                  />
+                }
+                chevron
+                onPress={() => setPicked(a)}
+                accessibilityLabel={`${a.holderName ?? t("events.ops.attendees.noName")}, ${a.serial}`}
+              />
+            ))}
+          </Rows>
           {state.next ? (
             <View style={{ paddingTop: space[3] }}>
               <Button

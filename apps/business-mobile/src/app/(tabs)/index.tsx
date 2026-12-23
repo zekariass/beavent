@@ -13,7 +13,7 @@ import {
   useApp,
   webUrl,
 } from "@beavent/native";
-import { layout, space } from "@beavent/ui";
+import { layout, radius, space } from "@beavent/ui";
 import { calendarLanguage, todayIn } from "@beavent/venue";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
@@ -87,36 +87,39 @@ function TodayContent() {
 
   return (
     <Screen inTabs>
-      {workspace.state === "ready" ? (
-        <Text role="caption" tone="muted">
-          {t("mobile.today.business", {
-            business: workspace.orgName,
-            location: workspace.location.name,
-          })}
-        </Text>
-      ) : null}
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "flex-start",
-          justifyContent: "space-between",
-          gap: space[3],
-        }}
-      >
-        <View style={{ flex: 1, gap: space[1] }}>
-          <ScreenTitle>{t("nav.today")}</ScreenTitle>
-          <Text role="label" tone="muted">
-            {title.primary}
+      <View style={{ gap: space[1] }}>
+        {workspace.state === "ready" ? (
+          <Text role="caption" tone="muted">
+            {t("mobile.today.business", {
+              business: workspace.orgName,
+              location: workspace.location.name,
+            })}
           </Text>
-        </View>
-        {workspace.state === "ready" && !empty && (data || calendar.problem === "forbidden") ? (
-          <Button
-            size="sm"
-            variant={groups?.next ? "secondary" : "primary"}
-            label={t("mobile.today.walkIn")}
-            onPress={walkIn}
-          />
         ) : null}
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "flex-start",
+            justifyContent: "space-between",
+            gap: space[3],
+          }}
+        >
+          <View style={{ flex: 1, gap: space[1] }}>
+            <ScreenTitle>{t("nav.today")}</ScreenTitle>
+            <Text role="bodyMedium" tone="muted" numeric>
+              {[title.primary, title.secondary].filter(Boolean).join(" · ")}
+            </Text>
+          </View>
+          {workspace.state === "ready" && (data || calendar.problem === "forbidden") ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              label={t("mobile.today.walkIn")}
+              onPress={walkIn}
+            />
+          ) : null}
+        </View>
+        {!empty && data ? <DaySummary visits={data.appointments} now={now} /> : null}
       </View>
 
       {workspace.state === "signed-out" ? (
@@ -149,8 +152,9 @@ function TodayContent() {
         <Banner tone="info">{t("mobile.today.noCalendar")}</Banner>
       ) : workspace.state === "ready" && data && groups ? (
         empty ? (
-          <View style={{ gap: space[3], alignItems: "flex-start" }}>
+          <View style={{ gap: space[3] }}>
             <EmptyState
+              icon="calendarDays"
               title={t("mobile.today.emptyTitle")}
               body={t("mobile.today.emptyBody")}
               action={{
@@ -165,7 +169,12 @@ function TodayContent() {
                   }),
               }}
             />
-            <Button variant="secondary" label={t("mobile.today.addWalkIn")} onPress={walkIn} />
+            <Button
+              block
+              variant="secondary"
+              label={t("mobile.today.addWalkIn")}
+              onPress={walkIn}
+            />
           </View>
         ) : (
           <>
@@ -174,7 +183,6 @@ function TodayContent() {
                 {t("mobile.today.stale", { time: clockText(calendar.at) })}
               </Banner>
             ) : null}
-            <DaySummary visits={data.appointments} now={now} />
             {groups.next ? (
               <NextUp
                 orgId={workspace.orgId}
@@ -233,7 +241,7 @@ function DaySummary({ visits, now }: { visits: Visit[]; now: number }) {
   const { t } = useApp();
   const s = summarise(visits, now);
   return (
-    <Text role="body" tone="muted" numeric>
+    <Text role="bodyMedium" tone="muted" numeric style={{ marginTop: space[2] }}>
       {[
         t("mobile.today.summary.visits", { count: s.visits }),
         t("mobile.today.summary.toCome", { count: s.stillToCome }),
@@ -266,7 +274,7 @@ function NextUp({
   onOpen: () => void;
   onChanged: () => void;
 }) {
-  const { api, t } = useApp();
+  const { api, t, colors } = useApp();
   const router = useRouter();
   const range = useRange(zone);
   const nameOf = useServiceName();
@@ -297,16 +305,28 @@ function NextUp({
   };
 
   return (
-    <View style={{ gap: space[3] }}>
+    <View
+      style={{
+        gap: space[3],
+        padding: space[4],
+        borderRadius: radius.lg,
+        backgroundColor: colors.surface,
+      }}
+    >
       <Text role="label" tone="primary" numeric>
         {[t("mobile.today.next"), when].filter(Boolean).join(" · ")}
       </Text>
-      <Pressable accessibilityRole="button" onPress={onOpen} style={{ gap: space[1] }}>
-        <Text role="title2">{visit.customer.name}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={visit.customer.name}
+        onPress={onOpen}
+        style={{ gap: space[1] }}
+      >
+        <Text role="title1">{visit.customer.name}</Text>
         <Text role="body" numeric>
-          {[time.standard, time.ethiopian].filter(Boolean).join(" · ")}
+          {[time.primary, time.secondary].filter(Boolean).join(" · ")}
         </Text>
-        <Text role="body" tone="muted">
+        <Text role="bodySmall" tone="muted">
           {[
             visit.items.map(nameOf).join(", "),
             person ? t("mobile.today.withStaff", { name: person }) : "",
@@ -316,24 +336,30 @@ function NextUp({
         </Text>
       </Pressable>
       {failed ? <Banner tone="danger">{t("booking.error")}</Banner> : null}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-        {visit.status === "REQUESTED" ? (
-          <Button label={t("mobile.today.review")} onPress={onOpen} />
-        ) : visit.status === "CONFIRMED" ? (
-          <Button loading={busy} label={t("portal.calendar.arrived")} onPress={arrived} />
-        ) : (
-          <Button
-            label={t("counter.checkout.link")}
-            onPress={() => router.push(`/checkout/${visit.id}`)}
-          />
-        )}
+      <View style={{ flexDirection: "row", gap: space[3] }}>
+        <View style={{ flex: 1 }}>
+          {visit.status === "REQUESTED" ? (
+            <Button block label={t("mobile.today.review")} onPress={onOpen} />
+          ) : visit.status === "CONFIRMED" ? (
+            <Button block loading={busy} label={t("portal.calendar.arrived")} onPress={arrived} />
+          ) : (
+            <Button
+              block
+              label={t("counter.checkout.link")}
+              onPress={() => router.push(`/checkout/${visit.id}`)}
+            />
+          )}
+        </View>
         {visit.customer.phone ? (
-          <Button
-            variant="secondary"
-            label={t("mobile.client.call")}
-            accessibilityLabel={`${t("venue.call")} ${visit.customer.name}`}
-            onPress={() => Linking.openURL(`tel:${visit.customer.phone}`)}
-          />
+          <View style={{ flex: 1 }}>
+            <Button
+              block
+              variant="secondary"
+              label={t("mobile.client.call")}
+              accessibilityLabel={`${t("venue.call")} ${visit.customer.name}`}
+              onPress={() => Linking.openURL(`tel:${visit.customer.phone}`)}
+            />
+          </View>
         ) : null}
       </View>
     </View>
@@ -349,9 +375,9 @@ function TodaySkeleton() {
         <Skeleton width="30%" height={14} />
         <Skeleton width="65%" height={24} />
         <Skeleton width="45%" height={16} />
-        <View style={{ flexDirection: "row", gap: space[2], marginTop: space[1] }}>
-          <Skeleton width={120} height={48} />
-          <Skeleton width={96} height={48} />
+        <View style={{ flexDirection: "row", gap: space[3], marginTop: space[1] }}>
+          <Skeleton width="48%" height={48} rounded="lg" />
+          <Skeleton width="48%" height={48} rounded="lg" />
         </View>
       </View>
       {[0, 1].map((i) => (

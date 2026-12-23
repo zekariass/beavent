@@ -8,8 +8,12 @@ import {
   FormMessage,
   Section,
   buttonClass,
+  chipClass,
+  dangerTextButtonClass,
   inputClass,
-  secondaryButtonClass,
+  radioClass,
+  switchClass,
+  textButtonClass,
 } from "@/components/business/ui";
 import { saveForm, type EditorValue, type FormState } from "./actions";
 
@@ -92,21 +96,21 @@ export function FormEditor({
             />
           </Field>
         </div>
-        <Field label={t("portal.forms.purpose")}>
-          <select
-            value={value.purpose}
-            onChange={(e) =>
-              setValue({ ...value, purpose: e.target.value as Schemas["FormPurpose"] })
-            }
-            className={`${inputClass} sm:max-w-xs`}
-          >
-            {PURPOSES.map((p) => (
-              <option key={p} value={p}>
-                {t(`portal.forms.purpose.${p}`)}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <fieldset className="flex flex-wrap gap-2">
+          <legend className="sr-only">{t("portal.forms.purpose")}</legend>
+          {PURPOSES.map((p) => (
+            <label key={p} className={chipClass}>
+              <input
+                type="radio"
+                name="purpose-choice"
+                className="sr-only"
+                checked={value.purpose === p}
+                onChange={() => setValue({ ...value, purpose: p })}
+              />
+              {t(`portal.forms.purpose.${p}`)}
+            </label>
+          ))}
+        </fieldset>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("portal.forms.introAm")}>
             <textarea
@@ -130,21 +134,24 @@ export function FormEditor({
       </div>
 
       <Section title={t("portal.forms.questions")}>
-        <ol className="flex flex-col divide-y divide-border border-y border-border">
+        <ol className="flex flex-col gap-3">
           {value.questions.map((q, i) => {
             const choice = q.kind === "SINGLE_CHOICE" || q.kind === "MULTI_CHOICE";
             return (
-              <li key={q.id} className="flex flex-col gap-3 py-4">
+              <li
+                key={q.id}
+                className="flex flex-col gap-3 rounded-xl border border-border bg-surface-raised p-4"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="bv-type-label text-fg">
                     {t("portal.forms.question", { n: i + 1 })}
                   </span>
-                  <span className="flex gap-2">
+                  <span className="flex gap-4">
                     <button
                       type="button"
                       disabled={i === 0}
                       onClick={() => move(i, -1)}
-                      className={secondaryButtonClass}
+                      className={`${textButtonClass} disabled:text-fg-muted disabled:no-underline`}
                     >
                       {t("portal.forms.moveUp")}
                     </button>
@@ -152,7 +159,7 @@ export function FormEditor({
                       type="button"
                       disabled={i === value.questions.length - 1}
                       onClick={() => move(i, 1)}
-                      className={secondaryButtonClass}
+                      className={`${textButtonClass} disabled:text-fg-muted disabled:no-underline`}
                     >
                       {t("portal.forms.moveDown")}
                     </button>
@@ -162,7 +169,7 @@ export function FormEditor({
                       onClick={() =>
                         setValue({ ...value, questions: value.questions.filter((_, j) => j !== i) })
                       }
-                      className={secondaryButtonClass}
+                      className={`${dangerTextButtonClass} disabled:text-fg-muted disabled:no-underline`}
                     >
                       {t("portal.calendar.remove")}
                     </button>
@@ -225,14 +232,14 @@ export function FormEditor({
                     </Field>
                   </div>
                 ) : null}
-                <label className="bv-type-body flex items-center gap-2">
+                <label className="flex min-h-12 items-center justify-between gap-4">
+                  <span className="bv-type-body">{t("portal.forms.required")}</span>
                   <input
                     type="checkbox"
                     checked={q.required}
                     onChange={(e) => setQuestion(i, { required: e.target.checked })}
-                    className="size-5 accent-primary"
+                    className={switchClass}
                   />
-                  {t("portal.forms.required")}
                 </label>
               </li>
             );
@@ -258,26 +265,26 @@ export function FormEditor({
               ],
             })
           }
-          className={`${secondaryButtonClass} self-start`}
+          className={`${textButtonClass} self-start`}
         >
           {t("portal.forms.addQuestion")}
         </button>
-        <label className="bv-type-body flex items-center gap-2">
+        <label className="flex min-h-14 items-center justify-between gap-4 border-b border-border">
+          <span className="bv-type-body">{t("portal.forms.signature")}</span>
           <input
             type="checkbox"
             checked={value.signature}
             onChange={(e) => setValue({ ...value, signature: e.target.checked })}
-            className="size-5 accent-primary"
+            className={switchClass}
           />
-          {t("portal.forms.signature")}
         </label>
       </Section>
 
       <Section title={t("portal.forms.attach")}>
-        <fieldset className="grid gap-2 sm:grid-cols-2">
+        <fieldset className="flex flex-wrap gap-2">
           <legend className="sr-only">{t("portal.forms.attach")}</legend>
           {services.map((s) => (
-            <label key={s.id} className="bv-type-body flex items-center gap-2">
+            <label key={s.id} className={chipClass}>
               <input
                 type="checkbox"
                 checked={value.serviceIds.includes(s.id)}
@@ -289,43 +296,44 @@ export function FormEditor({
                       : value.serviceIds.filter((id) => id !== s.id),
                   })
                 }
-                className="size-5 accent-primary"
+                className="sr-only"
               />
               {s.label}
             </label>
           ))}
         </fieldset>
-        <div className="flex flex-wrap items-end gap-3">
-          <Field label={t("portal.forms.frequency")}>
-            <select
-              value={value.frequency}
-              onChange={(e) =>
-                setValue({ ...value, frequency: e.target.value as Schemas["FormFrequency"] })
-              }
-              className={inputClass}
+        <fieldset className="flex flex-col">
+          <legend className="bv-type-label mb-2">{t("portal.forms.frequency")}</legend>
+          {FREQUENCIES.map((f) => (
+            <label
+              key={f}
+              className="flex min-h-14 cursor-pointer items-center justify-between gap-4 border-b border-border"
             >
-              {FREQUENCIES.map((f) => (
-                <option key={f} value={f}>
-                  {t(`portal.forms.frequency.${f}`)}
-                </option>
-              ))}
-            </select>
-          </Field>
-          {value.frequency === "EVERY_N_DAYS" ? (
-            <div className="w-32">
-              <Field label={t("portal.forms.days")}>
-                <input
-                  type="number"
-                  min={1}
-                  max={3650}
-                  value={value.frequencyDays}
-                  onChange={(e) => setValue({ ...value, frequencyDays: e.target.value })}
-                  className={inputClass}
-                />
-              </Field>
-            </div>
-          ) : null}
-        </div>
+              <span className="bv-type-body">{t(`portal.forms.frequency.${f}`)}</span>
+              <input
+                type="radio"
+                name="frequency-choice"
+                checked={value.frequency === f}
+                onChange={() => setValue({ ...value, frequency: f })}
+                className={radioClass}
+              />
+            </label>
+          ))}
+        </fieldset>
+        {value.frequency === "EVERY_N_DAYS" ? (
+          <div className="w-32">
+            <Field label={t("portal.forms.days")}>
+              <input
+                type="number"
+                min={1}
+                max={3650}
+                value={value.frequencyDays}
+                onChange={(e) => setValue({ ...value, frequencyDays: e.target.value })}
+                className={inputClass}
+              />
+            </Field>
+          </div>
+        ) : null}
       </Section>
 
       {version ? (

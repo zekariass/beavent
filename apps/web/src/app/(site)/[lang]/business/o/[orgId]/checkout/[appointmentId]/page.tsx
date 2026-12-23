@@ -25,7 +25,7 @@ export default async function CheckoutPage({
   );
   return (
     <>
-      <h1 className="bv-type-title1">{t("counter.checkout.title")}</h1>
+      <h1 className="bv-type-display text-balance">{t("counter.checkout.title")}</h1>
       <CheckoutForm language={language} orgId={orgId} bill={bill} products={products} />
     </>
   );

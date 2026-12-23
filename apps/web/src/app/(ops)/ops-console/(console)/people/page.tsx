@@ -1,5 +1,14 @@
 import Link from "next/link";
-import { Badge, Cell, Empty, NextPage, PageTitle, Table, withParams } from "@/components/ops/ui";
+import {
+  Badge,
+  Cell,
+  Empty,
+  NextPage,
+  PageTitle,
+  SearchForm,
+  Table,
+  withParams,
+} from "@/components/ops/ui";
 import { Stamp } from "@/components/ops/Stamp";
 import { adminPath } from "@/lib/admin-path";
 import { adminT } from "@/lib/ops/language";
@@ -29,24 +38,16 @@ export default async function PeoplePage({ searchParams }: PageProps<"/ops-conso
   return (
     <>
       <PageTitle title={t("admin.people.title")} subtitle={t("admin.people.subtitle")} />
-      <form className="mb-4 flex flex-wrap gap-2" role="search">
-        <label className="sr-only" htmlFor="people-q">
-          {t("admin.people.searchLabel")}
-        </label>
-        <input
-          id="people-q"
-          name="q"
-          defaultValue={q}
-          placeholder={t("admin.people.placeholder")}
-          className="min-h-12 w-full max-w-md rounded-lg border border-border-strong bg-background px-3 py-2 text-sm"
-        />
-        <button className="min-h-12 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-pressed">
-          {t("admin.people.search")}
-        </button>
-      </form>
-      <p className="mb-4 text-sm text-fg-muted">{t("admin.people.audited")}</p>
+      <SearchForm
+        id="people-q"
+        name="q"
+        value={q}
+        placeholder={t("admin.people.placeholder")}
+        button={t("admin.people.search")}
+      />
+      <p className="mb-4 bv-type-caption text-fg-muted">{t("admin.people.audited")}</p>
       {searched && !result && (
-        <p role="alert" className="mb-4 text-sm text-danger">
+        <p role="alert" className="mb-4 bv-type-label text-danger">
           {problemText(searched.error, t("admin.people.failed"))}
         </p>
       )}
@@ -69,12 +70,14 @@ export default async function PeoplePage({ searchParams }: PageProps<"/ops-conso
                 <Cell>
                   <Link
                     href={adminPath(`/people/${u.id}`)}
-                    className="inline-flex min-h-12 items-center underline"
+                    className="inline-flex min-h-12 items-center text-primary hover:underline"
                   >
                     {u.displayName ?? t("admin.people.unnamed")}
                   </Link>
                   {u.isStaff && (
-                    <span className="ml-2 text-xs text-fg-muted">{t("admin.people.staff")}</span>
+                    <span className="ms-2 bv-type-caption text-fg-muted">
+                      {t("admin.people.staff")}
+                    </span>
                   )}
                 </Cell>
                 <Cell>{u.phone ?? "—"}</Cell>
