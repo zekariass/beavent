@@ -35,6 +35,13 @@ export const tableHeadClass = "bv-type-caption bg-surface text-fg-muted";
 /** A choice shown as a chip (wrap a visually hidden radio or checkbox: `<label class=chipClass><input class="sr-only">`). */
 export const chipClass =
   "bv-type-label inline-flex min-h-10 cursor-pointer items-center rounded-full border border-border bg-surface-raised px-4 text-fg hover:bg-surface has-[:checked]:border-primary has-[:checked]:bg-primary-subtle has-[:checked]:text-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus";
+/** A choice shown as a chip that is a link (a filter that changes the page's address). */
+export const chipLinkClass = (current: boolean) =>
+  `bv-type-label inline-flex min-h-10 items-center rounded-full border px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+    current
+      ? "border-primary bg-primary-subtle text-primary"
+      : "border-border bg-surface-raised text-fg hover:bg-surface"
+  }`;
 /** A native checkbox shown as a switch (an `appearance-none` input with this class). */
 export const switchClass =
   "relative h-8 w-13 shrink-0 cursor-pointer appearance-none rounded-full bg-border-strong transition-colors checked:bg-primary after:absolute after:start-1 after:top-1 after:size-6 after:rounded-full after:bg-surface-raised after:transition-[inset-inline-start] checked:after:start-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";

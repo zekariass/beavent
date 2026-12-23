@@ -15,8 +15,7 @@ const hidden = (rest: string) =>
 
 /**
  * The public site's footer (W-PU footer). It is one component in the layout; it reads the path to know the language
- * and to keep the reader on the same page when the language changes. Links to pages that do not exist yet are plain
- * text, never a dead link.
+ * and to keep the reader on the same page when the language changes. Every link goes to a page that exists.
  */
 export function SiteFooter() {
   const pathname = usePathname() ?? "";
@@ -60,17 +59,17 @@ export function SiteFooter() {
       links: [
         { label: t("nav.listBusiness"), href: `/${language}/business` },
         { label: t("footer.sellTickets"), href: `/${language}/business` },
-        { label: t("footer.pricing") },
-        { label: t("footer.partnerHelp") },
+        { label: t("footer.pricing"), href: `/${language}/pricing` },
+        { label: t("footer.partnerHelp"), href: `/${language}/partner-help` },
       ],
     },
     {
       title: t("footer.beavent"),
       links: [
-        { label: t("footer.about") },
-        { label: t("footer.help") },
-        { label: t("footer.terms") },
-        { label: t("footer.privacy") },
+        { label: t("footer.about"), href: `/${language}/about` },
+        { label: t("footer.help"), href: `/${language}/help` },
+        { label: t("footer.terms"), href: `/${language}/terms` },
+        { label: t("footer.privacy"), href: `/${language}/privacy` },
       ],
     },
   ];

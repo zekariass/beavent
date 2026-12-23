@@ -8,13 +8,26 @@ import { setLanguage, signOut } from "./actions";
 
 /**
  * `any` of the listed permissions shows the entry; no list shows it to every signed-in staff member. `superAdmin`
- * entries are for super admins for all markets only (the API refuses everyone else).
+ * entries are for super admins for all markets only (the API refuses everyone else). `child` entries are indented
+ * under the entry above them.
  */
-const sections: { href: string; label: MessageKey; any?: string[]; superAdmin?: boolean }[] = [
+const sections: {
+  href: string;
+  label: MessageKey;
+  any?: string[];
+  superAdmin?: boolean;
+  child?: boolean;
+}[] = [
   { href: "/", label: "admin.nav.overview" },
   { href: "/verification", label: "admin.nav.verification" },
   { href: "/organizations", label: "admin.nav.organizations" },
   { href: "/marketplace", label: "admin.nav.marketplace" },
+  {
+    href: "/marketplace/events",
+    label: "admin.events.title",
+    any: ["admin.moderation"],
+    child: true,
+  },
   { href: "/reviews", label: "admin.nav.reviews" },
   { href: "/venues", label: "admin.nav.venues" },
   { href: "/payout-accounts", label: "admin.nav.payoutAccounts" },
@@ -50,7 +63,11 @@ export default async function ConsoleLayout({ children }: LayoutProps<"/ops-cons
         <AdminNav
           label={t("admin.nav.label")}
           home={adminPath("/")}
-          items={visible.map((s) => ({ href: adminPath(s.href), label: t(s.label) }))}
+          items={visible.map((s) => ({
+            href: adminPath(s.href),
+            label: t(s.label),
+            child: s.child,
+          }))}
         />
         <div className="bv-type-caption mt-4 flex flex-col gap-1 px-3 md:mt-auto">
           {me.roles.map((r) => (
