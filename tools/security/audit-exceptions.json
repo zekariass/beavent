@@ -1,0 +1,22 @@
+{
+  "$comment": "Advisories the npm audit gate accepts until `expires`, with the reason. Owner-approved 23 Dec 2026 (docs/security/asvs-l2-review.md SEC-15). An expired entry fails the gate.",
+  "exceptions": [
+    {
+      "ids": [
+        "GHSA-42h4-gpjh-8xhf",
+        "GHSA-qx47-vpjg-465w",
+        "GHSA-f3vc-4w2g-4762",
+        "GHSA-5pwf-qwq7-cwxj",
+        "GHSA-pvqx-4ghw-x6gp",
+        "GHSA-67qx-9g9r-35qr",
+        "GHSA-4x64-245j-54h4",
+        "GHSA-2xp8-p559-r942",
+        "GHSA-9j36-46c5-8qff"
+      ],
+      "packages": ["domutils", "css-what", "css-select"],
+      "expires": "2027-03-31",
+      "reason": "domutils 3 and css-what 6 through css-select 5, a dependency of react-native-svg (needed by lucide-react-native). Only the separate `react-native-svg/css` entry loads css-select; nothing in the repository imports it, and the gate fails if anything does. npm 11 ignores an override to css-select 7. Remove when react-native-svg moves to css-select 7."
+    }
+  ],
+  "forbiddenImports": ["react-native-svg/css"]
+}
