@@ -57,7 +57,7 @@ export const vendorsBusinessAm = {
   "vendorConsole.requests.empty.WON": "እስካሁን የተያዘ ጥያቄ የለም",
   "vendorConsole.requests.empty.LOST": "የጠፋ ወይም ያልተቀበሉት የለም",
   "vendorConsole.requests.emptyNewBody": "ደንበኛ የዋጋ ጥያቄ ሲልክ እዚህ ይታያል፤ ማሳወቂያም ይደርስዎታል።",
-  "vendorConsole.requests.caption": "በ3 ሰዓት ውስጥ መልስ የሚያገኙ ሰዎች በእጥፍ ይበልጥ ቦታ ያስይዛሉ።",
+  "vendorConsole.requests.caption": "ደንበኞች ብዙ ጊዜ ብዙ አቅራቢዎችን ይጠይቃሉ። ፈጣን መልስ እርስዎን እንዲመርጡ ይረዳቸዋል።",
   "vendorConsole.lead.status.NEW": "አዲስ",
   "vendorConsole.lead.status.QUOTED": "ጥቅስ ተልኳል",
   "vendorConsole.lead.status.WON": "ተይዟል",

@@ -58,7 +58,8 @@ export const vendorsBusinessEn = {
   "vendorConsole.requests.empty.LOST": "Nothing lost or declined",
   "vendorConsole.requests.emptyNewBody":
     "When a customer asks for a quote, it shows here and you get a notification.",
-  "vendorConsole.requests.caption": "People who get a reply within 3 hours book twice as often.",
+  "vendorConsole.requests.caption":
+    "Customers often ask several vendors. A quick reply helps them choose you.",
   "vendorConsole.lead.status.NEW": "New",
   "vendorConsole.lead.status.QUOTED": "Quote sent",
   "vendorConsole.lead.status.WON": "Booked",
