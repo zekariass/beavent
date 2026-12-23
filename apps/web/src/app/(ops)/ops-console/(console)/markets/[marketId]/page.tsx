@@ -88,8 +88,11 @@ export default async function MarketPage({
             const canConfirm = stepUp && g.confirmable && g.status === "MANUAL";
             const canWithdraw = stepUp && g.confirmable && g.confirmation;
             return (
-              <li key={g.code} className="flex items-start gap-4 py-4">
-                <span className="w-40 shrink-0 pt-0.5">
+              <li
+                key={g.code}
+                className="flex flex-col items-start gap-2 py-4 sm:flex-row sm:gap-4"
+              >
+                <span className="shrink-0 pt-0.5 sm:w-40">
                   <Pill tone={status.tone}>{t(status.label)}</Pill>
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
