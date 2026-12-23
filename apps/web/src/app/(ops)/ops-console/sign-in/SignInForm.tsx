@@ -4,9 +4,9 @@ import { useActionState } from "react";
 import { requestCode, verifyCode, type SignInState } from "./actions";
 
 const input =
-  "w-full rounded-lg border border-border-strong bg-background px-3 py-2 text-base outline-none focus:border-primary";
+  "min-h-12 w-full rounded-lg border border-border-strong bg-surface-raised px-4 text-base outline-none focus:border-primary focus:ring-1 focus:ring-primary";
 const button =
-  "w-full rounded-lg bg-primary px-3 py-2 font-medium text-on-primary hover:bg-primary-pressed disabled:opacity-50";
+  "inline-flex w-full min-h-12 items-center justify-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90 disabled:opacity-50";
 
 export function SignInForm() {
   const [state, action, pending] = useActionState(
@@ -17,7 +17,7 @@ export function SignInForm() {
   return (
     <form action={action} className="flex flex-col gap-4">
       {state.step === "identify" ? (
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="bv-type-label flex flex-col gap-2">
           Phone number or work email
           <input
             name="destination"
@@ -28,7 +28,7 @@ export function SignInForm() {
           />
         </label>
       ) : (
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="bv-type-label flex flex-col gap-2">
           Code sent to {state.destination}
           <input
             name="code"

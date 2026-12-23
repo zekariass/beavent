@@ -57,7 +57,9 @@ export default async function ReconciliationPage() {
                 </p>
                 {e.note && <p className="text-sm">{e.note}</p>}
                 <details className="text-sm">
-                  <summary className="cursor-pointer font-medium underline">Explain it</summary>
+                  <summary className="cursor-pointer font-semibold text-primary">
+                    Explain it
+                  </summary>
                   <div className="mt-3">
                     <ResolveForm
                       statementId={e.statementId}

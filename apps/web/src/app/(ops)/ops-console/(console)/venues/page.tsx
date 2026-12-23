@@ -128,7 +128,7 @@ export default async function VenuesPage({ searchParams }: PageProps<"/ops-conso
               </Cell>
               <Cell>
                 <details className="text-sm">
-                  <summary className="cursor-pointer font-medium underline">
+                  <summary className="cursor-pointer font-semibold text-primary">
                     {archived ? "Restore" : "Edit"}
                   </summary>
                   <div className="mt-3 flex flex-col gap-6">

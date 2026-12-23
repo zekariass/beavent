@@ -1,6 +1,14 @@
 import Link from "next/link";
 import { formatDisplay, money } from "@beavent/money";
-import { Badge, Empty, NextPage, PageTitle, formatInstant, withParams } from "@/components/ops/ui";
+import {
+  Badge,
+  Empty,
+  NextPage,
+  PageTitle,
+  formatInstant,
+  tabClass,
+  withParams,
+} from "@/components/ops/ui";
 import { ConfirmPanel } from "@/components/ops/ConfirmPanel";
 import { adminPath } from "@/lib/admin-path";
 import { hasStepUp, staffApi, unwrap } from "@/lib/ops/session";
@@ -44,12 +52,12 @@ export default async function RefundsPage({ searchParams }: PageProps<"/ops-cons
         subtitle="Money that goes back to customers: deposits after a cancellation, duplicate payments, late payments for a time that is gone. Send each one to the customer's phone, then record the reference."
       />
       {!confirmed && canAct && <ConfirmPanel what="approve or mark refunds paid" />}
-      <nav className="mb-4 flex flex-wrap gap-3 text-sm">
+      <nav className="mb-6 flex flex-wrap gap-1 border-b border-border">
         {queues.map(([code, label]) => (
           <Link
             key={code}
             href={withParams(adminPath("/refunds"), { queue: code })}
-            className={current === code ? "font-semibold underline" : "underline"}
+            className={tabClass(current === code)}
           >
             {label}
           </Link>
@@ -110,7 +118,7 @@ export default async function RefundsPage({ searchParams }: PageProps<"/ops-cons
               </dl>
               {acting && current === "APPROVAL" && (
                 <details className="text-sm">
-                  <summary className="cursor-pointer font-medium underline">Review</summary>
+                  <summary className="cursor-pointer font-semibold text-primary">Review</summary>
                   <div className="mt-3 max-w-xl">
                     <ApproveForm refundId={r.id} />
                   </div>
@@ -118,7 +126,7 @@ export default async function RefundsPage({ searchParams }: PageProps<"/ops-cons
               )}
               {acting && current === "PAY" && (
                 <details className="text-sm">
-                  <summary className="cursor-pointer font-medium underline">
+                  <summary className="cursor-pointer font-semibold text-primary">
                     Record the payment
                   </summary>
                   <div className="mt-3 max-w-xl">

@@ -63,7 +63,7 @@ export default async function MarketsPage() {
                 {id ? (
                   <Link
                     href={adminPath(`/markets/${id}`)}
-                    className="inline-flex min-h-12 items-center underline"
+                    className="inline-flex min-h-12 items-center text-primary underline"
                   >
                     {t("admin.markets.open")}
                   </Link>

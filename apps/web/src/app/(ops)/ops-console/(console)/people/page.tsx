@@ -38,9 +38,9 @@ export default async function PeoplePage({ searchParams }: PageProps<"/ops-conso
           name="q"
           defaultValue={q}
           placeholder={t("admin.people.placeholder")}
-          className="min-h-12 w-full max-w-md rounded-lg border border-border-strong bg-background px-3 py-2 text-sm"
+          className="min-h-12 w-full max-w-md rounded-lg border border-border-strong bg-surface-raised px-4 py-2"
         />
-        <button className="min-h-12 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-pressed">
+        <button className="min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90">
           {t("admin.people.search")}
         </button>
       </form>
@@ -69,7 +69,7 @@ export default async function PeoplePage({ searchParams }: PageProps<"/ops-conso
                 <Cell>
                   <Link
                     href={adminPath(`/people/${u.id}`)}
-                    className="inline-flex min-h-12 items-center underline"
+                    className="inline-flex min-h-12 items-center text-primary underline"
                   >
                     {u.displayName ?? t("admin.people.unnamed")}
                   </Link>

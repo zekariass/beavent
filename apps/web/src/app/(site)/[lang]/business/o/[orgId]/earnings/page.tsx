@@ -4,7 +4,15 @@ import { calendarLanguage } from "@beavent/venue";
 import Link from "next/link";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
-import { Section, formatPrice, listClass } from "@/components/business/ui";
+import {
+  PageHeader,
+  Section,
+  StatusLabel,
+  formatPrice,
+  listClass,
+  textButtonClass,
+  type StatusTone,
+} from "@/components/business/ui";
 
 const PAGE = 20;
 const KINDS = [
@@ -15,6 +23,15 @@ const KINDS = [
   "REFUND_INITIATED",
   "FEE_COLLECTED",
 ];
+
+const payoutTone = (status: string): StatusTone =>
+  status === "PAID"
+    ? "success"
+    : status === "FAILED" || status === "RETURNED"
+      ? "danger"
+      : status === "CANCELLED"
+        ? "neutral"
+        : "info";
 
 /** What the business is owed, what is on its way, its payouts and its statement (plan 3.5). */
 export default async function EarningsPage({
@@ -63,29 +80,23 @@ export default async function EarningsPage({
 
   return (
     <>
-      <h1 className="bv-type-display text-balance">{t("earnings.title")}</h1>
-      <p className="bv-type-body max-w-2xl text-fg-muted">{t("earnings.intro")}</p>
+      <PageHeader title={t("earnings.title")} subtitle={t("earnings.intro")} />
 
       {quiet ? (
         <p role="status" className="bv-type-body">
           {t("earnings.notReady")}{" "}
-          <Link className="underline" href={`${base}/get-paid`}>
+          <Link className={textButtonClass} href={`${base}/get-paid`}>
             {t("portal.nav.getPaid")}
           </Link>
         </p>
       ) : (
         <>
-          <ul className={listClass}>
+          <ul className="grid divide-y divide-border rounded-xl border border-border bg-surface-raised sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
             {balances.map(([label, hint, minor]) => (
-              <li
-                key={label}
-                className="flex min-h-14 items-center justify-between gap-4 px-3 py-3"
-              >
-                <span className="flex flex-col">
-                  <span className="bv-type-body">{label}</span>
-                  {hint && <span className="bv-type-caption text-fg-muted">{hint}</span>}
-                </span>
-                <span className="bv-type-title2 tabular-nums">{price(minor)}</span>
+              <li key={label} className="flex flex-col gap-1 px-6 py-6">
+                <span className="bv-type-caption text-fg-muted">{label}</span>
+                <span className="bv-type-title1 tabular-nums">{price(minor)}</span>
+                {hint && <span className="bv-type-caption text-fg-muted">{hint}</span>}
               </li>
             ))}
           </ul>
@@ -104,9 +115,9 @@ export default async function EarningsPage({
                   <span className="bv-type-body font-medium tabular-nums">
                     {price(p.amountMinor)}
                   </span>
-                  <span className="bv-type-label">
+                  <StatusLabel tone={payoutTone(p.status)}>
                     {t(`earnings.payout.${p.status}` as MessageKey)}
-                  </span>
+                  </StatusLabel>
                 </div>
                 <span className="bv-type-caption text-fg-muted">
                   {date(p.paidAt ?? p.createdAt)}
@@ -148,15 +159,12 @@ export default async function EarningsPage({
         )}
         <div className="flex gap-4">
           {cursor && (
-            <Link className="bv-type-label underline" href={`${base}/earnings`}>
+            <Link className={textButtonClass} href={`${base}/earnings`}>
               {t("earnings.statement.newest")}
             </Link>
           )}
           {s.page.nextCursor && (
-            <Link
-              className="bv-type-label underline"
-              href={`${base}/earnings?cursor=${s.page.nextCursor}`}
-            >
+            <Link className={textButtonClass} href={`${base}/earnings?cursor=${s.page.nextCursor}`}>
               {t("earnings.statement.older")}
             </Link>
           )}

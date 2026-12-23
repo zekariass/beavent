@@ -52,7 +52,10 @@ export default async function PersonPage({
   const person = unwrap(found).items.find((u) => u.id === userId);
   const back = (
     <p className="mb-2 text-sm">
-      <Link href={adminPath("/people")} className="inline-flex min-h-12 items-center underline">
+      <Link
+        href={adminPath("/people")}
+        className="inline-flex min-h-12 items-center text-primary underline"
+      >
         {t("admin.person.back")}
       </Link>
     </p>
@@ -131,7 +134,7 @@ export default async function PersonPage({
                 <li key={o.orgId}>
                   <Link
                     href={adminPath(`/organizations/${o.orgId}`)}
-                    className="inline-flex min-h-12 items-center underline"
+                    className="inline-flex min-h-12 items-center text-primary underline"
                   >
                     {o.displayName}
                   </Link>

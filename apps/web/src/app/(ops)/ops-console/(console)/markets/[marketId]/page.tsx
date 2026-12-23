@@ -50,7 +50,10 @@ export default async function MarketPage({
   return (
     <>
       <p className="mb-2 text-sm">
-        <Link href={adminPath("/markets")} className="inline-flex min-h-12 items-center underline">
+        <Link
+          href={adminPath("/markets")}
+          className="inline-flex min-h-12 items-center text-primary underline"
+        >
           {t("admin.readiness.back")}
         </Link>
       </p>

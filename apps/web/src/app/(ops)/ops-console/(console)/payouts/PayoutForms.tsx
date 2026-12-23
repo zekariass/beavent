@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { decidePayout, settlePayout, type PayoutState } from "./actions";
 
-const field = "rounded-lg border border-border-strong px-3 py-2";
+const field = "min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2";
 
 function Result({ state }: { state: PayoutState }) {
   return (
@@ -43,7 +43,7 @@ export function DecisionForm({ payoutId }: { payoutId: string }) {
       <Result state={state} />
       <button
         disabled={pending}
-        className="self-start rounded-lg bg-primary px-4 py-2 font-medium text-on-primary hover:bg-primary-pressed disabled:opacity-50"
+        className="self-start inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90 disabled:opacity-50"
       >
         Save decision
       </button>
@@ -84,7 +84,7 @@ export function SettleForm({
       <Result state={state} />
       <button
         disabled={pending}
-        className="self-start rounded-lg bg-primary px-4 py-2 font-medium text-on-primary hover:bg-primary-pressed disabled:opacity-50"
+        className="self-start inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90 disabled:opacity-50"
       >
         Save
       </button>

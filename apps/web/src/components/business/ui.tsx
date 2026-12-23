@@ -36,6 +36,10 @@ export const chipClass =
 export const switchClass =
   "relative h-8 w-13 shrink-0 cursor-pointer appearance-none rounded-full bg-border-strong transition-colors checked:bg-primary after:absolute after:start-1 after:top-1 after:size-6 after:rounded-full after:bg-surface-raised after:transition-[inset-inline-start] checked:after:start-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
+/** A native radio drawn as a ring with a dot. */
+export const radioClass =
+  "size-6 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-border-strong bg-surface-raised checked:border-primary checked:bg-primary checked:shadow-[inset_0_0_0_4px_var(--bv-color-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+
 /** A screen's heading: serif display title, a muted line under it and the page's one main action at the end. */
 export function PageHeader({
   title,
@@ -115,6 +119,19 @@ export function Notice({
   );
 }
 
+/** A row's trailing chevron (points the reading direction, so it flips in right-to-left scripts). */
+export function Chevron() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className="size-5 shrink-0 fill-none stroke-fg-muted stroke-[1.75] rtl:rotate-180"
+    >
+      <path d="m9 6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function Field({
   label,
   children,
@@ -140,6 +157,45 @@ export function Section({ title, children }: { title: string; children: ReactNod
       <h2 className="bv-type-title2">{title}</h2>
       {children}
     </section>
+  );
+}
+
+/** One choice from a few, as rows: label and a line of help on the left, the radio on the end. */
+export function RadioRows({
+  legend,
+  name,
+  options,
+  defaultValue,
+}: {
+  legend: string;
+  name: string;
+  options: readonly { value: string; label: string; hint?: string }[];
+  defaultValue?: string;
+}) {
+  return (
+    <fieldset className="flex flex-col gap-3">
+      <legend className="bv-type-title2 mb-3">{legend}</legend>
+      <div className="divide-y divide-border border-b border-border">
+        {options.map((o) => (
+          <label
+            key={o.value}
+            className="flex min-h-14 cursor-pointer items-center justify-between gap-4 py-3"
+          >
+            <span className="flex flex-col">
+              <span className="bv-type-body">{o.label}</span>
+              {o.hint ? <span className="bv-type-caption text-fg-muted">{o.hint}</span> : null}
+            </span>
+            <input
+              type="radio"
+              name={name}
+              value={o.value}
+              defaultChecked={o.value === defaultValue}
+              className={radioClass}
+            />
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

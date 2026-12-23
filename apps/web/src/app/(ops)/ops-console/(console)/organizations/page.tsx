@@ -34,7 +34,10 @@ export default async function OrganizationsPage({
           {result.items.map((o) => (
             <tr key={o.id}>
               <Cell>
-                <Link href={adminPath(`/organizations/${o.id}`)} className="font-medium underline">
+                <Link
+                  href={adminPath(`/organizations/${o.id}`)}
+                  className="font-medium text-primary underline"
+                >
                   {o.displayName}
                 </Link>
                 <p className="text-xs text-fg-muted">{o.slug}</p>

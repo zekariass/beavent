@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
-import { listClass, secondaryButtonLargeClass } from "@/components/business/ui";
+import { Chevron, listClass, secondaryButtonLargeClass } from "@/components/business/ui";
 
 /** W-BC-02: choose a business. Organizer-only businesses open on their events, the rest on the service menu. */
 export default async function OrgsPage({ params }: PageProps<"/[lang]/business/orgs">) {
@@ -36,13 +36,7 @@ export default async function OrgsPage({ params }: PageProps<"/[lang]/business/o
                     <span className="bv-type-body text-fg">{m.orgName}</span>
                     <span className="bv-type-caption text-fg-muted">{m.roleName}</span>
                   </span>
-                  <svg
-                    aria-hidden
-                    viewBox="0 0 24 24"
-                    className="size-5 shrink-0 fill-none stroke-fg-muted stroke-[1.75] rtl:rotate-180"
-                  >
-                    <path d="m9 6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
+                  <Chevron />
                 </Link>
               </li>
             );
@@ -53,7 +47,11 @@ export default async function OrgsPage({ params }: PageProps<"/[lang]/business/o
         href={`/${language}/business/onboarding`}
         className={`${secondaryButtonLargeClass} gap-2 self-start`}
       >
-        <svg aria-hidden viewBox="0 0 24 24" className="size-5 fill-none stroke-current stroke-[1.75]">
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          className="size-5 fill-none stroke-current stroke-[1.75]"
+        >
           <path d="M12 5v14M5 12h14" strokeLinecap="round" />
         </svg>
         {t("portal.orgs.create")}

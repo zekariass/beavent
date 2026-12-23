@@ -104,7 +104,7 @@ export default async function ReceivablesPage() {
               {acting && (
                 <div className="flex flex-col gap-2">
                   <details className="text-sm">
-                    <summary className="cursor-pointer font-medium underline">
+                    <summary className="cursor-pointer font-semibold text-primary">
                       Record a transfer
                     </summary>
                     <div className="mt-3 max-w-xl">
@@ -112,7 +112,9 @@ export default async function ReceivablesPage() {
                     </div>
                   </details>
                   <details className="text-sm">
-                    <summary className="cursor-pointer font-medium underline">Change terms</summary>
+                    <summary className="cursor-pointer font-semibold text-primary">
+                      Change terms
+                    </summary>
                     <div className="mt-3 max-w-xl">
                       <TermsForm
                         orgId={s.orgId}

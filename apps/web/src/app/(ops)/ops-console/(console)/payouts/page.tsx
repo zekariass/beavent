@@ -1,6 +1,14 @@
 import Link from "next/link";
 import { formatDisplay, money } from "@beavent/money";
-import { Badge, Empty, NextPage, PageTitle, formatInstant, withParams } from "@/components/ops/ui";
+import {
+  Badge,
+  Empty,
+  NextPage,
+  PageTitle,
+  formatInstant,
+  tabClass,
+  withParams,
+} from "@/components/ops/ui";
 import { ConfirmPanel } from "@/components/ops/ConfirmPanel";
 import { adminPath } from "@/lib/admin-path";
 import { hasStepUp, staffApi, unwrap } from "@/lib/ops/session";
@@ -42,12 +50,12 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/ops-cons
       {!confirmed && canDecide && (
         <ConfirmPanel what="approve, export a bank batch or mark payouts" />
       )}
-      <nav className="mb-4 flex flex-wrap gap-3 text-sm">
+      <nav className="mb-6 flex flex-wrap gap-1 border-b border-border">
         {queues.map(([code, label]) => (
           <Link
             key={code}
             href={withParams(adminPath("/payouts"), { queue: code })}
-            className={current === code ? "font-semibold underline" : "underline"}
+            className={tabClass(current === code)}
           >
             {label}
           </Link>
@@ -55,7 +63,7 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/ops-cons
       </nav>
       {current === "READY" && acting && payouts.items.length > 0 && (
         <form method="post" action={adminPath("/payouts/export")} className="mb-4">
-          <button className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary hover:bg-primary-pressed">
+          <button className="inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90">
             Download the bank batch
           </button>
           <p className="mt-1 text-xs text-fg-muted">
@@ -71,7 +79,10 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/ops-cons
             <li key={p.id} className="flex flex-col gap-3 py-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="font-medium">
-                  <Link href={adminPath(`/organizations/${p.orgId}`)} className="underline">
+                  <Link
+                    href={adminPath(`/organizations/${p.orgId}`)}
+                    className="text-primary underline"
+                  >
                     {p.organization}
                   </Link>{" "}
                   <span className="text-fg-muted">· {p.marketCode}</span>
@@ -118,7 +129,7 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/ops-cons
               </dl>
               {acting && current === "APPROVAL" && (
                 <details className="text-sm">
-                  <summary className="cursor-pointer font-medium underline">Review</summary>
+                  <summary className="cursor-pointer font-semibold text-primary">Review</summary>
                   <div className="mt-3 max-w-xl">
                     <DecisionForm payoutId={p.id} />
                   </div>
@@ -126,7 +137,7 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/ops-cons
               )}
               {acting && (current === "READY" || current === "PROCESSING") && (
                 <details className="text-sm">
-                  <summary className="cursor-pointer font-medium underline">
+                  <summary className="cursor-pointer font-semibold text-primary">
                     Record what happened
                   </summary>
                   <div className="mt-3 max-w-xl">
@@ -136,7 +147,7 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/ops-cons
               )}
               {acting && current === "PAID" && (
                 <details className="text-sm">
-                  <summary className="cursor-pointer font-medium underline">
+                  <summary className="cursor-pointer font-semibold text-primary">
                     The bank sent it back
                   </summary>
                   <div className="mt-3 max-w-xl">

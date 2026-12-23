@@ -60,7 +60,7 @@ export default async function OrganizationPage({
           {view.verificationCases.map((c) => (
             <tr key={c.id}>
               <Cell>
-                <Link href={adminPath(`/verification/${c.id}`)} className="underline">
+                <Link href={adminPath(`/verification/${c.id}`)} className="text-primary underline">
                   {c.subject}
                 </Link>
               </Cell>
@@ -75,7 +75,10 @@ export default async function OrganizationPage({
       )}
       <h2 className="mt-8 mb-2 font-medium">
         Recent activity{" "}
-        <Link href={adminPath(`/audit?orgId=${orgId}`)} className="text-sm font-normal underline">
+        <Link
+          href={adminPath(`/audit?orgId=${orgId}`)}
+          className="text-sm font-normal text-primary underline"
+        >
           full audit log
         </Link>
       </h2>

@@ -1152,8 +1152,15 @@ export default async function EventPage({
       <div className="flex flex-col gap-2">
         <Link
           href={`/${language}/business/o/${orgId}/events`}
-          className="bv-type-label text-fg-muted hover:text-fg"
+          className="bv-type-label inline-flex min-h-10 items-center gap-1 self-start font-semibold text-primary hover:underline"
         >
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            className="size-5 fill-none stroke-current stroke-[1.75] rtl:rotate-180"
+          >
+            <path d="m15 6-6 6 6 6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
           {t("portal.events.title")}
         </Link>
         <h1 className="bv-type-display text-balance">{title}</h1>
@@ -1170,7 +1177,7 @@ export default async function EventPage({
             aria-current={s === step ? "step" : undefined}
             className={`bv-type-label -mb-px inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 ${
               s === step
-                ? "border-primary text-fg"
+                ? "border-primary text-primary"
                 : "border-transparent text-fg-muted hover:text-fg"
             }`}
           >

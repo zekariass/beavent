@@ -1,5 +1,13 @@
 import Link from "next/link";
-import { Badge, Empty, NextPage, PageTitle, formatInstant, withParams } from "@/components/ops/ui";
+import {
+  Badge,
+  Empty,
+  NextPage,
+  PageTitle,
+  formatInstant,
+  tabClass,
+  withParams,
+} from "@/components/ops/ui";
 import { adminPath } from "@/lib/admin-path";
 import { staffApi, unwrap } from "@/lib/ops/session";
 import { DecisionForm } from "./DecisionForm";
@@ -29,12 +37,12 @@ export default async function MarketplacePage({
         title="Marketplace"
         subtitle="Which businesses people can find in search. Listing a business makes it findable at once; it keeps its own booking link either way."
       />
-      <nav className="mb-4 flex flex-wrap gap-3 text-sm">
+      <nav className="mb-6 flex flex-wrap gap-1 border-b border-border">
         {statuses.map(([s, label]) => (
           <Link
             key={s}
             href={withParams(adminPath("/marketplace"), { status: s })}
-            className={current === s ? "font-semibold underline" : "underline"}
+            className={tabClass(current === s)}
           >
             {label}
           </Link>
@@ -48,7 +56,10 @@ export default async function MarketplacePage({
             <li key={l.orgId} className="flex flex-col gap-3 py-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="font-medium">
-                  <Link href={adminPath(`/organizations/${l.orgId}`)} className="underline">
+                  <Link
+                    href={adminPath(`/organizations/${l.orgId}`)}
+                    className="text-primary underline"
+                  >
                     {l.organization}
                   </Link>{" "}
                   <span className="text-fg-muted">· {l.marketCode}</span>
@@ -87,7 +98,7 @@ export default async function MarketplacePage({
               </dl>
               {canDecide && (
                 <details className="text-sm">
-                  <summary className="cursor-pointer font-medium underline">Decide</summary>
+                  <summary className="cursor-pointer font-semibold text-primary">Decide</summary>
                   <div className="mt-3 max-w-xl">
                     <DecisionForm orgId={l.orgId} status={l.status} />
                   </div>

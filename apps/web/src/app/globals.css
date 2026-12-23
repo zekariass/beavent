@@ -75,3 +75,8 @@ html[data-script="Ethi"] .text-xs {
   background-color: var(--bv-color-surface);
   color: var(--bv-color-text-subtle);
 }
+
+/* Keyboard focus on the midnight admin sidebar uses the light-on-dark ink so the ring stays visible. */
+.bv-on-midnight :focus-visible {
+  outline-color: var(--bv-color-on-midnight);
+}

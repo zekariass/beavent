@@ -54,7 +54,9 @@ export default async function FeePoliciesPage() {
                     </div>
                     {acting && (
                       <details className="text-sm">
-                        <summary className="cursor-pointer font-medium underline">Change</summary>
+                        <summary className="cursor-pointer font-semibold text-primary">
+                          Change
+                        </summary>
                         <div className="mt-3 max-w-xl">
                           <PolicyForm
                             marketCode={market}

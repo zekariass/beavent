@@ -29,15 +29,15 @@ export default async function AuditPage({ searchParams }: PageProps<"/ops-consol
           name="orgId"
           defaultValue={orgId}
           placeholder="Organization id"
-          className="w-80 rounded-lg border border-border-strong px-3 py-2"
+          className="w-80 min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2"
         />
         <input
           name="action"
           defaultValue={action}
           placeholder="Action, e.g. verification_case.approve"
-          className="w-80 rounded-lg border border-border-strong px-3 py-2"
+          className="w-80 min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2"
         />
-        <button className="rounded-lg bg-primary px-3 py-2 font-medium text-on-primary hover:bg-primary-pressed">
+        <button className="inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90">
           Filter
         </button>
       </form>

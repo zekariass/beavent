@@ -1,5 +1,13 @@
 import Link from "next/link";
-import { Badge, Empty, NextPage, PageTitle, formatInstant, withParams } from "@/components/ops/ui";
+import {
+  Badge,
+  Empty,
+  NextPage,
+  PageTitle,
+  formatInstant,
+  tabClass,
+  withParams,
+} from "@/components/ops/ui";
 import { ConfirmPanel } from "@/components/ops/ConfirmPanel";
 import { adminPath } from "@/lib/admin-path";
 import { hasStepUp, staffApi, unwrap } from "@/lib/ops/session";
@@ -27,12 +35,12 @@ export default async function PayoutAccountsPage({
         subtitle="Where each business is paid. Check the holder's name against the registered business and the bank's letter before approving."
       />
       {!confirmed && canDecide && <ConfirmPanel what="see a full number or decide" />}
-      <nav className="mb-4 flex flex-wrap gap-3 text-sm">
+      <nav className="mb-6 flex flex-wrap gap-1 border-b border-border">
         {statuses.map((s) => (
           <Link
             key={s}
             href={withParams(adminPath("/payout-accounts"), { status: s })}
-            className={current === s ? "font-semibold underline" : "underline"}
+            className={tabClass(current === s)}
           >
             {s === "PENDING" ? "Waiting" : s === "VERIFIED" ? "Approved" : "Rejected"}
           </Link>
@@ -46,7 +54,10 @@ export default async function PayoutAccountsPage({
             <li key={a.id} className="flex flex-col gap-3 py-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="font-medium">
-                  <Link href={adminPath(`/organizations/${a.orgId}`)} className="underline">
+                  <Link
+                    href={adminPath(`/organizations/${a.orgId}`)}
+                    className="text-primary underline"
+                  >
                     {a.organization}
                   </Link>{" "}
                   <span className="text-fg-muted">· {a.marketCode}</span>
@@ -85,7 +96,7 @@ export default async function PayoutAccountsPage({
               </dl>
               {confirmed && canDecide && (
                 <details className="text-sm">
-                  <summary className="cursor-pointer font-medium underline">Review</summary>
+                  <summary className="cursor-pointer font-semibold text-primary">Review</summary>
                   <div className="mt-3 grid gap-6 md:grid-cols-2">
                     <RevealForm accountId={a.id} />
                     {a.status === "PENDING" && <DecisionForm accountId={a.id} />}

@@ -25,7 +25,7 @@ export default async function VerificationCasePage({
         subtitle={
           <>
             {c.subject} · submitted {formatInstant(c.createdAt)} · <Badge status={c.status} />{" "}
-            <Link href={adminPath(`/organizations/${c.orgId}`)} className="underline">
+            <Link href={adminPath(`/organizations/${c.orgId}`)} className="text-primary underline">
               Organization 360
             </Link>
           </>
@@ -59,7 +59,7 @@ export default async function VerificationCasePage({
                     href={adminPath(`/verification/${caseId}/documents/${d.id}`)}
                     target="_blank"
                     rel="noreferrer"
-                    className="underline"
+                    className="text-primary underline"
                   >
                     Open (60 s link)
                   </a>
