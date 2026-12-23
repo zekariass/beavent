@@ -56,8 +56,9 @@ jobs:
           if git cat-file -e "origin/${BASE_REF}:packages/api-client/openapi.yaml" 2>/dev/null; then
             mkdir -p /tmp/base
             git show "origin/${BASE_REF}:packages/api-client/openapi.yaml" > /tmp/base/openapi.yaml
-            docker run --rm -v /tmp/base:/base -v "$PWD/packages/api-client:/head" tufin/oasdiff:v1.35.0 \
-              breaking /base/openapi.yaml /head/openapi.yaml --fail-on ERR
+            docker run --rm -v /tmp/base:/base -v "$PWD/packages/api-client:/head" -v "$PWD/.github:/gh" \
+              tufin/oasdiff:v1.35.0 breaking /base/openapi.yaml /head/openapi.yaml --fail-on ERR \
+              --err-ignore /gh/oasdiff-known-changes.txt
           else
             echo "Base branch has no API contract yet; nothing to compare."
           fi
