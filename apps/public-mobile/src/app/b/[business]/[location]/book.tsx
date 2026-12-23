@@ -33,7 +33,7 @@ import {
   type Venue,
   type VenueService,
 } from "@beavent/venue";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Image } from "expo-image";
 import { Linking, Pressable, ScrollView, View } from "react-native";
@@ -71,15 +71,27 @@ export default function BookScreen() {
       cancelled = true;
     };
   }, [api, business, location]);
+  // The flow draws its own bar (`NavBar`); the stack's header is off for this route (`_layout.tsx`), so the loading and
+  // error states carry a bar too, with a way out. Toggling the header after loading would remount the screen.
+  const router = useRouter();
+  const bar = (
+    <NavBar
+      title={t("booking.services.title")}
+      onBack={() => router.back()}
+      onClose={() => router.back()}
+      backLabel={t("booking.back")}
+      closeLabel={t("booking.close")}
+    />
+  );
   if (venue === "error")
     return (
-      <Screen edges={[]}>
+      <Screen edges={["top"]} header={bar}>
         <Banner tone="danger">{t("venue.error")}</Banner>
       </Screen>
     );
   if (!venue)
     return (
-      <Screen edges={[]}>
+      <Screen edges={["top"]} header={bar}>
         <SkeletonRows count={5} />
       </Screen>
     );
@@ -287,7 +299,6 @@ function Flow({ venue }: { venue: Venue }) {
     const requested = done.status === "REQUESTED";
     return (
       <Screen edges={["top"]}>
-        <Stack.Screen options={{ headerShown: false }} />
         <View style={{ gap: space[3] }}>
           <LinearGradient
             colors={gradient.colors}
@@ -457,7 +468,6 @@ function Flow({ venue }: { venue: Venue }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <Stack.Screen options={{ headerShown: false }} />
       <Screen
         edges={["top"]}
         header={

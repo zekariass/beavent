@@ -6,7 +6,7 @@ type Translate = (key: MessageKey, values?: Record<string, string | number>) => 
 
 /** The lines under an event's name in a card or row: when (both calendars and clocks), where, the price. */
 export function eventLines(item: SearchItem, language: Language, t: Translate) {
-  // Cards say the day without the year and the clock in the preferred convention ("Sat, December 26 · 8:12 PM").
+  // Cards say the day without the year and the clock in both conventions, the reader's first (DD7: "Sat, December 26 · 8:12 PM (ማታ 2:12)").
   let when: string | null = null;
   if (item.nextStartsAt && item.timezone) {
     const prefs = {
@@ -14,7 +14,8 @@ export function eventLines(item: SearchItem, language: Language, t: Translate) {
       timeZone: item.timezone,
     };
     const date = formatDualDate(item.nextStartsAt, prefs, { weekday: true, year: false });
-    when = `${date.primary} · ${formatDualTime(item.nextStartsAt, prefs).primary}`;
+    const clock = formatDualTime(item.nextStartsAt, prefs);
+    when = `${date.primary} · ${clock.primary} (${clock.secondary})`;
   }
   const where = [
     item.online ? t("results.event.online") : "",

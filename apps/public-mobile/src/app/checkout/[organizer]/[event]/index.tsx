@@ -7,6 +7,7 @@ import {
   Divider,
   DualLine,
   EmptyState,
+  IconButton,
   Screen,
   SignInPanel,
   SkeletonRows,
@@ -118,7 +119,22 @@ export default function CheckoutScreen() {
     };
   }, [api, organizer, eventSlug, occurrenceId, attempt]);
 
-  const header = <Stack.Screen options={{ title: t("tickets.review.title") }} />;
+  // A full-screen flow has no back arrow of its own (it is the first screen of its stack), so it carries a close button.
+  const header = (
+    <Stack.Screen
+      options={{
+        title: t("tickets.review.title"),
+        headerRight: () => (
+          <IconButton
+            icon="close"
+            label={t("booking.close")}
+            variant="plain"
+            onPress={() => router.back()}
+          />
+        ),
+      }}
+    />
+  );
   const retry = () => {
     setEvent(null);
     setAttempt((n) => n + 1);
@@ -342,7 +358,22 @@ function Flow({
     }
   }
 
-  const header = <Stack.Screen options={{ title: t("tickets.review.title") }} />;
+  // A full-screen flow has no back arrow of its own (it is the first screen of its stack), so it carries a close button.
+  const header = (
+    <Stack.Screen
+      options={{
+        title: t("tickets.review.title"),
+        headerRight: () => (
+          <IconButton
+            icon="close"
+            label={t("booking.close")}
+            variant="plain"
+            onPress={() => router.back()}
+          />
+        ),
+      }}
+    />
+  );
 
   if (conflict)
     return (
@@ -568,7 +599,7 @@ function Flow({
           <Text role="bodyStrong" style={{ flexShrink: 0 }}>
             {t("events.checkout.count", { count })}
           </Text>
-          <View style={{ flex: 1, alignItems: "flex-end" }}>
+          <View style={{ flex: 1, flexDirection: "row", justifyContent: "flex-end" }}>
             <Button
               label={t("events.checkout.continue")}
               disabled={!complete}
@@ -753,7 +784,7 @@ function Flow({
               {t("events.checkout.count", { count })}
             </Text>
           </View>
-          <View style={{ flex: 1, alignItems: "flex-end" }}>
+          <View style={{ flex: 1, flexDirection: "row", justifyContent: "flex-end" }}>
             <Button
               label={
                 free

@@ -279,8 +279,19 @@ function EventView({
               />
             ) : (
               <View
-                style={{ width: "100%", height: heroHeight, backgroundColor: colors.surface }}
-              />
+                accessible={false}
+                style={{
+                  width: "100%",
+                  height: heroHeight,
+                  backgroundColor: colors.surface,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Text role="title2" tone="muted">
+                  {title.slice(0, 1)}
+                </Text>
+              </View>
             )}
             <View
               style={{
