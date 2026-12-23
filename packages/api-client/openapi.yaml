@@ -18155,7 +18155,8 @@ components:
         - COMMUNITY_GROUP
     Capability:
       type: string
-      enum:
+      description: 'A switched-on part of the product. More capabilities may be added (`VENDOR` was): a client ignores one it does not know.'
+      x-extensible-enum:
         - APPOINTMENTS
         - CLASSES
         - EVENTS
@@ -27963,7 +27964,7 @@ components:
       properties:
         type:
           type: string
-          enum:
+          x-extensible-enum:
             - APPOINTMENT
             - WAITLIST
             - REVIEWS
@@ -27978,7 +27979,8 @@ components:
             `REVIEWS` the person's reviews; `BUSINESS_APPOINTMENT` a booking in a business's calendar (`orgId`, `id`);
             `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`); `VENDOR_REQUEST` the
             person's quote request (`id`); `VENDOR_BOOKING` the person's vendor booking (`id`); `BUSINESS_VENDOR_LEAD` a
-            quote request in a vendor's inbox (`orgId`, `id` is the lead).
+            quote request in a vendor's inbox (`orgId`, `id` is the lead). More types may be added: a client shows an item
+            whose type it does not know without a link.
         id:
           $ref: '#/components/schemas/Uuid'
         orgId:
@@ -30738,7 +30740,8 @@ components:
           $ref: '#/components/schemas/Uuid'
         kind:
           type: string
-          enum:
+          description: 'What the category is for. More kinds may be added (`VENDOR` was): a client skips a category whose kind it does not know.'
+          x-extensible-enum:
             - BUSINESS
             - SERVICE
             - EVENT
