@@ -46,8 +46,8 @@
   },
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "node -e \"require('fs').existsSync('expo-env.d.ts')||require('fs').writeFileSync('expo-env.d.ts','/// <reference types=\\\"expo/types\\\" />\\n\\n// NOTE: This file should not be edited and should be in your git ignore\\n')\" && tsc --noEmit && tsc --noEmit -p test",

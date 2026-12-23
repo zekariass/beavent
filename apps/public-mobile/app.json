@@ -8,6 +8,7 @@
     "scheme": "beavent",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.zekariasn.beavent",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
