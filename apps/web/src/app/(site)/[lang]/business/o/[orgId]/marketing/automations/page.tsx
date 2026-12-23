@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
-import { Section, formatPrice, listClass } from "@/components/business/ui";
+import { PageHeader, Section, formatPrice, listClass } from "@/components/business/ui";
 import { Conversions } from "../Conversions";
 import { AutomationForm } from "./AutomationForm";
 
@@ -39,14 +39,18 @@ export default async function AutomationsPage({
           : t("portal.marketing.stat.recipients");
   return (
     <>
-      <Link
-        href={`/${language}/business/o/${orgId}/marketing`}
-        className="bv-type-label text-fg-muted hover:text-fg"
-      >
-        {t("portal.marketing.title")}
-      </Link>
-      <h1 className="bv-type-display text-balance">{t("portal.marketing.automations")}</h1>
-      <p className="bv-type-body max-w-2xl text-fg-muted">{t("portal.marketing.auto.intro")}</p>
+      <PageHeader
+        back={
+          <Link
+            href={`/${language}/business/o/${orgId}/marketing`}
+            className="bv-type-label text-fg-muted hover:text-fg"
+          >
+            ‹ {t("portal.marketing.title")}
+          </Link>
+        }
+        title={t("portal.marketing.automations")}
+        subtitle={t("portal.marketing.auto.intro")}
+      />
       {automations.map((a) => {
         const label = (suffix: string) => `portal.marketing.auto.${a.trigger}${suffix}` as never;
         const items = recent.find((r) => r.trigger === a.trigger)?.items ?? [];

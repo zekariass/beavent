@@ -6,7 +6,12 @@ import {
   toEthiopianTime,
   zoned,
 } from "@beavent/calendar";
-import { textButtonClass } from "@/components/business/ui";
+import {
+  PageHeader,
+  tableHeadClass,
+  tableWrapClass,
+  textButtonClass,
+} from "@/components/business/ui";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
 
@@ -59,45 +64,45 @@ export default async function RotaPage({
       : `${label} ${date.day}/${date.month}`;
   };
   const base = `/${language}/business/o/${orgId}/rota`;
+  const range = `${dayLabel(dates[0]!, 0)} – ${dayLabel(dates[6]!, 6)}`;
   return (
     <>
+      <PageHeader title={t("portal.rota.title")} subtitle={t("portal.rota.intro")} />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="bv-type-display text-balance">{t("portal.rota.title")}</h1>
-        <div className="flex gap-3 text-sm">
-          <Link
-            href={`${base}?week=${iso(new Date(start.getTime() - 7 * 86_400_000))}`}
-            className={textButtonClass}
-          >
-            {t("portal.rota.previous")}
-          </Link>
-          <Link
-            href={`${base}?week=${iso(new Date(start.getTime() + 7 * 86_400_000))}`}
-            className={textButtonClass}
-          >
-            {t("portal.rota.next")}
-          </Link>
-        </div>
+        <Link
+          href={`${base}?week=${iso(new Date(start.getTime() - 7 * 86_400_000))}`}
+          className={textButtonClass}
+        >
+          ‹ {t("portal.rota.previous")}
+        </Link>
+        <p className="bv-type-title2 bv-numeric">{range}</p>
+        <Link
+          href={`${base}?week=${iso(new Date(start.getTime() + 7 * 86_400_000))}`}
+          className={textButtonClass}
+        >
+          {t("portal.rota.next")} ›
+        </Link>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
+      <div className={`${tableWrapClass} overflow-x-auto`}>
+        <table className="w-full min-w-176 text-start">
+          <thead className={tableHeadClass}>
             <tr>
-              <th />
+              <th className="px-4 py-3 text-start font-normal">{t("portal.nav.team")}</th>
               {dates.map((d, i) => (
-                <th key={i} className="px-2 py-1 text-start font-medium">
+                <th key={i} className="px-2 py-3 text-start font-normal">
                   {dayLabel(d, i)}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-border">
             {staff.items.map((s) => (
-              <tr key={s.id} className="border-t border-border align-top">
-                <td className="py-2 pr-3 font-medium">{s.displayName}</td>
+              <tr key={s.id} className="align-top">
+                <td className="bv-type-label-strong px-4 py-3">{s.displayName}</td>
                 {dates.map((d) => {
                   const day = schedule.days.find((x) => x.staffId === s.id && x.date === iso(d));
                   return (
-                    <td key={iso(d)} className="px-2 py-2">
+                    <td key={iso(d)} className="bv-type-body bv-numeric px-2 py-3">
                       {day && day.intervals.length > 0 ? (
                         day.intervals.map((i) => (
                           <div key={i.startsAt}>

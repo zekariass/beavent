@@ -2,7 +2,14 @@ import type { Schemas } from "@beavent/api-client";
 import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
 import type { MessageKey } from "@beavent/i18n";
 import { calendarLanguage } from "@beavent/venue";
-import { Section, listClass } from "@/components/business/ui";
+import {
+  Notice,
+  PageHeader,
+  Section,
+  StatusLabel,
+  listClass,
+  type StatusTone,
+} from "@/components/business/ui";
 import { portalApi, unwrap } from "@/lib/business/session";
 import { routeLanguage, translator } from "@/lib/i18n";
 import {
@@ -42,21 +49,32 @@ export default async function VerificationPage({
 
   return (
     <>
-      <h1 className="bv-type-display text-balance">{t("verification.title")}</h1>
-      <p className="bv-type-body max-w-2xl text-fg-muted">{t("verification.intro")}</p>
+      <PageHeader title={t("verification.title")} subtitle={t("verification.intro")} />
 
-      <p role="status" className="bv-type-body max-w-2xl">
-        <span className="bv-type-label">{t("verification.status.label")}: </span>
-        {t(
-          (["VERIFIED", "PENDING", "REJECTED"].includes(status)
-            ? `verification.org.${status}`
-            : "verification.org.UNVERIFIED") as MessageKey,
-        )}
+      <p role="status" className="bv-type-body flex max-w-3xl items-center gap-3">
+        <span className="bv-type-label-strong">{t("verification.status.label")}</span>
+        <StatusLabel
+          tone={
+            status === "VERIFIED"
+              ? "success"
+              : status === "PENDING"
+                ? "warning"
+                : status === "REJECTED"
+                  ? "danger"
+                  : "neutral"
+          }
+        >
+          {t(
+            (["VERIFIED", "PENDING", "REJECTED"].includes(status)
+              ? `verification.org.${status}`
+              : "verification.org.UNVERIFIED") as MessageKey,
+          )}
+        </StatusLabel>
       </p>
 
       {cases.items.length > 0 ? (
         <Section title={t("verification.cases.title")}>
-          <ul className="flex flex-col gap-8">
+          <ul className="flex flex-col gap-10">
             {cases.items.map((c) => (
               <li key={c.id}>
                 <CaseTimeline c={c} t={t} date={date} />
@@ -113,6 +131,9 @@ export default async function VerificationPage({
     </>
   );
 }
+
+const docTone = (status: string): StatusTone =>
+  status === "ACCEPTED" ? "success" : status === "REJECTED" ? "danger" : "neutral";
 
 type Step = { key: string; title: string; state: "done" | "current" | "next"; note?: string };
 
@@ -187,50 +208,46 @@ function CaseTimeline({
       steps.push({ key: "review", title: t("verification.step.review"), state: "current" });
   }
   const refused = c.status === "REJECTED" || c.status === "AWAITING_INFO";
+  const noted = steps.filter((x) => x.note);
   return (
-    <div className="flex flex-col gap-3">
-      <h3 className="bv-type-label">
+    <div className="flex max-w-3xl flex-col gap-4">
+      <h3 className="bv-type-title2">
         {t(c.subject === "OWNER_KYC" ? "verification.owner.title" : "verification.cases.business")}
       </h3>
-      <ol className="flex flex-col">
-        {steps.map((s, i) => (
+      <ol className="grid grid-cols-3 gap-2">
+        {steps.map((s) => (
           <li
             key={s.key}
             aria-current={s.state === "current" ? "step" : undefined}
-            className="flex gap-3"
+            className="flex flex-col gap-2"
           >
-            <span className="flex flex-col items-center" aria-hidden="true">
-              <span
-                className={`mt-1.5 size-3 shrink-0 rounded-full border-2 ${
-                  s.state === "done"
-                    ? "border-primary bg-primary"
-                    : s.state === "current"
-                      ? "border-primary bg-background"
-                      : "border-border-strong bg-background"
-                }`}
-              />
-              {i < steps.length - 1 ? <span className="w-px grow bg-border-strong" /> : null}
-            </span>
-            <span className="flex min-w-0 flex-col pb-4">
-              <span className="bv-type-body">
-                {s.title}
-                <span className="bv-type-caption text-fg-muted">
-                  {" · "}
-                  {t(`verification.state.${s.state}` as MessageKey)}
-                </span>
+            <span
+              aria-hidden="true"
+              className={`h-1 rounded-full ${s.state === "next" ? "bg-border" : "bg-primary"}`}
+            />
+            <span
+              className={`bv-type-label-strong ${s.state === "next" ? "text-fg-muted" : "text-fg"}`}
+            >
+              {s.title}
+              <span className="bv-type-caption font-normal text-fg-muted">
+                {" · "}
+                {t(`verification.state.${s.state}` as MessageKey)}
               </span>
-              {s.note ? (
-                <span
-                  role={refused && s.state !== "done" ? "alert" : undefined}
-                  className="bv-type-caption text-fg-muted"
-                >
-                  {s.note}
-                </span>
-              ) : null}
             </span>
           </li>
         ))}
       </ol>
+      {noted.map((s) =>
+        refused && s.state !== "done" ? (
+          <Notice key={s.key} tone={c.status === "REJECTED" ? "danger" : "warning"}>
+            {s.note}
+          </Notice>
+        ) : (
+          <p key={s.key} className="bv-type-caption text-fg-muted">
+            {s.title}: {s.note}
+          </p>
+        ),
+      )}
       {c.status === "AWAITING_INFO" ? (
         <p className="bv-type-body max-w-2xl">{t("verification.changes.hint")}</p>
       ) : null}
@@ -238,10 +255,22 @@ function CaseTimeline({
         <p className="bv-type-body max-w-2xl">{t("verification.rejected.hint")}</p>
       ) : null}
       {c.documents.length > 0 ? (
-        <ul className={listClass}>
+        <ul className={listClass.replace("border-y", "border-b")}>
           {c.documents.map((d) => (
-            <li key={d.id} className="flex min-h-12 items-center justify-between gap-4 px-3 py-2">
-              <span className="flex flex-col">
+            <li key={d.id} className="flex min-h-16 items-center gap-4 py-3">
+              <span
+                aria-hidden
+                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface"
+              >
+                <svg viewBox="0 0 24 24" className="size-5 fill-none stroke-fg-muted stroke-[1.75]">
+                  <path
+                    d="M7 3h7l5 5v13H7zM14 3v5h5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
                 <span className="bv-type-body">
                   {t(`verification.doc.${d.docType}` as MessageKey) ===
                   `verification.doc.${d.docType}`
@@ -254,9 +283,9 @@ function CaseTimeline({
                   </span>
                 ) : null}
               </span>
-              <span className="bv-type-label">
+              <StatusLabel tone={docTone(d.status)}>
                 {t(`verification.docStatus.${d.status}` as MessageKey)}
-              </span>
+              </StatusLabel>
             </li>
           ))}
         </ul>

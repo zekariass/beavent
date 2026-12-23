@@ -11,6 +11,9 @@ export const inputClass = `${inputBaseClass} w-full`;
 /** The one main action of a screen: the brand gradient (the global `.bg-brand-gradient:disabled` rule dims it). */
 export const buttonClass =
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90";
+/** A destructive main action: solid danger, never the gradient. */
+export const dangerButtonClass =
+  "inline-flex min-h-12 items-center justify-center rounded-lg bg-danger px-5 font-semibold text-on-danger hover:opacity-90 disabled:opacity-50";
 /** Outline button (Secondary). */
 export const secondaryButtonClass =
   "inline-flex min-h-10 items-center justify-center rounded-lg border border-border-strong bg-surface-raised px-4 text-sm font-medium text-fg hover:bg-surface disabled:text-fg-subtle";
@@ -64,7 +67,7 @@ export function PageHeader({
     <header className="flex flex-col gap-3">
       {back}
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 flex-1 basis-80 flex-col gap-1">
           <h1 className="bv-type-display text-balance">{title}</h1>
           {subtitle ? <p className="bv-type-body text-fg-muted">{subtitle}</p> : null}
         </div>
@@ -165,6 +168,41 @@ export function Section({ title, children }: { title: string; children: ReactNod
       <h2 className="bv-type-title2">{title}</h2>
       {children}
     </section>
+  );
+}
+
+/** A checklist row: a round mark (done, or not yet) and the words. */
+export function CheckRow({
+  done,
+  children,
+  trailing,
+}: {
+  done: boolean;
+  children: ReactNode;
+  trailing?: ReactNode;
+}) {
+  return (
+    <li className="flex min-h-16 items-center gap-4 py-3">
+      <span
+        aria-hidden
+        className={`flex size-10 shrink-0 items-center justify-center rounded-full ${
+          done ? "bg-success-subtle" : "bg-surface"
+        }`}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className={`size-5 fill-none stroke-[1.75] ${done ? "stroke-success" : "stroke-fg-muted"}`}
+        >
+          {done ? (
+            <path d="m5 12.5 4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+          ) : (
+            <path d="M6 12h12" strokeLinecap="round" />
+          )}
+        </svg>
+      </span>
+      <span className="bv-type-body min-w-0 flex-1">{children}</span>
+      {trailing}
+    </li>
   );
 }
 
