@@ -8,6 +8,7 @@
     "scheme": "beavent-business",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.zekariasn.beavent-business",
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
         "ITSAppUsesNonExemptEncryption": false
