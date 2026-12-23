@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import { acceptWaitlistOffer, answerWaitlist } from "@/lib/customer/actions";
 
 const primary =
-  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-on-primary hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-focus disabled:bg-surface disabled:text-fg-subtle";
+  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-md bg-brand-gradient px-5 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-focus disabled:bg-none disabled:bg-surface disabled:text-fg-subtle";
 const quiet =
   "bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg px-4 text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-focus";
 

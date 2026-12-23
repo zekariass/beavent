@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { PhoneSignIn } from "@/components/customer/PhoneSignIn";
+import { Icon } from "@/components/Icon";
 import { SiteHeader } from "@/components/SiteHeader";
 import { signOutCustomer } from "@/lib/customer/actions";
 import { customerApi } from "@/lib/customer/session";
@@ -51,47 +52,50 @@ export default async function BookingsPage({
     days.set(key, [...(days.get(key) ?? []), a]);
   }
   const tab = (active: boolean) =>
-    `bv-type-label inline-flex min-h-12 flex-1 items-center justify-center rounded-lg ${
+    `bv-type-label inline-flex min-h-12 items-center justify-center rounded-full border px-4 focus-visible:outline-2 focus-visible:outline-focus ${
       active
-        ? "bg-background text-fg shadow-none ring-1 ring-border-strong"
-        : "text-fg-muted hover:text-fg"
+        ? "border-primary bg-primary-subtle text-fg"
+        : "border-border-strong bg-surface-raised text-fg hover:border-primary"
     }`;
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path="/account/bookings" />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="bv-type-title1 text-fg">{t("nav.bookings")}</h1>
-          <nav className="flex flex-wrap gap-x-4">
-            <Link
-              href={`/${language}/account/tickets`}
-              className="bv-type-label inline-flex min-h-12 items-center text-primary hover:text-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
-            >
-              {t("events.tickets.title")}
-            </Link>
-            <Link
-              href={`/${language}/account/notifications`}
-              className="bv-type-label inline-flex min-h-12 items-center text-primary hover:text-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
-            >
-              {t("notifications.title")}
-            </Link>
-            <Link
-              href={`/${language}/account/reviews`}
-              className="bv-type-label inline-flex min-h-12 items-center text-primary hover:text-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
-            >
-              {t("reviews.page.title")}
-            </Link>
-          </nav>
-        </div>
+      <main className="bv-column max-w-4xl flex flex-1 flex-col gap-6 py-6">
+        {signedIn ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="bv-display-m">{t("nav.bookings")}</h1>
+            <nav className="flex flex-wrap gap-x-4">
+              <Link
+                href={`/${language}/account/tickets`}
+                className="bv-type-label inline-flex min-h-12 items-center text-primary hover:text-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
+              >
+                {t("events.tickets.title")}
+              </Link>
+              <Link
+                href={`/${language}/account/notifications`}
+                className="bv-type-label inline-flex min-h-12 items-center text-primary hover:text-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
+              >
+                {t("notifications.title")}
+              </Link>
+              <Link
+                href={`/${language}/account/reviews`}
+                className="bv-type-label inline-flex min-h-12 items-center text-primary hover:text-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
+              >
+                {t("reviews.page.title")}
+              </Link>
+            </nav>
+          </div>
+        ) : null}
         {!signedIn ? (
-          <section className="flex flex-col gap-4">
-            <p className="bv-type-title2 text-fg">{t("bookings.signedOut.title")}</p>
+          <section className="mx-auto flex w-full max-w-md flex-col gap-5 py-8">
+            <h2 className="bv-display-m">{t("bookings.signedOut.title")}</h2>
+            <p className="bv-type-body text-lg text-fg-muted">{t("bookings.signedOut.body")}</p>
             <PhoneSignIn language={language} />
           </section>
         ) : (
           <>
-            <nav className="flex gap-1 rounded-lg bg-surface p-1" aria-label={t("nav.bookings")}>
+            <nav className="flex gap-2" aria-label={t("nav.bookings")}>
               <Link
                 href={`/${language}/account/bookings`}
                 aria-current={!past ? "page" : undefined}
@@ -119,7 +123,7 @@ export default async function BookingsPage({
             ) : (
               [...days.entries()].map(([day, items]) => (
                 <section key={day} className="flex flex-col gap-2">
-                  <h2 className="bv-type-label text-fg-muted">{day}</h2>
+                  <h2 className="bv-type-title2 text-fg">{day}</h2>
                   <ul className="divide-y divide-border border-y border-border">
                     {items.map((a) => {
                       const prefs = defaultDisplayPreferences(
@@ -131,23 +135,32 @@ export default async function BookingsPage({
                         <li key={a.id}>
                           <Link
                             href={`/${language}/account/bookings/${a.id}`}
-                            className="flex min-h-16 flex-col justify-center gap-1 py-3 focus-visible:outline-2 focus-visible:outline-focus"
+                            className="flex min-h-16 items-center justify-between gap-4 py-3 focus-visible:outline-2 focus-visible:outline-focus"
                           >
-                            <span className="bv-type-body text-fg">
-                              {a.items
-                                .map((i) => names.get(i.variantId)?.service ?? i.serviceName)
-                                .join(", ")}
-                            </span>
-                            <span className="bv-type-caption text-fg-muted">
-                              {[a.place?.businessName, `${time.primary} (${time.secondary})`]
-                                .filter(Boolean)
-                                .join(" · ")}
-                            </span>
-                            {a.status !== "CONFIRMED" ? (
-                              <span className="bv-type-caption text-fg">
-                                {t(`status.${a.status}`)}
+                            <span className="flex min-w-0 flex-col gap-1">
+                              <span className="bv-type-body text-fg">
+                                {a.items
+                                  .map((i) => names.get(i.variantId)?.service ?? i.serviceName)
+                                  .join(", ")}
                               </span>
-                            ) : null}
+                              <span className="bv-type-caption text-fg-muted">
+                                {[
+                                  a.place?.businessName,
+                                  `${time.primary} (${time.secondary})`,
+                                  a.status !== "CONFIRMED" ? t(`status.${a.status}`) : "",
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </span>
+                            </span>
+                            <span className="flex shrink-0 items-center gap-2 text-fg-muted">
+                              {a.status === "PENDING_PAYMENT" ? (
+                                <span className="bv-type-label text-primary">
+                                  {t("bookings.payNow")}
+                                </span>
+                              ) : null}
+                              <Icon name="chevronRight" size={18} />
+                            </span>
                           </Link>
                         </li>
                       );
@@ -158,26 +171,29 @@ export default async function BookingsPage({
             )}
             {waitlists.length > 0 ? (
               <section className="flex flex-col gap-2">
-                <h2 className="bv-type-title2 text-fg">{t("waitlist.section")}</h2>
+                <h2 className="bv-type-title1 text-fg">{t("waitlist.section")}</h2>
                 <ul className="divide-y divide-border border-y border-border">
                   {waitlists.map((w) => (
                     <li key={w.id}>
                       <Link
                         href={`/${language}/account/waitlist/${w.id}`}
-                        className="flex min-h-16 flex-col justify-center gap-1 py-3 focus-visible:outline-2 focus-visible:outline-focus"
+                        className="flex min-h-16 items-center justify-between gap-4 py-3 focus-visible:outline-2 focus-visible:outline-focus"
                       >
-                        <span className="bv-type-body text-fg">
-                          {[pick(w.serviceName, language), w.place?.businessName]
-                            .filter(Boolean)
-                            .join(" · ")}
+                        <span className="flex min-w-0 flex-col gap-1">
+                          <span className="bv-type-body text-fg">
+                            {[pick(w.serviceName, language), w.place?.businessName]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                          <span className="bv-type-caption text-fg-muted">
+                            {waitlistWhen(w.days, w.parts, language, t)} ·{" "}
+                            <span className={w.offer ? "text-primary" : ""}>
+                              {w.offer ? t("waitlist.offered") : t("waitlist.waiting")}
+                            </span>
+                          </span>
                         </span>
-                        <span className="bv-type-caption text-fg-muted">
-                          {waitlistWhen(w.days, w.parts, language, t)}
-                        </span>
-                        <span
-                          className={`bv-type-caption ${w.offer ? "text-primary" : "text-fg-muted"}`}
-                        >
-                          {w.offer ? t("waitlist.offered") : t("waitlist.waiting")}
+                        <span className="shrink-0 text-fg-muted">
+                          <Icon name="chevronRight" size={18} />
                         </span>
                       </Link>
                     </li>
@@ -186,7 +202,7 @@ export default async function BookingsPage({
               </section>
             ) : null}
             <form action={signOutCustomer.bind(null, language)} className="pt-4">
-              <button className="bv-type-label inline-flex min-h-12 items-center text-fg-muted underline underline-offset-4 hover:text-fg">
+              <button className="bv-type-label inline-flex min-h-12 items-center text-danger hover:underline focus-visible:outline-2 focus-visible:outline-focus">
                 {t("account.signOut")}
               </button>
             </form>
