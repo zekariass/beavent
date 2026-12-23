@@ -145,6 +145,19 @@ class InboxService implements Inbox {
                 || code.equals(Notifier.REVIEW_REPORT_OUTCOME)) {
             return org == null ? null : new Target("BUSINESS_REVIEWS", null, org);
         }
+        if (code.startsWith("VENDOR_")) {
+            UUID booking = uuid(data.get("bookingId"));
+            UUID lead = uuid(data.get("leadId"));
+            UUID request = uuid(data.get("requestId"));
+            boolean toVendor = code.equals(VendorTexts.LEAD_NEW)
+                    || code.equals(VendorTexts.LEAD_WON)
+                    || code.equals(VendorTexts.LEAD_LOST)
+                    || code.equals(VendorTexts.LEAD_WITHDRAWN)
+                    || code.equals(VendorTexts.CANCELLED_BY_CUSTOMER);
+            if (toVendor) return lead == null || org == null ? null : new Target("BUSINESS_VENDOR_LEAD", lead, org);
+            if (booking != null) return new Target("VENDOR_BOOKING", booking, null);
+            return request == null ? null : new Target("VENDOR_REQUEST", request, null);
+        }
         if (code.startsWith("PAYOUT_")) {
             return org == null ? null : new Target("BUSINESS_PAYOUTS", null, org);
         }

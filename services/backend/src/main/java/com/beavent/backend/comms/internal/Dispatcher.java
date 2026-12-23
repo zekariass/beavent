@@ -130,7 +130,8 @@ class Dispatcher {
                                 .or(NOTIFICATIONS.TEMPLATE_CODE.like("BOOKING_%"))
                                 .or(NOTIFICATIONS.TEMPLATE_CODE.like("EVENT_%"))
                                 .or(NOTIFICATIONS.TEMPLATE_CODE.like("SECURITY_%"))
-                                .or(NOTIFICATIONS.TEMPLATE_CODE.like("MARKETING_%")),
+                                .or(NOTIFICATIONS.TEMPLATE_CODE.like("MARKETING_%"))
+                                .or(NOTIFICATIONS.TEMPLATE_CODE.like("VENDOR_%")),
                         DSL.notExists(DSL.selectOne()
                                 .from(DELIVERIES)
                                 .where(DELIVERIES.NOTIFICATION_ID.eq(NOTIFICATIONS.ID))))
@@ -300,7 +301,8 @@ class Dispatcher {
                 || code.startsWith("MARKETPLACE_")
                 || code.startsWith("EVENT_")
                 || code.startsWith("SECURITY_")
-                || code.startsWith("BOOKING_")) {
+                || code.startsWith("BOOKING_")
+                || code.startsWith("VENDOR_")) {
             return null;
         }
         if (code.equals(Notifier.WAITLIST_OFFER)) {
