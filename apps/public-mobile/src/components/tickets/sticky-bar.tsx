@@ -1,15 +1,19 @@
-import { layout, space } from "@beavent/ui";
+import { elevation, layout, space } from "@beavent/ui";
 import { useApp } from "@beavent/native";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-/** Height a scrolling screen leaves under its content so the last row is not hidden behind the sticky bar. */
-export const STICKY_BAR_SPACE = 88;
+/**
+ * Space a scrolling screen leaves under its content for the bar. The bar is a footer in the screen's column (Figma
+ * Sticky action bar), not an overlay, so none is needed; kept so callers need not change.
+ */
+export const STICKY_BAR_SPACE = 0;
 
 /**
- * The bar fixed to the bottom of a flow or an event page (frames B4, B5, EV1 to EV4): safe area under it, one primary action
- * in it. The summary (count and price) goes on the left and the action on the right, or the children fill the bar.
+ * The footer of a flow screen (Figma Sticky action bar): `raised` surface with the upward sticky elevation, safe area
+ * under it, one primary action in it. The summary (count and price) goes on the left and the action on the right, or the
+ * children fill the bar. Put it after the screen in a `flex: 1` column.
  */
 export function StickyBar({ children, note }: { children: ReactNode; note?: ReactNode }) {
   const { colors } = useApp();
@@ -17,13 +21,8 @@ export function StickyBar({ children, note }: { children: ReactNode; note?: Reac
     <SafeAreaView
       edges={["bottom"]}
       style={{
-        position: "absolute",
-        start: 0,
-        end: 0,
-        bottom: 0,
-        backgroundColor: colors.background,
-        borderTopWidth: 1,
-        borderTopColor: colors.border,
+        backgroundColor: colors.surfaceRaised,
+        ...elevation.sticky,
         paddingHorizontal: layout.gutter,
         paddingTop: space[3],
         paddingBottom: space[3],

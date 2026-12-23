@@ -1,5 +1,5 @@
 import { LANGUAGES, LANGUAGE_NAMES } from "@beavent/i18n";
-import { BottomSheet, Button, CheckRow, OptionRow, Text, useApp } from "@beavent/native";
+import { BottomSheet, Button, Chip, Text, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
 import {
   addDays,
@@ -61,10 +61,21 @@ export function FilterSheet({
     };
   }, [api, draft, scope.category, visible]);
 
-  const heading = (text: string) => (
-    <Text role="labelStrong" style={{ marginTop: space[2] }}>
-      {text}
-    </Text>
+  /** One filter: its title and its choices as a wrapping row of chips (Figma M-SR-04). */
+  const group = (
+    title: string,
+    chips: { label: string; selected: boolean; onPress: () => void }[],
+  ) => (
+    <View key={title} style={{ gap: space[2] }}>
+      <Text role="title2" accessibilityRole="header">
+        {title}
+      </Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+        {chips.map((c) => (
+          <Chip key={c.label} label={c.label} selected={c.selected} onPress={c.onPress} />
+        ))}
+      </View>
+    </View>
   );
 
   return (
@@ -74,18 +85,8 @@ export function FilterSheet({
       title={t("filter.label")}
       closeLabel={t("filter.close")}
       footer={
-        <View style={{ gap: space[1] }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
           <Button
-            block
-            label={count === 0 ? t("filter.show.none") : t("filter.show", { count: count ?? 0 })}
-            disabled={count === 0}
-            onPress={() => {
-              onApply(draft);
-              onClose();
-            }}
-          />
-          <Button
-            block
             variant="tertiary"
             label={t("filter.clear")}
             onPress={() =>
@@ -105,123 +106,125 @@ export function FilterSheet({
               )
             }
           />
+          <View style={{ flex: 1 }}>
+            <Button
+              block
+              label={count === 0 ? t("filter.show.none") : t("filter.show", { count: count ?? 0 })}
+              disabled={count === 0}
+              onPress={() => {
+                onApply(draft);
+                onClose();
+              }}
+            />
+          </View>
         </View>
       }
     >
-      {heading(t("filter.sort"))}
-      {SORTS.map((s) => (
-        <OptionRow
-          key={s}
-          title={t(`filter.sort.${s}`)}
-          selected={(draft.sort ?? "RECOMMENDED") === s}
-          onPress={() => set({ sort: s === "RECOMMENDED" ? undefined : s })}
-        />
-      ))}
+      {group(
+        t("filter.sort"),
+        SORTS.map((s) => ({
+          label: t(`filter.sort.${s}`),
+          selected: (draft.sort ?? "RECOMMENDED") === s,
+          onPress: () => set({ sort: s === "RECOMMENDED" ? undefined : s }),
+        })),
+      )}
 
-      {heading(t("search.when"))}
-      <OptionRow
-        title={t("search.anyDate")}
-        selected={draft.date === undefined}
-        onPress={() => set({ date: undefined, part: undefined })}
-      />
-      <OptionRow
-        title={t("filter.when.today")}
-        selected={draft.date === today}
-        onPress={() => set({ date: today })}
-      />
-      <OptionRow
-        title={t("filter.when.tomorrow")}
-        selected={draft.date === tomorrow}
-        onPress={() => set({ date: tomorrow })}
-      />
-      {draft.date ? (
-        <>
-          <OptionRow
-            title={t("search.anyPart")}
-            selected={draft.part === undefined}
-            onPress={() => set({ part: undefined })}
-          />
-          {PARTS.map((p) => (
-            <OptionRow
-              key={p}
-              title={t(`booking.time.${p.toLowerCase() as "morning" | "afternoon" | "evening"}`)}
-              selected={draft.part === p}
-              onPress={() => set({ part: p as Part })}
-            />
-          ))}
-        </>
-      ) : null}
+      {group(t("search.when"), [
+        {
+          label: t("search.anyDate"),
+          selected: draft.date === undefined,
+          onPress: () => set({ date: undefined, part: undefined }),
+        },
+        {
+          label: t("filter.when.today"),
+          selected: draft.date === today,
+          onPress: () => set({ date: today }),
+        },
+        {
+          label: t("filter.when.tomorrow"),
+          selected: draft.date === tomorrow,
+          onPress: () => set({ date: tomorrow }),
+        },
+      ])}
+      {draft.date
+        ? group(t("filter.timeOfDay"), [
+            {
+              label: t("search.anyPart"),
+              selected: draft.part === undefined,
+              onPress: () => set({ part: undefined }),
+            },
+            ...PARTS.map((p) => ({
+              label: t(`booking.time.${p.toLowerCase() as "morning" | "afternoon" | "evening"}`),
+              selected: draft.part === p,
+              onPress: () => set({ part: p as Part }),
+            })),
+          ])
+        : null}
 
-      {heading(t("filter.price"))}
-      <OptionRow
-        title={t("filter.price.any")}
-        selected={draft.maxPrice === undefined}
-        onPress={() => set({ maxPrice: undefined })}
-      />
-      {PRICE_CEILINGS_ETB.map((etb) => (
-        <OptionRow
-          key={etb}
-          title={t("filter.price.under", { amount: price(etb * 100, "ETB", language) })}
-          selected={draft.maxPrice === etb * 100}
-          onPress={() => set({ maxPrice: etb * 100 })}
-        />
-      ))}
+      {group(t("filter.price"), [
+        {
+          label: t("filter.price.any"),
+          selected: draft.maxPrice === undefined,
+          onPress: () => set({ maxPrice: undefined }),
+        },
+        ...PRICE_CEILINGS_ETB.map((etb) => ({
+          label: t("filter.price.under", { amount: price(etb * 100, "ETB", language) }),
+          selected: draft.maxPrice === etb * 100,
+          onPress: () => set({ maxPrice: etb * 100 }),
+        })),
+      ])}
 
-      {heading(t("filter.rating"))}
-      <OptionRow
-        title={t("filter.rating.any")}
-        selected={draft.minRating === undefined}
-        onPress={() => set({ minRating: undefined })}
-      />
-      {RATINGS.map((r) => (
-        <OptionRow
-          key={r}
-          title={t("filter.rating.from", { rating: r })}
-          selected={draft.minRating === r}
-          onPress={() => set({ minRating: r })}
-        />
-      ))}
+      {group(t("filter.rating"), [
+        {
+          label: t("filter.rating.any"),
+          selected: draft.minRating === undefined,
+          onPress: () => set({ minRating: undefined }),
+        },
+        ...RATINGS.map((r) => ({
+          label: t("filter.rating.from", { rating: r }),
+          selected: draft.minRating === r,
+          onPress: () => set({ minRating: r }),
+        })),
+      ])}
 
-      {heading(t("filter.for"))}
-      <OptionRow
-        title={t("filter.for.any")}
-        selected={draft.audience === undefined}
-        onPress={() => set({ audience: undefined })}
-      />
-      {AUDIENCES.map((a) => (
-        <OptionRow
-          key={a}
-          title={t(`filter.for.${a}`)}
-          selected={draft.audience === a}
-          onPress={() => set({ audience: a as Audience })}
-        />
-      ))}
+      {group(t("filter.for"), [
+        {
+          label: t("filter.for.any"),
+          selected: draft.audience === undefined,
+          onPress: () => set({ audience: undefined }),
+        },
+        ...AUDIENCES.map((a) => ({
+          label: t(`filter.for.${a}`),
+          selected: draft.audience === a,
+          onPress: () => set({ audience: a as Audience }),
+        })),
+      ])}
 
-      {heading(t("filter.language"))}
-      <OptionRow
-        title={t("filter.language.any")}
-        selected={draft.language === undefined}
-        onPress={() => set({ language: undefined })}
-      />
-      {LANGUAGES.map((l) => (
-        <OptionRow
-          key={l}
-          title={LANGUAGE_NAMES[l]}
-          selected={draft.language === l}
-          onPress={() => set({ language: l })}
-        />
-      ))}
+      {group(t("filter.language"), [
+        {
+          label: t("filter.language.any"),
+          selected: draft.language === undefined,
+          onPress: () => set({ language: undefined }),
+        },
+        ...LANGUAGES.map((l) => ({
+          label: LANGUAGE_NAMES[l],
+          selected: draft.language === l,
+          onPress: () => set({ language: l }),
+        })),
+      ])}
 
-      <CheckRow
-        title={t("filter.openNow")}
-        checked={draft.openNow === true}
-        onPress={() => set({ openNow: draft.openNow ? undefined : true })}
-      />
-      <CheckRow
-        title={t("filter.atHome")}
-        checked={draft.atHome === true}
-        onPress={() => set({ atHome: draft.atHome ? undefined : true })}
-      />
+      {group(t("filter.more"), [
+        {
+          label: t("filter.openNow"),
+          selected: draft.openNow === true,
+          onPress: () => set({ openNow: draft.openNow ? undefined : true }),
+        },
+        {
+          label: t("filter.atHome"),
+          selected: draft.atHome === true,
+          onPress: () => set({ atHome: draft.atHome ? undefined : true }),
+        },
+      ])}
     </BottomSheet>
   );
 }

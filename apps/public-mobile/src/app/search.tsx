@@ -87,7 +87,7 @@ export default function SearchScreen() {
     (c) => (c.kind === "EVENT") === events,
   );
   const heading = (label: string) => (
-    <Text role="labelStrong" tone="muted" accessibilityRole="header">
+    <Text role="title1" accessibilityRole="header">
       {label}
     </Text>
   );
@@ -153,7 +153,13 @@ export default function SearchScreen() {
       >
         {active ? (
           <>
-            <ListRow title={t("search.for", { q: typed })} onPress={() => submit(typed)} chevron />
+            <ListRow
+              title={t("search.for", { q: typed })}
+              leadingIcon="search"
+              leadingBadge
+              onPress={() => submit(typed)}
+              chevron
+            />
             {suggestedCategories.length > 0 ? (
               <View style={{ gap: space[1] }}>
                 {heading(t("search.categories"))}
@@ -161,6 +167,8 @@ export default function SearchScreen() {
                   <ListRow
                     key={`${c.kind}-${c.code}`}
                     title={pick(c.name, language)}
+                    leadingIcon={events ? "ticket" : "scissors"}
+                    leadingBadge
                     onPress={() => go(scoped({ category: c.code }))}
                     chevron
                   />

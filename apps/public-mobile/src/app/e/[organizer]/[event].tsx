@@ -1,38 +1,36 @@
 import type { Schemas } from "@beavent/api-client";
-import { formatDualTime } from "@beavent/calendar";
+import { formatDualDate, formatDualTime } from "@beavent/calendar";
 import {
   Button,
   Chip,
-  Divider,
-  DualLine,
   EmptyState,
-  ScreenScroll,
+  GradientBand,
+  Icon,
+  IconButton,
   Section,
   Skeleton,
   SkeletonRows,
+  StickyActionBar,
   Text,
   useApp,
   webUrl,
 } from "@beavent/native";
-import { layout, radius, space } from "@beavent/ui";
-import { pick } from "@beavent/venue";
+import { layout, space } from "@beavent/ui";
+import { pick, price } from "@beavent/venue";
+import { Image } from "expo-image";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Linking, Share, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Linking, ScrollView, Share, View, useWindowDimensions } from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EventDetails } from "@/components/event/event-details";
-import { HeartButton } from "@/components/marketplace/heart-button";
-import { PlaceImage } from "@/components/marketplace/place-image";
 import { EventReviewsList } from "@/components/reviews/event-reviews-list";
-import { RatingLine } from "@/components/reviews/rating-line";
-import { CodeField } from "@/components/tickets/code-field";
+import { ChooseTicketsSheet } from "@/components/tickets/choose-tickets-sheet";
 import { EventStateBanner } from "@/components/tickets/event-state-banner";
-import { GetTicketsBar } from "@/components/tickets/get-tickets-bar";
 import { PostponedChoice } from "@/components/tickets/postponed-choice";
-import { StickyBar, STICKY_BAR_SPACE } from "@/components/tickets/sticky-bar";
 import { TicketSelector } from "@/components/tickets/ticket-selector";
 import { useEventHoldings } from "@/hooks/use-event-holdings";
+import { useFollowing } from "@/hooks/use-following";
 import { useSavedEvent } from "@/hooks/use-saved-event";
 import { useTicketOptions } from "@/hooks/use-ticket-options";
 import { asksTickets, datesToList, mapUrl, showReviews } from "@/tickets/event-page.ts";
@@ -136,6 +134,10 @@ function EventView({
 }) {
   const { t, language, display, colors } = useApp();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const following = useFollowing();
+  const [choosing, setChoosing] = useState(false);
   const sells = asksTickets(event.status);
   const [chosenDate, setChosenDate] = useState<string | undefined>(undefined);
   const [chosen, setChosen] = useState<Selection>({});
@@ -182,6 +184,10 @@ function EventView({
   const cancelled = sale === "cancelled";
 
   const when = startsAt ? eventWhen({ startsAt, timezone: zone }, display) : null;
+  // The band and the bar say the day without the year ("Saturday, December 26 · Saturday, Tahsas 17").
+  const shortDate = startsAt
+    ? formatDualDate(startsAt, { ...display, timeZone: zone }, { weekday: true, year: false })
+    : null;
   const doors = event.schedule?.doorsOpenAt
     ? formatDualTime(event.schedule.doorsOpenAt, { ...display, timeZone: zone }).primary
     : null;
@@ -207,17 +213,335 @@ function EventView({
       onPress={() => router.push("/")}
     />
   );
+  // The cheapest ticket type that can be bought, all in, for the bar ("From Br 500").
+  const buyable = (items ?? []).filter((o) => o.state === "ON_SALE" && o.left !== 0);
+  const cheapest = buyable.reduce<number | null>((low, o) => {
+    const each = o.pricing === "FREE" ? 0 : (tickets.allIn[o.id]?.totalMinor ?? o.priceMinor);
+    return low === null || each < low ? each : low;
+  }, null);
+  const fromText =
+    cheapest === null
+      ? ""
+      : cheapest === 0
+        ? t("event.ticket.free")
+        : t("event.from", { price: price(cheapest, buyable[0]!.currency, language) });
   // The bar: buy when it is selling, otherwise a way out. A postponed event's holder has the choice in the notice.
   let bar: ReactNode = null;
-  let barSpace = STICKY_BAR_SPACE;
   if (sale === "open") {
     if (options && items && items.length > 0)
       bar = (
-        <GetTicketsBar
-          selection={selection}
+        <StickyActionBar
+          price={fromText || undefined}
+          summary={[t("event.fromSummary"), shortDate?.primary].filter(Boolean).join(" · ")}
+          label={t("tickets.bar.get")}
+          onPress={() => setChoosing(true)}
+        />
+      );
+  } else if (sale === "postponed" && mine) {
+    bar = null;
+  } else if (sale === "cancelled" && holdings[0]) {
+    bar = (
+      <BarShell>
+        <Button
+          block
+          label={t("tickets.state.cancelled.track")}
+          onPress={() => router.push(`/event-order/${holdings[0]!.id}` as Href)}
+        />
+        {explore}
+      </BarShell>
+    );
+  } else {
+    bar = <BarShell>{explore}</BarShell>;
+  }
+
+  const hasList = sells && items && items.length > 0;
+
+  const heroHeight = Math.min(width, layout.maxContentWidth) * 0.62;
+  const gutter = { paddingHorizontal: layout.gutter };
+  const cover = event.coverVariants.w960 ?? event.coverUrl;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <ScrollView
+        contentInsetAdjustmentBehavior="never"
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: layout.sectionGap }}
+      >
+        <View style={{ alignSelf: "center", width: "100%", maxWidth: layout.maxContentWidth }}>
+          <View>
+            {cover ? (
+              <Image
+                source={{ uri: cover }}
+                accessible={false}
+                contentFit="cover"
+                style={{ width: "100%", height: heroHeight, backgroundColor: colors.surface }}
+              />
+            ) : (
+              <View
+                style={{ width: "100%", height: heroHeight, backgroundColor: colors.surface }}
+              />
+            )}
+            <View
+              style={{
+                position: "absolute",
+                top: insets.top + space[2],
+                start: layout.gutter,
+                end: layout.gutter,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: space[2],
+              }}
+            >
+              <IconButton
+                icon="back"
+                label={t("booking.back")}
+                onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+              />
+              <View style={{ flex: 1 }} />
+              <IconButton icon="share" label={t("eventPage.share")} onPress={share} />
+              <IconButton
+                icon={saved.saved ? "heartFilled" : "heart"}
+                label={`${saved.saved ? t("save.remove") : t("save.add")}: ${title}`}
+                onPress={saved.toggle}
+              />
+            </View>
+          </View>
+
+          <GradientBand>
+            <View style={{ gap: space[2] }}>
+              {shortDate ? (
+                <Text role="label" tone="onGradient">
+                  {shortDate.primary} · {shortDate.secondary}
+                </Text>
+              ) : null}
+              <Text role="headline" tone="onGradient" accessibilityRole="header">
+                {title}
+              </Text>
+            </View>
+            {when ? (
+              <View style={{ flexDirection: "row", gap: space[3], alignItems: "flex-start" }}>
+                <Icon name="clock" tone="onGradient" />
+                <View style={{ flex: 1, gap: space[0.5] }}>
+                  {cancelled ? (
+                    <Text role="bodyStrong" tone="onGradient">
+                      {t("eventPage.cancelled")}
+                    </Text>
+                  ) : (
+                    <>
+                      <Text role="bodyStrong" tone="onGradient">
+                        {when.time.primary}
+                      </Text>
+                      <Text role="label" tone="onGradient">
+                        {when.time.secondary}
+                        {doors ? ` · ${t("event.doors", { time: doors })}` : ""}
+                      </Text>
+                    </>
+                  )}
+                </View>
+              </View>
+            ) : null}
+            {place ? (
+              <View style={{ flexDirection: "row", gap: space[3], alignItems: "flex-start" }}>
+                <Icon name="pin" tone="onGradient" />
+                <View style={{ flex: 1, gap: space[0.5] }}>
+                  <Text role="bodyStrong" tone="onGradient">
+                    {place.name}
+                  </Text>
+                  {where ? (
+                    <Text role="label" tone="onGradient">
+                      {where}
+                    </Text>
+                  ) : null}
+                </View>
+              </View>
+            ) : event.format !== "IN_PERSON" ? (
+              <View style={{ flexDirection: "row", gap: space[3], alignItems: "flex-start" }}>
+                <Icon name="globe" tone="onGradient" />
+                <Text role="bodyStrong" tone="onGradient" style={{ flex: 1 }}>
+                  {event.onlineProvider
+                    ? t("event.onlineVia", { provider: event.onlineProvider })
+                    : t("event.online")}
+                </Text>
+              </View>
+            ) : null}
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
+              <View style={{ flex: 1, gap: space[0.5] }}>
+                <Text role="bodyStrong" tone="onGradient" lines={1}>
+                  {event.organizer.name}
+                </Text>
+                <Text role="label" tone="onGradient" lines={1}>
+                  {[
+                    pick(event.category, language),
+                    event.rating !== undefined && event.ratingCount
+                      ? `★ ${event.rating.toFixed(1)} (${event.ratingCount})`
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </Text>
+              </View>
+              <Button
+                variant="secondary"
+                size="sm"
+                label={following.isFollowing(organizer) ? t("follow.following") : t("follow.add")}
+                onPress={() => following.toggle(organizer)}
+              />
+            </View>
+          </GradientBand>
+
+          <View style={{ ...gutter, gap: layout.sectionGap, paddingTop: layout.sectionGap }}>
+            <EventStateBanner
+              state={sale}
+              timezone={zone}
+              salesAt={salesAt}
+              newStartsAt={startsAt}
+              yours={mine}
+            >
+              {sale === "postponed" && mine
+                ? holdings.map((o) => (
+                    <View key={o.id} style={{ gap: space[2] }}>
+                      {holdings.length > 1 ? (
+                        <Text role="label" tone="muted">
+                          {t("eventPage.order", { number: o.number })}
+                        </Text>
+                      ) : null}
+                      <PostponedChoice orderId={o.id} />
+                    </View>
+                  ))
+                : null}
+            </EventStateBanner>
+
+            {event.occurrenceCount > 1 && event.occurrences.length > 1 ? (
+              <Section title={t("event.dates")}>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+                  {dates.shown.map((o) => {
+                    const w = eventWhen({ startsAt: o.startsAt, timezone: zone }, display);
+                    return (
+                      <Chip
+                        key={o.id}
+                        label={`${w.date.primary} · ${w.time.primary}`}
+                        selected={o.id === date}
+                        onPress={() => {
+                          if (o.id === date) return;
+                          setChosenDate(o.id);
+                          setChosen({});
+                        }}
+                      />
+                    );
+                  })}
+                </View>
+                {dates.more > 0 ? (
+                  <Text role="caption" tone="muted">
+                    {t("event.dates.more", { count: dates.more })}
+                  </Text>
+                ) : null}
+              </Section>
+            ) : null}
+
+            {sells && tickets.status !== "ready" ? (
+              <Section title={t("event.tickets")}>
+                {tickets.status === "loading" ? (
+                  <SkeletonRows count={2} />
+                ) : (
+                  <View style={{ gap: space[3], alignItems: "flex-start" }}>
+                    <Text role="body" tone="muted">
+                      {t(
+                        tickets.status === "offline"
+                          ? "events.checkout.offline"
+                          : "eventPage.tickets.error",
+                      )}
+                    </Text>
+                    <Button variant="secondary" label={t("action.retry")} onPress={refresh} />
+                  </View>
+                )}
+              </Section>
+            ) : null}
+
+            {hasList && options ? (
+              <Section
+                title={
+                  event.occurrenceCount > 1 && when
+                    ? t("event.tickets.for", { date: when.date.primary })
+                    : t("event.tickets")
+                }
+              >
+                {options.occurrenceId !== date ? (
+                  <SkeletonRows count={2} />
+                ) : (
+                  <TicketSelector
+                    readOnly
+                    options={items}
+                    selection={selection}
+                    onChange={setChosen}
+                    allIn={tickets.allIn}
+                    maxPerOrder={event.settings.maxTicketsPerOrder}
+                    timezone={zone}
+                    sourceLanguage={event.sourceLanguage}
+                    disabled
+                  />
+                )}
+              </Section>
+            ) : null}
+
+            <EventDetails event={event} description={about} />
+
+            {place ? (
+              <Section title={t("event.where")}>
+                <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[3] }}>
+                  <View style={{ flex: 1, gap: space[1] }}>
+                    <Text role="bodyStrong">{place.name}</Text>
+                    {where ? (
+                      <Text role="label" tone="muted">
+                        {where}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {map ? (
+                    <Button
+                      variant="tertiary"
+                      size="sm"
+                      label={t("event.map")}
+                      onPress={() => void Linking.openURL(map)}
+                    />
+                  ) : null}
+                </View>
+              </Section>
+            ) : null}
+
+            {showReviews(event.status, event.ratingCount) ? (
+              <EventReviewsList
+                organizerSlug={organizer}
+                eventSlug={slug}
+                organizerName={event.organizer.name}
+              />
+            ) : null}
+          </View>
+        </View>
+      </ScrollView>
+      {bar}
+      {options && items && items.length > 0 ? (
+        <ChooseTicketsSheet
+          visible={choosing}
+          onClose={() => setChoosing(false)}
+          when={
+            shortDate && when
+              ? {
+                  primary: `${shortDate.primary} · ${when.time.primary}`,
+                  secondary: `${shortDate.secondary} · ${when.time.secondary}`,
+                }
+              : null
+          }
           options={items}
+          selection={selection}
+          onChange={setChosen}
           allIn={tickets.allIn}
-          onPress={() =>
+          maxPerOrder={event.settings.maxTicketsPerOrder}
+          timezone={zone}
+          sourceLanguage={event.sourceLanguage}
+          unlock={tickets.unlock}
+          onContinue={() => {
+            setChoosing(false);
             router.push(
               checkoutHref({
                 organizer,
@@ -226,252 +550,29 @@ function EventView({
                 occurrenceId: options.occurrenceId,
                 accessCode: tickets.accessCode,
               }) as Href,
-            )
-          }
+            );
+          }}
         />
-      );
-  } else if (sale === "postponed" && mine) {
-    bar = null;
-  } else if (sale === "cancelled" && holdings[0]) {
-    barSpace = STICKY_BAR_SPACE * 2;
-    bar = (
-      <StickyBar>
-        <View style={{ flex: 1, gap: space[2] }}>
-          <Button
-            block
-            label={t("tickets.state.cancelled.track")}
-            onPress={() => router.push(`/event-order/${holdings[0]!.id}` as Href)}
-          />
-          {explore}
-        </View>
-      </StickyBar>
-    );
-  } else {
-    bar = (
-      <StickyBar>
-        <View style={{ flex: 1 }}>{explore}</View>
-      </StickyBar>
-    );
-  }
-
-  const hasList = sells && items && items.length > 0;
-
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <Stack.Screen
-        options={{
-          title: "",
-          headerRight: () => (
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <Button variant="tertiary" size="sm" label={t("eventPage.share")} onPress={share} />
-              <HeartButton name={title} saved={saved.saved} onPress={saved.toggle} />
-            </View>
-          ),
-        }}
-      />
-      <SafeAreaView edges={[]} style={{ flex: 1 }}>
-        <ScreenScroll top>
-          <PlaceImage
-            uri={event.coverVariants.w960 ?? event.coverUrl}
-            name={title}
-            width="100%"
-            aspectRatio={2 / 1}
-          />
-
-          <View style={{ gap: space[2] }}>
-            <View
-              style={{
-                alignSelf: "flex-start",
-                backgroundColor: colors.surface,
-                borderRadius: radius.full,
-                paddingHorizontal: space[3],
-                paddingVertical: space[1],
-              }}
-            >
-              <Text role="label">{pick(event.category, language)}</Text>
-            </View>
-            <Text role="title1" tone={cancelled ? "muted" : "default"} accessibilityRole="header">
-              {title}
-            </Text>
-            <Text role="label" tone="muted">
-              {t("event.by", { name: event.organizer.name })}
-            </Text>
-            {event.rating !== undefined && event.ratingCount ? (
-              <View style={{ alignSelf: "flex-start" }}>
-                <RatingLine average={event.rating} count={event.ratingCount} />
-              </View>
-            ) : null}
-          </View>
-
-          <EventStateBanner
-            state={sale}
-            timezone={zone}
-            salesAt={salesAt}
-            newStartsAt={startsAt}
-            yours={mine}
-          >
-            {sale === "postponed" && mine
-              ? holdings.map((o) => (
-                  <View key={o.id} style={{ gap: space[2] }}>
-                    {holdings.length > 1 ? (
-                      <Text role="label" tone="muted">
-                        {t("eventPage.order", { number: o.number })}
-                      </Text>
-                    ) : null}
-                    <PostponedChoice orderId={o.id} />
-                  </View>
-                ))
-              : null}
-          </EventStateBanner>
-
-          <View>
-            <View style={{ gap: space[1], paddingVertical: space[3] }}>
-              <Text role="caption" tone="muted">
-                {t("event.when")}
-              </Text>
-              {when ? (
-                <>
-                  <View style={{ opacity: cancelled ? 0.7 : 1 }}>
-                    <DualLine value={when.date} role="bodyStrong" />
-                  </View>
-                  {cancelled ? (
-                    <Text role="body" tone="muted">
-                      {t("eventPage.cancelled")}
-                    </Text>
-                  ) : (
-                    <DualLine value={when.time} />
-                  )}
-                  {doors && !cancelled ? (
-                    <Text role="label" tone="muted">
-                      {t("event.doors", { time: doors })}
-                    </Text>
-                  ) : null}
-                </>
-              ) : null}
-            </View>
-            {place || event.format !== "IN_PERSON" ? <Divider inset={0} /> : null}
-            {place ? (
-              <View style={{ gap: space[1], paddingVertical: space[3] }}>
-                <Text role="caption" tone="muted">
-                  {t("event.where")}
-                </Text>
-                <Text role="bodyStrong">{place.name}</Text>
-                {where ? (
-                  <Text role="label" tone="muted">
-                    {where}
-                  </Text>
-                ) : null}
-                {map ? (
-                  <Button
-                    variant="tertiary"
-                    size="sm"
-                    label={t("event.map")}
-                    onPress={() => void Linking.openURL(map)}
-                  />
-                ) : null}
-              </View>
-            ) : null}
-            {event.format !== "IN_PERSON" ? (
-              <View style={{ gap: space[1], paddingVertical: space[3] }}>
-                {!place ? (
-                  <Text role="caption" tone="muted">
-                    {t("event.where")}
-                  </Text>
-                ) : null}
-                <Text role="body">
-                  {event.onlineProvider
-                    ? t("event.onlineVia", { provider: event.onlineProvider })
-                    : t("event.online")}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-
-          {event.occurrenceCount > 1 && event.occurrences.length > 1 ? (
-            <Section title={t("event.dates")}>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-                {dates.shown.map((o) => {
-                  const w = eventWhen({ startsAt: o.startsAt, timezone: zone }, display);
-                  return (
-                    <Chip
-                      key={o.id}
-                      label={`${w.date.primary} · ${w.time.primary}`}
-                      selected={o.id === date}
-                      onPress={() => {
-                        if (o.id === date) return;
-                        setChosenDate(o.id);
-                        setChosen({});
-                      }}
-                    />
-                  );
-                })}
-              </View>
-              {dates.more > 0 ? (
-                <Text role="caption" tone="muted">
-                  {t("event.dates.more", { count: dates.more })}
-                </Text>
-              ) : null}
-            </Section>
-          ) : null}
-
-          {sells && tickets.status !== "ready" ? (
-            <Section title={t("event.tickets")}>
-              {tickets.status === "loading" ? (
-                <SkeletonRows count={2} />
-              ) : (
-                <View style={{ gap: space[3], alignItems: "flex-start" }}>
-                  <Text role="body" tone="muted">
-                    {t(
-                      tickets.status === "offline"
-                        ? "events.checkout.offline"
-                        : "eventPage.tickets.error",
-                    )}
-                  </Text>
-                  <Button variant="secondary" label={t("action.retry")} onPress={refresh} />
-                </View>
-              )}
-            </Section>
-          ) : null}
-
-          {hasList && options ? (
-            <Section
-              title={
-                event.occurrenceCount > 1 && when
-                  ? t("event.tickets.for", { date: when.date.primary })
-                  : t("event.tickets")
-              }
-            >
-              {options.occurrenceId !== date ? (
-                <SkeletonRows count={2} />
-              ) : (
-                <TicketSelector
-                  options={items}
-                  selection={selection}
-                  onChange={setChosen}
-                  allIn={tickets.allIn}
-                  maxPerOrder={event.settings.maxTicketsPerOrder}
-                  timezone={zone}
-                  sourceLanguage={event.sourceLanguage}
-                  disabled={sale !== "open"}
-                />
-              )}
-              {sale === "open" || sale === "soldOut" ? <CodeField unlock={tickets.unlock} /> : null}
-            </Section>
-          ) : null}
-
-          <EventDetails event={event} description={about} />
-
-          {showReviews(event.status, event.ratingCount) ? (
-            <EventReviewsList
-              organizerSlug={organizer}
-              eventSlug={slug}
-              organizerName={event.organizer.name}
-            />
-          ) : null}
-          <View style={{ height: bar ? barSpace : 0 }} />
-        </ScreenScroll>
-      </SafeAreaView>
-      {bar}
+      ) : null}
     </View>
+  );
+}
+
+/** A footer for the states where the way forward is not buying (sold out, cancelled): one or two full-width actions. */
+function BarShell({ children }: { children: ReactNode }) {
+  const { colors } = useApp();
+  return (
+    <SafeAreaView
+      edges={["bottom"]}
+      style={{
+        backgroundColor: colors.surfaceRaised,
+        paddingHorizontal: layout.gutter,
+        paddingTop: space[3],
+        paddingBottom: space[3],
+        gap: space[2],
+      }}
+    >
+      {children}
+    </SafeAreaView>
   );
 }
