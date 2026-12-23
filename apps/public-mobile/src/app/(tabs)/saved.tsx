@@ -18,6 +18,7 @@ import { View } from "react-native";
 
 import { EventResultRow } from "../../components/marketplace/event-result-row";
 import { VenueResultRow } from "../../components/marketplace/venue-result-row";
+import { InlineSignIn } from "@/components/account/inline-sign-in";
 import { useEventSaving, useSavedList, type SavedList } from "../../hooks/use-saved-events";
 import { useSaved } from "../../hooks/use-saved";
 import { useScope } from "../../hooks/use-scope";
@@ -53,15 +54,10 @@ export default function SavedScreen() {
       {signedIn === null ? (
         <SkeletonRows />
       ) : !signedIn ? (
-        <View style={{ gap: space[2], alignItems: "flex-start" }}>
-          <EmptyState
+        <View style={{ gap: space[4] }}>
+          <InlineSignIn
             title={t(events ? "saved.ev.signedOut.title" : "saved.signedOut.title")}
             body={t(events ? "saved.ev.signedOut.body" : "saved.signedOut.body")}
-            action={{
-              label: t("nav.signIn"),
-              variant: "primary",
-              onPress: () => router.push("/sign-in"),
-            }}
           />
           {exploreLink}
         </View>

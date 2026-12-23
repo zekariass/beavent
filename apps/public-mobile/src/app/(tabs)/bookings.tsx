@@ -20,6 +20,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
+import { InlineSignIn } from "@/components/account/inline-sign-in";
 import { TicketsSection } from "@/components/wallet/tickets-section";
 import { useMenuNames } from "@/hooks/use-menu-names";
 import { splitTickets } from "@/wallet/model.ts";
@@ -105,15 +106,7 @@ export default function BookingsScreen() {
       {signedIn === null ? (
         <SkeletonRows />
       ) : !signedIn ? (
-        <EmptyState
-          title={t("bookings.signedOut.title")}
-          body={t("bookings.signedOut.body")}
-          action={{
-            label: t("nav.signIn"),
-            variant: "primary",
-            onPress: () => router.push("/sign-in"),
-          }}
-        />
+        <InlineSignIn title={t("bookings.signedOut.title")} body={t("bookings.signedOut.body")} />
       ) : (
         <>
           <View style={{ flexDirection: "row", gap: space[2] }}>
@@ -132,7 +125,10 @@ export default function BookingsScreen() {
           {items === "error" ? (
             // Tickets above still show from the phone; only the appointments could not be loaded.
             <View style={{ gap: space[3] }}>
-              <Banner tone={unreachable ? "info" : "danger"}>
+              <Banner
+                tone={unreachable ? "warning" : "danger"}
+                icon={unreachable ? "wifiOff" : undefined}
+              >
                 {unreachable ? t("bookings.offline") : t("error.generic")}
               </Banner>
               <Button variant="secondary" label={t("action.retry")} onPress={reload} />
