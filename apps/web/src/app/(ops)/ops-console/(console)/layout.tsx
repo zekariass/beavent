@@ -7,11 +7,17 @@ import { staffApi, unwrap } from "@/lib/ops/session";
 import { setLanguage, signOut } from "./actions";
 
 /** `any` of the listed permissions shows the entry; no list shows it to every signed-in staff member. */
-const sections: { href: string; label: MessageKey; any?: string[] }[] = [
+const sections: { href: string; label: MessageKey; any?: string[]; child?: boolean }[] = [
   { href: "/", label: "admin.nav.overview" },
   { href: "/verification", label: "admin.nav.verification" },
   { href: "/organizations", label: "admin.nav.organizations" },
   { href: "/marketplace", label: "admin.nav.marketplace" },
+  {
+    href: "/marketplace/events",
+    label: "admin.events.title",
+    any: ["admin.moderation"],
+    child: true,
+  },
   { href: "/reviews", label: "admin.nav.reviews" },
   { href: "/venues", label: "admin.nav.venues" },
   { href: "/payout-accounts", label: "admin.nav.payoutAccounts" },
@@ -43,7 +49,11 @@ export default async function ConsoleLayout({ children }: LayoutProps<"/ops-cons
         <AdminNav
           label={t("admin.nav.label")}
           home={adminPath("/")}
-          items={visible.map((s) => ({ href: adminPath(s.href), label: t(s.label) }))}
+          items={visible.map((s) => ({
+            href: adminPath(s.href),
+            label: t(s.label),
+            child: s.child,
+          }))}
         />
         <div className="bv-type-caption mt-4 flex flex-col gap-1 px-3 md:mt-auto">
           {me.roles.map((r) => (
