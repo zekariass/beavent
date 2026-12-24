@@ -587,6 +587,23 @@ PublicEvent:
     ratingCount:
       type: integer
       description: How many published reviews the event has. Absent when none.
+    postponement:
+      $ref: '#/PublicEventPostponement'
+PublicEventPostponement:
+  type: object
+  required: [from]
+  description: >-
+    Present when the date shown in `schedule` was moved. The event's `status` stays `PUBLISHED`; this is how a ticket
+    holder's page learns of the move. Optional: older servers do not send it.
+  properties:
+    from:
+      $ref: ../common/schemas.yaml#/Instant
+      description: When the date was first planned.
+    refundWindowEndsAt:
+      $ref: ../common/schemas.yaml#/Instant
+      description: >-
+        Until when a holder who cannot come may ask for their money back
+        (`POST /v1/me/event-orders/{orderId}/postponement-refund`). Absent when the organizer gave no time.
 TicketPhase:
   type: object
   required: [name, priceMinor]

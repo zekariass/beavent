@@ -371,7 +371,24 @@ class EventsService implements Events, EventPages {
                 d.publishedAt(),
                 classes.publicView(d.id(), Instant.now()),
                 reviews.count() == 0 ? null : reviews.average(),
-                reviews.count() == 0 ? null : reviews.count()));
+                reviews.count() == 0 ? null : reviews.count(),
+                postponement(d.schedule())));
+    }
+
+    /** Whether the date on the page was moved, from the record the postponement left (null for a date as first planned). */
+    private Postponement postponement(ScheduleView schedule) {
+        if (schedule == null) {
+            return null;
+        }
+        Record moved = system.resultQuery(
+                        "SELECT lower(o.postponed_from) AS was,"
+                                + " (SELECT a.refund_window_ends_at FROM events.lifecycle_actions a"
+                                + "   WHERE a.occurrence_id = o.id AND a.kind = 'POSTPONE'"
+                                + "   ORDER BY a.created_at DESC LIMIT 1) AS window_ends"
+                                + " FROM events.occurrences o WHERE o.id = ? AND o.postponed_from IS NOT NULL",
+                        schedule.occurrenceId())
+                .fetchOne();
+        return moved == null ? null : new Postponement(instant(moved, "was"), instant(moved, "window_ends"));
     }
 
     /**
