@@ -1,6 +1,6 @@
 import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
 import type { MessageKey } from "@beavent/i18n";
-import { calendarLanguage } from "@beavent/venue";
+import { calendarLanguage, todayIn } from "@beavent/venue";
 import Link from "next/link";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
@@ -19,7 +19,7 @@ type Preset = (typeof PRESETS)[number];
 /** The business's days are Ethiopia's (the API counts in the same zone). */
 const ZONE = "Africa/Addis_Ababa";
 
-const isoDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(d);
+const isoDay = (d: Date) => todayIn(ZONE, d);
 
 /** The first and last day of a preset period, as ISO dates. */
 function range(preset: Preset, now = new Date()): { from: string; to: string } {

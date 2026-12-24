@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { OPS_INTERNAL } from "@/lib/admin-path";
 import { adminT } from "@/lib/ops/language";
-import { problemText, staffApi } from "@/lib/ops/session";
+import { problemMessage, staffApi } from "@/lib/ops/session";
 
 export interface FlagState {
   error?: string;
@@ -16,7 +16,8 @@ export async function setFlag(
   _: FlagState,
   form: FormData,
 ): Promise<FlagState> {
-  const { t } = await adminT();
+  const admin = await adminT();
+  const { t } = admin;
   const reason = String(form.get("reason") ?? "").trim();
   if (reason.length < 5) return { error: t("admin.flags.reasonShort") };
   const { data, error } = await (
@@ -25,7 +26,7 @@ export async function setFlag(
     params: { path: { code } },
     body: { defaultEnabled: enabled, reason },
   });
-  if (!data) return { error: problemText(error, t("admin.flags.notSaved")) };
+  if (!data) return { error: problemMessage(error, admin, t("admin.flags.notSaved")) };
   revalidatePath(`${OPS_INTERNAL}/flags`);
   return { saved: true };
 }

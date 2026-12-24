@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { Badge, Cell, PageTitle, Table, formatInstant } from "@/components/ops/ui";
+import { Badge, Cell, PageTitle, Table } from "@/components/ops/ui";
 import { ConfirmPanel } from "@/components/ops/ConfirmPanel";
+import { adminT } from "@/lib/ops/language";
+import { stampText } from "@/lib/ops/format";
 import { hasStepUp, staffApi, unwrap } from "@/lib/ops/session";
 import { DecisionForm } from "./DecisionForm";
 import { adminPath } from "@/lib/admin-path";
@@ -11,6 +13,7 @@ export default async function VerificationCasePage({
   params,
 }: PageProps<"/ops-console/verification/[caseId]">) {
   const { caseId } = await params;
+  const { language, t } = await adminT();
   const api = await staffApi();
   const detail = unwrap(
     await api.GET("/v1/admin/verification-cases/{caseId}", { params: { path: { caseId } } }),
@@ -26,14 +29,17 @@ export default async function VerificationCasePage({
           <>
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span>
-                {c.subject} · sent {formatInstant(c.createdAt)}
+                {t("admin.verification.sent", {
+                  subject: c.subject,
+                  when: stampText(c.createdAt, language),
+                })}
               </span>
               <Badge status={c.status} />
               <Link
                 href={adminPath(`/organizations/${c.orgId}`)}
                 className="bv-type-label-strong text-primary hover:underline"
               >
-                Organization 360
+                {t("admin.verification.org360")}
               </Link>
             </span>
           </>
@@ -42,16 +48,20 @@ export default async function VerificationCasePage({
       {detail.legalEntity && (
         <p className="bv-type-body mb-6 flex flex-wrap items-center gap-x-2 gap-y-1">
           <span>
-            Legal entity: {detail.legalEntity.registeredName} · {detail.legalEntity.countryCode} ·
-            TIN {detail.legalEntity.tin ?? "—"} · {detail.legalEntity.taxRegime}
+            {t("admin.verification.legal", {
+              name: detail.legalEntity.registeredName,
+              country: detail.legalEntity.countryCode,
+              tin: detail.legalEntity.tin ?? "—",
+              regime: detail.legalEntity.taxRegime,
+            })}
           </span>
           <Badge status={detail.legalEntity.verificationStatus} />
         </p>
       )}
-      {!confirmed && <ConfirmPanel what="open documents or decide" />}
+      {!confirmed && <ConfirmPanel what={t("admin.verification.stepUpWhat")} />}
       <section className="mb-8 flex flex-col gap-3">
-        <h2 className="bv-type-title2">Documents</h2>
-        <Table head={["Type", "Status", "Expires", ""]}>
+        <h2 className="bv-type-title2">{t("admin.col.documents")}</h2>
+        <Table head={[t("admin.col.type"), t("admin.col.status"), t("admin.col.expires"), ""]}>
           {detail.documents.map((d) => (
             <tr key={d.id}>
               <Cell>{d.docType}</Cell>
@@ -68,7 +78,7 @@ export default async function VerificationCasePage({
                     rel="noreferrer"
                     className="text-fg-muted hover:text-fg hover:underline"
                   >
-                    Open (60 s link)
+                    {t("admin.verification.openDoc")}
                   </a>
                 )}
               </Cell>
@@ -77,7 +87,9 @@ export default async function VerificationCasePage({
         </Table>
       </section>
       {c.decisionReason && (
-        <p className="bv-type-body mb-6 text-fg-muted">Last reason: {c.decisionReason}</p>
+        <p className="bv-type-body mb-6 text-fg-muted">
+          {t("admin.verification.lastReason", { reason: c.decisionReason })}
+        </p>
       )}
       {OPEN.includes(c.status) && me.permissions.includes("admin.kyb.decide") && (
         <DecisionForm caseId={caseId} />

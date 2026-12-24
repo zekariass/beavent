@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useAdminT } from "@/components/ops/AdminLanguage";
 import { goLive, suspend, type ProviderState } from "./actions";
 
 const field =
@@ -25,11 +26,12 @@ function Result({ state }: { state: ProviderState }) {
 
 /** Making the provider live: every check has passed; the evidence says what the live test was. */
 export function GoLiveForm() {
+  const { t } = useAdminT();
   const [state, action, pending] = useActionState(goLive, {} as ProviderState);
   return (
     <form action={action} className="bv-type-body flex max-w-xl flex-col gap-3">
       <label className="flex flex-col gap-1">
-        The live low-value payment, refund and payout (references, audited)
+        {t("admin.provider.evidence")}
         <textarea
           name="evidence"
           required
@@ -44,7 +46,7 @@ export function GoLiveForm() {
         disabled={pending}
         className="self-start inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90 disabled:opacity-50"
       >
-        Make the provider live
+        {t("admin.provider.goLiveBtn")}
       </button>
     </form>
   );
@@ -52,11 +54,12 @@ export function GoLiveForm() {
 
 /** Stops new online payments through the provider (an outage, a dispute with it). */
 export function SuspendForm() {
+  const { t } = useAdminT();
   const [state, action, pending] = useActionState(suspend, {} as ProviderState);
   return (
     <form action={action} className="bv-type-body flex max-w-xl flex-col gap-3">
       <label className="flex flex-col gap-1">
-        Why (audited)
+        {t("admin.provider.why")}
         <input name="reason" required minLength={3} maxLength={500} className={field} />
       </label>
       <Result state={state} />
@@ -64,7 +67,7 @@ export function SuspendForm() {
         disabled={pending}
         className="self-start inline-flex min-h-12 items-center rounded-lg bg-danger px-5 font-semibold text-on-danger hover:opacity-90 disabled:opacity-50"
       >
-        Stop new online payments
+        {t("admin.provider.stopBtn")}
       </button>
     </form>
   );

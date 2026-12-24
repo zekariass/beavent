@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useAdminT } from "@/components/ops/AdminLanguage";
 import { changePolicy, type PolicyState } from "./actions";
 
 const field =
@@ -15,6 +16,7 @@ export function PolicyForm({
   cause: string;
   percent: number;
 }) {
+  const { t } = useAdminT();
   const [state, action, pending] = useActionState(
     changePolicy.bind(null, marketCode, cause),
     {} as PolicyState,
@@ -22,7 +24,7 @@ export function PolicyForm({
   return (
     <form action={action} className="bv-type-body flex flex-col gap-3">
       <label className="bv-type-label flex flex-col gap-1.5">
-        Share of the fee given back (percent)
+        {t("admin.fee.shareLabel")}
         <input
           name="percent"
           required
@@ -32,7 +34,7 @@ export function PolicyForm({
         />
       </label>
       <label className="bv-type-label flex flex-col gap-1.5">
-        Reason (recorded in the audit log)
+        {t("admin.fee.reasonLabel")}
         <input name="reason" required minLength={5} maxLength={500} className={field} />
       </label>
       {state.error && (
@@ -45,7 +47,7 @@ export function PolicyForm({
         disabled={pending}
         className="self-start inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90 disabled:opacity-50"
       >
-        Save
+        {t("admin.fee.save")}
       </button>
     </form>
   );

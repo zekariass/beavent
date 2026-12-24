@@ -597,6 +597,29 @@ RecoveryTerms:
       type: string
       minLength: 5
       maxLength: 500
+OrgCapabilitiesChange:
+  type: object
+  required: [capabilities, reason]
+  properties:
+    capabilities:
+      type: array
+      minItems: 1
+      items:
+        $ref: ../tenancy/schemas.yaml#/Capability
+    reason:
+      type: string
+      minLength: 5
+      maxLength: 500
+OrgCapabilities:
+  type: object
+  required: [orgId, capabilities]
+  properties:
+    orgId:
+      $ref: ../common/schemas.yaml#/Uuid
+    capabilities:
+      type: array
+      items:
+        $ref: ../tenancy/schemas.yaml#/Capability
 RecoveryTransfer:
   type: object
   required: [currency, amountMinor, reference]

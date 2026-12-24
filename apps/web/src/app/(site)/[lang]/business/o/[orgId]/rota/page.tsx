@@ -12,6 +12,7 @@ import {
   tableWrapClass,
   textButtonClass,
 } from "@/components/business/ui";
+import { todayIn } from "@beavent/venue";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
 
@@ -22,7 +23,7 @@ function monday(of: string | undefined): Date {
   const base =
     of && /^\d{4}-\d{2}-\d{2}$/.test(of)
       ? new Date(`${of}T00:00:00Z`)
-      : new Date(Date.now() + 3 * 3600_000);
+      : new Date(`${todayIn(ZONE)}T00:00:00Z`);
   const day = base.getUTCDay() || 7;
   return new Date(
     Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate() - (day - 1)),
@@ -68,6 +69,14 @@ export default async function RotaPage({
   return (
     <>
       <PageHeader title={t("portal.rota.title")} subtitle={t("portal.rota.intro")} />
+      <nav className="flex flex-wrap gap-x-6">
+        <Link href={`/${language}/business/o/${orgId}/rota/time-off`} className={textButtonClass}>
+          {t("catalogue.timeOff.link")}
+        </Link>
+        <Link href={`/${language}/business/o/${orgId}/rota/shifts`} className={textButtonClass}>
+          {t("catalogue.shifts.link")}
+        </Link>
+      </nav>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`${base}?week=${iso(new Date(start.getTime() - 7 * 86_400_000))}`}

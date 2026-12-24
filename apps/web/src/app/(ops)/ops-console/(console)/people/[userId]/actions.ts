@@ -2,7 +2,7 @@
 
 import type { ActionState } from "@/components/ops/ActionDialog";
 import { adminT } from "@/lib/ops/language";
-import { problemText, staffApi } from "@/lib/ops/session";
+import { problemMessage, staffApi } from "@/lib/ops/session";
 
 const reasonOf = (form: FormData) => String(form.get("reason") ?? "").trim();
 
@@ -12,7 +12,8 @@ export async function endSessions(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
-  const { t } = await adminT();
+  const admin = await adminT();
+  const { t } = admin;
   const reason = reasonOf(form);
   if (reason.length < 5) return { error: t("admin.err.reasonShort") };
   const { data, error } = await (
@@ -21,7 +22,7 @@ export async function endSessions(
     params: { path: { userId } },
     body: { reason },
   });
-  if (!data) return { error: problemText(error, t("admin.err.notSaved")) };
+  if (!data) return { error: problemMessage(error, admin, t("admin.err.notSaved")) };
   return { done: `sessions_ended.${data.sessionsEnded}` };
 }
 
@@ -31,7 +32,8 @@ export async function suspend(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
-  const { t } = await adminT();
+  const admin = await adminT();
+  const { t } = admin;
   const reason = reasonOf(form);
   if (reason.length < 5) return { error: t("admin.err.reasonShort") };
   const { data, error } = await (
@@ -40,7 +42,7 @@ export async function suspend(
     params: { path: { userId } },
     body: { reason },
   });
-  if (!data) return { error: problemText(error, t("admin.err.notSaved")) };
+  if (!data) return { error: problemMessage(error, admin, t("admin.err.notSaved")) };
   return { done: "suspended" };
 }
 
@@ -50,7 +52,8 @@ export async function restore(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
-  const { t } = await adminT();
+  const admin = await adminT();
+  const { t } = admin;
   const reason = reasonOf(form);
   if (reason.length < 5) return { error: t("admin.err.reasonShort") };
   const { data, error } = await (
@@ -59,6 +62,6 @@ export async function restore(
     params: { path: { userId } },
     body: { reason },
   });
-  if (!data) return { error: problemText(error, t("admin.err.notSaved")) };
+  if (!data) return { error: problemMessage(error, admin, t("admin.err.notSaved")) };
   return { done: "restored" };
 }

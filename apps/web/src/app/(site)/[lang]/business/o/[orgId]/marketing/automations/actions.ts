@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { routeLanguage, translator } from "@/lib/i18n";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 
 export interface AutomationState {
   error?: string;
@@ -38,7 +38,7 @@ export async function saveAutomation(
       },
     },
   });
-  if (!data) return { error: problemText(error, t("portal.marketing.error")) };
+  if (!data) return { error: problemMessage(error, language, t("portal.marketing.error")) };
   revalidatePath(`/${language}/business/o/${orgId}/marketing/automations`);
   return { done: t("portal.marketing.auto.saved") };
 }

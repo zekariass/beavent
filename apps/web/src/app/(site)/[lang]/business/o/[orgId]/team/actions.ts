@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 
 export interface FormState {
   error?: string;
@@ -27,7 +27,7 @@ export async function addStaff(
       languages: [language],
     },
   });
-  if (!data) return { error: problemText(error) };
+  if (!data) return { error: problemMessage(error, language) };
   redirect(`/${language}/business/o/${orgId}/team/${data.id}`);
 }
 
@@ -56,7 +56,7 @@ export async function saveHours(
     params: { path: { orgId, staffId } },
     body: { effectiveFrom: String(form.get("effectiveFrom")), repeatWeeks: 1, entries },
   });
-  if (!data) return { error: problemText(error) };
+  if (!data) return { error: problemMessage(error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/rota`);
   return { done: "✓" };
 }

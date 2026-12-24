@@ -1,16 +1,14 @@
 import { formatDisplay, money } from "@beavent/money";
+import type { MessageKey } from "@beavent/i18n";
 import { Fragment } from "react";
 import { Cell, Empty, PageTitle, Table } from "@/components/ops/ui";
 import { ConfirmPanel } from "@/components/ops/ConfirmPanel";
+import { adminT } from "@/lib/ops/language";
 import { hasStepUp, staffApi, unwrap } from "@/lib/ops/session";
 import { TermsForm, TransferForm } from "./ReceivableForms";
 
-const modeText: Record<string, string> = {
-  SPLIT_TOP_UP: "from the split of its next payments",
-  INVOICE: "by invoice",
-};
-
 export default async function ReceivablesPage() {
+  const { language, t } = await adminT();
   const api = await staffApi();
   const [owing, float, me, confirmed] = await Promise.all([
     api.GET("/v1/admin/receivables"),
@@ -22,37 +20,36 @@ export default async function ReceivablesPage() {
   const floats = unwrap(float).items;
   const canAct = unwrap(me).permissions.includes("admin.payments.refund");
   const acting = confirmed && canAct;
-  const show = (minor: number, currency: string) => formatDisplay(money(minor, currency), "en");
+  const show = (minor: number, currency: string) => formatDisplay(money(minor, currency), language);
   return (
     <>
-      <PageTitle
-        title="Money owed to Beavent"
-        subtitle="When Chapa pays a business at source, a refund is paid from Beavent's balance and the business owes it back; so do the fees on sales paid at the venue. Payments carry part of it back, or finance records a transfer."
-      />
-      {!confirmed && canAct && <ConfirmPanel what="change terms or record a transfer" />}
+      <PageTitle title={t("admin.recv.title")} subtitle={t("admin.recv.subtitle")} />
+      {!confirmed && canAct && <ConfirmPanel what={t("admin.recv.stepUpWhat")} />}
 
       <section className="mb-8">
-        <h2 className="bv-type-title2 mb-3">Refund float</h2>
+        <h2 className="bv-type-title2 mb-3">{t("admin.recv.float")}</h2>
         {floats.length === 0 ? (
-          <Empty>
-            Refunds are not paid from Beavent&apos;s balance with this payment provider.
-          </Empty>
+          <Empty>{t("admin.recv.noFloat")}</Empty>
         ) : (
           <ul className="divide-y divide-border rounded-lg border border-border">
             {floats.map((f) => (
               <li key={`${f.provider}-${f.currency}`} className="flex flex-col gap-1 px-4 py-3">
                 <p className="bv-type-body font-semibold">
-                  {f.provider} · {show(f.availableMinor, f.currency)} available
+                  {t("admin.recv.floatLine", {
+                    provider: f.provider,
+                    available: show(f.availableMinor, f.currency),
+                  })}
                 </p>
                 <p className="bv-type-caption text-fg-muted">
-                  The books say {show(f.holdsMinor, f.currency)} is held there, and{" "}
-                  {show(f.promisedMinor, f.currency)} is promised in refunds not yet paid. Minimum{" "}
-                  {show(f.minimumMinor, f.currency)}.
+                  {t("admin.recv.floatDetail", {
+                    holds: show(f.holdsMinor, f.currency),
+                    promised: show(f.promisedMinor, f.currency),
+                    minimum: show(f.minimumMinor, f.currency),
+                  })}
                 </p>
                 {f.low && (
                   <p role="alert" className="text-danger">
-                    The float is below its minimum. Put money into the {f.provider} balance so the
-                    next refunds can be paid.
+                    {t("admin.recv.floatLow", { provider: f.provider })}
                   </p>
                 )}
               </li>
@@ -61,18 +58,18 @@ export default async function ReceivablesPage() {
         )}
       </section>
 
-      <h2 className="bv-type-title2 mb-3">Businesses that owe Beavent</h2>
+      <h2 className="bv-type-title2 mb-3">{t("admin.recv.owing")}</h2>
       {sellers.length === 0 ? (
-        <Empty>No business owes Beavent anything.</Empty>
+        <Empty>{t("admin.recv.noneOwe")}</Empty>
       ) : (
         <Table
           head={[
-            "Organization",
-            "Owed",
-            "Refunds paid for it",
-            "Fees at the venue",
-            "Paid back",
-            "Pays back",
+            t("admin.col.organization"),
+            t("admin.recv.col.owed"),
+            t("admin.recv.col.refunds"),
+            t("admin.recv.col.fees"),
+            t("admin.recv.col.paidBack"),
+            t("admin.recv.col.paysBack"),
           ]}
         >
           {sellers.map((s) => (
@@ -91,12 +88,14 @@ export default async function ReceivablesPage() {
                 </Cell>
                 <Cell>
                   <span className="text-fg-muted">
-                    {modeText[s.mode] ?? s.mode}
-                    {s.mode === "SPLIT_TOP_UP" && `, up to ${s.capBps / 100} % of a payment`}
+                    {t(`admin.recv.mode.${s.mode}` as MessageKey) === `admin.recv.mode.${s.mode}`
+                      ? s.mode
+                      : t(`admin.recv.mode.${s.mode}` as MessageKey)}
+                    {s.mode === "SPLIT_TOP_UP" && t("admin.recv.upTo", { percent: s.capBps / 100 })}
                   </span>
                   <span className="bv-type-caption block text-fg-muted">
-                    Most funded in refunds: {show(s.exposureCapMinor, s.currency)}
-                    {!s.exposureCapSet && " (Beavent's own limit)"}
+                    {t("admin.recv.mostFunded", { amount: show(s.exposureCapMinor, s.currency) })}
+                    {!s.exposureCapSet && t("admin.recv.ownLimit")}
                   </span>
                 </Cell>
               </tr>
@@ -106,7 +105,7 @@ export default async function ReceivablesPage() {
                     <div className="flex flex-col gap-2">
                       <details>
                         <summary className="bv-type-label-strong cursor-pointer text-primary">
-                          Record a transfer
+                          {t("admin.recv.recordTransfer")}
                         </summary>
                         <div className="mt-3 max-w-xl">
                           <TransferForm orgId={s.orgId} currency={s.currency} />
@@ -114,7 +113,7 @@ export default async function ReceivablesPage() {
                       </details>
                       <details>
                         <summary className="bv-type-label-strong cursor-pointer text-primary">
-                          Change terms
+                          {t("admin.recv.changeTerms")}
                         </summary>
                         <div className="mt-3 max-w-xl">
                           <TermsForm
