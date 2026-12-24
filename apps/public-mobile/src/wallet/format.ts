@@ -29,6 +29,15 @@ export function eventWhenLine(event: EventTime, display: DisplayPreferences): st
   return `${date.primary} · ${time.primary} (${time.secondary})`;
 }
 
+/** A row's date and time in both calendars and clocks (DD7): "Sat, Dec 5 · 1:00 PM" over "ታኅሣሥ 26 · ጠዋት 7:00". */
+export function eventWhenLines(event: EventTime, display: DisplayPreferences): DualText {
+  const { date, time } = eventWhen(event, display);
+  return {
+    primary: `${date.primary} · ${time.primary}`,
+    secondary: `${date.secondary} · ${time.secondary}`,
+  };
+}
+
 /**
  * What the share sheet gets from a ticket pass: the event, when it is and where to read about it. Never the QR text or the
  * ticket code: anybody who receives the message could use them at the door.

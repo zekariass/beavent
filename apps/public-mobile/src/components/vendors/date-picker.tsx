@@ -6,16 +6,19 @@ import {
 } from "@beavent/calendar";
 import { BottomSheet, Button, IconButton, Text, selectionFeedback, useApp } from "@beavent/native";
 import { borderWidth, radius, size, space } from "@beavent/ui";
-import { calendarLanguage, todayIn } from "@beavent/venue";
+import { addDays, calendarLanguage, todayIn } from "@beavent/venue";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { MARKET } from "@/lib/places";
 import { addMonths, dualDayLine, monthGrid, parseDay } from "@/vendors/model";
 
+/** How far ahead an event can be asked for when the screen gives no limit: about two years. */
+export const MAX_DAYS_AHEAD = 730;
+
 /**
  * A day of the event (V-04's date field and V-02's date chip): a month at a time, Monday first, each day in the
- * reader's calendar with the other one small beneath it (DD7). Days before `min` are off. Mount it fresh for each
+ * reader's calendar with the other one small beneath it (DD7). Days before `min` and after `max` are off. Mount it fresh for each
  * opening (`key`), so it starts on the chosen month.
  */
 export function DatePickerSheet({
@@ -23,6 +26,7 @@ export function DatePickerSheet({
   title,
   value,
   min,
+  max,
   onPick,
   onClear,
   onClose,
@@ -32,6 +36,8 @@ export function DatePickerSheet({
   value?: string;
   /** The first day that can be chosen (`YYYY-MM-DD`); defaults to today in the market's zone. */
   min?: string;
+  /** The last day that can be chosen (`YYYY-MM-DD`); defaults to two years from today. A booking passes its `bookableUntil`. */
+  max?: string;
   onPick: (day: string) => void;
   onClear?: () => void;
   onClose: () => void;
@@ -39,6 +45,7 @@ export function DatePickerSheet({
   const { t, language, colors } = useApp();
   const today = todayIn(MARKET.timeZone);
   const first = min ?? today;
+  const last = max ?? addDays(today, MAX_DAYS_AHEAD);
   const start = parseDay(value ?? first);
   const [view, setView] = useState({ year: start.year, month: start.month });
   const lang = calendarLanguage(language);
@@ -58,6 +65,9 @@ export function DatePickerSheet({
   const before = addMonths(view.year, view.month, -1);
   const canGoBack =
     before.year * 12 + before.month >= Number(first.slice(0, 4)) * 12 + Number(first.slice(5, 7));
+  const after = addMonths(view.year, view.month, 1);
+  const canGoForward =
+    after.year * 12 + after.month <= Number(last.slice(0, 4)) * 12 + Number(last.slice(5, 7));
 
   return (
     <BottomSheet
@@ -96,11 +106,16 @@ export function DatePickerSheet({
               onPress={() => setView((v) => addMonths(v.year, v.month, -1))}
             />
           </View>
-          <IconButton
-            icon="chevron"
-            label={t("eventServices.date.next")}
-            onPress={() => setView((v) => addMonths(v.year, v.month, 1))}
-          />
+          <View
+            style={{ opacity: canGoForward ? 1 : 0.4 }}
+            pointerEvents={canGoForward ? "auto" : "none"}
+          >
+            <IconButton
+              icon="chevron"
+              label={t("eventServices.date.next")}
+              onPress={() => setView((v) => addMonths(v.year, v.month, 1))}
+            />
+          </View>
         </View>
         <View style={{ flexDirection: "row" }}>
           {WEEKDAYS[lang].map((name) => (
@@ -117,7 +132,7 @@ export function DatePickerSheet({
               if (!day) return <View key={d} style={{ flex: 1 }} />;
               const { year, month, day: n } = parseDay(day);
               const eth = gregorianToEthiopian({ year, month, day: n });
-              const off = day < first;
+              const off = day < first || day > last;
               const selected = day === value;
               const isToday = day === today;
               const big = ethiopianFirst ? eth.day : n;

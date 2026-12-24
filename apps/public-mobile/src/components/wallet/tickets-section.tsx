@@ -3,6 +3,7 @@ import {
   Banner,
   Button,
   Divider,
+  DualLine,
   ListRow,
   Section,
   SkeletonRows,
@@ -14,7 +15,7 @@ import { useRouter } from "expo-router";
 import { View } from "react-native";
 
 import { ReviewPrompt } from "@/components/reviews/review-prompt";
-import { eventWhenLine, momentText } from "@/wallet/format.ts";
+import { eventWhenLines, momentText } from "@/wallet/format.ts";
 import { groupByDate, splitTickets, stateKey, type WalletEntry } from "@/wallet/model.ts";
 import type { Wallet } from "@/wallet/use-wallet.ts";
 
@@ -94,9 +95,7 @@ export function TicketsSection({ wallet, past }: { wallet: Wallet; past: boolean
                 <Text role="title2" accessibilityRole="header">
                   {event.title}
                 </Text>
-                <Text role="label" tone="muted">
-                  {eventWhenLine(event, display)}
-                </Text>
+                <DualLine value={eventWhenLines(event, display)} role="label" />
                 <View style={{ marginHorizontal: -space[4] }}>
                   {group.map((e, k) => (
                     <View key={e.ticket.id}>

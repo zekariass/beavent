@@ -163,6 +163,8 @@ function Picker({ appointment }: { appointment: Appointment }) {
     key: string;
     slots: Schemas["AvailabilitySlot"][];
   } | null>(null);
+  // The last day that can be booked online (`bookableUntil`): later weeks are not offered.
+  const [until, setUntil] = useState<string | undefined>(undefined);
   const [timesError, setTimesError] = useState<"error" | "offline" | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const [taken, setTaken] = useState<string | null>(null);
@@ -184,6 +186,7 @@ function Picker({ appointment }: { appointment: Appointment }) {
         if (cancelled) return;
         if (data) {
           setTimesError(null);
+          setUntil(data.bookableUntil);
           setLoaded({ key: question, slots: data.slots });
         } else setTimesError("error");
       })
@@ -333,6 +336,7 @@ function Picker({ appointment }: { appointment: Appointment }) {
             variant="tertiary"
             size="sm"
             label={`${t("booking.time.laterWeek")} ›`}
+            disabled={!!until && addDays(weekStart, 7) > until}
             onPress={() => {
               setWeekStart(addDays(weekStart, 7));
               setDay(null);

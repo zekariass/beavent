@@ -73,8 +73,9 @@ export function TakenSheet({
                       localDateOf(s.start, timeZone) === localDateOf(taken, timeZone)
                         ? formatDualTime(s.start, prefs, { short: true })
                         : {
-                            primary: `${formatDualDate(s.start, prefs, { weekday: true }).primary}, ${formatDualTime(s.start, prefs, { short: true }).primary}`,
-                            secondary: formatDualTime(s.start, prefs, { short: true }).secondary,
+                            // Another day: both calendars' dates and both clocks' times (DD7).
+                            primary: `${formatDualDate(s.start, prefs, { weekday: true, year: false }).primary}, ${formatDualTime(s.start, prefs, { short: true }).primary}`,
+                            secondary: `${formatDualDate(s.start, prefs, { year: false }).secondary}, ${formatDualTime(s.start, prefs, { short: true }).secondary}`,
                           }
                     }
                     onPress={() => onPick(s.start)}

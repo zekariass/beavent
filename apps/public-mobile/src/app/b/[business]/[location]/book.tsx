@@ -159,6 +159,8 @@ function Flow({ venue }: { venue: Venue }) {
     key: string;
     slots: Schemas["AvailabilitySlot"][];
   } | null>(null);
+  // The last day that can be booked online (`bookableUntil` of the availability answer): the calendar offers no later day.
+  const [until, setUntil] = useState<string | undefined>(undefined);
   const [chosen, setChosen] = useState<string | null>(null);
   // The time somebody else booked first (ST8): the sheet offers the closest free ones.
   const [taken, setTaken] = useState<string | null>(null);
@@ -179,8 +181,10 @@ function Flow({ venue }: { venue: Venue }) {
       })
       .then(({ data }) => {
         if (cancelled) return;
-        if (data) setLoaded({ key: question, slots: data.slots });
-        else setError(t("booking.error"));
+        if (data) {
+          setUntil(data.bookableUntil);
+          setLoaded({ key: question, slots: data.slots });
+        } else setError(t("booking.error"));
       })
       .catch(() => !cancelled && setError(t("booking.error")));
     return () => {
@@ -605,7 +609,7 @@ function Flow({ venue }: { venue: Venue }) {
                 <Text role="body" tone="muted">
                   {withTimes.size === 0 ? t("booking.time.noneThisWeek") : t("booking.time.none")}
                 </Text>
-                {withTimes.size === 0 ? (
+                {withTimes.size === 0 && (!until || addDays(weekStart, 7) <= until) ? (
                   <Button
                     flush
                     variant="tertiary"
@@ -652,6 +656,7 @@ function Flow({ venue }: { venue: Venue }) {
                 title={t("nav.calendar")}
                 value={day}
                 min={firstDay}
+                max={until}
                 onClose={() => setCalendarOpen(false)}
                 onPick={(date) => {
                   setWeekStart(date);
