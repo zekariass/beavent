@@ -63,7 +63,7 @@ export function VendorFilters({
       role="group"
       aria-label={t("vendorsWeb.filter.label")}
       aria-busy={pending}
-      className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0"
+      className="flex flex-wrap items-center gap-2"
     >
       <label className={`${chip} gap-2 ${filters.date ? chipOn : chipOff}`}>
         <span className="text-fg-muted">{t("eventServices.filter.date")}</span>

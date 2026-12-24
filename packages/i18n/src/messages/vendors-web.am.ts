@@ -49,17 +49,16 @@ export const vendorsWebAm: Catalogue = {
   "vendorsWeb.request.sentBody": "ዋጋ እንደደረሰ በመልእክት እናሳውቅዎታለን።",
   "vendorsWeb.request.quotes": "የሚመርጧቸው ዋጋዎች",
   "vendorsWeb.request.others": "ሌሎች አቅራቢዎች",
+  "vendorsWeb.request.asked": "የጠየቋቸው አቅራቢዎች",
   "vendorsWeb.request.budget": "በጀት {amount}",
   "vendorsWeb.request.vendorPage": "የአቅራቢውን ገጽ ይመልከቱ",
   "vendorsWeb.request.addTitle": "ተጨማሪ አቅራቢዎችን ይጠይቁ",
-  "vendorsWeb.request.addSend":
-    "{count, plural, one {ሌላ # አቅራቢ ጠይቅ} other {ሌሎች # አቅራቢዎችን ጠይቅ}}",
+  "vendorsWeb.request.addSend": "{count, plural, one {ሌላ # አቅራቢ ጠይቅ} other {ሌሎች # አቅራቢዎችን ጠይቅ}}",
   "vendorsWeb.request.addDone":
     "{count, plural, one {ጥያቄው ለሌላ # አቅራቢ ተልኳል} other {ጥያቄው ለሌሎች # አቅራቢዎች ተልኳል}}",
   "vendorsWeb.request.addFull": "ይህ ጥያቄ መላክ ወደሚቻልበት ከፍተኛ የአቅራቢዎች ብዛት ደርሷል።",
   "vendorsWeb.request.accepting": "ወደ ክፍያ ገጹ እየወሰድንዎት ነው…",
-  "vendorsWeb.request.acceptNote":
-    "ቅድሚያ ክፍያውን በክፍያ ገጹ ላይ ይከፍላሉ። በሚከፍሉበት ጊዜ ቀኑ ለእርስዎ ተይዞ ይቆያል።",
+  "vendorsWeb.request.acceptNote": "ቅድሚያ ክፍያውን በክፍያ ገጹ ላይ ይከፍላሉ። በሚከፍሉበት ጊዜ ቀኑ ለእርስዎ ተይዞ ይቆያል።",
 
   // A booking and its payment page.
   "vendorsWeb.booking.copyLink": "ሊንኩን ቅዳ",

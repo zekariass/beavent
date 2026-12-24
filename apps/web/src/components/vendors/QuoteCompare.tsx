@@ -140,7 +140,7 @@ export function QuoteCompare({
           ) : null}
         </section>
 
-        {sent ? (
+        {sent && request.status === "OPEN" ? (
           <Notice tone="success">
             <span className="bv-type-body-strong">
               {t("eventServices.ask.sent", { count: sent })}
@@ -271,7 +271,9 @@ export function QuoteCompare({
 
         {others.length > 0 ? (
           <section className="flex flex-col gap-2">
-            <h2 className="bv-type-title2 text-fg">{t("vendorsWeb.request.others")}</h2>
+            <h2 className="bv-type-title2 text-fg">
+              {t(quotes.length > 0 ? "vendorsWeb.request.others" : "vendorsWeb.request.asked")}
+            </h2>
             <ul className="divide-y divide-border border-y border-border">
               {others.map(({ vendor, state }) => {
                 const sub =

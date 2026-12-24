@@ -49,6 +49,7 @@ export const vendorsWebEn = {
   "vendorsWeb.request.sentBody": "We message you as soon as a quote arrives.",
   "vendorsWeb.request.quotes": "Quotes to choose from",
   "vendorsWeb.request.others": "Other vendors",
+  "vendorsWeb.request.asked": "Vendors asked",
   "vendorsWeb.request.budget": "Budget {amount}",
   "vendorsWeb.request.vendorPage": "See the vendor's page",
   "vendorsWeb.request.addTitle": "Ask more vendors",
