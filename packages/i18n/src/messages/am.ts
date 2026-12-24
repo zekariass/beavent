@@ -556,6 +556,7 @@ export const am: Catalogue = {
   "mobile.walkIn.starts": "የሚጀምረው {time}",
   "business.createOnWeb": "በድር ንግድ ይመዝግቡ",
   "account.business.row": "ቢቨንት ለንግድ",
+  "account.business.subtitle": "ድረ ገጹን ይከፍታል",
   "account.bookings.upcoming": "የሚመጡ",
   "account.bookings.past": "ያለፉ",
   "account.bookings.emptyUpcoming": "የሚመጣ ቀጠሮ የለም",

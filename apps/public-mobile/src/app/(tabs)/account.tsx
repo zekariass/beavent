@@ -167,6 +167,7 @@ export default function AccountScreen() {
           {/* Business tools live in the separate Beavent Business app; the web console is the way in from here. */}
           <ListRow
             title={t("account.business.row")}
+            subtitle={t("account.business.subtitle")}
             chevron
             onPress={() => void openWeb("/business")}
           />
