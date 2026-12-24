@@ -59,4 +59,27 @@ export function Notice({
   );
 }
 
+const chipTones = {
+  danger: "bg-danger-subtle text-fg",
+  warning: "bg-warning-subtle text-fg",
+  neutral: "bg-surface text-fg-muted",
+} as const;
+
+/** A short state of a thing ("Sold out", "Only 8 left") beside its name: the words say it, the fill only helps. */
+export function StatusChip({
+  tone,
+  children,
+}: {
+  tone: keyof typeof chipTones;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className={`bv-type-caption inline-flex items-center rounded-full px-2.5 py-0.5 ${chipTones[tone]}`}
+    >
+      {children}
+    </span>
+  );
+}
+
 export const bar = "rounded-lg bg-surface motion-safe:animate-pulse";

@@ -11,6 +11,7 @@ import { PhoneSignIn } from "@/components/customer/PhoneSignIn";
 import { ClaimGuestOrders } from "@/components/events/ClaimGuestOrders";
 import {
   Notice,
+  StatusChip,
   bar,
   inputClass,
   primaryClass,
@@ -649,21 +650,25 @@ export function TicketPicker({
                   : t(x.pricing === "DONATION" ? "event.ticket.donation" : "event.ticket.pwyw", {
                       price: price(x.minPriceMinor ?? 0, x.currency, language),
                     });
-            const status =
+            // What the ticket's state is, as a chip beside its name (the words carry it: colour is only a help).
+            const chip: { text: string; tone: "warning" | "danger" | "neutral" } | null =
               x.state === "SOLD_OUT"
-                ? t("event.ticket.soldOut")
+                ? { text: t("event.ticket.soldOut"), tone: "danger" }
                 : x.state === "ENDED"
-                  ? t("event.ticket.ended")
+                  ? { text: t("event.ticket.ended"), tone: "neutral" }
                   : x.state === "PAUSED"
-                    ? t("event.ticket.paused")
+                    ? { text: t("event.ticket.paused"), tone: "neutral" }
                     : x.state === "NOT_YET"
-                      ? x.salesStartAt
-                        ? t("event.ticket.notYet", {
-                            time: eventStartText(x.salesStartAt, zone, language),
-                          })
-                        : t("event.ticket.notYetPlain")
+                      ? {
+                          text: x.salesStartAt
+                            ? t("event.ticket.notYet", {
+                                time: eventStartText(x.salesStartAt, zone, language),
+                              })
+                            : t("event.ticket.notYetPlain"),
+                          tone: "neutral",
+                        }
                       : x.left !== undefined && x.left <= 10
-                        ? t("event.ticket.left", { count: x.left })
+                        ? { text: t("event.ticket.left", { count: x.left }), tone: "warning" }
                         : null;
             const can = sellable(x);
             const dim = !can;
@@ -675,11 +680,14 @@ export function TicketPicker({
               <li key={x.id} className="flex flex-col gap-2 py-4">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span
-                      id={`tt-${x.id}`}
-                      className={`bv-type-body font-semibold ${dim ? "text-fg-muted" : "text-fg"}`}
-                    >
-                      {label}
+                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span
+                        id={`tt-${x.id}`}
+                        className={`bv-type-body font-semibold ${dim ? "text-fg-muted" : "text-fg"}`}
+                      >
+                        {label}
+                      </span>
+                      {chip ? <StatusChip tone={chip.tone}>{chip.text}</StatusChip> : null}
                     </span>
                     <span
                       className={`bv-type-body bv-numeric font-semibold ${dim ? "text-fg-muted" : "text-fg"}`}
@@ -703,7 +711,6 @@ export function TicketPicker({
                         x.validity === "ALL_OCCURRENCES" && x.datesCovered !== undefined
                           ? t("event.ticket.pass", { count: x.datesCovered })
                           : null,
-                        status,
                         x.admissionsPerUnit > 1
                           ? t("event.ticket.admits", { count: x.admissionsPerUnit })
                           : null,

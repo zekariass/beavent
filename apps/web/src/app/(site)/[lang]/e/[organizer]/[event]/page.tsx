@@ -7,7 +7,11 @@ import { dualClock, eventStartText, patternText } from "@beavent/venue";
 import { zoned } from "@beavent/calendar";
 import { Icon, type IconName } from "@/components/Icon";
 import { SiteHeader } from "@/components/SiteHeader";
+import { EventMap } from "@/components/events/EventMap";
+import { ReadMore } from "@/components/events/ReadMore";
 import { TicketPicker } from "@/components/events/TicketPicker";
+import { EventReviewsSection } from "@/components/reviews/EventReviewsSection";
+import { RatingInline } from "@/components/reviews/Stars";
 import { customerApi } from "@/lib/customer/session";
 import {
   eventText,
@@ -17,6 +21,7 @@ import {
   loadQuestions,
   loadTickets,
 } from "@/lib/events";
+import { loadEventReviews } from "@/lib/event-reviews-actions";
 import { guestOrderIds } from "@/lib/events/orders";
 import { routeLanguage, translator } from "@/lib/i18n";
 
@@ -68,6 +73,7 @@ export default async function EventPage({ params, searchParams }: Props) {
   const me = api ? (await api.GET("/v1/me")).data : undefined;
   const signedInAs = me ? me.firstName?.trim() || me.displayName?.trim() || me.phone || null : null;
   const guestOrders = await guestOrderIds();
+  const reviews = await loadEventReviews(language, organizer, event);
   const text = eventText(e.translations, language, e.sourceLanguage);
   const zone = e.schedule?.timezone ?? "Africa/Addis_Ababa";
   const schedule = e.schedule;
@@ -88,13 +94,17 @@ export default async function EventPage({ params, searchParams }: Props) {
         return `${c.primary} (${c.secondary})`;
       })()
     : null;
-  const paragraphs = (text?.description ?? "").split(/\n{2,}/).filter(Boolean);
+  const description = (text?.description ?? "").trim();
   const place = e.place;
   const area = place ? pick(place.area, language) : "";
-  const map =
+  const pin =
     place?.latitude !== undefined && place?.longitude !== undefined
-      ? `https://www.openstreetmap.org/?mlat=${place.latitude}&mlon=${place.longitude}#map=17/${place.latitude}/${place.longitude}`
+      ? { latitude: place.latitude, longitude: place.longitude }
       : null;
+  // Directions open the maps app or Google Maps on the venue's pin (the same address the phone app uses).
+  const directions = pin
+    ? `https://www.google.com/maps/dir/?api=1&destination=${pin.latitude},${pin.longitude}`
+    : null;
   const klass = e.classInfo ?? undefined;
   const classDates = new Map((klass?.dates ?? []).map((d) => [d.occurrenceId, d]));
   const faqs = e.content.faqs ?? [];
@@ -191,6 +201,20 @@ export default async function EventPage({ params, searchParams }: Props) {
             {" · "}
             {pick(e.category, language)}
           </p>
+          {e.organizer.pastEvents || e.organizer.rating !== undefined ? (
+            <p className="bv-type-label flex flex-wrap items-center gap-x-3 gap-y-1 text-fg-muted">
+              {e.organizer.pastEvents ? (
+                <span>{t("event.organizer.pastEvents", { count: e.organizer.pastEvents })}</span>
+              ) : null}
+              {e.organizer.rating !== undefined ? (
+                <RatingInline
+                  average={e.organizer.rating}
+                  count={e.organizer.ratingCount ?? 0}
+                  language={language}
+                />
+              ) : null}
+            </p>
+          ) : null}
           {cohosts.length > 0 ? (
             <p className="bv-type-label text-fg-muted">
               {t("event.hostedWith")}{" "}
@@ -263,14 +287,14 @@ export default async function EventPage({ params, searchParams }: Props) {
                       <span className="bv-type-label text-fg-muted">
                         {[place.addressLine, area || place.city].filter(Boolean).join(" · ")}
                       </span>
-                      {map ? (
+                      {directions ? (
                         <a
-                          href={map}
+                          href={directions}
                           target="_blank"
-                          rel="noreferrer"
-                          className="bv-type-label inline-flex min-h-12 items-center self-start text-primary hover:text-primary-pressed"
+                          rel="noreferrer noopener"
+                          className="bv-type-label inline-flex min-h-12 items-center self-start text-primary underline underline-offset-4 hover:text-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
                         >
-                          {t("event.map")}
+                          {t("venue.directions")}
                         </a>
                       ) : null}
                     </>
@@ -301,6 +325,15 @@ export default async function EventPage({ params, searchParams }: Props) {
               )
             : null}
         </dl>
+
+        {pin && place ? (
+          <EventMap
+            language={language}
+            latitude={pin.latitude}
+            longitude={pin.longitude}
+            label={t("event.map.label", { place: place.name })}
+          />
+        ) : null}
 
         {tickets && (tickets.items.length > 0 || e.status === "PUBLISHED") ? (
           <TicketPicker
@@ -376,14 +409,12 @@ export default async function EventPage({ params, searchParams }: Props) {
           </section>
         ) : null}
 
-        {paragraphs.length > 0 || highlights.length > 0 ? (
+        {description || highlights.length > 0 ? (
           <section className="flex flex-col gap-3">
             <h2 className="bv-type-title1 text-fg">{t("event.about")}</h2>
-            {paragraphs.map((p, i) => (
-              <p key={i} className="bv-type-body max-w-prose whitespace-pre-line text-fg">
-                {p}
-              </p>
-            ))}
+            {description ? (
+              <ReadMore text={description} more={t("event.readMore")} less={t("event.readLess")} />
+            ) : null}
             {highlights.length > 0 ? (
               <ul className="flex max-w-prose list-disc flex-col gap-1 ps-5">
                 {highlights.map((h, i) => (
@@ -447,6 +478,17 @@ export default async function EventPage({ params, searchParams }: Props) {
               ))}
             </div>
           </section>
+        ) : null}
+
+        {reviews ? (
+          <EventReviewsSection
+            page={reviews}
+            language={language}
+            organizer={organizer}
+            event={event}
+            organizerName={e.organizer.name}
+            signedIn={me !== undefined}
+          />
         ) : null}
 
         <section className="flex flex-col gap-2">
