@@ -5,8 +5,8 @@ import type { Catalogue } from "./en.ts";
 export const privacyAm: Catalogue = {
   "yourData.title": "የእርስዎ መረጃ",
   "yourData.row": "የእርስዎ መረጃ",
-  "yourData.row.subtitle": "መለያዎን ያውርዱ፣ ለጊዜው ያቁሙ ወይም ይሰርዙ",
-  "yourData.row.web": "መለያዎን ያውርዱ፣ ለጊዜው ያቁሙ ወይም ይሰርዙ። ድረ ገጹን ይከፍታል።",
+  "yourData.row.subtitle": "መረጃዎን ያውርዱ፣ መለያዎን ለጊዜው ያቁሙ ወይም ይሰርዙ",
+  "yourData.row.web": "መረጃዎን ያውርዱ፣ መለያዎን ለጊዜው ያቁሙ ወይም ይሰርዙ። ድረ ገጹን ይከፍታል።",
   "yourData.intro": "ቢቨንት ስለ እርስዎ የያዘውን መረጃ ቅጂ ያውርዱ፣ መለያዎን ለጊዜው ያቁሙ ወይም ይሰርዙት።",
   "yourData.signedOut": "መረጃዎን ለማውረድ፣ መለያዎን ለማቆም ወይም ለመሰረዝ ይግቡ።",
   "yourData.error": "ይህን ገጽ መጫን አልቻልንም።",
