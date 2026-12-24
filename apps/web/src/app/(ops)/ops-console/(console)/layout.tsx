@@ -44,6 +44,12 @@ const sections: {
   { href: "/reconciliation", label: "admin.nav.reconciliation" },
   { href: "/provider", label: "admin.nav.provider" },
   { href: "/people", label: "admin.nav.people", any: ["admin.users.manage", "admin.support"] },
+  {
+    href: "/privacy",
+    label: "admin.privacy.nav",
+    any: ["admin.users.manage", "admin.support"],
+    child: true,
+  },
   { href: "/staff", label: "admin.nav.staff", superAdmin: true },
   { href: "/audit", label: "admin.nav.audit" },
   { href: "/flags", label: "admin.nav.flags" },
