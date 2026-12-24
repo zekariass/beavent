@@ -4539,7 +4539,7 @@ export interface paths {
         put?: never;
         /**
          * Exchange a pairing code for a device credential
-         * @description Public: the code is the proof. It works once, within a few minutes of being shown. The answer carries the credential, shown once (only its hash is kept), valid until a day after the last date ends and never longer than 90 days. `404` for a code that is wrong, used or expired; `429` after too many tries from one address. A phone that already holds a credential of the same organization gets this one instead.
+         * @description Public: the code is the proof. It works once, within a few minutes of being shown. The answer carries the credential, shown once (only its hash is kept), valid until a day after the last date ends and never longer than 90 days. `404` for a code that is wrong, used or expired; `429` after too many tries from one address. A phone that already holds a credential of the same organization gets this one instead. If the answer was lost, the same installation (`installationId`) may send the same code again for 10 minutes after it was used: it gets a fresh credential and the one it may never have received stops working. Any other installation gets `404`.
          */
         post: operations["pairDoorDevice"];
         delete?: never;

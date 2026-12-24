@@ -15,6 +15,7 @@ function setup(opts: { allowReentry?: boolean; deviceDate?: boolean; starts?: nu
   const server = new FakeServer(start, new Date(start.getTime() + 4 * HOUR), opts.allowReentry);
   if (opts.deviceDate) server.deviceOccurrenceId = server.occurrenceId;
   const storage = memoryStorage();
+  const waited: number[] = [];
   const engine = () =>
     new DoorEngine({
       api: server.api(),
@@ -22,8 +23,11 @@ function setup(opts: { allowReentry?: boolean; deviceDate?: boolean; starts?: nu
       now: () => Date.now(),
       newId: () => randomUUID(),
       platform: "ANDROID",
+      sleep: async (ms: number) => {
+        waited.push(ms);
+      },
     });
-  return { server, storage, engine };
+  return { server, storage, engine, waited };
 }
 
 const outcome = (attempt: ScanAttempt) => {
@@ -72,6 +76,44 @@ describe("pairing", () => {
     assert.deepEqual(await door.pair("ABCD-2345"), { ok: false, error: "network" });
     server.failWith = new DoorApiError("rateLimited", 429);
     assert.deepEqual(await door.pair("ABCD-2345"), { ok: false, error: "rateLimited" });
+  });
+
+  test("a pairing whose answer was lost is tried again with the same code and installation", async () => {
+    const { server, engine, waited } = setup();
+    server.losePairAnswers = 2;
+    const door = engine();
+    await door.start();
+    assert.deepEqual(await door.pair("ABCD-2345"), { ok: true });
+    assert.equal(door.getSnapshot().phase, "paired");
+    assert.equal(server.pairCalls.length, 3);
+    assert.equal(new Set(server.pairCalls.map((c) => c.code)).size, 1);
+    assert.equal(new Set(server.pairCalls.map((c) => c.installationId)).size, 1);
+    assert.deepEqual(waited, [1_000, 3_000]);
+  });
+
+  test("after a few tries with no answer it says so, and a later try with the same code still works", async () => {
+    const { server, engine, waited } = setup();
+    server.online = false;
+    const door = engine();
+    await door.start();
+    assert.deepEqual(await door.pair("ABCD-2345"), { ok: false, error: "network" });
+    assert.equal(server.pairCalls.length, 3);
+    assert.deepEqual(waited, [1_000, 3_000]);
+    server.online = true;
+    assert.deepEqual(await door.pair("ABCD-2345"), { ok: true });
+    // Every try came from the same installation, so the server can hand the same phone a fresh credential.
+    assert.equal(new Set(server.pairCalls.map((c) => c.installationId)).size, 1);
+  });
+
+  test("a wrong code or too many tries is not tried again", async () => {
+    const { server, engine, waited } = setup();
+    const door = engine();
+    await door.start();
+    assert.deepEqual(await door.pair("WRONG-000"), { ok: false, error: "invalid" });
+    server.failWith = new DoorApiError("rateLimited", 429);
+    assert.deepEqual(await door.pair("ABCD-2345"), { ok: false, error: "rateLimited" });
+    assert.equal(server.pairCalls.length, 2);
+    assert.deepEqual(waited, []);
   });
 
   test("a revoked device goes back to pairing and keeps its waiting scans", async () => {

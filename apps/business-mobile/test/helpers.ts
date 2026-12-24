@@ -73,6 +73,10 @@ export class FakeServer {
   offlineEnabled = true;
   deviceOccurrenceId?: string;
   failWith?: DoorApiError;
+  /** Every pairing request the phone sent. */
+  pairCalls: { code: string; installationId: string }[] = [];
+  /** How many pairing answers to lose after the server has paired the phone. */
+  losePairAnswers = 0;
 
   constructor(startsAt: Date, endsAt: Date, allowReentry = false) {
     const raw = Buffer.from(this.publicKey.export({ format: "jwk" }).x!, "base64url");
@@ -216,8 +220,14 @@ export class FakeServer {
   api(): DoorApi {
     return {
       pair: async (body) => {
+        this.pairCalls.push({ code: body.code, installationId: body.installationId });
         this.guard();
         if (body.code !== "ABCD-2345") throw new DoorApiError("notFound", 404);
+        if (this.losePairAnswers > 0) {
+          // Paired on the server, but the answer never reaches the phone.
+          this.losePairAnswers--;
+          throw new DoorApiError("network");
+        }
         return {
           device: this.device(),
           credential: "bvd_test",
