@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "@beavent/config": "*",
-    "typescript": "^7",
-    "@types/node": "^26.6.11"
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
   }
 }
