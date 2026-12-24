@@ -1,5 +1,5 @@
 import { expect as baseExpect, test, type Page } from "@playwright/test";
-import { api, deskBook, seedSalon, type SeededSalon } from "../tests/seed.ts";
+import { api, deskBook, seedSalon, stepUpToken, type SeededSalon } from "../tests/seed.ts";
 import { moderatorToken } from "../tests/events-support.ts";
 import { codeCount, codeFor } from "../tests/support.ts";
 
@@ -160,7 +160,7 @@ test("classes · the class step, a clash, a substitute and the public page, both
     "POST",
     `${base}/${live.id}/cancel`,
     { occurrenceId: view.dates[4].occurrenceId, reason: "The studio is closed." },
-    salon.token,
+    await stepUpToken(salon.phone, salon.token),
   );
   const organizer = salon.orgSlug;
 

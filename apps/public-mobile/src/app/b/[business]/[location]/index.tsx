@@ -212,7 +212,7 @@ function VenueContent({ venue }: { venue: Venue }) {
               />
             ) : (
               <View
-                accessibilityElementsHidden
+                aria-hidden
                 style={{
                   width: "100%",
                   height: heroHeight,
@@ -460,7 +460,7 @@ function VenueContent({ venue }: { venue: Venue }) {
                           />
                         ) : (
                           <View
-                            accessibilityElementsHidden
+                            aria-hidden
                             style={{
                               width: 64,
                               height: 64,

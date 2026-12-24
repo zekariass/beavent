@@ -11,7 +11,7 @@ import {
 import { DatePill, Text, TimeSlot, useApp } from "@beavent/native";
 import { layout, space } from "@beavent/ui";
 import { addDays, calendarLanguage, partOfDay, todayIn } from "@beavent/venue";
-import { ScrollView, View } from "react-native";
+import { ScrollView, View, useWindowDimensions } from "react-native";
 
 /**
  * The time step shared by booking (S-08) and rescheduling (S-12) in the app: a strip of seven days with the reader's
@@ -79,6 +79,49 @@ export function DayStrip({
   );
 }
 
+/** The slots of a day in an even grid that fills the width: three columns (two at large font sizes), as in Figma M-BK-02. */
+function SlotRows({
+  slots,
+  timeZone,
+  chosen,
+  onChoose,
+}: {
+  slots: Schemas["AvailabilitySlot"][];
+  timeZone: string;
+  chosen: string | null;
+  onChoose: (start: string) => void;
+}) {
+  const { language } = useApp();
+  const { fontScale } = useWindowDimensions();
+  const columns = fontScale > 1.3 ? 2 : 3;
+  const prefs = defaultDisplayPreferences(calendarLanguage(language), timeZone);
+  const rows: Schemas["AvailabilitySlot"][][] = [];
+  for (let i = 0; i < slots.length; i += columns) rows.push(slots.slice(i, i + columns));
+  return (
+    <View style={{ gap: space[2] }}>
+      {rows.map((row) => (
+        <View key={row[0]!.start} style={{ flexDirection: "row", gap: space[2] }}>
+          {Array.from({ length: columns }, (_, column) => {
+            const s = row[column];
+            return (
+              <View key={column} style={{ flex: 1 }}>
+                {s ? (
+                  <TimeSlot
+                    fill
+                    value={formatDualTime(s.start, prefs)}
+                    selected={chosen === s.start}
+                    onPress={() => onChoose(s.start)}
+                  />
+                ) : null}
+              </View>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function TimeGrid({
   slots,
   timeZone,
@@ -90,8 +133,7 @@ export function TimeGrid({
   chosen: string | null;
   onChoose: (start: string) => void;
 }) {
-  const { language, t } = useApp();
-  const prefs = defaultDisplayPreferences(calendarLanguage(language), timeZone);
+  const { t } = useApp();
   return (
     <View style={{ gap: space[5] }}>
       {(["morning", "afternoon", "evening"] as const).map((period) => {
@@ -102,16 +144,7 @@ export function TimeGrid({
             <Text role="title2" accessibilityRole="header">
               {t(`booking.time.${period}`)}
             </Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-              {inPeriod.map((s) => (
-                <TimeSlot
-                  key={s.start}
-                  value={formatDualTime(s.start, prefs)}
-                  selected={chosen === s.start}
-                  onPress={() => onChoose(s.start)}
-                />
-              ))}
-            </View>
+            <SlotRows slots={inPeriod} timeZone={timeZone} chosen={chosen} onChoose={onChoose} />
           </View>
         );
       })}

@@ -210,7 +210,7 @@ function SaleForm({
         {error ? <Banner tone="danger">{error}</Banner> : null}
         {sale.canCancel ? (
           <View style={{ alignItems: "flex-start" }}>
-            <Button variant="destructiveTertiary" label={t("sell.cancel")} onPress={cancel} />
+            <Button flush variant="destructiveTertiary" label={t("sell.cancel")} onPress={cancel} />
           </View>
         ) : null}
       </ScreenScroll>

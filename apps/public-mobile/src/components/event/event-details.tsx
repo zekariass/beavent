@@ -123,14 +123,21 @@ export function EventDetails({
       ) : null}
 
       <Section title={t("event.good")}>
-        <View style={{ gap: space[2] }}>
-          {event.settings.minAge ? (
-            <Text role="body">{t("event.minAge", { age: event.settings.minAge })}</Text>
-          ) : null}
-          {refund ? <Text role="body">{refund}</Text> : null}
-          <Text role="body">
-            {t("event.maxPerOrder", { count: event.settings.maxTicketsPerOrder })}
-          </Text>
+        <View>
+          {[
+            event.settings.minAge ? t("event.minAge", { age: event.settings.minAge }) : null,
+            refund || null,
+            t("event.maxPerOrder", { count: event.settings.maxTicketsPerOrder }),
+          ]
+            .filter((line): line is string => !!line)
+            .map((line, i) => (
+              <View key={i}>
+                {i > 0 ? <Divider inset={0} /> : null}
+                <View style={{ paddingVertical: space[3] }}>
+                  <Text role="body">{line}</Text>
+                </View>
+              </View>
+            ))}
         </View>
       </Section>
 

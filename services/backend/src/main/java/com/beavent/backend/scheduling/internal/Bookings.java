@@ -1612,14 +1612,17 @@ class Bookings {
         if (who.customerId() != null) {
             return dsl.select(CUSTOMERS.ID)
                     .from(CUSTOMERS)
-                    .where(CUSTOMERS.ID.eq(who.customerId()), CUSTOMERS.STATUS.eq("ACTIVE"))
+                    .where(CUSTOMERS.ORG_ID.eq(orgId), CUSTOMERS.ID.eq(who.customerId()), CUSTOMERS.STATUS.eq("ACTIVE"))
                     .fetchOptional(CUSTOMERS.ID)
                     .orElseThrow(() -> new ApiException(ProblemCode.REFERENCE_NOT_FOUND, "There is no such customer."));
         }
         if (who.phone() != null) {
             UUID known = dsl.select(CUSTOMERS.ID)
                     .from(CUSTOMERS)
-                    .where(CUSTOMERS.PHONE_E164.eq(who.phone()), CUSTOMERS.STATUS.eq("ACTIVE"))
+                    .where(
+                            CUSTOMERS.ORG_ID.eq(orgId),
+                            CUSTOMERS.PHONE_E164.eq(who.phone()),
+                            CUSTOMERS.STATUS.eq("ACTIVE"))
                     .orderBy(CUSTOMERS.FIRST_SEEN_AT)
                     .limit(1)
                     .fetchOne(CUSTOMERS.ID);
@@ -1938,9 +1941,12 @@ class Bookings {
      * phone (now linked to their account), or a new one.
      */
     UUID customer(UUID orgId, People.Person person) {
+        // This business's record only: a person's own records at other businesses are visible to them (consumer
+        // self-access)
+        // and must not be mistaken for it.
         UUID existing = dsl.select(CUSTOMERS.ID)
                 .from(CUSTOMERS)
-                .where(CUSTOMERS.USER_ID.eq(person.userId()), CUSTOMERS.STATUS.eq("ACTIVE"))
+                .where(CUSTOMERS.ORG_ID.eq(orgId), CUSTOMERS.USER_ID.eq(person.userId()), CUSTOMERS.STATUS.eq("ACTIVE"))
                 .fetchOne(CUSTOMERS.ID);
         if (existing != null) {
             return notBlocked(existing);
@@ -1949,6 +1955,7 @@ class Bookings {
             UUID walkIn = dsl.select(CUSTOMERS.ID)
                     .from(CUSTOMERS)
                     .where(
+                            CUSTOMERS.ORG_ID.eq(orgId),
                             CUSTOMERS.PHONE_E164.eq(person.phone()),
                             CUSTOMERS.USER_ID.isNull(),
                             CUSTOMERS.STATUS.eq("ACTIVE"))

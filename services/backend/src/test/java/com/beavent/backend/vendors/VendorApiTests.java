@@ -391,6 +391,26 @@ class VendorApiTests extends ApiTestSupport {
     }
 
     @Test
+    void aPersonWithARecordAtAnotherBusinessCanAcceptAQuote() throws Exception {
+        Vendor v = vendor("Elsewhere Catering", 2);
+        Person customer = newPerson();
+        // They booked a salon before: that record is theirs to see, but it is not a record at the vendor.
+        Salon salon = newSalon("Somewhere Else");
+        system.execute(
+                "insert into crm.customers (org_id, user_id, display_name, phone_e164, source)"
+                        + " select ?::uuid, id, 'Elsewhere', phone_e164, 'DIRECT_LINK' from iam.users where phone_e164 = ?",
+                salon.id(),
+                customer.phone());
+        Asked asked = ask(customer, day(30), v);
+        String bookingId = acceptAndPay(customer, quote(v, asked.requestId()));
+        assertThat(system.fetchValue(
+                        "select c.org_id::text from vendors.bookings b join commerce.orders o on o.id = b.order_id join crm.customers c on c.id = o.customer_id"
+                                + " where b.id = ?::uuid",
+                        UUID.fromString(bookingId)))
+                .isEqualTo(v.id().toString());
+    }
+
+    @Test
     void twoQuotesOfOneRequestAcceptedAtOnceBookOnlyOne() throws Exception {
         Vendor a = vendor("Bethel Catering", 3);
         Vendor b = vendor("Nahom Catering", 3);

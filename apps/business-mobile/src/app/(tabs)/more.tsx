@@ -130,8 +130,9 @@ export default function MoreScreen() {
       ) : null}
       <PreferencesRows />
       {signedIn && (
-        <View style={{ alignItems: "center" }}>
+        <View style={{ alignItems: "flex-start" }}>
           <Button
+            flush
             variant="destructiveTertiary"
             label={t("mobile.signOut")}
             onPress={() => void app.signOut()}
