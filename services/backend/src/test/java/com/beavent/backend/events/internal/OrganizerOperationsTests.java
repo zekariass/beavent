@@ -719,12 +719,15 @@ class OrganizerOperationsTests extends EventSalesTestSupport {
                         .get("startsAt")
                         .asString()))
                 .isEqualTo(newStart);
-        // The public page says the date was moved (the status stays PUBLISHED) and until when the money can be asked for.
+        // The public page says the date was moved (the status stays PUBLISHED) and until when the money can be asked
+        // for.
         var page = call(get("/v1/public/events/" + live.orgSlug() + "/" + live.slug()), null, null)
                 .body();
         assertThat(page.get("status").asString()).isEqualTo("PUBLISHED");
-        assertThat(Instant.parse(page.get("postponement").get("from").asString())).isEqualTo(before);
-        assertThat(Instant.parse(page.get("postponement").get("refundWindowEndsAt").asString()))
+        assertThat(Instant.parse(page.get("postponement").get("from").asString()))
+                .isEqualTo(before);
+        assertThat(Instant.parse(
+                        page.get("postponement").get("refundWindowEndsAt").asString()))
                 .isEqualTo(moved.refundWindowEndsAt());
 
         // Repeating is the same action; changing nothing is told to the organizer.
