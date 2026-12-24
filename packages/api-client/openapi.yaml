@@ -18384,6 +18384,9 @@ components:
           $ref: '#/components/schemas/Uuid'
         coverFileId:
           $ref: '#/components/schemas/Uuid'
+        coverAltText:
+          $ref: '#/components/schemas/LocalizedText'
+          description: What the cover picture shows, per language; empty when not given.
         websiteUrl:
           type: string
         contactEmail:
@@ -18425,6 +18428,9 @@ components:
             - string
             - 'null'
           format: uuid
+        coverAltText:
+          $ref: '#/components/schemas/LocalizedText'
+          description: 'What the cover picture shows, per language (at most 300 characters each; blanks dropped), read by screen readers on the public venue and vendor pages. Cleared when the cover is removed (`coverFileId: null`).'
         websiteUrl:
           type:
             - string
@@ -31114,6 +31120,9 @@ components:
         coverUrl:
           type: string
           format: uri
+        coverAltText:
+          $ref: '#/components/schemas/LocalizedText'
+          description: What the cover picture shows, per language, when the vendor described it.
         area:
           type: string
           description: The area the vendor works from (sub-city or city), in the reader's language when known.
@@ -31249,6 +31258,9 @@ components:
         coverUrl:
           type: string
           format: uri
+        coverAltText:
+          $ref: '#/components/schemas/LocalizedText'
+          description: What the cover picture shows, per language, when the vendor described it.
         area:
           type: string
         landmark:

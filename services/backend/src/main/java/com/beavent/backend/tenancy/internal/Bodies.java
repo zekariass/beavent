@@ -64,6 +64,7 @@ public final class Bodies {
             Map<String, String> descriptionI18n,
             UUID logoFileId,
             UUID coverFileId,
+            Map<String, String> coverAltText,
             String websiteUrl,
             String contactEmail,
             String contactPhone,

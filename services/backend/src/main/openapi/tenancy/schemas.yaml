@@ -49,6 +49,11 @@ OrganizationUpdate:
     coverFileId:
       type: [string, 'null']
       format: uuid
+    coverAltText:
+      $ref: ../common/schemas.yaml#/LocalizedText
+      description: >-
+        What the cover picture shows, per language (at most 300 characters each; blanks dropped), read by screen
+        readers on the public venue and vendor pages. Cleared when the cover is removed (`coverFileId: null`).
     websiteUrl:
       type: [string, 'null']
       format: uri
@@ -97,6 +102,9 @@ Organization:
       $ref: ../common/schemas.yaml#/Uuid
     coverFileId:
       $ref: ../common/schemas.yaml#/Uuid
+    coverAltText:
+      $ref: ../common/schemas.yaml#/LocalizedText
+      description: What the cover picture shows, per language; empty when not given.
     websiteUrl:
       type: string
     contactEmail:

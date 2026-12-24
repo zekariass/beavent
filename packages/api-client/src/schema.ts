@@ -9401,6 +9401,8 @@ export interface components {
             descriptionI18n?: components["schemas"]["LocalizedText"];
             logoFileId?: components["schemas"]["Uuid"];
             coverFileId?: components["schemas"]["Uuid"];
+            /** @description What the cover picture shows, per language; empty when not given. */
+            coverAltText?: components["schemas"]["LocalizedText"];
             websiteUrl?: string;
             contactEmail?: string;
             contactPhone?: string;
@@ -9420,6 +9422,8 @@ export interface components {
             logoFileId?: string | null;
             /** Format: uuid */
             coverFileId?: string | null;
+            /** @description What the cover picture shows, per language (at most 300 characters each; blanks dropped), read by screen readers on the public venue and vendor pages. Cleared when the cover is removed (`coverFileId: null`). */
+            coverAltText?: components["schemas"]["LocalizedText"];
             /** Format: uri */
             websiteUrl?: string | null;
             /** Format: email */
@@ -14572,6 +14576,8 @@ export interface components {
             logoUrl?: string;
             /** Format: uri */
             coverUrl?: string;
+            /** @description What the cover picture shows, per language, when the vendor described it. */
+            coverAltText?: components["schemas"]["LocalizedText"];
             /** @description The area the vendor works from (sub-city or city), in the reader's language when known. */
             area?: string;
             landmark?: string;
@@ -14627,6 +14633,8 @@ export interface components {
             logoUrl?: string;
             /** Format: uri */
             coverUrl?: string;
+            /** @description What the cover picture shows, per language, when the vendor described it. */
+            coverAltText?: components["schemas"]["LocalizedText"];
             area?: string;
             landmark?: string;
             /** @description The number to call or message the vendor on. */
