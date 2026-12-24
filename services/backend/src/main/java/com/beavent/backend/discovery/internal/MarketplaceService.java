@@ -71,7 +71,12 @@ class MarketplaceService implements Marketplace {
                                    WHERE ls.org_id = ? AND s.status = 'ACTIVE' AND s.online_booking
                                      AND EXISTS (SELECT 1 FROM catalog.service_variants v
                                                   WHERE v.service_id = s.id AND v.status = 'ACTIVE'))
-                                """, orgId).fetchOne(0, Boolean.class);
+                                -- An event vendor (docs/11) is found for its packages, not for a bookable service.
+                                OR EXISTS (
+                                  SELECT 1 FROM vendors.profiles p
+                                    JOIN vendors.packages k ON k.org_id = p.org_id AND k.status = 'ACTIVE'
+                                   WHERE p.org_id = ?)
+                                """, orgId, orgId).fetchOne(0, Boolean.class);
         return List.of(new Requirement("LOCATION", location), new Requirement("SERVICE", service));
     }
 
