@@ -677,6 +677,11 @@ export function inboxWebPath(target: InboxTarget | undefined, language: Language
       return target.id ? `${base}/tickets/order/${target.id}` : null;
     case "TICKET_OFFER":
       return target.id ? `${base}/tickets/transfer/${target.id}` : null;
+    // Event services: the request with its quotes, and the booking.
+    case "VENDOR_REQUEST":
+      return target.id ? `${base}/account/quote-requests/${target.id}` : null;
+    case "VENDOR_BOOKING":
+      return target.id ? `${base}/account/vendor-bookings/${target.id}` : null;
     default:
       return null;
   }

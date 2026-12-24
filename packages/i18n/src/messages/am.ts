@@ -4,6 +4,7 @@ import { teamInvitationsAm } from "./team-invitations.am.ts";
 import { vendorsBusinessAm } from "./vendors-business.am.ts";
 import { consoleAccessAm } from "./console-access.am.ts";
 import { vendorsConsumerAm } from "./vendors-consumer.am.ts";
+import { vendorsWebAm } from "./vendors-web.am.ts";
 import { privacyAm } from "./privacy.am.ts";
 import { webPublicAm } from "./web-public.am.ts";
 
@@ -3754,6 +3755,7 @@ export const am: Catalogue = {
   ...vendorsBusinessAm,
   ...consoleAccessAm,
   ...vendorsConsumerAm,
+  ...vendorsWebAm,
   ...sitePagesAm,
   ...privacyAm,
   ...teamInvitationsAm,

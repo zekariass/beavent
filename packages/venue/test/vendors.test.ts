@@ -29,7 +29,7 @@ import {
   type QuoteRequestVendor,
   type VendorBooking,
   type VendorPackage,
-} from "../src/vendors/model.ts";
+} from "../src/vendors.ts";
 
 // Amounts keep a no-break space after "Br" on screen; the tests compare them with an ordinary one.
 const plain = (text: string) => text.replace(/\u00a0/g, " ");
