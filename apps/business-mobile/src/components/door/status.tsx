@@ -126,6 +126,7 @@ export function DoorNotices({ withConflicts = true }: { withConflicts?: boolean 
             {`${t("door.conflicts.title", { count: door.conflicts.length })}. ${t("door.conflicts.body")}`}
           </Banner>
           <Button
+            flush
             variant="tertiary"
             label={t("door.conflicts.dismiss")}
             onPress={() => void engine.acknowledgeConflicts()}

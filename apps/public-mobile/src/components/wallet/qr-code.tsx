@@ -37,11 +37,7 @@ export function QrCode({ text, label }: { text: string; label: string }) {
         overflow: "hidden",
       }}
     >
-      <View
-        importantForAccessibility="no-hide-descendants"
-        accessibilityElementsHidden
-        style={{ marginLeft: cell * QUIET_ZONE, marginTop: cell * QUIET_ZONE }}
-      >
+      <View aria-hidden style={{ marginLeft: cell * QUIET_ZONE, marginTop: cell * QUIET_ZONE }}>
         {rows.map((runs, y) => (
           <View key={y} style={{ height: cell, width: matrix.size * cell }}>
             {runs.map(([start, length]) => (

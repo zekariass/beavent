@@ -512,7 +512,7 @@ function EventView({
                     <Button
                       variant="tertiary"
                       size="sm"
-                      label={t("event.map")}
+                      label={t("venue.directions")}
                       onPress={() => void Linking.openURL(map)}
                     />
                   ) : null}

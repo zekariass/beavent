@@ -105,7 +105,7 @@ export function DatePickerSheet({
         <View style={{ flexDirection: "row" }}>
           {WEEKDAYS[lang].map((name) => (
             <View key={name} style={{ flex: 1, alignItems: "center" }}>
-              <Text role="caption" tone="muted" accessibilityElementsHidden>
+              <Text role="caption" tone="muted" aria-hidden>
                 {[...name][0]}
               </Text>
             </View>

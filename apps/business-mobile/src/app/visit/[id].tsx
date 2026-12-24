@@ -211,6 +211,7 @@ function VisitDetail({
                   a.label === t("portal.calendar.noShow") ? "destructiveTertiary" : "tertiary"
                 }
                 label={a.label}
+                flush
                 loading={a.loading ?? false}
                 disabled={a.disabled ?? false}
                 onPress={a.onPress}

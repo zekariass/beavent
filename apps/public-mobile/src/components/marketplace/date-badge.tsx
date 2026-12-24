@@ -28,7 +28,7 @@ export function DateBadge({ startsAt, timeZone }: { startsAt: string; timeZone: 
   return (
     <View
       accessible={false}
-      importantForAccessibility="no-hide-descendants"
+      aria-hidden
       style={{
         minWidth: 48,
         alignItems: "center",

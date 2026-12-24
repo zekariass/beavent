@@ -391,13 +391,14 @@ class GiftCardService implements GiftCards, PaymentFulfilment, StoredValue {
     private UUID customerOf(UUID orgId, People.Person person) {
         UUID existing = dsl.select(CUSTOMERS.ID)
                 .from(CUSTOMERS)
-                .where(CUSTOMERS.USER_ID.eq(person.userId()), CUSTOMERS.STATUS.eq("ACTIVE"))
+                .where(CUSTOMERS.ORG_ID.eq(orgId), CUSTOMERS.USER_ID.eq(person.userId()), CUSTOMERS.STATUS.eq("ACTIVE"))
                 .fetchOne(CUSTOMERS.ID);
         if (existing != null) return existing;
         if (person.phone() != null) {
             UUID walkIn = dsl.select(CUSTOMERS.ID)
                     .from(CUSTOMERS)
                     .where(
+                            CUSTOMERS.ORG_ID.eq(orgId),
                             CUSTOMERS.PHONE_E164.eq(person.phone()),
                             CUSTOMERS.USER_ID.isNull(),
                             CUSTOMERS.STATUS.eq("ACTIVE"))
@@ -445,7 +446,10 @@ class GiftCardService implements GiftCards, PaymentFulfilment, StoredValue {
         if (!blank(phone)) {
             known = dsl.select(CUSTOMERS.ID)
                     .from(CUSTOMERS)
-                    .where(CUSTOMERS.PHONE_E164.eq(phone.strip()), CUSTOMERS.STATUS.eq("ACTIVE"))
+                    .where(
+                            CUSTOMERS.ORG_ID.eq(orgId),
+                            CUSTOMERS.PHONE_E164.eq(phone.strip()),
+                            CUSTOMERS.STATUS.eq("ACTIVE"))
                     .orderBy(CUSTOMERS.FIRST_SEEN_AT)
                     .limit(1)
                     .fetchOne(CUSTOMERS.ID);
@@ -453,7 +457,10 @@ class GiftCardService implements GiftCards, PaymentFulfilment, StoredValue {
         if (known == null && !blank(email)) {
             known = dsl.select(CUSTOMERS.ID)
                     .from(CUSTOMERS)
-                    .where(CUSTOMERS.EMAIL.eq(email.strip().toLowerCase(Locale.ROOT)), CUSTOMERS.STATUS.eq("ACTIVE"))
+                    .where(
+                            CUSTOMERS.ORG_ID.eq(orgId),
+                            CUSTOMERS.EMAIL.eq(email.strip().toLowerCase(Locale.ROOT)),
+                            CUSTOMERS.STATUS.eq("ACTIVE"))
                     .orderBy(CUSTOMERS.FIRST_SEEN_AT)
                     .limit(1)
                     .fetchOne(CUSTOMERS.ID);

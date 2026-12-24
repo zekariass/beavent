@@ -31,7 +31,7 @@ export function ProblemState({
       </Text>
       <View style={{ gap: space[2], alignItems: "flex-start", marginTop: space[1] }}>
         <Button label={retryLabel} onPress={onRetry} />
-        {alt ? <Button variant="tertiary" label={alt.label} onPress={alt.onPress} /> : null}
+        {alt ? <Button variant="tertiary" flush label={alt.label} onPress={alt.onPress} /> : null}
       </View>
       {caption ? (
         <Text role="caption" tone="subtle">

@@ -74,12 +74,28 @@ export function Badge({ status }: { status: string }) {
   );
 }
 
-/** A table: rounded outline, tinted header row, hairline dividers; the first column is the row's name. */
-export function Table({ head, children }: { head: string[]; children: ReactNode }) {
+/**
+ * A table: rounded outline, tinted header row, hairline dividers; the first column is the row's name. With `stack`, below
+ * 768 px each row becomes a block (the name, then one "label  value" line per cell, labels from the `label` of each `Cell`)
+ * instead of a wide table that has to be scrolled sideways.
+ */
+export function Table({
+  head,
+  children,
+  stack,
+}: {
+  head: string[];
+  children: ReactNode;
+  stack?: boolean;
+}) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
-      <table className="w-full text-start">
-        <thead className="bv-type-caption bg-surface text-fg-muted">
+    <div
+      className={`rounded-lg border border-border ${stack ? "md:overflow-x-auto" : "overflow-x-auto"}`}
+    >
+      <table className={`w-full text-start ${stack ? "max-md:block" : ""}`}>
+        <thead
+          className={`bv-type-caption bg-surface text-fg-muted ${stack ? "max-md:hidden" : ""}`}
+        >
           <tr>
             {head.map((h) => (
               <th key={h} className="px-4 py-3 text-start font-normal">
@@ -88,7 +104,11 @@ export function Table({ head, children }: { head: string[]; children: ReactNode 
             ))}
           </tr>
         </thead>
-        <tbody className="bv-type-body divide-y divide-border [&_td:first-child]:font-semibold">
+        <tbody
+          className={`bv-type-body divide-y divide-border [&_td:first-child]:font-semibold ${
+            stack ? "max-md:block [&_tr]:max-md:block [&_tr]:max-md:py-3" : ""
+          }`}
+        >
           {children}
         </tbody>
       </table>
@@ -96,8 +116,17 @@ export function Table({ head, children }: { head: string[]; children: ReactNode 
   );
 }
 
-export const Cell = ({ children }: { children: ReactNode }) => (
-  <td className="px-4 py-3 align-top">{children}</td>
+export const Cell = ({ children, label }: { children: ReactNode; label?: string }) => (
+  <td
+    data-label={label}
+    className={`px-4 py-3 align-top ${
+      label
+        ? "max-md:flex max-md:gap-3 max-md:py-1 max-md:before:w-28 max-md:before:shrink-0 max-md:before:font-normal max-md:before:text-fg-muted max-md:before:content-[attr(data-label)]"
+        : "max-md:block max-md:py-1"
+    }`}
+  >
+    {children}
+  </td>
 );
 
 /** A tab link in a row of queues: a text tab with an underline in the primary colour when it is the current one. */

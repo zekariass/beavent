@@ -248,8 +248,7 @@ export function Icon({
       color={tint}
       fill={FILLED.has(name) ? tint : "none"}
       strokeWidth={iconStroke}
-      accessibilityElementsHidden
-      importantForAccessibility="no"
+      aria-hidden
     />
   );
 }
