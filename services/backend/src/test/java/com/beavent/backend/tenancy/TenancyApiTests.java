@@ -25,6 +25,9 @@ import tools.jackson.databind.JsonNode;
 /** Organizations and access (plan step 0.8), end to end through the API. */
 class TenancyApiTests extends ApiTestSupport {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    com.beavent.backend.platform.messaging.LoggingEmailGateway email;
+
     UUID hairSalon;
     UUID subCity;
 
@@ -128,6 +131,14 @@ class TenancyApiTests extends ApiTestSupport {
             body.put("locationIds", locationIds);
         }
         return call(post("/v1/orgs/" + orgId + "/invitations"), body, token);
+    }
+
+    void language(Person person, String code) throws Exception {
+        Call changed = call(
+                patch("/v1/me").contentType("application/merge-patch+json"),
+                Map.of("preferredLanguage", code),
+                person.token());
+        assertThat(changed.status()).as(String.valueOf(changed.body())).isEqualTo(200);
     }
 
     String invitationToken(String phone) {
@@ -488,6 +499,152 @@ class TenancyApiTests extends ApiTestSupport {
                         .get("memberships")
                         .size())
                 .isZero();
+    }
+
+    @Test
+    void anInvitationLinkOpensAPageInTheInvitedPersonsLanguageAndOnlyThatPersonAnswersIt() throws Exception {
+        Person owner = newPerson();
+        UUID orgId = newOrg(owner, "Delta Studio"); // default language: Amharic
+        UUID receptionist = roleId(owner, orgId, "RECEPTIONIST");
+
+        // Nobody has this number yet: the business's language, and the link opens the page in it.
+        String phone = newPhone();
+        assertThat(invite(owner.token(), orgId, phone, receptionist, null).status())
+                .isEqualTo(201);
+        String text = sms.lastMessageTo(phone);
+        assertThat(text)
+                .contains("http://localhost:3000/am/invitations/accept?token=")
+                .contains("«Delta Studio» ቡድኑን እንዲቀላቀሉ ጋብዞዎታል")
+                .contains("እንግዳ ተቀባይ")
+                .contains("በ7 ቀናት");
+        String token = invitationToken(phone);
+
+        // Someone who reads English already: their own language.
+        Person english = newPerson();
+        language(english, "en");
+        assertThat(invite(owner.token(), orgId, english.phone(), roleId(owner, orgId, "EVENT_STAFF"), null)
+                        .status())
+                .isEqualTo(201);
+        assertThat(sms.lastMessageTo(english.phone()))
+                .contains("/en/invitations/accept?token=")
+                .contains("Delta Studio invited you to join their team as Event staff. Accept within 7 days:");
+        // The inviter can choose the language.
+        String chosen = newPhone();
+        Map<String, Object> body = new HashMap<>();
+        body.put("phone", chosen);
+        body.put("roleId", receptionist);
+        body.put("language", "en");
+        assertThat(call(post("/v1/orgs/" + orgId + "/invitations"), body, owner.token())
+                        .status())
+                .isEqualTo(201);
+        assertThat(sms.lastMessageTo(chosen)).contains("/en/invitations/accept").contains("as Receptionist");
+
+        // The page reads the invitation before anyone signs in: nothing more than a masked number.
+        Call preview = call(post("/v1/invitations/preview"), Map.of("token", token), null);
+        assertThat(preview.status()).as(String.valueOf(preview.body())).isEqualTo(200);
+        assertThat(preview.text("status")).isEqualTo("PENDING");
+        assertThat(preview.text("orgId")).isEqualTo(orgId.toString());
+        assertThat(preview.text("organizationName")).isEqualTo("Delta Studio");
+        assertThat(preview.text("roleCode")).isEqualTo("RECEPTIONIST");
+        assertThat(preview.body().get("roleIsSystem").asBoolean()).isTrue();
+        assertThat(preview.body().get("appOnly").asBoolean()).isFalse();
+        assertThat(preview.text("channel")).isEqualTo("SMS");
+        assertThat(preview.text("sentTo"))
+                .endsWith(phone.substring(phone.length() - 4))
+                .doesNotContain(phone);
+        assertThat(preview.body().has("forYou")).isFalse();
+        assertThat(call(post("/v1/invitations/preview"), Map.of("token", "not-a-token"), null)
+                        .status())
+                .isEqualTo(404);
+        Call doorPreview =
+                call(post("/v1/invitations/preview"), Map.of("token", invitationToken(english.phone())), null);
+        assertThat(doorPreview.body().get("appOnly").asBoolean())
+                .as("event staff work in the Business app")
+                .isTrue();
+
+        // Signed in, it says whether the invitation is yours; only yours can be answered, and a refusal is audited.
+        Person stranger = newPerson();
+        assertThat(call(post("/v1/invitations/preview"), Map.of("token", token), stranger.token())
+                        .body()
+                        .get("forYou")
+                        .asBoolean())
+                .isFalse();
+        assertThat(call(post("/v1/invitations/decline"), Map.of("token", token), stranger.token())
+                        .status())
+                .isEqualTo(403);
+        assertThat(system.fetchCount(
+                        com.beavent.db.platform.Tables.AUDIT_LOG,
+                        com.beavent.db.platform.Tables.AUDIT_LOG
+                                .ACTION
+                                .eq("invitation.answer_refused")
+                                .and(com.beavent.db.platform.Tables.AUDIT_LOG.ORG_ID.eq(orgId))
+                                .and(com.beavent.db.platform.Tables.AUDIT_LOG.ACTOR_USER_ID.eq(
+                                        UUID.fromString(call(get("/v1/me"), null, stranger.token())
+                                                .text("id"))))))
+                .isEqualTo(1);
+        Person invitee = new Person(phone, signInWithOtp(phone).text("accessToken"));
+        assertThat(call(post("/v1/invitations/preview"), Map.of("token", token), invitee.token())
+                        .body()
+                        .get("forYou")
+                        .asBoolean())
+                .isTrue();
+
+        // Declined: the link stops working and the business sees the answer.
+        assertThat(call(post("/v1/invitations/decline"), Map.of("token", token), invitee.token())
+                        .status())
+                .isEqualTo(204);
+        assertThat(call(post("/v1/invitations/preview"), Map.of("token", token), null)
+                        .text("status"))
+                .isEqualTo("DECLINED");
+        assertThat(call(post("/v1/invitations/accept"), Map.of("token", token), invitee.token())
+                        .status())
+                .isEqualTo(404);
+        assertThat(call(post("/v1/invitations/decline"), Map.of("token", token), invitee.token())
+                        .status())
+                .isEqualTo(404);
+        assertThat(call(get("/v1/orgs/" + orgId + "/invitations"), null, owner.token())
+                        .body()
+                        .toString())
+                .contains("DECLINED");
+
+        // A revoked invitation says so; an accepted one too.
+        String revokedPhone = newPhone();
+        Call revoked = invite(owner.token(), orgId, revokedPhone, receptionist, null);
+        String revokedToken = invitationToken(revokedPhone);
+        call(delete("/v1/orgs/" + orgId + "/invitations/" + revoked.text("id")), null, owner.token());
+        assertThat(call(post("/v1/invitations/preview"), Map.of("token", revokedToken), null)
+                        .text("status"))
+                .isEqualTo("REVOKED");
+        String englishToken = invitationToken(english.phone());
+        assertThat(call(post("/v1/invitations/accept"), Map.of("token", englishToken), english.token())
+                        .status())
+                .isEqualTo(200);
+        assertThat(call(post("/v1/invitations/preview"), Map.of("token", englishToken), null)
+                        .text("status"))
+                .isEqualTo("ACCEPTED");
+        assertThat(call(get("/v1/me"), null, english.token())
+                        .body()
+                        .get("memberships")
+                        .toString())
+                .contains(orgId.toString())
+                .contains("EVENT_STAFF");
+    }
+
+    @Test
+    void anEmailInvitationIsWrittenInTheChosenLanguage() throws Exception {
+        Person owner = newPerson();
+        UUID orgId = newOrg(owner, "Epsilon Studio");
+        String address = "selam." + UUID.randomUUID() + "@example.com";
+        Map<String, Object> body = new HashMap<>();
+        body.put("email", address);
+        body.put("roleId", roleId(owner, orgId, "RECEPTIONIST"));
+        assertThat(call(post("/v1/orgs/" + orgId + "/invitations"), body, owner.token())
+                        .status())
+                .isEqualTo(201);
+        var sent = email.lastEmailTo(address);
+        assertThat(sent.subject()).isEqualTo("«Epsilon Studio» ቢቨንት ላይ ጋብዞዎታል");
+        assertThat(sent.text()).contains("/am/invitations/accept?token=");
+        assertThat(sent.html()).contains("ግብዣውን ይቀበሉ").contains("lang=\"am\"");
     }
 
     @Test

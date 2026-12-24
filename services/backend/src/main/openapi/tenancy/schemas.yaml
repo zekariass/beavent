@@ -438,6 +438,13 @@ InvitationCreate:
       type: array
       items:
         $ref: ../common/schemas.yaml#/Uuid
+    language:
+      type: string
+      enum: [am, en, om]
+      description: >-
+        The language of the message and of the page it opens. Default: the invited person's own language when their
+        phone number or email is already on an account, else the business's default language. Afaan Oromo readers get
+        English until it is translated.
   anyOf:
     - required: [phone]
     - required: [email]
@@ -459,7 +466,10 @@ Invitation:
         $ref: ../common/schemas.yaml#/Uuid
     status:
       type: string
-      enum: [PENDING, ACCEPTED, REVOKED, EXPIRED]
+      description: >-
+        `DECLINED` when the invited person said no. More states may be added: a client shows an invitation whose state
+        it does not know as no longer open.
+      x-extensible-enum: [PENDING, ACCEPTED, DECLINED, REVOKED, EXPIRED]
     expiresAt:
       $ref: ../common/schemas.yaml#/Instant
     createdAt:
@@ -478,7 +488,54 @@ InvitationAccept:
   properties:
     token:
       type: string
+      maxLength: 200
       description: From the invitation link sent by SMS or email.
+InvitationPreview:
+  type: object
+  required: [status, orgId, organizationName, roleId, roleCode, roleName, roleIsSystem, appOnly, channel, sentTo,
+    expiresAt]
+  properties:
+    status:
+      type: string
+      description: >-
+        Only `PENDING` can be answered. `REVOKED` also covers a business that has closed. More states may be added: a
+        client treats a state it does not know as no longer open.
+      x-extensible-enum: [PENDING, ACCEPTED, DECLINED, REVOKED, EXPIRED]
+    orgId:
+      $ref: ../common/schemas.yaml#/Uuid
+    organizationName:
+      type: string
+    roleId:
+      $ref: ../common/schemas.yaml#/Uuid
+    roleCode:
+      type: string
+      description: The role's code, e.g. `RECEPTIONIST`; a built-in role (`roleIsSystem`) is named by the client.
+    roleName:
+      type: string
+      description: The role's own name (the business's words for a role it made).
+    roleIsSystem:
+      type: boolean
+    appOnly:
+      type: boolean
+      description: >-
+        The role works only at the door (check-in, box office): its work is in the Beavent Business app, not the web
+        console.
+    invitedBy:
+      type: string
+      description: The name of the person who sent the invitation, when known.
+    channel:
+      type: string
+      x-extensible-enum: [SMS, EMAIL]
+    sentTo:
+      type: string
+      description: The phone number or email it was sent to, masked (`+251•••••4567`, `a•••@example.com`).
+    expiresAt:
+      $ref: ../common/schemas.yaml#/Instant
+    forYou:
+      type: boolean
+      description: >-
+        With an access token: whether the invitation was sent to the signed-in person's verified phone number or email.
+        Left out when nobody is signed in.
 VerificationDocumentInput:
   type: object
   required: [docType, fileId]

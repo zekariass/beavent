@@ -1,0 +1,40 @@
+import type { Catalogue } from "./en.ts";
+
+// Amharic for the page a team invitation link opens (B1/W1). Copy to be reviewed by a native-speaking editor before launch.
+export const teamInvitationsAm: Catalogue = {
+  "invite.page.title": "የ«{business}» ቡድንን ይቀላቀሉ",
+  "invite.page.body": "{name} ቡድኑን እንዲቀላቀሉ ጋብዞዎታል። ሚና፦ {role}።",
+  "invite.page.bodyNoName": "ቡድኑን እንዲቀላቀሉ ተጋብዘዋል። ሚና፦ {role}።",
+  "invite.page.sentTo": "ወደ {contact} ተልኳል። እስከ {date} ድረስ ክፍት ነው።",
+  "invite.page.signIn": "ለመመለስ በ{contact} ይግቡ።",
+  "invite.page.accept": "ተቀብዬ እቀላቀላለሁ",
+  "invite.page.decline": "አልቀበልም",
+  "invite.page.appOnly":
+    "ይህ ሚና የበር ስራ ነው፦ ከተቀላቀሉ በኋላ በስልክዎ የቢቨንት ቢዝነስ መተግበሪያን ይክፈቱ እና በዚሁ ቁጥር ይግቡ።",
+  "invite.decline.title": "ግብዣውን አይቀበሉም?",
+  "invite.decline.body": "ሊንኩ መስራት ያቆማል። «{business}» በኋላ እንደገና ሊጋብዝዎ ይችላል።",
+  "invite.decline.confirm": "አልቀበልም",
+  "invite.decline.back": "ተመለስ",
+  "invite.wrongAccount.title": "ይህ ግብዣ ለሌላ ሰው ነው",
+  "invite.wrongAccount.body":
+    "ግብዣው የተላከው ወደ {contact} ነው፤ እርስዎ የገቡት በሌላ ቁጥር ወይም ኢሜይል ነው። ይውጡ፣ ከዚያ ግብዣው በተላከበት ይግቡ።",
+  "invite.wrongAccount.signOut": "ውጣ",
+  "invite.expired.title": "የዚህ ግብዣ ጊዜ አልፏል",
+  "invite.expired.body": "«{business}» አዲስ ግብዣ እንዲልክልዎ ይጠይቁ።",
+  "invite.revoked.title": "ይህ ግብዣ ተሰርዟል",
+  "invite.revoked.body": "«{business}» ሰርዞታል፣ ወይም ንግዱ ከእንግዲህ በቢቨንት ላይ የለም። ስህተት መስሎ ከታየዎ ይጠይቋቸው።",
+  "invite.accepted.title": "ይህ ግብዣ አስቀድሞ ተቀባይነት አግኝቷል",
+  "invite.accepted.body": "የተቀበሉት እርስዎ ከሆኑ ወደ ቢቨንት ለንግድ ይግቡ።",
+  "invite.accepted.signIn": "ይግቡ",
+  "invite.member.title": "የ«{business}» ቡድን አባል ነዎት",
+  "invite.member.open": "የንግድ መቆጣጠሪያውን ይክፈቱ",
+  "invite.member.app": "ስራዎ በበሩ ላይ ነው፦ በስልክዎ የቢቨንት ቢዝነስ መተግበሪያን ይክፈቱ እና በዚሁ ቁጥር ይግቡ።",
+  "invite.declined.title": "ይህን ግብዣ አልተቀበሉትም",
+  "invite.declined.body": "ሊንኩ ከእንግዲህ አይሰራም። «{business}» እንደገና ሊጋብዝዎ ይችላል።",
+  "invite.missing.title": "ይህ ሊንክ አይሰራም",
+  "invite.missing.body": "ከመልእክቱ ሙሉውን ሊንክ መክፈትዎን ያረጋግጡ፣ ወይም ንግዱን አዲስ ግብዣ ይጠይቁ።",
+  "invite.error.answer": "ግብዣውን መመለስ አልቻልንም። ግንኙነትዎን አረጋግጠው እንደገና ይሞክሩ።",
+  "invite.error.limit": "በጣም ብዙ ሙከራ። ትንሽ ቆይተው እንደገና ይሞክሩ።",
+  "invite.error.load": "ግብዣውን መክፈት አልቻልንም። ግንኙነትዎን አረጋግጠው እንደገና ይሞክሩ።",
+  "invite.error.retry": "እንደገና ይሞክሩ",
+};

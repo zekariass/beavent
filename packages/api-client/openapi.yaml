@@ -2976,12 +2976,48 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/invitations/preview:
+    post:
+      tags:
+        - Team access
+      operationId: previewInvitation
+      summary: What an invitation link opens (no sign-in needed)
+      description: |
+        The business, the role, who sent the invitation, where it was sent (masked) and whether it can still be
+        answered. Anyone holding the link may read this; reads from one address are rate-limited. With an access token
+        the answer also says whether the invitation is for the signed-in person (`forYou`). The token goes in the body,
+        not in an address.
+      security:
+        - {}
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationAccept'
+      responses:
+        '200':
+          description: The invitation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationPreview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/invitations/accept:
     post:
       tags:
         - Team access
       operationId: acceptInvitation
       summary: Accept an invitation (as the signed-in person)
+      description: |
+        Only the person the invitation was sent to (their verified phone number or email) can accept it (`403`
+        otherwise). `404` when the invitation is no longer open; `409` when the person is already a member.
       requestBody:
         required: true
         content:
@@ -3005,6 +3041,38 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/invitations/decline:
+    post:
+      tags:
+        - Team access
+      operationId: declineInvitation
+      summary: Decline an invitation (as the signed-in person)
+      description: |
+        Only the person the invitation was sent to (their verified phone number or email) can decline it; the link then
+        stops working. `404` when the invitation is no longer open (accepted, declined, revoked or expired).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationAccept'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/orgs/{orgId}/verification-cases:
     get:
       tags:
@@ -18910,9 +18978,11 @@ components:
             $ref: '#/components/schemas/Uuid'
         status:
           type: string
-          enum:
+          description: '`DECLINED` when the invited person said no. More states may be added: a client shows an invitation whose state it does not know as no longer open.'
+          x-extensible-enum:
             - PENDING
             - ACCEPTED
+            - DECLINED
             - REVOKED
             - EXPIRED
         expiresAt:
@@ -18944,6 +19014,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Uuid'
+        language:
+          type: string
+          enum:
+            - am
+            - en
+            - om
+          description: 'The language of the message and of the page it opens. Default: the invited person''s own language when their phone number or email is already on an account, else the business''s default language. Afaan Oromo readers get English until it is translated.'
       anyOf:
         - required:
             - phone
@@ -19064,7 +19141,65 @@ components:
       properties:
         token:
           type: string
+          maxLength: 200
           description: From the invitation link sent by SMS or email.
+    InvitationPreview:
+      type: object
+      required:
+        - status
+        - orgId
+        - organizationName
+        - roleId
+        - roleCode
+        - roleName
+        - roleIsSystem
+        - appOnly
+        - channel
+        - sentTo
+        - expiresAt
+      properties:
+        status:
+          type: string
+          description: 'Only `PENDING` can be answered. `REVOKED` also covers a business that has closed. More states may be added: a client treats a state it does not know as no longer open.'
+          x-extensible-enum:
+            - PENDING
+            - ACCEPTED
+            - DECLINED
+            - REVOKED
+            - EXPIRED
+        orgId:
+          $ref: '#/components/schemas/Uuid'
+        organizationName:
+          type: string
+        roleId:
+          $ref: '#/components/schemas/Uuid'
+        roleCode:
+          type: string
+          description: The role's code, e.g. `RECEPTIONIST`; a built-in role (`roleIsSystem`) is named by the client.
+        roleName:
+          type: string
+          description: The role's own name (the business's words for a role it made).
+        roleIsSystem:
+          type: boolean
+        appOnly:
+          type: boolean
+          description: 'The role works only at the door (check-in, box office): its work is in the Beavent Business app, not the web console.'
+        invitedBy:
+          type: string
+          description: The name of the person who sent the invitation, when known.
+        channel:
+          type: string
+          x-extensible-enum:
+            - SMS
+            - EMAIL
+        sentTo:
+          type: string
+          description: The phone number or email it was sent to, masked (`+251•••••4567`, `a•••@example.com`).
+        expiresAt:
+          $ref: '#/components/schemas/Instant'
+        forYou:
+          type: boolean
+          description: 'With an access token: whether the invitation was sent to the signed-in person''s verified phone number or email. Left out when nobody is signed in.'
     VerificationDocument:
       type: object
       required:

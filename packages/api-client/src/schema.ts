@@ -1611,6 +1611,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/invitations/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What an invitation link opens (no sign-in needed)
+         * @description The business, the role, who sent the invitation, where it was sent (masked) and whether it can still be
+         *     answered. Anyone holding the link may read this; reads from one address are rate-limited. With an access token
+         *     the answer also says whether the invitation is for the signed-in person (`forYou`). The token goes in the body,
+         *     not in an address.
+         */
+        post: operations["previewInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/invitations/accept": {
         parameters: {
             query?: never;
@@ -1620,8 +1643,33 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept an invitation (as the signed-in person) */
+        /**
+         * Accept an invitation (as the signed-in person)
+         * @description Only the person the invitation was sent to (their verified phone number or email) can accept it (`403`
+         *     otherwise). `404` when the invitation is no longer open; `409` when the person is already a member.
+         */
         post: operations["acceptInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/invitations/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline an invitation (as the signed-in person)
+         * @description Only the person the invitation was sent to (their verified phone number or email) can decline it; the link then
+         *     stops working. `404` when the invitation is no longer open (accepted, declined, revoked or expired).
+         */
+        post: operations["declineInvitation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9581,8 +9629,8 @@ export interface components {
             email?: string;
             roleId: components["schemas"]["Uuid"];
             locationIds?: components["schemas"]["Uuid"][];
-            /** @enum {string} */
-            status: "PENDING" | "ACCEPTED" | "REVOKED" | "EXPIRED";
+            /** @description `DECLINED` when the invited person said no. More states may be added: a client shows an invitation whose state it does not know as no longer open. */
+            status: string;
             expiresAt: components["schemas"]["Instant"];
             createdAt: components["schemas"]["Instant"];
         };
@@ -9595,6 +9643,11 @@ export interface components {
             email?: string;
             roleId: components["schemas"]["Uuid"];
             locationIds?: components["schemas"]["Uuid"][];
+            /**
+             * @description The language of the message and of the page it opens. Default: the invited person's own language when their phone number or email is already on an account, else the business's default language. Afaan Oromo readers get English until it is translated.
+             * @enum {string}
+             */
+            language?: "am" | "en" | "om";
         } | unknown | unknown;
         Closure: {
             id: components["schemas"]["Uuid"];
@@ -9640,6 +9693,28 @@ export interface components {
         InvitationAccept: {
             /** @description From the invitation link sent by SMS or email. */
             token: string;
+        };
+        InvitationPreview: {
+            /** @description Only `PENDING` can be answered. `REVOKED` also covers a business that has closed. More states may be added: a client treats a state it does not know as no longer open. */
+            status: string;
+            orgId: components["schemas"]["Uuid"];
+            organizationName: string;
+            roleId: components["schemas"]["Uuid"];
+            /** @description The role's code, e.g. `RECEPTIONIST`; a built-in role (`roleIsSystem`) is named by the client. */
+            roleCode: string;
+            /** @description The role's own name (the business's words for a role it made). */
+            roleName: string;
+            roleIsSystem: boolean;
+            /** @description The role works only at the door (check-in, box office): its work is in the Beavent Business app, not the web console. */
+            appOnly: boolean;
+            /** @description The name of the person who sent the invitation, when known. */
+            invitedBy?: string;
+            channel: string;
+            /** @description The phone number or email it was sent to, masked (`+251•••••4567`, `a•••@example.com`). */
+            sentTo: string;
+            expiresAt: components["schemas"]["Instant"];
+            /** @description With an access token: whether the invitation was sent to the signed-in person's verified phone number or email. Left out when nobody is signed in. */
+            forYou?: boolean;
         };
         VerificationDocument: {
             id: components["schemas"]["Uuid"];
@@ -17805,6 +17880,33 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    previewInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationAccept"];
+            };
+        };
+        responses: {
+            /** @description The invitation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationPreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     acceptInvitation: {
         parameters: {
             query?: never;
@@ -17832,6 +17934,29 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    declineInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationAccept"];
+            };
+        };
+        responses: {
+            204: components["responses"]["NoContent"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     listVerificationCases: {

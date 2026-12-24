@@ -238,8 +238,12 @@ paths:
     $ref: ./tenancy/paths.yaml#/serviceAreas
   /v1/orgs/{orgId}/locations/{locationId}/service-areas/{areaId}:
     $ref: ./tenancy/paths.yaml#/serviceArea
+  /v1/invitations/preview:
+    $ref: ./tenancy/paths.yaml#/invitationPreview
   /v1/invitations/accept:
     $ref: ./tenancy/paths.yaml#/invitationAccept
+  /v1/invitations/decline:
+    $ref: ./tenancy/paths.yaml#/invitationDecline
   /v1/orgs/{orgId}/verification-cases:
     $ref: ./tenancy/paths.yaml#/verificationCases
   /v1/orgs/{orgId}/verification-cases/{caseId}:

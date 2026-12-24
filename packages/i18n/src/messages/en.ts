@@ -1,6 +1,7 @@
 // Source catalogue: every key exists here. Other languages may lag; missing keys fall back to English.
 // Messages use {name} placeholders and {count, plural, one {…} other {…}} (ICU subset, see ../index.ts).
 import { sitePagesEn } from "./site-pages.en.ts";
+import { teamInvitationsEn } from "./team-invitations.en.ts";
 import { vendorsBusinessEn } from "./vendors-business.en.ts";
 import { consoleAccessEn } from "./console-access.en.ts";
 import { vendorsConsumerEn } from "./vendors-consumer.en.ts";
@@ -3936,6 +3937,7 @@ export const en = {
   ...consoleAccessEn,
   ...vendorsConsumerEn,
   ...sitePagesEn,
+  ...teamInvitationsEn,
 } as const;
 
 export type MessageKey = keyof typeof en;

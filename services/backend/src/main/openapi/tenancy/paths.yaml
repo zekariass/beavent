@@ -602,11 +602,75 @@ invitation:
         $ref: ../common/responses.yaml#/Forbidden
       '404':
         $ref: ../common/responses.yaml#/NotFound
+invitationPreview:
+  post:
+    tags: [Team access]
+    operationId: previewInvitation
+    summary: What an invitation link opens (no sign-in needed)
+    description: |
+      The business, the role, who sent the invitation, where it was sent (masked) and whether it can still be
+      answered. Anyone holding the link may read this; reads from one address are rate-limited. With an access token
+      the answer also says whether the invitation is for the signed-in person (`forYou`). The token goes in the body,
+      not in an address.
+    security:
+      - {}
+      - bearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/InvitationAccept
+    responses:
+      '200':
+        description: The invitation.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/InvitationPreview
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+invitationDecline:
+  post:
+    tags: [Team access]
+    operationId: declineInvitation
+    summary: Decline an invitation (as the signed-in person)
+    description: |
+      Only the person the invitation was sent to (their verified phone number or email) can decline it; the link then
+      stops working. `404` when the invitation is no longer open (accepted, declined, revoked or expired).
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/InvitationAccept
+    responses:
+      '204':
+        $ref: ../common/responses.yaml#/NoContent
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
 invitationAccept:
   post:
     tags: [Team access]
     operationId: acceptInvitation
     summary: Accept an invitation (as the signed-in person)
+    description: |
+      Only the person the invitation was sent to (their verified phone number or email) can accept it (`403`
+      otherwise). `404` when the invitation is no longer open; `409` when the person is already a member.
     requestBody:
       required: true
       content:
@@ -630,6 +694,8 @@ invitationAccept:
         $ref: ../common/responses.yaml#/NotFound
       '409':
         $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
 verificationCases:
   get:
     tags: [Verification]

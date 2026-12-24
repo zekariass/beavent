@@ -1,5 +1,6 @@
 import type { Catalogue } from "./en.ts";
 import { sitePagesAm } from "./site-pages.am.ts";
+import { teamInvitationsAm } from "./team-invitations.am.ts";
 import { vendorsBusinessAm } from "./vendors-business.am.ts";
 import { consoleAccessAm } from "./console-access.am.ts";
 import { vendorsConsumerAm } from "./vendors-consumer.am.ts";
@@ -3751,4 +3752,5 @@ export const am: Catalogue = {
   ...consoleAccessAm,
   ...vendorsConsumerAm,
   ...sitePagesAm,
+  ...teamInvitationsAm,
 };
