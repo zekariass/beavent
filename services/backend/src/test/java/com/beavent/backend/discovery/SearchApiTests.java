@@ -89,7 +89,8 @@ class SearchApiTests extends SchedulingTestSupport {
 
     static List<String> titles(JsonNode page) {
         List<String> out = new ArrayList<>();
-        (page.has("pins") ? page.get("pins") : page.get("items")).forEach(i -> out.add(i.get("title").asString()));
+        (page.has("pins") ? page.get("pins") : page.get("items"))
+                .forEach(i -> out.add(i.get("title").asString()));
         return out;
     }
 
