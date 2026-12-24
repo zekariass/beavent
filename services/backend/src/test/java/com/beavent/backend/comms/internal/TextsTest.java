@@ -350,7 +350,8 @@ class TextsTest {
         assertThat(Dispatcher.route(TicketNotifier.ISSUED, Map.of())).isEqualTo(Map.of("route", "/bookings"));
         assertThat(Dispatcher.route(TicketNotifier.TRANSFER_OFFER, Map.of("transferId", transfer)))
                 .isEqualTo(Map.of("route", "/ticket-offer/" + transfer));
-        assertThat(Dispatcher.route(TicketNotifier.TRANSFER_OFFER, Map.of())).isEmpty();
+        // An offer without its id still opens the tickets list rather than nothing.
+        assertThat(Dispatcher.route(TicketNotifier.TRANSFER_OFFER, Map.of())).isEqualTo(Map.of("route", "/bookings"));
 
         // Inbox targets for tickets wait for the next one-time contract acknowledgement: no target for now.
         assertThat(InboxService.target(TicketNotifier.ISSUED, Map.of("ticketId", ticket)))
