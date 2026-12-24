@@ -71,8 +71,7 @@ export function Step({
     >
       {/* Drawn as bars: the Ethiopic font has no U+2212, so the minus fell back to a thinner hyphen in Amharic. */}
       <View
-        accessibilityElementsHidden
-        importantForAccessibility="no"
+        aria-hidden
         style={{
           width: space[4],
           height: space[4],

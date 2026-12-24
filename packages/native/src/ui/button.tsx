@@ -145,7 +145,7 @@ export function Button({
         <ActivityIndicator
           color={colors[spec.spinner]}
           style={{ position: "absolute" }}
-          accessibilityElementsHidden
+          aria-hidden
         />
       )}
     </Pressable>

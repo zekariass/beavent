@@ -10,8 +10,7 @@ function Glyph({ kind, color }: { kind: "minus" | "plus"; color: string }) {
   const bar = { backgroundColor: color, borderRadius: radius.full };
   return (
     <View
-      accessibilityElementsHidden
-      importantForAccessibility="no"
+      aria-hidden
       style={{ width: space[4], height: space[4], alignItems: "center", justifyContent: "center" }}
     >
       <View style={[bar, { width: space[4], height: 2 }]} />
