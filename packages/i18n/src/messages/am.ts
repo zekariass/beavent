@@ -6,6 +6,7 @@ import { consoleAccessAm } from "./console-access.am.ts";
 import { problemsAm } from "./problems.am.ts";
 import { consoleGapsAm } from "./console-gaps.am.ts";
 import { adminConsoleAm } from "./admin-console.am.ts";
+import { consoleCatalogueAm } from "./console-catalogue.am.ts";
 import { vendorsConsumerAm } from "./vendors-consumer.am.ts";
 
 // Amharic (complete for the shells). Copy to be reviewed by a native-speaking editor before launch.
@@ -3760,4 +3761,5 @@ export const am: Catalogue = {
   ...problemsAm,
   ...consoleGapsAm,
   ...adminConsoleAm,
+  ...consoleCatalogueAm,
 };
