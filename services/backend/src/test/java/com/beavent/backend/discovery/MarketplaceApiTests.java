@@ -149,6 +149,50 @@ class MarketplaceApiTests extends SchedulingTestSupport {
     }
 
     @Test
+    void anEventVendorWithAPackageAsksToBeListedWithoutABookableService() throws Exception {
+        Salon salon = newSalon(SearchApiTests.marker() + " Catering");
+        String ops = staff("OPS_ADMIN", null);
+        String owner = salon.owner().token();
+        // No package yet: it cannot ask, as any business without something to offer.
+        assertThat(call(put(salon.path("/capabilities")), Map.of("capabilities", List.of("VENDOR")), owner)
+                        .status())
+                .isEqualTo(200);
+        Map<String, Object> profile = new HashMap<>();
+        profile.put("locationId", salon.location1().toString());
+        profile.put("categories", List.of("CATERING"));
+        profile.put("eventsPerDay", 1);
+        profile.put("depositPercent", 30);
+        profile.put("freeCancelDays", 14);
+        profile.put("balanceDueDays", 1);
+        assertThat(call(put(salon.path("/vendor-profile")), profile, owner).status())
+                .isEqualTo(200);
+        assertThat(status(salon).get("canRequest").asBoolean()).isFalse();
+        assertThat(ask(salon, true).status()).isEqualTo(422);
+
+        // A package people can ask a quote for is what a vendor is found for (docs/11 §1).
+        Call pkg = call(
+                post(salon.path("/vendor-packages")),
+                Map.of(
+                        "categoryCode",
+                        "CATERING",
+                        "name",
+                        Map.of("en", "Classic buffet", "am", "ክላሲክ ቡፌ"),
+                        "pricing",
+                        "PER_GUEST",
+                        "priceMinor",
+                        65_000),
+                owner);
+        assertThat(pkg.status()).as(pkg.raw()).isEqualTo(201);
+        assertThat(status(salon).get("canRequest").asBoolean()).isTrue();
+        assertThat(ask(salon, true).status()).isEqualTo(200);
+        Call listed = decide(ops, salon, "LIST", "A caterer with a menu.");
+        assertThat(listed.status()).as(listed.raw()).isEqualTo(200);
+        assertThat(listed.body().get("status").asString()).isEqualTo("LISTED");
+        Call found = call(get("/v1/public/vendors?category=CATERING"), null, null);
+        assertThat(found.body().toString()).contains(salon.id().toString());
+    }
+
+    @Test
     void aRequestSentBackShowsTheReasonUntilTheBusinessAsksAgain() throws Exception {
         Salon salon = readySalon(SearchApiTests.marker() + " Salon");
         String ops = staff("MODERATOR", null);

@@ -71,6 +71,22 @@ class CalendarApiTests extends SchedulingTestSupport {
     }
 
     @Test
+    void aPersonBookedAtOneBusinessCanBookAtAnother() throws Exception {
+        Shop first = shop();
+        Shop second = shop();
+        Person customer = newPerson();
+        Call atFirst = booked(first, "10:00", first.abebe(), customer);
+        // Their record at the first business is theirs to see, but is not a record at the second one.
+        Call atSecond = booked(second, "10:00", second.abebe(), customer);
+        assertThat(atSecond.text("id")).isNotEqualTo(atFirst.text("id"));
+        assertThat(system.fetchValue(
+                        "select count(*) from crm.customers where user_id = (select user_id from crm.customers c"
+                                + " join scheduling.appointments a on a.customer_id = c.id where a.id = ?::uuid)",
+                        atFirst.text("id")))
+                .isEqualTo(2L);
+    }
+
+    @Test
     void theFrontDeskSeesEveryoneAndAProfessionalOnlyThemselves() throws Exception {
         Shop shop = shop();
         Person customer = newPerson();

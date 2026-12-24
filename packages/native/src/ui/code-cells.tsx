@@ -41,7 +41,7 @@ export function CodeCells({
     <View style={{ alignSelf: "flex-start" }}>
       <Pressable
         accessibilityRole="none"
-        importantForAccessibility="no-hide-descendants"
+        aria-hidden
         onPress={() => input.current?.focus()}
         style={{ flexDirection: "row", gap: space[2] }}
       >

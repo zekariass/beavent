@@ -45,7 +45,7 @@ export function RatingSummary({ summary }: { summary: Summary }) {
         </Text>
       </View>
       {summary.distribution.length === STARS.length ? (
-        <View style={{ gap: space[1] }} importantForAccessibility="no-hide-descendants">
+        <View style={{ gap: space[1] }} aria-hidden>
           {[...STARS].reverse().map((n) => {
             const count = summary.distribution[n - 1] ?? 0;
             return (

@@ -239,6 +239,7 @@ function Detail({
         {actions.cancel ? (
           <View style={{ alignItems: "flex-start" }}>
             <Button
+              flush
               variant="destructiveTertiary"
               label={t("vendorConsole.cancel.action")}
               onPress={() => setCancelling(true)}

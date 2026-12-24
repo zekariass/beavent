@@ -25,8 +25,95 @@ const OWNERS = [
   ["Meskel Barbers", "+251911000102"],
   ["Zen Spa Addis", "+251911000103"],
 ];
+const VENDOR = ["Lalibela Catering", "+251911000104"];
 const CUSTOMER = "+251911000201";
 const STAFF = "+251911000301";
+
+/** An event vendor built through the API like an owner would: "Event services", the VENDOR capability, packages. */
+async function seedVendor(name, ownerPhone) {
+  const owner = await signIn("MOBILE_APP", ownerPhone);
+  const token = owner.token;
+  const categories = await api("GET", "/v1/ref/categories?kind=BUSINESS");
+  const category = categories.items.find((c) => c.code === "EVENT_VENDOR") ?? categories.items[0];
+  const org = await api(
+    "POST",
+    "/v1/orgs",
+    {
+      displayName: name,
+      kind: "BUSINESS",
+      primaryCategoryId: category.id,
+      defaultLanguage: "am",
+      description: {
+        en: "Wedding, graduation and company-day catering across Addis Ababa.",
+        am: "በአዲስ አበባ ለሠርግ፣ ለምረቃ እና ለድርጅት ዝግጅቶች የምግብ አገልግሎት።",
+      },
+    },
+    token,
+  );
+  const entity = await api(
+    "POST",
+    `/v1/orgs/${org.id}/legal-entities`,
+    { countryCode: "ET", entityType: "PLC", registeredName: `${name} PLC`, taxRegime: "TOT" },
+    token,
+  );
+  const regions = await api("GET", "/v1/ref/admin-areas?countryCode=ET");
+  const location = await api(
+    "POST",
+    `/v1/orgs/${org.id}/locations`,
+    {
+      name: "Bole",
+      legalEntityId: entity.id,
+      timezone: "Africa/Addis_Ababa",
+      phone: "+251911223355",
+      address: {
+        countryCode: "ET",
+        adminAreaId: regions.items[0].id,
+        landmark: "Near Bole Medhanialem, behind the Skylight Hotel",
+      },
+      hours: [1, 2, 3, 4, 5, 6].map((isoWeekday) => ({
+        isoWeekday,
+        opensAt: "08:00",
+        closesAt: "20:00",
+      })),
+    },
+    token,
+  );
+  await api("PUT", `/v1/orgs/${org.id}/capabilities`, { capabilities: ["VENDOR"] }, token);
+  await api(
+    "PUT",
+    `/v1/orgs/${org.id}/vendor-profile`,
+    {
+      locationId: location.id,
+      categories: ["CATERING"],
+      eventsPerDay: 2,
+      minGuests: 20,
+      maxGuests: 600,
+      depositPercent: 30,
+      freeCancelDays: 14,
+      balanceDueDays: 1,
+    },
+    token,
+  );
+  for (const pkg of [
+    ["Classic buffet", "ክላሲክ ቡፌ", "PER_GUEST", 65_000, 20, 600],
+    ["Coffee ceremony", "የቡና ሥነ ሥርዓት", "FIXED", 950_000, undefined, undefined],
+  ]) {
+    await api(
+      "POST",
+      `/v1/orgs/${org.id}/vendor-packages`,
+      {
+        categoryCode: "CATERING",
+        name: { en: pkg[0], am: pkg[1] },
+        pricing: pkg[2],
+        priceMinor: pkg[3],
+        minGuests: pkg[4],
+        maxGuests: pkg[5],
+      },
+      token,
+    );
+  }
+  return { token, orgId: org.id };
+}
 
 /** Waits so a second sign-in code for the same phone is allowed (the API asks for 30 seconds between codes). */
 const pause = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
@@ -78,6 +165,80 @@ await api("PATCH", "/v1/me", { firstName: "Selam", fatherName: "Tesfaye" }, cust
   (error) => console.log("customer profile not set:", String(error).slice(0, 120)),
 );
 console.log("customer", CUSTOMER);
+
+// An event vendor (docs/11) with packages and the whole life of a request: one waiting for its quote, one quoted, and one
+// accepted with the deposit paid on the payment stub (a confirmed booking). The customer is Selam, signed in above.
+const vendor = await seedVendor(...VENDOR);
+await listOnMarketplace(vendor, admin);
+readyForPayments(vendor.orgId);
+console.log("vendor", VENDOR[0], VENDOR[1]);
+const eventDay = (daysAhead) =>
+  new Date(Date.now() + 3 * 3600_000 + daysAhead * 86_400_000).toISOString().slice(0, 10);
+const askVendor = (on, guests, eventType, notes) =>
+  api(
+    "POST",
+    "/v1/me/quote-requests",
+    {
+      categoryCode: "CATERING",
+      eventType,
+      eventOn: eventDay(on),
+      guests,
+      place: "Near Bole Medhanialem, Skylight Hotel",
+      notes,
+      vendorIds: [vendor.orgId],
+    },
+    customer.token,
+  );
+const leadOf = async (requestId) =>
+  (
+    await api("GET", `/v1/orgs/${vendor.orgId}/quote-requests?state=NEW`, undefined, vendor.token)
+  ).items.find((lead) => lead.requestId === requestId).id;
+const quoteFor = async (requestId, unitPriceMinor, quantity, description, depositPercent) =>
+  api(
+    "POST",
+    `/v1/orgs/${vendor.orgId}/quote-requests/${await leadOf(requestId)}/quote`,
+    {
+      description,
+      pricing: "PER_GUEST",
+      unitPriceMinor,
+      quantity,
+      depositPercent,
+      note: "Tasting on request.",
+    },
+    vendor.token,
+  );
+await askVendor(25, 60, "BIRTHDAY", "Vegetarian options for ten guests, please.");
+const quotedRequest = await askVendor(
+  40,
+  150,
+  "WEDDING",
+  "Injera, wat and salads; we will bring our own drinks.",
+);
+await quoteFor(quotedRequest.id, 65_000, 150, "Classic buffet for 150 guests", 30);
+const bookedRequest = await askVendor(30, 80, "COMPANY", "Lunch for the whole team.");
+const bookedQuote = await quoteFor(bookedRequest.id, 55_000, 80, "Team lunch for 80 guests", 30);
+const accepted = await api(
+  "POST",
+  `/v1/me/quotes/${bookedQuote.id}/accept`,
+  { language: "en" },
+  customer.token,
+);
+const stub = process.env.ARIFPAY_STUB_URL ?? "http://localhost:8091";
+await fetch(
+  `${stub}/__stub/sessions/${String(accepted.payment.redirectUrl).split("/pay/")[1]}/complete`,
+  {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ status: "SUCCESS" }),
+  },
+);
+await api(
+  "POST",
+  `/v1/me/vendor-bookings/${accepted.bookingId}/payment/check`,
+  undefined,
+  customer.token,
+);
+console.log("vendor requests: one new, one quoted, one booked (deposit paid on the stub)");
 
 // The admin console only lets a person in who already has a staff role: create the account, then grant the role.
 await pause(31);

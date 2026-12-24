@@ -436,7 +436,11 @@ public class Clients {
         }
         return transactions.execute(status -> {
             if (phone != null
-                    && dsl.fetchExists(CUSTOMERS, CUSTOMERS.PHONE_E164.eq(phone).and(CUSTOMERS.STATUS.eq("ACTIVE")))) {
+                    && dsl.fetchExists(
+                            CUSTOMERS,
+                            CUSTOMERS.ORG_ID.eq(access.orgId()),
+                            CUSTOMERS.PHONE_E164.eq(phone),
+                            CUSTOMERS.STATUS.eq("ACTIVE"))) {
                 throw new ApiException(ProblemCode.CONFLICT, "A client with this phone number already exists.");
             }
             String language = language(input.preferredLanguage());

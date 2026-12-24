@@ -140,6 +140,7 @@ export default function CalendarScreen() {
             <Button
               size="sm"
               variant="tertiary"
+              flush
               label={t("portal.calendar.today")}
               onPress={() => setDate(today)}
             />

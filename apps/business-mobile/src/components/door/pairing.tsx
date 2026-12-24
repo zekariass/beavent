@@ -109,6 +109,7 @@ export function Pairing() {
         />
         <View style={{ gap: space[2], alignItems: "flex-start" }}>
           <Button
+            flush
             variant="tertiary"
             label={t("door.pair.where.title")}
             onPress={() => setWhere((open) => !open)}
