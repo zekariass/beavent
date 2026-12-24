@@ -6,7 +6,6 @@ import {
   Chip,
   EmptyState,
   Screen,
-  ScreenTitle,
   SignInPanel,
   SkeletonRows,
   useApp,
@@ -107,7 +106,6 @@ export default function EventsScreen() {
   return (
     <Screen edges={[]}>
       {title}
-      <ScreenTitle>{t("events.app.title")}</ScreenTitle>
       {managed.length > 1 ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
           {managed.map((m) => (

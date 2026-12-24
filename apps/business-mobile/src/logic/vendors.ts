@@ -15,6 +15,7 @@ import {
 } from "@beavent/calendar";
 
 import type { MessageKey } from "@beavent/i18n";
+import { minorFromInput } from "@beavent/money";
 
 import { isDoorOnly, orgCan, type AccessView, type MembershipView } from "./access.ts";
 
@@ -205,11 +206,8 @@ export interface QuoteInputBody {
   note?: string;
 }
 
-/** Birr as typed ("1,250.50") to minor units; 0 for an empty or unreadable field. */
-export function birrToMinor(value: string): number {
-  const n = Number(value.replace(/,/g, "").trim());
-  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
-}
+/** Birr as typed ("1,250.50") to minor units, exactly; 0 for an empty or unreadable field. */
+export const birrToMinor = (value: string): number => minorFromInput(value) ?? 0;
 
 /** Whole percent as typed; null when it is not a whole number from 1 to 100. */
 export function percentOf(value: string): number | null {
