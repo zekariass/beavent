@@ -44,6 +44,11 @@ export type ButtonProps = Omit<PressableProps, "children" | "style"> & {
   /** Full width (sticky action bars, sheets, forms). */
   block?: boolean;
   loading?: boolean;
+  /**
+   * For a text button (`tertiary`, `destructiveTertiary`) that sits at the start edge of a column: pulls the button out by its
+   * own padding so the label lines up with the screen gutter and the text above it; the 48 dp touch target is kept.
+   */
+  flush?: boolean;
   /** Optional leading icon (Lucide through `Icon`), tinted like the label. Never the only content: `label` stays. */
   icon?: IconName;
 };
@@ -62,6 +67,7 @@ export function Button({
   loading,
   disabled,
   icon,
+  flush,
   ...rest
 }: ButtonProps) {
   const { colors } = useApp();
@@ -69,6 +75,7 @@ export function Button({
   const inactive = disabled || loading;
   const height = sizes.button[size];
   const gradientFill = variant === "primary" && !disabled;
+  const textOnly = variant === "tertiary" || variant === "destructiveTertiary";
   return (
     <Pressable
       accessibilityRole="button"
@@ -83,6 +90,7 @@ export function Button({
         alignItems: "center",
         justifyContent: "center",
         alignSelf: block ? "stretch" : "flex-start",
+        marginStart: flush && textOnly && !block ? -PADDING[size] : undefined,
         overflow: "hidden",
         borderWidth: !disabled && spec.border ? 1 : 0,
         borderColor: spec.border ? colors[spec.border] : undefined,

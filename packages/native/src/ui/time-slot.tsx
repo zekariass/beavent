@@ -11,17 +11,21 @@ import { Text } from "./text";
  * Time slot (Figma Components › Time slot): a 48 dp-high button with the time in the person's convention on the big line
  * — Ethiopian time carries its part-of-day word ("ጠዋት 3:00") — and the other convention small underneath ("9:00 AM").
  * `value` is `formatDualTime(...)` from `@beavent/calendar`. Selected = primary fill (solid, not the gradient: a screen has
- * one gradient button); unavailable = muted text, not pressable.
+ * one gradient button); unavailable = muted text, not pressable. `fill` makes it as wide as its cell, for the even
+ * three-column grid of a day's times (Figma M-BK-02).
  */
 export function TimeSlot({
   value,
   selected,
   disabled,
+  fill,
   onPress,
 }: {
   value: DualText;
   selected?: boolean;
   disabled?: boolean;
+  /** Take the width of the cell it is in (an even grid of slots) instead of the content's width. */
+  fill?: boolean;
   onPress: () => void;
 }) {
   const { colors } = useApp();
@@ -36,7 +40,7 @@ export function TimeSlot({
         onPress();
       }}
       style={({ pressed }) => ({
-        minWidth: sizes.touchTarget * 2,
+        minWidth: fill ? 0 : sizes.touchTarget * 2,
         minHeight: sizes.slot,
         paddingHorizontal: space[3],
         paddingVertical: space[1],
