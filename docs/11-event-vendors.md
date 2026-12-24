@@ -96,7 +96,7 @@ the vendor's other sales.
 
 **Beavent fee (decision).** New fee code `VENDOR_COMMISSION`, **seller-paid** (the customer's price is all in), on
 `VENDOR_SERVICE` lines, configured per market in `billing.fee_rules` (organization overrides allowed, as for every fee).
-Ethiopia is seeded at **5 %** plus the platform's VAT on its fee (the owner may change it; V-09 shows 5 %). It is
+Ethiopia is seeded at **5 %** plus the platform's VAT on its fee (owner decision 24 Dec 2026, §10; it can be changed in the fee policies; V-09 shows 5 %). It is
 assessed on the whole quote when the order is placed (`billing.fee_assessments`), and collected in step with the money:
 each online payment carries its proportional share (existing `PlatformShare`); the share of a rest settled directly is
 charged when the booking completes as `SELLER_FEES_RECEIVABLE` and netted from the next payout (existing venue-fee
@@ -168,11 +168,16 @@ to and moderation of vendor reviews in the console (the reviews are stored in `d
 SQL until the console lists them), quote attachments (menus, PDFs), travel fees, admin-console screens for vendors,
 featured placement, and disputes about the rest paid directly.
 
-## 10. Open questions for the owner
+## 10. Owner decisions (24 Dec 2026)
 
-1. Fee: 5 % + VAT on the fee for Ethiopia, seller-paid, on the whole quote (including a rest paid directly)?
-2. A rest nobody recorded counts as settled directly at completion (so the fee on it is charged). Or should the vendor
-   have to confirm, and the fee on an unconfirmed rest be waived?
-3. Defaults: up to 5 vendors per request, 30 minutes to pay the deposit, deposit at least 10 %, free cancellation until
-   14 days before, rest due 1 day before, "reply today" within 24 hours.
-4. Late customer cancellation: the vendor keeps the whole deposit (as the frame says) — or a share of it?
+The owner accepted the defaults as built. They are settings, not code: the fee is a fee rule (`billing.fee_rules`, code
+`VENDOR_COMMISSION`, changeable in the admin console's fee policies) and the rest are `beavent.vendors.*` properties
+(`docs/ops/configuration.md`) or per-quote fields.
+
+1. **Fee:** 5 % plus VAT on the fee for Ethiopia, paid by the vendor, on the whole quote, including a rest paid
+   directly.
+2. **Unrecorded rest:** a rest nobody recorded counts as paid directly when the event day ends, and the fee on it is
+   charged.
+3. **Defaults:** up to 5 vendors per request, 30 minutes to pay the deposit, a deposit of at least 10 %, free
+   cancellation until 14 days before, the rest due 1 day before, and "reply today" within 24 hours.
+4. **Late customer cancellation:** the vendor keeps the whole deposit.
