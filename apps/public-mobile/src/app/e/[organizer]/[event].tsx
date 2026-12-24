@@ -20,9 +20,10 @@ import { pick, price } from "@beavent/venue";
 import { Image } from "expo-image";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Linking, ScrollView, Share, View, useWindowDimensions } from "react-native";
+import { Platform, ScrollView, Share, View, useWindowDimensions } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { EventMapCard } from "@/components/event/event-map-card";
 import { EventDetails } from "@/components/event/event-details";
 import { EventReviewsList } from "@/components/reviews/event-reviews-list";
 import { ChooseTicketsSheet } from "@/components/tickets/choose-tickets-sheet";
@@ -38,7 +39,6 @@ import {
   canAskPostponementRefund,
   datesToList,
   eventStanding,
-  mapUrl,
   showReviews,
 } from "@/tickets/event-page.ts";
 import {
@@ -49,6 +49,7 @@ import {
   type SaleState,
   type Selection,
 } from "@/tickets/model.ts";
+import { directionsUrl } from "@/wallet/actions.ts";
 import { eventWhen } from "@/wallet/format.ts";
 
 type PublicEvent = Schemas["PublicEvent"];
@@ -215,7 +216,10 @@ function EventView({
     .filter(Boolean)
     .join(" · ");
   const place = event.place;
-  const map = mapUrl(place);
+  const directions = directionsUrl(
+    place,
+    Platform.OS === "ios" ? "ios" : Platform.OS === "android" ? "android" : "other",
+  );
   const where = place
     ? [place.landmark, place.addressLine, pick(place.area, language) || place.city]
         .filter(Boolean)
@@ -531,25 +535,16 @@ function EventView({
 
             {place ? (
               <Section title={t("event.where")}>
-                <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[3] }}>
-                  <View style={{ flex: 1, gap: space[1] }}>
-                    <Text role="bodyStrong">{place.name}</Text>
-                    {where ? (
-                      <Text role="label" tone="muted">
-                        {where}
-                      </Text>
-                    ) : null}
-                  </View>
-                  {map ? (
-                    <Button
-                      flush="end"
-                      variant="tertiary"
-                      size="sm"
-                      label={t("venue.directions")}
-                      onPress={() => void Linking.openURL(map)}
-                    />
-                  ) : null}
-                </View>
+                <EventMapCard
+                  name={place.name}
+                  where={where}
+                  pin={
+                    place.latitude !== undefined && place.longitude !== undefined
+                      ? { latitude: place.latitude, longitude: place.longitude }
+                      : null
+                  }
+                  directions={directions}
+                />
               </Section>
             ) : null}
 

@@ -21,4 +21,7 @@ export const consumerAppEn = {
     "The payment page opened in your browser. Once you have paid, the gift card for {business} is sent.",
   "giftcards.buy.opened.again": "Open the payment page again",
   "giftcards.buy.opened.done": "Done",
+
+  // Event page: the map card
+  "event.map.open": "Open {name} in your maps app",
 } as const;

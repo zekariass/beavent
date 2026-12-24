@@ -17,4 +17,6 @@ export const consumerAppAm: Catalogue = {
   "giftcards.buy.opened.body": "የክፍያ ገጹ በአሳሽዎ ውስጥ ተከፍቷል። ክፍያውን እንደጨረሱ የ{business} የስጦታ ካርድ ይላካል።",
   "giftcards.buy.opened.again": "የክፍያ ገጹን እንደገና ክፈት",
   "giftcards.buy.opened.done": "ጨርሻለሁ",
+
+  "event.map.open": "{name}ን በካርታ መተግበሪያዎ ውስጥ ክፈት",
 };
