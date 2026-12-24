@@ -1,8 +1,8 @@
-import { AppProvider, ToastProvider, useApp, useBeaventShell } from "@beavent/native";
+import { AppProvider, ToastHost, ToastProvider, useApp, useBeaventShell } from "@beavent/native";
 import { Stack, ThemeProvider, useRouter, type Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
-import { AppState } from "react-native";
+import { AppState, View } from "react-native";
 
 import { listenForPushes, setBadge, syncPush } from "../lib/push";
 import { offlineCache } from "../lib/offline.ts";
@@ -80,6 +80,13 @@ function Shell() {
     <ThemeProvider value={theme}>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       <Stack
+        // A native modal screen hides what is under it, so every screen draws the toast itself (the top one wins).
+        screenLayout={({ children }) => (
+          <View style={{ flex: 1 }}>
+            {children}
+            <ToastHost />
+          </View>
+        )}
         screenOptions={{
           headerTintColor: colors.primary,
           headerTitleStyle: { color: colors.text },

@@ -218,9 +218,9 @@ export function ExploreEvents({
  * screen; the action is the raised secondary button, never a gradient one on the gradient.
  */
 function FeaturedBand({ item, onOpen }: { item: SearchItem; onOpen: () => void }) {
-  const { t, language } = useApp();
+  const { t, language, display } = useApp();
   const title = searchTitle(item, language);
-  const { when, where, price } = eventLines(item, language, t);
+  const { when, where, price } = eventLines(item, language, t, display);
   return (
     <GradientBand rounded>
       <Text role="label" tone="onGradient">

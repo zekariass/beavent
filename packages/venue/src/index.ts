@@ -362,8 +362,10 @@ export function eventStartText(instant: string, timeZone: string, language: Lang
 }
 
 /** The title of a search row in the reader's language (an event's translations, like its page), else the source title. */
-export const searchTitle = (item: Pick<SearchItem, "title" | "titleI18n">, language: Language): string =>
-  pick(item.titleI18n, language) || item.title;
+export const searchTitle = (
+  item: Pick<SearchItem, "title" | "titleI18n">,
+  language: Language,
+): string => pick(item.titleI18n, language) || item.title;
 
 /**
  * The refund sentence of an event page ("Good to know", checkout terms). A moved date opens a time to ask for the money

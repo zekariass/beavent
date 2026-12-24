@@ -27,9 +27,9 @@ export function EventResultRow({
   past?: boolean;
   removed?: boolean;
 }) {
-  const { t, language } = useApp();
+  const { t, language, display } = useApp();
   const title = searchTitle(item, language);
-  const { when, where, price } = eventLines(item, language, t);
+  const { when, where, price } = eventLines(item, language, t, display);
   const tone = past ? "muted" : undefined;
   return (
     <View style={{ paddingVertical: space[4], gap: space[2] }}>

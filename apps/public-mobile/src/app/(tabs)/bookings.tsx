@@ -1,5 +1,5 @@
 import type { Schemas } from "@beavent/api-client";
-import { defaultDisplayPreferences, formatDualDate, formatDualTime } from "@beavent/calendar";
+import { formatDualDate, formatDualTime } from "@beavent/calendar";
 import {
   Banner,
   Button,
@@ -16,7 +16,7 @@ import {
   useApp,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
-import { calendarLanguage, pick, waitlistWhen } from "@beavent/venue";
+import { pick, waitlistWhen } from "@beavent/venue";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
@@ -126,11 +126,7 @@ export default function BookingsScreen() {
   // Each day with both calendars (DD7): the reader's first, the other under it.
   const days = new Map<string, { secondary: string; items: Schemas["MyAppointment"][] }>();
   for (const a of shown) {
-    const date = formatDualDate(
-      a.start,
-      defaultDisplayPreferences(calendarLanguage(language), a.timezone),
-      { weekday: true },
-    );
+    const date = formatDualDate(a.start, { ...display, timeZone: a.timezone }, { weekday: true });
     const day = days.get(date.primary);
     if (day) day.items.push(a);
     else days.set(date.primary, { secondary: date.secondary, items: [a] });
@@ -237,10 +233,7 @@ export default function BookingsScreen() {
                 </Text>
                 <View style={{ marginHorizontal: -space[4] }}>
                   {group.map((a, k) => {
-                    const time = formatDualTime(
-                      a.start,
-                      defaultDisplayPreferences(calendarLanguage(language), a.timezone),
-                    );
+                    const time = formatDualTime(a.start, { ...display, timeZone: a.timezone });
                     return (
                       <View key={a.id}>
                         {k > 0 && <Divider />}

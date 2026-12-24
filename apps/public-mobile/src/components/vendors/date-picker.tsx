@@ -1,9 +1,4 @@
-import {
-  ETHIOPIAN_MONTHS,
-  WEEKDAYS,
-  defaultDisplayPreferences,
-  gregorianToEthiopian,
-} from "@beavent/calendar";
+import { ETHIOPIAN_MONTHS, WEEKDAYS, gregorianToEthiopian } from "@beavent/calendar";
 import { BottomSheet, Button, IconButton, Text, selectionFeedback, useApp } from "@beavent/native";
 import { borderWidth, radius, size, space } from "@beavent/ui";
 import { addDays, calendarLanguage, todayIn } from "@beavent/venue";
@@ -42,14 +37,14 @@ export function DatePickerSheet({
   onClear?: () => void;
   onClose: () => void;
 }) {
-  const { t, language, colors } = useApp();
+  const { t, language, colors, display } = useApp();
   const today = todayIn(MARKET.timeZone);
   const first = min ?? today;
   const last = max ?? addDays(today, MAX_DAYS_AHEAD);
   const start = parseDay(value ?? first);
   const [view, setView] = useState({ year: start.year, month: start.month });
   const lang = calendarLanguage(language);
-  const ethiopianFirst = defaultDisplayPreferences(lang).calendar === "ETHIOPIAN";
+  const ethiopianFirst = display.calendar === "ETHIOPIAN";
   const weeks = monthGrid(view.year, view.month);
   const head = new Intl.DateTimeFormat(lang === "om" ? "en" : lang, {
     month: "long",

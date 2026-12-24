@@ -1,5 +1,5 @@
 import type { Schemas } from "@beavent/api-client";
-import { defaultDisplayPreferences, formatDualDate, formatDualTime } from "@beavent/calendar";
+import { formatDualDate, formatDualTime } from "@beavent/calendar";
 import { formatDuration, localized } from "@beavent/i18n";
 import {
   Banner,
@@ -16,13 +16,7 @@ import {
   useApp,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
-import {
-  calendarLanguage,
-  cancelNotice,
-  price,
-  refundNotice,
-  termsSentences,
-} from "@beavent/venue";
+import { cancelNotice, price, refundNotice, termsSentences } from "@beavent/venue";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Linking, View } from "react-native";
@@ -40,7 +34,7 @@ import { calendarUrl } from "@/lib/calendar-link";
 /** Appointment detail (S-11): status, when and where, what and with whom, the terms, and what can be done now. */
 export default function AppointmentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { api, t, language, signedIn } = useApp();
+  const { api, t, language, signedIn, display } = useApp();
   const router = useRouter();
   const [a, setA] = useState<Schemas["AppointmentDetail"] | null | "error" | "offline" | "gone">(
     null,
@@ -141,7 +135,7 @@ export default function AppointmentScreen() {
       </Screen>
     );
 
-  const prefs = defaultDisplayPreferences(calendarLanguage(language), a.timezone);
+  const prefs = { ...display, timeZone: a.timezone };
   const date = formatDualDate(a.start, prefs, { weekday: true });
   const time = formatDualTime(a.start, prefs);
   const minutes = Math.round((new Date(a.end).getTime() - new Date(a.start).getTime()) / 60000);

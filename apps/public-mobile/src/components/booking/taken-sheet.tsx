@@ -1,8 +1,8 @@
 import type { Schemas } from "@beavent/api-client";
-import { defaultDisplayPreferences, formatDualDate, formatDualTime } from "@beavent/calendar";
+import { formatDualDate, formatDualTime } from "@beavent/calendar";
 import { BottomSheet, Button, TimeSlot, Text, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
-import { calendarLanguage, localDateOf } from "@beavent/venue";
+import { localDateOf } from "@beavent/venue";
 import { View } from "react-native";
 
 /** The free times closest to one somebody else just took (ST8), earliest first. */
@@ -42,8 +42,8 @@ export function TakenSheet({
   onPick: (start: string) => void;
   onClose: () => void;
 }) {
-  const { t, language } = useApp();
-  const prefs = defaultDisplayPreferences(calendarLanguage(language), timeZone);
+  const { t, display } = useApp();
+  const prefs = { ...display, timeZone: timeZone };
   const alternatives = taken && slots ? closestSlots(slots, taken) : [];
   return (
     <BottomSheet

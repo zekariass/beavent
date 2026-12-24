@@ -1,5 +1,5 @@
 import type { Schemas } from "@beavent/api-client";
-import { defaultDisplayPreferences, formatDualDate, formatDualTime } from "@beavent/calendar";
+import { formatDualDate, formatDualTime } from "@beavent/calendar";
 import { formatDuration } from "@beavent/i18n";
 import {
   Banner,
@@ -14,14 +14,7 @@ import {
   useApp,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
-import {
-  addDays,
-  calendarLanguage,
-  localDateOf,
-  price,
-  termsSentences,
-  todayIn,
-} from "@beavent/venue";
+import { addDays, localDateOf, price, termsSentences, todayIn } from "@beavent/venue";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, View } from "react-native";
@@ -111,8 +104,8 @@ export default function RescheduleScreen() {
 
 /** Two columns, the time now and the new one, each in both conventions (DD7). */
 function NowAndNew({ now, next, zone }: { now: string; next: string | null; zone: string }) {
-  const { t, language, colors } = useApp();
-  const prefs = defaultDisplayPreferences(calendarLanguage(language), zone);
+  const { t, colors, display } = useApp();
+  const prefs = { ...display, timeZone: zone };
   const column = (label: string, iso: string | null) => (
     <View style={{ flex: 1, gap: space[1] }}>
       <Text role="caption" tone="muted">
@@ -146,10 +139,10 @@ function NowAndNew({ now, next, zone }: { now: string; next: string | null; zone
 }
 
 function Picker({ appointment }: { appointment: Appointment }) {
-  const { api, t, language } = useApp();
+  const { api, t, language, display } = useApp();
   const router = useRouter();
   const zone = appointment.timezone;
-  const prefs = defaultDisplayPreferences(calendarLanguage(language), zone);
+  const prefs = { ...display, timeZone: zone };
   const choices = appointment.booking.items.map((i) => ({
     variantId: i.variantId,
     addonIds: i.addons.map((x) => x.id),

@@ -11,14 +11,8 @@ import {
   useApp,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
-import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
-import {
-  calendarLanguage,
-  reviewedService,
-  visitedText,
-  type MyReview,
-  type MyReviews,
-} from "@beavent/venue";
+import { formatDualDate } from "@beavent/calendar";
+import { reviewedService, visitedText, type MyReview, type MyReviews } from "@beavent/venue";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert, View } from "react-native";
@@ -31,7 +25,7 @@ import { StarRow } from "../components/reviews/star-row";
 
 /** Reviews (S-14): visits waiting for a rating, with the form right there, and the reviews the person wrote. */
 export default function ReviewsScreen() {
-  const { api, t, language, signedIn } = useApp();
+  const { api, t, language, signedIn, display } = useApp();
   const router = useRouter();
   const [data, setData] = useState<MyReviews | null | "error">(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -69,7 +63,7 @@ export default function ReviewsScreen() {
       },
     ]);
 
-  const prefs = defaultDisplayPreferences(calendarLanguage(language));
+  const prefs = display;
   return (
     <Screen edges={[]}>
       <Stack.Screen options={{ title: t("reviews.page.title") }} />

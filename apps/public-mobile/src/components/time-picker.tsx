@@ -2,8 +2,8 @@ import type { Schemas } from "@beavent/api-client";
 import {
   ETHIOPIAN_MONTHS,
   WEEKDAYS,
-  defaultDisplayPreferences,
   formatDualTime,
+  formatMonthDay,
   gregorianToEthiopian,
   gregorianToJdn,
   isoWeekday,
@@ -37,9 +37,10 @@ export function DayStrip({
   /** The place's zone, for which day is today. */
   timeZone?: string;
 }) {
-  const { language } = useApp();
+  const { language, display } = useApp();
   const lang = calendarLanguage(language);
-  const ethiopianFirst = defaultDisplayPreferences(lang).calendar === "ETHIOPIAN";
+  // The calendar the person chose (not only the language's default), the other one small beside it.
+  const ethiopianFirst = display.calendar === "ETHIOPIAN";
   const today = todayIn(timeZone);
   return (
     <ScrollView
@@ -53,10 +54,11 @@ export function DayStrip({
         const weekday =
           WEEKDAYS[lang][isoWeekday(gregorianToJdn({ year: y, month: m, day: d })) - 1]!;
         const eth = gregorianToEthiopian({ year: y, month: m, day: d });
-        const gregorianMonth = new Intl.DateTimeFormat("en", {
-          month: "short",
-          timeZone: "UTC",
-        }).format(Date.UTC(y, m - 1, d));
+        const gregorianMonth = formatMonthDay(
+          { year: y, month: m, day: d },
+          "GREGORIAN",
+          lang,
+        ).month;
         const ethiopianMonth = ETHIOPIAN_MONTHS[lang][eth.month - 1]!;
         const isSelected = typeof selected === "string" ? date === selected : selected.has(date);
         const empty = withTimes != null && !withTimes.has(date);
@@ -93,10 +95,10 @@ function SlotRows({
   chosen: string | null;
   onChoose: (start: string) => void;
 }) {
-  const { language } = useApp();
+  const { display } = useApp();
   const { fontScale } = useWindowDimensions();
   const columns = fontScale > 1.3 ? 2 : 3;
-  const prefs = defaultDisplayPreferences(calendarLanguage(language), timeZone);
+  const prefs = { ...display, timeZone };
   const rows: Schemas["AvailabilitySlot"][][] = [];
   for (let i = 0; i < slots.length; i += columns) rows.push(slots.slice(i, i + columns));
   return (
@@ -159,9 +161,9 @@ export function TimeGrid({
  * names the month of the selected day.
  */
 export function MonthHeading({ date }: { date: string }) {
-  const { language } = useApp();
+  const { language, display } = useApp();
   const lang = calendarLanguage(language);
-  const title = monthTitle(date, lang, defaultDisplayPreferences(lang).calendar === "ETHIOPIAN");
+  const title = monthTitle(date, lang, display.calendar === "ETHIOPIAN");
   return (
     <View style={{ flex: 1, gap: space[1] }} accessible accessibilityRole="header">
       <Text role="title1">{title.primary}</Text>

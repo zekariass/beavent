@@ -355,6 +355,30 @@ export function formatDualTime(
     : { primary: standard, secondary: ethiopian };
 }
 
+/**
+ * A short month name and the day of the month of a Gregorian calendar date, in the calendar the person reads ("Dec" / 26,
+ * or "ታኅ" style Ethiopian month / 17), for a date badge or a day strip. Ethiopian months have no short form: the name is
+ * returned whole.
+ */
+export function formatMonthDay(
+  date: CalendarDate,
+  calendar: DisplayPreferences["calendar"],
+  language: CalendarLanguage,
+): { month: string; day: number } {
+  if (calendar === "ETHIOPIAN") {
+    const eth = gregorianToEthiopian(date);
+    return { month: ETHIOPIAN_MONTHS[language][eth.month - 1]!, day: eth.day };
+  }
+  const at = Date.UTC(date.year, date.month - 1, date.day);
+  const format = (locale: string) =>
+    new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(at);
+  try {
+    return { month: format(language), day: date.day };
+  } catch {
+    return { month: format("en"), day: date.day };
+  }
+}
+
 function gregorianText(
   date: CalendarDate,
   language: CalendarLanguage,

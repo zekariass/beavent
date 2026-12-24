@@ -23,9 +23,9 @@ export function EventCard({
   onPress: () => void;
   heart?: { saved: boolean; onToggle: () => void };
 }) {
-  const { t, language } = useApp();
+  const { t, language, display } = useApp();
   const title = searchTitle(item, language);
-  const { when, where, price } = eventLines(item, language, t);
+  const { when, where, price } = eventLines(item, language, t, display);
   return (
     <View style={{ width: EVENT_CARD_WIDTH }}>
       <Pressable

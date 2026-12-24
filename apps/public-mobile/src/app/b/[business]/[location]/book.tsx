@@ -1,5 +1,5 @@
 import type { Schemas } from "@beavent/api-client";
-import { defaultDisplayPreferences, formatDualDate, formatDualTime } from "@beavent/calendar";
+import { formatDualDate, formatDualTime } from "@beavent/calendar";
 import { formatDuration } from "@beavent/i18n";
 import {
   Banner,
@@ -23,7 +23,6 @@ import { gradient, radius, space } from "@beavent/ui";
 import { LinearGradient } from "expo-linear-gradient";
 import {
   addDays,
-  calendarLanguage,
   directionsUrl,
   localDateOf,
   pick,
@@ -106,11 +105,11 @@ export default function BookScreen() {
 }
 
 function Flow({ venue }: { venue: Venue }) {
-  const { api, t, language, colors, signedIn } = useApp();
+  const { api, t, language, colors, signedIn, display } = useApp();
   const router = useRouter();
   const prefs = useMemo(
-    () => defaultDisplayPreferences(calendarLanguage(language), venue.timezone),
-    [language, venue.timezone],
+    () => ({ ...display, timeZone: venue.timezone }),
+    [display, venue.timezone],
   );
   const services = useMemo(() => venue.groups.flatMap((g) => g.services), [venue]);
   // Services chosen on the venue page (or tapped in a result row) arrive as `?service=id,id`.

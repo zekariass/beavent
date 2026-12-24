@@ -1,5 +1,5 @@
 import type { Schemas } from "@beavent/api-client";
-import { defaultDisplayPreferences, formatDualDate, formatDualTime } from "@beavent/calendar";
+import { formatDualDate, formatDualTime } from "@beavent/calendar";
 import {
   Banner,
   BottomSheet,
@@ -13,7 +13,7 @@ import {
   useToast,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
-import { calendarLanguage, pick, waitlistWhen } from "@beavent/venue";
+import { pick, waitlistWhen } from "@beavent/venue";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
@@ -30,7 +30,7 @@ type Load = Entry | "error" | "offline" | "gone" | null;
  */
 export default function WaitlistEntryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { api, t, language, signedIn } = useApp();
+  const { api, t, language, signedIn, display } = useApp();
   const router = useRouter();
   const toast = useToast();
   const [entry, setEntry] = useState<Load>(null);
@@ -112,7 +112,7 @@ export default function WaitlistEntryScreen() {
       </Screen>
     );
 
-  const prefs = defaultDisplayPreferences(calendarLanguage(language), loaded.timezone);
+  const prefs = { ...display, timeZone: loaded.timezone };
   const offer = lapsed ? null : loaded.offer;
   const active = loaded.status === "WAITING" || loaded.status === "OFFERED";
 

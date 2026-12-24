@@ -29,7 +29,7 @@ export { Screen, ScreenScroll, ScreenTitle, Section } from "./screen";
 export { ScopeTabs } from "./scope-tabs";
 export { BottomSheet } from "./sheet";
 export { SearchField } from "./search-field";
-export { ToastProvider, useToast, type ToastOptions } from "./toast";
+export { ToastHost, ToastProvider, useToast, type ToastOptions } from "./toast";
 export { StatusLabel, type StatusTone } from "./status-label";
 export { StickyActionBar } from "./sticky-action-bar";
 export { Text, type TextProps, type TextTone } from "./text";

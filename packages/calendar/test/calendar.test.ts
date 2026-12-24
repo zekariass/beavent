@@ -12,6 +12,7 @@ import {
   formatClock,
   formatDualDate,
   formatDualTime,
+  formatMonthDay,
   fromEthiopianTime,
   gregorianToEthiopian,
   gregorianToJdn,
@@ -177,6 +178,12 @@ describe("display helpers for screens", () => {
       secondary: "9:30 AM",
     });
     assert.equal(formatDualTime("2024-09-11T06:30:00Z", en).secondary, "3:30 in the morning");
+  });
+  test("a badge's month and day follow the calendar the person reads", () => {
+    const newYear = { year: 2024, month: 9, day: 11 };
+    assert.deepEqual(formatMonthDay(newYear, "GREGORIAN", "en"), { month: "Sep", day: 11 });
+    assert.deepEqual(formatMonthDay(newYear, "ETHIOPIAN", "en"), { month: "Meskerem", day: 1 });
+    assert.deepEqual(formatMonthDay(newYear, "ETHIOPIAN", "am"), { month: "መስከረም", day: 1 });
   });
   test("dual date, preferred calendar first", () => {
     const newYear = { year: 2024, month: 9, day: 11 };
