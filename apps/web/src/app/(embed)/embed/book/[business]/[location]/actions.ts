@@ -4,12 +4,12 @@ import type { Schemas } from "@beavent/api-client";
 import {
   apiWithToken,
   needsName,
-  normalizePhone,
   problemCode,
   problemText,
   publicApi,
   saveName,
 } from "@/lib/customer/session";
+import { phoneFrom } from "@/lib/phone";
 
 // The widget works where third-party cookies are blocked, so nothing here reads or writes a cookie. Times and holds are
 // public calls (they need no sign-in); the phone code signs the person in for this one booking and the access token
@@ -45,7 +45,9 @@ export async function requestCode(
   language: string,
   rawPhone: string,
 ): Promise<{ ok: true; challengeId: string; phone: string } | Failure> {
-  const phone = normalizePhone(rawPhone);
+  const typed = phoneFrom(language, rawPhone);
+  if (!typed.ok) return typed;
+  const phone = typed.phone;
   const { data, error } = await publicApi(language).POST("/v1/auth/otp/request", {
     body: { phone, purpose: "SIGN_IN", channel: "SMS", clientApp: "WEB_MARKETPLACE", language },
   });

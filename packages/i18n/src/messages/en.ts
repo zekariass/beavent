@@ -2920,6 +2920,8 @@ export const en = {
   "account.phone.new": "New phone number",
   "account.phone.newHint": "For example 0911 23 45 67",
   "account.phone.invalid": "Enter a phone number such as 0911 23 45 67.",
+  "phone.invalid":
+    "Check the phone number. Use digits only, for example 0911 23 45 67 or +251 911 23 45 67.",
   "account.phone.same": "That is already the number on your account.",
   "account.phone.codeSentTo": "Code sent to the new number {destination}",
   "account.phone.doneTitle": "Your number is changed",

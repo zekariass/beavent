@@ -1,8 +1,10 @@
 "use server";
 
+import { parsePhone } from "@beavent/i18n";
 import { redirect } from "next/navigation";
 import { problemText, publicApi, storeTokens } from "@/lib/ops/session";
 import { adminPath } from "@/lib/admin-path";
+import { adminT } from "@/lib/ops/language";
 
 export interface SignInState {
   step: "identify" | "code";
@@ -11,18 +13,13 @@ export interface SignInState {
   error?: string;
 }
 
-/** Accepts local Ethiopian numbers (09…, 07…) as well as +251…. */
-function normalizePhone(raw: string): string {
-  const digits = raw.replace(/[^\d+]/g, "");
-  if (/^0[79]\d{8}$/.test(digits)) return `+251${digits.slice(1)}`;
-  return digits.startsWith("+") ? digits : `+${digits}`;
-}
-
 /** Sends a one-time code to the staff member's phone (SMS) or email address. */
 export async function requestCode(_: SignInState, form: FormData): Promise<SignInState> {
   const input = String(form.get("destination") ?? "").trim();
   const byEmail = input.includes("@");
-  const destination = byEmail ? input.toLowerCase() : normalizePhone(input);
+  const phone = byEmail ? null : parsePhone(input);
+  if (phone && !phone.ok) return { step: "identify", error: (await adminT()).t("phone.invalid") };
+  const destination = phone?.ok ? phone.e164 : input.toLowerCase();
   const { data, error } = await publicApi().POST("/v1/auth/otp/request", {
     body: byEmail
       ? {

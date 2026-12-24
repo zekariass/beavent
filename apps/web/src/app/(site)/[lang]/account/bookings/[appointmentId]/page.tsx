@@ -66,6 +66,7 @@ export default async function AppointmentPage({
   const names = await menuNames(a.place ? [a.place] : [], language);
   const finished = ["CANCELLED", "DECLINED", "EXPIRED", "COMPLETED", "NO_SHOW"].includes(a.status);
   const free = a.booking.policy.freeCancellationUntil;
+  const freeStillOpen = Date.parse(free) > requestTime();
   const forms = finished
     ? []
     : ((
@@ -258,13 +259,22 @@ export default async function AppointmentPage({
             </section>
 
             {!finished && a.booking.policy.cancellationWindowMinutes > 0 ? (
-              <p className="bv-type-label text-fg">
-                {Date.parse(free) > requestTime()
-                  ? t("booking.review.freeUntil", {
-                      time: `${formatDualDate(free, prefs, { weekday: true }).primary}, ${formatDualTime(free, prefs).primary}`,
-                    })
-                  : t("booking.review.freeEnded")}
-              </p>
+              <div className="flex flex-col gap-1">
+                <p className="bv-type-label text-fg">
+                  {freeStillOpen
+                    ? t("booking.review.freeUntil", {
+                        time: `${formatDualDate(free, prefs, { weekday: true }).primary}, ${formatDualTime(free, prefs).primary}`,
+                      })
+                    : t("booking.review.freeEnded")}
+                </p>
+                {a.booking.policy.lateCancelFeePercent ? (
+                  <p className="bv-type-body text-fg-muted">
+                    {t(freeStillOpen ? "booking.review.lateFee" : "booking.review.lateFeeNow", {
+                      percent: a.booking.policy.lateCancelFeePercent,
+                    })}
+                  </p>
+                ) : null}
+              </div>
             ) : null}
           </div>
           <aside className="flex flex-col gap-4 rounded-xl border border-border bg-surface-raised p-5 lg:sticky lg:top-6">

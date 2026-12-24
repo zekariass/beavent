@@ -8,7 +8,6 @@ import {
   customerApi,
   holdPendingTokens,
   needsName,
-  normalizePhone,
   problemCode,
   problemText,
   publicApi,
@@ -16,6 +15,7 @@ import {
   storeCustomerTokens,
   takePendingTokens,
 } from "@/lib/customer/session";
+import { phoneFrom } from "@/lib/phone";
 
 export type Result<T> =
   { ok: true; value: T } | { ok: false; code?: string; message: string; reason?: string };
@@ -25,7 +25,9 @@ export async function sendSignInCode(
   language: string,
   rawPhone: string,
 ): Promise<Result<{ challengeId: string; phone: string }>> {
-  const phone = normalizePhone(rawPhone);
+  const typed = phoneFrom(language, rawPhone);
+  if (!typed.ok) return typed;
+  const phone = typed.phone;
   const { data, error } = await publicApi(language).POST("/v1/auth/otp/request", {
     body: { phone, purpose: "SIGN_IN", channel: "SMS", clientApp: "WEB_MARKETPLACE", language },
   });
@@ -268,14 +270,14 @@ export async function buyGiftCard(
 ): Promise<Result<Schemas["GiftCardPurchase"]>> {
   const api = await customerApi(language);
   if (!api) return { ok: false, code: "UNAUTHENTICATED", message: "" };
+  const recipient = input.recipientPhone.trim() ? phoneFrom(language, input.recipientPhone) : null;
+  if (recipient && !recipient.ok) return recipient;
   const { data, error } = await api.POST("/v1/me/gift-cards/purchases", {
     body: {
       locationId: input.locationId,
       amountMinor: input.amountMinor,
       ...(input.recipientName.trim() ? { recipientName: input.recipientName.trim() } : {}),
-      ...(input.recipientPhone.trim()
-        ? { recipientPhone: normalizePhone(input.recipientPhone) }
-        : {}),
+      ...(recipient?.ok ? { recipientPhone: recipient.phone } : {}),
       ...(input.message.trim() ? { message: input.message.trim() } : {}),
       ...(input.sendOn
         ? { deliverAt: new Date(`${input.sendOn}T09:00:00+03:00`).toISOString() }

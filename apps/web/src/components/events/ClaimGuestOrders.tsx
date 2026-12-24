@@ -40,7 +40,11 @@ export function ClaimGuestOrders({
     if (r?.ok) setChallenge({ id: r.value.challengeId, phone: r.value.phone });
     else
       setError(
-        r?.code === "RATE_LIMITED" ? t("events.checkout.error.rate") : t("events.claim.error"),
+        r?.code === "RATE_LIMITED"
+          ? t("events.checkout.error.rate")
+          : r?.code === "PHONE_INVALID"
+            ? t("phone.invalid")
+            : t("events.claim.error"),
       );
   };
   const confirm = async () => {

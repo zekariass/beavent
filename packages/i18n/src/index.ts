@@ -3,6 +3,7 @@ import { en, type Catalogue, type MessageKey } from "./messages/en.ts";
 import { om } from "./messages/om.ts";
 
 export type { Catalogue, MessageKey };
+export { isE164, parsePhone, toE164, type PhoneCheck } from "./phone.ts";
 
 /** Languages with a catalogue, in the order offered to people in Ethiopia. */
 export const LANGUAGES = ["am", "en", "om"] as const;

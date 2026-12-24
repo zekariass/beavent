@@ -5,13 +5,13 @@ import {
   apiWithToken,
   customerApi,
   needsName,
-  normalizePhone,
   problemCode,
   problemText,
   publicApi,
   saveName,
   storeCustomerTokens,
 } from "@/lib/customer/session";
+import { phoneFrom } from "@/lib/phone";
 
 export interface ItemChoice {
   variantId: string;
@@ -77,7 +77,9 @@ export async function sendCode(
   language: string,
   rawPhone: string,
 ): Promise<{ ok: true; challengeId: string; phone: string } | Failure> {
-  const phone = normalizePhone(rawPhone);
+  const typed = phoneFrom(language, rawPhone);
+  if (!typed.ok) return typed;
+  const phone = typed.phone;
   const { data, error } = await publicApi(language).POST("/v1/auth/otp/request", {
     body: { phone, purpose: "SIGN_IN", channel: "SMS", clientApp: "WEB_MARKETPLACE", language },
   });

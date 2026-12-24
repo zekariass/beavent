@@ -1,4 +1,4 @@
-import { formatDuration } from "@beavent/i18n";
+import { formatDuration, parsePhone } from "@beavent/i18n";
 import {
   Banner,
   BottomSheet,
@@ -22,7 +22,6 @@ import { View } from "react-native";
 
 import { useRange } from "@/components/visit";
 import { useWorkspace } from "@/hooks/use-workspace";
-import { toE164 } from "@/lib/phone";
 
 interface Option {
   variantId: string;
@@ -112,7 +111,13 @@ export default function WalkInScreen() {
     if (workspace.state !== "ready" || !staffId || !chosenVariant) return;
     setBusy(true);
     setError(null);
-    const e164 = toE164(phone);
+    const typed = phone.trim() ? parsePhone(phone) : null;
+    if (typed && !typed.ok) {
+      setError(t("phone.invalid"));
+      setBusy(false);
+      return;
+    }
+    const e164 = typed?.ok ? typed.e164 : undefined;
     const { data, error: problem } = await api.POST("/v1/orgs/{orgId}/appointments", {
       params: { path: { orgId: workspace.orgId } },
       body: {

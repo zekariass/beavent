@@ -6,8 +6,31 @@ import { api, newPhone, signIn, sleep } from "./api.mjs";
 import { config, REPO, ROOT } from "./env.mjs";
 import * as db from "./db.mjs";
 
-/** A business with a menu, a stylist and opening hours: what search and availability need. Owner token included. */
-export async function seedBusiness(name, ownerPhone) {
+/**
+ * Where a seeded location is: a sub-city of Addis Ababa (its `code`, as the reference list gives it), the landmark that
+ * describes the way there, and the pin the map shows (the API stores it with the place; the listing follows it).
+ */
+export const DEFAULT_PLACE = {
+  locationName: "Bole",
+  subCity: "BOLE",
+  landmark: "Behind Edna Mall, second gate",
+  geo: { latitude: 8.9962, longitude: 38.7869 },
+};
+
+/** The administrative area to put a place in: its sub-city of Addis Ababa when the list has it, else the first region. */
+async function areaOf(subCity) {
+  const regions = await api("GET", "/v1/ref/admin-areas?countryCode=ET");
+  const addis = regions.items.find((a) => a.code === "AA") ?? regions.items[0];
+  if (!subCity) return addis.id;
+  const subs = await api("GET", `/v1/ref/admin-areas?countryCode=ET&parentId=${addis.id}`);
+  return (subs.items.find((a) => a.code === subCity) ?? addis).id;
+}
+
+/**
+ * A business with a menu, a stylist and opening hours: what search and availability need. Owner token included. `place`
+ * is where its location is (the default is Bole, near Edna Mall).
+ */
+export async function seedBusiness(name, ownerPhone, { place = DEFAULT_PLACE } = {}) {
   const owner = await signIn("MOBILE_APP", ownerPhone);
   const token = owner.token;
   const categories = await api("GET", "/v1/ref/categories?kind=BUSINESS");
@@ -33,7 +56,7 @@ export async function seedBusiness(name, ownerPhone) {
     { countryCode: "ET", entityType: "PLC", registeredName: `${name} PLC`, taxRegime: "TOT" },
     token,
   );
-  const regions = await api("GET", "/v1/ref/admin-areas?countryCode=ET");
+  const adminAreaId = await areaOf(place.subCity);
   const hours = [1, 2, 3, 4, 5, 6].map((isoWeekday) => ({
     isoWeekday,
     opensAt: "08:00",
@@ -43,14 +66,16 @@ export async function seedBusiness(name, ownerPhone) {
     "POST",
     `/v1/orgs/${org.id}/locations`,
     {
-      name: "Bole",
+      name: place.locationName,
       legalEntityId: entity.id,
       timezone: "Africa/Addis_Ababa",
       phone: "+251911223344",
       address: {
         countryCode: "ET",
-        adminAreaId: regions.items[0].id,
-        landmark: "Behind Edna Mall, second gate",
+        adminAreaId,
+        landmark: place.landmark,
+        city: "Addis Ababa",
+        ...(place.geo ? { geo: place.geo } : {}),
       },
       hours,
     },
@@ -139,13 +164,13 @@ export async function seedBusiness(name, ownerPhone) {
     token,
   );
   const fresh = await api("GET", `/v1/orgs/${org.id}`, undefined, token);
-  const place = await api("GET", `/v1/orgs/${org.id}/locations/${location.id}`, undefined, token);
+  const made = await api("GET", `/v1/orgs/${org.id}/locations/${location.id}`, undefined, token);
   return {
     token,
     orgId: org.id,
     orgSlug: fresh.slug,
     locationId: location.id,
-    locationSlug: place.slug,
+    locationSlug: made.slug,
     serviceId: service.id,
     variantIds: service.variants.map((v) => v.id),
     staffId: staff.id,
