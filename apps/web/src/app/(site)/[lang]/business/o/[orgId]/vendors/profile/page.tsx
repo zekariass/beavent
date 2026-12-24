@@ -15,7 +15,7 @@ import {
   textButtonClass,
 } from "@/components/business/ui";
 import { portalApi } from "@/lib/business/session";
-import { routeLanguage, translator } from "@/lib/i18n";
+import { routeLanguage } from "@/lib/i18n";
 import { mayOpen, vendorAccess } from "@/lib/vendors-console/access";
 import { vendorFormat } from "@/lib/vendors-console/format";
 
@@ -69,7 +69,10 @@ export default async function VendorProfilePage({
       }
     >
       {label}
-      <span className="sr-only"> {done ? t("portal.marketplace.met") : t("portal.marketplace.missing")}</span>
+      <span className="sr-only">
+        {" "}
+        {done ? t("portal.marketplace.met") : t("portal.marketplace.missing")}
+      </span>
     </CheckRow>
   );
   return (
@@ -83,17 +86,47 @@ export default async function VendorProfilePage({
       ) : null}
 
       <Section title={t("vendorsConsole.profile.pageTitle")}>
-        <p className="bv-type-body max-w-160 text-fg-muted">{t("vendorsConsole.profile.pageHint")}</p>
+        <p className="bv-type-body max-w-160 text-fg-muted">
+          {t("vendorsConsole.profile.pageHint")}
+        </p>
         <ul className={`${listClass} max-w-160`}>
-          {step(settings.configured, t("vendorsConsole.profile.step.settings"), "#settings", t("vendorsConsole.profile.open"))}
-          {step(active.length > 0, t("vendorsConsole.profile.step.package"), `${base}/vendors/profile/packages/new`, t("vendorConsole.packages.add"))}
-          {step(Boolean(org.data?.coverFileId), t("vendorsConsole.profile.step.cover"), `${base}/vendors/profile/pictures`, t("vendorsConsole.profile.change"))}
-          {step(hasAbout, t("vendorsConsole.profile.step.about"), `${base}/settings`, t("vendorsConsole.profile.change"))}
-          {step(settings.marketplaceStatus === "LISTED", t(`portal.marketplace.status.${settings.marketplaceStatus}`), `${base}/marketplace`, t("vendorsConsole.profile.open"))}
+          {step(
+            settings.configured,
+            t("vendorsConsole.profile.step.settings"),
+            "#settings",
+            t("vendorsConsole.profile.open"),
+          )}
+          {step(
+            active.length > 0,
+            t("vendorsConsole.profile.step.package"),
+            `${base}/vendors/profile/packages/new`,
+            t("vendorConsole.packages.add"),
+          )}
+          {step(
+            Boolean(org.data?.coverFileId),
+            t("vendorsConsole.profile.step.cover"),
+            `${base}/vendors/profile/pictures`,
+            t("vendorsConsole.profile.change"),
+          )}
+          {step(
+            hasAbout,
+            t("vendorsConsole.profile.step.about"),
+            `${base}/settings`,
+            t("vendorsConsole.profile.change"),
+          )}
+          {step(
+            settings.marketplaceStatus === "LISTED",
+            t("vendorsConsole.profile.step.listed"),
+            `${base}/marketplace`,
+            t("vendorsConsole.profile.open"),
+          )}
         </ul>
         <p className="bv-type-caption max-w-160 text-fg-muted">
           {t("vendorsConsole.profile.photos", { count: photos })}{" "}
-          <Link href={`${base}/vendors/profile/pictures`} className="font-semibold text-primary hover:underline">
+          <Link
+            href={`${base}/vendors/profile/pictures`}
+            className="font-semibold text-primary hover:underline"
+          >
             {t("vendorsConsole.profile.pictures")}
           </Link>
         </p>
@@ -120,12 +153,17 @@ export default async function VendorProfilePage({
         {settings.configured ? (
           <>
             {items.length === 0 ? (
-              <p className="bv-type-body max-w-160 text-fg-muted">{t("vendorsConsole.packages.empty")}</p>
+              <p className="bv-type-body max-w-160 text-fg-muted">
+                {t("vendorsConsole.packages.empty")}
+              </p>
             ) : (
               <ul className={`${listClass} max-w-160`}>
                 {items.map((p) => (
                   <li key={p.id}>
-                    <Link href={`${base}/vendors/profile/packages/${p.id}`} className={rowLinkClass}>
+                    <Link
+                      href={`${base}/vendors/profile/packages/${p.id}`}
+                      className={rowLinkClass}
+                    >
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="bv-type-body font-semibold">{f.named(p.name)}</span>
                         <span className="bv-type-caption text-fg-muted">
@@ -138,7 +176,9 @@ export default async function VendorProfilePage({
                         </span>
                       </span>
                       {p.status === "ARCHIVED" ? (
-                        <StatusLabel tone="neutral">{t("vendorConsole.packages.archived")}</StatusLabel>
+                        <StatusLabel tone="neutral">
+                          {t("vendorConsole.packages.archived")}
+                        </StatusLabel>
                       ) : null}
                       <Chevron />
                     </Link>
@@ -146,12 +186,17 @@ export default async function VendorProfilePage({
                 ))}
               </ul>
             )}
-            <Link href={`${base}/vendors/profile/packages/new`} className={`${buttonClass} self-start`}>
+            <Link
+              href={`${base}/vendors/profile/packages/new`}
+              className={`${buttonClass} self-start`}
+            >
               {t("vendorConsole.packages.add")}
             </Link>
           </>
         ) : (
-          <p className="bv-type-body max-w-160 text-fg-muted">{t("vendorConsole.packages.saveFirst")}</p>
+          <p className="bv-type-body max-w-160 text-fg-muted">
+            {t("vendorConsole.packages.saveFirst")}
+          </p>
         )}
       </Section>
     </>

@@ -12,7 +12,7 @@ import {
   textButtonClass,
 } from "@/components/business/ui";
 import { portalApi } from "@/lib/business/session";
-import { routeLanguage, translator } from "@/lib/i18n";
+import { routeLanguage } from "@/lib/i18n";
 import { mayOpen, vendorAccess } from "@/lib/vendors-console/access";
 import { findBooking } from "@/lib/vendors-console/data";
 import { vendorFormat } from "@/lib/vendors-console/format";

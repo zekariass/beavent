@@ -3,7 +3,7 @@ import { Blocked } from "@/components/vendors-console/Blocked";
 import { PackageForm } from "@/components/vendors-console/PackageForm";
 import { Notice, PageHeader, textButtonClass } from "@/components/business/ui";
 import { portalApi } from "@/lib/business/session";
-import { routeLanguage, translator } from "@/lib/i18n";
+import { routeLanguage } from "@/lib/i18n";
 import { mayOpen, vendorAccess } from "@/lib/vendors-console/access";
 import { vendorFormat } from "@/lib/vendors-console/format";
 import { archivePackage } from "../../../actions";
@@ -43,7 +43,11 @@ export default async function PackagePage({
   }
   return (
     <>
-      <PageHeader title={title} back={back} subtitle={existing ? f.named(existing.name) : undefined} />
+      <PageHeader
+        title={title}
+        back={back}
+        subtitle={existing ? f.named(existing.name) : undefined}
+      />
       {!profile.data.configured ? (
         <Notice tone="info">{t("vendorConsole.packages.saveFirst")}</Notice>
       ) : (

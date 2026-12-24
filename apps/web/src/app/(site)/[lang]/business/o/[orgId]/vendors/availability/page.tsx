@@ -17,7 +17,7 @@ import { Facts } from "@/components/vendors-console/Facts";
 import { PageHeader, Section, secondaryButtonClass } from "@/components/business/ui";
 import { portalApi } from "@/lib/business/session";
 import { ZONE } from "@/lib/business/zone";
-import { routeLanguage, translator } from "@/lib/i18n";
+import { routeLanguage } from "@/lib/i18n";
 import { mayOpen, vendorAccess } from "@/lib/vendors-console/access";
 import { vendorFormat } from "@/lib/vendors-console/format";
 import { closeDay, openDay } from "../actions";
@@ -95,14 +95,18 @@ export default async function AvailabilityPage({
               href={`${base}/availability?month=${shiftMonth(data.month, -1)}`}
               className={secondaryButtonClass}
             >
-              <span aria-hidden className="rtl:rotate-180">‹</span>
+              <span aria-hidden className="rtl:rotate-180">
+                ‹
+              </span>
               <span className="sr-only">{t("vendorConsole.availability.prev")}</span>
             </Link>
             <Link
               href={`${base}/availability?month=${shiftMonth(data.month, 1)}`}
               className={secondaryButtonClass}
             >
-              <span aria-hidden className="rtl:rotate-180">›</span>
+              <span aria-hidden className="rtl:rotate-180">
+                ›
+              </span>
               <span className="sr-only">{t("vendorConsole.availability.next")}</span>
             </Link>
           </div>
@@ -155,9 +159,17 @@ export default async function AvailabilityPage({
         </table>
 
         <ul aria-label={t("vendorConsole.availability.key")} className="flex flex-col gap-2">
-          {key("booked", t("vendorConsole.availability.keyBooked", { count: count("booked") }), "1")}
+          {key(
+            "booked",
+            t("vendorConsole.availability.keyBooked", { count: count("booked") }),
+            "1",
+          )}
           {key("full", t("vendorConsole.availability.keyFull", { count: count("full") }), "1")}
-          {key("closed", t("vendorConsole.availability.keyClosed", { count: count("closed") }), null)}
+          {key(
+            "closed",
+            t("vendorConsole.availability.keyClosed", { count: count("closed") }),
+            null,
+          )}
         </ul>
 
         {listed.length > 0 ? (

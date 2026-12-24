@@ -10,6 +10,7 @@ import {
   listClass,
   rowLinkClass,
 } from "@/components/business/ui";
+import { nowMs } from "@/lib/vendors-console/now";
 import { portalApi } from "@/lib/business/session";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { mayOpen, vendorAccess } from "@/lib/vendors-console/access";
@@ -40,7 +41,7 @@ export default async function VendorsOverviewPage({
   }
   const api = await portalApi(language);
   const base = `/${language}/business/o/${orgId}/vendors`;
-  const now = Date.now();
+  const now = nowMs();
   const [leads, bookings, profile] = await Promise.all([
     access.rights.quotes
       ? api.GET("/v1/orgs/{orgId}/quote-requests", {

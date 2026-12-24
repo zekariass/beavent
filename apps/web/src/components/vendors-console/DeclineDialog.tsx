@@ -27,7 +27,10 @@ export function DeclineDialog({
       tone="danger"
       run={run}
     >
-      <Field label={t("vendorConsole.decline.reason")} hint={t("vendorConsole.decline.reasonHelper")}>
+      <Field
+        label={t("vendorConsole.decline.reason")}
+        hint={t("vendorConsole.decline.reasonHelper")}
+      >
         <textarea name="reason" rows={3} maxLength={500} className={inputClass} />
       </Field>
     </GuardedDialog>

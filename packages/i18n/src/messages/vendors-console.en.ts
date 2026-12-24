@@ -6,9 +6,11 @@ export const vendorsConsoleEn = {
   "vendorsConsole.nav.overview": "Overview",
   "vendorsConsole.hub.subtitle":
     "Answer customers who ask for a price, keep track of your bookings and the days you are free.",
-  "vendorsConsole.hub.replyToday": "{count, plural, one {# to answer today} other {# to answer today}}",
+  "vendorsConsole.hub.replyToday":
+    "{count, plural, one {# to answer today} other {# to answer today}}",
   "vendorsConsole.hub.newRequests": "{count, plural, one {# new request} other {# new requests}}",
-  "vendorsConsole.hub.upcoming": "{count, plural, one {# upcoming booking} other {# upcoming bookings}}",
+  "vendorsConsole.hub.upcoming":
+    "{count, plural, one {# upcoming booking} other {# upcoming bookings}}",
   "vendorsConsole.hub.upcomingMore": "{count}+ upcoming bookings",
   "vendorsConsole.hub.setUp": "Set up event services",
   "vendorsConsole.hub.openListing": "See what is needed to be listed.",
@@ -17,7 +19,8 @@ export const vendorsConsoleEn = {
   "vendorsConsole.requests.older": "Older requests",
   "vendorsConsole.requests.newest": "Back to the newest",
   "vendorsConsole.requests.endOfList": "There are no more requests.",
-  "vendorsConsole.request.notFound": "This request was not found. It may belong to another business.",
+  "vendorsConsole.request.notFound":
+    "This request was not found. It may belong to another business.",
   "vendorsConsole.quote.amounts": "What it comes to",
   "vendorsConsole.quote.restDueRow": "The rest, paid to you by",
   "vendorsConsole.quote.freeCancelRow": "Free cancellation until",
@@ -25,7 +28,8 @@ export const vendorsConsoleEn = {
   // Bookings.
   "vendorsConsole.bookings.more": "Later bookings",
   "vendorsConsole.bookings.first": "Back to the first",
-  "vendorsConsole.booking.notFound": "This booking was not found. It may belong to another business.",
+  "vendorsConsole.booking.notFound":
+    "This booking was not found. It may belong to another business.",
 
   // Availability.
   "vendorsConsole.availability.listTitle": "Days with bookings or closed",
@@ -39,6 +43,7 @@ export const vendorsConsoleEn = {
   "vendorsConsole.profile.step.package": "At least one package is on your page",
   "vendorsConsole.profile.step.cover": "A cover picture",
   "vendorsConsole.profile.step.about": "A description of your business",
+  "vendorsConsole.profile.step.listed": "Your business is listed on Beavent",
   "vendorsConsole.profile.open": "Open",
   "vendorsConsole.profile.change": "Change",
   "vendorsConsole.profile.photos":

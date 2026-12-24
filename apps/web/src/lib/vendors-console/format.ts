@@ -25,7 +25,10 @@ export function vendorFormat(language: Language) {
   /** "Sat 16 Jan" and its Ethiopian twin. */
   const day = (iso: string): DualText => shortDualDate(iso, display);
   /** The 24-hour time of an instant; the Ethiopian reading is the secondary line for Amharic. */
-  const time = (instant: string, zone: string = ZONE): { primary: string; secondary: string | null } => {
+  const time = (
+    instant: string,
+    zone: string = ZONE,
+  ): { primary: string; secondary: string | null } => {
     const local = zoned(instant, zone);
     return {
       primary: formatStandardTime(local.hour, local.minute),
@@ -39,7 +42,8 @@ export function vendorFormat(language: Language) {
     t,
     language,
     money: (amount: Money): string => price(amount.amountMinor, amount.currency, language),
-    minor: (amountMinor: number, currency: string): string => price(amountMinor, currency, language),
+    minor: (amountMinor: number, currency: string): string =>
+      price(amountMinor, currency, language),
     day,
     time,
     /** An instant as a day and a time in the zone it happened in: "Wed 23 Dec · 22:01" and the Ethiopian twin. */

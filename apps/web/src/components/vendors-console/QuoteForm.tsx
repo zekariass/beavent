@@ -18,7 +18,11 @@ import {
 } from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
 import { vendorFormat } from "@/lib/vendors-console/format";
-import { previewQuote, sendQuote, type QuotePreviewResult } from "@/app/(site)/[lang]/business/o/[orgId]/vendors/actions";
+import {
+  previewQuote,
+  sendQuote,
+  type QuotePreviewResult,
+} from "@/app/(site)/[lang]/business/o/[orgId]/vendors/actions";
 
 type Lead = Schemas["Lead"];
 type Pkg = Schemas["VendorPackage"];
@@ -104,14 +108,13 @@ export function QuoteForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `bodyKey` stands for `body`
   }, [bodyKey, language, orgId, lead.id]);
 
-  const preview =
-    !body
-      ? ({ state: "idle" } as const)
-      : answer?.key !== bodyKey
-        ? ({ state: "loading" } as const)
-        : answer.result.ok
-          ? ({ state: "ready", data: answer.result.preview } as const)
-          : ({ state: "failed", message: answer.result.message } as const);
+  const preview = !body
+    ? ({ state: "idle" } as const)
+    : answer?.key !== bodyKey
+      ? ({ state: "loading" } as const)
+      : answer.result.ok
+        ? ({ state: "ready", data: answer.result.preview } as const)
+        : ({ state: "failed", message: answer.result.message } as const);
   const ready = preview.state === "ready" ? preview.data : null;
 
   const set = (patch: Partial<QuoteDraft>) => setDraft((d) => ({ ...d, ...patch }));
@@ -125,7 +128,8 @@ export function QuoteForm({
     startSending(async () => {
       try {
         const r = await sendQuote(language, orgId, lead.id, body);
-        if (r.ok) router.push(`/${language}/business/o/${orgId}/vendors/requests/${lead.id}?sent=1`);
+        if (r.ok)
+          router.push(`/${language}/business/o/${orgId}/vendors/requests/${lead.id}?sent=1`);
         else setError(r.message);
       } catch {
         setError(t("error.offline"));
@@ -139,7 +143,10 @@ export function QuoteForm({
       <dt className="bv-type-body">{label}</dt>
       <dd className={`bv-type-body tabular-nums ${strong ? "font-semibold" : ""}`}>
         {value ?? (
-          <span aria-hidden className="inline-block h-4 w-20 animate-pulse rounded bg-surface-pressed" />
+          <span
+            aria-hidden
+            className="inline-block h-4 w-20 animate-pulse rounded bg-surface-pressed"
+          />
         )}
       </dd>
     </div>

@@ -3,8 +3,7 @@
 // አዲሱ የአማርኛ ጽሑፍ በአማርኛ ተናጋሪ መታየት አለበት።
 export const vendorsConsoleAm = {
   "vendorsConsole.nav.overview": "አጠቃላይ እይታ",
-  "vendorsConsole.hub.subtitle":
-    "ዋጋ የሚጠይቁ ደንበኞችን ይመልሱ፣ ቦታ ማስያዞችዎን እና ነጻ ቀናትዎን ይከታተሉ።",
+  "vendorsConsole.hub.subtitle": "ዋጋ የሚጠይቁ ደንበኞችን ይመልሱ፣ ቦታ ማስያዞችዎን እና ነጻ ቀናትዎን ይከታተሉ።",
   "vendorsConsole.hub.replyToday": "{count, plural, one {ዛሬ የሚመለስ # ጥያቄ} other {ዛሬ የሚመለሱ # ጥያቄዎች}}",
   "vendorsConsole.hub.newRequests": "{count, plural, one {# አዲስ ጥያቄ} other {# አዳዲስ ጥያቄዎች}}",
   "vendorsConsole.hub.upcoming": "{count, plural, one {# የሚመጣ ቦታ ማስያዝ} other {# የሚመጡ ቦታ ማስያዞች}}",
@@ -28,12 +27,12 @@ export const vendorsConsoleAm = {
 
   "vendorsConsole.profile.subtitle": "ደንበኞች ስለ እርስዎ የሚያዩት፣ ቅንብርዎ እና ጥቅሎችዎ።",
   "vendorsConsole.profile.pageTitle": "በቢቨንት ላይ ያለው ገጽዎ",
-  "vendorsConsole.profile.pageHint":
-    "እነዚህ ሲጠናቀቁ እና ቢቨንት ቢዝነስዎን ሲዘረዝር ደንበኞች ያገኙዎታል።",
+  "vendorsConsole.profile.pageHint": "እነዚህ ሲጠናቀቁ እና ቢቨንት ቢዝነስዎን ሲዘረዝር ደንበኞች ያገኙዎታል።",
   "vendorsConsole.profile.step.settings": "ቅንብርዎ ተቀምጧል",
   "vendorsConsole.profile.step.package": "ቢያንስ አንድ ጥቅል በገጽዎ ላይ አለ",
   "vendorsConsole.profile.step.cover": "የሽፋን ፎቶ",
   "vendorsConsole.profile.step.about": "የቢዝነስዎ መግለጫ",
+  "vendorsConsole.profile.step.listed": "ቢዝነስዎ በቢቨንት ላይ ተዘርዝሯል",
   "vendorsConsole.profile.open": "ክፈት",
   "vendorsConsole.profile.change": "ቀይር",
   "vendorsConsole.profile.photos":
@@ -49,6 +48,5 @@ export const vendorsConsoleAm = {
   "vendorsConsole.packages.previewEmpty": "ደንበኞች እንዴት እንደሚያዩት ለማየት ዋጋ ያስገቡ።",
   "vendorsConsole.packages.notFound": "ይህ ጥቅል አልተገኘም።",
   "vendorsConsole.pictures.title": "ሽፋን እና ፎቶዎች",
-  "vendorsConsole.pictures.intro":
-    "በገጽዎ ላይ ያሉ ፎቶዎች። ፎቶውን ለማያዩ ሰዎች እያንዳንዱን በአማርኛ እና በእንግሊዝኛ ይግለጹ።",
+  "vendorsConsole.pictures.intro": "በገጽዎ ላይ ያሉ ፎቶዎች። ፎቶውን ለማያዩ ሰዎች እያንዳንዱን በአማርኛ እና በእንግሊዝኛ ይግለጹ።",
 } as const;

@@ -12,8 +12,9 @@ import {
   buttonClass,
   textButtonClass,
 } from "@/components/business/ui";
+import { nowMs } from "@/lib/vendors-console/now";
 import { portalApi } from "@/lib/business/session";
-import { routeLanguage, translator } from "@/lib/i18n";
+import { routeLanguage } from "@/lib/i18n";
 import { mayOpen, vendorAccess } from "@/lib/vendors-console/access";
 import { vendorFormat } from "@/lib/vendors-console/format";
 import { declineLead } from "../../actions";
@@ -50,7 +51,7 @@ export default async function RequestPage({
   }
   const base = `/${language}/business/o/${orgId}/vendors`;
   const status = leadStatus(lead);
-  const reply = replyLabel(lead, Date.now());
+  const reply = replyLabel(lead, nowMs());
   const quote = lead.quote;
   const open = canQuote(lead);
   return (
@@ -95,7 +96,11 @@ export default async function RequestPage({
         <Section title={t("vendorConsole.request.details")}>
           <Facts
             rows={[
-              { label: t("vendorConsole.request.customer"), value: lead.customerName, strong: true },
+              {
+                label: t("vendorConsole.request.customer"),
+                value: lead.customerName,
+                strong: true,
+              },
               {
                 label: t("vendorConsole.request.date"),
                 value: <Dual value={f.day(lead.eventOn)} className="items-end" />,
@@ -151,7 +156,11 @@ export default async function RequestPage({
                   hint: t(`vendorConsole.quote.status.${quote.status}`),
                   value: `${f.money(quote.unitPrice)} ${f.perUnit(quote.pricing)}`,
                 },
-                { label: t("vendorConsole.quote.total"), value: f.money(quote.total), strong: true },
+                {
+                  label: t("vendorConsole.quote.total"),
+                  value: f.money(quote.total),
+                  strong: true,
+                },
                 {
                   label: t("vendorConsole.quote.deposit", { percent: quote.depositPercent }),
                   value: f.money(quote.deposit),
@@ -178,7 +187,10 @@ export default async function RequestPage({
           </Section>
         ) : null}
         {lead.booking ? (
-          <Link href={`${base}/bookings/${lead.booking.id}`} className={`${textButtonClass} self-start`}>
+          <Link
+            href={`${base}/bookings/${lead.booking.id}`}
+            className={`${textButtonClass} self-start`}
+          >
             {t("vendorConsole.request.openBooking")} ›
           </Link>
         ) : null}

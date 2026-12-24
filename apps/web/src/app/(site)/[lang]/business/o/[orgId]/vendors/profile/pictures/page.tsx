@@ -40,7 +40,10 @@ export default async function VendorPicturesPage({
     <>
       <PageHeader
         back={
-          <Link href={`/${language}/business/o/${orgId}/vendors/profile`} className={textButtonClass}>
+          <Link
+            href={`/${language}/business/o/${orgId}/vendors/profile`}
+            className={textButtonClass}
+          >
             ‹ {t("vendorConsole.profile.title")}
           </Link>
         }

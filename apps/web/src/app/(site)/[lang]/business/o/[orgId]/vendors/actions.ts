@@ -53,7 +53,10 @@ export async function previewQuote(
   });
   return data
     ? { ok: true, preview: data }
-    : { ok: false, message: problemMessage(error, language, t("vendorConsole.quote.previewError")) };
+    : {
+        ok: false,
+        message: problemMessage(error, language, t("vendorConsole.quote.previewError")),
+      };
 }
 
 /** Sends the quote to the customer; an earlier quote for the same request is replaced. */
@@ -71,7 +74,10 @@ export async function sendQuote(
     body,
   });
   if (!data) {
-    return { ok: false, message: problemMessage(error, language, t("vendorConsole.quote.sendError")) };
+    return {
+      ok: false,
+      message: problemMessage(error, language, t("vendorConsole.quote.sendError")),
+    };
   }
   revalidatePath(base(language, orgId), "layout");
   return { ok: true };
@@ -179,7 +185,8 @@ export async function savePackage(
   const max = whole(form, "maxGuests");
   const hours = whole(form, "hours");
   if (!nameEn && !nameAm) return { error: t("vendorsConsole.packages.nameNeeded") };
-  if (priceMinor === null || priceMinor <= 0) return { error: t("vendorsConsole.packages.priceNeeded") };
+  if (priceMinor === null || priceMinor <= 0)
+    return { error: t("vendorsConsole.packages.priceNeeded") };
   if (
     (min !== undefined && (Number.isNaN(min) || min < 1)) ||
     (max !== undefined && (Number.isNaN(max) || max < 1)) ||
@@ -287,7 +294,10 @@ export async function saveCapacity(
   const api = await portalApi(language);
   const current = await api.GET("/v1/orgs/{orgId}/vendor-profile", { params: { path: { orgId } } });
   const p = current.data;
-  if (!p) return { error: problemMessage(current.error, language, t("vendorConsole.availability.error")) };
+  if (!p)
+    return {
+      error: problemMessage(current.error, language, t("vendorConsole.availability.error")),
+    };
   if (!p.configured || !p.locationId) return { error: t("vendorConsole.availability.setupFirst") };
   const { data, error } = await api.PUT("/v1/orgs/{orgId}/vendor-profile", {
     params: { path: { orgId } },

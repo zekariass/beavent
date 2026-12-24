@@ -3,12 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import type { Language } from "@beavent/i18n";
-import {
-  Field,
-  FormMessage,
-  inputClass,
-  secondaryButtonClass,
-} from "@/components/business/ui";
+import { Field, FormMessage, inputClass, secondaryButtonClass } from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
 import {
   saveCapacity,
@@ -39,7 +34,9 @@ export function CapacityForm({
     <form action={action} className="flex max-w-xl flex-col gap-3">
       <Field
         label={t("vendorConsole.availability.perDayLabel")}
-        hint={t("vendorConsole.availability.perDayHelper", { count: valid ? number : eventsPerDay })}
+        hint={t("vendorConsole.availability.perDayHelper", {
+          count: valid ? number : eventsPerDay,
+        })}
       >
         <input
           name="eventsPerDay"

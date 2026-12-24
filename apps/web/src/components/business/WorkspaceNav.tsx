@@ -9,7 +9,9 @@ export interface NavGroup {
   /** Group heading; the groups of one business are shown or hidden by what it does (its capabilities). */
   heading: string;
   /** A link (address, text); a third `true` marks the current page only when the address matches exactly (an overview). */
-  links: readonly (readonly [href: string, text: string] | readonly [href: string, text: string, exact: true])[];
+  links: readonly (
+    readonly [href: string, text: string] | readonly [href: string, text: string, exact: true]
+  )[];
 }
 
 /**

@@ -143,7 +143,9 @@ export function ProfileForm({
       <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 border-y border-border py-3">
         <span className="flex flex-col">
           <span className="bv-type-body">{t("vendorConsole.profile.taking")}</span>
-          <span className="bv-type-caption text-fg-muted">{t("vendorConsole.profile.takingHint")}</span>
+          <span className="bv-type-caption text-fg-muted">
+            {t("vendorConsole.profile.takingHint")}
+          </span>
         </span>
         <input
           type="checkbox"

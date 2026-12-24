@@ -26,7 +26,9 @@ export function dayClass(cell: Pick<GridCell, "kind" | "today" | "past">): strin
 function DayFace({ cell, hint }: { cell: GridCell; hint: string | null }) {
   return (
     <>
-      <span className={`bv-type-label tabular-nums ${cell.kind === "closed" ? "line-through" : ""}`}>
+      <span
+        className={`bv-type-label tabular-nums ${cell.kind === "closed" ? "line-through" : ""}`}
+      >
         {cell.day}
       </span>
       {hint ? <span className="bv-type-caption leading-none tabular-nums">{hint}</span> : null}
@@ -86,7 +88,9 @@ export function DayCell({
         <>
           <p className="bv-type-caption">{secondTitle}</p>
           <p className="bv-type-body mt-2 text-fg">{sheet}</p>
-          {closed && cell.note ? <p className="bv-type-caption mt-1">{`\u201C${cell.note}\u201D`}</p> : null}
+          {closed && cell.note ? (
+            <p className="bv-type-caption mt-1">{`\u201C${cell.note}\u201D`}</p>
+          ) : null}
           {standNote ? <p className="bv-type-caption mt-1">{standNote}</p> : null}
         </>
       }
@@ -100,7 +104,12 @@ export function DayCell({
           label={t("vendorConsole.availability.note")}
           hint={t("vendorConsole.availability.noteHelper")}
         >
-          <input name="note" maxLength={200} defaultValue={cell.note ?? ""} className={inputClass} />
+          <input
+            name="note"
+            maxLength={200}
+            defaultValue={cell.note ?? ""}
+            className={inputClass}
+          />
         </Field>
       )}
     </GuardedDialog>

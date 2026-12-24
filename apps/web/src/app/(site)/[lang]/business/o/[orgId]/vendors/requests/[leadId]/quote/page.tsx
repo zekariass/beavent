@@ -4,7 +4,7 @@ import { Blocked } from "@/components/vendors-console/Blocked";
 import { QuoteForm } from "@/components/vendors-console/QuoteForm";
 import { Notice, PageHeader, textButtonClass } from "@/components/business/ui";
 import { portalApi } from "@/lib/business/session";
-import { routeLanguage, translator } from "@/lib/i18n";
+import { routeLanguage } from "@/lib/i18n";
 import { mayOpen, vendorAccess } from "@/lib/vendors-console/access";
 import { vendorFormat } from "@/lib/vendors-console/format";
 
@@ -26,9 +26,7 @@ export default async function QuotePage({
   const manage = access.rights.manage;
   const [lead, packages, profile] = await Promise.all([
     api.GET("/v1/orgs/{orgId}/quote-requests/{leadId}", { params: { path: { orgId, leadId } } }),
-    manage
-      ? api.GET("/v1/orgs/{orgId}/vendor-packages", { params: { path: { orgId } } })
-      : null,
+    manage ? api.GET("/v1/orgs/{orgId}/vendor-packages", { params: { path: { orgId } } }) : null,
     manage ? api.GET("/v1/orgs/{orgId}/vendor-profile", { params: { path: { orgId } } }) : null,
   ]);
   const base = `/${language}/business/o/${orgId}/vendors`;

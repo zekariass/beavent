@@ -2,12 +2,7 @@
 
 import type { Language } from "@beavent/i18n";
 import { GuardedDialog, type GuardedState } from "@/components/business/GuardedDialog";
-import {
-  Field,
-  buttonClass,
-  dangerTextButtonClass,
-  inputClass,
-} from "@/components/business/ui";
+import { Field, buttonClass, dangerTextButtonClass, inputClass } from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
 
 /**

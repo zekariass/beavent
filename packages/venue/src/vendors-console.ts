@@ -34,7 +34,11 @@ export const vendorRightsOf = (member: {
   permissions: readonly string[];
 }): VendorRights => {
   const can = (permission: string) => member.isOwner || member.permissions.includes(permission);
-  return { manage: can("vendor.manage"), quotes: can("vendor.quotes"), cancel: can("refunds.create") };
+  return {
+    manage: can("vendor.manage"),
+    quotes: can("vendor.quotes"),
+    cancel: can("refunds.create"),
+  };
 };
 
 // --- The inbox (V-08) --------------------------------------------------------------------------------------------

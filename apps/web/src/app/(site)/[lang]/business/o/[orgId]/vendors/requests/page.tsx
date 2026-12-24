@@ -4,6 +4,7 @@ import { Blocked } from "@/components/vendors-console/Blocked";
 import { LeadRow } from "@/components/vendors-console/Rows";
 import { Tabs } from "@/components/vendors-console/Tabs";
 import { Notice, PageHeader, listClass, secondaryButtonLargeClass } from "@/components/business/ui";
+import { nowMs } from "@/lib/vendors-console/now";
 import { portalApi } from "@/lib/business/session";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { mayOpen, vendorAccess } from "@/lib/vendors-console/access";
@@ -34,7 +35,7 @@ export default async function RequestsPage({
   });
   if (!data) throw new Error(`HTTP ${response.status}`);
   const base = `/${language}/business/o/${orgId}/vendors/requests`;
-  const now = Date.now();
+  const now = nowMs();
   return (
     <>
       <PageHeader title={title} subtitle={t("vendorConsole.requests.caption")} />
@@ -66,7 +67,9 @@ export default async function RequestsPage({
               </li>
             ))}
           </ul>
-          {data.items.length === 0 ? <Notice>{t("vendorsConsole.requests.endOfList")}</Notice> : null}
+          {data.items.length === 0 ? (
+            <Notice>{t("vendorsConsole.requests.endOfList")}</Notice>
+          ) : null}
           <div className="flex flex-wrap gap-3">
             {cursor ? (
               <Link href={`${base}?state=${state}`} className={secondaryButtonLargeClass}>
