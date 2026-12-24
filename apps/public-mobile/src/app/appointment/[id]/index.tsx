@@ -27,6 +27,7 @@ import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-rou
 import { useCallback, useState } from "react";
 import { Linking, View } from "react-native";
 
+import { UseGiftCard } from "@/components/booking/use-gift-card";
 import { PaymentWaiting } from "@/components/booking/payment-waiting";
 import { AskForRefund } from "@/components/refund/ask-for-refund";
 import { ReviewForm } from "@/components/reviews/review-form";
@@ -219,7 +220,10 @@ export default function AppointmentScreen() {
     <Screen edges={[]}>
       <Stack.Screen options={{ title: t("appointment.title") }} />
       {a.status === "PENDING_PAYMENT" && a.payment && a.payment.state !== "EXPIRED" ? (
-        <PaymentWaiting payment={a.payment} busy={busy} onPay={pay} onCheck={checkPaid} />
+        <>
+          <PaymentWaiting payment={a.payment} busy={busy} onPay={pay} onCheck={checkPaid} />
+          <UseGiftCard appointmentId={a.id} payment={a.payment} busy={busy} onApplied={setA} />
+        </>
       ) : null}
       <View style={{ gap: space[1] }}>
         <Text
