@@ -236,7 +236,7 @@ Decisions this documentation cannot make alone. Each blocks the screens noted.
 
 | # | Decision |
 |---|---|
-| Q1 | **Placeholder logo** until a real one is designed: the plain "b" mark (app icon, splash, adaptive icon, favicons; being redrawn on the brand gradient with the Jacaranda identity, 23 Dec 2026). Replace the image files only; no other code depends on them |
+| Q1 | **Placeholder logo** until a real one is designed: the plain "b" mark. Replace the image files only; no other code depends on them. **Updated 24 Dec 2026, owner approved (PR #130):** the app icons, splash and favicons use the Jacaranda mark from the Figma Brand frame (3:2): a white lowercase Fraunces "b" with a champagne spark, on the brand gradient (consumer app) or midnight (business app). Splash backgrounds are ivory `#FBF8F4` / `#14100E` |
 | Q2 | The Amharic UI uses the **English word "Bookings"** for the tab (`nav.bookings` in `am.ts`) until a native term covering appointments and tickets is chosen |
 | Q3, Q8 | **Dependencies approved:** map library, `expo-brightness`, `expo-haptics`, `expo-camera`. Chosen packages: `expo-maps` (~58.0.11) for mobile maps (Expo-first rule in `apps/public-mobile/AGENTS.md`), MapLibre GL JS for web maps (tile provider still to choose), `expo-brightness` (~58.0.3) for the ticket pass, `expo-camera` (~58.0.14) for check-in. `expo-haptics` is installed and used; the others are installed by the stage that builds their screen (keeps unused native code out of the download) |
 | Q4 | **Noto Sans Ethiopic is bundled** on every platform (`@expo-google-fonts/noto-sans-ethiopic`, weights 400/500/600 only) |
