@@ -1409,14 +1409,27 @@ adminReviews:
     tags: [Admin]
     operationId: listReviewsForModeration
     summary: Reviews that businesses reported (default) or that staff took down, oldest first
-    description: Needs `admin.moderation`, in the business's market.
+    description: |
+      Needs `admin.moderation`, in the business's market. `ALL` lists every published or hidden review, newest first.
+      `subject` keeps reviews of places, events or event vendors; `orgId` one business.
     parameters:
       - name: status
         in: query
         required: false
         schema:
           type: string
-          enum: [REPORTED, HIDDEN]
+          enum: [REPORTED, HIDDEN, ALL]
+      - name: subject
+        in: query
+        required: false
+        schema:
+          type: string
+          x-extensible-enum: [PLACE, EVENT, VENDOR]
+      - name: orgId
+        in: query
+        required: false
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
       - $ref: ../common/parameters.yaml#/Cursor
       - $ref: ../common/parameters.yaml#/Limit
     responses:

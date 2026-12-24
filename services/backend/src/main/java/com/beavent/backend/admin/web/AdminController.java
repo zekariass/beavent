@@ -254,9 +254,11 @@ class AdminController {
     @GetMapping("/v1/admin/reviews")
     AdminBodies.Page<com.beavent.backend.discovery.Reviews.ForStaff> reviews(
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String subject,
+            @RequestParam(required = false) UUID orgId,
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer limit) {
-        return reviewModeration.queue(StaffAccess.current(), status, cursor, limit(limit));
+        return reviewModeration.queue(StaffAccess.current(), status, subject, orgId, cursor, limit(limit));
     }
 
     @PostMapping("/v1/admin/reviews/{reviewId}/decision")

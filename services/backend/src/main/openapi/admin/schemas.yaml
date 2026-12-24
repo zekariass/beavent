@@ -1115,10 +1115,10 @@ StaffReview:
       type: string
     placeName:
       type: string
-      description: The place, or for a review of an event the event's title.
+      description: The place, for a review of an event the event's title, for a review of an event vendor what was booked.
     subject:
       type: string
-      x-extensible-enum: [PLACE, EVENT]
+      x-extensible-enum: [PLACE, EVENT, VENDOR]
       description: What the review is about.
     eventId:
       $ref: ../common/schemas.yaml#/Uuid
