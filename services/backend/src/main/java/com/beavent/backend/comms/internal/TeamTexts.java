@@ -10,6 +10,9 @@ import java.util.Map;
  */
 final class TeamTexts {
 
+    /** A member's role was changed by someone else in the business. */
+    static final String ROLE_CHANGED = "TEAM_ROLE_CHANGED";
+
     private TeamTexts() {}
 
     private static final Map<String, String> ROLES_AM = Map.ofEntries(
@@ -70,5 +73,28 @@ final class TeamTexts {
                 "Beavent: " + business + " invited you to join their team as " + role + ". Accept within " + days
                         + (days == 1 ? " day: " : " days: ") + invitation.link(),
                 "Accept the invitation");
+    }
+
+    /** Rendered for the notification queue: "your role at {business} is now {role}". */
+    static Texts.Message render(String code, String lang, Map<String, Object> data) {
+        if (!code.equals(ROLE_CHANGED)) {
+            throw new IllegalArgumentException("No text for " + code);
+        }
+        String business = String.valueOf(data.get("business"));
+        Object roleCode = data.get("roleCode");
+        Object roleName = data.get("roleName");
+        String role = roleName(
+                lang,
+                roleCode == null ? null : String.valueOf(roleCode),
+                roleName == null ? null : String.valueOf(roleName),
+                Boolean.TRUE.equals(data.get("systemRole")));
+        return lang.equals("am")
+                ? new Texts.Message(
+                        "«" + business + "» · ሚናዎ ተቀይሯል",
+                        "ቢቨንት፦ «" + business + "» ላይ ያለዎት ሚና ወደ «" + role + "» ተቀይሯል። ይህ ስህተት ከመሰለዎት የንግዱን ኃላፊ ያነጋግሩ።")
+                : new Texts.Message(
+                        business + " · your role changed",
+                        "Beavent: your role at " + business + " is now " + role
+                                + ". If this looks wrong, contact the business's manager.");
     }
 }

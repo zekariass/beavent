@@ -32,6 +32,9 @@ final class Texts {
         if (code.startsWith("VENDOR_")) {
             return VendorTexts.render(code, lang, data);
         }
+        if (code.startsWith("TEAM_")) {
+            return TeamTexts.render(code, lang, data);
+        }
         if (code.equals(Notifier.PAYOUT_CHANGED)) {
             return payoutChanged(lang, data);
         }

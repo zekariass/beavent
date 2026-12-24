@@ -489,6 +489,18 @@ class TenancyApiTests extends ApiTestSupport {
         assertThat(changed.status()).isEqualTo(200);
         assertThat(changed.text("roleCode")).isEqualTo("CASHIER");
         assertThat(changed.body().get("locationIds").size()).isZero();
+        // The person is told their new role, once, in words of the role (not its code).
+        String changedSql = "SELECT data->>'roleCode' FROM comms.notifications"
+                + " WHERE template_code = 'TEAM_ROLE_CHANGED' AND recipient_user_id = ?::uuid AND org_id = ?::uuid";
+        java.time.Instant deadline = java.time.Instant.now().plusSeconds(60);
+        while (system.resultQuery(changedSql, changed.text("userId"), orgId)
+                .fetch()
+                .isEmpty()) {
+            assertThat(java.time.Instant.now()).as("role change notified").isBefore(deadline);
+            Thread.sleep(100);
+        }
+        assertThat(system.resultQuery(changedSql, changed.text("userId"), orgId).fetch(0, String.class))
+                .containsExactly("CASHIER");
         assertThat(call(delete("/v1/orgs/" + orgId + "/members/" + memberId), null, ownerStepUp)
                         .status())
                 .isEqualTo(204);

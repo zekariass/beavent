@@ -392,4 +392,19 @@ class TextsTest {
                 .as("other languages read English")
                 .isEqualTo(TicketTexts.boxOffice("en", one));
     }
+
+    @Test
+    void aRoleChangeNamesTheNewRoleInTheReadersLanguage() {
+        Map<String, Object> builtIn =
+                Map.of("business", "Abeba Beauty", "roleCode", "CASHIER", "roleName", "Cashier", "systemRole", true);
+        Texts.Message en = Texts.render(TeamTexts.ROLE_CHANGED, "en", builtIn);
+        assertThat(en.subject()).isEqualTo("Abeba Beauty · your role changed");
+        assertThat(en.text()).contains("Abeba Beauty", "is now Cashier");
+        Texts.Message am = Texts.render(TeamTexts.ROLE_CHANGED, "am", builtIn);
+        assertThat(am.text()).contains("«Abeba Beauty»", "«ገንዘብ ተቀባይ»").doesNotContain("CASHIER");
+        Map<String, Object> own = Map.of(
+                "business", "Abeba Beauty", "roleCode", "FRONT_DESK_2", "roleName", "Front desk", "systemRole", false);
+        assertThat(Texts.render(TeamTexts.ROLE_CHANGED, "am", own).text()).contains("«Front desk»");
+        assertThat(en.text().length()).as("one SMS").isLessThan(160);
+    }
 }
