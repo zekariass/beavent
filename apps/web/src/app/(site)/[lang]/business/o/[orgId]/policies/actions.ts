@@ -1,5 +1,6 @@
 "use server";
 
+import { minorFromInput } from "@beavent/money";
 import { revalidatePath } from "next/cache";
 import { portalApi, problemText } from "@/lib/business/session";
 
@@ -21,7 +22,7 @@ export async function savePolicy(
     mode === "PERCENT"
       ? { mode, percent: num(form, "depositPercent") }
       : mode === "FIXED"
-        ? { mode, fixedMinor: Math.round(num(form, "depositFixed") * 100) }
+        ? { mode, fixedMinor: minorFromInput(String(form.get("depositFixed") ?? "")) ?? 0 }
         : { mode };
   const { data, error } = await (
     await portalApi(language)

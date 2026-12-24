@@ -35,7 +35,7 @@ export function StaffPrices({
             <tr>
               <th />
               {variants.map((v) => (
-                <th key={v.id} className="px-2 py-1 text-left font-medium">
+                <th key={v.id} className="px-2 py-1 text-start font-medium">
                   {v.label} <span className="text-fg-muted">({v.defaultBirr})</span>
                 </th>
               ))}
@@ -44,7 +44,7 @@ export function StaffPrices({
           <tbody>
             {staff.map((s) => (
               <tr key={s.id}>
-                <td className="py-1 pr-3">{s.name}</td>
+                <td className="py-1 pe-3">{s.name}</td>
                 {variants.map((v) => (
                   <td key={v.id} className="px-2 py-1">
                     <input

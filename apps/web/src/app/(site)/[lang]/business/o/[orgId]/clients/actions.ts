@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { portalApi, problemText } from "@/lib/business/session";
 import { routeLanguage, translator } from "@/lib/i18n";
+import { phoneFrom } from "@/lib/phone";
 
 export interface FormState {
   error?: string;
@@ -22,13 +23,15 @@ export async function addClient(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
+  const typed = text(form, "phone") ? phoneFrom(language, text(form, "phone")) : null;
+  if (typed && !typed.ok) return { error: typed.message };
   const { data, error } = await (
     await portalApi(language)
   ).POST("/v1/orgs/{orgId}/customers", {
     params: { path: { orgId } },
     body: {
       name: text(form, "name"),
-      phone: text(form, "phone") || null,
+      phone: typed?.ok ? typed.phone : null,
       email: text(form, "email") || null,
       preferredLanguage: text(form, "preferredLanguage") || null,
       note: text(form, "note") || null,
@@ -55,7 +58,9 @@ export async function saveDetails(
     blockReason: blocked ? text(form, "blockReason") || null : null,
   };
   if (canContact) {
-    body.phone = text(form, "phone") || null;
+    const typed = text(form, "phone") ? phoneFrom(language, text(form, "phone")) : null;
+    if (typed && !typed.ok) return { error: typed.message };
+    body.phone = typed?.ok ? typed.phone : null;
     body.email = text(form, "email") || null;
   }
   const { data, error } = await (

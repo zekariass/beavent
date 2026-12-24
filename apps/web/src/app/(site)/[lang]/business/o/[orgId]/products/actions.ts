@@ -1,5 +1,6 @@
 "use server";
 
+import { minorFromInput } from "@beavent/money";
 import { revalidatePath } from "next/cache";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, problemText } from "@/lib/business/session";
@@ -11,8 +12,7 @@ export interface FormState {
 
 /** Birr as typed ("1,250.50") to minor units; null when it is not an amount. */
 function minor(value: string): number | null {
-  const n = Number(value.replace(/,/g, "").trim());
-  return value.trim() !== "" && Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
+  return minorFromInput(value);
 }
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();

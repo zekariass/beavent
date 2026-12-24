@@ -12,6 +12,7 @@ import {
   tableWrapClass,
   textButtonClass,
 } from "@/components/business/ui";
+import { todayIn } from "@beavent/venue";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
 
@@ -22,7 +23,7 @@ function monday(of: string | undefined): Date {
   const base =
     of && /^\d{4}-\d{2}-\d{2}$/.test(of)
       ? new Date(`${of}T00:00:00Z`)
-      : new Date(Date.now() + 3 * 3600_000);
+      : new Date(`${todayIn(ZONE)}T00:00:00Z`);
   const day = base.getUTCDay() || 7;
   return new Date(
     Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate() - (day - 1)),

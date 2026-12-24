@@ -64,9 +64,9 @@ export function HoursForm({
         <tbody>
           {days.map((d) => (
             <tr key={d.day}>
-              <td className="py-1 pr-3">{d.label}</td>
+              <td className="py-1 pe-3">{d.label}</td>
               {[1, 2].map((n) => (
-                <td key={n} className="py-1 pr-2">
+                <td key={n} className="py-1 pe-2">
                   <input
                     type="time"
                     name={`start-${d.day}-${n}`}

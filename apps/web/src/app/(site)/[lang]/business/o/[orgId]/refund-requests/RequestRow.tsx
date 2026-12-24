@@ -1,5 +1,6 @@
 "use client";
 
+import { minorFromInput } from "@beavent/money";
 import type { Schemas } from "@beavent/api-client";
 import { createTranslator, type Language, type MessageKey } from "@beavent/i18n";
 import { useState, useTransition } from "react";
@@ -9,8 +10,7 @@ import { decideRefundRequest } from "./actions";
 
 /** Birr as typed to minor units; 0 for an empty or unreadable field. */
 function minor(value: string): number {
-  const n = Number(value.replace(/,/g, "").trim());
-  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
+  return minorFromInput(value) ?? 0;
 }
 
 /** A request that waits: who asked, what for and why, and the answer: approve (all or less) or decline with a reason. */

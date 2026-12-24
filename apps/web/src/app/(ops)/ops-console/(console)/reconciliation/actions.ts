@@ -1,5 +1,6 @@
 "use server";
 
+import { minorFromInput } from "@beavent/money";
 import { revalidatePath } from "next/cache";
 import { OPS_INTERNAL } from "@/lib/admin-path";
 import { problemText, staffApi } from "@/lib/ops/session";
@@ -13,9 +14,8 @@ const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim
 
 /** Birr as typed ("1,250.50") to minor units; null when empty or not an amount. */
 function minor(value: string): number | null | undefined {
-  if (!value) return null;
-  const n = Number(value.replace(/,/g, ""));
-  return Number.isFinite(n) ? Math.round(n * 100) : undefined;
+  if (!value.trim()) return null;
+  return minorFromInput(value) ?? undefined;
 }
 
 export async function uploadStatement(_: ReconState, form: FormData): Promise<ReconState> {

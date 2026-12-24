@@ -1,12 +1,13 @@
+import { todayIn } from "@beavent/venue";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
 import { HoursForm } from "./HoursForm";
 
 /** The next Monday (or today if it is Monday), in Addis Ababa. */
 function nextMonday(): string {
-  const now = new Date(Date.now() + 3 * 3600_000);
-  const offset = (8 - (now.getUTCDay() || 7)) % 7;
-  return new Date(now.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
+  const today = new Date(`${todayIn("Africa/Addis_Ababa")}T00:00:00Z`);
+  const offset = (8 - (today.getUTCDay() || 7)) % 7;
+  return new Date(today.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
 }
 
 export default async function StaffPage({

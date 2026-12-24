@@ -1,5 +1,6 @@
 "use server";
 
+import { minorFromInput } from "@beavent/money";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { portalApi, problemText } from "@/lib/business/session";
@@ -59,8 +60,8 @@ export async function saveService(
   let variants;
   try {
     variants = payload.variants.map((v, i) => {
-      const price = Math.round(Number(v.priceBirr.replace(/,/g, "")) * 100);
-      if (!Number.isFinite(price) || price < 0) throw new Error(`Price ${i + 1}`);
+      const price = minorFromInput(v.priceBirr);
+      if (price === null) throw new Error(`Price ${i + 1}`);
       return {
         ...(v.id ? { id: v.id } : {}),
         ...(v.name.trim() ? { name: { [language]: v.name.trim() } } : {}),
@@ -126,8 +127,8 @@ export async function saveStaffPrices(
   for (const [key, value] of form.entries()) {
     if (!key.startsWith("price:") || String(value).trim() === "") continue;
     const [, staffId, variantId] = key.split(":");
-    const minor = Math.round(Number(String(value).replace(/,/g, "")) * 100);
-    if (!Number.isFinite(minor) || minor < 0) return { error: `? ${value}` };
+    const minor = minorFromInput(String(value));
+    if (minor === null) return { error: `? ${value}` };
     items.push({ variantId: variantId!, staffId: staffId!, priceMinor: minor });
   }
   const { data, error } = await api.PUT("/v1/orgs/{orgId}/services/{serviceId}/prices", {
