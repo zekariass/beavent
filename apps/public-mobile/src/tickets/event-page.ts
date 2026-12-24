@@ -71,7 +71,9 @@ export function datesToList<T>(
 
 // --- postponed events -------------------------------------------------------------------------------------------------------
 
-type StandingEvent = Pick<Schemas["PublicEvent"], "status" | "postponement" | "schedule">;
+type StandingEvent = Pick<Schemas["PublicEvent"], "status" | "postponement"> & {
+  schedule?: Pick<NonNullable<Schemas["PublicEvent"]["schedule"]>, "startsAt"> | undefined;
+};
 
 /** How an event stands for someone who holds tickets to it: as planned, moved to a new date, or cancelled. */
 export interface EventStanding {
