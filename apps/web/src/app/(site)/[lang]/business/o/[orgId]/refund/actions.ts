@@ -1,7 +1,7 @@
 "use server";
 
 import type { Schemas } from "@beavent/api-client";
-import { problemText } from "@/lib/business/session";
+import { problemMessage } from "@/lib/business/session";
 import { actingClient, stepUpNeeded, type StepUpProof } from "@/lib/business/step-up";
 
 /** `stepUp`: the API wants a fresh one-time code before it gives this much back (or the code just typed was refused). */
@@ -43,7 +43,7 @@ export async function refundOrder(
   });
   if (!data) {
     if (stepUpNeeded(error)) return { ok: false, message: "", stepUp: true };
-    return { ok: false, message: problemText(error) };
+    return { ok: false, message: problemMessage(error, language) };
   }
   return { ok: true, result: data };
 }

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { routeLanguage, translator } from "@/lib/i18n";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 
 export interface MarketplaceState {
   error?: string;
@@ -21,7 +21,7 @@ export async function setRequest(
     params: { path: { orgId } },
     body: { requested },
   });
-  if (!data) return { error: problemText(error, t("portal.marketplace.error")) };
+  if (!data) return { error: problemMessage(error, language, t("portal.marketplace.error")) };
   revalidatePath(`/${language}/business/o/${orgId}/marketplace`);
   return {};
 }

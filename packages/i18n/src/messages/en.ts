@@ -5,6 +5,8 @@ import { teamInvitationsEn } from "./team-invitations.en.ts";
 import { vendorsBusinessEn } from "./vendors-business.en.ts";
 import { consoleAccessEn } from "./console-access.en.ts";
 import { vendorsConsumerEn } from "./vendors-consumer.en.ts";
+import { problemsEn } from "./problems.en.ts";
+import { consoleGapsEn } from "./console-gaps.en.ts";
 
 export const en = {
   "app.name": "Beavent",
@@ -3939,6 +3941,8 @@ export const en = {
   ...vendorsConsumerEn,
   ...sitePagesEn,
   ...teamInvitationsEn,
+  ...problemsEn,
+  ...consoleGapsEn,
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -2,7 +2,7 @@
 
 import { minorFromInput } from "@beavent/money";
 import { revalidatePath } from "next/cache";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 
 export interface FormState {
   error?: string;
@@ -40,7 +40,7 @@ export async function savePolicy(
       noShowFeePercent: num(form, "noShowFeePercent"),
     },
   });
-  if (!data) return { error: problemText(error) };
+  if (!data) return { error: problemMessage(error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/policies`);
   return { done: "✓" };
 }

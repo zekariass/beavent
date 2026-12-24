@@ -3,7 +3,7 @@
 import { minorFromInput } from "@beavent/money";
 import { revalidatePath } from "next/cache";
 import { routeLanguage, translator } from "@/lib/i18n";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 
 export interface FormState {
   error?: string;
@@ -46,7 +46,7 @@ export async function saveProgram(
       sellOnline: form.get("sellOnline") === "on",
     },
   });
-  if (!data) return { error: problemText(error) };
+  if (!data) return { error: problemMessage(error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/gift-cards`);
   return { done: t("giftcards.setup.saved") };
 }
@@ -65,7 +65,7 @@ export async function voidCard(
     params: { path: { orgId, cardId } },
     body: { reason: String(form.get("reason") ?? "").trim() },
   });
-  if (!response.ok) return { error: problemText(error) };
+  if (!response.ok) return { error: problemMessage(error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/gift-cards`);
   return { done: t("giftcards.void.done") };
 }

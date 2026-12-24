@@ -3,6 +3,8 @@ import { sitePagesAm } from "./site-pages.am.ts";
 import { teamInvitationsAm } from "./team-invitations.am.ts";
 import { vendorsBusinessAm } from "./vendors-business.am.ts";
 import { consoleAccessAm } from "./console-access.am.ts";
+import { problemsAm } from "./problems.am.ts";
+import { consoleGapsAm } from "./console-gaps.am.ts";
 import { vendorsConsumerAm } from "./vendors-consumer.am.ts";
 
 // Amharic (complete for the shells). Copy to be reviewed by a native-speaking editor before launch.
@@ -3754,4 +3756,6 @@ export const am: Catalogue = {
   ...vendorsConsumerAm,
   ...sitePagesAm,
   ...teamInvitationsAm,
+  ...problemsAm,
+  ...consoleGapsAm,
 };

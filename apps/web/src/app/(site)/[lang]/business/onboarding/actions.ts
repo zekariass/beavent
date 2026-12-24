@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 
 export interface OnboardingState {
   orgId?: string;
@@ -29,7 +29,7 @@ export async function createBusiness(
         marketCode: "ET",
       },
     });
-    if (!data) return { error: problemText(error) };
+    if (!data) return { error: problemMessage(error, language) };
     orgId = data.id;
   }
   if (!legalEntityId) {
@@ -46,7 +46,7 @@ export async function createBusiness(
         ...(vat ? { vatNumber: vat } : {}),
       },
     });
-    if (!data) return { orgId, error: problemText(error) };
+    if (!data) return { orgId, error: problemMessage(error, language) };
     legalEntityId = data.id;
   }
   const { data, error } = await api.POST("/v1/orgs/{orgId}/locations", {
@@ -65,6 +65,6 @@ export async function createBusiness(
       closedOnPublicHolidays: true,
     },
   });
-  if (!data) return { orgId, legalEntityId, error: problemText(error) };
+  if (!data) return { orgId, legalEntityId, error: problemMessage(error, language) };
   redirect(`/${language}/business/o/${orgId}/services`);
 }

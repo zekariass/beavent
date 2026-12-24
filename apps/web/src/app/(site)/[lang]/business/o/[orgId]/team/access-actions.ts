@@ -4,7 +4,7 @@ import { parsePhone } from "@beavent/i18n";
 import { revalidatePath } from "next/cache";
 import type { GuardedState } from "@/components/business/GuardedDialog";
 import { routeLanguage, translator } from "@/lib/i18n";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 import { actingClient, proofFrom, stepUpNeeded } from "@/lib/business/step-up";
 
 // Who is on the team and what each role can do (W-BC-25). Anything that changes who can handle money or settings may
@@ -39,7 +39,7 @@ export async function inviteMember(
   });
   if (!response.ok) {
     if (stepUpNeeded(error)) return { stepUp: true };
-    return { error: problemText(error, t("access.error")) };
+    return { error: problemMessage(error, language, t("access.error")) };
   }
   revalidatePath(page(language, orgId));
   return { done: t("access.invite.title") };
@@ -66,7 +66,7 @@ export async function resendInvitation(
   });
   // An invitation that already ran out cannot be cancelled: that is fine, it is replaced all the same.
   if (!revoked.response.ok && revoked.response.status !== 404 && revoked.response.status !== 409) {
-    return { error: problemText(revoked.error, t("access.error")) };
+    return { error: problemMessage(revoked.error, language, t("access.error")) };
   }
   const contact = invitation.phone ? { phone: invitation.phone } : { email: invitation.email };
   const { response, error } = await api.POST("/v1/orgs/{orgId}/invitations", {
@@ -77,7 +77,7 @@ export async function resendInvitation(
       locationIds: invitation.locationIds?.length ? invitation.locationIds : undefined,
     },
   });
-  if (!response.ok) return { error: problemText(error, t("access.error")) };
+  if (!response.ok) return { error: problemMessage(error, language, t("access.error")) };
   revalidatePath(page(language, orgId));
   return { done: t("access.invite.resent") };
 }
@@ -93,7 +93,7 @@ export async function cancelInvitation(
   ).DELETE("/v1/orgs/{orgId}/invitations/{invitationId}", {
     params: { path: { orgId, invitationId } },
   });
-  if (!response.ok) return { error: problemText(error, t("access.error")) };
+  if (!response.ok) return { error: problemMessage(error, language, t("access.error")) };
   revalidatePath(page(language, orgId));
   return { done: t("access.invite.cancel") };
 }
@@ -119,7 +119,7 @@ export async function changeMember(
   });
   if (!response.ok) {
     if (stepUpNeeded(error)) return { stepUp: true };
-    return { error: problemText(error, t("access.error")) };
+    return { error: problemMessage(error, language, t("access.error")) };
   }
   revalidatePath(page(language, orgId));
   return { done: t("access.member.save") };
@@ -142,7 +142,7 @@ export async function setMemberStatus(
   });
   if (!response.ok) {
     if (stepUpNeeded(error)) return { stepUp: true };
-    return { error: problemText(error, t("access.error")) };
+    return { error: problemMessage(error, language, t("access.error")) };
   }
   revalidatePath(page(language, orgId));
   return { done: status === "ACTIVE" ? t("access.member.reactivate") : t("access.member.suspend") };
@@ -162,7 +162,7 @@ export async function removeMember(
   });
   if (!response.ok) {
     if (stepUpNeeded(error)) return { stepUp: true };
-    return { error: problemText(error, t("access.error")) };
+    return { error: problemMessage(error, language, t("access.error")) };
   }
   revalidatePath(page(language, orgId));
   return { done: t("access.member.remove") };
@@ -199,7 +199,7 @@ export async function saveRole(
       });
   if (!result.response.ok) {
     if (stepUpNeeded(result.error)) return { stepUp: true };
-    return { error: problemText(result.error, t("access.error")) };
+    return { error: problemMessage(result.error, language, t("access.error")) };
   }
   revalidatePath(page(language, orgId));
   return { done: t("access.roles.save") };
@@ -219,7 +219,7 @@ export async function deleteRole(
   });
   if (!response.ok) {
     if (stepUpNeeded(error)) return { stepUp: true };
-    return { error: problemText(error, t("access.error")) };
+    return { error: problemMessage(error, language, t("access.error")) };
   }
   revalidatePath(page(language, orgId));
   return { done: t("access.roles.delete") };

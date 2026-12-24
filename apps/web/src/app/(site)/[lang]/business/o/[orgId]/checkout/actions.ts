@@ -1,7 +1,7 @@
 "use server";
 
 import type { Schemas } from "@beavent/api-client";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 
 export type CheckoutResult =
   { ok: true; done: Schemas["CheckoutDone"] } | { ok: false; code?: string; message: string };
@@ -40,7 +40,7 @@ export async function checkoutVisit(
   });
   if (!data) {
     const code = (error as { code?: string } | undefined)?.code;
-    return { ok: false, code, message: problemText(error) };
+    return { ok: false, code, message: problemMessage(error, language) };
   }
   return { ok: true, done: data };
 }
@@ -58,7 +58,7 @@ export async function sendReceipt(
   });
   if (!data) {
     const code = (error as { code?: string } | undefined)?.code;
-    return { ok: false, code, message: problemText(error) };
+    return { ok: false, code, message: problemMessage(error, language) };
   }
   return { ok: true, via: data.via };
 }

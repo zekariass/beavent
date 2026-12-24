@@ -3,7 +3,7 @@
 import { minorFromInput } from "@beavent/money";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 
 export interface FormState {
   error?: string;
@@ -23,7 +23,7 @@ export async function addSection(
     params: { path: { orgId } },
     body: { name: { [language]: name } },
   });
-  if (!data) return { error: problemText(error) };
+  if (!data) return { error: problemMessage(error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/services`);
   return {};
 }
@@ -92,7 +92,7 @@ export async function saveService(
         body,
       })
     : await api.POST("/v1/orgs/{orgId}/services", { params: { path: { orgId } }, body });
-  if (!result.data) return { error: problemText(result.error) };
+  if (!result.data) return { error: problemMessage(result.error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/services`);
   redirect(`/${language}/business/o/${orgId}/services/${result.data.id}`);
 }
@@ -122,7 +122,7 @@ export async function saveStaffPrices(
   const current = await api.GET("/v1/orgs/{orgId}/services/{serviceId}/prices", {
     params: { path: { orgId, serviceId } },
   });
-  if (!current.data) return { error: problemText(current.error) };
+  if (!current.data) return { error: problemMessage(current.error, language) };
   const items = current.data.items.filter((p) => !p.staffId);
   for (const [key, value] of form.entries()) {
     if (!key.startsWith("price:") || String(value).trim() === "") continue;
@@ -135,7 +135,7 @@ export async function saveStaffPrices(
     params: { path: { orgId, serviceId } },
     body: { items },
   });
-  if (!data) return { error: problemText(error) };
+  if (!data) return { error: problemMessage(error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/services/${serviceId}`);
   return { done: "✓" };
 }

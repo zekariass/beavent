@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AudienceCount, MarketingAudience } from "@beavent/venue";
 import { routeLanguage, translator } from "@/lib/i18n";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 
 export interface MarketingState {
   error?: string;
@@ -49,7 +49,7 @@ export async function saveCampaign(
         params: { path: { orgId } },
         body,
       });
-  if (!data) return { error: problemText(error, t("portal.marketing.error")) };
+  if (!data) return { error: problemMessage(error, language, t("portal.marketing.error")) };
   revalidatePath(base(language, orgId));
   redirect(`${base(language, orgId)}/${data.id}`);
 }
@@ -87,7 +87,7 @@ export async function testCampaign(
   });
   return data
     ? { done: t(`portal.marketing.testSent.${channel}` as "portal.marketing.testSent.SMS") }
-    : { error: problemText(error, t("portal.marketing.error")) };
+    : { error: problemMessage(error, language, t("portal.marketing.error")) };
 }
 
 /** Sends the campaign now (`at` absent) or at a time. */
@@ -104,7 +104,7 @@ export async function scheduleCampaign(
     params: { path: { orgId, campaignId } },
     body: at ? { at } : {},
   });
-  if (!data) return { error: problemText(error, t("portal.marketing.error")) };
+  if (!data) return { error: problemMessage(error, language, t("portal.marketing.error")) };
   revalidatePath(`${base(language, orgId)}/${campaignId}`);
   return {};
 }
@@ -120,7 +120,7 @@ export async function cancelCampaign(
   ).POST("/v1/orgs/{orgId}/marketing/campaigns/{campaignId}/cancel", {
     params: { path: { orgId, campaignId } },
   });
-  if (!data) return { error: problemText(error, t("portal.marketing.error")) };
+  if (!data) return { error: problemMessage(error, language, t("portal.marketing.error")) };
   revalidatePath(`${base(language, orgId)}/${campaignId}`);
   return {};
 }
@@ -136,7 +136,7 @@ export async function deleteCampaign(
   ).DELETE("/v1/orgs/{orgId}/marketing/campaigns/{campaignId}", {
     params: { path: { orgId, campaignId } },
   });
-  if (!response.ok) return { error: problemText(error, t("portal.marketing.error")) };
+  if (!response.ok) return { error: problemMessage(error, language, t("portal.marketing.error")) };
   revalidatePath(base(language, orgId));
   redirect(base(language, orgId));
 }
@@ -158,7 +158,7 @@ export async function createLink(
       locationId: String(form.get("locationId") ?? "") || undefined,
     },
   });
-  if (!data) return { error: problemText(error, t("portal.marketing.error")) };
+  if (!data) return { error: problemMessage(error, language, t("portal.marketing.error")) };
   revalidatePath(base(language, orgId));
   return {};
 }
@@ -174,7 +174,7 @@ export async function deleteLink(
   ).DELETE("/v1/orgs/{orgId}/marketing/links/{linkId}", {
     params: { path: { orgId, linkId } },
   });
-  if (!response.ok) return { error: problemText(error, t("portal.marketing.error")) };
+  if (!response.ok) return { error: problemMessage(error, language, t("portal.marketing.error")) };
   revalidatePath(base(language, orgId));
   return {};
 }
