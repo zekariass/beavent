@@ -151,7 +151,7 @@ test("events checkout · web, both languages, both themes", async ({ browser }) 
         await more.click();
         await more.click();
         await expect(page.locator("#tickets [role=status] .animate-pulse")).toHaveCount(0);
-        await expect(page.locator("#tickets button.bg-primary")).toBeEnabled();
+        await expect(page.locator("#tickets button.bg-brand-gradient")).toBeEnabled();
         await shot(page, name("selection", size));
 
         // Offline while a choice is made.
@@ -161,7 +161,7 @@ test("events checkout · web, both languages, both themes", async ({ browser }) 
         await context.setOffline(false);
 
         // Details: a guest by phone, then with the code field, then the inline sign-in.
-        await page.locator("#tickets button.bg-primary").click();
+        await page.locator("#tickets button.bg-brand-gradient").click();
         await expect(page.locator("#tickets input").first()).toBeVisible();
         await shot(page, name("details", size));
         const phone = newPhone();
@@ -211,8 +211,8 @@ test("events checkout · web, both languages, both themes", async ({ browser }) 
       await shot(page, name("order-waiting-cancelled", "narrow"));
       await open(page, `${WEB}${main.path(language)}#tickets`);
       await page.locator("#tickets [role=group]").first().getByRole("button").nth(1).click();
-      await expect(page.locator("#tickets button.bg-primary")).toBeEnabled();
-      await page.locator("#tickets button.bg-primary").click();
+      await expect(page.locator("#tickets button.bg-brand-gradient")).toBeEnabled();
+      await page.locator("#tickets button.bg-brand-gradient").click();
       await shot(page, name("details", "narrow"));
       await context.close();
 

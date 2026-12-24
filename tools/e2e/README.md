@@ -38,7 +38,8 @@ PORT=8836 PUBLIC_URL=http://localhost:8836 node tools/arifpay-stub/src/server.ts
 # the API. The worker settings are what the payout, vendor, gift card and marketing journeys wait for; the one-time
 # code settings let a number ask for a code again after a second. The log is where the sign-in codes appear (API_LOG).
 (cd services/backend && ./gradlew bootJar -x test)
-BEAVENT_AUTH_OTP_PER_PHONE_PER_HOUR=200 BEAVENT_AUTH_OTP_RESEND_AFTER=1s \
+BEAVENT_AUTH_OTP_PER_PHONE_PER_HOUR=200 BEAVENT_AUTH_OTP_PER_PHONE_PER_DAY=2000 \
+BEAVENT_AUTH_OTP_PER_IP_PER_HOUR=2000 BEAVENT_AUTH_OTP_PER_IP_PER_DAY=20000 BEAVENT_AUTH_OTP_RESEND_AFTER=1s \
 BEAVENT_PAYOUTS_WORKER_INTERVAL_MS=2000 BEAVENT_VENDORS_WORKER_INTERVAL_MS=2000 \
 BEAVENT_RETENTION_WORKER_INTERVAL_MS=2000 BEAVENT_MARKETING_WORKER_INTERVAL_MS=2000 \
 BEAVENT_MARKETING_QUIET_FROM=03:00 BEAVENT_MARKETING_QUIET_TO=03:01 \
@@ -87,8 +88,8 @@ Notes:
   wait 31 seconds between sign-in codes (`BEAVENT_AUTH_OTP_RESEND_AFTER` is 30 s by default) are slow, not stuck.
 - The ticket wallet journey reads QR codes only if `QR_DECODER` names a program (`qr-decode.swift`, macOS); otherwise it
   skips that check and says so.
-- The step-up journeys (`visual/step-up*.spec.ts`) ask one phone for several codes: keep the `BEAVENT_AUTH_OTP_*`
-  settings above. `DOOR_LOOK=<language>-<scheme>` limits the door screenshots to one look.
+- The step-up journeys (`visual/step-up*.spec.ts`) ask one phone for dozens of codes (the default is 10 a day per phone):
+  keep the `BEAVENT_AUTH_OTP_*` settings above. `DOOR_LOOK=<language>-<scheme>` limits the door screenshots to one look.
 - A failing test keeps a trace: `npx playwright show-trace test-results/<test>/trace.zip`.
 
 ## Clean up

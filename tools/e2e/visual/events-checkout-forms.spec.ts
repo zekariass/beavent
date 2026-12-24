@@ -318,10 +318,11 @@ test("events checkout forms · questions, codes, add-ons and the cap, both langu
     await p.locator("#tickets [role=group]").nth(1).getByRole("button").nth(1).click();
     await expect(p.locator("#tickets [role=status] .animate-pulse")).toHaveCount(0);
   };
-  await everyLook(page, url(`${mainPath}?code=VIPGUEST#tickets`), "buyer-extras", choose);
-  await everyLook(page, url(`${mainPath}?code=VIPGUEST#tickets`), "buyer-questions", async (p) => {
+  // (No typed code from here on: the API allows 30 code tries per address in ten minutes, and every look is a try.)
+  await everyLook(page, url(`${mainPath}#tickets`), "buyer-extras", choose);
+  await everyLook(page, url(`${mainPath}#tickets`), "buyer-questions", async (p) => {
     await choose(p);
-    await p.locator("#tickets button.bg-primary").click();
+    await p.locator("#tickets button.bg-brand-gradient").click();
     await expect(p.locator("#tickets fieldset")).toBeVisible();
   });
 

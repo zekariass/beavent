@@ -105,7 +105,7 @@ test("inbox · web and consumer app, both languages, both themes", async ({ brow
     .fill(first.phone);
   const seen = codeCount(first.phone);
   await app.getByRole("button", { name: "Send code" }).filter({ visible: true }).first().click();
-  await app.getByLabel(/Code sent to/).fill(await codeFor(first.phone, seen));
+  await app.getByRole("textbox", { name: "Six-digit code" }).fill(await codeFor(first.phone, seen));
   await app.getByRole("button", { name: "Sign in" }).filter({ visible: true }).first().click();
   await app.waitForTimeout(3000);
   const session = await app.evaluate(
