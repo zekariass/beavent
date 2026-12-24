@@ -448,6 +448,7 @@ export default function EventOrderScreen() {
                   onPress={() => void checkAgain()}
                 />
                 <Button
+                  flush
                   variant="destructiveTertiary"
                   label={t("events.order.cancel")}
                   disabled={busy}
@@ -473,7 +474,7 @@ export default function EventOrderScreen() {
         ) : null}
 
         {phase === "confirmed" && event ? (
-          <Button variant="tertiary" label={t("events.order.seeEvent")} onPress={toEvent} />
+          <Button flush variant="tertiary" label={t("events.order.seeEvent")} onPress={toEvent} />
         ) : null}
       </Screen>
 

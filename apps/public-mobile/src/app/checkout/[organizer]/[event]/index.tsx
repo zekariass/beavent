@@ -625,6 +625,7 @@ function Flow({
         {detailsNeeded ? (
           <View style={{ alignItems: "flex-start", marginTop: -space[4] }}>
             <Button
+              flush
               variant="tertiary"
               label={t("tickets.review.change")}
               onPress={() => setStep("details")}
@@ -744,6 +745,7 @@ function Flow({
         ) : (
           <View style={{ alignItems: "flex-start" }}>
             <Button
+              flush
               variant="tertiary"
               label={t("events.checkout.promo.open")}
               onPress={() => setPromoOpen(true)}

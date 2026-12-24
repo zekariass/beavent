@@ -28,6 +28,7 @@ export function CodeField({ unlock }: { unlock: (code: string) => Promise<CodeNo
     return (
       <View style={{ alignItems: "flex-start" }}>
         <Button
+          flush
           variant="tertiary"
           label={t("events.checkout.code.open")}
           onPress={() => setOpen(true)}
