@@ -7,19 +7,21 @@ import { loadAreas, loadVendors, type ListFilters, type VendorCard } from "@/lib
 
 /**
  * What a call to the API came to. `status` is the HTTP status of a refusal (401 means signed out) and 0 when the
- * server could not be reached; the client turns it into a sentence in the reader's language (never the API's English).
+ * server could not be reached; `problem` is the API's answer: the client turns both into a sentence in the reader's language (`problemMessage`).
  */
-export type Outcome<T> = { ok: true; value: T } | { ok: false; status: number };
+export type Outcome<T> = { ok: true; value: T } | { ok: false; status: number; problem?: unknown };
 
 async function run<T>(
   language: string,
-  call: (api: ApiClient) => Promise<{ data?: T; response: Response }>,
+  call: (api: ApiClient) => Promise<{ data?: T; error?: unknown; response: Response }>,
 ): Promise<Outcome<T>> {
   const api = await customerApi(language);
   if (!api) return { ok: false, status: 401 };
   try {
-    const { data, response } = await call(api);
-    return data !== undefined ? { ok: true, value: data } : { ok: false, status: response.status };
+    const { data, error, response } = await call(api);
+    return data !== undefined
+      ? { ok: true, value: data }
+      : { ok: false, status: response.status, problem: error };
   } catch {
     return { ok: false, status: 0 };
   }

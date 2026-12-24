@@ -11,6 +11,7 @@ import {
   type DualText,
 } from "@beavent/calendar";
 import type { Language, MessageKey, Translate } from "@beavent/i18n";
+import { minorFromInput } from "@beavent/money";
 import { calendarLanguage, price, slugOf, todayIn } from "./index.ts";
 
 export type VendorCategory = Schemas["VendorCategory"];
@@ -187,7 +188,10 @@ export function packagePriceText(pkg: VendorPackage, language: Language, t: Tran
 }
 
 /** The guests a package takes: "For up to 100 guests", "50 to 1,000 guests". */
-export function packageGuestsText(pkg: VendorPackage, t: Translate): string | null {
+export function packageGuestsText(
+  pkg: Pick<VendorPackage, "minGuests" | "maxGuests">,
+  t: Translate,
+): string | null {
   const { minGuests: min, maxGuests: max } = pkg;
   if (min && max) return t("eventServices.pkg.range", { min, max });
   if (max) return t("eventServices.pkg.upTo", { max });
@@ -199,12 +203,10 @@ export function packageGuestsText(pkg: VendorPackage, t: Translate): string | nu
  * The budget a person typed ("100,000") in whole units of the currency, as minor units; `undefined` for an empty field,
  * `null` for something that is not an amount.
  */
-export function budgetMinor(text: string, minorDigits = 2): number | undefined | null {
-  const clean = text.replace(/[,\s]/g, "");
-  if (clean === "") return undefined;
-  if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
-  const minor = Math.round(Number(clean) * 10 ** minorDigits);
-  return minor > 0 && Number.isSafeInteger(minor) ? minor : null;
+export function budgetMinor(text: string, currency = "ETB"): number | undefined | null {
+  if (text.trim() === "") return undefined;
+  const minor = minorFromInput(text, currency);
+  return minor !== null && minor > 0 ? minor : null;
 }
 
 /** One line of a quote's money: a label and what it comes to. */
@@ -330,6 +332,17 @@ export function canCancel(
   if (booking.status === "HELD") return true;
   return (
     booking.status === "CONFIRMED" && todayIn(booking.timezone, new Date(now)) <= booking.eventOn
+  );
+}
+
+/** Whether a booking belongs to "Upcoming": being paid, or confirmed and the event day not over. */
+export function isUpcomingBooking(
+  booking: Pick<VendorBooking, "status" | "eventOn" | "timezone">,
+  now: number,
+): boolean {
+  return (
+    (booking.status === "HELD" || booking.status === "CONFIRMED") &&
+    booking.eventOn >= todayIn(booking.timezone, new Date(now))
   );
 }
 

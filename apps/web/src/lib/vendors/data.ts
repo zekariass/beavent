@@ -25,7 +25,14 @@ import { customerApi, publicApi } from "@/lib/customer/session";
 import { loadCity, type AdminArea } from "@/lib/discovery";
 
 export { HttpError };
-export type { CategoryPreview, VendorBooking, VendorCard, VendorCategory, VendorDetail, QuoteRequest };
+export type {
+  CategoryPreview,
+  VendorBooking,
+  VendorCard,
+  VendorCategory,
+  VendorDetail,
+  QuoteRequest,
+};
 
 /** The kinds of event service, in the order the platform set. Throws when the API cannot be reached. */
 export const loadVendorCategories = (language: string): Promise<VendorCategory[]> =>
@@ -112,3 +119,22 @@ export const readRequests = fetchRequestsWithAnswers;
 export const readRequest = fetchRequest;
 export const readBookings = fetchBookings;
 export const readBooking = fetchBooking;
+
+/** What the address says about the list's filters, keeping only what makes sense (a real day, a count, a known area). */
+export function parseListFilters(
+  query: Record<string, string | string[] | undefined>,
+  areas: AdminArea[],
+): ListFilters {
+  const one = (key: string) => {
+    const value = query[key];
+    return Array.isArray(value) ? value[0] : value;
+  };
+  const date = one("date");
+  const guests = Number(one("guests"));
+  const area = one("area");
+  return {
+    date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined,
+    guests: Number.isInteger(guests) && guests >= 1 && guests <= 100000 ? guests : undefined,
+    area: area && areas.some((a) => a.code === area) ? area : undefined,
+  };
+}

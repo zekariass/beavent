@@ -13,6 +13,8 @@ import { loadBookAgain, savedLocationIds } from "@/lib/customer/saved";
 import { loadCategories, loadCity, loadPlaces } from "@/lib/discovery";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { searchHref } from "@/lib/search-filters";
+import { loadVendorCategories } from "@/lib/vendors/data";
+import { eventServicesPath } from "@beavent/venue/vendors";
 
 /** The market's time zone, for "today". */
 const MARKET_TIME_ZONE = "Africa/Addis_Ababa";
@@ -36,6 +38,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     events,
     saved,
     bookAgain,
+    vendorCategories,
   ] = await Promise.all([
     loadCity(),
     loadCategories(),
@@ -46,6 +49,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     loadPlaces({ scope: "events" }, { limit: 3 }),
     savedLocationIds(language),
     loadBookAgain(language),
+    // The home page does not depend on event services: without them the section is left out.
+    loadVendorCategories(language).catch(() => []),
   ]);
   const savedState = { signedIn: saved.signedIn, ids: new Set(saved.ids) };
   const cityName = pick(city.nameI18n ?? {}, language) || city.name;
@@ -226,6 +231,31 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                 ))}
               </ul>
             </div>
+          </section>
+        ) : null}
+
+        {vendorCategories.length > 0 ? (
+          <section className="bv-container flex flex-col items-start gap-5 pt-16 lg:pt-20">
+            <h2 className="bv-display-m">{t("vendorsWeb.home.title")}</h2>
+            <p className="bv-type-body max-w-[40rem] text-fg-muted">{t("vendorsWeb.home.body")}</p>
+            <ul className="flex flex-wrap gap-2">
+              {vendorCategories.map((c) => (
+                <li key={c.id}>
+                  <Link
+                    href={eventServicesPath(language, c.code)}
+                    className="bv-type-label inline-flex min-h-12 items-center rounded-full border border-border-strong px-4 text-fg hover:border-primary focus-visible:outline-2 focus-visible:outline-focus"
+                  >
+                    {pick(c.name, language)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <Link
+              href={eventServicesPath(language)}
+              className="bv-type-label inline-flex min-h-12 items-center rounded-md border border-border-strong bg-surface-raised px-5 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus"
+            >
+              {t("vendorsWeb.home.all")}
+            </Link>
           </section>
         ) : null}
 

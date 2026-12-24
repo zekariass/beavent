@@ -20,7 +20,6 @@ export const vendorsWebEn = {
   "vendorsWeb.list.intro":
     "Vendors in {city}. Choose the date and the number of guests to see who is free.",
   "vendorsWeb.filter.label": "Filter the vendors",
-  "vendorsWeb.filter.apply": "Show vendors",
   "vendorsWeb.home.title": "Plan an event",
   "vendorsWeb.home.body":
     "Food, flowers, photos and music for a wedding, a graduation or a company day. Ask a few vendors for a price, compare, and pay a deposit to book.",
@@ -32,24 +31,17 @@ export const vendorsWebEn = {
   "vendorsWeb.profile.noPay": "Nothing is paid until you accept a quote.",
   "vendorsWeb.profile.askTitle": "Ask {name} for a price",
   "vendorsWeb.profile.photoAlt": "Photo {n} of {total} from {name}",
-  "vendorsWeb.profile.reviewsCount": "{count, plural, one {# review} other {# reviews}}",
 
   // The request form.
   "vendorsWeb.ask.back": "Back to {name}",
   "vendorsWeb.ask.dateHint": "Up to two years ahead.",
   "vendorsWeb.ask.error.dateFar": "Choose a day within the next two years.",
   "vendorsWeb.ask.sending": "Sending…",
-  "vendorsWeb.ask.signedInAs": "Signed in as {who}",
-  "vendorsWeb.ask.vendorsHeading": "Sent to",
-  "vendorsWeb.ask.moreLoading": "Looking for other vendors…",
 
   // Account: quotes and bookings of event services.
   "vendorsWeb.account.title": "Event services",
   "vendorsWeb.account.quotes": "Quotes",
   "vendorsWeb.account.bookings": "Event bookings",
-  "vendorsWeb.account.noBookings.title": "No event bookings yet",
-  "vendorsWeb.account.noBookings.body": "When you accept a quote and pay the deposit, the booking shows up here.",
-  "vendorsWeb.account.noBookingsPast": "No past event bookings",
   "vendorsWeb.signedOut.title": "Your quotes and event bookings live here",
   "vendorsWeb.signedOut.body":
     "Sign in to see the quotes vendors sent you and the event services you booked.",
@@ -57,23 +49,20 @@ export const vendorsWebEn = {
   "vendorsWeb.request.sentBody": "We message you as soon as a quote arrives.",
   "vendorsWeb.request.quotes": "Quotes to choose from",
   "vendorsWeb.request.others": "Other vendors",
-  "vendorsWeb.request.yours": "Your request",
   "vendorsWeb.request.budget": "Budget {amount}",
   "vendorsWeb.request.vendorPage": "See the vendor's page",
   "vendorsWeb.request.addTitle": "Ask more vendors",
-  "vendorsWeb.request.addSend": "{count, plural, one {Ask # more vendor} other {Ask # more vendors}}",
-  "vendorsWeb.request.addDone": "{count, plural, one {Request sent to # more vendor} other {Request sent to # more vendors}}",
+  "vendorsWeb.request.addSend":
+    "{count, plural, one {Ask # more vendor} other {Ask # more vendors}}",
+  "vendorsWeb.request.addDone":
+    "{count, plural, one {Request sent to # more vendor} other {Request sent to # more vendors}}",
   "vendorsWeb.request.addFull": "This request has gone to the most vendors it can.",
   "vendorsWeb.request.accepting": "Taking you to the payment page…",
-  "vendorsWeb.request.acceptNote": "You pay the deposit on the payment page. The day is held for you while you pay.",
+  "vendorsWeb.request.acceptNote":
+    "You pay the deposit on the payment page. The day is held for you while you pay.",
 
   // A booking and its payment page.
-  "vendorsWeb.booking.back": "Back to your event services",
   "vendorsWeb.booking.copyLink": "Copy the link",
   "vendorsWeb.booking.copied": "Link copied",
-  "vendorsWeb.booking.reviewStars": "Your rating",
   "vendorsWeb.booking.paying": "Open the payment page to pay the deposit.",
-  "vendorsWeb.booking.payDeposit": "Pay the deposit {amount}",
-  "vendorsWeb.pay.checking": "Checking your payment…",
-  "vendorsWeb.pay.paidTitle": "Deposit paid",
 } as const;
