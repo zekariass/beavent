@@ -40,16 +40,19 @@ import { Linking, Pressable, ScrollView, View } from "react-native";
 
 import { ActionBar } from "@/components/booking/action-bar";
 import { TakenSheet } from "@/components/booking/taken-sheet";
-import { DayStrip, TimeGrid } from "@/components/time-picker";
+import { DatePickerSheet } from "@/components/vendors/date-picker";
+import { DayStrip, MonthHeading, TimeGrid } from "@/components/time-picker";
 import { calendarUrl } from "@/lib/calendar-link";
+import {
+  itemChoices,
+  prosFor,
+  showsStaffChoice,
+  type ItemChoice,
+  type PickedService,
+} from "@/lib/staff-choice";
 
-interface Picked {
-  serviceId: string;
-  variantId: string;
-  addonIds: string[];
-}
+type Picked = PickedService;
 type Step = "services" | "time" | "review" | "done";
-type ItemChoice = { variantId: string; addonIds: string[]; staffId?: string };
 
 /**
  * Booking flow in the app (S-06 → S-10b, full-screen modal, DD4): the same steps, rules and wording as the web flow
@@ -123,15 +126,11 @@ function Flow({ venue }: { venue: Venue }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const pros = venue.team.filter((p) => picked.every((x) => p.serviceIds.includes(x.serviceId)));
+  const pros = prosFor(venue.team, picked);
   // Who does it is chosen on the time step (Figma B10: "With" above the days), so there is no step of its own.
   const steps: Step[] = ["services", "time", "review"];
   const index = steps.indexOf(step);
-  const choices: ItemChoice[] = picked.map((p) => ({
-    variantId: p.variantId,
-    addonIds: p.addonIds,
-    ...(staffId && pros.some((x) => x.id === staffId) ? { staffId } : {}),
-  }));
+  const choices = itemChoices(picked, staffId, pros);
   const lines = picked.map((p) => {
     const service = services.find((s) => s.id === p.serviceId)!;
     const variant = service.variants.find((v) => v.id === p.variantId)!;
@@ -154,6 +153,7 @@ function Flow({ venue }: { venue: Venue }) {
   const firstDay = todayIn(venue.timezone);
   const [weekStart, setWeekStart] = useState(firstDay);
   const [pickedDay, setDay] = useState<string | null>(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<{
     key: string;
@@ -539,7 +539,7 @@ function Flow({ venue }: { venue: Venue }) {
                 ].join(" · ")}
               </Text>
             </View>
-            {pros.length > 1 ? (
+            {showsStaffChoice(pros) ? (
               <View style={{ gap: space[3] }}>
                 <Text role="title1" accessibilityRole="header">
                   {t("booking.time.with")}
@@ -577,29 +577,14 @@ function Flow({ venue }: { venue: Venue }) {
                 </ScrollView>
               </View>
             ) : null}
-            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
+              <MonthHeading date={day} />
               <Button
-                variant="tertiary"
+                variant="secondary"
                 size="sm"
-                label={`‹ ${t("booking.time.earlierWeek")}`}
-                disabled={weekStart <= firstDay}
-                onPress={() => {
-                  setWeekStart(
-                    addDays(weekStart, -7) < firstDay ? firstDay : addDays(weekStart, -7),
-                  );
-                  setDay(null);
-                  setChosen(null);
-                }}
-              />
-              <Button
-                variant="tertiary"
-                size="sm"
-                label={`${t("booking.time.laterWeek")} ›`}
-                onPress={() => {
-                  setWeekStart(addDays(weekStart, 7));
-                  setDay(null);
-                  setChosen(null);
-                }}
+                icon="calendarDays"
+                label={t("nav.calendar")}
+                onPress={() => setCalendarOpen(true)}
               />
             </View>
             <DayStrip
@@ -619,6 +604,18 @@ function Flow({ venue }: { venue: Venue }) {
                 <Text role="body" tone="muted">
                   {withTimes.size === 0 ? t("booking.time.noneThisWeek") : t("booking.time.none")}
                 </Text>
+                {withTimes.size === 0 ? (
+                  <Button
+                    flush
+                    variant="tertiary"
+                    label={`${t("booking.time.laterWeek")} ›`}
+                    onPress={() => {
+                      setWeekStart(addDays(weekStart, 7));
+                      setDay(null);
+                      setChosen(null);
+                    }}
+                  />
+                ) : null}
                 {picked[0] ? (
                   <Button
                     variant="secondary"
@@ -641,6 +638,28 @@ function Flow({ venue }: { venue: Venue }) {
                 onChoose={setChosen}
               />
             )}
+            {/* The venue's own time, whatever the phone's zone says (Figma M-BK-02). */}
+            <View style={{ flexDirection: "row", gap: space[2], alignItems: "flex-start" }}>
+              <Icon name="info" size="sm" tone="textMuted" />
+              <Text role="caption" tone="muted" style={{ flex: 1 }}>
+                {t("booking.time.zone")}
+              </Text>
+            </View>
+            {calendarOpen ? (
+              <DatePickerSheet
+                visible
+                title={t("nav.calendar")}
+                value={day}
+                min={firstDay}
+                onClose={() => setCalendarOpen(false)}
+                onPick={(date) => {
+                  setWeekStart(date);
+                  setDay(date);
+                  setChosen(null);
+                  setCalendarOpen(false);
+                }}
+              />
+            ) : null}
           </View>
         ) : null}
 
