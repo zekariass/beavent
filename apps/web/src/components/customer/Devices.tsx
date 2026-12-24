@@ -37,8 +37,11 @@ export function Devices({
   const name = (s: Session) => s.deviceLabel ?? appName(s);
   const lastUsed = (s: Session) => {
     const at = s.lastUsedAt ?? s.createdAt;
+    // Both calendars and both clocks (DD7): the Ethiopian reading first for Amharic, the international one beside it.
+    const date = formatDualDate(at, prefs);
+    const time = formatDualTime(at, prefs);
     return t("account.devices.lastUsed", {
-      when: `${formatDualDate(at, prefs).primary}, ${formatDualTime(at, prefs).primary}`,
+      when: `${date.primary} (${date.secondary}), ${time.primary} (${time.secondary})`,
     });
   };
   const detail = (s: Session) => (s.deviceLabel ? `${appName(s)}. ${lastUsed(s)}` : lastUsed(s));
