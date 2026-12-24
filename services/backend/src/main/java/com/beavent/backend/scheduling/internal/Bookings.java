@@ -32,6 +32,7 @@ import com.beavent.backend.platform.DomainEvent;
 import com.beavent.backend.platform.Ids;
 import com.beavent.backend.platform.Outbox;
 import com.beavent.backend.platform.ProblemCode;
+import com.beavent.backend.platform.Timings;
 import com.beavent.backend.scheduling.Availability;
 import com.beavent.backend.scheduling.BookingPolicies;
 import com.beavent.db.scheduling.tables.records.HoldsRecord;
@@ -74,7 +75,6 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 class Bookings {
 
-    static final Duration HOLD_TIME = Duration.ofMinutes(10);
     private static final String REFERENCE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final TypeReference<Map<String, String>> TEXT = new TypeReference<>() {};
@@ -165,6 +165,8 @@ class Bookings {
     private final Duration paymentWindow;
     private final Duration linkWindow;
 
+    private final Timings timings;
+
     Bookings(
             DSLContext dsl,
             TransactionTemplate transactions,
@@ -181,7 +183,9 @@ class Bookings {
             com.beavent.backend.payments.SellerPayments sellers,
             @Value("${beavent.web.public-url}") String webUrl,
             @Value("${beavent.booking.payment-window:15m}") Duration paymentWindow,
-            @Value("${beavent.booking.link-window:24h}") Duration linkWindow) {
+            @Value("${beavent.booking.link-window:24h}") Duration linkWindow,
+            Timings timings) {
+        this.timings = timings;
         this.dsl = dsl;
         this.transactions = transactions;
         this.availabilities = availabilities;
@@ -210,7 +214,10 @@ class Bookings {
 
     // --- hold --------------------------------------------------------------------------------------------------------
 
-    /** Holds the exact time for {@link #HOLD_TIME}. Call with the business's context bound (no person needed). */
+    /**
+     * Holds the exact time for the hold time ({@code beavent.scheduling.hold-time}). Call with the business's context
+     * bound (no person needed).
+     */
     Held hold(
             UUID orgId,
             UUID locationId,
@@ -218,7 +225,7 @@ class Bookings {
             UUID serviceAreaId,
             Instant start,
             Instant now) {
-        return hold(orgId, locationId, items, serviceAreaId, start, now, HOLD_TIME);
+        return hold(orgId, locationId, items, serviceAreaId, start, now, timings.holdTime());
     }
 
     /** Holds the exact time for {@code holdTime} (a waitlist offer gives the person longer to answer). */

@@ -1,6 +1,7 @@
 package com.beavent.backend.scheduling.web;
 
 import com.beavent.backend.platform.ApiException;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.PublicEndpoints;
 import com.beavent.backend.platform.RateLimiter;
@@ -45,15 +46,17 @@ class AvailabilityController {
 
     record SlotBody(Instant start, Instant end, List<AssignmentBody> items) {}
 
-    record ResultBody(String timezone, List<SlotBody> slots) {}
-
-    private static final int PER_IP_PER_MINUTE = 120;
+    record ResultBody(String timezone, List<SlotBody> slots, int maxAdvanceDays, LocalDate bookableUntil) {}
 
     private final PublicLocations locations;
     private final Availability availability;
     private final RateLimiter rateLimiter;
 
-    AvailabilityController(PublicLocations locations, Availability availability, RateLimiter rateLimiter) {
+    private final Limits limits;
+
+    AvailabilityController(
+            PublicLocations locations, Availability availability, RateLimiter rateLimiter, Limits limits) {
+        this.limits = limits;
         this.locations = locations;
         this.availability = availability;
         this.rateLimiter = rateLimiter;
@@ -61,7 +64,10 @@ class AvailabilityController {
 
     @PostMapping("/availability")
     ResultBody search(@PathVariable UUID locationId, @Valid @RequestBody QueryBody body, HttpServletRequest request) {
-        rateLimiter.hit("availability:ip:" + request.getRemoteAddr(), PER_IP_PER_MINUTE, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "availability:ip:" + request.getRemoteAddr(),
+                limits.pages().availabilityPerIpPerMinute(),
+                Duration.ofMinutes(1));
         PublicLocations.Bookable place = locations
                 .findBookable(locationId)
                 .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "This location does not take bookings."));
@@ -84,7 +90,9 @@ class AvailabilityController {
                                 o.items().stream()
                                         .map(a -> new AssignmentBody(a.variantId(), a.staffId()))
                                         .toList()))
-                        .toList());
+                        .toList(),
+                result.maxAdvanceDays(),
+                result.bookableUntil());
     }
 
     @Configuration(proxyBeanMethods = false)

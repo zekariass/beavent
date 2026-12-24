@@ -64,6 +64,7 @@ public final class Bodies {
             Map<String, String> descriptionI18n,
             UUID logoFileId,
             UUID coverFileId,
+            Map<String, String> coverAltText,
             String websiteUrl,
             String contactEmail,
             String contactPhone,
@@ -228,7 +229,8 @@ public final class Bodies {
             @Pattern(regexp = PHONE) String phone,
             @Email @Size(max = 200) String email,
             @NotNull UUID roleId,
-            @Size(max = 500) List<@NotNull UUID> locationIds) {}
+            @Size(max = 500) List<@NotNull UUID> locationIds,
+            @Pattern(regexp = "am|en|om") String language) {}
 
     public record Invitation(
             UUID id,
@@ -237,11 +239,33 @@ public final class Bodies {
             UUID roleId,
             List<UUID> locationIds,
             String status,
+            String state,
             Instant expiresAt,
             Instant createdAt) {}
 
     public record InvitationAccept(
             @NotBlank @Size(max = 200) String token) {}
+
+    /**
+     * What an invitation link opens, before it is answered.
+     *
+     * @param forYou whether the signed-in person is the one invited; {@code null} when nobody is signed in
+     * @param appOnly the role works only in the Beavent Business app (the door): nothing for it in the web console
+     */
+    public record InvitationPreview(
+            String status,
+            UUID orgId,
+            String organizationName,
+            UUID roleId,
+            String roleCode,
+            String roleName,
+            boolean roleIsSystem,
+            boolean appOnly,
+            String invitedBy,
+            String channel,
+            String sentTo,
+            Instant expiresAt,
+            Boolean forYou) {}
 
     // --- verification --------------------------------------------------------------------------------------
 

@@ -250,8 +250,12 @@ paths:
     $ref: ./tenancy/paths.yaml#/serviceAreas
   /v1/orgs/{orgId}/locations/{locationId}/service-areas/{areaId}:
     $ref: ./tenancy/paths.yaml#/serviceArea
+  /v1/invitations/preview:
+    $ref: ./tenancy/paths.yaml#/invitationPreview
   /v1/invitations/accept:
     $ref: ./tenancy/paths.yaml#/invitationAccept
+  /v1/invitations/decline:
+    $ref: ./tenancy/paths.yaml#/invitationDecline
   /v1/orgs/{orgId}/verification-cases:
     $ref: ./tenancy/paths.yaml#/verificationCases
   /v1/orgs/{orgId}/verification-cases/{caseId}:
@@ -379,6 +383,8 @@ paths:
     $ref: ./scheduling/paths.yaml#/publicHold
   /v1/me/appointments:
     $ref: ./scheduling/paths.yaml#/myAppointments
+  /v1/public/calendar/appointments/{appointmentId}.ics:
+    $ref: ./scheduling/paths.yaml#/appointmentCalendarFile
   /v1/me/appointments/{appointmentId}:
     $ref: ./scheduling/paths.yaml#/myAppointment
   /v1/me/appointments/{appointmentId}/cancel:
@@ -446,6 +452,8 @@ paths:
     $ref: ./events/paths.yaml#/guestEventOrderTickets
   /v1/public/tickets/{serial}:
     $ref: ./events/paths.yaml#/publicTicketCheck
+  /v1/public/calendar/event-dates/{occurrenceId}.ics:
+    $ref: ./events/paths.yaml#/eventDateCalendarFile
   /v1/me/door-assignments:
     $ref: ./events/paths.yaml#/myDoorAssignments
   /v1/me/tickets:

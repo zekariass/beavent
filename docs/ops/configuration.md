@@ -77,6 +77,77 @@ The vendor fee itself is a fee rule (`billing.fee_rules`, code `VENDOR_COMMISSIO
 | `beavent.comms.dispatch-interval-ms` | 5000 | relaxed binding | Delivery of due notifications |
 | `beavent.outbox.relay.enabled`, `interval-ms` | true, 500 | `OUTBOX_RELAY_ENABLED`, relaxed binding | Outbox relay |
 
+## Booking times (`platform/Timings.java`)
+
+| Property | Default | Variable | Meaning |
+|---|---|---|---|
+| `beavent.scheduling.hold-time` | 10m | relaxed binding | How long a chosen time is held while the customer books it |
+| `beavent.scheduling.waitlist-offer-time` | 15m | relaxed binding | How long a time offered from the waitlist is held for the person |
+| `beavent.scheduling.gift-card-payment-window` | 30m | relaxed binding | How long an unpaid gift card order waits for its payment |
+| `beavent.scheduling.review-request-delay` | 2h | relaxed binding | How long after a completed visit the customer is asked for a review |
+| `beavent.scheduling.first-reminder`, `second-reminder` | 24h, 2h | relaxed binding | When the two visit reminders go, before the visit (the notifications keep the names `APPOINTMENT_REMINDER_24H` and `_2H`) |
+
+## Rate limits (`platform/Limits.java`)
+
+Each limit counts in a fixed window, which is part of its name; over the limit the API answers 429 with `Retry-After`. Only the counts are settings, not the windows. Keys are per person (`user`), per client address (`ip`), per business (`org`) or per platform staff member (`staff`).
+
+| Property | Default | Meaning |
+|---|---|---|
+| `beavent.limits.accounts.organizations-per-user-per-day` | 5 | Businesses one person may open per day |
+| `beavent.limits.accounts.claim-codes-per-user-per-hour` | 10 | Codes asked to take guest ticket orders into an account, per person |
+| `beavent.limits.accounts.oauth-nonces-per-ip-per-hour` | 60 | Sign in with Google or Apple: nonces per address |
+| `beavent.limits.admin.user-lookups-per-staff-per-10-minutes` | 60 | Admin console: looking people up |
+| `beavent.limits.admin.account-actions-per-staff-per-hour` | 20 | Admin console: sign out, suspend, restore an account |
+| `beavent.limits.admin.staff-changes-per-staff-per-hour` | 30 | Admin console: changes to platform staff |
+| `beavent.limits.pages.event-per-ip-per-minute` | 240 | Public event pages |
+| `beavent.limits.pages.venue-per-ip-per-minute` | 240 | Public venue pages |
+| `beavent.limits.pages.brand-per-ip-per-minute` | 240 | Public brand pages |
+| `beavent.limits.pages.embed-per-ip-per-minute` | 600 | The booking widget on a business's own site |
+| `beavent.limits.pages.availability-per-ip-per-minute` | 120 | Free times of a location |
+| `beavent.limits.pages.searches-per-ip-per-minute`, `suggestions-per-ip-per-minute` | 120, 300 | Search and the map; suggestions while typing |
+| `beavent.limits.pages.calendar-per-ip-per-minute` | 60 | "Add to calendar" files |
+| `beavent.limits.reviews.reads-per-ip-per-minute` | 240 | Reading reviews of businesses and events |
+| `beavent.limits.reviews.reports-per-user-per-hour` | 30 | Reporting a review |
+| `beavent.limits.events.access-codes-per-ip-per-10-minutes` | 30 | Trying access codes of hidden tickets, per address |
+| `beavent.limits.events.access-codes-per-event-per-hour` | 600 | Trying access codes, per event |
+| `beavent.limits.events.quotes-per-ip-per-minute` | 120 | Ticket price quotes |
+| `beavent.limits.events.orders-per-user-per-hour` | 30 | Ticket orders per person |
+| `beavent.limits.events.guest-orders-per-phone-per-hour` | 10 | Guest ticket orders per phone number (per address: `beavent.events.guest-orders-per-ip-per-hour`, default 20) |
+| `beavent.limits.events.guest-order-keys-per-ip-per-minute` | 120 | Opening a guest order with its key |
+| `beavent.limits.events.claims-per-user-per-hour` | 10 | Moving a guest order into an account |
+| `beavent.limits.events.tickets-online-per-user-per-minute` | 30 | Fetching a ticket's live code |
+| `beavent.limits.events.serial-lookups-per-ip-per-minute` | 30 | Looking a ticket up by its printed code |
+| `beavent.limits.events.postponement-refunds-per-user-per-hour` | 20 | Asking for a refund of a postponed event |
+| `beavent.limits.events.door-searches-per-user-per-minute` | 60 | Door staff searching the guest list |
+| `beavent.limits.transfers.offers-per-sender-per-hour` | 10 | Sending tickets to someone |
+| `beavent.limits.transfers.offers-to-one-address-per-day` | 5 | Tickets sent to one phone number or email per day |
+| `beavent.limits.transfers.cancels-per-sender-per-hour` | 30 | Taking a sent ticket back |
+| `beavent.limits.transfers.views-per-user-per-10-minutes` | 120 | Opening a ticket offer |
+| `beavent.limits.transfers.answers-per-user-per-10-minutes` | 30 | Accepting or declining a ticket offer |
+| `beavent.limits.marketing.segment-previews-per-user-per-minute` | 60 | Counting who a campaign would reach |
+| `beavent.limits.marketing.test-sends-per-user-per-day` | 10 | Test messages of a campaign |
+| `beavent.limits.marketing.link-opens-per-ip-per-minute` | 120 | Links in marketing messages |
+| `beavent.limits.marketing.stops-per-ip-per-minute` | 60 | "Stop these messages" links |
+| `beavent.limits.uploads.per-org-per-hour`, `per-user-per-hour` | 300, 30 | File uploads by a business; by a person (their picture) |
+
+Other limits stay with their module: sign-in codes, phone and email changes (`beavent.auth.*`, above), slot holds (`beavent.booking.holds-per-ip-per-hour`), guest orders per address (`beavent.events.guest-orders-per-ip-per-hour`), door pairing (below) and team invitations (below).
+
+## Calendar links (`platform/CalendarLinks.java`)
+
+| Property | Default | Variable | Meaning |
+|---|---|---|---|
+| `beavent.calendar.link-life` | 7d | relaxed binding | How long an "add to calendar" link of an appointment or a ticket works. The link is signed with a key derived from `beavent.secrets.key`; the apps get a fresh one with every appointment or ticket answer |
+
+## Team and organizer pages
+
+| Property | Default | Variable | Meaning |
+|---|---|---|---|
+| `beavent.tenancy.invitation-ttl` | 7d | relaxed binding | How long a team invitation stays open |
+| `beavent.tenancy.invitations-per-org-per-day` | 50 | relaxed binding | Invitations one business may send per day |
+| `beavent.tenancy.invitation-lookups-per-ip-per-hour` | 60 | relaxed binding | Opening invitation links from one address |
+| `beavent.tenancy.invitation-answers-per-user-per-hour` | 30 | relaxed binding | Accepting or declining invitations, per person |
+| `beavent.events.organizer-rating-min-reviews` | 3 | relaxed binding | Published event reviews an organizer needs before the public event page shows their average rating |
+
 ## Email and push (`platform/messaging`, `comms/internal`)
 
 Provider credentials are secrets and belong to the deployment; they are listed here so nothing is missed. Email goes through ZeptoMail (transactional only), push through the Expo push service.
@@ -107,7 +178,12 @@ What a failure looks like: an address ZeptoMail refuses is recorded as `BOUNCED`
 
 ## Door
 
-There are no door-specific properties today (the door alerts use fixed thresholds in `ops/prometheus/rules/door.yml`, which are rules, not application settings). The manifest signing seed is a secret (`beavent.events.manifest-signing-seed`).
+| Property | Default | Variable | Meaning |
+|---|---|---|---|
+| `beavent.events.device-pair-attempts-per-ip-per-10-minutes` | 20 | relaxed binding | Pairing attempts from one address |
+| `beavent.events.device-pairing-retry-window` | 10m | relaxed binding | How long a phone whose pairing answer was lost may pair again with the same code (same installation only) |
+
+The door alerts use fixed thresholds in `ops/prometheus/rules/door.yml`, which are rules, not application settings. The manifest signing seed is a secret (`beavent.events.manifest-signing-seed`).
 
 ## Metrics and observability
 

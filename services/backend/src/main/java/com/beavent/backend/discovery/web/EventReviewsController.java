@@ -2,6 +2,7 @@ package com.beavent.backend.discovery.web;
 
 import com.beavent.backend.discovery.EventReviews;
 import com.beavent.backend.platform.ApiException;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.RateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
@@ -47,7 +48,10 @@ class EventReviewsController {
     private final EventReviews reviews;
     private final RateLimiter rateLimiter;
 
-    EventReviewsController(EventReviews reviews, RateLimiter rateLimiter) {
+    private final Limits limits;
+
+    EventReviewsController(EventReviews reviews, RateLimiter rateLimiter, Limits limits) {
+        this.limits = limits;
         this.reviews = reviews;
         this.rateLimiter = rateLimiter;
     }
@@ -59,7 +63,8 @@ class EventReviewsController {
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer limit,
             HttpServletRequest request) {
-        rateLimiter.hit("reviews:ip:" + request.getRemoteAddr(), 240, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "reviews:ip:" + request.getRemoteAddr(), limits.reviews().readsPerIpPerMinute(), Duration.ofMinutes(1));
         int size = limit == null ? 10 : Math.max(1, Math.min(limit, 50));
         EventReviews.Page page = reviews.forEvent(organizerSlug, eventSlug, cursor, size);
         if (page == null) {
@@ -77,7 +82,7 @@ class EventReviewsController {
             @PathVariable UUID reviewId,
             @Valid @RequestBody ReportInput body) {
         UUID userId = UUID.fromString(jwt.getSubject());
-        rateLimiter.hit("review-report:user:" + userId, 30, Duration.ofHours(1));
+        rateLimiter.hit("review-report:user:" + userId, limits.reviews().reportsPerUserPerHour(), Duration.ofHours(1));
         return reviews.reportAsReader(userId, organizerSlug, eventSlug, reviewId, body.reason(), body.note());
     }
 

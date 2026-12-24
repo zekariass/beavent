@@ -47,6 +47,9 @@ VendorCard:
     coverUrl:
       type: string
       format: uri
+    coverAltText:
+      $ref: ../common/schemas.yaml#/LocalizedText
+      description: What the cover picture shows, per language, when the vendor described it.
     area:
       type: string
       description: The area the vendor works from (sub-city or city), in the reader's language when known.
@@ -195,6 +198,9 @@ VendorDetail:
     coverUrl:
       type: string
       format: uri
+    coverAltText:
+      $ref: ../common/schemas.yaml#/LocalizedText
+      description: What the cover picture shows, per language, when the vendor described it.
     area:
       type: string
     landmark:

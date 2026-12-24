@@ -11,7 +11,13 @@ import java.util.UUID;
  */
 public interface EventPages {
 
-    record Organizer(String slug, String name) {}
+    /**
+     * @param pastEvents how many of the organizer's public events have taken place (every date over, not cancelled)
+     * @param rating the average of the published reviews of all the organizer's events (two decimals), only once there
+     *     are enough of them to mean something ({@code beavent.events.organizer-rating-min-reviews}); else absent
+     * @param ratingCount how many reviews that average is of; absent with it
+     */
+    record Organizer(String slug, String name, int pastEvents, Double rating, Integer ratingCount) {}
 
     /** The place, landmark first (docs/06 addresses). Coordinates are for the map. */
     record Place(

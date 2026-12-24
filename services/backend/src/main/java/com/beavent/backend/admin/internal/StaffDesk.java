@@ -12,6 +12,7 @@ import com.beavent.backend.identity.AccountControl;
 import com.beavent.backend.identity.Assurance;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.Audit;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.Masks;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.RateLimiter;
@@ -56,12 +57,16 @@ public class StaffDesk {
     private final RateLimiter limiter;
     private final AccountControl control;
 
+    private final Limits limits;
+
     StaffDesk(
             @SystemDb DSLContext system,
             @SystemDb TransactionTemplate transactions,
             Audit audit,
             RateLimiter limiter,
-            AccountControl control) {
+            AccountControl control,
+            Limits limits) {
+        this.limits = limits;
         this.system = system;
         this.transactions = transactions;
         this.audit = audit;
@@ -183,7 +188,10 @@ public class StaffDesk {
     private void authorizeChange(StaffAccess staff) {
         requireManage(staff);
         Assurance.requireStepUp();
-        limiter.hit("admin:staff-change:" + staff.userId(), 30, Duration.ofHours(1));
+        limiter.hit(
+                "admin:staff-change:" + staff.userId(),
+                limits.admin().staffChangesPerStaffPerHour(),
+                Duration.ofHours(1));
     }
 
     /** One staff change at a time, so the "at least one super admin" check cannot race. */

@@ -66,7 +66,8 @@ public interface TicketCredentials {
             Instant doorsOpenAt,
             String format,
             EventPages.Place place,
-            ReviewPrompt review) {}
+            ReviewPrompt review,
+            String calendarPath) {}
 
     /**
      * Whether the holder can review the event, so the app can offer it.

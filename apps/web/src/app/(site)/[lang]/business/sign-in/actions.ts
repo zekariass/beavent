@@ -4,6 +4,12 @@ import { createTranslator, isLanguage, parsePhone } from "@beavent/i18n";
 import { redirect } from "next/navigation";
 import { problemText, publicApi, storeTokens } from "@/lib/business/session";
 
+/**
+ * Where a sign-in may continue other than the business list: only the team invitation page it started on (never an
+ * address from outside), so the person answers the invitation they opened (DD10).
+ */
+const CONTINUE = /^\/(am|en|om)\/invitations\/accept\?token=[A-Za-z0-9_-]{1,200}$/;
+
 export interface SignInState {
   step: "identify" | "code";
   destination?: string;
@@ -51,5 +57,6 @@ export async function signInStep(
   });
   if (!data) return { ...state, error: problemText(error) };
   await storeTokens(data.accessToken, data.refreshToken);
-  redirect(`/${language}/business/orgs`);
+  const next = String(form.get("next") ?? "");
+  redirect(CONTINUE.test(next) ? next : `/${language}/business/orgs`);
 }

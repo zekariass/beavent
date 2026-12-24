@@ -110,6 +110,7 @@ public interface Search {
             UUID eventId,
             Kind kind,
             String title,
+            Map<String, String> titleI18n,
             Map<String, String> summary,
             String imageUrl,
             Map<String, String> imageVariants,

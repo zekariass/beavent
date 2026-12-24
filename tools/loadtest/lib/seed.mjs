@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { api, newPhone, signIn, sleep } from "./api.mjs";
 import { config, REPO, ROOT } from "./env.mjs";
 import * as db from "./db.mjs";
+import { setEventCover } from "./photos.mjs";
 
 /**
  * Where a seeded location is: a sub-city of Addis Ababa (its `code`, as the reference list gives it), the landmark that
@@ -258,8 +259,9 @@ export function readyForPayments(orgId) {
 /**
  * A published event of a new organizer, seven weeks ahead, in Addis Ababa. `tickets`: [{ name, pricing, priceMinor,
  * quantity, maxPerOrder }]. Returns ids by ticket name. The first event of an organizer waits for staff review.
+ * `cover`: { path, alt: { en, am } } puts a cover picture on the event before it is submitted.
  */
-export async function seedEvent(name, tickets, { organizer } = {}) {
+export async function seedEvent(name, tickets, { organizer, cover } = {}) {
   const owner = organizer ?? (await seedBusiness(`${name} organizer`));
   const base = `/v1/orgs/${owner.orgId}/events`;
   const title = name;
@@ -310,6 +312,7 @@ export async function seedEvent(name, tickets, { organizer } = {}) {
     );
     types[t.name] = made.id;
   }
+  if (cover) await setEventCover(owner.orgId, owner.token, event.id, cover.path, cover.alt);
   await api("POST", `${base}/${event.id}/submit`, {}, owner.token);
   // A verified organizer's event is published at once and is no longer waiting for review (409): that is fine.
   await api(

@@ -136,6 +136,7 @@ class TicketNotifier {
                 about(system.resultQuery(ABOUT, tickets.get(0).get("occurrence_id", UUID.class))
                         .fetchOne());
         data.put("orderNumber", order.get("number", String.class));
+        data.put("orderId", orderId.toString());
         // One ticket opens its pass in the app; several open the list. (An id is not a credential: the QR text stays
         // out.)
         if (tickets.size() == 1)

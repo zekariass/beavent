@@ -44,6 +44,7 @@ public class Organizations {
             "descriptionI18n",
             "logoFileId",
             "coverFileId",
+            "coverAltText",
             "websiteUrl",
             "contactEmail",
             "contactPhone",
@@ -213,6 +214,13 @@ public class Organizations {
             if (patch.has("coverFileId")) {
                 org.setCoverFileId(requireImage(orgId, Support.uuid(patch, "coverFileId")));
             }
+            if (patch.has("coverAltText")) {
+                org.setCoverAltTextI18n(jsonb(altText(Support.stringMap(patch, "coverAltText", 20, 300))));
+            }
+            if (patch.has("coverFileId") && org.getCoverFileId() == null) {
+                // No picture, nothing to describe.
+                org.setCoverAltTextI18n(jsonb(Map.of()));
+            }
             if (patch.has("websiteUrl")) {
                 org.setWebsiteUrl(Support.url(patch, "websiteUrl"));
             }
@@ -357,6 +365,7 @@ public class Organizations {
                 json.readValue(org.getDescriptionI18n().data(), STRING_MAP),
                 org.getLogoFileId(),
                 org.getCoverFileId(),
+                json.readValue(org.getCoverAltTextI18n().data(), STRING_MAP),
                 org.getWebsiteUrl(),
                 org.getContactEmail(),
                 org.getContactPhone(),
@@ -365,6 +374,22 @@ public class Organizations {
                 enabledCapabilities(orgId),
                 Support.instant(org.getCreatedAt()),
                 Support.version(org.getUpdatedAt()));
+    }
+
+    private static final java.util.regex.Pattern ALT_LANGUAGE = java.util.regex.Pattern.compile("^[a-z]{2,3}$");
+
+    /** Alternative text per language, as gallery items and event covers carry it: blanks dropped, trimmed. */
+    private static Map<String, String> altText(Map<String, String> text) {
+        Map<String, String> clean = new LinkedHashMap<>();
+        text.forEach((language, value) -> {
+            if (!ALT_LANGUAGE.matcher(language).matches()) {
+                throw Support.invalid("coverAltText");
+            }
+            if (!value.isBlank()) {
+                clean.put(language, value.strip());
+            }
+        });
+        return clean;
     }
 
     private JSONB jsonb(Object value) {

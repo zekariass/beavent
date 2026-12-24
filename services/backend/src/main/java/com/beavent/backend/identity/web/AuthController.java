@@ -13,6 +13,7 @@ import com.beavent.backend.identity.internal.TokenPair;
 import com.beavent.backend.identity.web.AuthDtos.*;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.IdentityDb;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.RateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
@@ -44,6 +45,8 @@ class AuthController {
     private final OAuthNonces oauthNonces;
     private final IdentifierChanges identifierChanges;
 
+    private final Limits limits;
+
     AuthController(
             Otps otps,
             SignIn signIn,
@@ -53,7 +56,9 @@ class AuthController {
             @IdentityDb TransactionTemplate transactions,
             RateLimiter rateLimiter,
             OAuthNonces oauthNonces,
-            IdentifierChanges identifierChanges) {
+            IdentifierChanges identifierChanges,
+            Limits limits) {
+        this.limits = limits;
         this.otps = otps;
         this.signIn = signIn;
         this.sessions = sessions;
@@ -116,7 +121,8 @@ class AuthController {
                             ProblemCode.VALIDATION_FAILED, "Guest orders are claimed with the phone number they used.");
                 }
                 userId = UUID.fromString(jwt.getSubject());
-                rateLimiter.hit("otp:claim:user:" + userId, 10, Duration.ofHours(1));
+                rateLimiter.hit(
+                        "otp:claim:user:" + userId, limits.accounts().claimCodesPerUserPerHour(), Duration.ofHours(1));
             }
             default -> throw new ApiException(ProblemCode.VALIDATION_FAILED, "This code purpose is not available yet.");
         }
@@ -153,7 +159,10 @@ class AuthController {
     @PostMapping("/v1/auth/oauth/nonce")
     ResponseEntity<OAuthNonceBody> issueOAuthNonce(
             @Valid @RequestBody OAuthNonceRequestBody body, HttpServletRequest request) {
-        rateLimiter.hit("oauth:nonce:ip:" + request.getRemoteAddr(), 60, Duration.ofHours(1));
+        rateLimiter.hit(
+                "oauth:nonce:ip:" + request.getRemoteAddr(),
+                limits.accounts().oauthNoncesPerIpPerHour(),
+                Duration.ofHours(1));
         OAuthNonces.Issued issued = oauthNonces.issue(body.provider(), body.clientApp());
         return ResponseEntity.status(HttpStatus.CREATED).body(new OAuthNonceBody(issued.nonce(), issued.expiresAt()));
     }

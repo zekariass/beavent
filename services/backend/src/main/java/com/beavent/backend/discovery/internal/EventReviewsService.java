@@ -112,6 +112,11 @@ class EventReviewsService implements EventReviews {
     }
 
     @Override
+    public Reviews.Summary summaryOfOrganizer(UUID orgId) {
+        return summary("r.org_id = ?", orgId);
+    }
+
+    @Override
     public Page forEvent(String organizerSlug, String eventSlug, String cursor, int limit) {
         UUID eventId = system.resultQuery(
                         "SELECT e.id FROM events.events e JOIN tenant.organizations o ON o.id = e.org_id"

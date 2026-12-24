@@ -2,6 +2,7 @@ package com.beavent.backend.marketing.web;
 
 import com.beavent.backend.marketing.Marketing;
 import com.beavent.backend.platform.ApiException;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.PublicEndpoints;
 import com.beavent.backend.platform.RateLimiter;
@@ -29,7 +30,10 @@ class PublicMarketingController {
     private final Marketing marketing;
     private final RateLimiter rateLimiter;
 
-    PublicMarketingController(Marketing marketing, RateLimiter rateLimiter) {
+    private final Limits limits;
+
+    PublicMarketingController(Marketing marketing, RateLimiter rateLimiter, Limits limits) {
+        this.limits = limits;
         this.marketing = marketing;
         this.rateLimiter = rateLimiter;
     }
@@ -37,7 +41,10 @@ class PublicMarketingController {
     /** Counts the click and says where it leads; the web platform turns it into a redirect. */
     @GetMapping("/v1/public/links/{code}")
     Marketing.Target click(@PathVariable String code, HttpServletRequest request) {
-        rateLimiter.hit("link:ip:" + request.getRemoteAddr(), 120, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "link:ip:" + request.getRemoteAddr(),
+                limits.marketing().linkOpensPerIpPerMinute(),
+                Duration.ofMinutes(1));
         return marketing
                 .click(code, Instant.now())
                 .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "This link does not exist."));
@@ -46,7 +53,8 @@ class PublicMarketingController {
     /** Which business a stop link is from (the page asks before stopping, so a link preview cannot do it). */
     @GetMapping("/v1/public/marketing/stop/{token}")
     Stop stopPage(@PathVariable String token, HttpServletRequest request) {
-        rateLimiter.hit("stop:ip:" + request.getRemoteAddr(), 60, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "stop:ip:" + request.getRemoteAddr(), limits.marketing().stopsPerIpPerMinute(), Duration.ofMinutes(1));
         return new Stop(marketing
                 .stopLink(token)
                 .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "This link does not exist.")));
@@ -54,7 +62,8 @@ class PublicMarketingController {
 
     @PostMapping("/v1/public/marketing/stop/{token}")
     ResponseEntity<Void> stop(@PathVariable String token, HttpServletRequest request) {
-        rateLimiter.hit("stop:ip:" + request.getRemoteAddr(), 60, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "stop:ip:" + request.getRemoteAddr(), limits.marketing().stopsPerIpPerMinute(), Duration.ofMinutes(1));
         if (!marketing.stop(token, Instant.now())) {
             throw new ApiException(ProblemCode.NOT_FOUND, "This link does not exist.");
         }

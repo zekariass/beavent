@@ -139,7 +139,7 @@ Needs hosting (D5, D6): none of this has been run. The images build in CI: `dock
 | `REDIS_HOST`, `REDIS_PORT`, `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD` | |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET_PUBLIC`, `S3_BUCKET_PRIVATE`, `FILES_PUBLIC_BASE_URL` | The public bucket is served by a CDN at `FILES_PUBLIC_BASE_URL`; the private bucket (KYC files, treatment records) must not be public |
 | `FILE_SCANNER=clamav`, `CLAMAV_HOST`, `CLAMAV_PORT` | Never `eicar` in production |
-| `PUBLIC_API_URL`, `PUBLIC_WEB_URL`, `PARTNER_PORTAL_URL`, `WEB_ALLOWED_ORIGINS` | Exact origins, no wildcard |
+| `PUBLIC_API_URL`, `PUBLIC_WEB_URL`, `WEB_ALLOWED_ORIGINS` | Exact origins, no wildcard |
 | `PAYMENT_PROVIDER`, `PAYMENT_ENVIRONMENT` (`SANDBOX` until the market is activated, then `LIVE`), `PAYMENT_REQUIRE_SELLER_READINESS=true` | `LIVE` only after the activation gates (plan 9.5) |
 | `ARIFPAY_API_KEY`, `ARIFPAY_BASE_URL`, `ARIFPAY_CREATE_PATH`; `CHAPA_SECRET_KEY`, `CHAPA_WEBHOOK_SECRET`, `CHAPA_BASE_URL` | Provider accounts D1; the webhook URL registered at the provider is a public HTTPS URL of the API |
 | `SMS_PROVIDER`, `PUSH_PROVIDER`, `EXPO_PUSH_ACCESS_TOKEN` | D4 for SMS; the local stub must not be selected |

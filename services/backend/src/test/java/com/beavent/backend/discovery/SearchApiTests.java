@@ -467,6 +467,12 @@ class SearchApiTests extends SchedulingTestSupport {
         UUID jazzEvent = event(organizer.salon(), m + " Jazz Night", "PUBLISHED", 10, "PAID", 90_000);
         event(organizer.salon(), m + " Free Concert", "PUBLISHED", 20, "FREE", 0);
         event(organizer.salon(), m + " Draft Show", "DRAFT", 30, "PAID", 50_000);
+        system.execute(
+                "INSERT INTO events.event_translations (org_id, event_id, language_code, title, summary)"
+                        + " VALUES (?, ?, 'am', ?, 'የሙዚቃ ምሽት')",
+                organizer.salon().id(),
+                jazzEvent,
+                m + " የጃዝ ምሽት");
         refresh();
 
         JsonNode events = search("?q=" + m + "&kind=EVENT&sort=SOONEST");
@@ -479,6 +485,12 @@ class SearchApiTests extends SchedulingTestSupport {
         assertThat(jazz.has("nextStartsAt")).isTrue();
         assertThat(jazz.get("category").get("en").asString()).isEqualTo("Music");
         assertThat(jazz.get("summary").get("en").asString()).isEqualTo("A night of music");
+        // The title in every language it has, beside the source-language title the list showed before.
+        assertThat(jazz.get("title").asString()).isEqualTo(m + " Jazz Night");
+        assertThat(jazz.get("titleI18n").get("en").asString()).isEqualTo(m + " Jazz Night");
+        assertThat(jazz.get("titleI18n").get("am").asString()).isEqualTo(m + " የጃዝ ምሽት");
+        JsonNode place = search("?q=" + m + "&kind=LOCATION").get("items").get(0);
+        assertThat(place.get("titleI18n")).as("a place's name is its title").isEmpty();
 
         assertThat(titles(search("?q=" + m + "&kind=EVENT&free=true"))).containsExactly(m + " Free Concert");
         assertThat(titles(search("?q=" + m + "&kind=EVENT&category=MUSIC"))).hasSize(2);

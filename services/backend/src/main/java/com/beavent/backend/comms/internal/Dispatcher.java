@@ -141,7 +141,8 @@ class Dispatcher {
                                 .or(NOTIFICATIONS.TEMPLATE_CODE.like("EVENT_%"))
                                 .or(NOTIFICATIONS.TEMPLATE_CODE.like("SECURITY_%"))
                                 .or(NOTIFICATIONS.TEMPLATE_CODE.like("MARKETING_%"))
-                                .or(NOTIFICATIONS.TEMPLATE_CODE.like("VENDOR_%")),
+                                .or(NOTIFICATIONS.TEMPLATE_CODE.like("VENDOR_%"))
+                                .or(NOTIFICATIONS.TEMPLATE_CODE.like("TEAM_%")),
                         DSL.notExists(DSL.selectOne()
                                 .from(DELIVERIES)
                                 .where(DELIVERIES.NOTIFICATION_ID.eq(NOTIFICATIONS.ID))))
@@ -261,7 +262,8 @@ class Dispatcher {
                 if (pushed) channels.add(new String[] {"PUSH", "this phone"});
                 boolean replacesSms = pushed
                         && (OPTIONAL.contains(n.getTemplateCode())
-                                || n.getTemplateCode().startsWith("BOOKING_"));
+                                || n.getTemplateCode().startsWith("BOOKING_")
+                                || n.getTemplateCode().startsWith("TEAM_"));
                 if (customer.value1() != null && (prefs == null || prefs.remindersSms()) && !replacesSms)
                     channels.add(new String[] {"SMS", mask(customer.value1())});
                 if (customer.value2() != null && (prefs == null || prefs.remindersEmail()))
@@ -324,7 +326,8 @@ class Dispatcher {
                 || code.startsWith("EVENT_")
                 || code.startsWith("SECURITY_")
                 || code.startsWith("BOOKING_")
-                || code.startsWith("VENDOR_")) {
+                || code.startsWith("VENDOR_")
+                || code.startsWith("TEAM_")) {
             return null;
         }
         if (code.equals(Notifier.WAITLIST_OFFER)) {

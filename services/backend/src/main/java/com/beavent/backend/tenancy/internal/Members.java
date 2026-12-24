@@ -10,6 +10,8 @@ import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.Audit;
 import com.beavent.backend.platform.CursorPage;
 import com.beavent.backend.platform.Cursors;
+import com.beavent.backend.platform.DomainEvent;
+import com.beavent.backend.platform.Outbox;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.tenancy.OrgAccess;
 import com.beavent.db.tenant.tables.records.MembersRecord;
@@ -40,13 +42,15 @@ public class Members {
     private final Roles roles;
     private final People people;
     private final Audit audit;
+    private final Outbox outbox;
 
-    Members(DSLContext dsl, TransactionTemplate transactions, Roles roles, People people, Audit audit) {
+    Members(DSLContext dsl, TransactionTemplate transactions, Roles roles, People people, Audit audit, Outbox outbox) {
         this.dsl = dsl;
         this.transactions = transactions;
         this.roles = roles;
         this.people = people;
         this.audit = audit;
+        this.outbox = outbox;
     }
 
     public CursorPage<Bodies.Member> list(UUID orgId, String cursor, int limit) {
@@ -94,6 +98,14 @@ public class Members {
                 }
                 Assurance.requireStepUp();
                 member.setRoleId(role.getId());
+                // The person is told (comms, by their usual channels): access to a business is theirs to know about.
+                Map<String, Object> changed = new LinkedHashMap<>();
+                changed.put("userId", member.getUserId());
+                changed.put("roleId", role.getId());
+                changed.put("roleCode", role.getCode());
+                changed.put("roleName", role.getName());
+                changed.put("systemRole", role.getIsSystem());
+                outbox.publish(new DomainEvent("member", memberId, "member.role_changed", 1, access.orgId(), changed));
             }
             if (input.status() != null && !input.status().equals(member.getStatus())) {
                 Assurance.requireStepUp();

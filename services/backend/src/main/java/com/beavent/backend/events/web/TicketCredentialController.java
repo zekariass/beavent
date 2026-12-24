@@ -1,6 +1,7 @@
 package com.beavent.backend.events.web;
 
 import com.beavent.backend.events.TicketCredentials;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.PublicEndpoints;
 import com.beavent.backend.platform.RateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
@@ -32,7 +33,10 @@ class TicketCredentialController {
     private final TicketCredentials tickets;
     private final RateLimiter rateLimiter;
 
-    TicketCredentialController(TicketCredentials tickets, RateLimiter rateLimiter) {
+    private final Limits limits;
+
+    TicketCredentialController(TicketCredentials tickets, RateLimiter rateLimiter, Limits limits) {
+        this.limits = limits;
         this.tickets = tickets;
         this.rateLimiter = rateLimiter;
     }
@@ -61,7 +65,8 @@ class TicketCredentialController {
     ResponseEntity<TicketCredentials.OnlineAccess> online(
             @PathVariable UUID ticketId, @AuthenticationPrincipal Jwt jwt) {
         UUID userId = UUID.fromString(jwt.getSubject());
-        rateLimiter.hit("ticket-online:user:" + userId, 30, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "ticket-online:user:" + userId, limits.events().ticketsOnlinePerUserPerMinute(), Duration.ofMinutes(1));
         return noStore(tickets.online(userId, ticketId));
     }
 
@@ -71,14 +76,20 @@ class TicketCredentialController {
             @PathVariable UUID orderId,
             @RequestHeader(EventCheckoutController.ORDER_KEY_HEADER) String key,
             HttpServletRequest request) {
-        rateLimiter.hit("guest-order-key:ip:" + request.getRemoteAddr(), 120, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "guest-order-key:ip:" + request.getRemoteAddr(),
+                limits.events().guestOrderKeysPerIpPerMinute(),
+                Duration.ofMinutes(1));
         return noStore(new TicketList(tickets.ofGuestOrder(orderId, key)));
     }
 
     /** Whether a serial names a good ticket: yes or no, and nothing else. */
     @GetMapping("/v1/public/tickets/{serial}")
     ResponseEntity<TicketCredentials.Check> check(@PathVariable String serial, HttpServletRequest request) {
-        rateLimiter.hit("ticket-serial:ip:" + request.getRemoteAddr(), 30, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "ticket-serial:ip:" + request.getRemoteAddr(),
+                limits.events().serialLookupsPerIpPerMinute(),
+                Duration.ofMinutes(1));
         return noStore(tickets.check(serial));
     }
 

@@ -150,7 +150,7 @@ Every module owns one schema and exposes a Java API plus domain events. Modulith
 |---|---|---|---|
 | reference | `ref` | Countries, currencies, languages, admin areas, markets, categories, tax rates, legal documents | `market.updated` |
 | identity | `iam` | Sign-up/in (one-time code to phone or email, Google; Apple on iOS), sessions with rotation, step-up, consents, devices, staff roles | `user.registered`, `user.merged` |
-| tenancy | `tenant` | Organizations, capabilities, legal entities, places, locations, roles, members, invitations, domains | `org.created`, `member.joined` |
+| tenancy | `tenant` | Organizations, capabilities, legal entities, places, locations, roles, members, invitations, domains | `org.created`, `member.joined`, `member.role_changed` |
 | team | `team` | Staff, patterns, shifts, time off, timesheets, compensation, commissions, tips, pay runs | `shift.published` |
 | catalog | `catalog` | Services, stages, prices, add-ons, bundles, resources, products, plan definitions, galleries | `service.changed` |
 | crm | `crm` | Customers, notes, files, treatment records, patch tests, consents, forms | `customer.merged` |

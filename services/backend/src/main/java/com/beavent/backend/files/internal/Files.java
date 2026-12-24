@@ -8,6 +8,7 @@ import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.Audit;
 import com.beavent.backend.platform.DomainEvent;
 import com.beavent.backend.platform.Ids;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.Outbox;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.RateLimiter;
@@ -46,6 +47,8 @@ public class Files implements AvatarFiles, FileAccess {
     private final Audit audit;
     private final JsonMapper json;
 
+    private final Limits limits;
+
     Files(
             DSLContext dsl,
             @SystemDb DSLContext system,
@@ -55,7 +58,9 @@ public class Files implements AvatarFiles, FileAccess {
             RateLimiter rateLimiter,
             Outbox outbox,
             Audit audit,
-            JsonMapper json) {
+            JsonMapper json,
+            Limits limits) {
+        this.limits = limits;
         this.dsl = dsl;
         this.system = system;
         this.transactions = transactions;
@@ -71,14 +76,14 @@ public class Files implements AvatarFiles, FileAccess {
     public FileBodies.FileUpload createForOrganization(OrgAccess access, FileBodies.FileUploadCreate input) {
         Purposes.Policy policy = policy(input, true);
         access.require(policy.permission());
-        rateLimiter.hit("uploads:org:" + access.orgId(), 300, Duration.ofHours(1));
+        rateLimiter.hit("uploads:org:" + access.orgId(), limits.uploads().perOrgPerHour(), Duration.ofHours(1));
         return create(access.orgId(), access.userId(), policy, input, "uploads/orgs/" + access.orgId() + "/");
     }
 
     /** Upload by a person for themselves (avatar). */
     public FileBodies.FileUpload createForUser(UUID userId, FileBodies.FileUploadCreate input) {
         Purposes.Policy policy = policy(input, false);
-        rateLimiter.hit("uploads:user:" + userId, 30, Duration.ofHours(1));
+        rateLimiter.hit("uploads:user:" + userId, limits.uploads().perUserPerHour(), Duration.ofHours(1));
         return create(null, userId, policy, input, "uploads/users/" + userId + "/");
     }
 

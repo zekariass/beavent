@@ -670,6 +670,13 @@ export function inboxWebPath(target: InboxTarget | undefined, language: Language
       return target.orgId ? `${base}/business/o/${target.orgId}/reviews` : null;
     case "BUSINESS_PAYOUTS":
       return target.orgId ? `${base}/business/o/${target.orgId}/get-paid` : null;
+    // Tickets: the pass, the order (several tickets, a cancelled or moved date), an offer (signed in, no code needed).
+    case "TICKET":
+      return target.id ? `${base}/account/tickets/${target.id}` : null;
+    case "EVENT_ORDER":
+      return target.id ? `${base}/tickets/order/${target.id}` : null;
+    case "TICKET_OFFER":
+      return target.id ? `${base}/tickets/transfer/${target.id}` : null;
     default:
       return null;
   }
@@ -690,6 +697,13 @@ export function inboxAppRoute(target: InboxTarget | undefined): string | null {
       return target.id ? `/quote-request/${target.id}` : null;
     case "VENDOR_BOOKING":
       return target.id ? `/vendor-booking/${target.id}` : null;
+    // Tickets: the pass, the order, the offer (the same screens a push opens).
+    case "TICKET":
+      return target.id ? `/ticket/${target.id}` : null;
+    case "EVENT_ORDER":
+      return target.id ? `/event-order/${target.id}` : null;
+    case "TICKET_OFFER":
+      return target.id ? `/ticket-offer/${target.id}` : null;
     default:
       return null;
   }
