@@ -140,6 +140,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/ops-consol
         <Empty>{t("admin.staff.none")}</Empty>
       ) : (
         <Table
+          stack
           head={[
             t("admin.staff.col.name"),
             t("admin.staff.col.role"),
@@ -167,11 +168,11 @@ export default async function StaffPage({ searchParams }: PageProps<"/ops-consol
                     {person.phone ?? person.email ?? ""}
                   </span>
                 </Cell>
-                <Cell>
+                <Cell label={t("admin.staff.col.role")}>
                   <span title={grant.roleCode}>{roleName(t, grant.roleCode)}</span>
                 </Cell>
-                <Cell>{marketName(grant.marketCode)}</Cell>
-                <Cell>
+                <Cell label={t("admin.staff.col.market")}>{marketName(grant.marketCode)}</Cell>
+                <Cell label={t("admin.staff.col.signIn")}>
                   {person.signInWith.length === 0
                     ? t("admin.staff.signIn.none")
                     : person.signInWith
@@ -182,7 +183,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/ops-consol
                         )
                         .join(", ")}
                 </Cell>
-                <Cell>
+                <Cell label={t("admin.staff.col.lastActive")}>
                   <Stamp value={person.lastActiveAt} language={language} />
                 </Cell>
                 <Cell>
