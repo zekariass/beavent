@@ -204,6 +204,16 @@ function EventView({
   const doors = event.schedule?.doorsOpenAt
     ? formatDualTime(event.schedule.doorsOpenAt, { ...display, timeZone: zone }).primary
     : null;
+  // The organizer's track record: events held, and the average of all their reviews once there are enough (the API decides).
+  const org = event.organizer;
+  const organizerStats = [
+    org.pastEvents ? t("event.organizer.pastEvents", { count: org.pastEvents }) : "",
+    org.rating !== undefined && org.ratingCount
+      ? `★ ${org.rating.toFixed(1)} (${org.ratingCount})`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const place = event.place;
   const map = mapUrl(place);
   const where = place
@@ -272,6 +282,7 @@ function EventView({
   const heroHeight = Math.min(width, layout.maxContentWidth) * 0.62;
   const gutter = { paddingHorizontal: layout.gutter };
   const cover = event.coverVariants.w960 ?? event.coverUrl;
+  const coverAlt = pick(event.coverAltText, language);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -286,7 +297,9 @@ function EventView({
             {cover ? (
               <Image
                 source={{ uri: cover }}
-                accessible={false}
+                // The organizer's description of the picture, when there is one; a picture without it is decoration.
+                accessible={!!coverAlt}
+                accessibilityLabel={coverAlt || undefined}
                 contentFit="cover"
                 style={{ width: "100%", height: heroHeight, backgroundColor: colors.surface }}
               />
@@ -404,6 +417,11 @@ function EventView({
                     .filter(Boolean)
                     .join(" · ")}
                 </Text>
+                {organizerStats ? (
+                  <Text role="label" tone="onGradient" lines={1}>
+                    {organizerStats}
+                  </Text>
+                ) : null}
               </View>
               <Button
                 variant="secondary"

@@ -1,6 +1,6 @@
 import { Text, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
-import { pick, type SearchItem } from "@beavent/venue";
+import { pick, type SearchItem, searchTitle } from "@beavent/venue";
 import { Pressable, View } from "react-native";
 
 import { DateBadge } from "./date-badge";
@@ -24,24 +24,25 @@ export function EventCard({
   heart?: { saved: boolean; onToggle: () => void };
 }) {
   const { t, language } = useApp();
+  const title = searchTitle(item, language);
   const { when, where, price } = eventLines(item, language, t);
   return (
     <View style={{ width: EVENT_CARD_WIDTH }}>
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={[item.title, when, where, price].filter(Boolean).join(", ")}
+        accessibilityLabel={[title, when, where, price].filter(Boolean).join(", ")}
         onPress={onPress}
         style={({ pressed }) => ({ gap: space[2], opacity: pressed ? 0.8 : 1 })}
       >
         <PlaceImage
           uri={item.imageVariants.w960 ?? item.imageUrl}
-          name={item.title}
+          name={title}
           width={EVENT_CARD_WIDTH}
           aspectRatio={16 / 10}
         />
         <View style={{ gap: space[1] }}>
           <Text role="title2" lines={2}>
-            {item.title}
+            {title}
           </Text>
           {when ? (
             <Text role="label" tone="muted" lines={2}>
@@ -65,7 +66,7 @@ export function EventCard({
       ) : null}
       {heart && item.eventId ? (
         <View style={{ position: "absolute", top: space[1], end: space[1] }}>
-          <HeartButton name={item.title} saved={heart.saved} onPress={heart.onToggle} onImage />
+          <HeartButton name={title} saved={heart.saved} onPress={heart.onToggle} onImage />
         </View>
       ) : null}
     </View>

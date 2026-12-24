@@ -29,6 +29,7 @@ import { Linking, View } from "react-native";
 import { ACTION_BAR_SPACE, ActionBar } from "@/components/booking/action-bar";
 import { TakenSheet } from "@/components/booking/taken-sheet";
 import { DayStrip, TimeGrid } from "@/components/time-picker";
+import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { calendarUrl } from "@/lib/calendar-link";
 
 type Appointment = Schemas["AppointmentDetail"];
@@ -261,22 +262,25 @@ function Picker({ appointment }: { appointment: Appointment }) {
         <Text role="body" tone="muted">
           {t("reschedule.done.message", { business })}
         </Text>
-        <Button
-          block
-          variant="secondary"
-          label={t("booking.done.addToCalendar")}
-          onPress={() =>
-            Linking.openURL(
-              calendarUrl({
-                title: `${business}: ${names}`,
-                start: moved.start,
-                end: moved.end,
-                location: [business, moved.place?.landmark].filter(Boolean).join(", "),
-                details: t("booking.done.reference", { reference: moved.reference }),
-              }),
-            ).catch(() => undefined)
-          }
-        />
+        <AddToCalendar
+          calendarPath={moved.calendarPath}
+          google={calendarUrl({
+            title: `${business}: ${names}`,
+            start: moved.start,
+            end: moved.end,
+            location: [business, moved.place?.landmark].filter(Boolean).join(", "),
+            details: t("booking.done.reference", { reference: moved.reference }),
+          })}
+        >
+          {(open) => (
+            <Button
+              block
+              variant="secondary"
+              label={t("booking.done.addToCalendar")}
+              onPress={open}
+            />
+          )}
+        </AddToCalendar>
         <Button block label={t("appointment.title")} onPress={() => router.back()} />
       </Screen>
     );

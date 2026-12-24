@@ -42,6 +42,7 @@ import { ActionBar } from "@/components/booking/action-bar";
 import { TakenSheet } from "@/components/booking/taken-sheet";
 import { DatePickerSheet } from "@/components/vendors/date-picker";
 import { DayStrip, MonthHeading, TimeGrid } from "@/components/time-picker";
+import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { calendarUrl } from "@/lib/calendar-link";
 import {
   itemChoices,
@@ -388,24 +389,27 @@ function Flow({ venue }: { venue: Venue }) {
         <View style={{ gap: space[3] }}>
           <View style={{ flexDirection: "row", gap: space[3] }}>
             <View style={{ flex: 1 }}>
-              <Button
-                block
-                variant="secondary"
-                label={t("booking.done.addToCalendar")}
-                onPress={() =>
-                  Linking.openURL(
-                    calendarUrl({
-                      title: `${venue.businessName}: ${done.booking.items.map((i) => itemName(i.variantId, i.serviceName)).join(", ")}`,
-                      start: done.booking.start,
-                      end: done.booking.end,
-                      location: [venue.businessName, venue.addressLine ?? venue.landmark]
-                        .filter(Boolean)
-                        .join(", "),
-                      details: t("booking.done.reference", { reference: done.reference }),
-                    }),
-                  ).catch(() => undefined)
-                }
-              />
+              <AddToCalendar
+                calendarPath={undefined}
+                google={calendarUrl({
+                  title: `${venue.businessName}: ${done.booking.items.map((i) => itemName(i.variantId, i.serviceName)).join(", ")}`,
+                  start: done.booking.start,
+                  end: done.booking.end,
+                  location: [venue.businessName, venue.addressLine ?? venue.landmark]
+                    .filter(Boolean)
+                    .join(", "),
+                  details: t("booking.done.reference", { reference: done.reference }),
+                })}
+              >
+                {(open) => (
+                  <Button
+                    block
+                    variant="secondary"
+                    label={t("booking.done.addToCalendar")}
+                    onPress={open}
+                  />
+                )}
+              </AddToCalendar>
             </View>
             {directionsUrl(venue) ? (
               <View style={{ flex: 1 }}>

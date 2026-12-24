@@ -76,9 +76,7 @@ export function EventStateBanner({
             time: eventStartText(newStartsAt, timezone, language),
           })
         : t("tickets.state.postponed.titlePlain");
-      body = yours
-        ? t(refundOpen ? "tickets.state.postponed.body" : "web.event.kept")
-        : null;
+      body = yours ? t(refundOpen ? "tickets.state.postponed.body" : "web.event.kept") : null;
       break;
     case "paused":
       title = t("event.status.SALES_PAUSED");

@@ -1,6 +1,6 @@
 import { Button, Text, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
-import { pick, type SearchItem } from "@beavent/venue";
+import { pick, type SearchItem, searchTitle } from "@beavent/venue";
 import { Pressable, View } from "react-native";
 
 import { eventLines } from "./event-text";
@@ -28,13 +28,14 @@ export function EventResultRow({
   removed?: boolean;
 }) {
   const { t, language } = useApp();
+  const title = searchTitle(item, language);
   const { when, where, price } = eventLines(item, language, t);
   const tone = past ? "muted" : undefined;
   return (
     <View style={{ paddingVertical: space[4], gap: space[2] }}>
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={[item.title, when, where, price].filter(Boolean).join(", ")}
+        accessibilityLabel={[title, when, where, price].filter(Boolean).join(", ")}
         onPress={onOpen}
         style={({ pressed }) => ({
           flexDirection: "row",
@@ -45,7 +46,7 @@ export function EventResultRow({
         <View style={{ opacity: past ? 0.5 : 1 }}>
           <PlaceImage
             uri={item.imageVariants.w320 ?? item.imageUrl}
-            name={item.title}
+            name={title}
             width={THUMB}
             height={THUMB}
           />
@@ -53,11 +54,11 @@ export function EventResultRow({
         <View style={{ flex: 1, gap: space[1] }}>
           <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[2] }}>
             <Text role="bodyStrong" tone={tone} lines={2} style={{ flex: 1 }}>
-              {item.title}
+              {title}
             </Text>
             {heart && item.eventId ? (
               <View style={{ marginTop: -space[3], marginEnd: -space[3] }}>
-                <HeartButton name={item.title} saved={heart.saved} onPress={heart.onToggle} />
+                <HeartButton name={title} saved={heart.saved} onPress={heart.onToggle} />
               </View>
             ) : null}
           </View>

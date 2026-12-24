@@ -33,6 +33,7 @@ import { ReviewForm } from "@/components/reviews/review-form";
 import { PushPrompt } from "@/components/notifications/push-prompt";
 import { StarRow } from "@/components/reviews/star-row";
 import { useMenuNames } from "@/hooks/use-menu-names";
+import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { calendarUrl } from "@/lib/calendar-link";
 
 /** Appointment detail (S-11): status, when and where, what and with whom, the terms, and what can be done now. */
@@ -408,22 +409,25 @@ export default function AppointmentScreen() {
 
       <View style={{ gap: space[3] }}>
         {a.status === "CONFIRMED" || a.status === "REQUESTED" ? (
-          <Button
-            block
-            variant="secondary"
-            label={t("booking.done.addToCalendar")}
-            onPress={() =>
-              Linking.openURL(
-                calendarUrl({
-                  title: `${business}: ${a.booking.items.map((i) => i.serviceName).join(", ")}`,
-                  start: a.start,
-                  end: a.end,
-                  location: [business, a.place?.landmark].filter(Boolean).join(", "),
-                  details: t("appointment.reference", { reference: a.reference }),
-                }),
-              ).catch(() => undefined)
-            }
-          />
+          <AddToCalendar
+            calendarPath={a.calendarPath}
+            google={calendarUrl({
+              title: `${business}: ${a.booking.items.map((i) => i.serviceName).join(", ")}`,
+              start: a.start,
+              end: a.end,
+              location: [business, a.place?.landmark].filter(Boolean).join(", "),
+              details: t("appointment.reference", { reference: a.reference }),
+            })}
+          >
+            {(open) => (
+              <Button
+                block
+                variant="secondary"
+                label={t("booking.done.addToCalendar")}
+                onPress={open}
+              />
+            )}
+          </AddToCalendar>
         ) : null}
         {a.canReschedule ? (
           <Button
