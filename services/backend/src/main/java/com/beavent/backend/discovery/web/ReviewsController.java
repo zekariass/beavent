@@ -2,6 +2,7 @@ package com.beavent.backend.discovery.web;
 
 import com.beavent.backend.discovery.Reviews;
 import com.beavent.backend.platform.ApiException;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.RateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
@@ -41,7 +42,10 @@ class ReviewsController {
     private final Reviews reviews;
     private final RateLimiter rateLimiter;
 
-    ReviewsController(Reviews reviews, RateLimiter rateLimiter) {
+    private final Limits limits;
+
+    ReviewsController(Reviews reviews, RateLimiter rateLimiter, Limits limits) {
+        this.limits = limits;
         this.reviews = reviews;
         this.rateLimiter = rateLimiter;
     }
@@ -53,7 +57,8 @@ class ReviewsController {
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer limit,
             HttpServletRequest request) {
-        rateLimiter.hit("reviews:ip:" + request.getRemoteAddr(), 240, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "reviews:ip:" + request.getRemoteAddr(), limits.reviews().readsPerIpPerMinute(), Duration.ofMinutes(1));
         int size = limit == null ? 10 : Math.max(1, Math.min(limit, 50));
         Reviews.Page page = reviews.forBusiness(businessSlug, location, cursor, size);
         if (page == null) {

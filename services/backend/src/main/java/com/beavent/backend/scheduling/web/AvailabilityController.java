@@ -1,6 +1,7 @@
 package com.beavent.backend.scheduling.web;
 
 import com.beavent.backend.platform.ApiException;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.PublicEndpoints;
 import com.beavent.backend.platform.RateLimiter;
@@ -47,13 +48,15 @@ class AvailabilityController {
 
     record ResultBody(String timezone, List<SlotBody> slots, int maxAdvanceDays, LocalDate bookableUntil) {}
 
-    private static final int PER_IP_PER_MINUTE = 120;
-
     private final PublicLocations locations;
     private final Availability availability;
     private final RateLimiter rateLimiter;
 
-    AvailabilityController(PublicLocations locations, Availability availability, RateLimiter rateLimiter) {
+    private final Limits limits;
+
+    AvailabilityController(
+            PublicLocations locations, Availability availability, RateLimiter rateLimiter, Limits limits) {
+        this.limits = limits;
         this.locations = locations;
         this.availability = availability;
         this.rateLimiter = rateLimiter;
@@ -61,7 +64,10 @@ class AvailabilityController {
 
     @PostMapping("/availability")
     ResultBody search(@PathVariable UUID locationId, @Valid @RequestBody QueryBody body, HttpServletRequest request) {
-        rateLimiter.hit("availability:ip:" + request.getRemoteAddr(), PER_IP_PER_MINUTE, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "availability:ip:" + request.getRemoteAddr(),
+                limits.pages().availabilityPerIpPerMinute(),
+                Duration.ofMinutes(1));
         PublicLocations.Bookable place = locations
                 .findBookable(locationId)
                 .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "This location does not take bookings."));

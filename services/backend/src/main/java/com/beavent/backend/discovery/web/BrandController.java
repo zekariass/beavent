@@ -2,6 +2,7 @@ package com.beavent.backend.discovery.web;
 
 import com.beavent.backend.discovery.Brands;
 import com.beavent.backend.platform.ApiException;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.PublicEndpoints;
 import com.beavent.backend.platform.RateLimiter;
@@ -26,14 +27,18 @@ class BrandController {
     private final Brands brands;
     private final RateLimiter rateLimiter;
 
-    BrandController(Brands brands, RateLimiter rateLimiter) {
+    private final Limits limits;
+
+    BrandController(Brands brands, RateLimiter rateLimiter, Limits limits) {
+        this.limits = limits;
         this.brands = brands;
         this.rateLimiter = rateLimiter;
     }
 
     @GetMapping("/v1/public/businesses/{businessSlug}")
     ResponseEntity<Brands.Brand> brand(@PathVariable String businessSlug, HttpServletRequest request) {
-        rateLimiter.hit("brand:ip:" + request.getRemoteAddr(), 240, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "brand:ip:" + request.getRemoteAddr(), limits.pages().brandPerIpPerMinute(), Duration.ofMinutes(1));
         Brands.Brand brand = brands.brand(businessSlug)
                 .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "This business is not on Beavent."));
         return ResponseEntity.ok().cacheControl(CACHE).body(brand);

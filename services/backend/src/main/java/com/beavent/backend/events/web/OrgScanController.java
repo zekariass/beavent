@@ -2,6 +2,7 @@ package com.beavent.backend.events.web;
 
 import com.beavent.backend.events.Scanning;
 import com.beavent.backend.platform.ApiException;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.RateLimiter;
 import com.beavent.backend.tenancy.OrgAccess;
@@ -43,12 +44,13 @@ class OrgScanController {
 
             @NotBlank @Size(min = 3, max = 500) String note) {}
 
-    private static final int SEARCHES_PER_MINUTE = 60;
-
     private final Scanning scanning;
     private final RateLimiter rateLimiter;
 
-    OrgScanController(Scanning scanning, RateLimiter rateLimiter) {
+    private final Limits limits;
+
+    OrgScanController(Scanning scanning, RateLimiter rateLimiter, Limits limits) {
+        this.limits = limits;
         this.scanning = scanning;
         this.rateLimiter = rateLimiter;
     }
@@ -76,7 +78,10 @@ class OrgScanController {
             @RequestParam(defaultValue = "20") int limit) {
         OrgAccess access = OrgAccess.current();
         Set<UUID> only = scope(access, eventId);
-        rateLimiter.hit("door-search:user:" + access.userId(), SEARCHES_PER_MINUTE, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "door-search:user:" + access.userId(),
+                limits.events().doorSearchesPerUserPerMinute(),
+                Duration.ofMinutes(1));
         return noStore(new Hits(scanning.search(access.orgId(), eventId, only, q, limit)));
     }
 

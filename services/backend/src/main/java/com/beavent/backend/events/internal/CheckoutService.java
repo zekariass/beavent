@@ -14,6 +14,7 @@ import com.beavent.backend.payments.SellerPayments;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.DomainEvent;
 import com.beavent.backend.platform.Ids;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.Outbox;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.RateLimiter;
@@ -76,6 +77,8 @@ class CheckoutService implements Checkout {
     private final Duration window;
     private final com.beavent.backend.marketing.Marketing marketing;
 
+    private final Limits limits;
+
     CheckoutService(
             DSLContext dsl,
             TransactionTemplate transactions,
@@ -97,7 +100,9 @@ class CheckoutService implements Checkout {
             com.beavent.backend.marketing.Marketing marketing,
             @Value("${beavent.web.public-url}") String webUrl,
             @Value("${beavent.events.reservation-window:15m}") Duration window,
-            @Value("${beavent.events.guest-pending-per-phone:3}") int guestPendingPerPhone) {
+            @Value("${beavent.events.guest-pending-per-phone:3}") int guestPendingPerPhone,
+            Limits limits) {
+        this.limits = limits;
         this.dsl = dsl;
         this.transactions = transactions;
         this.system = system;
@@ -782,7 +787,8 @@ class CheckoutService implements Checkout {
         CheckoutForms.Plan plan = forms(cart, request);
         String phone = phones.verify(guest.challengeId(), guest.code(), PhoneProofs.Purpose.GUEST_CHECKOUT, null);
         // Abuse limits per verified phone: orders an hour, and orders holding tickets without being paid.
-        rateLimiter.hit("guest-order:phone:" + phone, 10, Duration.ofHours(1));
+        rateLimiter.hit(
+                "guest-order:phone:" + phone, limits.events().guestOrdersPerPhonePerHour(), Duration.ofHours(1));
         String key = newKey();
         UUID orderId = placeOrder(
                 cart,
