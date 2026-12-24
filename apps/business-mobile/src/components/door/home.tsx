@@ -158,6 +158,7 @@ export function DoorHome() {
         />
         <Button
           variant="destructiveTertiary"
+          flush
           label={t("door.unpair.action")}
           onPress={() => setConfirming(true)}
         />

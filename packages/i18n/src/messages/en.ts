@@ -1991,6 +1991,7 @@ export const en = {
   "door.pair.error.server": "We couldn't reach Beavent. Please try again.",
   "door.ended.revoked": "This phone was removed from the door. Pair it again to keep scanning.",
   "door.ended.expired": "This phone's pairing has ended. Pair it again to keep scanning.",
+  "door.ended.dismiss": "Got it",
   "door.ended.waiting":
     "{count, plural, one {# scan from before is still waiting. It is sent once you pair.} other {# scans from before are still waiting. They are sent once you pair.}}",
   "door.home.pairedAs": "Paired as {device}",

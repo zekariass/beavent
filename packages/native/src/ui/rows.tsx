@@ -143,7 +143,13 @@ export function Row({
       {content}
     </Pressable>
   ) : (
-    <View style={style} accessible accessibilityLabel={accessibilityLabel}>
+    // A row is one spoken unit, except when it carries a control of its own (a trailing button): an `accessible` parent
+    // hides its children from VoiceOver and TalkBack, so the button could not be reached.
+    <View
+      style={style}
+      accessible={trailing === undefined || typeof trailing === "string"}
+      accessibilityLabel={accessibilityLabel}
+    >
       {content}
     </View>
   );

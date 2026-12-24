@@ -112,7 +112,7 @@ async function look(
 
   // Two of the three tickets bought first come in through the north gate (a serial, as the camera cannot run here).
   await page
-    .getByRole("button", { name: am ? "ቲኬት ይፈልጉ" : "Find a ticket" })
+    .getByRole("button", { name: am ? "ትኬት ይፈልጉ" : "Find a ticket" })
     .filter({ visible: true })
     .click();
   for (const ticket of sold.tickets.slice(0, 2)) {
