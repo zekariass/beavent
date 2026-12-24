@@ -29,6 +29,19 @@ export function eventWhenLine(event: EventTime, display: DisplayPreferences): st
   return `${date.primary} · ${time.primary} (${time.secondary})`;
 }
 
+/**
+ * What the share sheet gets from a ticket pass: the event, when it is and where to read about it. Never the QR text or the
+ * ticket code: anybody who receives the message could use them at the door.
+ */
+export function shareMessage(
+  heading: string,
+  event: EventTime,
+  display: DisplayPreferences,
+  link: string,
+): string {
+  return `${heading}\n${eventWhenLine(event, display)}\n${link}`;
+}
+
 /** "December 5, 2026, 1:00 PM": when something happened, in the person's own zone (last updated, offer runs out). */
 export function momentText(instant: number | string, display: DisplayPreferences): string {
   return `${formatDualDate(instant, display).primary}, ${formatDualTime(instant, display).primary}`;

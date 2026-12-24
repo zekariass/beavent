@@ -14,11 +14,14 @@ export function IconButton({
   label,
   onPress,
   variant = "surface",
+  disabled,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
   variant?: "surface" | "plain";
+  /** Dimmed and not pressable (a pager's arrow at the first or last page); still announced, as disabled. */
+  disabled?: boolean;
 }) {
   const { colors } = useApp();
   const inner = 36;
@@ -26,6 +29,8 @@ export function IconButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
       onPress={onPress}
       hitSlop={(sizes.touchTarget - inner) / 2}
       style={({ pressed }) => ({
@@ -34,6 +39,7 @@ export function IconButton({
         borderRadius: radius.full,
         alignItems: "center",
         justifyContent: "center",
+        opacity: disabled ? 0.4 : 1,
         backgroundColor: pressed
           ? colors.surfacePressed
           : variant === "surface"

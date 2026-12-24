@@ -3,7 +3,13 @@ import { describe, test } from "node:test";
 
 import { defaultDisplayPreferences } from "@beavent/calendar";
 
-import { eventWhen, eventWhenLine, momentText, placeText } from "../src/wallet/format.ts";
+import {
+  eventWhen,
+  eventWhenLine,
+  momentText,
+  placeText,
+  shareMessage,
+} from "../src/wallet/format.ts";
 
 // 2026-12-05 16:00 UTC is 19:00 in Addis Ababa: 7:00 PM, 1 o'clock on the Ethiopian clock; the date is Hidar 26, 2019.
 const event = { startsAt: "2026-12-05T16:00:00Z", timezone: "Africa/Addis_Ababa" };
@@ -52,5 +58,21 @@ describe("ticket dates and places", () => {
       name: "Hall",
       details: "Hawassa",
     });
+  });
+});
+
+describe("sharing a ticket", () => {
+  test("the message names the event, when it is and the page, never the QR text or the ticket code", () => {
+    const message = shareMessage(
+      "Addis Jazz Night on Beavent",
+      event,
+      defaultDisplayPreferences("en"),
+      "https://beavent.test/en/e/habesha/jazz",
+    );
+    assert.equal(message.split("\n").length, 3);
+    assert.match(message, /^Addis Jazz Night on Beavent\n/);
+    assert.match(message, /December 5, 2026 · 7:00 PM/);
+    assert.match(message, /\nhttps:\/\/beavent\.test\/en\/e\/habesha\/jazz$/);
+    assert.doesNotMatch(message, /qr|secret|S0PX/i);
   });
 });

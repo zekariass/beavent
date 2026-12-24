@@ -6,24 +6,26 @@ import {
   DualLine,
   EmptyState,
   Icon,
+  IconButton,
   ListRow,
   Screen,
   SkeletonRows,
   Text,
   openWeb,
   useApp,
+  webUrl,
   useToast,
 } from "@beavent/native";
 import { color, radius, space } from "@beavent/ui";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Linking, Platform, StyleSheet, View } from "react-native";
+import { Linking, Platform, Share, StyleSheet, View } from "react-native";
 
 import { ReviewPrompt } from "@/components/reviews/review-prompt";
 import { QrCode } from "@/components/wallet/qr-code";
 import { calendarUrl, directionsUrl, entryEnd, safeJoinUrl } from "@/wallet/actions.ts";
 import { outcome } from "@/wallet/api.ts";
-import { eventWhen, momentText, placeText } from "@/wallet/format.ts";
+import { eventWhen, momentText, placeText, shareMessage } from "@/wallet/format.ts";
 import { canJoin, hasCode, passKind, placeOf, staleNotice } from "@/wallet/model.ts";
 import { usePass, useSteps } from "@/wallet/use-pass.ts";
 import { useBrightScreen } from "@/wallet/use-brightness.ts";
@@ -51,7 +53,36 @@ export default function TicketPassScreen() {
   const steps = useSteps(id, pass.now);
   const code = entry ? hasCode(entry, pass.now) : false;
   useBrightScreen(code);
-  const header = <Stack.Screen options={{ title: t("wallet.pass.title") }} />;
+  const shareEvent = () => {
+    if (!entry) return;
+    const { event: shared } = entry.ticket;
+    void Share.share({
+      message: shareMessage(
+        t("eventPage.share.message", { title: shared.title }),
+        shared,
+        display,
+        webUrl(`/${language}/e/${shared.organizerSlug}/${shared.eventSlug}`),
+      ),
+    }).catch(() => undefined);
+  };
+  // The share action is in the bar (Figma M-TK-08), once there is a ticket to name.
+  const header = (
+    <Stack.Screen
+      options={{
+        title: t("wallet.pass.title"),
+        headerRight: entry
+          ? () => (
+              <IconButton
+                icon="share"
+                label={t("action.share")}
+                variant="plain"
+                onPress={shareEvent}
+              />
+            )
+          : undefined,
+      }}
+    />
+  );
   const leave = () => (router.canGoBack() ? router.back() : router.replace("/bookings"));
 
   if (signedIn === false) {
@@ -232,6 +263,36 @@ export default function TicketPassScreen() {
         <DualLine value={when.time} />
       </View>
 
+      {steps && kind === "valid" ? (
+        // Ticket 1 of 2 (Figma M-TK-08): the arrows sit at the edges, their glyphs on the 16 px gutter.
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginHorizontal: -space[2],
+          }}
+        >
+          <IconButton
+            icon="chevronBack"
+            label={t("wallet.pass.step.previous")}
+            variant="plain"
+            disabled={!steps.previous}
+            onPress={() => steps.previous && router.replace(`/ticket/${steps.previous}`)}
+          />
+          <Text role="label" tone="muted" numeric accessibilityLiveRegion="polite">
+            {t("wallet.pass.step", { n: steps.position, total: steps.total })}
+          </Text>
+          <IconButton
+            icon="chevron"
+            label={t("wallet.pass.step.next")}
+            variant="plain"
+            disabled={!steps.next}
+            onPress={() => steps.next && router.replace(`/ticket/${steps.next}`)}
+          />
+        </View>
+      ) : null}
+
       {canJoin(ticket, pass.now) ? (
         <View style={{ gap: space[3] }}>
           <Button
@@ -242,33 +303,6 @@ export default function TicketPassScreen() {
             onPress={() => void join()}
           />
           {joinNote ? <Banner tone={joinNote.tone}>{joinNote.text}</Banner> : null}
-        </View>
-      ) : null}
-
-      {steps && kind === "valid" ? (
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginHorizontal: -space[2],
-          }}
-        >
-          <Button
-            variant="tertiary"
-            label={t("wallet.pass.step.previous")}
-            disabled={!steps.previous}
-            onPress={() => steps.previous && router.replace(`/ticket/${steps.previous}`)}
-          />
-          <Text role="label" tone="muted" numeric>
-            {t("wallet.pass.step", { n: steps.position, total: steps.total })}
-          </Text>
-          <Button
-            variant="tertiary"
-            label={t("wallet.pass.step.next")}
-            disabled={!steps.next}
-            onPress={() => steps.next && router.replace(`/ticket/${steps.next}`)}
-          />
         </View>
       ) : null}
 
@@ -452,6 +486,7 @@ export default function TicketPassScreen() {
             </Text>
             {problem ? <Banner tone="danger">{problem}</Banner> : null}
             <Button
+              flush
               variant="destructiveTertiary"
               label={t("events.transfer.cancel")}
               loading={busy}
@@ -482,6 +517,7 @@ export default function TicketPassScreen() {
       ) : null}
 
       <Button
+        flush
         variant="tertiary"
         label={t("events.ticket.event")}
         onPress={() => void openWeb(`/${language}/e/${event.organizerSlug}/${event.eventSlug}`)}

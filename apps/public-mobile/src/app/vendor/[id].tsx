@@ -3,9 +3,9 @@ import { formatDuration } from "@beavent/i18n";
 import {
   Banner,
   Button,
-  Divider,
   EmptyState,
   RatingInline,
+  Rows,
   Screen,
   Section,
   Skeleton,
@@ -122,8 +122,8 @@ export default function VendorScreen() {
             <Text role="label" tone="muted">
               {t("eventServices.profile.packagesNote")}
             </Text>
-            <View style={{ marginHorizontal: -layout.gutter }}>
-              {vendor.packages.map((pkg, k) => {
+            <Rows>
+              {vendor.packages.map((pkg) => {
                 const facts = [
                   pick(pkg.description, language),
                   packageGuestsText(pkg, t),
@@ -133,7 +133,6 @@ export default function VendorScreen() {
                   .join(" · ");
                 return (
                   <View key={pkg.id}>
-                    {k > 0 && <Divider inset={layout.gutter} />}
                     <View
                       accessible
                       accessibilityLabel={`${pick(pkg.name, language)}, ${packagePriceText(pkg, language, t)}`}
@@ -142,7 +141,6 @@ export default function VendorScreen() {
                         alignItems: "center",
                         gap: space[3],
                         paddingVertical: space[3],
-                        paddingHorizontal: layout.gutter,
                       }}
                     >
                       <View style={{ flex: 1, gap: space[1] }}>
@@ -160,7 +158,7 @@ export default function VendorScreen() {
                   </View>
                 );
               })}
-            </View>
+            </Rows>
           </Section>
         ) : null}
         <Section title={t("eventServices.profile.terms")}>
