@@ -11366,6 +11366,12 @@ export interface components {
         PublicEventOrganizer: {
             slug: string;
             name: string;
+            /** @description How many of the organizer's public events have taken place (every date over, none of them cancelled events). Optional: older servers do not send it. */
+            pastEvents?: number;
+            /** @description The average of the published reviews of all the organizer's events, two decimals. Absent until there are enough reviews to mean something (3 by default). */
+            rating?: number;
+            /** @description How many reviews `rating` is the average of; absent with it. */
+            ratingCount?: number;
         };
         PublicClassDate: {
             occurrenceId: components["schemas"]["Uuid"];

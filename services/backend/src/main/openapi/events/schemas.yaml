@@ -491,6 +491,20 @@ PublicEventOrganizer:
       type: string
     name:
       type: string
+    pastEvents:
+      type: integer
+      minimum: 0
+      description: >-
+        How many of the organizer's public events have taken place (every date over, none of them cancelled events).
+        Optional: older servers do not send it.
+    rating:
+      type: number
+      description: >-
+        The average of the published reviews of all the organizer's events, two decimals. Absent until there are enough
+        reviews to mean something (3 by default).
+    ratingCount:
+      type: integer
+      description: How many reviews `rating` is the average of; absent with it.
 PublicEventSettings:
   type: object
   required: [refundPolicy, maxTicketsPerOrder]
