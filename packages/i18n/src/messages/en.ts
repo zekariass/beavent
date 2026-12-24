@@ -9,6 +9,7 @@ import { vendorsWebEn } from "./vendors-web.en.ts";
 import { problemsEn } from "./problems.en.ts";
 import { consoleGapsEn } from "./console-gaps.en.ts";
 import { adminConsoleEn } from "./admin-console.en.ts";
+import { vendorsAdminEn } from "./vendors-admin.en.ts";
 import { consoleCatalogueEn } from "./console-catalogue.en.ts";
 import { privacyEn } from "./privacy.en.ts";
 import { webPublicEn } from "./web-public.en.ts";
@@ -3951,6 +3952,7 @@ export const en = {
   ...problemsEn,
   ...consoleGapsEn,
   ...adminConsoleEn,
+  ...vendorsAdminEn,
   ...consoleCatalogueEn,
   ...webPublicEn,
 } as const;

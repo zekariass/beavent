@@ -111,7 +111,8 @@ has tried it on a screen. The per-feature detail (and dates) are in the stage ta
 - **Web:** public site (home, search, venue page, event page, checkout, wallet, account, sign-in), business console
   (calendar, clients, menu, team, events with a wizard, sales, attendees, marketing with segments and conversions,
   verification, get paid, website booking and ticket widgets), admin console (markets and readiness, support settings,
-  people actions, venues, approvals, moderation), widgets.
+  people actions, venues, approvals, moderation, event vendors: list, 360, listing suspension, vendor bookings and a
+  staff cancel for one side, docs/11 §9), widgets.
 - **Consumer app:** Explore (Beauty and Events), search, venue and event pages, ticket checkout and order, wallet and
   ticket pass, booking flow, bookings, reschedule, cancel, waitlist, intake forms, reviews (venues and events), Saved
   (places and events), account, devices, change phone and email.

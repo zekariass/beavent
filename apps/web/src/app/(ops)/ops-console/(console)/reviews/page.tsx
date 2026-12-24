@@ -7,7 +7,8 @@ import { adminT } from "@/lib/ops/language";
 import { staffApi, unwrap } from "@/lib/ops/session";
 import { DecisionForm } from "./DecisionForm";
 
-const statuses = ["REPORTED", "HIDDEN"] as const;
+const statuses = ["REPORTED", "HIDDEN", "ALL"] as const;
+const subjects = ["PLACE", "EVENT", "VENDOR"] as const;
 
 export default async function ReviewsPage({ searchParams }: PageProps<"/ops-console/reviews">) {
   const { language, t } = await adminT();
@@ -15,11 +16,18 @@ export default async function ReviewsPage({ searchParams }: PageProps<"/ops-cons
     const key = `admin.reviews.reportReason.${code}` as MessageKey;
     return t(key) === key ? code : t(key);
   };
-  const { status, cursor } = (await searchParams) as { status?: string; cursor?: string };
+  const { status, subject, orgId, cursor } = (await searchParams) as Record<
+    string,
+    string | undefined
+  >;
   const current = statuses.find((s) => s === status) ?? "REPORTED";
+  const about = subjects.find((s) => s === subject);
+  const keep = { subject: about, orgId };
   const api = await staffApi();
   const [queue, me] = await Promise.all([
-    api.GET("/v1/admin/reviews", { params: { query: { status: current, cursor } } }),
+    api.GET("/v1/admin/reviews", {
+      params: { query: { status: current, subject: about, orgId, cursor } },
+    }),
     api.GET("/v1/admin/me"),
   ]);
   const reviews = unwrap(queue);
@@ -31,13 +39,34 @@ export default async function ReviewsPage({ searchParams }: PageProps<"/ops-cons
         {statuses.map((s) => (
           <Link
             key={s}
-            href={withParams(adminPath("/reviews"), { status: s })}
+            href={withParams(adminPath("/reviews"), { status: s, ...keep })}
             className={tabClass(current === s)}
           >
             {t(`admin.reviews.tab.${s}`)}
           </Link>
         ))}
       </nav>
+      <form method="get" className="mb-6 flex flex-wrap items-end gap-3">
+        <input type="hidden" name="status" value={current} />
+        {orgId && <input type="hidden" name="orgId" value={orgId} />}
+        <label className="bv-type-label flex flex-col gap-2">
+          {t("admin.reviews.subjectLabel")}
+          <select
+            name="subject"
+            defaultValue={about ?? ""}
+            className="min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2 text-fg outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+          >
+            {[undefined, ...subjects].map((s) => (
+              <option key={s ?? "ALL"} value={s ?? ""}>
+                {t(`admin.reviews.subject.${s ?? "ALL"}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className="inline-flex min-h-12 items-center rounded-lg border border-border-strong bg-surface-raised px-5 font-semibold text-fg hover:bg-surface">
+          {t("admin.vendors.filter.apply")}
+        </button>
+      </form>
       {reviews.items.length === 0 ? (
         <Empty>{t("admin.empty.nothing")}</Empty>
       ) : (
@@ -52,7 +81,14 @@ export default async function ReviewsPage({ searchParams }: PageProps<"/ops-cons
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h2 className="bv-type-title2">
                     {t("admin.reviews.on", { author: r.authorName ?? t("admin.reviews.noName") })}{" "}
-                    <Link href={adminPath(`/organizations/${r.orgId}`)} className="hover:underline">
+                    <Link
+                      href={adminPath(
+                        r.subject === "VENDOR"
+                          ? `/vendors/${r.orgId}`
+                          : `/organizations/${r.orgId}`,
+                      )}
+                      className="hover:underline"
+                    >
                       {r.businessName}
                     </Link>
                     {r.placeName !== r.businessName ? (
@@ -92,6 +128,7 @@ export default async function ReviewsPage({ searchParams }: PageProps<"/ops-cons
           reviews.page.nextCursor
             ? withParams(adminPath("/reviews"), {
                 status: current,
+                ...keep,
                 cursor: reviews.page.nextCursor,
               })
             : null
