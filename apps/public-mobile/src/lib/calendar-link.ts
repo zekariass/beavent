@@ -25,3 +25,11 @@ export function calendarUrl(event: {
     .join("&");
   return `https://calendar.google.com/calendar/render?${query}`;
 }
+
+/**
+ * The address of the signed calendar file (`calendarPath` of an appointment or a ticket, relative to the API's address),
+ * in the reader's language: the file's title and note are written in it. `apiBase` is the API's public address.
+ */
+export function calendarFileUrl(apiBase: string, calendarPath: string, language: string): string {
+  return `${apiBase.replace(/\/+$/, "")}${calendarPath}${calendarPath.includes("?") ? "&" : "?"}lang=${language === "am" ? "am" : "en"}`;
+}

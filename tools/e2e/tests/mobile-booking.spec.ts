@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { chooseLaterTime } from "./mobile-support.ts";
 import { seedSalon } from "./seed.ts";
 import { codeCount, codeFor, newPhone } from "./support.ts";
 
@@ -17,15 +18,11 @@ test("the consumer app books, shows, moves and cancels an appointment", async ({
   await page.getByRole("button", { name: "Book now" }).click();
 
   await expect(page.getByText("Choose services")).toBeVisible();
-  await page.getByRole("button", { name: "Add Box braids" }).click();
+  await page.getByRole("checkbox", { name: "Add Box braids" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByText("Choose a time")).toBeVisible();
-  await page.getByRole("button", { name: /Later dates/ }).click();
-  await page
-    .getByRole("button", { name: /AM,|PM,/ })
-    .first()
-    .click();
+  await chooseLaterTime(page);
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByText("Review and book")).toBeVisible();
@@ -56,16 +53,14 @@ test("the consumer app books, shows, moves and cancels an appointment", async ({
 
   await expect(page.getByText(/Free cancellation until/).filter({ visible: true })).toBeVisible();
   await page.getByRole("button", { name: "Reschedule" }).filter({ visible: true }).click();
-  // Another day next week (moving inside the free-cancellation window would end online changes).
-  await page
-    .getByRole("button", { name: /Later dates/ })
-    .filter({ visible: true })
-    .click();
-  await page
-    .getByRole("button", { name: /AM,|PM,/ })
-    .nth(1)
-    .click();
+  // Another day late in the week (moving inside the free-cancellation window would end online changes).
+  await chooseLaterTime(page, 1);
+  // "Continue" asks whether to move it; the sheet has the button that does.
+  await page.getByRole("button", { name: "Continue" }).filter({ visible: true }).click();
+  await expect(page.getByText("Move your booking?").filter({ visible: true })).toBeVisible();
   await page.getByRole("button", { name: "Confirm new time" }).filter({ visible: true }).click();
+  await expect(page.getByText("Your booking is moved").filter({ visible: true })).toBeVisible();
+  await page.getByRole("button", { name: "Appointment" }).filter({ visible: true }).click();
   await expect(
     page.getByRole("button", { name: "Reschedule" }).filter({ visible: true }),
   ).toBeVisible();
@@ -78,7 +73,7 @@ test("the consumer app books, shows, moves and cancels an appointment", async ({
     .last()
     .click();
   await expect(
-    page.getByText("This booking is cancelled.").filter({ visible: true }),
+    page.getByText("Your booking is cancelled.").filter({ visible: true }),
   ).toBeVisible();
   await context.close();
 });

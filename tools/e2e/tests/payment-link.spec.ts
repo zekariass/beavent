@@ -60,7 +60,7 @@ test("a phone booking asks for its deposit by link, and the customer pays withou
   await expect(page.getByText("Abeba Beauty").first()).toBeVisible();
   await expect(page.getByText("Br 360").first()).toBeVisible();
   await page.getByRole("button", { name: /Pay Br\s360/ }).click();
-  await page.waitForURL(/localhost:8091\/pay\//);
+  await page.waitForURL(/\/pay\//);
   await expect(page.getByRole("heading", { name: "ArifPay (stub)" })).toBeVisible();
   await page.getByRole("button", { name: "Pay", exact: true }).click();
 

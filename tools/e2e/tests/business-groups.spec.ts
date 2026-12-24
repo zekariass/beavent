@@ -34,9 +34,14 @@ test("the front desk books a group and a weekly series, then cancels the rest of
     },
     salon.token,
   );
-  const tomorrow = new Date(Date.now() + 27 * 3600_000).toISOString().slice(0, 10);
-  const in6 = new Date(Date.now() + (3 + 6 * 24) * 3600_000).toISOString().slice(0, 10);
-  const start = await firstFreeStart(salon, tomorrow, in6);
+  // The group is booked at 13:00 for three and a half hours, which only a weekday allows (Saturday closes at 14:00).
+  let weekday = "";
+  for (let n = 1; n <= 7 && !weekday; n++) {
+    const local = new Date(Date.now() + (3 + n * 24) * 3600_000);
+    if (local.getUTCDay() >= 1 && local.getUTCDay() <= 5)
+      weekday = local.toISOString().slice(0, 10);
+  }
+  const start = await firstFreeStart(salon, weekday, weekday);
   const date = new Date(new Date(start).getTime() + 3 * 3600_000).toISOString().slice(0, 10);
 
   await page.waitForTimeout(31_000);

@@ -16,7 +16,7 @@ export const consoleGapsAm: Catalogue = {
     "ገንዘብ ወደ እርስዎ ከመላኩ በፊት ቢቨንት ንግድዎን ያረጋግጣል። እስከዚያ ድረስ ሌላውን ሁሉ ማዘጋጀት ይችላሉ።",
   "portal.onboarding.next.title": "ንግድዎ ተፈጥሯል",
   "portal.onboarding.next.vendor":
-    "የዝግጅት አገልግሎቶችዎን (መገለጫ፣ ፓኬጆች እና ክፍት ሰዓቶች) አሁን በቢቨንት ቢዝነስ መተግበሪያ ያዘጋጁ። የድር ስሪቱ በቅርቡ ይመጣል።",
+    "ቀጥሎ የዝግጅት አገልግሎቶችዎን ያዘጋጁ፦ ቅንብርዎን፣ ፓኬጆችዎን እና ነጻ ቀናትዎን። እዚህ ወይም በቢቨንት ቢዝነስ መተግበሪያ ማድረግ ይችላሉ።",
   "portal.onboarding.next.open": "ኮንሶልዎን ይክፈቱ",
   "portal.onboarding.locationVendor": "የሚሰሩበት ቦታ። የዝግጅት አገልግሎቶች እንደ መነሻዎ ይጠቀሙበታል።",
   "settings.title": "ቅንብር",

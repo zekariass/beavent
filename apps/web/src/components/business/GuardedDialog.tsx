@@ -53,6 +53,7 @@ export function GuardedDialog({
   run,
   stepUpWhy,
   wide,
+  ariaLabel,
   children,
 }: {
   language: Language;
@@ -66,6 +67,8 @@ export function GuardedDialog({
   /** The words above the code fields. */
   stepUpWhy?: string;
   wide?: boolean;
+  /** What a screen reader says for the button when its content is not words (a day of a calendar). */
+  ariaLabel?: string;
   children?: ReactNode;
 }) {
   const t = translator(language);
@@ -86,6 +89,7 @@ export function GuardedDialog({
       <button
         type="button"
         className={triggerClassName}
+        aria-label={ariaLabel}
         onClick={() => {
           reset();
           setOpen(true);

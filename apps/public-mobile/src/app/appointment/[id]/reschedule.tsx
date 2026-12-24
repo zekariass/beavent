@@ -1,5 +1,5 @@
 import type { Schemas } from "@beavent/api-client";
-import { defaultDisplayPreferences, formatDualDate, formatDualTime } from "@beavent/calendar";
+import { formatDualDate, formatDualTime } from "@beavent/calendar";
 import { formatDuration } from "@beavent/i18n";
 import {
   Banner,
@@ -14,14 +14,7 @@ import {
   useApp,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
-import {
-  addDays,
-  calendarLanguage,
-  localDateOf,
-  price,
-  termsSentences,
-  todayIn,
-} from "@beavent/venue";
+import { addDays, localDateOf, price, termsSentences, todayIn } from "@beavent/venue";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, View } from "react-native";
@@ -29,6 +22,7 @@ import { Linking, View } from "react-native";
 import { ACTION_BAR_SPACE, ActionBar } from "@/components/booking/action-bar";
 import { TakenSheet } from "@/components/booking/taken-sheet";
 import { DayStrip, TimeGrid } from "@/components/time-picker";
+import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { calendarUrl } from "@/lib/calendar-link";
 
 type Appointment = Schemas["AppointmentDetail"];
@@ -110,8 +104,8 @@ export default function RescheduleScreen() {
 
 /** Two columns, the time now and the new one, each in both conventions (DD7). */
 function NowAndNew({ now, next, zone }: { now: string; next: string | null; zone: string }) {
-  const { t, language, colors } = useApp();
-  const prefs = defaultDisplayPreferences(calendarLanguage(language), zone);
+  const { t, colors, display } = useApp();
+  const prefs = { ...display, timeZone: zone };
   const column = (label: string, iso: string | null) => (
     <View style={{ flex: 1, gap: space[1] }}>
       <Text role="caption" tone="muted">
@@ -145,10 +139,10 @@ function NowAndNew({ now, next, zone }: { now: string; next: string | null; zone
 }
 
 function Picker({ appointment }: { appointment: Appointment }) {
-  const { api, t, language } = useApp();
+  const { api, t, language, display } = useApp();
   const router = useRouter();
   const zone = appointment.timezone;
-  const prefs = defaultDisplayPreferences(calendarLanguage(language), zone);
+  const prefs = { ...display, timeZone: zone };
   const choices = appointment.booking.items.map((i) => ({
     variantId: i.variantId,
     addonIds: i.addons.map((x) => x.id),
@@ -163,6 +157,8 @@ function Picker({ appointment }: { appointment: Appointment }) {
     key: string;
     slots: Schemas["AvailabilitySlot"][];
   } | null>(null);
+  // The last day that can be booked online (`bookableUntil`): later weeks are not offered.
+  const [until, setUntil] = useState<string | undefined>(undefined);
   const [timesError, setTimesError] = useState<"error" | "offline" | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const [taken, setTaken] = useState<string | null>(null);
@@ -184,6 +180,7 @@ function Picker({ appointment }: { appointment: Appointment }) {
         if (cancelled) return;
         if (data) {
           setTimesError(null);
+          setUntil(data.bookableUntil);
           setLoaded({ key: question, slots: data.slots });
         } else setTimesError("error");
       })
@@ -258,22 +255,25 @@ function Picker({ appointment }: { appointment: Appointment }) {
         <Text role="body" tone="muted">
           {t("reschedule.done.message", { business })}
         </Text>
-        <Button
-          block
-          variant="secondary"
-          label={t("booking.done.addToCalendar")}
-          onPress={() =>
-            Linking.openURL(
-              calendarUrl({
-                title: `${business}: ${names}`,
-                start: moved.start,
-                end: moved.end,
-                location: [business, moved.place?.landmark].filter(Boolean).join(", "),
-                details: t("booking.done.reference", { reference: moved.reference }),
-              }),
-            ).catch(() => undefined)
-          }
-        />
+        <AddToCalendar
+          calendarPath={moved.calendarPath}
+          google={calendarUrl({
+            title: `${business}: ${names}`,
+            start: moved.start,
+            end: moved.end,
+            location: [business, moved.place?.landmark].filter(Boolean).join(", "),
+            details: t("booking.done.reference", { reference: moved.reference }),
+          })}
+        >
+          {(open) => (
+            <Button
+              block
+              variant="secondary"
+              label={t("booking.done.addToCalendar")}
+              onPress={open}
+            />
+          )}
+        </AddToCalendar>
         <Button block label={t("appointment.title")} onPress={() => router.back()} />
       </Screen>
     );
@@ -333,6 +333,7 @@ function Picker({ appointment }: { appointment: Appointment }) {
             variant="tertiary"
             size="sm"
             label={`${t("booking.time.laterWeek")} ›`}
+            disabled={!!until && addDays(weekStart, 7) > until}
             onPress={() => {
               setWeekStart(addDays(weekStart, 7));
               setDay(null);

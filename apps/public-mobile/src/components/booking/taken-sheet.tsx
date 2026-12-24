@@ -1,8 +1,8 @@
 import type { Schemas } from "@beavent/api-client";
-import { defaultDisplayPreferences, formatDualDate, formatDualTime } from "@beavent/calendar";
+import { formatDualDate, formatDualTime } from "@beavent/calendar";
 import { BottomSheet, Button, TimeSlot, Text, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
-import { calendarLanguage, localDateOf } from "@beavent/venue";
+import { localDateOf } from "@beavent/venue";
 import { View } from "react-native";
 
 /** The free times closest to one somebody else just took (ST8), earliest first. */
@@ -42,8 +42,8 @@ export function TakenSheet({
   onPick: (start: string) => void;
   onClose: () => void;
 }) {
-  const { t, language } = useApp();
-  const prefs = defaultDisplayPreferences(calendarLanguage(language), timeZone);
+  const { t, display } = useApp();
+  const prefs = { ...display, timeZone: timeZone };
   const alternatives = taken && slots ? closestSlots(slots, taken) : [];
   return (
     <BottomSheet
@@ -71,10 +71,11 @@ export function TakenSheet({
                     key={s.start}
                     value={
                       localDateOf(s.start, timeZone) === localDateOf(taken, timeZone)
-                        ? formatDualTime(s.start, prefs)
+                        ? formatDualTime(s.start, prefs, { short: true })
                         : {
-                            primary: `${formatDualDate(s.start, prefs, { weekday: true }).primary}, ${formatDualTime(s.start, prefs).primary}`,
-                            secondary: formatDualTime(s.start, prefs).secondary,
+                            // Another day: both calendars' dates and both clocks' times (DD7).
+                            primary: `${formatDualDate(s.start, prefs, { weekday: true, year: false }).primary}, ${formatDualTime(s.start, prefs, { short: true }).primary}`,
+                            secondary: `${formatDualDate(s.start, prefs, { year: false }).secondary}, ${formatDualTime(s.start, prefs, { short: true }).secondary}`,
                           }
                     }
                     onPress={() => onPick(s.start)}

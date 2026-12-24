@@ -1,6 +1,7 @@
 import { Text, useApp } from "@beavent/native";
+import { formatMonthDay } from "@beavent/calendar";
 import { radius, space } from "@beavent/ui";
-import { localDateOf } from "@beavent/venue";
+import { calendarLanguage, localDateOf } from "@beavent/venue";
 import { View } from "react-native";
 
 /**
@@ -8,23 +9,18 @@ import { View } from "react-native";
  * corner. `startsAt` is the instant, `timeZone` the event's zone. Decorative: the lines under the photo say the date.
  */
 export function DateBadge({ startsAt, timeZone }: { startsAt: string; timeZone: string }) {
-  const { colors, language } = useApp();
-  const [y, m, d] = localDateOf(startsAt, timeZone).split("-").map(Number) as [
+  const { colors, language, display } = useApp();
+  const [year, month, day] = localDateOf(startsAt, timeZone).split("-").map(Number) as [
     number,
     number,
     number,
   ];
-  let month = "";
-  try {
-    month = new Intl.DateTimeFormat(language === "am" ? "am" : "en", {
-      month: "short",
-      timeZone: "UTC",
-    }).format(Date.UTC(y, m - 1, d));
-  } catch {
-    month = new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" }).format(
-      Date.UTC(y, m - 1, d),
-    );
-  }
+  // The month and the day in the calendar the person reads (Ethiopian or Gregorian), not always the Gregorian one.
+  const { month: monthName, day: d } = formatMonthDay(
+    { year, month, day },
+    display.calendar,
+    calendarLanguage(language),
+  );
   return (
     <View
       accessible={false}
@@ -39,7 +35,7 @@ export function DateBadge({ startsAt, timeZone }: { startsAt: string; timeZone: 
       }}
     >
       <Text role="caption" tone="primary">
-        {month}
+        {monthName}
       </Text>
       <Text role="title1" numeric>
         {d}

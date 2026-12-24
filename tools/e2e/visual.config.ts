@@ -9,11 +9,14 @@ import { defineConfig } from "@playwright/test";
  * (ADMIN_PATH, default "ops", is the secret prefix of the admin console)
  */
 export default defineConfig({
+  globalSetup: "./global-setup.ts",
   testDir: "./visual",
   outputDir: "./test-results/visual-run",
   timeout: 240_000,
   workers: 1,
+  // Pages of the Expo dev servers bundle each route on first use: the first look at a screen can take a few seconds.
+  expect: { timeout: 15_000 },
   retries: 0,
   reporter: [["list"]],
-  use: { trace: "retain-on-failure" },
+  use: { actionTimeout: 60_000, navigationTimeout: 60_000, trace: "retain-on-failure" },
 });

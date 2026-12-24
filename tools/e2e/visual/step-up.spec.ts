@@ -77,12 +77,12 @@ test("step-up codes · large refund, cancel, postpone and take back, both langua
     await page.getByRole("button", { name: /^\+ / }).first().click();
     await page.locator("input[maxlength='300']").fill("Cannot come");
     await shot(page, `stepup-refund-ready-${look.language}-${look.scheme}-${look.viewport}`);
-    await page.locator("button.bg-primary").last().click();
+    await page.locator("button.bg-brand-gradient").last().click();
     await expect(sent).toBeVisible();
     await shot(page, `stepup-refund-code-${look.language}-${look.scheme}-${look.viewport}`);
     await code.fill("000000");
-    await page.locator("button.bg-primary").last().click();
-    await expect(page.getByRole("alert").first()).toBeVisible();
+    await page.locator("button.bg-brand-gradient").last().click();
+    await expect(page.getByRole("alert").filter({ hasText: /\S/ }).first()).toBeVisible();
     await shot(page, `stepup-refund-wrong-${look.language}-${look.scheme}-${look.viewport}`);
   }
 
@@ -93,10 +93,10 @@ test("step-up codes · large refund, cancel, postpone and take back, both langua
   await page.getByRole("button", { name: /^\+ / }).first().click();
   await page.locator("input[maxlength='300']").fill("Cannot come");
   let seen = codeCount(phone);
-  await page.locator("button.bg-primary").last().click();
+  await page.locator("button.bg-brand-gradient").last().click();
   await expect(sent).toBeVisible();
   await code.fill(await codeFor(phone, seen));
-  await page.locator("button.bg-primary").last().click();
+  await page.locator("button.bg-brand-gradient").last().click();
   await expect(page.getByText(/Given back Br/)).toBeVisible();
   await shot(page, "stepup-refund-done-en-light-desktop");
 

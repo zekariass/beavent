@@ -97,7 +97,7 @@ test("a customer reviews a completed visit and the business replies", async ({ p
 
   // The customer signs in on the reviews page (the person already has an account, so no name step).
   await page.goto("/en/account/reviews");
-  await page.getByLabel("Phone number").fill(booked.phone);
+  await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(booked.phone);
   const seen = codeCount(booked.phone);
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel(/Code sent to/).fill(await codeFor(booked.phone, seen));
@@ -145,7 +145,9 @@ test("a business answers and reports reviews and staff take one down", async ({ 
   const name = `Moderateme ${Date.now().toString(36)}`;
   const salon = await seedSalon(name);
   const kept = await review(salon, 5, "Wonderful stylists, very kind.");
-  const rude = await review(salon, 1, "Complete waste of time, the owner is a thief.");
+  // Words of their own: the admin queue lists the reviews of every business on this stack.
+  const thief = `${name} owner is a thief`;
+  const rude = await review(salon, 1, `Complete waste of time, ${thief}.`);
   const staffPhone = await moderator();
 
   // The owner answers the first and reports the second.
@@ -159,7 +161,7 @@ test("a business answers and reports reviews and staff take one down", async ({ 
   await good.getByLabel("Your reply").fill("Thank you, Meron!");
   await good.getByRole("button", { name: "Post reply" }).click();
   await expect(owner.locator("p", { hasText: "Thank you, Meron!" })).toBeVisible();
-  const bad = owner.getByRole("listitem").filter({ hasText: "owner is a thief" });
+  const bad = owner.getByRole("listitem").filter({ hasText: thief });
   await bad.getByText("Report this review").click();
   await bad.getByLabel("What is wrong with it?").selectOption("HARASSMENT");
   await bad.getByRole("button", { name: "Send to staff" }).click();
@@ -169,11 +171,13 @@ test("a business answers and reports reviews and staff take one down", async ({ 
   const admin = await (await browser.newContext({ locale: "en-US" })).newPage();
   await webSignIn(admin, `${ADMIN}/sign-in`, staffPhone, staffPhone);
   await admin.goto(`${ADMIN}/reviews`);
-  const row = admin.getByRole("listitem").filter({ hasText: "owner is a thief" });
+  const row = admin.getByRole("listitem").filter({ hasText: thief });
   await expect(row.getByText("HARASSMENT")).toBeVisible();
-  await row.getByText("Decide").click();
-  await row.getByLabel(/Reason/).fill("It accuses a person of a crime.");
-  await row.getByRole("button", { name: "Save decision" }).click();
+  await row.getByRole("button", { name: "Hide it" }).click();
+  // The decision asks for its reason in a dialog.
+  const decision = admin.getByRole("dialog");
+  await decision.getByLabel(/Reason/).fill("It accuses a person of a crime.");
+  await decision.getByRole("button", { name: "Save decision" }).click();
   await expect(row.getByText("Saved: HIDDEN")).toBeVisible();
 
   // The place's page shows the kept review and its reply; the hidden one is gone from the public list.
@@ -181,7 +185,7 @@ test("a business answers and reports reviews and staff take one down", async ({ 
   await visitor.goto(`${WEB}/en/b/${salon.orgSlug}/${salon.locationSlug}`);
   await expect(visitor.getByText("Wonderful stylists, very kind.")).toBeVisible();
   await expect(visitor.getByText("Thank you, Meron!")).toBeVisible();
-  await expect(visitor.getByText("owner is a thief")).toHaveCount(0);
+  await expect(visitor.getByText(thief)).toHaveCount(0);
   expect(rude).toBeTruthy();
   expect(kept).toBeTruthy();
 });

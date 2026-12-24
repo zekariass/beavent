@@ -1,7 +1,7 @@
 import type { Schemas } from "@beavent/api-client";
 import { Button, Divider, Section, Text, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
-import { dualClock, pick } from "@beavent/venue";
+import { dualClock, eventRefundLine, pick } from "@beavent/venue";
 import { Linking, View } from "react-native";
 
 import { paragraphsOf } from "@/tickets/event-page.ts";
@@ -33,10 +33,13 @@ export function EventDetails({
   const faqs = content.faqs ?? [];
   const links = (content.links ?? []).filter((l) => isWebLink(l.url));
   const cohosts = content.cohosts ?? [];
-  const refund =
-    event.settings.refundPolicy === "CUSTOM"
-      ? event.settings.refundPolicyText
-      : t(`event.refund.${event.settings.refundPolicy}`);
+  const refund = eventRefundLine(
+    event.settings,
+    event.postponement,
+    event.schedule?.timezone ?? event.pattern?.timezone ?? "Africa/Addis_Ababa",
+    language,
+    t,
+  );
 
   return (
     <>

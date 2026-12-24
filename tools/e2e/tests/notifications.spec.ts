@@ -10,7 +10,7 @@ test("a customer turns off text reminders and sets quiet hours", async ({ page }
   await expect(page.getByText("Sign in to choose what you hear from us.")).toBeVisible();
 
   const phone = newPhone();
-  await page.getByLabel("Phone number").fill(phone);
+  await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(phone);
   const seen = codeCount(phone);
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
@@ -20,9 +20,9 @@ test("a customer turns off text reminders and sets quiet hours", async ({ page }
   await page.getByRole("button", { name: "Continue" }).click();
 
   // The defaults: both channels on, no quiet hours.
-  const sms = page.getByRole("checkbox", { name: "Text message" });
+  const sms = page.getByRole("checkbox", { name: "Text message", exact: true });
   await expect(sms).toBeChecked();
-  await expect(page.getByRole("checkbox", { name: "Email" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Email", exact: true })).toBeChecked();
   await expect(page.getByRole("radio", { name: "No quiet hours" })).toBeChecked();
 
   await sms.uncheck();
@@ -31,7 +31,7 @@ test("a customer turns off text reminders and sets quiet hours", async ({ page }
   await expect(page.getByText("Saved.")).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole("checkbox", { name: "Text message" })).not.toBeChecked();
-  await expect(page.getByRole("checkbox", { name: "Email" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Text message", exact: true })).not.toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Email", exact: true })).toBeChecked();
   await expect(page.getByRole("radio", { name: /10:00 PM to 6:00 AM/ })).toBeChecked();
 });

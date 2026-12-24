@@ -1,7 +1,6 @@
-import { defaultDisplayPreferences, formatDualDate, formatDualTime } from "@beavent/calendar";
+import { formatDualDate, formatDualTime } from "@beavent/calendar";
 import { BottomSheet, Button, Skeleton, Banner, Text, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
-import { calendarLanguage } from "@beavent/venue";
 import { useEffect, useState } from "react";
 import { Linking, Share, View } from "react-native";
 
@@ -38,7 +37,7 @@ function OpenSheet({
   visible: boolean;
   onClose: () => void;
 }) {
-  const { api, t, language } = useApp();
+  const { api, t, language, display } = useApp();
   const [link, setLink] = useState<Link>({ status: "loading" });
   useEffect(() => {
     let cancelled = false;
@@ -80,7 +79,7 @@ function OpenSheet({
     };
   }, [api, bookingId, t]);
 
-  const prefs = defaultDisplayPreferences(calendarLanguage(language), timeZone);
+  const prefs = { ...display, timeZone: timeZone };
   const until =
     link.status === "ready"
       ? `${formatDualDate(link.expiresAt, prefs, { year: false }).primary}, ${formatDualTime(link.expiresAt, prefs).primary}`

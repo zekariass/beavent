@@ -19,6 +19,7 @@ import {
   type Filters,
   type SearchItem,
   type SearchPage,
+  searchTitle,
 } from "@beavent/venue";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
@@ -217,8 +218,9 @@ export function ExploreEvents({
  * screen; the action is the raised secondary button, never a gradient one on the gradient.
  */
 function FeaturedBand({ item, onOpen }: { item: SearchItem; onOpen: () => void }) {
-  const { t, language } = useApp();
-  const { when, where, price } = eventLines(item, language, t);
+  const { t, language, display } = useApp();
+  const title = searchTitle(item, language);
+  const { when, where, price } = eventLines(item, language, t, display);
   return (
     <GradientBand rounded>
       <Text role="label" tone="onGradient">
@@ -226,14 +228,14 @@ function FeaturedBand({ item, onOpen }: { item: SearchItem; onOpen: () => void }
       </Text>
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={[item.title, when, where, price].filter(Boolean).join(", ")}
+        accessibilityLabel={[title, when, where, price].filter(Boolean).join(", ")}
         onPress={onOpen}
         style={{ gap: space[3] }}
       >
         <View>
           <PlaceImage
             uri={item.imageVariants.w960 ?? item.imageUrl}
-            name={item.title}
+            name={title}
             width="100%"
             aspectRatio={16 / 10}
           />
@@ -244,7 +246,7 @@ function FeaturedBand({ item, onOpen }: { item: SearchItem; onOpen: () => void }
           ) : null}
         </View>
         <Text role="headline" tone="onGradient" lines={3}>
-          {item.title}
+          {title}
         </Text>
         {when || where ? (
           <Text role="body" tone="onGradient" lines={3}>

@@ -17,7 +17,7 @@ export const consoleGapsEn = {
     "Beavent checks your business before money is paid out to you. You can set up everything else while you wait.",
   "portal.onboarding.next.title": "Your business is created",
   "portal.onboarding.next.vendor":
-    "Set up your event services (profile, packages and availability) in the Beavent Business app. The web version is coming.",
+    "Set up your event services next: your settings, your packages and your free days. You can do it here or in the Beavent Business app.",
   "portal.onboarding.next.open": "Open your console",
   "portal.onboarding.locationVendor": "Where you work from. Event services use it as your base.",
   "settings.title": "Settings",

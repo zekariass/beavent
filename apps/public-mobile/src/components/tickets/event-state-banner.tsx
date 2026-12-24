@@ -33,6 +33,7 @@ export function EventStateBanner({
   salesAt,
   newStartsAt,
   yours = false,
+  refundOpen = true,
   children,
 }: {
   state: SaleState;
@@ -44,6 +45,8 @@ export function EventStateBanner({
   newStartsAt?: string | undefined;
   /** The person holds tickets for this event. */
   yours?: boolean;
+  /** A postponed event: a holder may still ask for the money back (the body then says so). */
+  refundOpen?: boolean;
   children?: ReactNode;
 }) {
   const { t, language, colors } = useApp();
@@ -73,7 +76,7 @@ export function EventStateBanner({
             time: eventStartText(newStartsAt, timezone, language),
           })
         : t("tickets.state.postponed.titlePlain");
-      body = yours ? t("tickets.state.postponed.body") : null;
+      body = yours ? t(refundOpen ? "tickets.state.postponed.body" : "web.event.kept") : null;
       break;
     case "paused":
       title = t("event.status.SALES_PAUSED");

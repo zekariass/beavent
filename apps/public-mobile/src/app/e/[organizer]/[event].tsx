@@ -20,9 +20,10 @@ import { pick, price } from "@beavent/venue";
 import { Image } from "expo-image";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Linking, ScrollView, Share, View, useWindowDimensions } from "react-native";
+import { Platform, ScrollView, Share, View, useWindowDimensions } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { EventMapCard } from "@/components/event/event-map-card";
 import { EventDetails } from "@/components/event/event-details";
 import { EventReviewsList } from "@/components/reviews/event-reviews-list";
 import { ChooseTicketsSheet } from "@/components/tickets/choose-tickets-sheet";
@@ -33,7 +34,13 @@ import { useEventHoldings } from "@/hooks/use-event-holdings";
 import { useFollowing } from "@/hooks/use-following";
 import { useSavedEvent } from "@/hooks/use-saved-event";
 import { useTicketOptions } from "@/hooks/use-ticket-options";
-import { asksTickets, datesToList, mapUrl, showReviews } from "@/tickets/event-page.ts";
+import {
+  asksTickets,
+  canAskPostponementRefund,
+  datesToList,
+  eventStanding,
+  showReviews,
+} from "@/tickets/event-page.ts";
 import {
   checkoutHref,
   clampSelection,
@@ -42,6 +49,7 @@ import {
   type SaleState,
   type Selection,
 } from "@/tickets/model.ts";
+import { directionsUrl } from "@/wallet/actions.ts";
 import { eventWhen } from "@/wallet/format.ts";
 
 type PublicEvent = Schemas["PublicEvent"];
@@ -143,10 +151,13 @@ function EventView({
   const [chosen, setChosen] = useState<Selection>({});
   const tickets = useTicketOptions(organizer, slug, chosenDate, "", sells);
   const saved = useSavedEvent(event.id);
+  // A moved date leaves the status at PUBLISHED: `postponement` says it moved (and until when money can be asked back).
+  const standing = eventStanding(event);
+  const moved = standing.state === "postponed";
   const holdings = useEventHoldings(
     event.id,
     event.status === "CANCELLED" ? "affected" : "valid",
-    event.status === "CANCELLED" || event.status === "POSTPONED",
+    event.status === "CANCELLED" || moved,
   );
 
   // Back from the checkout (for example from "just taken"): the ticket types are asked again, so what is left is true.
@@ -180,7 +191,10 @@ function EventView({
   if (sale === "open" && options?.salesPaused && items?.every((o) => o.pricing !== "FREE"))
     sale = "paused";
   const salesAt = items ? firstSaleAt(items) : undefined;
+  // A moved event that still sells tells its holders the new date; one that sold out says so first.
+  const shown: SaleState = moved && (sale === "open" || sale === "postponed") ? "postponed" : sale;
   const mine = holdings.length > 0;
+  const askable = standing.refundOpen ? holdings.filter(canAskPostponementRefund) : [];
   const cancelled = sale === "cancelled";
 
   const when = startsAt ? eventWhen({ startsAt, timezone: zone }, display) : null;
@@ -191,8 +205,21 @@ function EventView({
   const doors = event.schedule?.doorsOpenAt
     ? formatDualTime(event.schedule.doorsOpenAt, { ...display, timeZone: zone }).primary
     : null;
+  // The organizer's track record: events held, and the average of all their reviews once there are enough (the API decides).
+  const org = event.organizer;
+  const organizerStats = [
+    org.pastEvents ? t("event.organizer.pastEvents", { count: org.pastEvents }) : "",
+    org.rating !== undefined && org.ratingCount
+      ? `★ ${org.rating.toFixed(1)} (${org.ratingCount})`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const place = event.place;
-  const map = mapUrl(place);
+  const directions = directionsUrl(
+    place,
+    Platform.OS === "ios" ? "ios" : Platform.OS === "android" ? "android" : "other",
+  );
   const where = place
     ? [place.landmark, place.addressLine, pick(place.area, language) || place.city]
         .filter(Boolean)
@@ -259,6 +286,7 @@ function EventView({
   const heroHeight = Math.min(width, layout.maxContentWidth) * 0.62;
   const gutter = { paddingHorizontal: layout.gutter };
   const cover = event.coverVariants.w960 ?? event.coverUrl;
+  const coverAlt = pick(event.coverAltText, language);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -273,7 +301,9 @@ function EventView({
             {cover ? (
               <Image
                 source={{ uri: cover }}
-                accessible={false}
+                // The organizer's description of the picture, when there is one; a picture without it is decoration.
+                accessible={!!coverAlt}
+                accessibilityLabel={coverAlt || undefined}
                 contentFit="cover"
                 style={{ width: "100%", height: heroHeight, backgroundColor: colors.surface }}
               />
@@ -391,6 +421,11 @@ function EventView({
                     .filter(Boolean)
                     .join(" · ")}
                 </Text>
+                {organizerStats ? (
+                  <Text role="label" tone="onGradient" lines={1}>
+                    {organizerStats}
+                  </Text>
+                ) : null}
               </View>
               <Button
                 variant="secondary"
@@ -403,16 +438,17 @@ function EventView({
 
           <View style={{ ...gutter, gap: layout.sectionGap, paddingTop: layout.sectionGap }}>
             <EventStateBanner
-              state={sale}
+              state={shown}
               timezone={zone}
               salesAt={salesAt}
               newStartsAt={startsAt}
               yours={mine}
+              refundOpen={askable.length > 0}
             >
-              {sale === "postponed" && mine
-                ? holdings.map((o) => (
+              {shown === "postponed" && mine
+                ? askable.map((o) => (
                     <View key={o.id} style={{ gap: space[2] }}>
-                      {holdings.length > 1 ? (
+                      {askable.length > 1 ? (
                         <Text role="label" tone="muted">
                           {t("eventPage.order", { number: o.number })}
                         </Text>
@@ -499,25 +535,16 @@ function EventView({
 
             {place ? (
               <Section title={t("event.where")}>
-                <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[3] }}>
-                  <View style={{ flex: 1, gap: space[1] }}>
-                    <Text role="bodyStrong">{place.name}</Text>
-                    {where ? (
-                      <Text role="label" tone="muted">
-                        {where}
-                      </Text>
-                    ) : null}
-                  </View>
-                  {map ? (
-                    <Button
-                      flush="end"
-                      variant="tertiary"
-                      size="sm"
-                      label={t("venue.directions")}
-                      onPress={() => void Linking.openURL(map)}
-                    />
-                  ) : null}
-                </View>
+                <EventMapCard
+                  name={place.name}
+                  where={where}
+                  pin={
+                    place.latitude !== undefined && place.longitude !== undefined
+                      ? { latitude: place.latitude, longitude: place.longitude }
+                      : null
+                  }
+                  directions={directions}
+                />
               </Section>
             ) : null}
 

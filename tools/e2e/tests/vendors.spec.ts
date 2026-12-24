@@ -58,12 +58,18 @@ test("a customer asks two vendors, accepts one, pays the deposit and the booking
   let bookingId = "";
 
   await test.step("1. the customer finds the vendors and asks both for a quote", async () => {
-    const found = await api(
-      "GET",
-      `/v1/public/vendors?category=CATERING&guests=150&date=${on}`,
-      undefined,
-    );
-    const ids = found.items.map((v: { id: string }) => v.id);
+    // The directory is paged and a shared stack holds many caterers: follow the cursor.
+    const ids: string[] = [];
+    for (let cursor = ""; ;) {
+      const found = await api(
+        "GET",
+        `/v1/public/vendors?category=CATERING&guests=150&date=${on}&limit=100${cursor}`,
+        undefined,
+      );
+      ids.push(...found.items.map((v: { id: string }) => v.id));
+      if (!found.page.nextCursor) break;
+      cursor = `&cursor=${encodeURIComponent(found.page.nextCursor)}`;
+    }
     expect(ids).toContain(winner.orgId);
     expect(ids).toContain(other.orgId);
     const page = await api("GET", `/v1/public/vendors/${winner.orgId}?date=${on}`);

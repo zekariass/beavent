@@ -18,7 +18,7 @@ const textsTo = (phone: string) =>
     .filter((line) => line.includes(`to ${phone}]`));
 
 async function signInOnWeb(page: Page, phone: string) {
-  await page.getByLabel("Phone number").fill(phone);
+  await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(phone);
   const seen = codeCount(phone);
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
@@ -58,7 +58,7 @@ test("Stage 2 journey: book, see it live, complete, waitlist offer accepted, ale
   // 1. Meron, new to Beavent, books on the web from the shared link, signing in inline.
   const meronPhone = newPhone();
   await meron.goto(`/en/b/${salon.orgSlug}/${salon.locationSlug}`);
-  await meron.getByRole("link", { name: "Book now" }).first().click();
+  await meron.getByRole("link", { name: "Book now", exact: true }).first().click();
   await meron.getByRole("button", { name: "Add Box braids" }).click();
   await meron.getByRole("button", { name: "Continue" }).first().click();
   await meron.getByRole("button", { name: /Later dates/ }).click();

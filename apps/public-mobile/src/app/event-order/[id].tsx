@@ -21,6 +21,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Linking, View } from "react-native";
 
 import { PushPrompt } from "@/components/notifications/push-prompt";
+import { EventStateBanner } from "@/components/tickets/event-state-banner";
+import { PostponedChoice } from "@/components/tickets/postponed-choice";
+import { useEventStanding } from "@/hooks/use-event-standing";
+import { canAskPostponementRefund } from "@/tickets/event-page.ts";
 import { StickyBar } from "@/components/tickets/sticky-bar";
 import { feeLines, holdClock, orderPhase, type EventOrder } from "@/tickets/model.ts";
 import { eventWhen } from "@/wallet/format.ts";
@@ -71,6 +75,13 @@ export default function EventOrderScreen() {
 
   const phase = order ? orderPhase(order) : null;
   const pending = phase === "pay";
+  // The order carries the date it was bought for: whether the event moved or was cancelled since is asked of the event.
+  const standing = useEventStanding(
+    order?.event?.organizerSlug,
+    order?.event?.eventSlug,
+    phase === "confirmed",
+    order?.status,
+  );
 
   // While the payment is open: ask now and then (the page the person pays on is outside the app), and tick the clock.
   useFocusEffect(
@@ -309,6 +320,21 @@ export default function EventOrderScreen() {
         {message ? <Banner tone="danger">{message}</Banner> : null}
         {(phase === "cancelled" || phase === "expired") && paid ? (
           <Banner tone="info">{t("tickets.order.refundNote")}</Banner>
+        ) : null}
+        {phase === "confirmed" && event && standing && standing.state !== "open" ? (
+          <EventStateBanner
+            state={standing.state}
+            timezone={event.timezone}
+            newStartsAt={standing.newStartsAt}
+            yours
+            refundOpen={standing.refundOpen && canAskPostponementRefund(order)}
+          >
+            {standing.state === "postponed" &&
+            standing.refundOpen &&
+            canAskPostponementRefund(order) ? (
+              <PostponedChoice orderId={order.id} onRefunded={() => void load()} />
+            ) : null}
+          </EventStateBanner>
         ) : null}
 
         {event ? (
