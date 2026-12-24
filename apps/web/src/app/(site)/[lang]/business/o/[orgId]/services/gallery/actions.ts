@@ -85,6 +85,7 @@ export async function addPhoto(
     return { error: problemMessage(added.error, language, t("catalogue.gallery.error")) };
   }
   revalidatePath(path(language, orgId));
+  revalidatePath(`/${language}/business/o/${orgId}/vendors`, "layout");
   return { done: t("catalogue.gallery.added") };
 }
 
@@ -100,5 +101,6 @@ export async function removePhoto(
   ).DELETE("/v1/orgs/{orgId}/gallery/{itemId}", { params: { path: { orgId, itemId } } });
   if (!response.ok) return { error: problemMessage(error, language, t("catalogue.gallery.error")) };
   revalidatePath(path(language, orgId));
+  revalidatePath(`/${language}/business/o/${orgId}/vendors`, "layout");
   return { done: t("catalogue.gallery.removed") };
 }

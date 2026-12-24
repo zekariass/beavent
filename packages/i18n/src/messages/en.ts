@@ -3,6 +3,7 @@
 import { sitePagesEn } from "./site-pages.en.ts";
 import { teamInvitationsEn } from "./team-invitations.en.ts";
 import { vendorsBusinessEn } from "./vendors-business.en.ts";
+import { vendorsConsoleEn } from "./vendors-console.en.ts";
 import { consoleAccessEn } from "./console-access.en.ts";
 import { vendorsConsumerEn } from "./vendors-consumer.en.ts";
 import { vendorsWebEn } from "./vendors-web.en.ts";
@@ -3943,6 +3944,8 @@ export const en = {
   "events.ticket.switchedOff": "The code was switched off on {when}.",
   // vendors (business): the vendor side of the event-vendor marketplace in the business app.
   ...vendorsBusinessEn,
+  // vendors (web console): the event-services pages of the business console.
+  ...vendorsConsoleEn,
   ...consoleAccessEn,
   ...vendorsConsumerEn,
   ...vendorsWebEn,
