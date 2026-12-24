@@ -370,6 +370,7 @@ export const slugOf = (text: string): string =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 export * from "./filters.ts";
+export * from "./privacy.ts";
 
 /** What is narrowing a search, as removable chips ("Under Br 1,000", "Open now", …); `remove` undoes that one filter. */
 export function activeFilterChips(
