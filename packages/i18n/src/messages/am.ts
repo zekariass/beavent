@@ -632,6 +632,8 @@ export const am: Catalogue = {
   "booking.review.payAtVenue": "ክፍያ በቦታው ላይ ነው።",
   "booking.review.freeUntil": "እስከ {time} በነጻ መሰረዝ ይቻላል",
   "booking.review.lateFee": "ከዚያ በኋላ የ{percent}% ዘግይቶ የመሰረዝ ክፍያ ይኖራል።",
+  "booking.review.freeEnded": "ይህ ሰዓት ለነጻ መሰረዝ በጣም ቅርብ ነው።",
+  "booking.review.lateFeeNow": "የ{percent}% ዘግይቶ የመሰረዝ ክፍያ ይኖራል።",
   "booking.review.request": "ድርጅቱ እያንዳንዱን ቀጠሮ ያረጋግጣል። ምላሽ ሲሰጡ እናሳውቅዎታለን።",
   "booking.review.note": "ለድርጅቱ ማስታወሻ (አማራጭ)",
   "booking.review.held": "ይህን ሰዓት እስከ {time} ይዘንልዎታል።",

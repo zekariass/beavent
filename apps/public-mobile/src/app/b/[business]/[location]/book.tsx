@@ -276,6 +276,10 @@ function Flow({ venue }: { venue: Venue }) {
   // The bar at the foot is short on width: the chosen time reads "December 10 · 9:00 AM" there, not the long date.
   const shortDate = (iso: string) => formatDualDate(iso, prefs, { year: false });
   const requiresApproval = hold?.booking.policy.requiresApproval ?? venue.policy.requiresApproval;
+  // A time booked inside the free-cancellation window has no free cancellation: say so instead of a date in the past.
+  const freeCancellationOpen = hold
+    ? Date.parse(hold.booking.policy.freeCancellationUntil) > Date.now()
+    : true;
   // A deposit (or full payment) is paid on the provider's page right after booking; the label says so.
   const bookLabel = hold?.payment
     ? hold.payment.atVenueMinor > 0
@@ -751,21 +755,30 @@ function Flow({ venue }: { venue: Venue }) {
                   <Text role="title1" accessibilityRole="header">
                     {t("booking.review.cancellation")}
                   </Text>
-                  <View style={{ flexDirection: "row", gap: space[2], alignItems: "center" }}>
-                    <Icon name="success" tone="success" />
-                    <Text role="body" style={{ flex: 1 }}>
-                      {t("booking.review.freeUntil", {
-                        time: `${dateText(hold.booking.policy.freeCancellationUntil).primary}, ${
-                          timeText(hold.booking.policy.freeCancellationUntil).primary
-                        }`,
-                      })}
-                    </Text>
-                  </View>
+                  {freeCancellationOpen ? (
+                    <View style={{ flexDirection: "row", gap: space[2], alignItems: "center" }}>
+                      <Icon name="success" tone="success" />
+                      <Text role="body" style={{ flex: 1 }}>
+                        {t("booking.review.freeUntil", {
+                          time: `${dateText(hold.booking.policy.freeCancellationUntil).primary}, ${
+                            timeText(hold.booking.policy.freeCancellationUntil).primary
+                          }`,
+                        })}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Text role="body">{t("booking.review.freeEnded")}</Text>
+                  )}
                   {hold.booking.policy.lateCancelFeePercent ? (
                     <Text role="bodySmall" tone="muted">
-                      {t("booking.review.lateFee", {
-                        percent: hold.booking.policy.lateCancelFeePercent,
-                      })}
+                      {t(
+                        freeCancellationOpen
+                          ? "booking.review.lateFee"
+                          : "booking.review.lateFeeNow",
+                        {
+                          percent: hold.booking.policy.lateCancelFeePercent,
+                        },
+                      )}
                     </Text>
                   ) : null}
                 </>

@@ -663,19 +663,24 @@ export function BookingFlow({
                 ) : null}
                 {hold.booking.policy.cancellationWindowMinutes > 0 ? (
                   <li>
-                    {t("booking.review.freeUntil", {
-                      time: `${dateText(hold.booking.policy.freeCancellationUntil).primary}, ${
-                        timeText(hold.booking.policy.freeCancellationUntil).primary
-                      }`,
-                    })}
+                    {Date.parse(hold.booking.policy.freeCancellationUntil) > Date.now()
+                      ? t("booking.review.freeUntil", {
+                          time: `${dateText(hold.booking.policy.freeCancellationUntil).primary}, ${
+                            timeText(hold.booking.policy.freeCancellationUntil).primary
+                          }`,
+                        })
+                      : t("booking.review.freeEnded")}
                   </li>
                 ) : null}
                 {hold.booking.policy.cancellationWindowMinutes > 0 &&
                 hold.booking.policy.lateCancelFeePercent ? (
                   <li>
-                    {t("booking.review.lateFee", {
-                      percent: hold.booking.policy.lateCancelFeePercent,
-                    })}
+                    {t(
+                      Date.parse(hold.booking.policy.freeCancellationUntil) > Date.now()
+                        ? "booking.review.lateFee"
+                        : "booking.review.lateFeeNow",
+                      { percent: hold.booking.policy.lateCancelFeePercent },
+                    )}
                   </li>
                 ) : null}
                 {requiresApproval ? <li>{t("booking.review.request")}</li> : null}

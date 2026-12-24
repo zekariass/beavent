@@ -256,9 +256,11 @@ export default async function AppointmentPage({
 
             {!finished && a.booking.policy.cancellationWindowMinutes > 0 ? (
               <p className="bv-type-label text-fg">
-                {t("booking.review.freeUntil", {
-                  time: `${formatDualDate(free, prefs, { weekday: true }).primary}, ${formatDualTime(free, prefs).primary}`,
-                })}
+                {Date.parse(free) > Date.now()
+                  ? t("booking.review.freeUntil", {
+                      time: `${formatDualDate(free, prefs, { weekday: true }).primary}, ${formatDualTime(free, prefs).primary}`,
+                    })
+                  : t("booking.review.freeEnded")}
               </p>
             ) : null}
           </div>
