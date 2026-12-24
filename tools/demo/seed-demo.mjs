@@ -9,6 +9,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertSafeTarget, config } from "../loadtest/lib/env.mjs";
 import { api, signIn, stepUp } from "../loadtest/lib/api.mjs";
+import { addGallery, setOrgCover } from "../loadtest/lib/photos.mjs";
 import {
   DEFAULT_PLACE,
   listOnMarketplace,
@@ -59,6 +60,81 @@ const OWNERS = [
   ],
 ];
 const VENDOR = ["Lalibela Catering", "+251911000104"];
+
+// Demo photos (tools/demo/photos, credits in CREDITS.md): a cover and a gallery for each business and the vendor, a cover
+// for each event. Every picture has alt text in both languages. Demo only: see ../demo/README.md.
+const photo = (name) => resolve(REPO, "tools/demo/photos", `${name}.jpg`);
+const ALT = {
+  "beauty-updo": {
+    en: "A braided updo seen from behind in a salon",
+    am: "በሳሎን ውስጥ ከኋላ የሚታይ የተጠለፈ ጸጉር",
+  },
+  "beauty-henna": { en: "Hands decorated with henna", am: "በሂና የተጌጡ እጆች" },
+  "beauty-salon-cut": {
+    en: "A stylist trimming a customer's hair in the salon",
+    am: "ጸጉር አስተካካይ በሳሎን ውስጥ የደንበኛን ጸጉር ሲያስተካክል",
+  },
+  "beauty-barber-fade": {
+    en: "A barber styling a customer's hair",
+    am: "ጸጉር አስተካካይ የደንበኛን ጸጉር ሲያበጅ",
+  },
+  "beauty-barber-beard": {
+    en: "A barber trimming a customer's beard",
+    am: "ጸጉር አስተካካይ የደንበኛን ጢም ሲያስተካክል",
+  },
+  "beauty-spa-beach": {
+    en: "Massage beds under white drapes by the sea",
+    am: "በባሕር ዳር በነጭ መጋረጃ የተሸፈኑ የማሳጅ አልጋዎች",
+  },
+  "beauty-oils": {
+    en: "Bottles of jasmine oil beside roses",
+    am: "ከጽጌረዳ አጠገብ የጃስሚን ዘይት ጠርሙሶች",
+  },
+  "beauty-salon-interior": {
+    en: "Hair-washing chairs and basins in the salon",
+    am: "በሳሎኑ ውስጥ ጸጉር መታጠቢያ ወንበሮች እና ገንዳዎች",
+  },
+  "event-jazz-band": {
+    en: "A jazz band playing on stage",
+    am: "የጃዝ ሙዚቃ ቡድን መድረክ ላይ ሲጫወት",
+  },
+  "event-conference-hall": {
+    en: "A hall full of people at a community meeting",
+    am: "በማኅበረሰብ ስብሰባ ላይ ሰዎች የሞሉበት አዳራሽ",
+  },
+  "event-stage-lights": {
+    en: "A crowd in front of a lit stage at night",
+    am: "ማታ በብርሃን ከተሞላ መድረክ ፊት የተሰበሰበ ሕዝብ",
+  },
+  "vendor-catering-buffet": {
+    en: "A catering buffet with hot dishes being served",
+    am: "ትኩስ ምግብ የሚቀርብበት የምግብ አገልግሎት ቡፌ",
+  },
+  "vendor-catering-skewers": {
+    en: "Skewers of meat and vegetables ready for the grill",
+    am: "ለጥብስ የተዘጋጀ በዘንግ የተሰካ ሥጋ እና አትክልት",
+  },
+};
+const withAlt = (name) => [photo(name), ALT[name]];
+const BUSINESS_PHOTOS = {
+  "Habesha Braids": { cover: "beauty-updo", gallery: ["beauty-henna", "beauty-salon-cut"] },
+  "Meskel Barbers": { cover: "beauty-barber-fade", gallery: ["beauty-barber-beard"] },
+  "Zen Spa Addis": {
+    cover: "beauty-spa-beach",
+    gallery: ["beauty-oils", "beauty-salon-interior"],
+  },
+};
+const VENDOR_PHOTOS = {
+  cover: "vendor-catering-buffet",
+  gallery: ["vendor-catering-skewers"],
+};
+const eventCover = (name) => ({ path: photo(name), alt: ALT[name] });
+
+/** A cover and a gallery for an organization. Do it before it is listed, so the marketplace listing carries the cover. */
+async function addPhotos({ orgId, token }, { cover, gallery }) {
+  await setOrgCover(orgId, token, photo(cover));
+  await addGallery(orgId, token, gallery.map(withAlt));
+}
 const CUSTOMER = "+251911000201";
 const STAFF = "+251911000301";
 
@@ -163,6 +239,7 @@ const admin = await staffToken();
 const businesses = [];
 for (const [name, phone, place] of OWNERS) {
   const business = await seedBusiness(name, phone, { place });
+  await addPhotos(business, BUSINESS_PHOTOS[name]);
   await listOnMarketplace(business, admin);
   readyForPayments(business.orgId); // verified, so its events publish without waiting for review
   businesses.push({ ...business, name, phone });
@@ -183,17 +260,17 @@ const events = [
         maxPerOrder: 2,
       },
     ],
-    { organizer: habesha },
+    { organizer: habesha, cover: eventCover("event-jazz-band") },
   ),
   await seedEvent(
     "Free Community Meetup",
     [{ name: "Entry", pricing: "FREE", quantity: 100, maxPerOrder: 4 }],
-    { organizer: habesha },
+    { organizer: habesha, cover: eventCover("event-conference-hall") },
   ),
   await seedEvent(
     "Last Seats Comedy Show",
     [{ name: "General", pricing: "PAID", priceMinor: 30_000, quantity: 3, maxPerOrder: 2 }],
-    { organizer: meskel },
+    { organizer: meskel, cover: eventCover("event-stage-lights") },
   ),
 ];
 for (const event of events)
@@ -208,6 +285,7 @@ console.log("customer", CUSTOMER);
 // An event vendor (docs/11) with packages and the whole life of a request: one waiting for its quote, one quoted, and one
 // accepted with the deposit paid on the payment stub (a confirmed booking). The customer is Selam, signed in above.
 const vendor = await seedVendor(...VENDOR);
+await addPhotos(vendor, VENDOR_PHOTOS);
 await listOnMarketplace(vendor, admin);
 readyForPayments(vendor.orgId);
 console.log("vendor", VENDOR[0], VENDOR[1]);
