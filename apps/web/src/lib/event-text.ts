@@ -1,4 +1,5 @@
-import type { MessageKey } from "@beavent/i18n";
+import type { Language, MessageKey } from "@beavent/i18n";
+import { pick, type SearchItem } from "@beavent/venue";
 
 /** The event's text in the reader's language, else the one it was written in, else any. (Safe in client code.) */
 export function eventText<T>(
@@ -21,3 +22,7 @@ export function eventKindKey(kind: string): MessageKey {
     ? (`portal.events.kind.${kind}` as MessageKey)
     : "portal.events.kind.other";
 }
+
+/** The title of a search row in the reader's language (an event's translations, like its page), else the source title. */
+export const searchTitle = (item: SearchItem, language: Language): string =>
+  pick(item.titleI18n, language) || item.title;
