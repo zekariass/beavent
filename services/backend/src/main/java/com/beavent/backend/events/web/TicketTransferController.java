@@ -2,6 +2,7 @@ package com.beavent.backend.events.web;
 
 import com.beavent.backend.events.TicketCredentials;
 import com.beavent.backend.events.TicketTransfers;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.RateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -44,7 +45,10 @@ class TicketTransferController {
     private final TicketTransfers transfers;
     private final RateLimiter rateLimiter;
 
-    TicketTransferController(TicketTransfers transfers, RateLimiter rateLimiter) {
+    private final Limits limits;
+
+    TicketTransferController(TicketTransfers transfers, RateLimiter rateLimiter, Limits limits) {
+        this.limits = limits;
         this.transfers = transfers;
         this.rateLimiter = rateLimiter;
     }
@@ -80,7 +84,10 @@ class TicketTransferController {
             @RequestHeader(EventCheckoutController.ORDER_KEY_HEADER) String key,
             @Valid @RequestBody OfferBody body,
             HttpServletRequest request) {
-        rateLimiter.hit("guest-order-key:ip:" + request.getRemoteAddr(), 120, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "guest-order-key:ip:" + request.getRemoteAddr(),
+                limits.events().guestOrderKeysPerIpPerMinute(),
+                Duration.ofMinutes(1));
         return sent(transfers.offerAsGuest(orderId, key, ticketId, to(body), body.language()));
     }
 
@@ -95,7 +102,10 @@ class TicketTransferController {
             @PathVariable UUID transferId,
             @RequestHeader(EventCheckoutController.ORDER_KEY_HEADER) String key,
             HttpServletRequest request) {
-        rateLimiter.hit("guest-order-key:ip:" + request.getRemoteAddr(), 120, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "guest-order-key:ip:" + request.getRemoteAddr(),
+                limits.events().guestOrderKeysPerIpPerMinute(),
+                Duration.ofMinutes(1));
         return noStore(HttpStatus.OK, transfers.cancelAsGuest(orderId, key, transferId));
     }
 

@@ -1,0 +1,26 @@
+import type { Catalogue } from "./en.ts";
+
+// Consumer app gaps (lane consumer-app). Copy to be reviewed by a native-speaking editor before launch.
+export const consumerAppAm: Catalogue = {
+  "event.refund.postponedOpen": "ቀኑ ተዛውሯል። መምጣት ካልቻሉ እስከ {time} ድረስ ገንዘብዎ እንዲመለስ መጠየቅ ይችላሉ።",
+
+  "calendar.add.title": "ወደ ቀን መቁጠሪያ ያክሉ",
+  "calendar.add.file": "የቀን መቁጠሪያ ፋይል",
+  "calendar.add.file.hint": "በስልክዎ ባለው የቀን መቁጠሪያ መተግበሪያ ውስጥ ይከፈታል",
+  "calendar.add.google": "ጉግል ካሌንደር",
+
+  "refundRequest.amountInvalid": "መጠኑን ያረጋግጡ፤ ቁጥሮችን ብቻ ይጻፉ፣ ለምሳሌ 250 ወይም 250.50።",
+
+  "giftcards.buy.offline": "ከመስመር ውጭ ነዎት። ከተገናኙ በኋላ እንደገና ይሞክሩ።",
+  "giftcards.buy.deliverNow": "እንደከፈልኩ ወዲያውኑ",
+  "giftcards.buy.opened.title": "ካርዱ እንዲላክ ክፍያውን ይጨርሱ",
+  "giftcards.buy.opened.body": "የክፍያ ገጹ በአሳሽዎ ውስጥ ተከፍቷል። ክፍያውን እንደጨረሱ የ{business} የስጦታ ካርድ ይላካል።",
+  "giftcards.buy.opened.again": "የክፍያ ገጹን እንደገና ክፈት",
+  "giftcards.buy.opened.done": "ጨርሻለሁ",
+
+  "event.map.open": "{name}ን በካርታ መተግበሪያዎ ውስጥ ክፈት",
+
+  "bookings.offline.cached":
+    "ከመስመር ውጭ ነዎት። እነዚህ እስከ {time} ድረስ የነበሩ መጪ ቀጠሮዎችዎ ናቸው። ትኬቶች አሁንም እዚህ ይከፈታሉ።",
+  "saved.lastUpdated": "የመጨረሻ ማሻሻያ፦ {time}።",
+};

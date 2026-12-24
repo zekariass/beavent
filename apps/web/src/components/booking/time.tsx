@@ -83,6 +83,7 @@ export function DayStrip({
   withTimes,
   onSelect,
   count = 7,
+  until,
 }: {
   from: string;
   /** One day, or several (the waitlist chooses up to seven). */
@@ -91,6 +92,8 @@ export function DayStrip({
   withTimes: Set<string> | null;
   onSelect: (date: string) => void;
   count?: number;
+  /** The last date that can be booked (the answer's `bookableUntil`); later days are shown but cannot be chosen. */
+  until?: string;
 }) {
   const lang = calendarLanguage(language);
   const ethiopianFirst = defaultDisplayPreferences(lang).calendar === "ETHIOPIAN";
@@ -108,17 +111,21 @@ export function DayStrip({
         }).format(Date.UTC(y, m - 1, d));
         const ethiopian = `${ETHIOPIAN_MONTHS[lang][eth.month - 1]} ${eth.day}`;
         const isSelected = typeof selected === "string" ? date === selected : selected.has(date);
-        const empty = withTimes != null && !withTimes.has(date);
+        const beyond = until !== undefined && date > until;
+        const empty = beyond || (withTimes != null && !withTimes.has(date));
         return (
           <button
             type="button"
             key={date}
             aria-pressed={isSelected}
+            disabled={beyond}
             onClick={() => onSelect(date)}
             className={`flex min-h-16 min-w-20 shrink-0 flex-col items-center justify-center rounded-md border px-2 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
               isSelected
                 ? "border-primary bg-primary text-on-primary"
-                : "border-border bg-surface-raised hover:border-primary"
+                : beyond
+                  ? "border-border bg-surface-raised"
+                  : "border-border bg-surface-raised hover:border-primary"
             }`}
           >
             <span

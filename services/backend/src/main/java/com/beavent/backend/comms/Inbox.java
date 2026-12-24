@@ -15,7 +15,9 @@ public interface Inbox {
      * Where an item leads. {@code type} is one of {@code APPOINTMENT} (a booking of the person's, {@code id}),
      * {@code WAITLIST} (a waitlist offer, {@code id}), {@code REVIEWS} (the person's reviews),
      * {@code BUSINESS_APPOINTMENT} (a booking in a business's calendar: {@code orgId} and {@code id}),
-     * {@code BUSINESS_REVIEWS} ({@code orgId}) or {@code BUSINESS_PAYOUTS} ({@code orgId}).
+     * {@code BUSINESS_REVIEWS} ({@code orgId}), {@code BUSINESS_PAYOUTS} ({@code orgId}), {@code TICKET} (a ticket's
+     * pass, {@code id}), {@code EVENT_ORDER} (an order of tickets, {@code id}) or {@code TICKET_OFFER} (a ticket
+     * offered to the person, {@code id} is the transfer); and the event-service types of the contract.
      */
     record Target(String type, UUID id, UUID orgId) {}
 

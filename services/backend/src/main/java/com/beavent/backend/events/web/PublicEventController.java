@@ -5,6 +5,7 @@ import com.beavent.backend.events.Extras;
 import com.beavent.backend.events.Questions;
 import com.beavent.backend.events.Tickets;
 import com.beavent.backend.platform.ApiException;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.PublicEndpoints;
 import com.beavent.backend.platform.RateLimiter;
@@ -38,8 +39,16 @@ class PublicEventController {
     private final Extras extras;
     private final RateLimiter rateLimiter;
 
+    private final Limits limits;
+
     PublicEventController(
-            EventPages pages, Tickets tickets, Questions questions, Extras extras, RateLimiter rateLimiter) {
+            EventPages pages,
+            Tickets tickets,
+            Questions questions,
+            Extras extras,
+            RateLimiter rateLimiter,
+            Limits limits) {
+        this.limits = limits;
         this.pages = pages;
         this.tickets = tickets;
         this.questions = questions;
@@ -50,7 +59,8 @@ class PublicEventController {
     @GetMapping("/v1/public/events/{organizerSlug}/{eventSlug}")
     ResponseEntity<EventPages.PublicEvent> event(
             @PathVariable String organizerSlug, @PathVariable String eventSlug, HttpServletRequest request) {
-        rateLimiter.hit("event:ip:" + request.getRemoteAddr(), 240, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "event:ip:" + request.getRemoteAddr(), limits.pages().eventPerIpPerMinute(), Duration.ofMinutes(1));
         EventPages.PublicEvent event = pages.page(organizerSlug, eventSlug)
                 .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "There is no such event."));
         return ResponseEntity.ok().cacheControl(CACHE).body(event);
@@ -63,12 +73,19 @@ class PublicEventController {
             @RequestParam(required = false) UUID occurrenceId,
             @RequestHeader(value = ACCESS_CODE_HEADER, required = false) String accessCode,
             HttpServletRequest request) {
-        rateLimiter.hit("event:ip:" + request.getRemoteAddr(), 240, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "event:ip:" + request.getRemoteAddr(), limits.pages().eventPerIpPerMinute(), Duration.ofMinutes(1));
         boolean typed = accessCode != null && !accessCode.isBlank();
         if (typed) {
             // Someone guessing codes learns nothing from a wrong one, and gets few tries.
-            rateLimiter.hit("access-code:ip:" + request.getRemoteAddr(), 30, Duration.ofMinutes(10));
-            rateLimiter.hit("access-code:event:" + organizerSlug + "/" + eventSlug, 600, Duration.ofHours(1));
+            rateLimiter.hit(
+                    "access-code:ip:" + request.getRemoteAddr(),
+                    limits.events().accessCodesPerIpPer10Minutes(),
+                    Duration.ofMinutes(10));
+            rateLimiter.hit(
+                    "access-code:event:" + organizerSlug + "/" + eventSlug,
+                    limits.events().accessCodesPerEventPerHour(),
+                    Duration.ofHours(1));
         }
         Tickets.TicketOptions options = tickets.options(
                         organizerSlug, eventSlug, occurrenceId, Instant.now(), typed ? accessCode : null)
@@ -89,7 +106,8 @@ class PublicEventController {
             @PathVariable String eventSlug,
             @RequestParam(required = false) UUID occurrenceId,
             HttpServletRequest request) {
-        rateLimiter.hit("event:ip:" + request.getRemoteAddr(), 240, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "event:ip:" + request.getRemoteAddr(), limits.pages().eventPerIpPerMinute(), Duration.ofMinutes(1));
         Extras.Offers offers = extras.offers(organizerSlug, eventSlug, occurrenceId, Instant.now())
                 .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "There is no such event or date."));
         return ResponseEntity.ok()
@@ -103,7 +121,8 @@ class PublicEventController {
     @GetMapping("/v1/public/events/{organizerSlug}/{eventSlug}/questions")
     ResponseEntity<QuestionList> questions(
             @PathVariable String organizerSlug, @PathVariable String eventSlug, HttpServletRequest request) {
-        rateLimiter.hit("event:ip:" + request.getRemoteAddr(), 240, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "event:ip:" + request.getRemoteAddr(), limits.pages().eventPerIpPerMinute(), Duration.ofMinutes(1));
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.maxAge(Duration.ofSeconds(10)).cachePublic())
                 .body(new QuestionList(questions.forBuyer(organizerSlug, eventSlug)));

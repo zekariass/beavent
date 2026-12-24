@@ -23,6 +23,7 @@ import { useEventSaving, useSavedList, type SavedList } from "../../hooks/use-sa
 import { useSaved } from "../../hooks/use-saved";
 import { useScope } from "../../hooks/use-scope";
 import { splitSavedEvents } from "../../saved/events";
+import { momentText } from "../../wallet/format.ts";
 
 /**
  * Saved (C-3): Beauty shows the places the person saved, Events the events (soonest first, the ones that are over in a
@@ -30,7 +31,7 @@ import { splitSavedEvents } from "../../saved/events";
  * tab is left. Signed out: why to sign in, and the sign-in.
  */
 export default function SavedScreen() {
-  const { t, signedIn } = useApp();
+  const { t, signedIn, display } = useApp();
   const router = useRouter();
   const [scope, setScope] = useScope();
   const { load, retry } = useSavedList();
@@ -74,7 +75,10 @@ export default function SavedScreen() {
         <>
           {load.stale ? (
             <Banner tone="warning">
-              {t(load.stale === "offline" ? "saved.offline" : "saved.stale")}
+              {[
+                t(load.stale === "offline" ? "saved.offline" : "saved.stale"),
+                t("saved.lastUpdated", { time: momentText(load.at, display) }),
+              ].join(" ")}
             </Banner>
           ) : null}
           {events ? (

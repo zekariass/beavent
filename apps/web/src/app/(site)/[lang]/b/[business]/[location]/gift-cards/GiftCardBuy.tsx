@@ -1,5 +1,6 @@
 "use client";
 
+import { minorFromInput } from "@beavent/money";
 import { createTranslator, type Language } from "@beavent/i18n";
 import type { Schemas } from "@beavent/api-client";
 import { price } from "@beavent/venue";
@@ -14,8 +15,8 @@ const primary =
 
 /** Birr as typed ("500", "1,000.50") to minor units, or null. */
 function toMinor(value: string): number | null {
-  const n = Number(value.replace(/,/g, "").trim());
-  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
+  const amount = minorFromInput(value);
+  return amount !== null && amount > 0 ? amount : null;
 }
 
 /**

@@ -11,6 +11,7 @@ import {
   withParams,
 } from "@/components/ops/ui";
 import { adminPath } from "@/lib/admin-path";
+import { adminT } from "@/lib/ops/language";
 import { publicApi, staffApi, unwrap } from "@/lib/ops/session";
 import { StatusForm, VenueForm, type AreaOption } from "./VenueForms";
 
@@ -44,6 +45,7 @@ async function loadAreas(markets: { code: string; countryCode: string }[]) {
 }
 
 export default async function VenuesPage({ searchParams }: PageProps<"/ops-console/venues">) {
+  const { t } = await adminT();
   const { q, status, cursor } = (await searchParams) as {
     q?: string;
     status?: string;
@@ -55,8 +57,8 @@ export default async function VenuesPage({ searchParams }: PageProps<"/ops-conso
   if (!me.permissions.includes(PERMISSION)) {
     return (
       <>
-        <PageTitle title="Shared venues" />
-        <Empty>Your staff role does not manage venues ({PERMISSION}).</Empty>
+        <PageTitle title={t("admin.nav.venues")} />
+        <Empty>{t("admin.venues.noAccess", { permission: PERMISSION })}</Empty>
       </>
     );
   }
@@ -84,27 +86,40 @@ export default async function VenuesPage({ searchParams }: PageProps<"/ops-conso
   );
   return (
     <>
-      <PageTitle
-        title="Shared venues"
-        subtitle="Places many organizers can pick for their events. Events keep a link to the venue, so a correction shows on every event held there; archiving only takes it off the picker."
-      />
+      <PageTitle title={t("admin.nav.venues")} subtitle={t("admin.venues.subtitle")} />
       <details className="mb-6 rounded-xl border border-border bg-surface-raised p-6">
-        <summary className="bv-type-label-strong cursor-pointer text-primary">Add a venue</summary>
+        <summary className="bv-type-label-strong cursor-pointer text-primary">
+          {t("admin.venues.add")}
+        </summary>
         <div className="mt-4">
           <VenueForm markets={codes} areas={areas} />
         </div>
       </details>
       <nav className="mb-6 flex flex-wrap gap-1 border-b border-border">
-        {tab("Active")}
-        {tab("Archived", "ARCHIVED")}
+        {tab(t("admin.venues.tab.active"))}
+        {tab(t("admin.venues.tab.archived"), "ARCHIVED")}
       </nav>
-      <SearchForm name="q" value={q} placeholder="Name, landmark, city or address" />
+      <SearchForm name="q" value={q} placeholder={t("admin.venues.search")} />
       {venues.items.length === 0 ? (
         <Empty>
-          {q ? "No venue matches." : archived ? "No archived venues." : "No venues yet."}
+          {q
+            ? t("admin.venues.noMatch")
+            : archived
+              ? t("admin.venues.noArchived")
+              : t("admin.venues.none")}
         </Empty>
       ) : (
-        <Table head={["Venue", "Where", "Capacity", "Market", "Live events", "Status", ""]}>
+        <Table
+          head={[
+            t("admin.venues.col.venue"),
+            t("admin.venues.col.where"),
+            t("admin.venues.col.capacity"),
+            t("admin.col.market"),
+            t("admin.venues.col.live"),
+            t("admin.col.status"),
+            "",
+          ]}
+        >
           {venues.items.map((v) => (
             <tr key={v.id}>
               <Cell>
@@ -130,7 +145,7 @@ export default async function VenuesPage({ searchParams }: PageProps<"/ops-conso
               <Cell>
                 <details>
                   <summary className="bv-type-label-strong cursor-pointer text-primary">
-                    {archived ? "Restore" : "Edit"}
+                    {archived ? t("admin.venues.restore") : t("admin.venues.edit")}
                   </summary>
                   <div className="mt-3 flex flex-col gap-6">
                     {archived ? (

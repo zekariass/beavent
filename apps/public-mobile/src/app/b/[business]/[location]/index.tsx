@@ -45,6 +45,7 @@ import { formatDuration } from "@beavent/i18n";
 import { RatingLine } from "../../../../components/reviews/rating-line";
 import { ReviewsSection } from "../../../../components/reviews/reviews-section";
 import { useFollowing } from "../../../../hooks/use-following";
+import { useGiftCardOffer } from "../../../../hooks/use-gift-card-offer";
 import { useSaved } from "../../../../hooks/use-saved";
 
 type Load =
@@ -124,6 +125,7 @@ function VenueContent({ venue }: { venue: Venue }) {
   const { width } = useWindowDimensions();
   const saved = useSaved();
   const following = useFollowing();
+  const giftCards = useGiftCardOffer(venue.locationId);
   const status = openStatus(venue, new Date());
   const until = status.until ? dualClock(status.until, language) : null;
   const [photoIndex, setPhotoIndex] = useState(0);
@@ -200,7 +202,7 @@ function VenueContent({ venue }: { venue: Venue }) {
               <Image
                 source={{ uri: photo.variants.w960 ?? photo.url }}
                 accessibilityLabel={
-                  photo.alt[language] ??
+                  pick(photo.alt, language) ||
                   t("venue.photoAlt", {
                     n: photoIndex + 1,
                     total: venue.gallery.length,
@@ -272,11 +274,14 @@ function VenueContent({ venue }: { venue: Venue }) {
                   <Pressable
                     key={g.url}
                     accessibilityRole="button"
-                    accessibilityLabel={t("venue.photoAlt", {
-                      n: i + 1,
-                      total: venue.gallery.length,
-                      name: venue.businessName,
-                    })}
+                    accessibilityLabel={
+                      pick(g.alt, language) ||
+                      t("venue.photoAlt", {
+                        n: i + 1,
+                        total: venue.gallery.length,
+                        name: venue.businessName,
+                      })
+                    }
                     accessibilityState={{ selected: i === photoIndex }}
                     onPress={() => setPhotoIndex(i)}
                     style={{ opacity: i === photoIndex ? 1 : 0.7 }}
@@ -433,6 +438,17 @@ function VenueContent({ venue }: { venue: Venue }) {
                 )}
               </Section>
             </View>
+
+            {giftCards ? (
+              <Button
+                flush
+                variant="tertiary"
+                label={t("giftcards.buy.link")}
+                onPress={() =>
+                  router.push(`/b/${venue.businessSlug}/${venue.locationSlug}/gift-cards`)
+                }
+              />
+            ) : null}
 
             {venue.team.length > 0 ? (
               <View {...mark("team")}>

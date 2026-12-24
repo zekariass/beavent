@@ -1,16 +1,12 @@
-import {
-  Cell,
-  Empty,
-  NextPage,
-  PageTitle,
-  Table,
-  formatInstant,
-  withParams,
-} from "@/components/ops/ui";
+import { Cell, Empty, NextPage, PageTitle, Table, withParams } from "@/components/ops/ui";
+import { Stamp } from "@/components/ops/Stamp";
+import { codeText } from "@/lib/ops/format";
+import { adminT } from "@/lib/ops/language";
 import { staffApi, unwrap } from "@/lib/ops/session";
 import { adminPath } from "@/lib/admin-path";
 
 export default async function AuditPage({ searchParams }: PageProps<"/ops-console/audit">) {
+  const { language, t } = await adminT();
   const { orgId, action, cursor } = (await searchParams) as {
     orgId?: string;
     action?: string;
@@ -23,33 +19,44 @@ export default async function AuditPage({ searchParams }: PageProps<"/ops-consol
   );
   return (
     <>
-      <PageTitle title="Audit log" subtitle="Who changed what, when and why. Newest first." />
+      <PageTitle title={t("admin.nav.audit")} subtitle={t("admin.auditLog.subtitle")} />
       <form className="mb-4 flex flex-wrap gap-2">
         <input
           name="orgId"
           defaultValue={orgId}
-          placeholder="Organization id"
+          placeholder={t("admin.auditLog.orgPlaceholder")}
           className="bv-type-body min-h-12 w-80 max-w-full rounded-lg border border-border-strong bg-surface-raised px-4 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary"
         />
         <input
           name="action"
           defaultValue={action}
-          placeholder="Action, e.g. verification_case.approve"
+          placeholder={t("admin.auditLog.actionPlaceholder")}
           className="bv-type-body min-h-12 w-80 max-w-full rounded-lg border border-border-strong bg-surface-raised px-4 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary"
         />
         <button className="inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90">
-          Filter
+          {t("admin.auditLog.filter")}
         </button>
       </form>
       {result.items.length === 0 ? (
-        <Empty>No entries.</Empty>
+        <Empty>{t("admin.auditLog.none")}</Empty>
       ) : (
-        <Table head={["When", "Actor", "Action", "Target", "Change", "Reason"]}>
+        <Table
+          head={[
+            t("admin.col.when"),
+            t("admin.col.actor"),
+            t("admin.col.action"),
+            t("admin.col.target"),
+            t("admin.col.change"),
+            t("admin.col.reason"),
+          ]}
+        >
           {result.items.map((a) => (
             <tr key={a.id}>
-              <Cell>{formatInstant(a.occurredAt)}</Cell>
               <Cell>
-                {a.actorKind}
+                <Stamp value={a.occurredAt} language={language} />
+              </Cell>
+              <Cell>
+                {codeText(t, "actor", a.actorKind)}
                 <p className="bv-type-caption text-fg-muted">{a.actorUserId ?? ""}</p>
               </Cell>
               <Cell>

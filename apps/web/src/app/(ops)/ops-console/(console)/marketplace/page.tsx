@@ -1,29 +1,19 @@
 import Link from "next/link";
-import {
-  Badge,
-  Empty,
-  NextPage,
-  PageTitle,
-  formatInstant,
-  tabClass,
-  withParams,
-} from "@/components/ops/ui";
+import { Badge, Empty, NextPage, PageTitle, tabClass, withParams } from "@/components/ops/ui";
 import { adminPath } from "@/lib/admin-path";
+import { stampText, statusText } from "@/lib/ops/format";
+import { adminT } from "@/lib/ops/language";
 import { staffApi, unwrap } from "@/lib/ops/session";
 import { DecisionForm } from "./DecisionForm";
 
-const statuses = [
-  ["PENDING_REVIEW", "Waiting"],
-  ["LISTED", "Listed"],
-  ["DELISTED", "Taken off"],
-  ["HIDDEN", "Not listed"],
-] as const;
+const statuses = ["PENDING_REVIEW", "LISTED", "DELISTED", "HIDDEN"] as const;
 
 export default async function MarketplacePage({
   searchParams,
 }: PageProps<"/ops-console/marketplace">) {
+  const { language, t } = await adminT();
   const { status, cursor } = (await searchParams) as { status?: string; cursor?: string };
-  const current = statuses.find(([s]) => s === status)?.[0] ?? "PENDING_REVIEW";
+  const current = statuses.find((s) => s === status) ?? "PENDING_REVIEW";
   const api = await staffApi();
   const [queue, me] = await Promise.all([
     api.GET("/v1/admin/marketplace-listings", { params: { query: { status: current, cursor } } }),
@@ -33,23 +23,20 @@ export default async function MarketplacePage({
   const canDecide = unwrap(me).permissions.includes("admin.marketplace.review");
   return (
     <>
-      <PageTitle
-        title="Marketplace"
-        subtitle="Which businesses people can find in search. Listing a business makes it findable at once; it keeps its own booking link either way."
-      />
+      <PageTitle title={t("admin.market.title")} subtitle={t("admin.market.subtitle")} />
       <nav className="mb-6 flex flex-wrap gap-1 border-b border-border">
-        {statuses.map(([s, label]) => (
+        {statuses.map((s) => (
           <Link
             key={s}
             href={withParams(adminPath("/marketplace"), { status: s })}
             className={tabClass(current === s)}
           >
-            {label}
+            {t(`admin.market.tab.${s}`)}
           </Link>
         ))}
       </nav>
       {listings.items.length === 0 ? (
-        <Empty>Nothing here.</Empty>
+        <Empty>{t("admin.empty.nothing")}</Empty>
       ) : (
         <ul className="flex flex-col gap-4">
           {listings.items.map((l) => (
@@ -66,12 +53,19 @@ export default async function MarketplacePage({
                 <Badge status={l.status} />
               </div>
               <p className="bv-type-body text-fg-muted">
-                Business: <Badge status={l.organizationStatus} /> · {l.locations}{" "}
-                {l.locations === 1 ? "location" : "locations"} · {l.marketCode} · {l.services}{" "}
-                services people can book online
-                {l.changedAt ? ` · Changed ${formatInstant(l.changedAt)}` : ""}
+                {t("admin.market.line", {
+                  status: statusText(t, l.organizationStatus),
+                  locations: l.locations,
+                  market: l.marketCode,
+                  services: l.services,
+                })}
+                {l.changedAt
+                  ? t("admin.market.changed", { when: stampText(l.changedAt, language) })
+                  : ""}
               </p>
-              {l.note && <p className="bv-type-body">Last reason: {l.note}</p>}
+              {l.note && (
+                <p className="bv-type-body">{t("admin.market.lastReason", { reason: l.note })}</p>
+              )}
               {canDecide && <DecisionForm orgId={l.orgId} status={l.status} />}
             </li>
           ))}

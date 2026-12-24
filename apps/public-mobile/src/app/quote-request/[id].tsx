@@ -1,4 +1,4 @@
-import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
+import { formatDualDate } from "@beavent/calendar";
 import {
   Banner,
   BottomSheet,
@@ -16,7 +16,6 @@ import {
   useToast,
 } from "@beavent/native";
 import { layout, space } from "@beavent/ui";
-import { calendarLanguage } from "@beavent/venue";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Linking, View } from "react-native";
@@ -44,7 +43,7 @@ import {
  */
 export default function CompareQuotesScreen() {
   const { id, quote: wanted } = useLocalSearchParams<{ id: string; quote?: string }>();
-  const { t, language, signedIn, api } = useApp();
+  const { t, language, signedIn, api, display } = useApp();
   const router = useRouter();
   const toast = useToast();
   const { state, reload, set } = useResource(
@@ -99,7 +98,7 @@ export default function CompareQuotesScreen() {
   const others = rows.filter((r) => r.state !== "new");
   const selected = quotes.find((r) => r.vendor.quote?.id === chosen)?.vendor ?? quotes[0]?.vendor;
   const quote = selected?.quote;
-  const prefs = defaultDisplayPreferences(calendarLanguage(language), request.timezone);
+  const prefs = { ...display, timeZone: request.timezone };
   const day = (instant: string) =>
     formatDualDate(instant, prefs, { weekday: true, year: false }).primary;
   const open = request.status === "OPEN";

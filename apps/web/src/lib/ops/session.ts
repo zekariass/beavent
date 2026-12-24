@@ -1,5 +1,6 @@
 // Server-only: the staff session lives in httpOnly cookies; the browser never sees a token.
 import { createApiClient, isProblem, type ApiClient } from "@beavent/api-client";
+import { problemMessage as problemMessageOf, type Language, type Translate } from "@beavent/i18n";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { adminPath } from "@/lib/admin-path";
@@ -75,7 +76,30 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response: Respons
   throw new Error(detail);
 }
 
-/** Problem detail text for a failed action, for showing in a form. */
-export function problemText(error: unknown, fallback = "Something went wrong."): string {
-  return isProblem(error) ? (error.detail ?? error.title ?? fallback) : fallback;
+/**
+ * What a refused request means, in the console's language: a translated sentence for the API's problem code (the API's
+ * English `detail` is only a last resort; see `problemMessage` of @beavent/i18n). `admin` is the result of `adminT()`.
+ * `fallback` is for an answer that is not a problem at all (a lost connection).
+ */
+export function problemMessage(
+  error: unknown,
+  admin: { language: Language; t: Translate },
+  fallback?: string,
+): string {
+  return problemMessageOf(error, admin.t, { language: admin.language, fallback });
+}
+
+/**
+ * Like `problemMessage` for the calls that check a one-time code: there a 401 means "wrong or expired code" (the
+ * session has not started), and a code with no tries left has its own sentence.
+ */
+export function codeProblemMessage(
+  error: unknown,
+  admin: { language: Language; t: Translate },
+  fallback?: string,
+): string {
+  if (isProblem(error) && error.code === "UNAUTHENTICATED" && error.reason !== "WRONG_CODE_LIMIT") {
+    return fallback ?? admin.t("admin.confirm.wrongCode");
+  }
+  return problemMessage(error, admin, fallback);
 }

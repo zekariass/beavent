@@ -150,7 +150,7 @@ Every module owns one schema and exposes a Java API plus domain events. Modulith
 |---|---|---|---|
 | reference | `ref` | Countries, currencies, languages, admin areas, markets, categories, tax rates, legal documents | `market.updated` |
 | identity | `iam` | Sign-up/in (one-time code to phone or email, Google; Apple on iOS), sessions with rotation, step-up, consents, devices, staff roles | `user.registered`, `user.merged` |
-| tenancy | `tenant` | Organizations, capabilities, legal entities, places, locations, roles, members, invitations, domains | `org.created`, `member.joined` |
+| tenancy | `tenant` | Organizations, capabilities, legal entities, places, locations, roles, members, invitations, domains | `org.created`, `member.joined`, `member.role_changed` |
 | team | `team` | Staff, patterns, shifts, time off, timesheets, compensation, commissions, tips, pay runs | `shift.published` |
 | catalog | `catalog` | Services, stages, prices, add-ons, bundles, resources, products, plan definitions, galleries | `service.changed` |
 | crm | `crm` | Customers, notes, files, treatment records, patch tests, consents, forms | `customer.merged` |
@@ -257,7 +257,7 @@ Capture posts `PAYMENT_CAPTURED` (doc 04 §7). Fees are assessed (`billing.fee_a
 * PII minimisation: raw OTP destinations are stored as HMACs; payout account numbers and provider tokens live in the secret store; KYC files are `SENSITIVE` and served via short-lived, purpose-checked signed URLs with audit.
 * Webhooks: raw-body signature verification, timestamp tolerance, constant-time compare, persisted before processing, deduplicated (`payments.webhook_events`). A browser redirect is never proof of payment.
 * Fraud and abuse: rate limits, bot checks on on-sales and OTP, velocity rules (`trust.fraud_signals`), payout cooling-off after account changes (72 h default), risk tiers controlling payout delay, reserves and pre-event payouts.
-* Privacy rights: access/export/erasure workflows (`platform.data_subject_requests`); erasure anonymises CRM rows (`crm.customers.status = 'ERASED'`) while keeping financial records required by law.
+* Privacy rights: access/export/erasure workflows (`platform.data_subject_requests`, the `privacy` module; [security/data-protection.md](security/data-protection.md)). An account deletion erases personal data, keeps financial records required by law linked to the closed account row, and detaches the business's client card (the business is its controller); a business erases a card itself (`crm.customers.status = 'ERASED'`).
 * Backups: daily full + continuous WAL; quarterly restore drills. Targets: RPO ≤ 5 min, RTO ≤ 1 h.
 
 ## 6. Service levels (initial targets)

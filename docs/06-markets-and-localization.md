@@ -49,7 +49,7 @@ Rule for engineers: **no code branches on country codes.** Behaviour comes from 
 |---|---|---|---|
 | Amharic | `am` | Ge'ez / Ethiopic (`Ethi`) | default, ENABLED |
 | English | `en` | Latin | ENABLED |
-| Afaan Oromo | `om` | Latin (Qubee) | ENABLED |
+| Afaan Oromo | `om` | Latin (Qubee) | **not enabled** (BETA): the seed says ENABLED, but the UI catalogue has 11 keys, so the web serves only `am` and `en` (`apps/web/src/lib/site-languages.ts`); `/om/…` redirects to the same page in a served language. Enable it only after a reviewed translation. |
 | Tigrinya | `ti` | Ge'ez | BETA |
 | Somali | `so` | Latin | BETA |
 | Afar | `aa` | Latin | country language only |

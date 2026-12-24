@@ -5,6 +5,7 @@ import static com.beavent.db.ref.Tables.MARKETS;
 
 import com.beavent.backend.admin.internal.AdminBodies;
 import com.beavent.backend.admin.internal.AuditTrail;
+import com.beavent.backend.admin.internal.CapabilityDesk;
 import com.beavent.backend.admin.internal.Directory;
 import com.beavent.backend.admin.internal.EventReview;
 import com.beavent.backend.admin.internal.FeePolicyDesk;
@@ -15,6 +16,7 @@ import com.beavent.backend.admin.internal.MarketReadiness;
 import com.beavent.backend.admin.internal.MarketplaceReview;
 import com.beavent.backend.admin.internal.PayoutDesk;
 import com.beavent.backend.admin.internal.PayoutReview;
+import com.beavent.backend.admin.internal.PrivacyRequestDesk;
 import com.beavent.backend.admin.internal.ReceivablesDesk;
 import com.beavent.backend.admin.internal.ReconciliationDesk;
 import com.beavent.backend.admin.internal.RefundDesk;
@@ -66,6 +68,8 @@ class AdminController {
     private final MarketLifecycle marketLifecycle;
     private final StaffDesk staffDesk;
     private final SupportContacts supportContacts;
+    private final CapabilityDesk capabilityDesk;
+    private final PrivacyRequestDesk privacyRequests;
     private final DSLContext system;
 
     AdminController(
@@ -89,6 +93,8 @@ class AdminController {
             MarketLifecycle marketLifecycle,
             StaffDesk staffDesk,
             SupportContacts supportContacts,
+            CapabilityDesk capabilityDesk,
+            PrivacyRequestDesk privacyRequests,
             @SystemDb DSLContext system) {
         this.directory = directory;
         this.userDesk = userDesk;
@@ -110,6 +116,8 @@ class AdminController {
         this.marketLifecycle = marketLifecycle;
         this.staffDesk = staffDesk;
         this.supportContacts = supportContacts;
+        this.capabilityDesk = capabilityDesk;
+        this.privacyRequests = privacyRequests;
         this.system = system;
     }
 
@@ -164,6 +172,22 @@ class AdminController {
     @org.springframework.web.bind.annotation.DeleteMapping("/v1/admin/users/{userId}/suspension")
     AdminBodies.AccountAction restoreUser(@PathVariable UUID userId, @Valid @RequestBody AdminBodies.Reason body) {
         return userDesk.restore(StaffAccess.current(), userId, body.reason());
+    }
+
+    @GetMapping("/v1/admin/privacy-requests")
+    AdminBodies.Page<AdminBodies.PrivacyRequestSummary> privacyRequests(
+            @RequestParam(required = false) String kind,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String cursor,
+            @RequestParam(required = false) Integer limit) {
+        return privacyRequests.list(StaffAccess.current(), kind, status, cursor, limit(limit));
+    }
+
+    @PostMapping("/v1/admin/privacy-requests/{requestId}/retry")
+    org.springframework.http.ResponseEntity<Void> retryPrivacyRequest(
+            @PathVariable UUID requestId, @Valid @RequestBody AdminBodies.Reason body) {
+        privacyRequests.retry(StaffAccess.current(), requestId, body.reason());
+        return org.springframework.http.ResponseEntity.noContent().build();
     }
 
     @GetMapping("/v1/admin/verification-cases")
@@ -335,6 +359,12 @@ class AdminController {
     @PostMapping("/v1/admin/orgs/{orgId}/prefunds")
     AdminBodies.Receivable prefund(@PathVariable UUID orgId, @Valid @RequestBody AdminBodies.RecoveryTransfer body) {
         return receivablesDesk.prefund(StaffAccess.current(), orgId, body);
+    }
+
+    @PutMapping("/v1/admin/orgs/{orgId}/capabilities")
+    AdminBodies.OrgCapabilities setCapabilities(
+            @PathVariable UUID orgId, @Valid @RequestBody AdminBodies.OrgCapabilitiesChange body) {
+        return capabilityDesk.set(StaffAccess.current(), orgId, body);
     }
 
     @GetMapping("/v1/admin/support-settings")

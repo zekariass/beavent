@@ -1,9 +1,18 @@
 // Source catalogue: every key exists here. Other languages may lag; missing keys fall back to English.
 // Messages use {name} placeholders and {count, plural, one {…} other {…}} (ICU subset, see ../index.ts).
 import { sitePagesEn } from "./site-pages.en.ts";
+import { teamInvitationsEn } from "./team-invitations.en.ts";
 import { vendorsBusinessEn } from "./vendors-business.en.ts";
 import { consoleAccessEn } from "./console-access.en.ts";
 import { vendorsConsumerEn } from "./vendors-consumer.en.ts";
+import { vendorsWebEn } from "./vendors-web.en.ts";
+import { problemsEn } from "./problems.en.ts";
+import { consoleGapsEn } from "./console-gaps.en.ts";
+import { adminConsoleEn } from "./admin-console.en.ts";
+import { consoleCatalogueEn } from "./console-catalogue.en.ts";
+import { privacyEn } from "./privacy.en.ts";
+import { webPublicEn } from "./web-public.en.ts";
+import { consumerAppEn } from "./consumer-app.en.ts";
 
 export const en = {
   "app.name": "Beavent",
@@ -1988,7 +1997,8 @@ export const en = {
   "door.pair.error.empty": "Type the eight-character code.",
   "door.pair.error.invalid": "That code didn't work. Check it, or ask for a new one.",
   "door.pair.error.limit": "Too many tries. Wait a few minutes and try again.",
-  "door.pair.error.offline": "No connection. This phone needs the internet once to pair.",
+  "door.pair.error.offline":
+    "No connection. This phone needs the internet once to pair: check it and try again with the same code.",
   "door.pair.error.server": "We couldn't reach Beavent. Please try again.",
   "door.ended.revoked": "This phone was removed from the door. Pair it again to keep scanning.",
   "door.ended.expired": "This phone's pairing has ended. Pair it again to keep scanning.",
@@ -3935,7 +3945,16 @@ export const en = {
   ...vendorsBusinessEn,
   ...consoleAccessEn,
   ...vendorsConsumerEn,
+  ...vendorsWebEn,
   ...sitePagesEn,
+  ...privacyEn,
+  ...teamInvitationsEn,
+  ...problemsEn,
+  ...consoleGapsEn,
+  ...adminConsoleEn,
+  ...consoleCatalogueEn,
+  ...webPublicEn,
+  ...consumerAppEn,
 } as const;
 
 export type MessageKey = keyof typeof en;

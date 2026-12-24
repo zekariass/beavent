@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { GuardedState } from "@/components/business/GuardedDialog";
 import { routeLanguage, translator } from "@/lib/i18n";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 import { actingClient, proofFrom, stepUpNeeded } from "@/lib/business/step-up";
 
 // Door devices and staff of one event (W-BC-26). Pairing codes are shown once, in the answer that makes them.
@@ -51,7 +51,7 @@ export async function registerDevice(
       offlineEnabled: form.get("offline") === "on",
     },
   });
-  if (!data) return { error: problemText(error, t("access.error")) };
+  if (!data) return { error: problemMessage(error, language, t("access.error")) };
   revalidatePath(page(language, orgId));
   return {
     code: {
@@ -77,7 +77,7 @@ export async function newPairingCode(
   ).POST("/v1/orgs/{orgId}/events/{eventId}/devices/{deviceId}/pairing-code", {
     params: { path: { orgId, eventId, deviceId } },
   });
-  if (!data) return { error: problemText(error, t("access.error")) };
+  if (!data) return { error: problemMessage(error, language, t("access.error")) };
   revalidatePath(page(language, orgId));
   return {
     code: {
@@ -104,7 +104,7 @@ export async function revokeDevice(
     params: { path: { orgId, eventId, deviceId } },
     body: { reason: text(form, "reason") || undefined },
   });
-  if (!response.ok) return { error: problemText(error, t("access.error")) };
+  if (!response.ok) return { error: problemMessage(error, language, t("access.error")) };
   revalidatePath(page(language, orgId));
   return { done: t("doorStaff.unpair.done") };
 }
@@ -127,7 +127,7 @@ export async function assignStaff(
   });
   if (!response.ok) {
     if (stepUpNeeded(error)) return { stepUp: true };
-    return { error: problemText(error, t("access.error")) };
+    return { error: problemMessage(error, language, t("access.error")) };
   }
   revalidatePath(page(language, orgId));
   return { done: t("doorStaff.staff.add") };
@@ -149,7 +149,7 @@ export async function unassignStaff(
   );
   if (!response.ok) {
     if (stepUpNeeded(error)) return { stepUp: true };
-    return { error: problemText(error, t("access.error")) };
+    return { error: problemMessage(error, language, t("access.error")) };
   }
   revalidatePath(page(language, orgId));
   return { done: t("doorStaff.staff.remove") };

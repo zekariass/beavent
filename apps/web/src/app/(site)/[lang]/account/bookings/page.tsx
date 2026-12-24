@@ -11,6 +11,9 @@ import { signOutCustomer } from "@/lib/customer/actions";
 import { customerApi } from "@/lib/customer/session";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { menuNames } from "@/lib/venue";
+import { BookingRows } from "@/components/vendors/BookingRows";
+import { readBookings } from "@/lib/vendors/data";
+import { isUpcomingBooking } from "@beavent/venue/vendors";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -40,16 +43,32 @@ export default async function BookingsPage({
   const shown = split(result?.data?.items ?? [], past);
   const waitlists =
     signedIn && !past && api ? ((await api.GET("/v1/me/waitlist")).data?.items ?? []) : [];
+  // Event-service bookings sit beside the appointments; a failure to read them leaves the rest of the page alone.
+  const vendorBookings =
+    signedIn && api
+      ? await readBookings(api)
+          .then((all) =>
+            all
+              .filter((b) => isUpcomingBooking(b, Date.now()) !== past)
+              .sort((a, b) =>
+                past ? b.eventOn.localeCompare(a.eventOn) : a.eventOn.localeCompare(b.eventOn),
+              ),
+          )
+          .catch(() => [])
+      : [];
   const names = await menuNames(
     shown.flatMap((a) => (a.place ? [a.place] : [])),
     language,
   );
 
-  const days = new Map<string, Schemas["MyAppointment"][]>();
+  // Days are grouped by the date in the reader's first calendar and named in both (DD7).
+  const days = new Map<string, { secondary: string; items: Schemas["MyAppointment"][] }>();
   for (const a of shown) {
     const prefs = defaultDisplayPreferences(calendarLanguage(language), a.timezone);
-    const key = formatDualDate(a.start, prefs, { weekday: true }).primary;
-    days.set(key, [...(days.get(key) ?? []), a]);
+    const date = formatDualDate(a.start, prefs, { weekday: true });
+    const group = days.get(date.primary) ?? { secondary: date.secondary, items: [] };
+    group.items.push(a);
+    days.set(date.primary, group);
   }
   const tab = (active: boolean) =>
     `bv-type-label inline-flex min-h-12 items-center justify-center rounded-full border px-4 focus-visible:outline-2 focus-visible:outline-focus ${
@@ -73,6 +92,12 @@ export default async function BookingsPage({
                 {t("events.tickets.title")}
               </Link>
               <Link
+                href={`/${language}/account/event-services`}
+                className="bv-type-label inline-flex min-h-12 items-center text-primary hover:text-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
+              >
+                {t("eventServices.entry.title")}
+              </Link>
+              <Link
                 href={`/${language}/account/notifications`}
                 className="bv-type-label inline-flex min-h-12 items-center text-primary hover:text-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
               >
@@ -83,6 +108,18 @@ export default async function BookingsPage({
                 className="bv-type-label inline-flex min-h-12 items-center text-primary hover:text-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
               >
                 {t("reviews.page.title")}
+              </Link>
+              <Link
+                href={`/${language}/account/security`}
+                className="bv-type-label inline-flex min-h-12 items-center text-primary hover:text-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
+              >
+                {t("account.security.title")}
+              </Link>
+              <Link
+                href={`/${language}/account/data`}
+                className="bv-type-label inline-flex min-h-12 items-center text-primary hover:text-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
+              >
+                {t("yourData.title")}
               </Link>
             </nav>
           </div>
@@ -121,9 +158,12 @@ export default async function BookingsPage({
                 ) : null}
               </div>
             ) : (
-              [...days.entries()].map(([day, items]) => (
+              [...days.entries()].map(([day, { secondary, items }]) => (
                 <section key={day} className="flex flex-col gap-2">
-                  <h2 className="bv-type-title2 text-fg">{day}</h2>
+                  <h2 className="bv-type-title2 text-fg">
+                    {day}{" "}
+                    <span className="bv-type-caption font-normal text-fg-muted">{secondary}</span>
+                  </h2>
                   <ul className="divide-y divide-border border-y border-border">
                     {items.map((a) => {
                       const prefs = defaultDisplayPreferences(
@@ -169,6 +209,12 @@ export default async function BookingsPage({
                 </section>
               ))
             )}
+            {vendorBookings.length > 0 ? (
+              <section className="flex flex-col gap-2">
+                <h2 className="bv-type-title1 text-fg">{t("eventServices.bookings.title")}</h2>
+                <BookingRows bookings={vendorBookings} language={language} />
+              </section>
+            ) : null}
             {waitlists.length > 0 ? (
               <section className="flex flex-col gap-2">
                 <h2 className="bv-type-title1 text-fg">{t("waitlist.section")}</h2>

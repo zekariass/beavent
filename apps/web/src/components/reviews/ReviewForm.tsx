@@ -5,16 +5,22 @@ import { useRouter } from "next/navigation";
 import type { Language } from "@beavent/i18n";
 import { STARS } from "@beavent/venue";
 import { StarIcon } from "@/components/reviews/Stars";
+import { changeEventReview, writeEventReview } from "@/lib/event-reviews-actions";
+import { reviewVendorBooking } from "@/lib/vendors/actions";
 import { changeReview, writeReview } from "@/lib/reviews-actions";
 import { translator } from "@/lib/i18n";
 
 /**
  * Rating and words for a visit: five stars as a radio group (each a 48 px target, one tab stop), a free comment, and
- * one primary action. Writes a new review for `appointmentId`, or changes the review `reviewId`.
+ * one primary action. Writes a new review for `appointmentId` (a visit) or `eventId` (an event the person was admitted
+ * to), or changes the review `reviewId` (of an event when `eventId` or `kind="event"` is given).
  */
 export function ReviewForm({
   language,
   appointmentId,
+  eventId,
+  vendorBookingId,
+  kind = vendorBookingId ? "vendor" : eventId ? "event" : "visit",
   reviewId,
   initialRating = 0,
   initialBody = "",
@@ -22,6 +28,10 @@ export function ReviewForm({
 }: {
   language: Language;
   appointmentId?: string;
+  eventId?: string;
+  /** An event-service booking whose event day has passed (reviews the vendor). */
+  vendorBookingId?: string;
+  kind?: "visit" | "event" | "vendor";
   reviewId?: string;
   initialRating?: number;
   initialBody?: string;
@@ -39,12 +49,36 @@ export function ReviewForm({
     if (rating < 1) return setMessage(t("reviews.rate.pickStars"));
     setMessage(null);
     start(async () => {
-      const result = reviewId
-        ? await changeReview(language, reviewId, rating, body)
-        : await writeReview(language, appointmentId ?? "", rating, body);
+      if (kind === "vendor") {
+        const sent = await reviewVendorBooking(language, vendorBookingId ?? "", rating, body);
+        if (sent.ok) {
+          onDone?.();
+          router.refresh();
+        } else setMessage(t("eventServices.booking.review.error"));
+        return;
+      }
+      const result =
+        kind === "event"
+          ? reviewId
+            ? await changeEventReview(language, reviewId, rating, body)
+            : await writeEventReview(language, eventId ?? "", rating, body)
+          : reviewId
+            ? await changeReview(language, reviewId, rating, body)
+            : await writeReview(language, appointmentId ?? "", rating, body);
       if (result.ok) {
         onDone?.();
         router.refresh();
+      } else if (kind === "event") {
+        const failed = result as { late?: boolean; exists?: boolean; hidden?: boolean };
+        setMessage(
+          failed.late
+            ? t("eventReviews.error.notAllowed", { days: 90 })
+            : failed.exists
+              ? t("eventReviews.error.exists")
+              : failed.hidden
+                ? t("reviews.hidden")
+                : t("reviews.rate.error"),
+        );
       } else {
         setMessage(result.late ? t("reviews.rate.late") : t("reviews.rate.error"));
       }
@@ -60,7 +94,9 @@ export function ReviewForm({
       }}
     >
       <fieldset className="flex flex-col gap-1">
-        <legend className="bv-type-label text-fg">{t("reviews.rate.title")}</legend>
+        <legend className="bv-type-label text-fg">
+          {t(kind === "event" ? "eventReviews.rate.title" : "reviews.rate.title")}
+        </legend>
         <div className="-ms-2 flex">
           {STARS.map((n) => (
             <label
@@ -90,6 +126,11 @@ export function ReviewForm({
           rows={4}
           className="bv-type-body rounded-md border border-border-strong bg-surface-raised px-3 py-2 text-fg focus-visible:outline-2 focus-visible:outline-focus"
         />
+        {kind === "event" ? (
+          <span className="bv-type-caption text-fg-muted">
+            {t("eventReviews.rate.left", { count: 1000 - body.length })}
+          </span>
+        ) : null}
       </label>
       {message ? (
         <p role="alert" className="bv-type-label text-danger">

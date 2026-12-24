@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
+import { AddToCalendar } from "@/components/AddToCalendar";
 import { Icon } from "@/components/Icon";
 import { SiteHeader } from "@/components/SiteHeader";
 import { customerApi } from "@/lib/customer/session";
@@ -130,6 +131,21 @@ export default async function AppointmentPage({
                 {banner}
               </p>
             ) : null}
+            <AddToCalendar
+              language={language}
+              calendarPath={a.calendarPath}
+              entry={{
+                title: [
+                  business,
+                  ...a.booking.items.map((i) => names.get(i.variantId)?.service ?? i.serviceName),
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
+                start: a.start,
+                end: a.end,
+                where: [business, a.place?.landmark].filter(Boolean).join(", ") || undefined,
+              }}
+            />
             {refundText ? (
               <p role="status" className="bv-type-body text-fg">
                 {refundText}
@@ -263,7 +279,7 @@ export default async function AppointmentPage({
                 <p className="bv-type-label text-fg">
                   {freeStillOpen
                     ? t("booking.review.freeUntil", {
-                        time: `${formatDualDate(free, prefs, { weekday: true }).primary}, ${formatDualTime(free, prefs).primary}`,
+                        time: `${formatDualDate(free, prefs, { weekday: true }).primary}, ${formatDualTime(free, prefs).primary} (${formatDualDate(free, prefs, { weekday: true }).secondary}, ${formatDualTime(free, prefs).secondary})`,
                       })
                     : t("booking.review.freeEnded")}
                 </p>
@@ -300,7 +316,7 @@ export default async function AppointmentPage({
                   {t("appointment.reschedule")}
                 </Link>
               ) : a.cancellation.allowed && a.status === "CONFIRMED" ? (
-                <p className="bv-type-body text-fg-muted">{t("appointment.callToChange")}</p>
+                <p className="bv-type-body text-fg-muted">{t("appointment.callToReschedule")}</p>
               ) : null}
               {a.cancellation.allowed ? (
                 <CancelBooking

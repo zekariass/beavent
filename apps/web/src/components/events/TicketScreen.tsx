@@ -4,9 +4,13 @@ import { color } from "@beavent/ui";
 import { eventStartText } from "@beavent/venue";
 import Link from "next/link";
 import QRCode from "qrcode";
-import { Notice, quietClass } from "@/components/events/ui";
+import { AddToCalendar } from "@/components/AddToCalendar";
+import { EventStateBanner } from "@/components/events/EventStateBanner";
+import { quietClass, secondaryClass } from "@/components/events/classes";
+import { Notice } from "@/components/events/ui";
 import { OfflineNote } from "@/components/events/OfflineNote";
 import { TransferTicket } from "@/components/events/TransferTicket";
+import { holderEventState } from "@/lib/events/holder-state";
 import type { Ticket, TicketMode } from "@/lib/events/tickets";
 import { translator } from "@/lib/i18n";
 
@@ -43,6 +47,8 @@ export async function TicketScreen({
   const typeName = localized(ticket.ticketType.name, language);
   const when = eventStartText(event.startsAt, event.timezone, language);
   const eventHref = `/${language}/e/${event.organizerSlug}/${event.eventSlug}`;
+  const orderHref = `/${language}/tickets/order/${ticket.orderId}`;
+  const standing = await holderEventState(event.organizerSlug, event.eventSlug);
 
   return (
     <div className="flex flex-col gap-6">
@@ -53,6 +59,22 @@ export async function TicketScreen({
         <h1 className="bv-display-m">{event.title}</h1>
         <p className="bv-type-body text-fg-muted">{when}</p>
       </header>
+
+      {!away ? (
+        <EventStateBanner
+          language={language}
+          state={standing.state}
+          timezone={event.timezone}
+          newStartsAt={standing.newStartsAt}
+          paid
+        >
+          {standing.state === "postponed" && standing.refundOpen ? (
+            <Link href={orderHref} className={`${secondaryClass} self-start`}>
+              {t("web.event.keepOrRefund")}
+            </Link>
+          ) : null}
+        </EventStateBanner>
+      ) : null}
 
       {away ? (
         <section className="flex flex-col gap-2 rounded-xl bg-surface px-4 py-6">
@@ -125,6 +147,47 @@ export async function TicketScreen({
       <p className="bv-type-caption -mt-3 text-fg-muted">{t("events.ticket.serialHint")}</p>
 
       {!away && !taken ? <TransferTicket language={language} mode={mode} ticket={ticket} /> : null}
+
+      {!taken && !away ? (
+        <AddToCalendar
+          language={language}
+          calendarPath={ticket.calendarPath}
+          entry={{
+            title: event.title,
+            start: event.startsAt,
+            end:
+              ticket.endsAt ?? new Date(Date.parse(event.startsAt) + 3 * 3_600_000).toISOString(),
+            where: ticket.place
+              ? [
+                  ticket.place.name,
+                  ticket.place.landmark,
+                  ticket.place.addressLine,
+                  ticket.place.city,
+                ]
+                  .filter(Boolean)
+                  .join(", ")
+              : undefined,
+          }}
+        />
+      ) : null}
+
+      {mode === "me" && (ticket.review?.state === "ELIGIBLE" || ticket.review?.state === "DONE") ? (
+        <Link
+          href={`/${language}/account/reviews#event-${event.eventId}`}
+          className="flex min-h-14 flex-col justify-center gap-0.5 border-y border-border py-3 hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus"
+        >
+          <span className="bv-type-body text-fg">
+            {t(
+              ticket.review.state === "ELIGIBLE"
+                ? "eventReviews.prompt.write"
+                : "eventReviews.prompt.done",
+            )}
+          </span>
+          {ticket.review.state === "ELIGIBLE" ? (
+            <span className="bv-type-caption text-fg-muted">{t("eventReviews.prompt.hint")}</span>
+          ) : null}
+        </Link>
+      ) : null}
 
       <nav className="flex flex-wrap gap-x-6">
         <Link href={eventHref} className={quietClass}>

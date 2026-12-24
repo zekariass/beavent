@@ -64,6 +64,8 @@ class EventsService implements Events, EventPages {
     private final ClassService classes;
     private final EventReviews eventReviews;
 
+    private final int organizerRatingMinReviews;
+
     EventsService(
             @SystemDb DSLContext system,
             @SystemDb TransactionTemplate transactions,
@@ -75,8 +77,11 @@ class EventsService implements Events, EventPages {
             Listings listings,
             TicketsService tickets,
             ClassService classes,
-            EventReviews eventReviews) {
+            EventReviews eventReviews,
+            @org.springframework.beans.factory.annotation.Value("${beavent.events.organizer-rating-min-reviews:3}")
+                    int organizerRatingMinReviews) {
         this.eventReviews = eventReviews;
+        this.organizerRatingMinReviews = organizerRatingMinReviews;
         this.system = system;
         this.transactions = transactions;
         this.json = json;
@@ -362,11 +367,52 @@ class EventsService implements Events, EventPages {
                         .toList(),
                 place,
                 d.venue() == null ? null : d.venue().onlineProvider(),
-                new Organizer(org.get("slug", String.class), org.get("display_name", String.class)),
+                organizer(e.get("org_id", UUID.class), org),
                 d.publishedAt(),
                 classes.publicView(d.id(), Instant.now()),
                 reviews.count() == 0 ? null : reviews.average(),
-                reviews.count() == 0 ? null : reviews.count()));
+                reviews.count() == 0 ? null : reviews.count(),
+                postponement(d.schedule())));
+    }
+
+    /** Whether the date on the page was moved, from the record the postponement left (null for a date as first planned). */
+    private Postponement postponement(ScheduleView schedule) {
+        if (schedule == null) {
+            return null;
+        }
+        Record moved = system.resultQuery(
+                        "SELECT lower(o.postponed_from) AS was,"
+                                + " (SELECT a.refund_window_ends_at FROM events.lifecycle_actions a"
+                                + "   WHERE a.occurrence_id = o.id AND a.kind = 'POSTPONE'"
+                                + "   ORDER BY a.created_at DESC LIMIT 1) AS window_ends"
+                                + " FROM events.occurrences o WHERE o.id = ? AND o.postponed_from IS NOT NULL",
+                        schedule.occurrenceId())
+                .fetchOne();
+        return moved == null ? null : new Postponement(instant(moved, "was"), instant(moved, "window_ends"));
+    }
+
+    /**
+     * The organizer as the event page introduces them: how many public events of theirs have taken place, and the
+     * average of their events' reviews once there are enough reviews ({@code organizerRatingMinReviews}).
+     */
+    private Organizer organizer(UUID orgId, Record org) {
+        Integer past = system.resultQuery("""
+                        SELECT count(*)::int FROM events.events e
+                         WHERE e.org_id = ? AND e.visibility = 'PUBLIC' AND e.published_at IS NOT NULL
+                           AND e.status IN ('PUBLISHED','SALES_PAUSED','COMPLETED','ARCHIVED')
+                           AND EXISTS (SELECT 1 FROM events.occurrences o
+                                        WHERE o.event_id = e.id AND o.status <> 'CANCELLED' AND o.ends_at <= now())
+                           AND NOT EXISTS (SELECT 1 FROM events.occurrences o
+                                            WHERE o.event_id = e.id AND o.status <> 'CANCELLED' AND o.ends_at > now())
+                        """, orgId).fetchOne(0, Integer.class);
+        var reviews = eventReviews.summaryOfOrganizer(orgId);
+        boolean enough = reviews.count() > 0 && reviews.count() >= organizerRatingMinReviews;
+        return new Organizer(
+                org.get("slug", String.class),
+                org.get("display_name", String.class),
+                past == null ? 0 : past,
+                enough ? reviews.average() : null,
+                enough ? reviews.count() : null);
     }
 
     private Detail detail(Record e) {

@@ -8,6 +8,7 @@ import {
   formatDisplay,
   formatDisplayRange,
   toPlainAmount,
+  minorFromInput,
   money,
   multiply,
   parse,
@@ -111,5 +112,20 @@ describe("display formatting for screens", () => {
     assert.equal(toPlainAmount(etb(150_000)), "1500");
     assert.equal(toPlainAmount(etb(150_050)), "1500.50");
     assert.equal(toPlainAmount(money(2500, "UGX")), "2500");
+  });
+});
+
+describe("amounts typed into a field", () => {
+  test("exact minor units, or null", () => {
+    assert.equal(minorFromInput("1,250.5"), 125_050);
+    assert.equal(minorFromInput(" 300 "), 30_000);
+    assert.equal(minorFromInput("0"), 0);
+    assert.equal(minorFromInput("0.07"), 7);
+    assert.equal(minorFromInput("2500", "UGX"), 2500);
+    assert.equal(minorFromInput(""), null);
+    assert.equal(minorFromInput("1e3"), null);
+    assert.equal(minorFromInput("12.345"), null);
+    assert.equal(minorFromInput("-5"), null);
+    assert.equal(minorFromInput("abc"), null);
   });
 });

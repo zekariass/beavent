@@ -491,6 +491,20 @@ PublicEventOrganizer:
       type: string
     name:
       type: string
+    pastEvents:
+      type: integer
+      minimum: 0
+      description: >-
+        How many of the organizer's public events have taken place (every date over, none of them cancelled events).
+        Optional: older servers do not send it.
+    rating:
+      type: number
+      description: >-
+        The average of the published reviews of all the organizer's events, two decimals. Absent until there are enough
+        reviews to mean something (3 by default).
+    ratingCount:
+      type: integer
+      description: How many reviews `rating` is the average of; absent with it.
 PublicEventSettings:
   type: object
   required: [refundPolicy, maxTicketsPerOrder]
@@ -573,6 +587,23 @@ PublicEvent:
     ratingCount:
       type: integer
       description: How many published reviews the event has. Absent when none.
+    postponement:
+      $ref: '#/PublicEventPostponement'
+PublicEventPostponement:
+  type: object
+  required: [from]
+  description: >-
+    Present when the date shown in `schedule` was moved. The event's `status` stays `PUBLISHED`; this is how a ticket
+    holder's page learns of the move. Optional: older servers do not send it.
+  properties:
+    from:
+      $ref: ../common/schemas.yaml#/Instant
+      description: When the date was first planned.
+    refundWindowEndsAt:
+      $ref: ../common/schemas.yaml#/Instant
+      description: >-
+        Until when a holder who cannot come may ask for their money back
+        (`POST /v1/me/event-orders/{orderId}/postponement-refund`). Absent when the organizer gave no time.
 TicketPhase:
   type: object
   required: [name, priceMinor]
@@ -1607,6 +1638,13 @@ Ticket:
         join link of an online event is never here (see `getMyTicketOnline`).
     review:
       $ref: '#/TicketReviewPrompt'
+    calendarPath:
+      type: string
+      description: >-
+        "Add to calendar": a signed link to the calendar file of the ticket's date, relative to the API's address (put
+        the API's public address in front; add `&lang=am` or `&lang=en`). It works for a few days; ask again for a
+        fresh one. Only for a good ticket the person still holds, until the date ends.
+      example: /v1/public/calendar/event-dates/0190a1b2-0000-7000-8000-000000000002.ics?expires=1767225600&sig=abc
 TicketReviewPrompt:
   type: object
   description: >-

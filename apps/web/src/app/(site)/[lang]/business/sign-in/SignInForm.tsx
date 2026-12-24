@@ -7,8 +7,11 @@ import { signInStep, type SignInState } from "./actions";
 export function SignInForm({
   language,
   labels,
+  next,
 }: {
   language: string;
+  /** The invitation page to come back to once signed in (checked again on the server). */
+  next?: string;
   labels: {
     destination: string;
     hint: string;
@@ -22,6 +25,7 @@ export function SignInForm({
   } as SignInState);
   return (
     <form action={action} className="flex flex-col gap-4">
+      {next ? <input type="hidden" name="next" value={next} /> : null}
       {state.step === "identify" ? (
         <Field label={labels.destination} hint={labels.hint}>
           <input

@@ -8,6 +8,7 @@ import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.Audit;
 import com.beavent.backend.platform.DomainEvent;
 import com.beavent.backend.platform.Ids;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.Outbox;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.RateLimiter;
@@ -46,6 +47,8 @@ public class Files implements AvatarFiles, FileAccess {
     private final Audit audit;
     private final JsonMapper json;
 
+    private final Limits limits;
+
     Files(
             DSLContext dsl,
             @SystemDb DSLContext system,
@@ -55,7 +58,9 @@ public class Files implements AvatarFiles, FileAccess {
             RateLimiter rateLimiter,
             Outbox outbox,
             Audit audit,
-            JsonMapper json) {
+            JsonMapper json,
+            Limits limits) {
+        this.limits = limits;
         this.dsl = dsl;
         this.system = system;
         this.transactions = transactions;
@@ -71,14 +76,14 @@ public class Files implements AvatarFiles, FileAccess {
     public FileBodies.FileUpload createForOrganization(OrgAccess access, FileBodies.FileUploadCreate input) {
         Purposes.Policy policy = policy(input, true);
         access.require(policy.permission());
-        rateLimiter.hit("uploads:org:" + access.orgId(), 300, Duration.ofHours(1));
+        rateLimiter.hit("uploads:org:" + access.orgId(), limits.uploads().perOrgPerHour(), Duration.ofHours(1));
         return create(access.orgId(), access.userId(), policy, input, "uploads/orgs/" + access.orgId() + "/");
     }
 
     /** Upload by a person for themselves (avatar). */
     public FileBodies.FileUpload createForUser(UUID userId, FileBodies.FileUploadCreate input) {
         Purposes.Policy policy = policy(input, false);
-        rateLimiter.hit("uploads:user:" + userId, 30, Duration.ofHours(1));
+        rateLimiter.hit("uploads:user:" + userId, limits.uploads().perUserPerHour(), Duration.ofHours(1));
         return create(null, userId, policy, input, "uploads/users/" + userId + "/");
     }
 
@@ -211,6 +216,99 @@ public class Files implements AvatarFiles, FileAccess {
         return new SignedUrl(
                 storage.presignGet(file.getBucket(), file.getStorageKey(), ttl, file.getOriginalName()),
                 Instant.now().plus(ttl));
+    }
+
+    @Override
+    public SignedUrl signedUrl(UUID fileId, Duration ttl) {
+        Duration bounded = ttl.compareTo(Duration.ofMinutes(15)) > 0 ? Duration.ofMinutes(15) : ttl;
+        FilesRecord file = system.selectFrom(FILES)
+                .where(FILES.ID.eq(fileId), FILES.DELETED_AT.isNull())
+                .fetchOne();
+        if (file == null) {
+            throw new ApiException(ProblemCode.NOT_FOUND);
+        }
+        if (!"CLEAN".equals(file.getScanStatus())) {
+            throw new ApiException(ProblemCode.CONFLICT, "The file is not ready or was rejected.");
+        }
+        return new SignedUrl(
+                storage.presignGet(file.getBucket(), file.getStorageKey(), bounded, file.getOriginalName()),
+                Instant.now().plus(bounded));
+    }
+
+    @Override
+    public UUID storeGenerated(
+            UUID ownerUserId,
+            String purpose,
+            String fileName,
+            String contentType,
+            byte[] content,
+            Instant retentionUntil) {
+        UUID id = Ids.newId();
+        String key = "generated/users/" + ownerUserId + "/" + id;
+        // The object first: a row never points at nothing. An object whose row failed is only an orphan to sweep.
+        storage.putPrivate(properties.privateBucket(), key, content, contentType);
+        system.insertInto(FILES)
+                .set(FILES.ID, id)
+                .set(FILES.OWNER_USER_ID, ownerUserId)
+                .set(FILES.PURPOSE, purpose)
+                .set(FILES.VISIBILITY, "SENSITIVE")
+                .set(FILES.BUCKET, properties.privateBucket())
+                .set(FILES.STORAGE_KEY, key)
+                .set(FILES.CONTENT_TYPE, contentType)
+                .set(FILES.SIZE_BYTES, (long) content.length)
+                .set(FILES.CHECKSUM_SHA256, sha256(content))
+                .set(FILES.SCAN_STATUS, "CLEAN")
+                .set(FILES.ORIGINAL_NAME, cleanName(fileName))
+                .set(FILES.UPLOADED_AT, OffsetDateTime.now())
+                .set(
+                        FILES.RETENTION_UNTIL,
+                        retentionUntil == null ? null : retentionUntil.atOffset(java.time.ZoneOffset.UTC))
+                .execute();
+        return id;
+    }
+
+    @Override
+    public void delete(UUID fileId) {
+        FilesRecord file = system.selectFrom(FILES)
+                .where(FILES.ID.eq(fileId), FILES.DELETED_AT.isNull())
+                .fetchOne();
+        if (file != null) {
+            erase(file);
+        }
+    }
+
+    @Override
+    public int deleteOwnedBy(UUID ownerUserId) {
+        var owned = system.selectFrom(FILES)
+                .where(FILES.OWNER_USER_ID.eq(ownerUserId), FILES.ORG_ID.isNull(), FILES.DELETED_AT.isNull())
+                .fetch();
+        owned.forEach(this::erase);
+        return owned.size();
+    }
+
+    /** The object and its image variants go from the store; the row stays, marked deleted. */
+    private void erase(FilesRecord file) {
+        storage.delete(file.getBucket(), file.getStorageKey());
+        if (file.getVariants() != null) {
+            for (String variantKey :
+                    json.readValue(file.getVariants().data(), STRING_MAP).values()) {
+                storage.delete(file.getBucket(), variantKey);
+            }
+        }
+        system.update(FILES)
+                .set(FILES.DELETED_AT, OffsetDateTime.now())
+                .where(FILES.ID.eq(file.getId()))
+                .execute();
+    }
+
+    private static String sha256(byte[] content) {
+        try {
+            return java.util.HexFormat.of()
+                    .formatHex(
+                            java.security.MessageDigest.getInstance("SHA-256").digest(content));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Override

@@ -61,7 +61,47 @@ final class SecurityTexts {
                         : "Beavent: the email address on your account was changed to " + now
                                 + ". If this was not you, contact Beavent support right away." + contact;
             }
+            case DATA_EXPORT_READY -> {
+                String days = days(data, 7);
+                yield am
+                        ? "ቢቨንት፦ የጠየቁት የመረጃዎ ቅጂ ዝግጁ ነው። በ" + days + " ቀናት ውስጥ ከመለያ › የእርስዎ መረጃ ያውርዱት።"
+                        : "Beavent: the copy of your data you asked for is ready. Download it from Account, Your data, within "
+                                + days + " days.";
+            }
+            case DELETION_SCHEDULED -> {
+                String days = days(data, 14);
+                yield am
+                        ? "ቢቨንት፦ መለያዎ ከ" + days
+                                + " ቀናት በኋላ ይሰረዛል። እስከዚያው ስምዎ ተደብቋል፤ የማስታወቂያ መልዕክቶችም ቆመዋል። መለያዎን ለማቆየት ይግቡና በመለያ › የእርስዎ መረጃ ውስጥ የስረዛ ጥያቄውን ያቋርጡ። ይህን ያልጠየቁ ከሆነ የቢቨንት ድጋፍን ያነጋግሩ።"
+                                + contact
+                        : "Beavent: your account will be deleted in " + days
+                                + " days. Until then your name is hidden and marketing has stopped. To keep your account, sign in and cancel the deletion in Account, Your data. If you did not ask for this, contact Beavent support."
+                                + contact;
+            }
+            case DELETION_CANCELLED ->
+                am
+                        ? "ቢቨንት፦ የመለያዎን የስረዛ ጥያቄ አቋርጠዋል። መለያዎ እንዳለ ይቆያል።"
+                        : "Beavent: you cancelled the deletion of your account. It stays as it was.";
+            case DELETION_POSTPONED ->
+                am
+                        ? "ቢቨንት፦ ገና ያልተጠናቀቀ ነገር ስላለ (መጪ ቀጠሮ ወይም ትኬት፣ ተመላሽ ገንዘብ፣ የአገልግሎት ሰጪ ቦታ ማስያዝ፣ የስጦታ ካርድ ቀሪ ሂሳብ ወይም የእርስዎ የሆነ ንግድ) መለያዎን ገና መሰረዝ አልቻልንም። ሲጠናቀቅ እንደገና እንሞክራለን። ዝርዝሩን በመለያ › የእርስዎ መረጃ ውስጥ ይመልከቱ።"
+                        : "Beavent: we could not delete your account yet because something is still open (an upcoming booking or ticket, a refund, a vendor booking, a gift card balance or a business you own). We will try again once it is done. See Account, Your data for details.";
+            case ACCOUNT_DELETED ->
+                am
+                        ? "ቢቨንት፦ መለያዎ ተሰርዟል። ሕጉ እንድናስቀምጥ የሚያስገድዳቸው እንደ ክፍያ ያሉ መዝገቦች ያለ ስምዎ ይቀመጣሉ። በማንኛውም ጊዜ እንደገና መመዝገብ ይችላሉ።"
+                        : "Beavent: your account has been deleted. Records the law requires us to keep, such as payments, are kept without your name. You can sign up again at any time.";
         };
         return new Texts.Message(subject, text);
+    }
+
+    /** A whole number of days from the notice's data, or {@code fallback}. */
+    private static String days(Map<String, Object> data, int fallback) {
+        Object value = data.get("days");
+        if (value instanceof Number n) return String.valueOf(n.intValue());
+        try {
+            return value == null ? String.valueOf(fallback) : String.valueOf(Integer.parseInt(String.valueOf(value)));
+        } catch (NumberFormatException e) {
+            return String.valueOf(fallback);
+        }
     }
 }

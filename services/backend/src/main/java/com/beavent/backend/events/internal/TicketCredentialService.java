@@ -5,6 +5,7 @@ import com.beavent.backend.events.Checkout;
 import com.beavent.backend.events.EventPages;
 import com.beavent.backend.events.TicketCredentials;
 import com.beavent.backend.platform.ApiException;
+import com.beavent.backend.platform.CalendarLinks;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.SecretBox;
 import com.beavent.backend.platform.SystemDb;
@@ -64,6 +65,7 @@ class TicketCredentialService implements TicketCredentials {
     private final Checkout checkout;
     private final TransferPolicy policy;
     private final EventReviews eventReviews;
+    private final CalendarLinks calendarLinks;
 
     TicketCredentialService(
             @SystemDb DSLContext system,
@@ -71,8 +73,10 @@ class TicketCredentialService implements TicketCredentials {
             JsonMapper json,
             Checkout checkout,
             TransferPolicy policy,
-            EventReviews eventReviews) {
+            EventReviews eventReviews,
+            CalendarLinks calendarLinks) {
         this.eventReviews = eventReviews;
+        this.calendarLinks = calendarLinks;
         this.system = system;
         this.secrets = secrets;
         this.json = json;
@@ -143,6 +147,7 @@ class TicketCredentialService implements TicketCredentials {
         OffsetDateTime issued = r.get("issued_at", OffsetDateTime.class);
         OffsetDateTime voided = r.get("voided_at", OffsetDateTime.class);
         OffsetDateTime starts = r.get("starts_at", OffsetDateTime.class);
+        Instant ends = r.get("ends_at", OffsetDateTime.class).toInstant();
         boolean away = gone(r, viewer);
         boolean used = r.get("used", Boolean.class);
         Moved moved = away ? offers.moved().getOrDefault(id, new Moved(issued.toInstant(), null)) : null;
@@ -185,7 +190,7 @@ class TicketCredentialService implements TicketCredentials {
                 blocked,
                 pending,
                 moved,
-                r.get("ends_at", OffsetDateTime.class).toInstant(),
+                ends,
                 instant(r.get("doors_open_at", OffsetDateTime.class)),
                 r.get("format", String.class),
                 place(r),
@@ -194,7 +199,11 @@ class TicketCredentialService implements TicketCredentials {
                 away || viewer == null || reviews.get(r.get("event_id", UUID.class)) == null
                         ? null
                         : new ReviewPrompt(
-                                reviews.get(r.get("event_id", UUID.class)).name()));
+                                reviews.get(r.get("event_id", UUID.class)).name()),
+                // "Add to calendar", for a good ticket the person still holds, until the date ends.
+                !away && status.equals("VALID") && ends.isAfter(Instant.now())
+                        ? calendarLinks.path(CalendarLinks.Kind.EVENT_DATE, r.get("occ_id", UUID.class), Instant.now())
+                        : null);
     }
 
     private static Instant instant(OffsetDateTime t) {

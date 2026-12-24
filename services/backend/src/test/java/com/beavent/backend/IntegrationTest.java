@@ -39,7 +39,9 @@ import org.springframework.test.context.ActiveProfiles;
             "beavent.payouts.worker-interval-ms=3600000",
             "beavent.retention.worker-interval-ms=3600000",
             // Vendor tests run the sweeps themselves, with the time they need.
-            "beavent.vendors.worker-interval-ms=3600000"
+            "beavent.vendors.worker-interval-ms=3600000",
+            // Privacy tests run the sweeps themselves.
+            "beavent.privacy.worker-interval-ms=3600000"
         })
 @Import(TestcontainersConfiguration.class)
 @ActiveProfiles("local")

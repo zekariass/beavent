@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { isLanguage, LANGUAGE_NAMES, LANGUAGES, type Language } from "@beavent/i18n";
+import { isLanguage, LANGUAGE_NAMES, type Language } from "@beavent/i18n";
+import { SITE_LANGUAGES } from "@/lib/site-languages";
 import { Wordmark } from "@/components/Wordmark";
 import { translator } from "@/lib/i18n";
 import { searchHref } from "@/lib/search-filters";
+import { eventServicesPath } from "@beavent/venue/vendors";
 
 type FooterLink = { label: string; href?: string };
 
@@ -52,6 +54,7 @@ export function SiteFooter() {
           label: t("footer.classes"),
           href: searchHref(language, { scope: "events", q: t("footer.classes") }),
         },
+        { label: t("eventServices.entry.title"), href: eventServicesPath(language) },
       ],
     },
     {
@@ -112,7 +115,7 @@ export function SiteFooter() {
             aria-label={t("language.label")}
             className="bv-type-caption flex gap-2 text-fg-muted"
           >
-            {LANGUAGES.map((code, index) => (
+            {SITE_LANGUAGES.map((code, index) => (
               <span key={code} className="flex gap-2">
                 {index > 0 ? <span aria-hidden="true">·</span> : null}
                 <Link

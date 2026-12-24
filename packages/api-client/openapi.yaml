@@ -2038,6 +2038,156 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '422':
           $ref: '#/components/responses/Unprocessable'
+  /v1/me/privacy:
+    get:
+      tags:
+        - Me
+      operationId: getPrivacy
+      summary: Your data — downloads, deletion and pause
+      description: The signed-in person's own downloads, the deletion they asked for (if any), what would stop a deletion now, and whether the account is paused.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivacyOverview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/me/data-exports:
+    post:
+      tags:
+        - Me
+      operationId: requestDataExport
+      summary: Ask for a download of your data
+      description: 'Needs a step-up token (a fresh code: `403 STEP_UP_REQUIRED` otherwise). The file is made in the background; a notice says when it is ready. It holds the person''s own data only (profile, contacts, preferences and consents, bookings, orders and tickets, payments and refunds, reviews, follows and saved, inbox, devices and sign-ins, vendor requests and bookings, gift cards), never a secret or another person''s details. One at a time: asking again while one is being made answers the same download. A few per day (`429` with `retryAfterSeconds`; the overview says when).'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LanguageChoice'
+      responses:
+        '202':
+          description: Asked for.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataExport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/me/data-exports/{exportId}/link:
+    post:
+      tags:
+        - Me
+      operationId: getDataExportLink
+      summary: A short-lived link to a ready download of your data
+      description: Needs a step-up token. Only the person's own download (`404` for any other). `409` while it is not ready or once it has expired. Each link is written to the audit log.
+      parameters:
+        - name: exportId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataExportLink'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/me/deletion:
+    post:
+      tags:
+        - Me
+      operationId: requestAccountDeletion
+      summary: Ask for your account to be deleted
+      description: Needs a step-up token. Refused with `409` (`reason` `OPEN_OBLIGATIONS`, `blockers`) while something is still open. Otherwise the deletion waits for the grace period (`gracePeriodDays`, 14 by default), during which the account is paused and the person can cancel it; a notice goes to their phone and email. After it the account is closed, every session ends, and the personal data is erased; bookings, payments, refunds, invoices and tax records are kept without the person's name. A business's own client card stays with the business. Asking again answers the deletion already waiting. Staff accounts are refused.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LanguageChoice'
+      responses:
+        '202':
+          description: Asked for.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDeletion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/me/deletion/cancel:
+    post:
+      tags:
+        - Me
+      operationId: cancelAccountDeletion
+      summary: Keep your account (cancel the deletion)
+      description: Possible until the deletion starts (`409` after). The pause the deletion started ends; a pause the person chose stays. `404` when no deletion is waiting.
+      responses:
+        '200':
+          description: Cancelled.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivacyOverview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/me/pause:
+    put:
+      tags:
+        - Me
+      operationId: pauseAccount
+      summary: Pause your account
+      description: The name is hidden on reviews, marketing and optional messages stop; messages about existing bookings and tickets still go out, and the person can still sign in and book. Repeating it changes nothing.
+      responses:
+        '200':
+          description: Paused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivacyOverview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags:
+        - Me
+      operationId: unpauseAccount
+      summary: End the pause of your account
+      responses:
+        '200':
+          description: No longer paused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivacyOverview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /v1/orgs:
     post:
       tags:
@@ -2976,12 +3126,48 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/invitations/preview:
+    post:
+      tags:
+        - Team access
+      operationId: previewInvitation
+      summary: What an invitation link opens (no sign-in needed)
+      description: |
+        The business, the role, who sent the invitation, where it was sent (masked) and whether it can still be
+        answered. Anyone holding the link may read this; reads from one address are rate-limited. With an access token
+        the answer also says whether the invitation is for the signed-in person (`forYou`). The token goes in the body,
+        not in an address.
+      security:
+        - {}
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationAccept'
+      responses:
+        '200':
+          description: The invitation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationPreview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/invitations/accept:
     post:
       tags:
         - Team access
       operationId: acceptInvitation
       summary: Accept an invitation (as the signed-in person)
+      description: |
+        Only the person the invitation was sent to (their verified phone number or email) can accept it (`403`
+        otherwise). `404` when the invitation is no longer open; `409` when the person is already a member.
       requestBody:
         required: true
         content:
@@ -3005,6 +3191,38 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/invitations/decline:
+    post:
+      tags:
+        - Team access
+      operationId: declineInvitation
+      summary: Decline an invitation (as the signed-in person)
+      description: |
+        Only the person the invitation was sent to (their verified phone number or email) can decline it; the link then
+        stops working. `404` when the invitation is no longer open (accepted, declined, revoked or expired).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationAccept'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/orgs/{orgId}/verification-cases:
     get:
       tags:
@@ -5913,6 +6131,51 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/Unprocessable'
+  /v1/public/calendar/appointments/{appointmentId}.ics:
+    get:
+      tags:
+        - Booking
+      operationId: appointmentCalendarFile
+      summary: An appointment as a calendar file (add to calendar)
+      description: 'The link is the `calendarPath` of the appointment''s answer. Public: the link is signed and stops working after a while (7 days by default), so ask for the appointment or ticket again for a fresh one. Times are in UTC; the calendar shows them in its own zone. The file is made when it is opened, so a moved or cancelled booking shows as it is now. A wrong, changed or old link answers 404. Limited per address.'
+      security: []
+      parameters:
+        - name: appointmentId
+          in: path
+          required: true
+          description: The appointment.
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: expires
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: sig
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 100
+        - name: lang
+          in: query
+          required: false
+          description: '`am` or `en` (anything else reads English).'
+          schema:
+            type: string
+            maxLength: 8
+      responses:
+        '200':
+          description: The iCalendar file (RFC 5545), one event.
+          content:
+            text/calendar:
+              schema:
+                type: string
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/me/appointments/{appointmentId}:
     get:
       tags:
@@ -7052,6 +7315,51 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TicketCheck'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/public/calendar/event-dates/{occurrenceId}.ics:
+    get:
+      tags:
+        - Events
+      operationId: eventDateCalendarFile
+      summary: An event date as a calendar file (add to calendar)
+      description: 'The link is the `calendarPath` of a ticket''s answer. Public: the link is signed and stops working after a while (7 days by default), so ask for the appointment or ticket again for a fresh one. Times are in UTC; the calendar shows them in its own zone. The file is made when it is opened, so a moved or cancelled booking shows as it is now. A wrong, changed or old link answers 404. Limited per address.'
+      security: []
+      parameters:
+        - name: occurrenceId
+          in: path
+          required: true
+          description: The event date the ticket is for.
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: expires
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: sig
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 100
+        - name: lang
+          in: query
+          required: false
+          description: '`am` or `en` (anything else reads English).'
+          schema:
+            type: string
+            maxLength: 8
+      responses:
+        '200':
+          description: The iCalendar file (RFC 5545), one event.
+          content:
+            text/calendar:
+              schema:
+                type: string
+        '404':
+          $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /v1/me/door-assignments:
@@ -9111,7 +9419,7 @@ paths:
         - Door
       operationId: pairDoorDevice
       summary: Exchange a pairing code for a device credential
-      description: 'Public: the code is the proof. It works once, within a few minutes of being shown. The answer carries the credential, shown once (only its hash is kept), valid until a day after the last date ends and never longer than 90 days. `404` for a code that is wrong, used or expired; `429` after too many tries from one address. A phone that already holds a credential of the same organization gets this one instead.'
+      description: 'Public: the code is the proof. It works once, within a few minutes of being shown. The answer carries the credential, shown once (only its hash is kept), valid until a day after the last date ends and never longer than 90 days. `404` for a code that is wrong, used or expired; `429` after too many tries from one address. A phone that already holds a credential of the same organization gets this one instead. If the answer was lost, the same installation (`installationId`) may send the same code again for 10 minutes after it was used: it gets a fresh credential and the one it may never have received stops working. Any other installation gets `404`.'
       security: []
       requestBody:
         required: true
@@ -12371,6 +12679,74 @@ paths:
           $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /v1/admin/privacy-requests:
+    get:
+      tags:
+        - Admin
+      operationId: listPrivacyRequests
+      summary: Downloads and deletions people asked for (masked, audited)
+      description: Needs `admin.users.manage` or `admin.support`; staff see people of their own markets. Newest first. Every request shown is written to the audit log.
+      parameters:
+        - name: kind
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - ACCESS
+              - ERASURE
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPrivacyRequestPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/privacy-requests/{requestId}/retry:
+    post:
+      tags:
+        - Admin
+      operationId: retryPrivacyRequest
+      summary: Try a failed download or deletion again (audited)
+      description: Needs `admin.users.manage` in the person's market. Only a `FAILED` request (`409` otherwise). A download is made again; a deletion is due again now (and still postponed if something is open).
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueReason'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /v1/admin/verification-cases:
     get:
       tags:
@@ -13196,6 +13572,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Receivable'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/orgs/{orgId}/capabilities:
+    put:
+      tags:
+        - Admin
+      operationId: setOrganizationCapabilities
+      summary: Change what an organization does on Beavent (step-up, audited)
+      description: |
+        Needs `admin.orgs.manage` in the organization's market and a fresh code. Replaces the set of switched-on capabilities
+        (what the owner can also do in their own settings: appointments, events, event services and the rest). A capability the
+        market has switched off is refused (`CONSTRAINT_VIOLATION`). Only the capabilities in the list are on afterwards. The
+        reason is kept in the audit log with the before and after.
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrgCapabilitiesChange'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgCapabilities'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -15264,6 +15678,39 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Bank'
+    Instant:
+      type: string
+      format: date-time
+      description: RFC 3339, UTC.
+    PrivacyBlocker:
+      type: object
+      description: 'Something still open that stops the account from being deleted. `UPCOMING_BOOKING` a booking not yet happened and not cancelled; `UPCOMING_TICKET` a valid ticket (held, or bought for others) for an event date not yet ended or postponed; `UNSETTLED_REFUND` a refund asked for or under way, or a refund request not yet answered; `OPEN_VENDOR_BOOKING` an event-vendor booking held or confirmed; `GIFT_CARD_BALANCE` a gift card with money on it; `ACCOUNT_CREDIT` credit with a business; `SOLE_OWNER` the only owner of a business (`names`); `STAFF_ROLE` a Beavent staff role. More kinds may be added: show a general sentence for a kind you do not know.'
+      required:
+        - kind
+        - count
+      properties:
+        kind:
+          type: string
+          x-extensible-enum:
+            - UPCOMING_BOOKING
+            - UPCOMING_TICKET
+            - UNSETTLED_REFUND
+            - OPEN_VENDOR_BOOKING
+            - GIFT_CARD_BALANCE
+            - ACCOUNT_CREDIT
+            - SOLE_OWNER
+            - STAFF_ROLE
+        count:
+          type: integer
+          minimum: 1
+        until:
+          $ref: '#/components/schemas/Instant'
+          description: When the last of them ends or expires, when known.
+        names:
+          type: array
+          description: With `SOLE_OWNER`, the businesses.
+          items:
+            type: string
     Problem:
       type: object
       description: RFC 9457 problem details with Beavent's stable `code`.
@@ -15316,8 +15763,9 @@ components:
           type: string
         reason:
           type: string
-          description: 'Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then. Sign-in codes: with `RATE_LIMITED`, which limit was reached: `TOO_MANY_REQUESTS_DESTINATION` (one number or address asked too often, or a code was asked again before the resend time), `TOO_MANY_REQUESTS_IP` (one client address), `DAILY_CEILING` (a per-day limit of the number, the address or all codes together) or `FOREIGN_PREFIX_CEILING` (the per-day limit of one foreign country prefix); with `FORBIDDEN`, `STEP_UP_HOLD` (the 24-hour hold after a phone or email change; see `holdUntil`); with `UNAUTHENTICATED`, `WRONG_CODE_LIMIT` (the code has no tries left: ask for a new one). The set is open: show the generic sentence for a value you do not know.'
+          description: 'Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then. Sign-in codes: with `RATE_LIMITED`, which limit was reached: `TOO_MANY_REQUESTS_DESTINATION` (one number or address asked too often, or a code was asked again before the resend time), `TOO_MANY_REQUESTS_IP` (one client address), `DAILY_CEILING` (a per-day limit of the number, the address or all codes together) or `FOREIGN_PREFIX_CEILING` (the per-day limit of one foreign country prefix); with `FORBIDDEN`, `STEP_UP_HOLD` (the 24-hour hold after a phone or email change; see `holdUntil`); with `UNAUTHENTICATED`, `WRONG_CODE_LIMIT` (the code has no tries left: ask for a new one); with `CONFLICT`, `OPEN_OBLIGATIONS` (an account cannot be deleted while something is still open: see `blockers`). The set is open: show the generic sentence for a value you do not know.'
           x-extensible-enum:
+            - OPEN_OBLIGATIONS
             - PRE_EVENT_SALES_CAP
             - TOO_MANY_REQUESTS_DESTINATION
             - TOO_MANY_REQUESTS_IP
@@ -15333,6 +15781,11 @@ components:
           type: string
           format: date-time
           description: With the `STEP_UP_HOLD` reason, the time (UTC) from which sensitive actions are allowed again.
+        blockers:
+          type: array
+          description: With the `OPEN_OBLIGATIONS` reason, what is still open.
+          items:
+            $ref: '#/components/schemas/PrivacyBlocker'
         clashes:
           type: array
           description: 'With `SLOT_TAKEN` for a class: what the instructor, the room or the place is already doing at the time of the class''s dates (an appointment, a block, another class, time off, a closure).'
@@ -15392,10 +15845,6 @@ components:
     Uuid:
       type: string
       format: uuid
-    Instant:
-      type: string
-      format: date-time
-      description: RFC 3339, UTC.
     PayoutAccount:
       type: object
       description: A payout account as screens show it. The number is only ever masked.
@@ -17468,6 +17917,10 @@ components:
             Present once a cancelled, declined or missed booking with a deposit has been settled (a moment after it
             happens) or a refund exists: what goes back to the customer.
           $ref: '#/components/schemas/AppointmentRefund'
+        calendarPath:
+          type: string
+          description: '"Add to calendar": a signed link to this appointment''s calendar file, relative to the API''s address (put the API''s public address in front; add `&lang=am` or `&lang=en`). It works for a few days; ask again for a fresh one. Absent once the appointment is over, cancelled, declined or expired.'
+          example: /v1/public/calendar/appointments/0190a1b2-0000-7000-8000-000000000001.ics?expires=1767225600&sig=abc
     PayoutRow:
       type: object
       required:
@@ -18194,6 +18647,118 @@ components:
           minItems: 1
           items:
             $ref: '#/components/schemas/Uuid'
+    DataExport:
+      type: object
+      description: 'A download of the person''s data: `QUEUED` and `BUILDING` while it is made (a notice follows when it is ready), `READY` (open it with a fresh code until `expiresAt`), `FAILED` (support is looking at it), `EXPIRED` (ask for a new one). More statuses may be added.'
+      required:
+        - id
+        - status
+        - requestedAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        status:
+          type: string
+          x-extensible-enum:
+            - QUEUED
+            - BUILDING
+            - READY
+            - FAILED
+            - EXPIRED
+        requestedAt:
+          $ref: '#/components/schemas/Instant'
+        readyAt:
+          $ref: '#/components/schemas/Instant'
+        expiresAt:
+          $ref: '#/components/schemas/Instant'
+    AccountDeletion:
+      type: object
+      description: The deletion the person asked for. `SCHEDULED` until `scheduledFor` (the grace period; it can be cancelled), `POSTPONED` when something was still open on the due day (`blockers`; looked at again at `scheduledFor`), `IN_PROGRESS` once it has started (it can no longer be cancelled). More statuses may be added.
+      required:
+        - id
+        - status
+        - requestedAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        status:
+          type: string
+          x-extensible-enum:
+            - SCHEDULED
+            - POSTPONED
+            - IN_PROGRESS
+        requestedAt:
+          $ref: '#/components/schemas/Instant'
+        scheduledFor:
+          $ref: '#/components/schemas/Instant'
+        blockers:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrivacyBlocker'
+    PrivacyOverview:
+      type: object
+      description: The person's "Your data" page.
+      required:
+        - paused
+        - exports
+        - exportsLeft
+        - blockers
+        - gracePeriodDays
+        - exportRetentionDays
+      properties:
+        paused:
+          type: boolean
+          description: 'The account is paused: the name is hidden on reviews, marketing and optional messages stop; messages about existing bookings and tickets still go out. A deletion that is waiting pauses the account too.'
+        pausedAt:
+          $ref: '#/components/schemas/Instant'
+        exports:
+          type: array
+          description: The latest downloads, newest first (at most 5).
+          items:
+            $ref: '#/components/schemas/DataExport'
+        exportsLeft:
+          type: integer
+          minimum: 0
+          description: How many more downloads can be asked for now.
+        nextExportAt:
+          $ref: '#/components/schemas/Instant'
+          description: With `exportsLeft` 0, when the next one can be asked for.
+        deletion:
+          $ref: '#/components/schemas/AccountDeletion'
+        blockers:
+          type: array
+          description: What would stop a deletion asked for now (empty when nothing would).
+          items:
+            $ref: '#/components/schemas/PrivacyBlocker'
+        gracePeriodDays:
+          type: integer
+          minimum: 0
+          description: How long a deletion waits after it is asked for, during which it can be cancelled.
+        exportRetentionDays:
+          type: integer
+          minimum: 0
+          description: How long a ready download is offered.
+    LanguageChoice:
+      type: object
+      description: The language of the notices and of the download's readable summary (`en` when not given).
+      properties:
+        language:
+          type: string
+          enum:
+            - am
+            - en
+    DataExportLink:
+      type: object
+      description: A signed link to the ZIP file (JSON and a readable HTML page). It works for a few minutes only.
+      required:
+        - url
+        - expiresAt
+      properties:
+        url:
+          type: string
+          format: uri
+        expiresAt:
+          $ref: '#/components/schemas/Instant'
     OrganizationKind:
       type: string
       enum:
@@ -18316,6 +18881,9 @@ components:
           $ref: '#/components/schemas/Uuid'
         coverFileId:
           $ref: '#/components/schemas/Uuid'
+        coverAltText:
+          $ref: '#/components/schemas/LocalizedText'
+          description: What the cover picture shows, per language; empty when not given.
         websiteUrl:
           type: string
         contactEmail:
@@ -18357,6 +18925,9 @@ components:
             - string
             - 'null'
           format: uuid
+        coverAltText:
+          $ref: '#/components/schemas/LocalizedText'
+          description: 'What the cover picture shows, per language (at most 300 characters each; blanks dropped), read by screen readers on the public venue and vendor pages. Cleared when the cover is removed (`coverFileId: null`).'
         websiteUrl:
           type:
             - string
@@ -18910,9 +19481,19 @@ components:
             $ref: '#/components/schemas/Uuid'
         status:
           type: string
+          description: 'Kept as it was for existing clients: an invitation the invited person declined shows here as `REVOKED` (no longer open). Read `state` for the exact state.'
           enum:
             - PENDING
             - ACCEPTED
+            - REVOKED
+            - EXPIRED
+        state:
+          type: string
+          description: 'The exact state: `DECLINED` when the invited person said no. More states may be added: a client shows an invitation whose state it does not know as no longer open.'
+          x-extensible-enum:
+            - PENDING
+            - ACCEPTED
+            - DECLINED
             - REVOKED
             - EXPIRED
         expiresAt:
@@ -18944,6 +19525,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Uuid'
+        language:
+          type: string
+          enum:
+            - am
+            - en
+            - om
+          description: 'The language of the message and of the page it opens. Default: the invited person''s own language when their phone number or email is already on an account, else the business''s default language. Afaan Oromo readers get English until it is translated.'
       anyOf:
         - required:
             - phone
@@ -19064,7 +19652,64 @@ components:
       properties:
         token:
           type: string
-          description: From the invitation link sent by SMS or email.
+          description: From the invitation link sent by SMS or email (the server refuses one longer than 200 characters).
+    InvitationPreview:
+      type: object
+      required:
+        - status
+        - orgId
+        - organizationName
+        - roleId
+        - roleCode
+        - roleName
+        - roleIsSystem
+        - appOnly
+        - channel
+        - sentTo
+        - expiresAt
+      properties:
+        status:
+          type: string
+          description: 'Only `PENDING` can be answered. `REVOKED` also covers a business that has closed. More states may be added: a client treats a state it does not know as no longer open.'
+          x-extensible-enum:
+            - PENDING
+            - ACCEPTED
+            - DECLINED
+            - REVOKED
+            - EXPIRED
+        orgId:
+          $ref: '#/components/schemas/Uuid'
+        organizationName:
+          type: string
+        roleId:
+          $ref: '#/components/schemas/Uuid'
+        roleCode:
+          type: string
+          description: The role's code, e.g. `RECEPTIONIST`; a built-in role (`roleIsSystem`) is named by the client.
+        roleName:
+          type: string
+          description: The role's own name (the business's words for a role it made).
+        roleIsSystem:
+          type: boolean
+        appOnly:
+          type: boolean
+          description: 'The role works only at the door (check-in, box office): its work is in the Beavent Business app, not the web console.'
+        invitedBy:
+          type: string
+          description: The name of the person who sent the invitation, when known.
+        channel:
+          type: string
+          x-extensible-enum:
+            - SMS
+            - EMAIL
+        sentTo:
+          type: string
+          description: The phone number or email it was sent to, masked (`+251•••••4567`, `a•••@example.com`).
+        expiresAt:
+          $ref: '#/components/schemas/Instant'
+        forYou:
+          type: boolean
+          description: 'With an access token: whether the invitation was sent to the signed-in person''s verified phone number or email. Left out when nobody is signed in.'
     VerificationDocument:
       type: object
       required:
@@ -21816,6 +22461,8 @@ components:
       required:
         - timezone
         - slots
+        - maxAdvanceDays
+        - bookableUntil
       properties:
         timezone:
           type: string
@@ -21824,6 +22471,16 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AvailabilitySlot'
+        maxAdvanceDays:
+          type: integer
+          minimum: 0
+          description: How many days ahead these services can be booked online (the strictest of them).
+        bookableUntil:
+          type: string
+          format: date
+          description: |
+            The last date, in the location's time zone, with a start that can be booked online today. A calendar should
+            not offer later dates; asking for them returns no slots.
     HoldInput:
       type: object
       required:
@@ -22602,6 +23259,10 @@ components:
           $ref: '#/components/schemas/SearchKind'
         title:
           type: string
+          description: The title in the listing's source language (an event's) or the place's name.
+        titleI18n:
+          $ref: '#/components/schemas/LocalizedText'
+          description: 'Events: the title in every language it was written in (its translations; empty for a place), so a list shows the reader''s language like the detail page; pick the reader''s language, else `title`. Optional: older servers do not send it.'
         summary:
           $ref: '#/components/schemas/LocalizedText'
         imageUrl:
@@ -23288,6 +23949,16 @@ components:
           type: string
         name:
           type: string
+        pastEvents:
+          type: integer
+          minimum: 0
+          description: 'How many of the organizer''s public events have taken place (every date over, none of them cancelled events). Optional: older servers do not send it.'
+        rating:
+          type: number
+          description: The average of the published reviews of all the organizer's events, two decimals. Absent until there are enough reviews to mean something (3 by default).
+        ratingCount:
+          type: integer
+          description: How many reviews `rating` is the average of; absent with it.
     PublicClassDate:
       type: object
       required:
@@ -23341,6 +24012,18 @@ components:
           description: The dates still to come, up to 100, with who teaches and the places left.
           items:
             $ref: '#/components/schemas/PublicClassDate'
+    PublicEventPostponement:
+      type: object
+      required:
+        - from
+      description: 'Present when the date shown in `schedule` was moved. The event''s `status` stays `PUBLISHED`; this is how a ticket holder''s page learns of the move. Optional: older servers do not send it.'
+      properties:
+        from:
+          $ref: '#/components/schemas/Instant'
+          description: When the date was first planned.
+        refundWindowEndsAt:
+          $ref: '#/components/schemas/Instant'
+          description: Until when a holder who cannot come may ask for their money back (`POST /v1/me/event-orders/{orderId}/postponement-refund`). Absent when the organizer gave no time.
     PublicEvent:
       type: object
       required:
@@ -23429,6 +24112,8 @@ components:
         ratingCount:
           type: integer
           description: How many published reviews the event has. Absent when none.
+        postponement:
+          $ref: '#/components/schemas/PublicEventPostponement'
     CheckoutItem:
       type: object
       required:
@@ -23944,6 +24629,10 @@ components:
           description: Where the date is held, landmark first, with coordinates for directions. Absent for an online-only event. The join link of an online event is never here (see `getMyTicketOnline`).
         review:
           $ref: '#/components/schemas/TicketReviewPrompt'
+        calendarPath:
+          type: string
+          description: '"Add to calendar": a signed link to the calendar file of the ticket''s date, relative to the API''s address (put the API''s public address in front; add `&lang=am` or `&lang=en`). It works for a few days; ask again for a fresh one. Only for a good ticket the person still holds, until the date ends.'
+          example: /v1/public/calendar/event-dates/0190a1b2-0000-7000-8000-000000000002.ics?expires=1767225600&sig=abc
     TicketList:
       type: object
       required:
@@ -28024,13 +28713,18 @@ components:
             - VENDOR_REQUEST
             - VENDOR_BOOKING
             - BUSINESS_VENDOR_LEAD
+            - TICKET
+            - EVENT_ORDER
+            - TICKET_OFFER
           description: |
             `APPOINTMENT` a booking of the person's (`id`); `WAITLIST` a waitlist offer (`id` is the waitlist entry);
             `REVIEWS` the person's reviews; `BUSINESS_APPOINTMENT` a booking in a business's calendar (`orgId`, `id`);
             `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`); `VENDOR_REQUEST` the
             person's quote request (`id`); `VENDOR_BOOKING` the person's vendor booking (`id`); `BUSINESS_VENDOR_LEAD` a
-            quote request in a vendor's inbox (`orgId`, `id` is the lead). More types may be added: a client shows an item
-            whose type it does not know without a link.
+            quote request in a vendor's inbox (`orgId`, `id` is the lead); `TICKET` one of the person's tickets (`id`, its
+            pass); `EVENT_ORDER` an order of tickets (`id`: tickets issued, a date cancelled or postponed); `TICKET_OFFER` a
+            ticket someone offered the person (`id` is the transfer). More types may be added: a client shows an item whose
+            type it does not know without a link.
         id:
           $ref: '#/components/schemas/Uuid'
         orgId:
@@ -28911,6 +29605,84 @@ components:
           description: The account status afterwards (extensible).
         sessionsEnded:
           type: integer
+    AdminPrivacyRequest:
+      type: object
+      description: A download or deletion a person asked for, as staff see it (masked contact details, never the file).
+      required:
+        - id
+        - userId
+        - accountStatus
+        - kind
+        - status
+        - requestedAt
+        - dueAt
+        - attempts
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        userId:
+          $ref: '#/components/schemas/Uuid'
+        phone:
+          type: string
+          description: Masked; absent once the account is erased.
+        email:
+          type: string
+          description: Masked; absent once the account is erased.
+        accountStatus:
+          type: string
+        countryCode:
+          type: string
+        kind:
+          type: string
+          description: '`ACCESS` a download of the person''s data, `ERASURE` an account deletion.'
+          x-extensible-enum:
+            - ACCESS
+            - ERASURE
+        status:
+          type: string
+          description: '`RECEIVED`, `IN_PROGRESS`, `COMPLETED`, `EXPIRED`, `REJECTED` (a download of an account deleted meanwhile), `SCHEDULED`, `POSTPONED`, `CANCELLED`, `FAILED` (after the last background try: retry it).'
+          x-extensible-enum:
+            - RECEIVED
+            - VERIFYING
+            - IN_PROGRESS
+            - COMPLETED
+            - REJECTED
+            - SCHEDULED
+            - POSTPONED
+            - CANCELLED
+            - FAILED
+            - EXPIRED
+        requestedAt:
+          $ref: '#/components/schemas/Instant'
+        dueAt:
+          $ref: '#/components/schemas/Instant'
+        scheduledFor:
+          $ref: '#/components/schemas/Instant'
+        completedAt:
+          $ref: '#/components/schemas/Instant'
+        attempts:
+          type: integer
+          minimum: 0
+        lastError:
+          type: string
+          description: What went wrong last (an error class, never personal data).
+        blockers:
+          type: array
+          description: With `POSTPONED`, the kinds of what is still open.
+          items:
+            type: string
+    AdminPrivacyRequestPage:
+      type: object
+      required:
+        - items
+        - page
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminPrivacyRequest'
+        page:
+          $ref: '#/components/schemas/PageInfo'
     CaseSummaryPage:
       type: object
       required:
@@ -29660,6 +30432,33 @@ components:
           type: string
           minLength: 1
           maxLength: 120
+    OrgCapabilitiesChange:
+      type: object
+      required:
+        - capabilities
+        - reason
+      properties:
+        capabilities:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Capability'
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+    OrgCapabilities:
+      type: object
+      required:
+        - orgId
+        - capabilities
+      properties:
+        orgId:
+          $ref: '#/components/schemas/Uuid'
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Capability'
     MarketSummary:
       type: object
       required:
@@ -30979,6 +31778,9 @@ components:
         coverUrl:
           type: string
           format: uri
+        coverAltText:
+          $ref: '#/components/schemas/LocalizedText'
+          description: What the cover picture shows, per language, when the vendor described it.
         area:
           type: string
           description: The area the vendor works from (sub-city or city), in the reader's language when known.
@@ -31114,6 +31916,9 @@ components:
         coverUrl:
           type: string
           format: uri
+        coverAltText:
+          $ref: '#/components/schemas/LocalizedText'
+          description: What the cover picture shows, per language, when the vendor described it.
         area:
           type: string
         landmark:

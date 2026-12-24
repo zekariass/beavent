@@ -140,6 +140,13 @@ class Storage implements DisposableBean {
                 RequestBody.fromBytes(content));
     }
 
+    /** A private object nobody may cache (a person's download of their data). */
+    void putPrivate(String bucket, String key, byte[] content, String contentType) {
+        client.putObject(
+                p -> p.bucket(bucket).key(key).contentType(contentType).cacheControl("private, no-store"),
+                RequestBody.fromBytes(content));
+    }
+
     void delete(String bucket, String key) {
         client.deleteObject(d -> d.bucket(bucket).key(key));
     }

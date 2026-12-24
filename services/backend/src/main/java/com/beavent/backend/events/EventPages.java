@@ -11,7 +11,13 @@ import java.util.UUID;
  */
 public interface EventPages {
 
-    record Organizer(String slug, String name) {}
+    /**
+     * @param pastEvents how many of the organizer's public events have taken place (every date over, not cancelled)
+     * @param rating the average of the published reviews of all the organizer's events (two decimals), only once there
+     *     are enough of them to mean something ({@code beavent.events.organizer-rating-min-reviews}); else absent
+     * @param ratingCount how many reviews that average is of; absent with it
+     */
+    record Organizer(String slug, String name, int pastEvents, Double rating, Integer ratingCount) {}
 
     /** The place, landmark first (docs/06 addresses). Coordinates are for the map. */
     record Place(
@@ -32,6 +38,7 @@ public interface EventPages {
      * @param onlineProvider where an online or hybrid event is held ({@code ZOOM} …); the link is not public
      * @param rating the average of the event's published reviews (two decimals); absent when it has none (plan 8.3)
      * @param ratingCount how many published reviews there are; absent when none
+     * @param postponement set when the page's date was moved (the status stays {@code PUBLISHED}); absent otherwise
      */
     record PublicEvent(
             UUID id,
@@ -59,7 +66,17 @@ public interface EventPages {
             Instant publishedAt,
             PublicClass classInfo,
             Double rating,
-            Integer ratingCount) {}
+            Integer ratingCount,
+            Postponement postponement) {}
+
+    /**
+     * A date that was moved: where it was, and until when a holder who cannot come may ask for the money back. Both
+     * are about the date the page shows ({@code schedule}), which already carries the new time.
+     *
+     * @param from when the date was first planned
+     * @param refundWindowEndsAt the end of the time to ask for the money back; absent when the organizer gave none
+     */
+    record Postponement(Instant from, Instant refundWindowEndsAt) {}
 
     /**
      * One date of a class: who teaches it and in which room.

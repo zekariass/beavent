@@ -3,7 +3,7 @@
 import type { Schemas } from "@beavent/api-client";
 import { revalidatePath } from "next/cache";
 import { routeLanguage, translator } from "@/lib/i18n";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 
 export interface VerificationState {
   error?: string;
@@ -57,7 +57,7 @@ export async function saveBusinessDetails(
         body,
       })
     : await api.POST("/v1/orgs/{orgId}/legal-entities", { params: { path: { orgId } }, body });
-  if (!response.ok) return { error: problemText(error, t("verification.error")) };
+  if (!response.ok) return { error: problemMessage(error, language, t("verification.error")) };
   revalidatePath(path(language, orgId));
   return { done: t("verification.details.saved") };
 }
@@ -102,7 +102,8 @@ export async function submitDocuments(
         fileName: row.file.name.slice(0, 200),
       },
     });
-    if (!started.data) return { error: problemText(started.error, t("verification.docs.failed")) };
+    if (!started.data)
+      return { error: problemMessage(started.error, language, t("verification.docs.failed")) };
     const { file: created, upload } = started.data;
     try {
       const sent = await fetch(upload.url, {
@@ -118,7 +119,7 @@ export async function submitDocuments(
       params: { path: { orgId, fileId: created.id } },
     });
     if (!completed.data)
-      return { error: problemText(completed.error, t("verification.docs.failed")) };
+      return { error: problemMessage(completed.error, language, t("verification.docs.failed")) };
     if (completed.data.status === "REJECTED") return { error: t("verification.docs.rejected") };
     documents.push({
       docType: row.docType,
@@ -130,7 +131,7 @@ export async function submitDocuments(
     params: { path: { orgId } },
     body: { subject, ...(legalEntityId ? { legalEntityId } : {}), documents },
   });
-  if (!response.ok) return { error: problemText(error, t("verification.error")) };
+  if (!response.ok) return { error: problemMessage(error, language, t("verification.error")) };
   revalidatePath(path(language, orgId));
   return { done: t("verification.docs.sent") };
 }

@@ -10,17 +10,12 @@ import {
   useApp,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
+import { minorFromInput } from "@beavent/money";
 import { price } from "@beavent/venue";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 
 const REASONS = ["SERVICE_PROBLEM", "CHANGED_PLANS", "OTHER"] as const;
-
-/** Birr as typed to minor units; 0 for an empty or unreadable field. */
-function minor(value: string): number {
-  const n = Number(value.replace(/,/g, "").trim());
-  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
-}
 
 /**
  * Asking the business for money back for a booking (plan 5.2): where a request stands (waiting, approved, declined with
@@ -60,12 +55,17 @@ export function AskForRefund({
 
   async function send() {
     if (!state) return;
-    setBusy(true);
     setError(null);
-    const asked = minor(amount);
+    // An empty field asks for everything that can be given back; something typed must be an exact amount.
+    const asked = amount.trim() === "" ? undefined : minorFromInput(amount, state.currency);
+    if (asked === null || asked === 0) {
+      setError(t("refundRequest.amountInvalid"));
+      return;
+    }
+    setBusy(true);
     const { data } = await api.POST("/v1/me/appointments/{appointmentId}/refund-request", {
       params: { path: { appointmentId } },
-      body: { amountMinor: asked > 0 ? asked : undefined, reason, message: message.trim() },
+      body: { amountMinor: asked, reason, message: message.trim() },
     });
     setBusy(false);
     if (data) {

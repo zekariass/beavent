@@ -7,12 +7,14 @@ import {
   PageTitle,
   Pill,
   Table,
-  formatInstant,
   tabClass,
   withParams,
 } from "@/components/ops/ui";
 import { ConfirmPanel } from "@/components/ops/ConfirmPanel";
 import { adminPath } from "@/lib/admin-path";
+import { Stamp } from "@/components/ops/Stamp";
+import { statusText } from "@/lib/ops/format";
+import { adminT } from "@/lib/ops/language";
 import { hasStepUp, staffApi, unwrap } from "@/lib/ops/session";
 import { DecisionForm, RevealForm } from "./ReviewForms";
 
@@ -26,6 +28,7 @@ const statuses = ["PENDING", "VERIFIED", "FAILED"] as const;
 export default async function PayoutAccountsPage({
   searchParams,
 }: PageProps<"/ops-console/payout-accounts">) {
+  const { language, t } = await adminT();
   const { status, cursor } = (await searchParams) as { status?: string; cursor?: string };
   const current = statuses.find((s) => s === status) ?? "PENDING";
   const api = await staffApi();
@@ -38,11 +41,8 @@ export default async function PayoutAccountsPage({
   const canDecide = unwrap(me).permissions.includes("admin.payouts.approve");
   return (
     <>
-      <PageTitle
-        title="Payout accounts"
-        subtitle="Where each business is paid. Check the holder's name against the registered business and the bank's letter before approving."
-      />
-      {!confirmed && canDecide && <ConfirmPanel what="see a full number or decide" />}
+      <PageTitle title={t("admin.nav.payoutAccounts")} subtitle={t("admin.pa.subtitle")} />
+      {!confirmed && canDecide && <ConfirmPanel what={t("admin.pa.stepUpWhat")} />}
       <nav className="mb-6 flex flex-wrap gap-1 border-b border-border">
         {statuses.map((s) => (
           <Link
@@ -50,15 +50,23 @@ export default async function PayoutAccountsPage({
             href={withParams(adminPath("/payout-accounts"), { status: s })}
             className={tabClass(current === s)}
           >
-            {s === "PENDING" ? "Waiting" : s === "VERIFIED" ? "Approved" : "Rejected"}
+            {t(`admin.pa.tab.${s}`)}
           </Link>
         ))}
       </nav>
       {accounts.items.length === 0 ? (
-        <Empty>Nothing here.</Empty>
+        <Empty>{t("admin.empty.nothing")}</Empty>
       ) : (
         <>
-          <Table head={["Organization", "Account", "Name on the account", "Status", "Added"]}>
+          <Table
+            head={[
+              t("admin.col.organization"),
+              t("admin.pa.col.account"),
+              t("admin.pa.col.holder"),
+              t("admin.col.status"),
+              t("admin.pa.col.added"),
+            ]}
+          >
             {accounts.items.map((a) => (
               <tr key={a.id}>
                 <Cell>
@@ -76,13 +84,15 @@ export default async function PayoutAccountsPage({
                 </Cell>
                 <Cell>
                   {mismatch(a) ? (
-                    <Pill tone="red">Name does not match</Pill>
+                    <Pill tone="red">{t("admin.pa.mismatch")}</Pill>
                   ) : (
                     <Badge status={a.status} />
                   )}
                 </Cell>
                 <Cell>
-                  <span className="text-fg-muted">{formatInstant(a.createdAt)}</span>
+                  <span className="text-fg-muted">
+                    <Stamp value={a.createdAt} language={language} />
+                  </span>
                 </Cell>
               </tr>
             ))}
@@ -95,14 +105,18 @@ export default async function PayoutAccountsPage({
                   className="flex flex-col gap-3 rounded-xl border border-border bg-surface-raised p-6"
                 >
                   <h2 className="bv-type-title2">
-                    {a.organization}
-                    {mismatch(a) ? " · name does not match" : ""}
+                    {mismatch(a)
+                      ? t("admin.pa.mismatchHeading", { name: a.organization })
+                      : a.organization}
                   </h2>
                   <p className="bv-type-body text-fg-muted">
-                    Holder as typed: {a.accountName}. Registered business: {a.legalEntityName}{" "}
-                    <Badge status={a.legalEntityStatus} />. Business verification:{" "}
-                    <Badge status={a.organizationStatus} />.
-                    {a.decisionNote ? ` Decision note: ${a.decisionNote}` : ""}
+                    {t("admin.pa.detail", {
+                      holder: a.accountName,
+                      business: a.legalEntityName,
+                      entityStatus: statusText(t, a.legalEntityStatus),
+                      orgStatus: statusText(t, a.organizationStatus),
+                    })}
+                    {a.decisionNote ? t("admin.pa.note", { note: a.decisionNote }) : ""}
                   </p>
                   <div className="grid gap-6 md:grid-cols-2">
                     <RevealForm accountId={a.id} />

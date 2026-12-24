@@ -1,8 +1,17 @@
 import type { Catalogue } from "./en.ts";
 import { sitePagesAm } from "./site-pages.am.ts";
+import { teamInvitationsAm } from "./team-invitations.am.ts";
 import { vendorsBusinessAm } from "./vendors-business.am.ts";
 import { consoleAccessAm } from "./console-access.am.ts";
+import { problemsAm } from "./problems.am.ts";
+import { consoleGapsAm } from "./console-gaps.am.ts";
+import { adminConsoleAm } from "./admin-console.am.ts";
+import { consoleCatalogueAm } from "./console-catalogue.am.ts";
 import { vendorsConsumerAm } from "./vendors-consumer.am.ts";
+import { vendorsWebAm } from "./vendors-web.am.ts";
+import { privacyAm } from "./privacy.am.ts";
+import { webPublicAm } from "./web-public.am.ts";
+import { consumerAppAm } from "./consumer-app.am.ts";
 
 // Amharic (complete for the shells). Copy to be reviewed by a native-speaking editor before launch.
 export const am: Catalogue = {
@@ -1916,7 +1925,8 @@ export const am: Catalogue = {
   "door.pair.error.empty": "ባለ ስምንት ምልክት ኮዱን ይጻፉ።",
   "door.pair.error.invalid": "ኮዱ አልሠራም። ያረጋግጡት፤ ወይም አዲስ ኮድ ይጠይቁ።",
   "door.pair.error.limit": "ብዙ ጊዜ ሞክረዋል። ጥቂት ደቂቃዎች ጠብቀው እንደገና ይሞክሩ።",
-  "door.pair.error.offline": "ግንኙነት የለም። ለማጣመር ስልኩ አንድ ጊዜ ኢንተርኔት ያስፈልገዋል።",
+  "door.pair.error.offline":
+    "ግንኙነት የለም። ለማጣመር ስልኩ አንድ ጊዜ ኢንተርኔት ያስፈልገዋል፤ ኢንተርኔቱን አረጋግጠው በዚሁ ኮድ እንደገና ይሞክሩ።",
   "door.pair.error.server": "ቤቬንትን ማግኘት አልቻልንም። እባክዎ እንደገና ይሞክሩ።",
   "door.ended.revoked": "ይህ ስልክ ከመግቢያው ተወግዷል። መቃኘት ለመቀጠል እንደገና ያጣምሩት።",
   "door.ended.expired": "የዚህ ስልክ ጥምረት አብቅቷል። መቃኘት ለመቀጠል እንደገና ያጣምሩት።",
@@ -3750,5 +3760,14 @@ export const am: Catalogue = {
   ...vendorsBusinessAm,
   ...consoleAccessAm,
   ...vendorsConsumerAm,
+  ...vendorsWebAm,
   ...sitePagesAm,
+  ...privacyAm,
+  ...teamInvitationsAm,
+  ...problemsAm,
+  ...consoleGapsAm,
+  ...adminConsoleAm,
+  ...consoleCatalogueAm,
+  ...webPublicAm,
+  ...consumerAppAm,
 };

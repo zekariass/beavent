@@ -12,7 +12,7 @@ import static com.beavent.db.tenant.Tables.PLACES;
 import com.beavent.backend.platform.Ids;
 import com.beavent.backend.platform.ProcessedMessages;
 import com.beavent.backend.platform.SystemDb;
-import java.time.Duration;
+import com.beavent.backend.platform.Timings;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
@@ -70,8 +70,6 @@ class Notifier {
 
     /** Some time after a completed visit: how was it? Leads to the review form (plan 8.3). */
     static final String REVIEW_REQUEST = "APPOINTMENT_REVIEW_REQUEST";
-    /** How long after the visit the request goes. */
-    private static final Duration REVIEW_REQUEST_DELAY = Duration.ofHours(2);
 
     /** Reviews and the marketplace: to the business, or to the author of a review (plans 8.3 and 8.1). */
     static final String REVIEW_RECEIVED = "REVIEW_RECEIVED";
@@ -104,12 +102,16 @@ class Notifier {
     private final String webUrl;
     private final OrgPeople people;
 
+    private final Timings timings;
+
     Notifier(
             @SystemDb DSLContext system,
             ProcessedMessages processedMessages,
             JsonMapper json,
             @org.springframework.beans.factory.annotation.Value("${beavent.web.public-url}") String webUrl,
-            OrgPeople people) {
+            OrgPeople people,
+            Timings timings) {
+        this.timings = timings;
         this.system = system;
         this.processedMessages = processedMessages;
         this.json = json;
@@ -486,7 +488,7 @@ class Notifier {
                 // Only a person with an account can review; a guest has nowhere to write it.
                 if (userId != null) {
                     data.put("web", webUrl);
-                    add(orgId, customerId, userId, REVIEW_REQUEST, data, now.plus(REVIEW_REQUEST_DELAY), start);
+                    add(orgId, customerId, userId, REVIEW_REQUEST, data, now.plus(timings.reviewRequestDelay()), start);
                 }
             }
             case "appointment.rescheduled" -> {
@@ -538,8 +540,8 @@ class Notifier {
 
     private void reminders(
             UUID orgId, UUID customerId, UUID userId, Map<String, Object> data, Instant now, Instant start) {
-        for (var reminder :
-                List.of(Map.entry(REMINDER_24H, Duration.ofHours(24)), Map.entry(REMINDER_2H, Duration.ofHours(2)))) {
+        for (var reminder : List.of(
+                Map.entry(REMINDER_24H, timings.firstReminder()), Map.entry(REMINDER_2H, timings.secondReminder()))) {
             Instant at = start.minus(reminder.getValue());
             if (at.isAfter(now)) {
                 add(orgId, customerId, userId, reminder.getKey(), data, at, start);

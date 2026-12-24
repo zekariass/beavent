@@ -5,6 +5,7 @@ import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.Audit;
 import com.beavent.backend.platform.EmailGateway;
 import com.beavent.backend.platform.Ids;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.PushGateway;
 import com.beavent.backend.platform.RateLimiter;
@@ -47,6 +48,8 @@ class MarketingService implements Marketing {
     private final SegmentService segments;
     private final String webUrl;
 
+    private final Limits limits;
+
     MarketingService(
             @SystemDb DSLContext system,
             @SystemDb TransactionTemplate transactions,
@@ -57,7 +60,9 @@ class MarketingService implements Marketing {
             PushGateway push,
             RateLimiter rateLimiter,
             Outreach outreach,
-            SegmentService segments) {
+            SegmentService segments,
+            Limits limits) {
+        this.limits = limits;
         this.system = system;
         this.transactions = transactions;
         this.json = json;
@@ -516,7 +521,7 @@ class MarketingService implements Marketing {
         if (!c.channels().contains(channel)) {
             throw new ApiException(ProblemCode.VALIDATION_FAILED, "This campaign does not go out on that channel.");
         }
-        rateLimiter.hit("marketing:test:" + userId, 10, Duration.ofDays(1));
+        rateLimiter.hit("marketing:test:" + userId, limits.marketing().testSendsPerUserPerDay(), Duration.ofDays(1));
         Record me = system.resultQuery(
                         "SELECT CASE WHEN u.phone_verified_at IS NOT NULL THEN u.phone_e164 END AS phone,"
                                 + " CASE WHEN u.email_verified_at IS NOT NULL THEN u.email::text END AS email,"

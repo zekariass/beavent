@@ -322,6 +322,12 @@ public final class AdminBodies {
             @Min(0) Long exposureCapMinor,
             @NotBlank @Size(min = 5, max = 500) String reason) {}
 
+    public record OrgCapabilitiesChange(
+            @NotNull @Size(min = 1, max = 30) List<@NotNull @Pattern(regexp = "[A-Z_]{3,40}") String> capabilities,
+            @NotBlank @Size(min = 5, max = 500) String reason) {}
+
+    public record OrgCapabilities(UUID orgId, List<String> capabilities) {}
+
     /** A transfer the seller made to the platform against what they owe, recorded by finance. */
     public record RecoveryTransfer(
             @NotBlank @Pattern(regexp = "[A-Z]{3}") String currency,
@@ -388,6 +394,24 @@ public final class AdminBodies {
     public record RefundApproval(@Size(max = 500) String note) {}
 
     public record Reason(@NotBlank @Size(min = 5, max = 500) String reason) {}
+
+    /** A privacy request (download or deletion) for the staff list: masked contact details only. */
+    public record PrivacyRequestSummary(
+            UUID id,
+            UUID userId,
+            String phone,
+            String email,
+            String accountStatus,
+            String countryCode,
+            String kind,
+            String status,
+            Instant requestedAt,
+            Instant dueAt,
+            Instant scheduledFor,
+            Instant completedAt,
+            int attempts,
+            String lastError,
+            List<String> blockers) {}
 
     public record AccessUrl(String url, Instant expiresAt) {}
 

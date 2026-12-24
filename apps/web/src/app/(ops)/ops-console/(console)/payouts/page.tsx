@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Fragment } from "react";
+import type { MessageKey } from "@beavent/i18n";
 import { formatDisplay, money } from "@beavent/money";
 import {
   Badge,
@@ -8,33 +9,22 @@ import {
   NextPage,
   PageTitle,
   Table,
-  formatInstant,
   tabClass,
   withParams,
 } from "@/components/ops/ui";
 import { ConfirmPanel } from "@/components/ops/ConfirmPanel";
 import { adminPath } from "@/lib/admin-path";
+import { Stamp } from "@/components/ops/Stamp";
+import { adminT } from "@/lib/ops/language";
 import { hasStepUp, staffApi, unwrap } from "@/lib/ops/session";
 import { DecisionForm, SettleForm } from "./PayoutForms";
 
-const queues = [
-  ["APPROVAL", "To approve"],
-  ["READY", "To pay"],
-  ["PROCESSING", "In a bank batch"],
-  ["PAID", "Paid"],
-  ["FAILED", "Failed or cancelled"],
-] as const;
-
-const reasonText: Record<string, string> = {
-  FIRST_PAYOUT: "First payout",
-  LARGE_AMOUNT: "Large amount",
-  NEW_ACCOUNT: "New payout account",
-  RISK_REVIEW: "Risk review",
-};
+const queues = ["APPROVAL", "READY", "PROCESSING", "PAID", "FAILED"] as const;
 
 export default async function PayoutsPage({ searchParams }: PageProps<"/ops-console/payouts">) {
+  const { language, t } = await adminT();
   const { queue, cursor } = (await searchParams) as { queue?: string; cursor?: string };
-  const current = queues.find(([code]) => code === queue)?.[0] ?? "APPROVAL";
+  const current = queues.find((code) => code === queue) ?? "APPROVAL";
   const api = await staffApi();
   const [list, me, confirmed] = await Promise.all([
     api.GET("/v1/admin/payouts", { params: { query: { queue: current, cursor } } }),
@@ -46,44 +36,37 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/ops-cons
   const acting = confirmed && canDecide;
   return (
     <>
-      <PageTitle
-        title="Payouts"
-        subtitle="Money Beavent holds for businesses and pays out. Approve what the rules held back, pay the rest in a bank batch, then mark each payout paid or failed."
-      />
-      {!confirmed && canDecide && (
-        <ConfirmPanel what="approve, export a bank batch or mark payouts" />
-      )}
+      <PageTitle title={t("admin.nav.payouts")} subtitle={t("admin.payouts.subtitle")} />
+      {!confirmed && canDecide && <ConfirmPanel what={t("admin.payouts.stepUpWhat")} />}
       <nav className="mb-6 flex flex-wrap gap-1 border-b border-border">
-        {queues.map(([code, label]) => (
+        {queues.map((code) => (
           <Link
             key={code}
             href={withParams(adminPath("/payouts"), { queue: code })}
             className={tabClass(current === code)}
           >
-            {label}
+            {t(`admin.payouts.queue.${code}`)}
           </Link>
         ))}
       </nav>
       {current === "READY" && acting && payouts.items.length > 0 && (
         <form method="post" action={adminPath("/payouts/export")} className="mb-4">
           <button className="inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90">
-            Download the bank batch
+            {t("admin.payouts.download")}
           </button>
-          <p className="bv-type-caption mt-2 text-fg-muted">
-            A CSV with full account numbers. The payouts move to “In a bank batch”.
-          </p>
+          <p className="bv-type-caption mt-2 text-fg-muted">{t("admin.payouts.downloadHint")}</p>
         </form>
       )}
       {payouts.items.length === 0 ? (
-        <Empty>Nothing here.</Empty>
+        <Empty>{t("admin.empty.nothing")}</Empty>
       ) : (
         <Table
           head={[
-            "Organization",
-            "Amount",
-            "To",
-            current === "APPROVAL" ? "Why it needs approval" : "Status",
-            "Created",
+            t("admin.col.organization"),
+            t("admin.col.amount"),
+            t("admin.col.to"),
+            current === "APPROVAL" ? t("admin.payouts.why") : t("admin.col.status"),
+            t("admin.col.created"),
           ]}
         >
           {payouts.items.map((p) => (
@@ -99,7 +82,7 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/ops-cons
                 </Cell>
                 <Cell>
                   <span className="text-fg-muted">
-                    {formatDisplay(money(p.amountMinor, p.currency), "en")}
+                    {formatDisplay(money(p.amountMinor, p.currency), language)}
                   </span>
                 </Cell>
                 <Cell>
@@ -111,22 +94,31 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/ops-cons
                 <Cell>
                   {current === "APPROVAL" && p.approvalReasons.length > 0 ? (
                     <span className="text-fg-muted">
-                      {p.approvalReasons.map((r) => reasonText[r] ?? r).join(", ")}
+                      {p.approvalReasons
+                        .map((r) => {
+                          const key = `admin.payouts.reason.${r}` as MessageKey;
+                          return t(key) === key ? r : t(key);
+                        })
+                        .join(", ")}
                     </span>
                   ) : (
                     <Badge status={p.status} />
                   )}
                   {p.reference && (
                     <span className="bv-type-caption block text-fg-muted">
-                      Bank reference: {p.reference}
+                      {t("admin.payouts.bankRef", { reference: p.reference })}
                     </span>
                   )}
                   {p.note && (
-                    <span className="bv-type-caption block text-fg-muted">Note: {p.note}</span>
+                    <span className="bv-type-caption block text-fg-muted">
+                      {t("admin.payouts.note", { note: p.note })}
+                    </span>
                   )}
                 </Cell>
                 <Cell>
-                  <span className="text-fg-muted">{formatInstant(p.createdAt)}</span>
+                  <span className="text-fg-muted">
+                    <Stamp value={p.createdAt} language={language} />
+                  </span>
                 </Cell>
               </tr>
               {acting && ["APPROVAL", "READY", "PROCESSING", "PAID"].includes(current) && (
@@ -135,10 +127,10 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/ops-cons
                     <details>
                       <summary className="bv-type-label-strong cursor-pointer text-primary">
                         {current === "APPROVAL"
-                          ? "Review"
+                          ? t("admin.payouts.review")
                           : current === "PAID"
-                            ? "The bank sent it back"
-                            : "Record what happened"}
+                            ? t("admin.payouts.returnedBySent")
+                            : t("admin.payouts.record")}
                       </summary>
                       <div className="mt-3 max-w-xl">
                         {current === "APPROVAL" ? (

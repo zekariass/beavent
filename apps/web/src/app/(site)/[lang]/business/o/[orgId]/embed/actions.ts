@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { problemText } from "@/lib/business/session";
+import { problemMessage } from "@/lib/business/session";
 import { actingClient, proofFrom, stepUpNeeded } from "@/lib/business/step-up";
 
 export interface EmbedFormState {
@@ -42,7 +42,7 @@ export async function saveEmbedSettings(
   });
   if (!data) {
     if (stepUpNeeded(error)) return { stepUp: true, origins, language: lang, colorMode: mode };
-    return { error: problemText(error), origins, language: lang, colorMode: mode };
+    return { error: problemMessage(error, language), origins, language: lang, colorMode: mode };
   }
   revalidatePath(`/${language}/business/o/${orgId}/embed`);
   return {

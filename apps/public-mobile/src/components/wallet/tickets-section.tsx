@@ -3,6 +3,7 @@ import {
   Banner,
   Button,
   Divider,
+  DualLine,
   ListRow,
   Section,
   SkeletonRows,
@@ -14,7 +15,7 @@ import { useRouter } from "expo-router";
 import { View } from "react-native";
 
 import { ReviewPrompt } from "@/components/reviews/review-prompt";
-import { eventWhenLine, momentText } from "@/wallet/format.ts";
+import { eventWhenLines, momentText } from "@/wallet/format.ts";
 import { groupByDate, splitTickets, stateKey, type WalletEntry } from "@/wallet/model.ts";
 import type { Wallet } from "@/wallet/use-wallet.ts";
 
@@ -29,7 +30,16 @@ const reviewState = (group: WalletEntry[]): string | undefined => {
  * date. They come from the copy saved on the phone at once, so the list is there with no connection; a banner says when
  * what is shown could not be refreshed. Rows with dividers, not cards (DD9). Shows nothing when there is nothing.
  */
-export function TicketsSection({ wallet, past }: { wallet: Wallet; past: boolean }) {
+export function TicketsSection({
+  wallet,
+  past,
+  retry = true,
+}: {
+  wallet: Wallet;
+  past: boolean;
+  /** Offer "Try again" when the tickets could not be loaded; a page that has its own one for everything turns it off. */
+  retry?: boolean;
+}) {
   const { t, language, display } = useApp();
   const router = useRouter();
   const shown = splitTickets(wallet.entries, past, wallet.now);
@@ -81,7 +91,9 @@ export function TicketsSection({ wallet, past }: { wallet: Wallet; past: boolean
         <Section title={t("nav.tickets")}>
           <View style={{ gap: space[3] }}>
             <Banner tone="danger">{t("events.tickets.loadError.title")}</Banner>
-            <Button variant="secondary" label={t("action.retry")} onPress={wallet.refresh} />
+            {retry ? (
+              <Button variant="secondary" label={t("action.retry")} onPress={wallet.refresh} />
+            ) : null}
           </View>
         </Section>
       ) : groups.length > 0 ? (
@@ -94,9 +106,7 @@ export function TicketsSection({ wallet, past }: { wallet: Wallet; past: boolean
                 <Text role="title2" accessibilityRole="header">
                   {event.title}
                 </Text>
-                <Text role="label" tone="muted">
-                  {eventWhenLine(event, display)}
-                </Text>
+                <DualLine value={eventWhenLines(event, display)} role="label" />
                 <View style={{ marginHorizontal: -space[4] }}>
                   {group.map((e, k) => (
                     <View key={e.ticket.id}>

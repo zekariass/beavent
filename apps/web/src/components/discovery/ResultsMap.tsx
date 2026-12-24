@@ -2,31 +2,13 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import type { Map as MapLibreMap, Marker, StyleSpecification } from "maplibre-gl";
+import type { Map as MapLibreMap, Marker } from "maplibre-gl";
 import type { Language } from "@beavent/i18n";
 import { price, type SearchPin, type SearchPins } from "@beavent/venue";
 import { pinsFor } from "@/app/(site)/[lang]/search/actions";
 import { translator } from "@/lib/i18n";
+import { MAP_STYLE, mapLocale } from "@/lib/map-style";
 import { toParams, withFilters, type Filters } from "@/lib/search-filters";
-
-/**
- * Where the map's tiles come from. Set `NEXT_PUBLIC_MAP_STYLE_URL` to a MapLibre style (the chosen provider's, with
- * its key). Without it, OpenStreetMap's public tiles are used, which is for development only: their usage policy
- * does not allow production traffic (decision G8).
- */
-const STYLE: string | StyleSpecification = process.env.NEXT_PUBLIC_MAP_STYLE_URL ?? {
-  version: 8,
-  sources: {
-    osm: {
-      type: "raster",
-      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      tileSize: 256,
-      maxzoom: 19,
-      attribution: "© OpenStreetMap contributors",
-    },
-  },
-  layers: [{ id: "osm", type: "raster", source: "osm" }],
-};
 
 const ADDIS: [number, number] = [38.7578, 9.0108];
 
@@ -73,7 +55,8 @@ export function ResultsMap({
       setWorkerUrl("/maplibre/maplibre-gl-worker.mjs"); // copied by scripts/copy-map-worker.mjs
       map = new Map({
         container: container.current,
-        style: STYLE,
+        style: MAP_STYLE,
+        locale: mapLocale(translator(language)),
         center: ADDIS,
         zoom: 11,
         attributionControl: { compact: true },
@@ -96,6 +79,8 @@ export function ResultsMap({
       map?.remove();
       mapRef.current = null;
     };
+    // The map is made once; a change of language is a different page (the language is in the address).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // The pins of this search.

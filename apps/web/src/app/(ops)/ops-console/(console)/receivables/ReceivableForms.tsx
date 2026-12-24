@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useAdminT } from "@/components/ops/AdminLanguage";
 import { recordTransfer, setTerms, type ReceivableState } from "./actions";
 
 const field =
@@ -23,6 +24,7 @@ function Result({ state }: { state: ReceivableState }) {
 
 /** Finance records money the business paid to the platform against what it owes. */
 export function TransferForm({ orgId, currency }: { orgId: string; currency: string }) {
+  const { t } = useAdminT();
   const [state, action, pending] = useActionState(
     recordTransfer.bind(null, orgId, currency),
     {} as ReceivableState,
@@ -30,16 +32,16 @@ export function TransferForm({ orgId, currency }: { orgId: string; currency: str
   return (
     <form action={action} className="bv-type-body flex flex-col gap-3">
       <label className="flex flex-col gap-1">
-        Amount received ({currency})
+        {t("admin.recv.amountReceived", { currency })}
         <input name="amount" required inputMode="decimal" className={field} />
       </label>
       <label className="flex flex-col gap-1">
-        Reference of the transfer
+        {t("admin.recv.transferRef")}
         <input name="reference" required maxLength={120} className={field} />
       </label>
       <Result state={state} />
       <button disabled={pending} className={button}>
-        Record the transfer
+        {t("admin.recv.recordBtn")}
       </button>
     </form>
   );
@@ -61,6 +63,7 @@ export function TermsForm({
   limit: number;
   limitSet: boolean;
 }) {
+  const { t } = useAdminT();
   const [state, action, pending] = useActionState(
     setTerms.bind(null, orgId, currency),
     {} as ReceivableState,
@@ -68,14 +71,14 @@ export function TermsForm({
   return (
     <form action={action} className="bv-type-body flex flex-col gap-3">
       <label className="flex flex-col gap-1">
-        How it pays back
+        {t("admin.recv.howPays")}
         <select name="mode" defaultValue={mode} className={field}>
-          <option value="SPLIT_TOP_UP">Taken from the split of its next payments</option>
-          <option value="INVOICE">By invoice: finance records each transfer</option>
+          <option value="SPLIT_TOP_UP">{t("admin.recv.opt.split")}</option>
+          <option value="INVOICE">{t("admin.recv.opt.invoice")}</option>
         </select>
       </label>
       <label className="flex flex-col gap-1">
-        Most one payment gives back (percent of what the business would be paid from it)
+        {t("admin.recv.percentLabel")}
         <input
           name="percent"
           required
@@ -85,7 +88,7 @@ export function TermsForm({
         />
       </label>
       <label className="flex flex-col gap-1">
-        Most Beavent funds in refunds for it ({currency}; empty for Beavent&apos;s own limit)
+        {t("admin.recv.limitLabel", { currency })}
         <input
           name="limit"
           inputMode="decimal"
@@ -94,12 +97,12 @@ export function TermsForm({
         />
       </label>
       <label className="flex flex-col gap-1">
-        Why (audited)
+        {t("admin.recv.why")}
         <input name="reason" required minLength={5} maxLength={500} className={field} />
       </label>
       <Result state={state} />
       <button disabled={pending} className={button}>
-        Save
+        {t("admin.recv.save")}
       </button>
     </form>
   );

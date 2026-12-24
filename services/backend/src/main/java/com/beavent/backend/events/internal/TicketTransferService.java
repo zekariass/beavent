@@ -7,6 +7,7 @@ import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.Audit;
 import com.beavent.backend.platform.DomainEvent;
 import com.beavent.backend.platform.Ids;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.Outbox;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.RateLimiter;
@@ -95,6 +96,8 @@ class TicketTransferService implements TicketTransfers {
     private final TransferPolicy policy;
     private final JsonMapper json;
 
+    private final Limits limits;
+
     TicketTransferService(
             @SystemDb DSLContext system,
             @SystemDb TransactionTemplate transactions,
@@ -105,7 +108,9 @@ class TicketTransferService implements TicketTransfers {
             TicketCredentials tickets,
             Checkout checkout,
             TransferPolicy policy,
-            JsonMapper json) {
+            JsonMapper json,
+            Limits limits) {
+        this.limits = limits;
         this.system = system;
         this.transactions = transactions;
         this.secrets = secrets;
@@ -268,8 +273,14 @@ class TicketTransferService implements TicketTransfers {
                     ProblemCode.VALIDATION_FAILED,
                     "Give one phone number (with the country code, like +251911234567) or one email address.");
         }
-        limiter.hit("ticket-transfer:offer:" + sender.key(), 10, Duration.ofHours(1));
-        limiter.hit("ticket-transfer:to:" + (phone != null ? phone : email), 5, Duration.ofDays(1));
+        limiter.hit(
+                "ticket-transfer:offer:" + sender.key(),
+                limits.transfers().offersPerSenderPerHour(),
+                Duration.ofHours(1));
+        limiter.hit(
+                "ticket-transfer:to:" + (phone != null ? phone : email),
+                limits.transfers().offersToOneAddressPerDay(),
+                Duration.ofDays(1));
         String lang = language(language);
         String destination = phone != null ? phone : email;
         Made made = transactions.execute(s -> {
@@ -414,7 +425,10 @@ class TicketTransferService implements TicketTransfers {
     }
 
     private Transfer cancel(Sender sender, UUID transferId) {
-        limiter.hit("ticket-transfer:cancel:" + sender.key(), 30, Duration.ofHours(1));
+        limiter.hit(
+                "ticket-transfer:cancel:" + sender.key(),
+                limits.transfers().cancelsPerSenderPerHour(),
+                Duration.ofHours(1));
         Instant now = Instant.now();
         transactions.executeWithoutResult(s -> {
             Record x = transferRow(transferId, true);
@@ -478,7 +492,10 @@ class TicketTransferService implements TicketTransfers {
 
     @Override
     public Transfer view(UUID userId, UUID transferId, String code) {
-        limiter.hit("ticket-transfer:view:" + userId, 120, Duration.ofMinutes(10));
+        limiter.hit(
+                "ticket-transfer:view:" + userId,
+                limits.transfers().viewsPerUserPer10Minutes(),
+                Duration.ofMinutes(10));
         Instant now = Instant.now();
         Record x = transferRow(transferId, false);
         if (x == null) throw notFound();
@@ -492,7 +509,10 @@ class TicketTransferService implements TicketTransfers {
 
     @Override
     public TicketCredentials.Ticket accept(UUID userId, UUID transferId, String code) {
-        limiter.hit("ticket-transfer:answer:" + userId, 30, Duration.ofMinutes(10));
+        limiter.hit(
+                "ticket-transfer:answer:" + userId,
+                limits.transfers().answersPerUserPer10Minutes(),
+                Duration.ofMinutes(10));
         Instant now = Instant.now();
         Outcome done = transactions.execute(s -> acceptNow(userId, transferId, code, now));
         if (done.refusal() != null) throw done.refusal();
@@ -602,7 +622,10 @@ class TicketTransferService implements TicketTransfers {
 
     @Override
     public Transfer decline(UUID userId, UUID transferId, String code) {
-        limiter.hit("ticket-transfer:answer:" + userId, 30, Duration.ofMinutes(10));
+        limiter.hit(
+                "ticket-transfer:answer:" + userId,
+                limits.transfers().answersPerUserPer10Minutes(),
+                Duration.ofMinutes(10));
         Instant now = Instant.now();
         ApiException refusal = transactions.execute(s -> {
             Record x = transferRow(transferId, true);

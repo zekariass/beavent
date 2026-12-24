@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { localToInstant } from "@beavent/venue";
 import { routeLanguage, translator } from "@/lib/i18n";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 import {
   actingClient,
   proofFrom,
@@ -40,7 +40,7 @@ export async function pauseSales(
     params: { path: { orgId, eventId } },
     body: { reason: text(form, "reason") || undefined },
   });
-  if (!response.ok) return { error: problemText(error, t("events.ops.error")) };
+  if (!response.ok) return { error: problemMessage(error, language, t("events.ops.error")) };
   revalidatePath(page(language, orgId, eventId));
   return { done: t("events.ops.pause.done") };
 }
@@ -54,7 +54,7 @@ export async function resumeSales(
   const { response, error } = await (
     await portalApi(language)
   ).POST("/v1/orgs/{orgId}/events/{eventId}/resume", { params: { path: { orgId, eventId } } });
-  if (!response.ok) return { error: problemText(error, t("events.ops.error")) };
+  if (!response.ok) return { error: problemMessage(error, language, t("events.ops.error")) };
   revalidatePath(page(language, orgId, eventId));
   return { done: t("events.ops.resume.done") };
 }
@@ -91,7 +91,7 @@ export async function postponeDate(
   });
   if (!response.ok) {
     if (stepUpNeeded(error)) return { stepUp: true };
-    return { error: problemText(error, t("events.ops.error")) };
+    return { error: problemMessage(error, language, t("events.ops.error")) };
   }
   revalidatePath(page(language, orgId, eventId));
   return { done: t("events.ops.postpone.done") };
@@ -117,7 +117,7 @@ export async function cancelEvent(
   });
   if (!response.ok) {
     if (stepUpNeeded(error)) return { stepUp: true };
-    return { error: problemText(error, t("events.ops.error")) };
+    return { error: problemMessage(error, language, t("events.ops.error")) };
   }
   revalidatePath(page(language, orgId, eventId));
   return { done: t("events.ops.cancel.done") };
@@ -146,7 +146,7 @@ export async function voidTicket(
   );
   if (!response.ok) {
     if (stepUpNeeded(error)) return { stepUp: true };
-    return { error: problemText(error, t("events.ops.error")) };
+    return { error: problemMessage(error, language, t("events.ops.error")) };
   }
   revalidatePath(page(language, orgId, eventId));
   return { done: t("events.ops.void.done") };

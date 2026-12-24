@@ -207,6 +207,73 @@ class DoorDevicesApiTests extends ApiTestSupport {
     }
 
     @Test
+    void aPhoneWhoseAnswerWasLostPairsAgainWithTheSameCodeAndNobodyElseCan() throws Exception {
+        Salon salon = salon("Door retry");
+        Event event = event(salon, "Retry Night");
+        String token = salon.owner().token();
+        Call registered = register(salon, event, "Gate", null, token);
+        String code = registered.text("pairingCode");
+        UUID deviceId =
+                UUID.fromString(registered.body().get("device").get("id").asString());
+
+        // The server paired the phone, but the answer never reached it.
+        Call lost = pair(code, "installation-retry");
+        assertThat(lost.status()).as(lost.raw()).isEqualTo(200);
+        String first = lost.text("credential");
+
+        // Another phone holding the code gets the same answer as a wrong code, and the try is audited.
+        assertThat(pair(code, "installation-other").status()).isEqualTo(404);
+        assertThat(audits(salon.id(), "door.device_pairing_refused")).isEqualTo(1);
+        assertThat(deviceSelf(first).status())
+                .as("a refused try changes nothing")
+                .isEqualTo(200);
+
+        // The same phone tries again with the same code (any spelling): a fresh credential, and the first stops
+        // working.
+        Call again = pair(code.toLowerCase(), "installation-retry");
+        assertThat(again.status()).as(again.raw()).isEqualTo(200);
+        String second = again.text("credential");
+        assertThat(second).isNotEqualTo(first).startsWith("bvd_");
+        assertThat(again.body().get("device").get("id").asString()).isEqualTo(deviceId.toString());
+        assertThat(again.body().get("event").get("title").asString()).isEqualTo("Retry Night");
+        assertThat(deviceSelf(first).status()).isEqualTo(401);
+        assertThat(deviceSelf(second).status()).isEqualTo(200);
+        assertThat(audits(salon.id(), "door.device_pairing_repeated")).isEqualTo(1);
+        assertThat(audits(salon.id(), "door.device_paired")).isEqualTo(1);
+        // Only hashes are kept, and no secret reaches the audit trail.
+        var row = system.resultQuery(
+                        "SELECT credential_hash, retry_code_hash FROM events.checkin_devices WHERE id = ?", deviceId)
+                .fetchOne();
+        assertThat(row.get("credential_hash", String.class)).isEqualTo(sha256(second));
+        assertThat(row.get("retry_code_hash", String.class)).isEqualTo(sha256(code.replace("-", "")));
+        assertThat(system.resultQuery(
+                                "SELECT count(*) FROM platform.audit_log WHERE org_id = ? AND (after_state::text LIKE ?"
+                                        + " OR after_state::text LIKE ? OR after_state::text LIKE ?)",
+                                salon.id(),
+                                "%" + first + "%",
+                                "%" + second + "%",
+                                "%" + code.replace("-", "") + "%")
+                        .fetchOne(0, Integer.class))
+                .isZero();
+
+        // After the window the code is dead for everyone.
+        system.execute(
+                "UPDATE events.checkin_devices SET retry_until = now() - interval '1 second' WHERE id = ?", deviceId);
+        assertThat(pair(code, "installation-retry").status()).isEqualTo(404);
+        assertThat(deviceSelf(second).status()).as("the phone keeps working").isEqualTo(200);
+
+        // Revoking the device ends the window at once.
+        Call other = register(salon, event, "Gate 2", null, token);
+        String otherCode = other.text("pairingCode");
+        String otherId = other.body().get("device").get("id").asString();
+        assertThat(pair(otherCode, "installation-revoked").status()).isEqualTo(200);
+        assertThat(call(post(path(salon, event.id(), "/devices/" + otherId + "/revoke")), Map.of(), token)
+                        .status())
+                .isEqualTo(200);
+        assertThat(pair(otherCode, "installation-revoked").status()).isEqualTo(404);
+    }
+
+    @Test
     void aWrongOrExpiredCodeDoesNotPairAndANewCodeReplacesTheOldOne() throws Exception {
         Salon salon = salon("Door codes");
         Event event = event(salon, "Code Night");

@@ -7,7 +7,7 @@ import { WalletStore, type KeyValue } from "./store.ts";
 
 const WEB = Platform.OS === "web";
 
-const keystore: KeyValue = {
+export const keystore: KeyValue = {
   get: (key) =>
     WEB
       ? Promise.resolve(globalThis.localStorage?.getItem(key) ?? null)

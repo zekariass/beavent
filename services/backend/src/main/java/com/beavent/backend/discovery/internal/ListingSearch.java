@@ -372,6 +372,7 @@ class ListingSearch implements Search {
                 row.get("event_id", UUID.class),
                 kind,
                 row.get("title", String.class),
+                text(row.get("title_i18n", JSONB.class)),
                 text(row.get("summary_i18n", JSONB.class)),
                 row.get("image_url", String.class),
                 imageVariants,

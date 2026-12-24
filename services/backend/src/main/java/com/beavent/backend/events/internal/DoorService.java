@@ -71,6 +71,7 @@ class DoorService implements Doors {
     private final Duration pairingWindow;
     private final Duration credentialGrace;
     private final Duration credentialMaxLife;
+    private final Duration retryWindow;
 
     DoorService(
             @SystemDb DSLContext system,
@@ -80,7 +81,8 @@ class DoorService implements Doors {
             People people,
             @Value("${beavent.events.device-pairing-window:15m}") Duration pairingWindow,
             @Value("${beavent.events.device-credential-grace:24h}") Duration credentialGrace,
-            @Value("${beavent.events.device-credential-max-life:90d}") Duration credentialMaxLife) {
+            @Value("${beavent.events.device-credential-max-life:90d}") Duration credentialMaxLife,
+            @Value("${beavent.events.device-pairing-retry-window:10m}") Duration retryWindow) {
         this.system = system;
         this.transactions = transactions;
         this.audit = audit;
@@ -89,6 +91,7 @@ class DoorService implements Doors {
         this.pairingWindow = pairingWindow;
         this.credentialGrace = credentialGrace;
         this.credentialMaxLife = credentialMaxLife;
+        this.retryWindow = retryWindow;
     }
 
     // --- shared -----------------------------------------------------------------------------------------------
@@ -403,6 +406,7 @@ class DoorService implements Doors {
                 system.execute(
                         "UPDATE events.checkin_devices SET status = 'REVOKED', revoked_at = now(), revoked_by = ?,"
                                 + " revoke_reason = ?, pairing_code_hash = NULL, pairing_expires_at = NULL,"
+                                + " retry_code_hash = NULL, retry_until = NULL,"
                                 + " updated_at = now() WHERE org_id = ? AND id = ?",
                         userId,
                         why,
@@ -428,6 +432,13 @@ class DoorService implements Doors {
 
     // --- pairing and the device's own requests ------------------------------------------------------------------
 
+    /**
+     * Pairs a phone with a one-time code. The code works once; but the phone may never have seen the answer (the
+     * network dropped after the server paired it), so for {@code retryWindow} the same installation can send the same
+     * code again: it gets a fresh credential and the first one stops working (only hashes are kept, so the first
+     * cannot be sent again). Any other installation is refused with the same answer as a wrong code, and the refusal
+     * is audited. Attempts are rate-limited per address by the caller.
+     */
     @Override
     public Paired pair(Pairing pairing) {
         String code = normalized(pairing.code());
@@ -436,99 +447,174 @@ class DoorService implements Doors {
         if (code.length() != CODE_LENGTH) {
             throw wrong;
         }
-        return transactions.execute(status -> {
+        // A refusal returns nothing, so what it audited is kept; the caller then gets the same answer as a wrong code.
+        Paired paired = transactions.execute(status -> {
             Instant now = Instant.now();
             Record d = system.resultQuery(
                             "SELECT id, org_id, event_id, occurrence_id, status, pairing_expires_at"
                                     + " FROM events.checkin_devices WHERE pairing_code_hash = ? FOR UPDATE",
                             hash(code))
                     .fetchOne();
-            if (d == null
-                    || !"PENDING".equals(d.get("status", String.class))
+            if (d == null) {
+                return again(pairing, hash(code), now);
+            }
+            if (!"PENDING".equals(d.get("status", String.class))
                     || !instant(d, "pairing_expires_at").isAfter(now)) {
-                throw wrong;
+                return null;
             }
-            UUID orgId = d.get("org_id", UUID.class);
-            UUID eventId = d.get("event_id", UUID.class);
-            UUID occurrenceId = d.get("occurrence_id", UUID.class);
-            UUID id = d.get("id", UUID.class);
-            Record event = event(orgId, eventId, false);
+            return first(pairing, code, d, now);
+        });
+        if (paired == null) {
+            throw wrong;
+        }
+        return paired;
+    }
 
-            // One credential per installation: pairing a phone again replaces what it held before.
-            for (Record old : system.resultQuery(
-                            "SELECT id FROM events.checkin_devices WHERE org_id = ? AND installation_id = ?"
-                                    + " AND status = 'ACTIVE' FOR UPDATE",
-                            orgId,
-                            pairing.installationId())
-                    .fetch()) {
-                UUID oldId = old.get("id", UUID.class);
-                system.execute(
-                        "UPDATE events.checkin_devices SET status = 'REVOKED', revoked_at = now(),"
-                                + " revoke_reason = 'REPLACED', updated_at = now() WHERE id = ?",
-                        oldId);
-                audited(
-                        Audit.Actor.API_CLIENT,
-                        null,
+    /** The first use of a code: the device becomes active with a new credential. */
+    private Paired first(Pairing pairing, String code, Record d, Instant now) {
+        UUID orgId = d.get("org_id", UUID.class);
+        UUID eventId = d.get("event_id", UUID.class);
+        UUID occurrenceId = d.get("occurrence_id", UUID.class);
+        UUID id = d.get("id", UUID.class);
+        Record event = event(orgId, eventId, false);
+
+        // One credential per installation: pairing a phone again replaces what it held before.
+        for (Record old : system.resultQuery(
+                        "SELECT id FROM events.checkin_devices WHERE org_id = ? AND installation_id = ?"
+                                + " AND status = 'ACTIVE' FOR UPDATE",
                         orgId,
-                        "door.device_revoked",
-                        "events.checkin_device",
-                        oldId,
-                        Map.of("eventId", eventId, "replacedBy", id),
-                        "REPLACED");
-            }
-
-            Instant lastEnd = instant(
-                    system.resultQuery(
-                                    "SELECT max(ends_at) AS ends FROM events.occurrences WHERE org_id = ?"
-                                            + " AND event_id = ?"
-                                            + (occurrenceId == null ? "" : " AND id = ?"),
-                                    occurrenceId == null
-                                            ? new Object[] {orgId, eventId}
-                                            : new Object[] {orgId, eventId, occurrenceId})
-                            .fetchOne(),
-                    "ends");
-            // Valid until a day after the last date ends (offline scans still sync), but never longer than the cap.
-            Instant until = (lastEnd == null || lastEnd.isBefore(now) ? now : lastEnd).plus(credentialGrace);
-            Instant cap = now.plus(credentialMaxLife);
-            Instant expires = until.isAfter(cap) ? cap : until;
-
-            String credential = newCredential();
+                        pairing.installationId())
+                .fetch()) {
+            UUID oldId = old.get("id", UUID.class);
             system.execute(
-                    "UPDATE events.checkin_devices SET status = 'ACTIVE', installation_id = ?, platform = ?,"
-                            + " app_version = ?, credential_hash = ?, credential_expires_at = ?::timestamptz,"
-                            + " paired_at = now(), last_seen_at = now(), pairing_code_hash = NULL,"
-                            + " pairing_expires_at = NULL, gate_name = coalesce(gate_name, ?),"
-                            + " staff_name = coalesce(staff_name, ?), updated_at = now()"
-                            + " WHERE id = ?",
-                    pairing.installationId(),
-                    pairing.platform(),
-                    pairing.appVersion(),
-                    hash(credential),
-                    stamp(expires),
-                    gate(pairing.gateName()),
-                    staff(pairing.staffName()),
-                    id);
-            Map<String, Object> after = new LinkedHashMap<>();
-            after.put("eventId", eventId);
-            after.put("occurrenceId", occurrenceId);
-            after.put("platform", pairing.platform());
-            after.put("credentialExpiresAt", expires);
+                    "UPDATE events.checkin_devices SET status = 'REVOKED', revoked_at = now(),"
+                            + " revoke_reason = 'REPLACED', retry_code_hash = NULL, retry_until = NULL,"
+                            + " updated_at = now() WHERE id = ?",
+                    oldId);
             audited(
                     Audit.Actor.API_CLIENT,
                     null,
                     orgId,
-                    "door.device_paired",
+                    "door.device_revoked",
+                    "events.checkin_device",
+                    oldId,
+                    Map.of("eventId", eventId, "replacedBy", id),
+                    "REPLACED");
+        }
+
+        Instant expires = credentialExpiry(orgId, eventId, occurrenceId, now);
+        String credential = newCredential();
+        system.execute(
+                "UPDATE events.checkin_devices SET status = 'ACTIVE', installation_id = ?, platform = ?,"
+                        + " app_version = ?, credential_hash = ?, credential_expires_at = ?::timestamptz,"
+                        + " paired_at = now(), last_seen_at = now(), pairing_code_hash = NULL,"
+                        + " pairing_expires_at = NULL, retry_code_hash = ?, retry_until = ?::timestamptz,"
+                        + " gate_name = coalesce(gate_name, ?), staff_name = coalesce(staff_name, ?),"
+                        + " updated_at = now() WHERE id = ?",
+                pairing.installationId(),
+                pairing.platform(),
+                pairing.appVersion(),
+                hash(credential),
+                stamp(expires),
+                hash(code),
+                stamp(now.plus(retryWindow)),
+                gate(pairing.gateName()),
+                staff(pairing.staffName()),
+                id);
+        Map<String, Object> after = new LinkedHashMap<>();
+        after.put("eventId", eventId);
+        after.put("occurrenceId", occurrenceId);
+        after.put("platform", pairing.platform());
+        after.put("credentialExpiresAt", expires);
+        audited(Audit.Actor.API_CLIENT, null, orgId, "door.device_paired", "events.checkin_device", id, after, null);
+        outbox.publish(new DomainEvent("events.device", id, "door.device_paired", 1, orgId, after));
+        return new Paired(
+                view(row(orgId, eventId, id, false), now),
+                credential,
+                expires,
+                summary(orgId, eventId, occurrenceId, event.get("source_language", String.class)));
+    }
+
+    /**
+     * A code that was used already: the same installation inside the retry window gets a fresh credential (the one it
+     * may never have received stops working); anyone else gets nothing, and the business's audit trail shows the try.
+     */
+    private Paired again(Pairing pairing, String codeHash, Instant now) {
+        Record d = system.resultQuery(
+                        "SELECT id, org_id, event_id, occurrence_id, status, installation_id, retry_until"
+                                + " FROM events.checkin_devices WHERE retry_code_hash = ? FOR UPDATE",
+                        codeHash)
+                .fetchOne();
+        if (d == null) {
+            return null;
+        }
+        UUID orgId = d.get("org_id", UUID.class);
+        UUID eventId = d.get("event_id", UUID.class);
+        UUID occurrenceId = d.get("occurrence_id", UUID.class);
+        UUID id = d.get("id", UUID.class);
+        boolean sameInstallation = pairing.installationId() != null
+                && pairing.installationId().equals(d.get("installation_id", String.class));
+        boolean inTime = "ACTIVE".equals(d.get("status", String.class))
+                && instant(d, "retry_until").isAfter(now);
+        if (!sameInstallation || !inTime) {
+            audited(
+                    Audit.Actor.API_CLIENT,
+                    null,
+                    orgId,
+                    "door.device_pairing_refused",
                     "events.checkin_device",
                     id,
-                    after,
-                    null);
-            outbox.publish(new DomainEvent("events.device", id, "door.device_paired", 1, orgId, after));
-            return new Paired(
-                    view(row(orgId, eventId, id, false), now),
-                    credential,
-                    expires,
-                    summary(orgId, eventId, occurrenceId, event.get("source_language", String.class)));
-        });
+                    Map.of("eventId", eventId, "reason", sameInstallation ? "RETRY_WINDOW_OVER" : "OTHER_INSTALLATION"),
+                    "CODE_ALREADY_USED");
+            return null;
+        }
+        Record event = event(orgId, eventId, false);
+        Instant expires = credentialExpiry(orgId, eventId, occurrenceId, now);
+        String credential = newCredential();
+        system.execute(
+                "UPDATE events.checkin_devices SET credential_hash = ?, credential_expires_at = ?::timestamptz,"
+                        + " platform = ?, app_version = ?, last_seen_at = now(), updated_at = now() WHERE id = ?",
+                hash(credential),
+                stamp(expires),
+                pairing.platform(),
+                pairing.appVersion(),
+                id);
+        Map<String, Object> after = new LinkedHashMap<>();
+        after.put("eventId", eventId);
+        after.put("occurrenceId", occurrenceId);
+        after.put("credentialExpiresAt", expires);
+        after.put("earlierCredentialRevoked", true);
+        audited(
+                Audit.Actor.API_CLIENT,
+                null,
+                orgId,
+                "door.device_pairing_repeated",
+                "events.checkin_device",
+                id,
+                after,
+                "ANSWER_LOST");
+        return new Paired(
+                view(row(orgId, eventId, id, false), now),
+                credential,
+                expires,
+                summary(orgId, eventId, occurrenceId, event.get("source_language", String.class)));
+    }
+
+    /** Valid until a day after the last date ends (offline scans still sync), but never longer than the cap. */
+    private Instant credentialExpiry(UUID orgId, UUID eventId, UUID occurrenceId, Instant now) {
+        Instant lastEnd = instant(
+                system.resultQuery(
+                                "SELECT max(ends_at) AS ends FROM events.occurrences WHERE org_id = ?"
+                                        + " AND event_id = ?"
+                                        + (occurrenceId == null ? "" : " AND id = ?"),
+                                occurrenceId == null
+                                        ? new Object[] {orgId, eventId}
+                                        : new Object[] {orgId, eventId, occurrenceId})
+                        .fetchOne(),
+                "ends");
+        Instant until = (lastEnd == null || lastEnd.isBefore(now) ? now : lastEnd).plus(credentialGrace);
+        Instant cap = now.plus(credentialMaxLife);
+        return until.isAfter(cap) ? cap : until;
     }
 
     private EventSummary summary(UUID orgId, UUID eventId, UUID occurrenceId, String sourceLanguage) {

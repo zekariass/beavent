@@ -166,7 +166,7 @@ AvailabilitySlot:
         $ref: '#/AvailabilityAssignment'
 AvailabilityResult:
   type: object
-  required: [timezone, slots]
+  required: [timezone, slots, maxAdvanceDays, bookableUntil]
   properties:
     timezone:
       type: string
@@ -175,6 +175,16 @@ AvailabilityResult:
       type: array
       items:
         $ref: '#/AvailabilitySlot'
+    maxAdvanceDays:
+      type: integer
+      minimum: 0
+      description: How many days ahead these services can be booked online (the strictest of them).
+    bookableUntil:
+      type: string
+      format: date
+      description: |
+        The last date, in the location's time zone, with a start that can be booked online today. A calendar should
+        not offer later dates; asking for them returns no slots.
 HoldInput:
   type: object
   required: [items, start]
@@ -532,6 +542,13 @@ AppointmentDetail:
         Present once a cancelled, declined or missed booking with a deposit has been settled (a moment after it
         happens) or a refund exists: what goes back to the customer.
       $ref: '#/AppointmentRefund'
+    calendarPath:
+      type: string
+      description: >-
+        "Add to calendar": a signed link to this appointment's calendar file, relative to the API's address (put the
+        API's public address in front; add `&lang=am` or `&lang=en`). It works for a few days; ask again for a fresh
+        one. Absent once the appointment is over, cancelled, declined or expired.
+      example: /v1/public/calendar/appointments/0190a1b2-0000-7000-8000-000000000001.ics?expires=1767225600&sig=abc
 AppointmentRefund:
   type: object
   required: [amountMinor, currency, state]

@@ -43,6 +43,15 @@ export async function loadFollowing(
     : { signedIn: false, items: [] };
 }
 
+/** What the organizers the person follows have coming up, soonest first (search rows of kind EVENT). */
+export async function loadFollowedEvents(language: string, limit = 12): Promise<SearchItem[]> {
+  const api = await customerApi(language);
+  const result = api
+    ? await api.GET("/v1/me/followed-events", { params: { query: { limit } } }).catch(() => null)
+    : null;
+  return result?.data?.items ?? [];
+}
+
 /**
  * The places of the person's completed visits that are still on the marketplace, most recent first, each with what
  * they had last (S-01 "Book again"). Empty when signed out or without a completed visit.

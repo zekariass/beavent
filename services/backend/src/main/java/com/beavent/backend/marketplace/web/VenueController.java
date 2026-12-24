@@ -2,6 +2,7 @@ package com.beavent.backend.marketplace.web;
 
 import com.beavent.backend.marketplace.Venues;
 import com.beavent.backend.platform.ApiException;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.PublicEndpoints;
 import com.beavent.backend.platform.RateLimiter;
@@ -27,7 +28,6 @@ class VenueController {
 
     record Locations(List<String> locationSlugs) {}
 
-    private static final int PER_IP_PER_MINUTE = 240;
     // Short, because a business edits its page and expects to see the change; shared caches absorb a shared link.
     private static final CacheControl CACHE =
             CacheControl.maxAge(Duration.ofSeconds(30)).cachePublic();
@@ -36,7 +36,10 @@ class VenueController {
     private final Venues venues;
     private final RateLimiter rateLimiter;
 
-    VenueController(PublicLocations locations, Venues venues, RateLimiter rateLimiter) {
+    private final Limits limits;
+
+    VenueController(PublicLocations locations, Venues venues, RateLimiter rateLimiter, Limits limits) {
+        this.limits = limits;
         this.locations = locations;
         this.venues = venues;
         this.rateLimiter = rateLimiter;
@@ -65,7 +68,8 @@ class VenueController {
     }
 
     private void limit(HttpServletRequest request) {
-        rateLimiter.hit("venue:ip:" + request.getRemoteAddr(), PER_IP_PER_MINUTE, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "venue:ip:" + request.getRemoteAddr(), limits.pages().venuePerIpPerMinute(), Duration.ofMinutes(1));
     }
 
     private static ApiException notFound() {

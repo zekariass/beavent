@@ -62,6 +62,21 @@ export function parse(text: string, currency: string): Money {
   return money(sign ? -minor : minor, currency);
 }
 
+/**
+ * The amount a person typed into a money field, in minor units, or `null` when it is not an amount. Exact (no floating
+ * point): "1,250.5" is 125 050 ETB minor units; "1e3", "12.345" and "-5" are refused. An empty field is `null` too.
+ * This is the one place screens turn typed text into money (never `Math.round(Number(text) * 100)`).
+ */
+export function minorFromInput(text: string, currency = "ETB"): number | null {
+  if (text.trim() === "") return null;
+  try {
+    const { amountMinor } = parse(text, currency);
+    return amountMinor < 0 ? null : amountMinor;
+  } catch {
+    return null;
+  }
+}
+
 /** Plain decimal string ("1500.50"), as used by payment providers. */
 export function toDecimal({ amountMinor, currency }: Money): string {
   const digits = minorUnits(currency);

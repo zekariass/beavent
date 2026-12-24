@@ -1,5 +1,6 @@
 import {
   Button,
+  openWeb,
   Screen,
   ScreenTitle,
   SignInPanel,
@@ -128,6 +129,13 @@ export default function MoreScreen() {
               onPress={() => router.push("/refund-requests")}
             />
           ) : null}
+          {/* Download, pause or delete the person's own account: on the website (B6), signed in there by phone. */}
+          <Row
+            title={t("yourData.row")}
+            subtitle={t("yourData.row.web")}
+            chevron
+            onPress={() => void openWeb(`/${app.language}/account/data`)}
+          />
         </Rows>
       ) : null}
       <PushSection />

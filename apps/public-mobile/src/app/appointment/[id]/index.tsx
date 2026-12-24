@@ -1,5 +1,5 @@
 import type { Schemas } from "@beavent/api-client";
-import { defaultDisplayPreferences, formatDualDate, formatDualTime } from "@beavent/calendar";
+import { formatDualDate, formatDualTime } from "@beavent/calendar";
 import { formatDuration, localized } from "@beavent/i18n";
 import {
   Banner,
@@ -16,29 +16,25 @@ import {
   useApp,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
-import {
-  calendarLanguage,
-  cancelNotice,
-  price,
-  refundNotice,
-  termsSentences,
-} from "@beavent/venue";
+import { cancelNotice, price, refundNotice, termsSentences } from "@beavent/venue";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Linking, View } from "react-native";
 
+import { UseGiftCard } from "@/components/booking/use-gift-card";
 import { PaymentWaiting } from "@/components/booking/payment-waiting";
 import { AskForRefund } from "@/components/refund/ask-for-refund";
 import { ReviewForm } from "@/components/reviews/review-form";
 import { PushPrompt } from "@/components/notifications/push-prompt";
 import { StarRow } from "@/components/reviews/star-row";
 import { useMenuNames } from "@/hooks/use-menu-names";
+import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { calendarUrl } from "@/lib/calendar-link";
 
 /** Appointment detail (S-11): status, when and where, what and with whom, the terms, and what can be done now. */
 export default function AppointmentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { api, t, language, signedIn } = useApp();
+  const { api, t, language, signedIn, display } = useApp();
   const router = useRouter();
   const [a, setA] = useState<Schemas["AppointmentDetail"] | null | "error" | "offline" | "gone">(
     null,
@@ -139,7 +135,7 @@ export default function AppointmentScreen() {
       </Screen>
     );
 
-  const prefs = defaultDisplayPreferences(calendarLanguage(language), a.timezone);
+  const prefs = { ...display, timeZone: a.timezone };
   const date = formatDualDate(a.start, prefs, { weekday: true });
   const time = formatDualTime(a.start, prefs);
   const minutes = Math.round((new Date(a.end).getTime() - new Date(a.start).getTime()) / 60000);
@@ -218,7 +214,10 @@ export default function AppointmentScreen() {
     <Screen edges={[]}>
       <Stack.Screen options={{ title: t("appointment.title") }} />
       {a.status === "PENDING_PAYMENT" && a.payment && a.payment.state !== "EXPIRED" ? (
-        <PaymentWaiting payment={a.payment} busy={busy} onPay={pay} onCheck={checkPaid} />
+        <>
+          <PaymentWaiting payment={a.payment} busy={busy} onPay={pay} onCheck={checkPaid} />
+          <UseGiftCard appointmentId={a.id} payment={a.payment} busy={busy} onApplied={setA} />
+        </>
       ) : null}
       <View style={{ gap: space[1] }}>
         <Text
@@ -408,22 +407,25 @@ export default function AppointmentScreen() {
 
       <View style={{ gap: space[3] }}>
         {a.status === "CONFIRMED" || a.status === "REQUESTED" ? (
-          <Button
-            block
-            variant="secondary"
-            label={t("booking.done.addToCalendar")}
-            onPress={() =>
-              Linking.openURL(
-                calendarUrl({
-                  title: `${business}: ${a.booking.items.map((i) => i.serviceName).join(", ")}`,
-                  start: a.start,
-                  end: a.end,
-                  location: [business, a.place?.landmark].filter(Boolean).join(", "),
-                  details: t("appointment.reference", { reference: a.reference }),
-                }),
-              ).catch(() => undefined)
-            }
-          />
+          <AddToCalendar
+            calendarPath={a.calendarPath}
+            google={calendarUrl({
+              title: `${business}: ${a.booking.items.map((i) => i.serviceName).join(", ")}`,
+              start: a.start,
+              end: a.end,
+              location: [business, a.place?.landmark].filter(Boolean).join(", "),
+              details: t("appointment.reference", { reference: a.reference }),
+            })}
+          >
+            {(open) => (
+              <Button
+                block
+                variant="secondary"
+                label={t("booking.done.addToCalendar")}
+                onPress={open}
+              />
+            )}
+          </AddToCalendar>
         ) : null}
         {a.canReschedule ? (
           <Button
@@ -434,7 +436,7 @@ export default function AppointmentScreen() {
           />
         ) : a.cancellation.allowed && a.status === "CONFIRMED" ? (
           <Text role="body" tone="muted">
-            {t("appointment.callToChange")}
+            {t("appointment.callToReschedule")}
           </Text>
         ) : null}
         {a.cancellation.allowed && !asking ? (

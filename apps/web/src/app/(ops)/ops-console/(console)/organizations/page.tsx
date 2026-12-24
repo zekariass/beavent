@@ -7,30 +7,39 @@ import {
   PageTitle,
   SearchForm,
   Table,
-  formatInstant,
   withParams,
 } from "@/components/ops/ui";
+import { Stamp } from "@/components/ops/Stamp";
+import { codeText } from "@/lib/ops/format";
+import { adminT } from "@/lib/ops/language";
 import { staffApi, unwrap } from "@/lib/ops/session";
 import { adminPath } from "@/lib/admin-path";
 
 export default async function OrganizationsPage({
   searchParams,
 }: PageProps<"/ops-console/organizations">) {
+  const { language, t } = await adminT();
   const { q, cursor } = (await searchParams) as { q?: string; cursor?: string };
   const result = unwrap(
     await (await staffApi()).GET("/v1/admin/orgs", { params: { query: { q, cursor } } }),
   );
   return (
     <>
-      <PageTitle
-        title="Organizations"
-        subtitle="Businesses, professionals and organizers in your markets."
-      />
-      <SearchForm name="q" value={q} placeholder="Name, address (slug) or id" />
+      <PageTitle title={t("admin.nav.organizations")} subtitle={t("admin.orgs.subtitle")} />
+      <SearchForm name="q" value={q} placeholder={t("admin.orgs.searchPlaceholder")} />
       {result.items.length === 0 ? (
-        <Empty>No organizations found.</Empty>
+        <Empty>{t("admin.orgs.none")}</Empty>
       ) : (
-        <Table head={["Name", "Kind", "Status", "Verification", "Market", "Created"]}>
+        <Table
+          head={[
+            t("admin.col.name"),
+            t("admin.col.kind"),
+            t("admin.col.status"),
+            t("admin.col.verification"),
+            t("admin.col.market"),
+            t("admin.col.created"),
+          ]}
+        >
           {result.items.map((o) => (
             <tr key={o.id}>
               <Cell>
@@ -42,7 +51,7 @@ export default async function OrganizationsPage({
                 </Link>
                 <p className="bv-type-caption text-fg-muted">{o.slug}</p>
               </Cell>
-              <Cell>{o.kind}</Cell>
+              <Cell>{codeText(t, "orgKind", o.kind)}</Cell>
               <Cell>
                 <Badge status={o.status} />
               </Cell>
@@ -50,7 +59,9 @@ export default async function OrganizationsPage({
                 <Badge status={o.verificationStatus} />
               </Cell>
               <Cell>{o.marketCode}</Cell>
-              <Cell>{formatInstant(o.createdAt)}</Cell>
+              <Cell>
+                <Stamp value={o.createdAt} language={language} />
+              </Cell>
             </tr>
           ))}
         </Table>

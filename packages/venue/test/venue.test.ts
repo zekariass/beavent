@@ -328,6 +328,7 @@ test("links and slugs", () => {
 import {
   activeFilterChips,
   activeFilterCount,
+  eventRefundLine,
   eventStartText,
   parseBox,
   patternText,
@@ -584,6 +585,25 @@ test("an inbox item leads to the page of what it is about", () => {
   assert.equal(inboxAppRoute({ type: "VENDOR_REQUEST", id }), `/quote-request/${id}`);
   assert.equal(inboxAppRoute({ type: "VENDOR_BOOKING", id }), `/vendor-booking/${id}`);
   assert.equal(inboxAppRoute({ type: "VENDOR_BOOKING" }), null);
+  // Tickets: the pass, the order and an offer, on the web and in the app.
+  assert.equal(inboxWebPath({ type: "TICKET", id }, "am"), `/am/account/tickets/${id}`);
+  assert.equal(inboxWebPath({ type: "EVENT_ORDER", id }, "en"), `/en/tickets/order/${id}`);
+  assert.equal(inboxWebPath({ type: "TICKET_OFFER", id }, "en"), `/en/tickets/transfer/${id}`);
+  assert.equal(inboxWebPath({ type: "EVENT_ORDER" }, "en"), null);
+  // Event services: the request with its quotes, the booking.
+  assert.equal(
+    inboxWebPath({ type: "VENDOR_REQUEST", id }, "en"),
+    `/en/account/quote-requests/${id}`,
+  );
+  assert.equal(
+    inboxWebPath({ type: "VENDOR_BOOKING", id }, "am"),
+    `/am/account/vendor-bookings/${id}`,
+  );
+  assert.equal(inboxWebPath({ type: "VENDOR_BOOKING" }, "en"), null);
+  assert.equal(inboxAppRoute({ type: "TICKET", id }), `/ticket/${id}`);
+  assert.equal(inboxAppRoute({ type: "EVENT_ORDER", id }), `/event-order/${id}`);
+  assert.equal(inboxAppRoute({ type: "TICKET_OFFER", id }), `/ticket-offer/${id}`);
+  assert.equal(inboxAppRoute({ type: "TICKET" }), null);
   // A type this version does not know has no link, rather than an error.
   assert.equal(inboxAppRoute({ type: "SOMETHING_NEW", id }), null);
   assert.equal(inboxAppRoute(undefined), null);
@@ -598,4 +618,25 @@ test("an inbox time reads in both calendars and clocks, the reader's first", () 
   const am = inboxTime(at, "am");
   assert.notEqual(am.primary, en.primary);
   assert.match(am.secondary, /3:30/);
+});
+
+test("the refund line says the money can be asked back while a postponement's time is open", () => {
+  const t = createTranslator("en");
+  const now = Date.parse("2026-12-24T10:00:00Z");
+  const zone = "Africa/Addis_Ababa";
+  const none = { refundPolicy: "NO_REFUNDS" };
+  assert.equal(eventRefundLine(none, undefined, zone, "en", t, now), "Tickets are not refunded.");
+  const open = { refundWindowEndsAt: "2027-01-02T16:00:00Z" };
+  const line = eventRefundLine(none, open, zone, "en", t, now);
+  assert.match(line, /ask for your money back until/);
+  assert.doesNotMatch(line, /not refunded/);
+  // Another policy still adds what it says; a window that has passed is the policy alone.
+  assert.match(
+    eventRefundLine({ refundPolicy: "UNTIL_7_DAYS" }, open, zone, "en", t, now),
+    /Refunds until 7 days/,
+  );
+  assert.equal(
+    eventRefundLine(none, { refundWindowEndsAt: "2026-12-01T00:00:00Z" }, zone, "en", t, now),
+    "Tickets are not refunded.",
+  );
 });

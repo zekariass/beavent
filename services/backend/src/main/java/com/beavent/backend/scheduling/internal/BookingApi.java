@@ -1,5 +1,6 @@
 package com.beavent.backend.scheduling.internal;
 
+import com.beavent.backend.platform.CalendarLinks;
 import com.beavent.backend.scheduling.Availability;
 import com.beavent.backend.tenancy.PublicLocations;
 import java.math.BigDecimal;
@@ -138,12 +139,19 @@ public class BookingApi {
             CancellationBody cancellation,
             boolean canReschedule,
             PaymentBody payment,
-            RefundBody refund) {}
+            RefundBody refund,
+            String calendarPath) {}
+
+    /** Statuses of an appointment that will still happen; only those get an "add to calendar" link. */
+    private static final java.util.Set<String> AHEAD =
+            java.util.Set.of("PENDING_PAYMENT", "REQUESTED", "CONFIRMED", "ARRIVED", "IN_PROGRESS");
 
     private final Bookings bookings;
+    private final CalendarLinks calendarLinks;
 
-    BookingApi(Bookings bookings) {
+    BookingApi(Bookings bookings, CalendarLinks calendarLinks) {
         this.bookings = bookings;
+        this.calendarLinks = calendarLinks;
     }
 
     public HoldBody hold(
@@ -461,7 +469,7 @@ public class BookingApi {
         return detailBody(bookings.reschedule(orgId, userId, appointmentId, start, now), locations);
     }
 
-    private static DetailBody detailBody(Bookings.Detail d, PublicLocations locations) {
+    private DetailBody detailBody(Bookings.Detail d, PublicLocations locations) {
         PublicLocations.Named n = locations.names(List.of(d.locationId())).get(d.locationId());
         Bookings.Cancellation c = d.cancellation();
         return new DetailBody(
@@ -498,7 +506,10 @@ public class BookingApi {
                         : new RefundBody(
                                 d.refund().amountMinor(),
                                 d.refund().currency(),
-                                d.refund().state()));
+                                d.refund().state()),
+                AHEAD.contains(d.status()) && d.end().isAfter(Instant.now())
+                        ? calendarLinks.path(CalendarLinks.Kind.APPOINTMENT, d.id(), Instant.now())
+                        : null);
     }
 
     private static SummaryBody summary(Bookings.Plan plan) {

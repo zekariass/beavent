@@ -141,7 +141,8 @@ class Dispatcher {
                                 .or(NOTIFICATIONS.TEMPLATE_CODE.like("EVENT_%"))
                                 .or(NOTIFICATIONS.TEMPLATE_CODE.like("SECURITY_%"))
                                 .or(NOTIFICATIONS.TEMPLATE_CODE.like("MARKETING_%"))
-                                .or(NOTIFICATIONS.TEMPLATE_CODE.like("VENDOR_%")),
+                                .or(NOTIFICATIONS.TEMPLATE_CODE.like("VENDOR_%"))
+                                .or(NOTIFICATIONS.TEMPLATE_CODE.like("TEAM_%")),
                         DSL.notExists(DSL.selectOne()
                                 .from(DELIVERIES)
                                 .where(DELIVERIES.NOTIFICATION_ID.eq(NOTIFICATIONS.ID))))
@@ -178,6 +179,15 @@ class Dispatcher {
             // What the person chose about reminders and review requests (transactional messages ignore it).
             NotificationSettings.Settings prefs = null;
             UUID person = customer == null ? null : customer.value3();
+            // A paused account (or one waiting to be deleted) gets no marketing and no optional messages such as
+            // review requests; reminders and messages about its bookings and tickets still go out.
+            if (stale == null
+                    && person != null
+                    && (Notifier.MARKETING_CAMPAIGN.equals(n.getTemplateCode())
+                            || Notifier.REVIEW_REQUEST.equals(n.getTemplateCode()))
+                    && system.fetchExists(USERS, USERS.ID.eq(person).and(USERS.PAUSED_AT.isNotNull()))) {
+                stale = "paused by the person";
+            }
             if (stale == null && person != null && OPTIONAL.contains(n.getTemplateCode())) {
                 prefs = settings.get(person);
                 Instant resume = prefs.quietHours() ? QuietHours.end(prefs, data, now) : null;
@@ -252,7 +262,8 @@ class Dispatcher {
                 if (pushed) channels.add(new String[] {"PUSH", "this phone"});
                 boolean replacesSms = pushed
                         && (OPTIONAL.contains(n.getTemplateCode())
-                                || n.getTemplateCode().startsWith("BOOKING_"));
+                                || n.getTemplateCode().startsWith("BOOKING_")
+                                || n.getTemplateCode().startsWith("TEAM_"));
                 if (customer.value1() != null && (prefs == null || prefs.remindersSms()) && !replacesSms)
                     channels.add(new String[] {"SMS", mask(customer.value1())});
                 if (customer.value2() != null && (prefs == null || prefs.remindersEmail()))
@@ -315,7 +326,8 @@ class Dispatcher {
                 || code.startsWith("EVENT_")
                 || code.startsWith("SECURITY_")
                 || code.startsWith("BOOKING_")
-                || code.startsWith("VENDOR_")) {
+                || code.startsWith("VENDOR_")
+                || code.startsWith("TEAM_")) {
             return null;
         }
         if (code.equals(Notifier.WAITLIST_OFFER)) {

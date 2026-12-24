@@ -1,4 +1,4 @@
-import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
+import { formatDualDate } from "@beavent/calendar";
 import {
   Banner,
   Button,
@@ -10,7 +10,6 @@ import {
   useApp,
 } from "@beavent/native";
 import { layout, space } from "@beavent/ui";
-import { calendarLanguage } from "@beavent/venue";
 import { useRouter } from "expo-router";
 import { Pressable, View } from "react-native";
 
@@ -137,7 +136,7 @@ function VendorRow({
   request: QuoteRequest;
   onPress: () => void;
 }) {
-  const { t, language } = useApp();
+  const { t, language, display } = useApp();
   const { vendor, state } = row;
   const quote = vendor.quote;
   const sub =
@@ -152,7 +151,7 @@ function VendorRow({
         ? t("eventServices.quotes.asked", {
             date: formatDualDate(
               request.createdAt,
-              defaultDisplayPreferences(calendarLanguage(language), request.timezone),
+              { ...display, timeZone: request.timezone },
               { weekday: true, year: false },
             ).primary,
           })

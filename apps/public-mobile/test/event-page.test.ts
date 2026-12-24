@@ -3,7 +3,10 @@ import { describe, test } from "node:test";
 
 import {
   asksTickets,
+  canAskPostponementRefund,
   datesToList,
+  eventStanding,
+  isMoved,
   mapUrl,
   ordersForEvent,
   paragraphsOf,
@@ -93,5 +96,56 @@ describe("the event page rules", () => {
       { shown: 12, more: 28 },
     );
     assert.deepEqual(datesToList([1, 2], 2), { shown: [1, 2], more: 0 });
+  });
+});
+
+describe("a postponed event", () => {
+  const NOW = Date.parse("2026-12-24T10:00:00Z");
+  const schedule = { startsAt: "2027-01-20T16:00:00Z", timezone: "Africa/Addis_Ababa" };
+
+  test("the API keeps the status at PUBLISHED and sends `postponement`", () => {
+    const event = {
+      status: "PUBLISHED" as const,
+      schedule,
+      postponement: { from: "2026-12-30T16:00:00Z" },
+    };
+    assert.equal(isMoved(event), true);
+    assert.equal(isMoved({ status: "PUBLISHED", postponement: undefined }), false);
+    assert.equal(isMoved({ status: "POSTPONED", postponement: undefined }), true);
+  });
+
+  test("the refund is open until the window ends, and closed when the organizer gave no time", () => {
+    const base = { status: "PUBLISHED" as const, schedule };
+    const open = eventStanding(
+      { ...base, postponement: { from: "x", refundWindowEndsAt: "2027-01-02T00:00:00Z" } },
+      NOW,
+    );
+    assert.deepEqual(open, {
+      state: "postponed",
+      newStartsAt: schedule.startsAt,
+      refundOpen: true,
+    });
+    const over = eventStanding(
+      { ...base, postponement: { from: "x", refundWindowEndsAt: "2026-12-24T09:59:00Z" } },
+      NOW,
+    );
+    assert.equal(over.refundOpen, false);
+    assert.equal(eventStanding({ ...base, postponement: { from: "x" } }, NOW).refundOpen, false);
+  });
+
+  test("cancelled and as planned", () => {
+    assert.equal(eventStanding({ status: "CANCELLED" }, NOW).state, "cancelled");
+    assert.deepEqual(eventStanding({ status: "PUBLISHED" }, NOW), {
+      state: "open",
+      refundOpen: false,
+    });
+  });
+
+  test("only a paid, standing order that was not refunded can ask", () => {
+    const o = order("CONFIRMED", EVENT);
+    assert.equal(canAskPostponementRefund(o), true);
+    assert.equal(canAskPostponementRefund({ ...o, totalMinor: 0 }), false);
+    assert.equal(canAskPostponementRefund({ ...o, paymentStatus: "REFUNDED" }), false);
+    assert.equal(canAskPostponementRefund({ ...o, status: "CANCELLED" }), false);
   });
 });
