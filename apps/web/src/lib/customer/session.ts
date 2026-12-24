@@ -94,14 +94,6 @@ export function problemText(error: unknown, fallback: string): string {
   return isProblem(error) ? (error.detail ?? error.title ?? fallback) : fallback;
 }
 
-/** Ethiopian mobile numbers as people type them (09…, 07…, 9…) to E.164. */
-export function normalizePhone(raw: string): string {
-  const digits = raw.replace(/[^\d+]/g, "");
-  if (/^0[79]\d{8}$/.test(digits)) return `+251${digits.slice(1)}`;
-  if (/^[79]\d{8}$/.test(digits)) return `+251${digits}`;
-  return digits.startsWith("+") ? digits : `+${digits}`;
-}
-
 /**
  * Whether the signed-in person still has to say what to call them (C-6 step 3: new people give a given name before the
  * original action continues, so businesses see a name rather than a phone number).

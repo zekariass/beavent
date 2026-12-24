@@ -95,6 +95,26 @@ export async function signIn(clientApp = "WEB_MARKETPLACE", phone = newPhone()) 
   return { phone, token: session.accessToken, refreshToken: session.refreshToken };
 }
 
+/**
+ * A short-lived step-up token for a signed-in person: a fresh code to their own phone, then the step-up call. Actions that
+ * change money or platform settings ask for one. Codes for one number need 30 seconds between them (the caller waits).
+ */
+export async function stepUp(phone, token, clientApp = "MOBILE_APP") {
+  const challenge = await api(
+    "POST",
+    "/v1/auth/otp/request",
+    { phone, purpose: "STEP_UP", clientApp, channel: "SMS" },
+    token,
+  );
+  const stepped = await api(
+    "POST",
+    "/v1/auth/step-up",
+    { challengeId: challenge.challengeId, code: await reader.codeFor(phone) },
+    token,
+  );
+  return stepped.accessToken;
+}
+
 /** Runs `worker(item)` over `items`, `concurrency` at a time; results keep the order of the items. */
 export async function pool(items, concurrency, worker) {
   const results = new Array(items.length);

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { normalizePhone, refusalOf } from "../src/wallet/give.ts";
+import { toE164 } from "@beavent/i18n";
+import { refusalOf } from "../src/wallet/give.ts";
 
 const problem = (code: string, detail?: string) => ({
   type: "about:blank",
@@ -13,11 +14,12 @@ const problem = (code: string, detail?: string) => ({
 
 describe("giving a ticket", () => {
   test("phone numbers as people type them become international numbers", () => {
-    assert.equal(normalizePhone("0911 234 567"), "+251911234567");
-    assert.equal(normalizePhone("0711-234-567"), "+251711234567");
-    assert.equal(normalizePhone("911234567"), "+251911234567");
-    assert.equal(normalizePhone("+251 911 234 567"), "+251911234567");
-    assert.equal(normalizePhone("251911234567"), "+251911234567");
+    assert.equal(toE164("0911 234 567"), "+251911234567");
+    assert.equal(toE164("0711-234-567"), "+251711234567");
+    assert.equal(toE164("911234567"), "+251911234567");
+    assert.equal(toE164("+251 911 234 567"), "+251911234567");
+    assert.equal(toE164("251911234567"), "+251911234567");
+    assert.equal(toE164("=251911234567"), undefined);
   });
 
   test("each refusal is called what the web wallet calls it", () => {

@@ -8,8 +8,9 @@ import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertSafeTarget, config } from "../loadtest/lib/env.mjs";
-import { api, signIn } from "../loadtest/lib/api.mjs";
+import { api, signIn, stepUp } from "../loadtest/lib/api.mjs";
 import {
+  DEFAULT_PLACE,
   listOnMarketplace,
   readyForPayments,
   seedBusiness,
@@ -20,10 +21,42 @@ import {
 assertSafeTarget();
 const REPO = resolve(fileURLToPath(import.meta.url), "../../..");
 
+// Where each business is: a sub-city of Addis Ababa, a landmark, and the pin the map shows (real coordinates of the
+// landmark). The pin is part of the place; the marketplace listing follows it, so search by map area finds the business.
 const OWNERS = [
-  ["Habesha Braids", "+251911000101"],
-  ["Meskel Barbers", "+251911000102"],
-  ["Zen Spa Addis", "+251911000103"],
+  [
+    "Habesha Braids",
+    "+251911000101",
+    {
+      ...DEFAULT_PLACE,
+      locationName: "Bole",
+      subCity: "BOLE",
+      landmark: "Near Bole Medhanialem Church, behind Edna Mall",
+      geo: { latitude: 8.9967, longitude: 38.7871 },
+    },
+  ],
+  [
+    "Meskel Barbers",
+    "+251911000102",
+    {
+      ...DEFAULT_PLACE,
+      locationName: "Kazanchis",
+      subCity: "KIRKOS",
+      landmark: "Kazanchis, opposite the UN Economic Commission gate",
+      geo: { latitude: 9.0157, longitude: 38.7637 },
+    },
+  ],
+  [
+    "Zen Spa Addis",
+    "+251911000103",
+    {
+      ...DEFAULT_PLACE,
+      locationName: "Piassa",
+      subCity: "ARADA",
+      landmark: "Piassa, next to the Taitu Hotel",
+      geo: { latitude: 9.0359, longitude: 38.7512 },
+    },
+  ],
 ];
 const VENDOR = ["Lalibela Catering", "+251911000104"];
 const CUSTOMER = "+251911000201";
@@ -57,6 +90,10 @@ async function seedVendor(name, ownerPhone) {
     token,
   );
   const regions = await api("GET", "/v1/ref/admin-areas?countryCode=ET");
+  const bole = await api(
+    "GET",
+    `/v1/ref/admin-areas?countryCode=ET&parentId=${regions.items.find((a) => a.code === "AA").id}`,
+  );
   const location = await api(
     "POST",
     `/v1/orgs/${org.id}/locations`,
@@ -67,8 +104,10 @@ async function seedVendor(name, ownerPhone) {
       phone: "+251911223355",
       address: {
         countryCode: "ET",
-        adminAreaId: regions.items[0].id,
+        adminAreaId: bole.items.find((a) => a.code === "BOLE").id,
         landmark: "Near Bole Medhanialem, behind the Skylight Hotel",
+        city: "Addis Ababa",
+        geo: { latitude: 8.997, longitude: 38.7878 },
       },
       hours: [1, 2, 3, 4, 5, 6].map((isoWeekday) => ({
         isoWeekday,
@@ -122,8 +161,8 @@ console.log(`API ${config.api} (log ${config.apiLog || "NOT SET: set API_LOG"})`
 const admin = await staffToken();
 
 const businesses = [];
-for (const [name, phone] of OWNERS) {
-  const business = await seedBusiness(name, phone);
+for (const [name, phone, place] of OWNERS) {
+  const business = await seedBusiness(name, phone, { place });
   await listOnMarketplace(business, admin);
   readyForPayments(business.orgId); // verified, so its events publish without waiting for review
   businesses.push({ ...business, name, phone });
@@ -255,3 +294,32 @@ execFileSync(`${REPO}/db/scripts/grant-staff-role.sh`, [STAFF, "SUPER_ADMIN"], {
   },
 });
 console.log("staff", STAFF, "SUPER_ADMIN: sign in at the admin console path (/ops locally)");
+
+// What the Help screens show for Ethiopia: the market's support contacts, through the admin API like the console does
+// (it asks for a fresh code, so the staff member signs in again with the role and confirms). The values are FAKE but
+// well formed (example.com is reserved, 011 000 0000 is not a real line); the hours are the owner's default for support:
+// 08:00 to 18:00, Monday to Saturday (docs/HANDOFF.md, owner decisions of 9 Dec 2026).
+await pause(31);
+const staffSession = await signIn("ADMIN_CONSOLE", STAFF);
+await pause(31);
+const confirmed = await stepUp(STAFF, staffSession.token, "ADMIN_CONSOLE");
+const markets = await api("GET", "/v1/admin/markets", undefined, staffSession.token);
+const ethiopia = markets.items.find((market) => market.code === "ET");
+await api(
+  "PUT",
+  `/v1/admin/markets/${ethiopia.id}/support-contacts`,
+  {
+    phone: "+251110000000",
+    email: "support@example.com",
+    hours: "08:00-18:00",
+    days: "MON-SAT",
+    escalation: "Demo: the pilot lead (fake contact for local data).",
+    outOfHoursMessage: {
+      en: "We are closed now. Leave a message and we will reply when we open.",
+      am: "አሁን ዝግ ነን። መልዕክት ይተዉ፤ ስንከፍት እንመልስልዎታለን።",
+    },
+    reason: "Demo data for local testing.",
+  },
+  confirmed,
+);
+console.log("support contacts of ET set (fake demo values): GET /v1/public/support?market=ET");

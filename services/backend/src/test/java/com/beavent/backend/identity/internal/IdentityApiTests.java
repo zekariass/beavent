@@ -95,6 +95,33 @@ class IdentityApiTests extends ApiTestSupport {
     }
 
     @Test
+    void aCodeIsNeverSentToSomethingThatIsNotAnInternationalPhoneNumber() throws Exception {
+        // The apps refuse these before asking; the API refuses them too and never cleans one up into another number.
+        for (String typed : java.util.List.of(
+                "=251911234567",
+                "+251911234567=",
+                "0911234567",
+                "251911234567",
+                "+251 911 234 567",
+                "+251-911-234-567",
+                "+25191123456a",
+                "+25191",
+                "+0911234567",
+                "++251911234567",
+                "tel:+251911234567",
+                "")) {
+            assertThat(callInvalid(
+                                    post("/v1/auth/otp/request"),
+                                    java.util.Map.of(
+                                            "phone", typed, "purpose", "SIGN_IN", "clientApp", "WEB_MARKETPLACE"),
+                                    null)
+                            .status())
+                    .as("phone \"%s\"", typed)
+                    .isEqualTo(400);
+        }
+    }
+
+    @Test
     void refreshRotatesAndReusingAnOldRefreshTokenRevokesTheWholeSession() throws Exception {
         Call signIn = signInWithOtp(newPhone());
         String refresh1 = signIn.body().get("refreshToken").asString();

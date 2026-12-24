@@ -129,6 +129,8 @@ export async function seedSalon(
         countryCode: "ET",
         adminAreaId: regions.items[0].id,
         landmark: "Behind Edna Mall, second gate",
+        // A pin in Bole, so the map has something to show.
+        geo: { latitude: 8.9962, longitude: 38.7869 },
       },
       hours: weekdays,
     },

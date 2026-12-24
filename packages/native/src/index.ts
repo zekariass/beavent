@@ -15,7 +15,7 @@ export {
   type AuthProblem,
   type AuthProblemKind,
 } from "./auth-problems";
-export { checkEmail, isPhone, normalizePhone, type EmailCheck } from "./contact";
+export { checkEmail, type EmailCheck } from "./contact";
 export { clockText, useSecondsUntil } from "./hooks/use-countdown";
 export {
   ETHIOPIC_FAMILY,
