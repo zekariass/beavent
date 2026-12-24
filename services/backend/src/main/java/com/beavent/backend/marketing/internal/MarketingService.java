@@ -541,12 +541,18 @@ class MarketingService implements Marketing {
                             ProblemCode.CONSTRAINT_VIOLATION,
                             "Add and confirm your email address to get a test message.");
                 }
-                email.send(to, "[Test] " + p.subject(), p.text());
+                try {
+                    email.send(EmailGateway.Email.marketing(to, "[Test] " + p.subject(), p.text(), null, null));
+                } catch (EmailGateway.UndeliverableException e) {
+                    throw new ApiException(
+                            ProblemCode.CONSTRAINT_VIOLATION,
+                            "Marketing email is not set up yet, so a test message cannot be sent.");
+                }
             }
             case "PUSH" -> {
                 List<String> tokens = system.resultQuery(
-                                "SELECT push_token FROM iam.devices WHERE user_id = ? AND push_token IS NOT NULL"
-                                        + " AND disabled_at IS NULL",
+                                "SELECT push_token FROM iam.devices WHERE user_id = ? AND app = 'CONSUMER'"
+                                        + " AND push_token IS NOT NULL AND disabled_at IS NULL",
                                 userId)
                         .fetch(0, String.class);
                 if (tokens.isEmpty()) {
@@ -554,7 +560,18 @@ class MarketingService implements Marketing {
                             ProblemCode.CONSTRAINT_VIOLATION,
                             "Turn on notifications in the Beavent app on your phone to get a test message.");
                 }
-                push.send(tokens, new PushGateway.Message("[Test] " + p.subject(), p.text(), Map.of()));
+                push.send(
+                        tokens,
+                        new PushGateway.Message(
+                                "[Test] " + p.subject(),
+                                p.text(),
+                                Map.of(),
+                                PushGateway.Priority.NORMAL,
+                                3600,
+                                null,
+                                "marketing",
+                                "passive",
+                                false));
             }
             default -> {
                 String to = me == null ? null : me.get("phone", String.class);

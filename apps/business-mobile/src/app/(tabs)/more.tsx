@@ -16,7 +16,9 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { useAccess } from "@/access/provider";
+import { PushSection } from "@/components/push-section";
 import { useWorkspace } from "@/hooks/use-workspace";
+import { disablePush } from "@/lib/push";
 import { showsVendorEntry } from "@/logic/vendors";
 
 /** More (B-5): who is signed in, "My schedule", display preferences, sign out. Customers and messages join later. */
@@ -128,6 +130,7 @@ export default function MoreScreen() {
           ) : null}
         </Rows>
       ) : null}
+      <PushSection />
       <PreferencesRows />
       {signedIn && (
         <View style={{ alignItems: "flex-start" }}>
@@ -135,7 +138,13 @@ export default function MoreScreen() {
             flush
             variant="destructiveTertiary"
             label={t("mobile.signOut")}
-            onPress={() => void app.signOut()}
+            onPress={() =>
+              // The phone stops getting this person's notices first (needs the session), but never holds sign-out up.
+              void Promise.race([
+                disablePush(app.api),
+                new Promise((resolve) => setTimeout(resolve, 3000)),
+              ]).then(() => app.signOut())
+            }
           />
         </View>
       )}

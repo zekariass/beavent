@@ -10,7 +10,8 @@
   },
   "scripts": {
     "lint": "eslint src",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\""
   },
   "dependencies": {
     "@beavent/api-client": "*",
@@ -22,9 +23,12 @@
     "@expo-google-fonts/noto-sans-ethiopic": "0.4.2"
   },
   "peerDependencies": {
+    "expo-constants": "*",
+    "expo-device": "*",
     "expo-font": "*",
     "expo-haptics": "*",
     "expo-linear-gradient": "*",
+    "expo-notifications": "*",
     "expo-router": "^58.0.33",
     "expo-secure-store": "*",
     "expo-splash-screen": "^58.0.15",

@@ -24,13 +24,13 @@ import {
   termsSentences,
 } from "@beavent/venue";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Linking, View } from "react-native";
 
 import { PaymentWaiting } from "@/components/booking/payment-waiting";
 import { AskForRefund } from "@/components/refund/ask-for-refund";
 import { ReviewForm } from "@/components/reviews/review-form";
-import { enablePush, pushState, type PushState } from "@/lib/push";
+import { PushPrompt } from "@/components/notifications/push-prompt";
 import { StarRow } from "@/components/reviews/star-row";
 import { useMenuNames } from "@/hooks/use-menu-names";
 import { calendarUrl } from "@/lib/calendar-link";
@@ -49,10 +49,6 @@ export default function AppointmentScreen() {
   const [forms, setForms] = useState<Schemas["MyFormDue"][]>([]);
   const [reviews, setReviews] = useState<Schemas["MyReviews"] | null>(null);
   const [reviewsAgain, setReviewsAgain] = useState(0);
-  const [phone, setPhone] = useState<PushState | null>(null);
-  useEffect(() => {
-    void pushState().then(setPhone);
-  }, []);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -259,17 +255,8 @@ export default function AppointmentScreen() {
         <AskForRefund appointmentId={a.id} business={business} />
       ) : null}
 
-      {phone === "off" && (a.status === "CONFIRMED" || a.status === "REQUESTED") ? (
-        <Section title={t("notifications.title")}>
-          <Text>{t("notifications.phone.prompt")}</Text>
-          <View style={{ flexDirection: "row" }}>
-            <Button
-              variant="secondary"
-              label={t("notifications.phone.turnOn")}
-              onPress={() => void enablePush(api, language).then(setPhone)}
-            />
-          </View>
-        </Section>
+      {a.status === "CONFIRMED" || a.status === "REQUESTED" ? (
+        <PushPrompt prompt="notifications.phone.prompt" />
       ) : null}
       {a.status === "COMPLETED" && waiting ? (
         <Section title={t("reviews.write")}>

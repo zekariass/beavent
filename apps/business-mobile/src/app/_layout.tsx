@@ -1,10 +1,11 @@
 import { AppProvider, ToastProvider, useApp, useBeaventShell } from "@beavent/native";
-import { Stack, ThemeProvider, usePathname, useRouter } from "expo-router";
+import { Stack, ThemeProvider, usePathname, useRouter, type Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { AccessProvider, useIsDoorDevice } from "@/access/provider";
 import { DoorProvider } from "@/door/provider";
+import { listenForPushes, syncPush } from "@/lib/push";
 import { doorDeviceMayOpen } from "@/logic/access";
 
 /** Root of Beavent Business (owners, staff and organizers); shell, theme and session come from @beavent/native. */
@@ -34,7 +35,35 @@ function DoorDeviceGate() {
 
 function Shell() {
   const { ready, theme, scheme, colors } = useBeaventShell();
-  const { t } = useApp();
+  const { t, api, language, signedIn } = useApp();
+  const router = useRouter();
+  // A tapped notification opens the screen it names (also when the tap started the app); a signed-in person's phone is
+  // kept registered as a phone of the business app, again whenever Expo changes its token. Permission is asked for on
+  // the More screen, never here.
+  const registration = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    registration.current = () => {
+      if (signedIn) void syncPush(api, language, t);
+    };
+  }, [api, language, signedIn, t]);
+  useEffect(() => {
+    let stop: () => void = () => undefined;
+    let cancelled = false;
+    void listenForPushes(
+      (route) => router.push(route as Href),
+      () => registration.current(),
+    ).then((off) => {
+      if (cancelled) off();
+      else stop = off;
+    });
+    return () => {
+      cancelled = true;
+      stop();
+    };
+  }, [router]);
+  useEffect(() => {
+    if (signedIn) void syncPush(api, language, t);
+  }, [api, language, signedIn, t]);
   if (!ready) return null;
   return (
     <ThemeProvider value={theme}>

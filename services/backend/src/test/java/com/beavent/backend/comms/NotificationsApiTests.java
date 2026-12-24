@@ -24,6 +24,12 @@ import org.junit.jupiter.api.Test;
  * Notifications beyond booking confirmations (plan step 8.4): what a person chose about reminders and quiet hours,
  * review requests after a visit, and the messages about reviews and the marketplace.
  */
+@org.springframework.test.context.TestPropertySource(
+        properties = {
+            // Push receipts are checked right away instead of 15 minutes after the push.
+            "beavent.push.receipt-delay=0s",
+            "beavent.push.receipts-interval-ms=500"
+        })
 class NotificationsApiTests extends SchedulingTestSupport {
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -399,20 +405,19 @@ class NotificationsApiTests extends SchedulingTestSupport {
 
     /** A phone of this person with a push token (the installation id is the token, as the app does it). */
     String phoneApp(Person person, String token) throws Exception {
-        Call registered = call(
-                post("/v1/me/devices"),
-                Map.of(
-                        "installationId",
-                        token,
-                        "platform",
-                        "IOS",
-                        "pushToken",
-                        token,
-                        "appVersion",
-                        "1.0.0",
-                        "locale",
-                        "en"),
-                person.token());
+        return phoneApp(person, token, null);
+    }
+
+    /** The same for the named app ({@code CONSUMER}, {@code BUSINESS}, or none: the consumer app). */
+    String phoneApp(Person person, String token, String app) throws Exception {
+        Map<String, Object> body = new HashMap<>(Map.of(
+                "installationId", token,
+                "platform", "IOS",
+                "pushToken", token,
+                "appVersion", "1.0.0",
+                "locale", "en"));
+        if (app != null) body.put("app", app);
+        Call registered = call(post("/v1/me/devices"), body, person.token());
         assertThat(registered.status()).as(String.valueOf(registered.body())).isEqualTo(204);
         return token;
     }
@@ -573,5 +578,134 @@ class NotificationsApiTests extends SchedulingTestSupport {
                         .status())
                 .isEqualTo(200);
         waitFor("the owner to hear of the cancellation", () -> received(owner, "cancelled booking " + reference));
+    }
+
+    // --- push: apps, fields, receipts -----------------------------------------------------------------------
+
+    String pushToken() {
+        return "ExponentPushToken[" + UUID.randomUUID() + "]";
+    }
+
+    @Test
+    void aBusinessNoticeGoesToTheBusinessAppAndACustomersMessageToTheConsumerApp() throws Exception {
+        Shop shop = shop();
+        Person owner = shop.salon().owner();
+        String businessPhone = phoneApp(owner, pushToken(), "BUSINESS");
+        Person ana = newPerson();
+        String consumerPhone = phoneApp(ana, pushToken());
+        // The owner is also a customer somewhere: a phone of the consumer app never gets the business notice.
+        String ownersConsumerPhone = phoneApp(owner, pushToken(), "CONSUMER");
+
+        String visit = book(shop, "10:00", ana).text("id");
+
+        waitFor("the business notice", () -> !push.messagesTo(businessPhone).isEmpty());
+        var notice = push.messagesTo(businessPhone).getFirst();
+        assertThat(notice.data()).containsEntry("route", "/visit/" + visit);
+        assertThat(notice.channelId()).isEqualTo("bookings");
+        assertThat(notice.priority()).isEqualTo(com.beavent.backend.platform.PushGateway.Priority.HIGH);
+        assertThat(notice.ttlSeconds()).isPositive();
+        assertThat(notice.badge()).as("the business app has no inbox to count").isNull();
+
+        waitFor("the confirmation", () -> !push.messagesTo(consumerPhone).isEmpty());
+        var confirmation = push.messagesTo(consumerPhone).getFirst();
+        assertThat(confirmation.data()).containsEntry("route", "/appointment/" + visit);
+        assertThat(confirmation.channelId()).isEqualTo("bookings");
+        assertThat(confirmation.priority()).isEqualTo(com.beavent.backend.platform.PushGateway.Priority.HIGH);
+        assertThat(confirmation.badge()).as("the inbox's unread count").isGreaterThanOrEqualTo(1);
+
+        assertThat(push.messagesTo(ownersConsumerPhone)).isEmpty();
+        assertThat(push.messagesTo(businessPhone))
+                .as("no customer message on the business app")
+                .noneMatch(m -> m.body().contains("is confirmed"));
+    }
+
+    @Test
+    void aTimeSensitiveReminderCarriesALifetimeAndAChannel() throws Exception {
+        Shop shop = shop();
+        Person ben = newPerson();
+        String phone = phoneApp(ben, pushToken());
+        String visit = book(shop, "13:00", ben).text("id");
+        UUID reminder = notificationSoon("APPOINTMENT_REMINDER_2H", visit);
+        makeDue(reminder);
+        waitFor(
+                "the reminder",
+                () -> push.messagesTo(phone).stream().anyMatch(m -> m.body().contains("Reminder:")));
+        var m = push.messagesTo(phone).stream()
+                .filter(x -> x.body().contains("Reminder:"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(m.interruptionLevel()).isEqualTo("time-sensitive");
+        assertThat(m.ttlSeconds()).isBetween(60, 7200);
+        assertThat(m.channelId()).isEqualTo("bookings");
+    }
+
+    String tokenOf(String installation) {
+        return system.resultQuery("SELECT push_token FROM iam.devices WHERE installation_id = ?", installation)
+                .fetchOne(0, String.class);
+    }
+
+    @Test
+    void aReceiptThatSaysTheDeviceIsGoneRemovesItsToken() throws Exception {
+        Shop shop = shop();
+        Person cy = newPerson();
+        String leaving = phoneApp(cy, "receipt-gone:" + UUID.randomUUID());
+        String staying = phoneApp(cy, pushToken());
+        book(shop, "10:00", cy);
+
+        waitFor(
+                "both pushes",
+                () -> !push.messagesTo(leaving).isEmpty()
+                        && !push.messagesTo(staying).isEmpty());
+        // Expo accepted both; only the receipt tells that one phone is gone.
+        waitFor("the receipt to retire the token", () -> tokenOf(leaving) == null);
+        assertThat(tokenOf(staying)).isEqualTo(staying);
+        waitFor(
+                "the good receipt",
+                () -> system.fetchOne(
+                                        "SELECT count(*) FROM comms.push_receipts WHERE push_token = ? AND status = 'OK'",
+                                        staying)
+                                .get(0, Number.class)
+                                .intValue()
+                        == 1);
+        assertThat(system.fetchOne(
+                                "SELECT error FROM comms.push_receipts WHERE push_token = ? AND status = 'ERROR'",
+                                leaving)
+                        .get(0, String.class))
+                .isEqualTo("DeviceNotRegistered");
+    }
+
+    @Test
+    void aRefusedPushIsFailedOrRetriedDependingOnWhy() throws Exception {
+        Shop shop = shop();
+        Person dee = newPerson();
+        phoneApp(dee, "refuse:MessageTooBig:" + UUID.randomUUID());
+        String visit = book(shop, "10:00", dee).text("id");
+        UUID confirmed = notificationSoon("APPOINTMENT_CONFIRMED", visit);
+        waitFor(
+                "the push delivery",
+                () -> deliveryOf(confirmed, "PUSH") != null && !"QUEUED".equals(deliveryOf(confirmed, "PUSH")[0]));
+        assertThat(deliveryOf(confirmed, "PUSH")[0]).isEqualTo("FAILED");
+        assertThat(deliveryOf(confirmed, "PUSH")[1]).contains("MessageTooBig");
+
+        Person eli = newPerson();
+        phoneApp(eli, "refuse:MessageRateExceeded:" + UUID.randomUUID());
+        String eliVisit = book(shop, "13:00", eli).text("id");
+        UUID eliConfirmed = notificationSoon("APPOINTMENT_CONFIRMED", eliVisit);
+        waitFor(
+                "the first attempt",
+                () -> deliveryOf(eliConfirmed, "PUSH") != null
+                        && deliveryOf(eliConfirmed, "PUSH")[1].contains("RateExceeded"));
+        assertThat(deliveryOf(eliConfirmed, "PUSH")[0]).as("tried again later").isEqualTo("QUEUED");
+    }
+
+    /** {@code [status, error]} of the notification's delivery on the channel, or null. */
+    String[] deliveryOf(UUID notification, String channel) {
+        var r = system.resultQuery(
+                        "SELECT status, coalesce(error, '') AS error FROM comms.deliveries WHERE notification_id = ?"
+                                + " AND channel = ?",
+                        notification,
+                        channel)
+                .fetchOne();
+        return r == null ? null : new String[] {r.get("status", String.class), r.get("error", String.class)};
     }
 }

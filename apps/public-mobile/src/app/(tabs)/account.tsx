@@ -18,7 +18,7 @@ import { useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { useMe } from "../../hooks/use-me";
-import { disablePush } from "../../lib/push";
+import { disablePush, setBadge } from "../../lib/push";
 
 /** Account (C-5): who is signed in, display preferences (MARKETPLACE_NAVIGATION.md §7), business link, sign out. */
 export default function AccountScreen() {
@@ -36,7 +36,11 @@ export default function AccountScreen() {
       let cancelled = false;
       app.api
         .GET("/v1/me/inbox/unread")
-        .then(({ data }) => !cancelled && setUnread(data?.unread ?? 0))
+        .then(({ data }) => {
+          if (cancelled) return;
+          setUnread(data?.unread ?? 0);
+          void setBadge(data?.unread ?? 0);
+        })
         .catch(() => undefined);
       return () => {
         cancelled = true;

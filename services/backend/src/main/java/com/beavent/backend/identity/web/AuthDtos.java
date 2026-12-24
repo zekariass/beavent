@@ -143,7 +143,8 @@ final class AuthDtos {
             @NotNull @Pattern(regexp = "IOS|ANDROID|WEB") String platform,
             @Size(max = 4096) String pushToken,
             String appVersion,
-            String locale) {}
+            String locale,
+            @Pattern(regexp = "CONSUMER|BUSINESS") String app) {}
 
     record ConsentAcceptanceBody(@NotEmpty List<@NotNull UUID> documentVersionIds) {}
 }

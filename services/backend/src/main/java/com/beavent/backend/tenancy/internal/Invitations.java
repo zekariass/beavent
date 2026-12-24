@@ -9,6 +9,7 @@ import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.Audit;
 import com.beavent.backend.platform.DomainEvent;
 import com.beavent.backend.platform.EmailGateway;
+import com.beavent.backend.platform.EmailLayout;
 import com.beavent.backend.platform.Outbox;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.RateLimiter;
@@ -160,7 +161,20 @@ public class Invitations {
             if (input.phone() != null) {
                 sms.send(input.phone(), SmsGateway.Channel.SMS, text);
             } else {
-                email.send(address, "Join " + orgName + " on Beavent", text);
+                String subject = "Join " + orgName + " on Beavent";
+                try {
+                    email.send(EmailGateway.Email.transactional(
+                            address,
+                            subject,
+                            text,
+                            EmailLayout.html(
+                                    "en", subject, text, null, new EmailLayout.Button("Accept the invitation", link)),
+                            invitation.getId().toString()));
+                } catch (EmailGateway.UndeliverableException e) {
+                    throw new ApiException(
+                            ProblemCode.CONSTRAINT_VIOLATION,
+                            "We could not send an email to this address. Check it or use another one.");
+                }
             }
             return view(invitation);
         });

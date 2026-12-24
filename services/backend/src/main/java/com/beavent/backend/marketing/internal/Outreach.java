@@ -133,7 +133,7 @@ class Outreach {
     /** A person with a user account who has a phone set up for push notifications and has not turned them off. */
     private static String pushReady(String userId) {
         return " AND EXISTS (SELECT 1 FROM iam.devices d WHERE d.user_id = " + userId
-                + " AND d.push_token IS NOT NULL AND d.disabled_at IS NULL)"
+                + " AND d.app = 'CONSUMER' AND d.push_token IS NOT NULL AND d.disabled_at IS NULL)"
                 + " AND coalesce((SELECT ns.reminders_push FROM comms.notification_settings ns WHERE ns.user_id = "
                 + userId + "), true)";
     }

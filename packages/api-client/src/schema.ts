@@ -31,6 +31,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/hooks/zeptomail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The email provider's bounce and complaint notices (ZeptoMail)
+         * @description Called by the ZeptoMail mail agent, not by apps. The request carries a `producer-signature` header
+         *     (`ts=<milliseconds>;s=<url-encoded base64>;s-algorithm=HmacSHA256`), an HMAC-SHA256 of the raw body made with the
+         *     agent's Authentication Key; one that is missing, wrong or too old is refused with `401` and no detail. A hard
+         *     bounce adds the address to the Beavent-wide suppressions (no transactional or campaign mail goes to it again) and
+         *     marks the delivery named by `client_reference` as bounced; a spam complaint stops campaign mail to the address.
+         *     Every other event (delivered, soft bounce, opened, clicked) is acknowledged and ignored. `404` while the
+         *     webhook is not set up on this deployment.
+         */
+        post: operations["receiveEmailProviderNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/ref/banks": {
         parameters: {
             query?: never;
@@ -9276,6 +9302,12 @@ export interface components {
             pushToken?: string;
             appVersion?: string;
             locale?: string;
+            /**
+             * @description Which Beavent app this phone's push token belongs to. A customer's messages go to the consumer app and a business's notices (new bookings, payouts) to the business app.
+             * @default CONSUMER
+             * @enum {string}
+             */
+            app: "CONSUMER" | "BUSINESS";
         };
         ConsentAcceptance: {
             documentVersionIds: components["schemas"]["Uuid"][];
@@ -15133,6 +15165,57 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HookReceipt"];
                 };
+            };
+        };
+    };
+    receiveEmailProviderNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Received (acted on, or needing no action). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HookReceipt"];
+                };
+            };
+            /** @description The body is not JSON. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HookReceipt"];
+                };
+            };
+            /** @description The signature is missing, wrong or too old. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HookReceipt"];
+                };
+            };
+            /** @description The webhook is not set up on this deployment. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

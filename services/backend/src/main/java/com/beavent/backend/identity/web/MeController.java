@@ -89,7 +89,8 @@ class MeController {
                 body.platform(),
                 body.pushToken(),
                 body.appVersion(),
-                body.locale()));
+                body.locale(),
+                body.app() == null ? "CONSUMER" : body.app()));
         return ResponseEntity.noContent().build();
     }
 

@@ -150,6 +150,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HookReceipt'
+  /v1/hooks/zeptomail:
+    post:
+      tags:
+        - Notifications
+      operationId: receiveEmailProviderNotification
+      summary: The email provider's bounce and complaint notices (ZeptoMail)
+      description: |
+        Called by the ZeptoMail mail agent, not by apps. The request carries a `producer-signature` header
+        (`ts=<milliseconds>;s=<url-encoded base64>;s-algorithm=HmacSHA256`), an HMAC-SHA256 of the raw body made with the
+        agent's Authentication Key; one that is missing, wrong or too old is refused with `401` and no detail. A hard
+        bounce adds the address to the Beavent-wide suppressions (no transactional or campaign mail goes to it again) and
+        marks the delivery named by `client_reference` as bounced; a spam complaint stops campaign mail to the address.
+        Every other event (delivered, soft bounce, opened, clicked) is acknowledged and ignored. `404` while the
+        webhook is not set up on this deployment.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Received (acted on, or needing no action).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HookReceipt'
+        '400':
+          description: The body is not JSON.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HookReceipt'
+        '401':
+          description: The signature is missing, wrong or too old.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HookReceipt'
+        '404':
+          description: The webhook is not set up on this deployment.
   /v1/ref/banks:
     get:
       tags:
@@ -18134,6 +18177,13 @@ components:
           type: string
         locale:
           type: string
+        app:
+          type: string
+          enum:
+            - CONSUMER
+            - BUSINESS
+          default: CONSUMER
+          description: Which Beavent app this phone's push token belongs to. A customer's messages go to the consumer app and a business's notices (new bookings, payouts) to the business app.
     ConsentAcceptance:
       type: object
       required:

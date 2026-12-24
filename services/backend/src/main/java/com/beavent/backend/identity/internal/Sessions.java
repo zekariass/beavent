@@ -242,9 +242,19 @@ public class Sessions {
                         r.get(SESSIONS.LAST_USED_AT)));
     }
 
-    /** Registers or updates a device and its push token for {@code userId}. */
+    /**
+     * Registers or updates a device and its push token for {@code userId}.
+     *
+     * @param app {@code CONSUMER} or {@code BUSINESS}; {@code null} (a sign-in sighting) keeps what the device had
+     */
     public UUID registerDevice(
-            UUID userId, String installationId, String platform, String pushToken, String appVersion, String locale) {
+            UUID userId,
+            String installationId,
+            String platform,
+            String pushToken,
+            String appVersion,
+            String locale,
+            String app) {
         // A push token moves with the device; clear it from any other installation first (unique).
         if (pushToken != null) {
             dsl.update(DEVICES)
@@ -259,6 +269,7 @@ public class Sessions {
                 .set(DEVICES.PUSH_TOKEN, pushToken)
                 .set(DEVICES.APP_VERSION, appVersion)
                 .set(DEVICES.LOCALE, locale)
+                .set(DEVICES.APP, DSL.coalesce(DSL.val(app, String.class), DSL.inline("CONSUMER")))
                 .set(DEVICES.LAST_SEEN_AT, OffsetDateTime.now())
                 .onConflict(DEVICES.INSTALLATION_ID)
                 .doUpdate()
@@ -267,6 +278,7 @@ public class Sessions {
                 .set(DEVICES.PUSH_TOKEN, pushToken)
                 .set(DEVICES.APP_VERSION, appVersion)
                 .set(DEVICES.LOCALE, locale)
+                .set(DEVICES.APP, DSL.coalesce(DSL.val(app, String.class), DEVICES.APP))
                 .set(DEVICES.LAST_SEEN_AT, OffsetDateTime.now())
                 .returning(DEVICES.ID)
                 .fetchOne(DEVICES.ID);
@@ -288,7 +300,8 @@ public class Sessions {
         if (device == null) {
             return null;
         }
-        return registerDevice(userId, device.installationId(), device.platform(), null, device.appVersion(), null);
+        return registerDevice(
+                userId, device.installationId(), device.platform(), null, device.appVersion(), null, null);
     }
 
     private SessionsRecord active(UUID userId, UUID familyId) {

@@ -11,8 +11,10 @@ import {
 import { size, space } from "@beavent/ui";
 import { inboxAppRoute, inboxTime, type InboxItem, type InboxPage } from "@beavent/venue";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+
+import { setBadge } from "../lib/push";
 
 type Loaded = { items: InboxItem[]; cursor?: string; unread: number };
 
@@ -53,6 +55,11 @@ export default function InboxScreen() {
   );
 
   const loaded = data !== null && data !== "error" && data !== "offline" ? data : null;
+  // The number on the app icon follows what the person has read here.
+  const unreadNow = loaded?.unread;
+  useEffect(() => {
+    if (unreadNow !== undefined) void setBadge(unreadNow);
+  }, [unreadNow]);
   const change = (patch: (d: Loaded) => Loaded) =>
     setData((d) => (d && d !== "error" && d !== "offline" ? patch(d) : d));
   const failed = (before: Loaded) => {

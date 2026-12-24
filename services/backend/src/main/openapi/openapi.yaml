@@ -78,6 +78,8 @@ paths:
   # --- payments ---------------------------------------------------------------------------------------------
   /v1/hooks/{provider}:
     $ref: ./payments/paths.yaml#/providerHook
+  /v1/hooks/zeptomail:
+    $ref: ./comms/paths.yaml#/emailProviderHook
   /v1/ref/banks:
     $ref: ./payments/paths.yaml#/banks
   /v1/orgs/{orgId}/payments/setup:

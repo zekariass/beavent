@@ -22,7 +22,7 @@ import { Stack, useRouter } from "expo-router";
 import { Fragment, useEffect, useState } from "react";
 import { Linking, View } from "react-native";
 
-import { disablePush, enablePush, pushState, type PushState } from "../lib/push";
+import { disablePush, enablePush, pushProblem, pushState, type PushState } from "../lib/push";
 
 /**
  * Notifications (plan 8.4): which channels carry reminders and review requests, and quiet hours. Every change is
@@ -38,13 +38,18 @@ export default function NotificationsScreen() {
   const [phone, setPhone] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
-    void pushState().then(setPhone);
+    void pushState().then((state) => {
+      setPhone(state);
+      // Only a developer needs to know what is missing; a person only needs to know it is not available here.
+      if (state === "unsupported" && __DEV__) void pushProblem().then(setProblem);
+    });
   }, []);
 
   const turnOn = async () => {
     setBusy(true);
-    setPhone(await enablePush(api, language));
+    setPhone(await enablePush(api, language, t));
     setBusy(false);
   };
   const turnOff = async () => {
@@ -152,7 +157,15 @@ export default function NotificationsScreen() {
                   : phone === "denied"
                     ? t("notifications.phone.denied")
                     : phone === "unsupported"
-                      ? t("notifications.phone.unavailable")
+                      ? problem === "web"
+                        ? t("notifications.phone.unavailable.web")
+                        : problem === "native-module"
+                          ? t("notifications.phone.unavailable.native")
+                          : problem === "simulator"
+                            ? t("notifications.phone.unavailable.simulator")
+                            : problem === "project-id"
+                              ? t("notifications.phone.unavailable.project")
+                              : t("notifications.phone.unavailable")
                       : t("notifications.phone.off")}
               </Text>
               <View style={{ flexDirection: "row" }}>
