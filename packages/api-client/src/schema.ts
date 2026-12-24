@@ -13434,8 +13434,10 @@ export interface components {
              *     `REVIEWS` the person's reviews; `BUSINESS_APPOINTMENT` a booking in a business's calendar (`orgId`, `id`);
              *     `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`); `VENDOR_REQUEST` the
              *     person's quote request (`id`); `VENDOR_BOOKING` the person's vendor booking (`id`); `BUSINESS_VENDOR_LEAD` a
-             *     quote request in a vendor's inbox (`orgId`, `id` is the lead). More types may be added: a client shows an item
-             *     whose type it does not know without a link.
+             *     quote request in a vendor's inbox (`orgId`, `id` is the lead); `TICKET` one of the person's tickets (`id`, its
+             *     pass); `EVENT_ORDER` an order of tickets (`id`: tickets issued, a date cancelled or postponed); `TICKET_OFFER` a
+             *     ticket someone offered the person (`id` is the transfer). More types may be added: a client shows an item whose
+             *     type it does not know without a link.
              */
             type: string;
             id?: components["schemas"]["Uuid"];

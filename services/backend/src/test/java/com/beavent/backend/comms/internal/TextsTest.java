@@ -2,9 +2,11 @@ package com.beavent.backend.comms.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.beavent.backend.comms.Inbox;
 import com.beavent.backend.platform.EthiopianCalendar;
 import java.time.LocalTime;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 /** Booking message texts: every code in both languages, dates and times in both conventions. */
@@ -353,10 +355,21 @@ class TextsTest {
         // An offer without its id still opens the tickets list rather than nothing.
         assertThat(Dispatcher.route(TicketNotifier.TRANSFER_OFFER, Map.of())).isEqualTo(Map.of("route", "/bookings"));
 
-        // Inbox targets for tickets wait for the next one-time contract acknowledgement: no target for now.
-        assertThat(InboxService.target(TicketNotifier.ISSUED, Map.of("ticketId", ticket)))
-                .isNull();
+        // In the inbox: the pass, the order, the offer.
+        String order = "33333333-3333-3333-3333-333333333333";
+        assertThat(InboxService.target(TicketNotifier.ISSUED, Map.of("ticketId", ticket, "orderId", order)))
+                .isEqualTo(new Inbox.Target("TICKET", UUID.fromString(ticket), null));
+        assertThat(InboxService.target(TicketNotifier.ISSUED, Map.of("orderId", order)))
+                .isEqualTo(new Inbox.Target("EVENT_ORDER", UUID.fromString(order), null));
         assertThat(InboxService.target(TicketNotifier.TRANSFER_OFFER, Map.of("transferId", transfer)))
-                .isNull();
+                .isEqualTo(new Inbox.Target("TICKET_OFFER", UUID.fromString(transfer), null));
+        assertThat(InboxService.target(EventNotifier.CANCELLED, Map.of("orderId", order)))
+                .isEqualTo(new Inbox.Target("EVENT_ORDER", UUID.fromString(order), null));
+        assertThat(InboxService.target(EventNotifier.POSTPONED, Map.of("orderId", order)))
+                .isEqualTo(new Inbox.Target("EVENT_ORDER", UUID.fromString(order), null));
+        // A message from before the order id was kept leads nowhere rather than somewhere wrong.
+        assertThat(InboxService.target(TicketNotifier.ISSUED, Map.of())).isNull();
+        assertThat(InboxService.target(EventNotifier.POSTPONED, Map.of())).isNull();
+        assertThat(InboxService.target(TicketNotifier.TRANSFER_OFFER, Map.of())).isNull();
     }
 }

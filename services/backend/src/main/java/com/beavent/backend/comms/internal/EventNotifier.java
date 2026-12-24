@@ -190,6 +190,7 @@ class EventNotifier {
         for (Record order : orders(orgId, dates, "CANCELLED")) {
             Map<String, Object> data = new LinkedHashMap<>(about);
             data.put("orderNumber", order.get("number", String.class));
+            data.put("orderId", order.get("order_id", UUID.class).toString());
             data.put(
                     "startsAt",
                     order.get("starts_at", OffsetDateTime.class).toInstant().toString());
@@ -213,6 +214,7 @@ class EventNotifier {
         for (Record order : orders(orgId, List.of(occurrenceId), "VALID")) {
             Map<String, Object> data = new LinkedHashMap<>(about);
             data.put("orderNumber", order.get("number", String.class));
+            data.put("orderId", order.get("order_id", UUID.class).toString());
             // The date as it is now; the one before is in the announcement.
             data.put(
                     "startsAt",

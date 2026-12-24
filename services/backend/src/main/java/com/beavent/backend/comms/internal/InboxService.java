@@ -158,6 +158,22 @@ class InboxService implements Inbox {
             if (booking != null) return new Target("VENDOR_BOOKING", booking, null);
             return request == null ? null : new Target("VENDOR_REQUEST", request, null);
         }
+        // Tickets: one ticket opens its pass, an order (several tickets, a cancelled or moved date) the order; an offer
+        // opens the offer (the person signed in to their inbox needs no code from the message).
+        if (code.equals(TicketNotifier.ISSUED)) {
+            UUID ticket = uuid(data.get("ticketId"));
+            if (ticket != null) return new Target("TICKET", ticket, null);
+            UUID order = uuid(data.get("orderId"));
+            return order == null ? null : new Target("EVENT_ORDER", order, null);
+        }
+        if (code.equals(TicketNotifier.TRANSFER_OFFER)) {
+            UUID transfer = uuid(data.get("transferId"));
+            return transfer == null ? null : new Target("TICKET_OFFER", transfer, null);
+        }
+        if (code.equals(EventNotifier.CANCELLED) || code.equals(EventNotifier.POSTPONED)) {
+            UUID order = uuid(data.get("orderId"));
+            return order == null ? null : new Target("EVENT_ORDER", order, null);
+        }
         if (code.startsWith("PAYOUT_")) {
             return org == null ? null : new Target("BUSINESS_PAYOUTS", null, org);
         }
