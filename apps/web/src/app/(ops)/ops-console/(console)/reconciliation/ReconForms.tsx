@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useAdminT } from "@/components/ops/AdminLanguage";
 import { resolveException, uploadStatement, type ReconState } from "./actions";
 
 const field =
@@ -31,11 +32,12 @@ export function UploadForm({
 }: {
   accounts: { id: string; provider: string; name: string; environment: string }[];
 }) {
+  const { t } = useAdminT();
   const [state, action, pending] = useActionState(uploadStatement, {} as ReconState);
   return (
     <form action={action} className="bv-type-body flex max-w-xl flex-col gap-3">
       <label className="flex flex-col gap-1">
-        Provider account
+        {t("admin.recon.account")}
         <select name="account" required className={field}>
           {accounts.map((a) => (
             <option key={a.id} value={a.id}>
@@ -46,24 +48,24 @@ export function UploadForm({
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1">
-          First day
+          {t("admin.recon.firstDay")}
           <input type="date" name="from" required className={field} />
         </label>
         <label className="flex flex-col gap-1">
-          Last day
+          {t("admin.recon.lastDay")}
           <input type="date" name="to" required className={field} />
         </label>
         <label className="flex flex-col gap-1">
-          Balance at the start (birr, optional)
+          {t("admin.recon.opening")}
           <input name="opening" inputMode="decimal" className={field} />
         </label>
         <label className="flex flex-col gap-1">
-          Balance at the end (birr, optional)
+          {t("admin.recon.closing")}
           <input name="closing" inputMode="decimal" className={field} />
         </label>
       </div>
       <label className="flex flex-col gap-1">
-        Statement file (CSV with reference, type, amount, date and optionally fee)
+        {t("admin.recon.file")}
         <input
           type="file"
           name="file"
@@ -74,7 +76,7 @@ export function UploadForm({
       </label>
       <Result state={state} />
       <button disabled={pending} className={button}>
-        Import and match
+        {t("admin.recon.import")}
       </button>
     </form>
   );
@@ -90,6 +92,7 @@ export function ResolveForm({
   lineId: string | null;
   attemptId: string | null;
 }) {
+  const { t } = useAdminT();
   const [state, action, pending] = useActionState(
     resolveException.bind(null, statementId, lineId, attemptId),
     {} as ReconState,
@@ -97,12 +100,12 @@ export function ResolveForm({
   return (
     <form action={action} className="bv-type-body flex max-w-xl flex-col gap-3">
       <label className="flex flex-col gap-1">
-        Why is this fine? (audited)
+        {t("admin.recon.why")}
         <input name="note" required minLength={3} maxLength={500} className={field} />
       </label>
       <Result state={state} />
       <button disabled={pending} className={button}>
-        Mark as explained
+        {t("admin.recon.markExplained")}
       </button>
     </form>
   );

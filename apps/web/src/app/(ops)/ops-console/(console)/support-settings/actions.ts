@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { OPS_INTERNAL } from "@/lib/admin-path";
 import { parsePhone } from "@beavent/i18n";
 import { adminT } from "@/lib/ops/language";
-import { problemText, staffApi } from "@/lib/ops/session";
+import { problemMessage, staffApi } from "@/lib/ops/session";
 
 export interface ContactsState {
   error?: string;
@@ -19,7 +19,8 @@ export async function saveSupportContacts(
   _: ContactsState,
   form: FormData,
 ): Promise<ContactsState> {
-  const { t } = await adminT();
+  const admin = await adminT();
+  const { t } = admin;
   const reason = text(form, "reason");
   if (reason.length < 5) return { error: t("admin.err.reasonShort") };
   const typedPhone = text(form, "phone");
@@ -39,7 +40,7 @@ export async function saveSupportContacts(
       reason,
     },
   });
-  if (!data) return { error: problemText(error, t("admin.err.notSaved")) };
+  if (!data) return { error: problemMessage(error, admin, t("admin.err.notSaved")) };
   revalidatePath(`${OPS_INTERNAL}/support-settings`);
   return { saved: true };
 }

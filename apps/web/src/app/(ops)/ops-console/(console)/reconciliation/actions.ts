@@ -3,7 +3,8 @@
 import { minorFromInput } from "@beavent/money";
 import { revalidatePath } from "next/cache";
 import { OPS_INTERNAL } from "@/lib/admin-path";
-import { problemText, staffApi } from "@/lib/ops/session";
+import { adminT } from "@/lib/ops/language";
+import { problemMessage, staffApi } from "@/lib/ops/session";
 
 export interface ReconState {
   error?: string;
@@ -19,12 +20,14 @@ function minor(value: string): number | null | undefined {
 }
 
 export async function uploadStatement(_: ReconState, form: FormData): Promise<ReconState> {
+  const admin = await adminT();
+  const { t } = admin;
   const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) return { error: "Choose the statement file." };
+  if (!(file instanceof File) || file.size === 0) return { error: t("admin.recon.chooseFile") };
   const closing = minor(text(form, "closing"));
-  if (closing === undefined) return { error: "The closing balance is not an amount." };
+  if (closing === undefined) return { error: t("admin.recon.badClosing") };
   const opening = minor(text(form, "opening"));
-  if (opening === undefined) return { error: "The opening balance is not an amount." };
+  if (opening === undefined) return { error: t("admin.recon.badOpening") };
   const { data, error } = await (
     await staffApi()
   ).POST("/v1/admin/reconciliation/statements", {
@@ -37,10 +40,14 @@ export async function uploadStatement(_: ReconState, form: FormData): Promise<Re
       csv: await file.text(),
     },
   });
-  if (!data) return { error: problemText(error, "The statement was not imported.") };
+  if (!data) return { error: problemMessage(error, admin, t("admin.recon.notImported")) };
   revalidatePath(`${OPS_INTERNAL}/reconciliation`);
   return {
-    done: `Imported ${data.lines} lines: ${data.matched} matched, ${data.exceptions} to explain.`,
+    done: t("admin.recon.imported.done", {
+      lines: data.lines,
+      matched: data.matched,
+      exceptions: data.exceptions,
+    }),
   };
 }
 
@@ -51,8 +58,10 @@ export async function resolveException(
   _: ReconState,
   form: FormData,
 ): Promise<ReconState> {
+  const admin = await adminT();
+  const { t } = admin;
   const note = text(form, "note");
-  if (note.length < 3) return { error: "Say why it is fine." };
+  if (note.length < 3) return { error: t("admin.recon.sayWhy") };
   const { response, error } = await (
     await staffApi()
   ).POST("/v1/admin/reconciliation/resolutions", {
@@ -63,7 +72,7 @@ export async function resolveException(
       note,
     },
   });
-  if (!response.ok) return { error: problemText(error, "It was not saved.") };
+  if (!response.ok) return { error: problemMessage(error, admin, t("admin.err.notSaved")) };
   revalidatePath(`${OPS_INTERNAL}/reconciliation`);
-  return { done: "Saved." };
+  return { done: t("admin.savedShort") };
 }

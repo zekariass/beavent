@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Fragment } from "react";
+import type { MessageKey } from "@beavent/i18n";
 import { formatDisplay, money } from "@beavent/money";
 import {
   Badge,
@@ -8,37 +9,23 @@ import {
   NextPage,
   PageTitle,
   Table,
-  formatInstant,
   tabClass,
   withParams,
 } from "@/components/ops/ui";
 import { ConfirmPanel } from "@/components/ops/ConfirmPanel";
 import { adminPath } from "@/lib/admin-path";
+import { Stamp } from "@/components/ops/Stamp";
+import { adminT } from "@/lib/ops/language";
 import { hasStepUp, staffApi, unwrap } from "@/lib/ops/session";
 import { ApproveForm, PayForm } from "./RefundForms";
 
-const queues = [
-  ["PAY", "To pay"],
-  ["APPROVAL", "To approve"],
-  ["PROCESSING", "Being paid by the provider"],
-  ["PAID", "Paid"],
-] as const;
-
-const reasonText: Record<string, string> = {
-  APPOINTMENT_CANCELLED: "Booking cancelled",
-  ORDER_ADJUSTMENT: "Part of the deposit kept (no-show) or payment could not be honoured",
-  DUPLICATE_PAYMENT: "Duplicate payment",
-  CUSTOMER_REQUEST: "Customer request",
-  GOODWILL: "Goodwill",
-};
-
-const methodText: Record<string, string> = {
-  PROVIDER_CHECKOUT: "Provider's checkout page",
-};
+const queues = ["PAY", "APPROVAL", "PROCESSING", "PAID"] as const;
 
 export default async function RefundsPage({ searchParams }: PageProps<"/ops-console/refunds">) {
+  const { language, t } = await adminT();
+  const known = (key: string) => (t(key as MessageKey) === key ? null : t(key as MessageKey));
   const { queue, cursor } = (await searchParams) as { queue?: string; cursor?: string };
-  const current = queues.find(([code]) => code === queue)?.[0] ?? "PAY";
+  const current = queues.find((code) => code === queue) ?? "PAY";
   const api = await staffApi();
   const [list, me, confirmed] = await Promise.all([
     api.GET("/v1/admin/refunds", { params: { query: { queue: current, cursor } } }),
@@ -50,68 +37,75 @@ export default async function RefundsPage({ searchParams }: PageProps<"/ops-cons
   const acting = confirmed && canAct;
   return (
     <>
-      <PageTitle
-        title="Refunds"
-        subtitle="Money that goes back to customers: deposits after a cancellation, duplicate payments, late payments for a time that is gone. Send each one to the customer's phone, then record the reference."
-      />
-      {!confirmed && canAct && <ConfirmPanel what="approve or mark refunds paid" />}
+      <PageTitle title={t("admin.nav.refunds")} subtitle={t("admin.refunds.subtitle")} />
+      {!confirmed && canAct && <ConfirmPanel what={t("admin.refunds.stepUpWhat")} />}
       <nav className="mb-6 flex flex-wrap gap-1 border-b border-border">
-        {queues.map(([code, label]) => (
+        {queues.map((code) => (
           <Link
             key={code}
             href={withParams(adminPath("/refunds"), { queue: code })}
             className={tabClass(current === code)}
           >
-            {label}
+            {t(`admin.refunds.queue.${code}`)}
           </Link>
         ))}
       </nav>
       {refunds.items.length === 0 ? (
-        <Empty>Nothing here.</Empty>
+        <Empty>{t("admin.empty.nothing")}</Empty>
       ) : (
-        <Table head={["Customer", "For", "Amount", "Back to", "Status"]}>
+        <Table
+          head={[
+            t("admin.refunds.col.customer"),
+            t("admin.refunds.col.for"),
+            t("admin.col.amount"),
+            t("admin.refunds.col.backTo"),
+            t("admin.col.status"),
+          ]}
+        >
           {refunds.items.map((r) => (
             <Fragment key={r.id}>
               <tr>
                 <Cell>
-                  {r.customerName ?? "Customer"}
+                  {r.customerName ?? t("admin.refunds.customer")}
                   <span className="bv-type-caption block font-normal text-fg-muted">
                     {r.organization} · {r.marketCode}
                   </span>
                 </Cell>
                 <Cell>
                   <span className="text-fg-muted">
-                    {reasonText[r.reason] ?? r.reason}
+                    {known(`admin.refunds.reason.${r.reason}`) ?? r.reason}
                     {r.bookingReference ? ` · ${r.bookingReference}` : ""}
                   </span>
                   {r.note && (
-                    <span className="bv-type-caption block text-fg-muted">Note: {r.note}</span>
+                    <span className="bv-type-caption block text-fg-muted">
+                      {t("admin.refunds.note", { note: r.note })}
+                    </span>
                   )}
                   {r.reference && (
                     <span className="bv-type-caption block text-fg-muted">
-                      Transfer reference: {r.reference}
+                      {t("admin.refunds.transferRef", { reference: r.reference })}
                     </span>
                   )}
                 </Cell>
                 <Cell>
                   <span className="text-fg-muted">
-                    {formatDisplay(money(r.amountMinor, r.currency), "en")}
+                    {formatDisplay(money(r.amountMinor, r.currency), language)}
                   </span>
                 </Cell>
                 <Cell>
                   <span className="text-fg-muted">
-                    {r.customerPhone ?? "No phone number on file"}
+                    {r.customerPhone ?? t("admin.refunds.noPhone")}
                   </span>
                   {r.paidWith && (
                     <span className="bv-type-caption block text-fg-muted">
-                      {methodText[r.paidWith] ?? r.paidWith}
+                      {known(`admin.refunds.method.${r.paidWith}`) ?? r.paidWith}
                     </span>
                   )}
                 </Cell>
                 <Cell>
                   <Badge status={r.status} />
                   <span className="bv-type-caption mt-1 block text-fg-muted">
-                    {formatInstant(r.createdAt)}
+                    <Stamp value={r.createdAt} language={language} />
                   </span>
                 </Cell>
               </tr>
@@ -120,7 +114,9 @@ export default async function RefundsPage({ searchParams }: PageProps<"/ops-cons
                   <td colSpan={5} className="px-4 pb-4">
                     <details>
                       <summary className="bv-type-label-strong cursor-pointer text-primary">
-                        {current === "APPROVAL" ? "Review" : "Record the payment"}
+                        {current === "APPROVAL"
+                          ? t("admin.refunds.review")
+                          : t("admin.refunds.recordPayment")}
                       </summary>
                       <div className="mt-3 max-w-xl">
                         {current === "APPROVAL" ? (

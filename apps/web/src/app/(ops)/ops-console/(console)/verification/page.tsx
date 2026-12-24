@@ -6,11 +6,13 @@ import {
   NextPage,
   PageTitle,
   Table,
-  formatInstant,
   tabClass,
   withParams,
 } from "@/components/ops/ui";
+import { Stamp } from "@/components/ops/Stamp";
+import { adminT } from "@/lib/ops/language";
 import { staffApi, unwrap } from "@/lib/ops/session";
+import { statusText } from "@/lib/ops/format";
 import { adminPath } from "@/lib/admin-path";
 
 const statuses = ["OPEN", "AWAITING_INFO", "IN_REVIEW", "APPROVED", "REJECTED"];
@@ -18,6 +20,7 @@ const statuses = ["OPEN", "AWAITING_INFO", "IN_REVIEW", "APPROVED", "REJECTED"];
 export default async function VerificationQueuePage({
   searchParams,
 }: PageProps<"/ops-console/verification">) {
+  const { language, t } = await adminT();
   const { status, cursor } = (await searchParams) as { status?: string; cursor?: string };
   const queue = unwrap(
     await (
@@ -26,13 +29,10 @@ export default async function VerificationQueuePage({
   );
   return (
     <>
-      <PageTitle
-        title="Verification queue"
-        subtitle="Business (KYB) and owner identity (KYC) checks, oldest first."
-      />
+      <PageTitle title={t("admin.nav.verification")} subtitle={t("admin.verification.subtitle")} />
       <nav className="mb-6 flex flex-wrap gap-1 border-b border-border">
         <Link href={adminPath("/verification")} className={tabClass(!status)}>
-          Waiting
+          {t("admin.verification.waiting")}
         </Link>
         {statuses.map((s) => (
           <Link
@@ -40,14 +40,23 @@ export default async function VerificationQueuePage({
             href={withParams(adminPath("/verification"), { status: s })}
             className={tabClass(status === s)}
           >
-            {s}
+            {statusText(t, s)}
           </Link>
         ))}
       </nav>
       {queue.items.length === 0 ? (
-        <Empty>Nothing here.</Empty>
+        <Empty>{t("admin.empty.nothing")}</Empty>
       ) : (
-        <Table head={["Organization", "Subject", "Status", "Market", "Documents", "Submitted"]}>
+        <Table
+          head={[
+            t("admin.col.organization"),
+            t("admin.col.subject"),
+            t("admin.col.status"),
+            t("admin.col.market"),
+            t("admin.col.documents"),
+            t("admin.col.submitted"),
+          ]}
+        >
           {queue.items.map((c) => (
             <tr key={c.id}>
               <Cell>
@@ -64,7 +73,9 @@ export default async function VerificationQueuePage({
               </Cell>
               <Cell>{c.marketCode}</Cell>
               <Cell>{c.documentCount}</Cell>
-              <Cell>{formatInstant(c.createdAt)}</Cell>
+              <Cell>
+                <Stamp value={c.createdAt} language={language} />
+              </Cell>
             </tr>
           ))}
         </Table>

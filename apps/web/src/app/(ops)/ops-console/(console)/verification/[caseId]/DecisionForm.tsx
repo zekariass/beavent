@@ -2,19 +2,21 @@
 
 import { useActionState, useState } from "react";
 import { radioClass } from "@/components/business/ui";
+import { useAdminT } from "@/components/ops/AdminLanguage";
 import { decide, type DecisionState } from "./actions";
 
 export function DecisionForm({ caseId }: { caseId: string }) {
+  const { t } = useAdminT();
   const [state, action, pending] = useActionState(decide.bind(null, caseId), {} as DecisionState);
   const [choice, setChoice] = useState("");
   return (
     <form action={action} className="flex max-w-3xl flex-col gap-6">
       <fieldset className="flex flex-col">
-        <legend className="bv-type-title2 mb-2">Decision</legend>
+        <legend className="bv-type-title2 mb-2">{t("admin.decision.title")}</legend>
         {[
-          ["APPROVE", "Approve"],
-          ["REQUEST_INFO", "Ask for more information"],
-          ["REJECT", "Reject"],
+          ["APPROVE", t("admin.verification.approve")],
+          ["REQUEST_INFO", t("admin.verification.requestInfo")],
+          ["REJECT", t("admin.verification.reject")],
         ].map(([value, label]) => (
           <label
             key={value}
@@ -34,7 +36,7 @@ export function DecisionForm({ caseId }: { caseId: string }) {
         ))}
       </fieldset>
       <label className="bv-type-label flex flex-col gap-1.5">
-        Reason (audited; shown to the organization when rejecting or asking for information)
+        {t("admin.verification.reasonLabel")}
         <textarea
           name="reason"
           required
@@ -54,7 +56,7 @@ export function DecisionForm({ caseId }: { caseId: string }) {
         disabled={pending || !choice}
         className="self-start inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90 disabled:opacity-50"
       >
-        Save decision
+        {t("admin.decision.save")}
       </button>
     </form>
   );

@@ -1,7 +1,7 @@
 "use server";
 
 import { adminT } from "@/lib/ops/language";
-import { problemText, staffApi } from "@/lib/ops/session";
+import { problemMessage, staffApi } from "@/lib/ops/session";
 import type { ActionState } from "@/components/ops/ActionDialog";
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
@@ -13,7 +13,8 @@ export async function confirmGate(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
-  const { t } = await adminT();
+  const admin = await adminT();
+  const { t } = admin;
   const note = text(form, "reason");
   if (note.length < 3) return { error: t("admin.err.noteShort") };
   const { data, error } = await (
@@ -22,7 +23,7 @@ export async function confirmGate(
     params: { path: { marketId, gateCode } },
     body: { note },
   });
-  if (!data) return { error: problemText(error, t("admin.err.notSaved")) };
+  if (!data) return { error: problemMessage(error, admin, t("admin.err.notSaved")) };
   return { done: "gate_confirmed" };
 }
 
@@ -33,7 +34,8 @@ export async function withdrawGate(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
-  const { t } = await adminT();
+  const admin = await adminT();
+  const { t } = admin;
   const reason = text(form, "reason");
   if (reason.length < 3) return { error: t("admin.err.reasonShort3") };
   const { response, error } = await (
@@ -41,7 +43,7 @@ export async function withdrawGate(
   ).DELETE("/v1/admin/markets/{marketId}/readiness/{gateCode}/confirmation", {
     params: { path: { marketId, gateCode }, query: { reason } },
   });
-  if (!response.ok) return { error: problemText(error, t("admin.err.notSaved")) };
+  if (!response.ok) return { error: problemMessage(error, admin, t("admin.err.notSaved")) };
   return { done: "gate_withdrawn" };
 }
 
@@ -52,7 +54,8 @@ export async function changeMarketStatus(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
-  const { t } = await adminT();
+  const admin = await adminT();
+  const { t } = admin;
   const reason = text(form, "reason");
   if (reason.length < 5) return { error: t("admin.err.reasonShort") };
   const { data, error } = await (
@@ -61,6 +64,6 @@ export async function changeMarketStatus(
     params: { path: { marketId } },
     body: { status, reason },
   });
-  if (!data) return { error: problemText(error, t("admin.err.notSaved")) };
+  if (!data) return { error: problemMessage(error, admin, t("admin.err.notSaved")) };
   return { done: `status_${status.toLowerCase()}` };
 }
