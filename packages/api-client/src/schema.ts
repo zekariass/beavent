@@ -13749,7 +13749,7 @@ export interface components {
         InboxTarget: {
             /**
              * @description `APPOINTMENT` a booking of the person's (`id`); `WAITLIST` a waitlist offer (`id` is the waitlist entry);
-             *     `REVIEWS` the person's reviews; `BUSINESS_APPOINTMENT` a booking in a business's calendar (`orgId`, `id`);
+             *     `REVIEWS` the person's reviews; `BUSINESS_APPOINTMENT` a booking in a business's calendar (`orgId`, `id`, `on`);
              *     `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`); `VENDOR_REQUEST` the
              *     person's quote request (`id`); `VENDOR_BOOKING` the person's vendor booking (`id`); `BUSINESS_VENDOR_LEAD` a
              *     quote request in a vendor's inbox (`orgId`, `id` is the lead); `TICKET` one of the person's tickets (`id`, its
@@ -13760,6 +13760,11 @@ export interface components {
             type: string;
             id?: components["schemas"]["Uuid"];
             orgId?: components["schemas"]["Uuid"];
+            /**
+             * Format: date
+             * @description For `BUSINESS_APPOINTMENT`: the local date of the booking at its place (the business calendar is asked by date).
+             */
+            on?: string;
         };
         InboxItem: {
             id: components["schemas"]["Uuid"];

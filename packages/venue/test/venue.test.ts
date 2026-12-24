@@ -18,6 +18,7 @@ import {
   smsSegments,
   quietChoice,
   inboxAppRoute,
+  inboxBusinessLink,
   inboxTime,
   inboxWebPath,
   quietHoursText,
@@ -572,6 +573,10 @@ test("an inbox item leads to the page of what it is about", () => {
     `/en/business/o/${orgId}/calendar`,
   );
   assert.equal(
+    inboxWebPath({ type: "BUSINESS_APPOINTMENT", id, orgId, on: "2026-12-27" }, "en"),
+    `/en/business/o/${orgId}/calendar?date=2026-12-27`,
+  );
+  assert.equal(
     inboxWebPath({ type: "BUSINESS_REVIEWS", orgId }, "en"),
     `/en/business/o/${orgId}/reviews`,
   );
@@ -606,6 +611,34 @@ test("an inbox item leads to the page of what it is about", () => {
   assert.equal(inboxAppRoute({ type: "TICKET" }), null);
   // A type this version does not know has no link, rather than an error.
   assert.equal(inboxAppRoute({ type: "SOMETHING_NEW", id }), null);
+  // The business app: the visit on its day, the quote request; the console for what it has no screen for.
+  assert.deepEqual(
+    inboxBusinessLink({ type: "BUSINESS_APPOINTMENT", id, orgId, on: "2026-12-27" }, "en"),
+    {
+      kind: "app",
+      route: `/visit/${id}?date=2026-12-27`,
+    },
+  );
+  assert.deepEqual(inboxBusinessLink({ type: "BUSINESS_APPOINTMENT", id, orgId }, "en"), {
+    kind: "app",
+    route: "/calendar",
+  });
+  assert.deepEqual(inboxBusinessLink({ type: "BUSINESS_VENDOR_LEAD", id, orgId }, "am"), {
+    kind: "app",
+    route: `/vendors/request/${id}`,
+  });
+  assert.deepEqual(inboxBusinessLink({ type: "BUSINESS_PAYOUTS", orgId }, "am"), {
+    kind: "web",
+    path: `/am/business/o/${orgId}/get-paid`,
+  });
+  assert.deepEqual(inboxBusinessLink({ type: "BUSINESS_REVIEWS", orgId }, "en"), {
+    kind: "web",
+    path: `/en/business/o/${orgId}/reviews`,
+  });
+  assert.equal(inboxBusinessLink({ type: "BUSINESS_REVIEWS" }, "en"), null);
+  // The person's own booking is for the consumer app.
+  assert.equal(inboxBusinessLink({ type: "APPOINTMENT", id }, "en"), null);
+  assert.equal(inboxBusinessLink(undefined, "en"), null);
   assert.equal(inboxAppRoute(undefined), null);
 });
 

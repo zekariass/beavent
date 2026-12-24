@@ -133,7 +133,9 @@ class InboxService implements Inbox {
             return entry == null ? null : new Target("WAITLIST", entry, null);
         }
         if (code.startsWith("BOOKING_")) {
-            return appointment == null ? null : new Target("BUSINESS_APPOINTMENT", appointment, org);
+            return appointment == null
+                    ? null
+                    : new Target("BUSINESS_APPOINTMENT", appointment, org, PushPolicy.localDate(data));
         }
         if (code.equals(Notifier.REVIEW_REQUEST)
                 || code.equals(Notifier.REVIEW_REMOVED)

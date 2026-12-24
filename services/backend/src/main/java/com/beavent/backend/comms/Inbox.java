@@ -18,8 +18,15 @@ public interface Inbox {
      * {@code BUSINESS_REVIEWS} ({@code orgId}), {@code BUSINESS_PAYOUTS} ({@code orgId}), {@code TICKET} (a ticket's
      * pass, {@code id}), {@code EVENT_ORDER} (an order of tickets, {@code id}) or {@code TICKET_OFFER} (a ticket
      * offered to the person, {@code id} is the transfer); and the event-service types of the contract.
+     *
+     * @param on the local date of the booking, for {@code BUSINESS_APPOINTMENT} (the calendar is asked by date); {@code null}
+     *     for the rest
      */
-    record Target(String type, UUID id, UUID orgId) {}
+    record Target(String type, UUID id, UUID orgId, String on) {
+        public Target(String type, UUID id, UUID orgId) {
+            this(type, id, orgId, null);
+        }
+    }
 
     /**
      * @param code the message kind, e.g. {@code APPOINTMENT_CONFIRMED}

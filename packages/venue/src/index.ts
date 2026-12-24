@@ -696,7 +696,10 @@ export function inboxWebPath(target: InboxTarget | undefined, language: Language
     case "REVIEWS":
       return `${base}/account/reviews`;
     case "BUSINESS_APPOINTMENT":
-      return target.orgId ? `${base}/business/o/${target.orgId}/calendar` : null;
+      // The console's calendar opens on the booking's day when the item names it.
+      return target.orgId
+        ? `${base}/business/o/${target.orgId}/calendar${target.on ? `?date=${target.on}` : ""}`
+        : null;
     case "BUSINESS_REVIEWS":
       return target.orgId ? `${base}/business/o/${target.orgId}/reviews` : null;
     case "BUSINESS_PAYOUTS":
@@ -740,6 +743,42 @@ export function inboxAppRoute(target: InboxTarget | undefined): string | null {
       return target.id ? `/event-order/${target.id}` : null;
     case "TICKET_OFFER":
       return target.id ? `/ticket-offer/${target.id}` : null;
+    default:
+      return null;
+  }
+}
+
+/** Where an inbox item leads in the business app: one of its screens, a page of the business console, or nowhere. */
+export type InboxBusinessLink =
+  { kind: "app"; route: string } | { kind: "web"; path: string } | null;
+
+/**
+ * Where an inbox item leads for the business app (the same screens a push opens): the visit (on its day), the quote
+ * request, and, for what the app has no screen for, the page of the business console (the path starts with the
+ * language). The person's own bookings and tickets, which belong to the consumer app, lead nowhere.
+ */
+export function inboxBusinessLink(
+  target: InboxTarget | undefined,
+  language: Language,
+): InboxBusinessLink {
+  if (!target) return null;
+  switch (target.type) {
+    case "BUSINESS_APPOINTMENT":
+      if (!target.id) return null;
+      return {
+        kind: "app",
+        route: target.on ? `/visit/${target.id}?date=${target.on}` : "/calendar",
+      };
+    case "BUSINESS_VENDOR_LEAD":
+      return target.id ? { kind: "app", route: `/vendors/request/${target.id}` } : null;
+    case "BUSINESS_REVIEWS":
+      return target.orgId
+        ? { kind: "web", path: `/${language}/business/o/${target.orgId}/reviews` }
+        : null;
+    case "BUSINESS_PAYOUTS":
+      return target.orgId
+        ? { kind: "web", path: `/${language}/business/o/${target.orgId}/get-paid` }
+        : null;
     default:
       return null;
   }

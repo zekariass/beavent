@@ -343,6 +343,24 @@ class TextsTest {
     }
 
     @Test
+    void aBookingMessageToTheBusinessLeadsToItsDayInTheCalendar() {
+        String appointment = "44444444-4444-4444-4444-444444444444";
+        String org = "55555555-5555-5555-5555-555555555555";
+        var data = Map.<String, Object>of(
+                "appointmentId", appointment,
+                "orgId", org,
+                "startsAt", "2026-12-26T23:30:00Z",
+                "timezone", "Africa/Addis_Ababa");
+        assertThat(InboxService.target(Notifier.BOOKING_NEW, data))
+                .isEqualTo(new Inbox.Target(
+                        "BUSINESS_APPOINTMENT", UUID.fromString(appointment), UUID.fromString(org), "2026-12-27"));
+        // Without the time or the zone the item still opens the calendar of the business, just not a day.
+        assertThat(InboxService.target(Notifier.BOOKING_NEW, Map.of("appointmentId", appointment, "orgId", org)))
+                .isEqualTo(new Inbox.Target(
+                        "BUSINESS_APPOINTMENT", UUID.fromString(appointment), UUID.fromString(org), null));
+    }
+
+    @Test
     void ticketMessagesOpenThePassOrTheOfferInTheAppFromAPush() {
         String ticket = "22222222-2222-2222-2222-222222222222";
         String transfer = "11111111-1111-1111-1111-111111111111";
