@@ -16,7 +16,7 @@ import {
   useApp,
 } from "@beavent/native";
 import { radius, space } from "@beavent/ui";
-import { price } from "@beavent/venue";
+import { eventRefundLine, price } from "@beavent/venue";
 import { Stack, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Image } from "expo-image";
@@ -238,7 +238,7 @@ function Flow({
     const out: Record<string, number> = {};
     for (const o of types) {
       if (!asksAmount(o) || (selection[o.id] ?? 0) === 0) continue;
-      const minor = amountToMinor(amountText[o.id] ?? "");
+      const minor = amountToMinor(amountText[o.id] ?? "", o.currency);
       if (minor !== null) out[o.id] = minor;
     }
     return out;
@@ -408,10 +408,13 @@ function Flow({
   const money = (minor: number) =>
     price(minor, options.items[0]?.currency ?? event.currency, language);
   const total = priced ? priced.totalMinor : null;
-  const refund =
-    event.settings.refundPolicy === "CUSTOM"
-      ? (event.settings.refundPolicyText ?? "")
-      : t(`event.refund.${event.settings.refundPolicy}` as "event.refund.NO_REFUNDS");
+  const refund = eventRefundLine(
+    event.settings,
+    event.postponement,
+    event.schedule?.timezone ?? event.pattern?.timezone ?? "Africa/Addis_Ababa",
+    language,
+    t,
+  );
 
   // --- step 1: what the organizer asks ---------------------------------------------------------------------------------------------
   if (step === "details")
@@ -429,7 +432,7 @@ function Flow({
               {types
                 .filter((o) => asksAmount(o) && (selection[o.id] ?? 0) > 0)
                 .map((o) => {
-                  const minor = amountToMinor(amountText[o.id] ?? "");
+                  const minor = amountToMinor(amountText[o.id] ?? "", o.currency);
                   const low = minor === null || minor < (o.minPriceMinor ?? 0);
                   return (
                     <TextField

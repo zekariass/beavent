@@ -19,7 +19,8 @@ export function ClaimGuestOrders({
   language: Language;
   /** The sentence that offers it. */
   intro: string;
-  onClaimed?: () => void;
+  /** Called with how many orders moved; the parent may re-render without this component, so it can keep the answer. */
+  onClaimed?: (count: number) => void;
 }) {
   const t = useMemo(() => createTranslator(language), [language]);
   const router = useRouter();
@@ -55,7 +56,7 @@ export function ClaimGuestOrders({
     setBusy(false);
     if (r?.ok) {
       setClaimed(r.value.claimed);
-      onClaimed?.();
+      onClaimed?.(r.value.claimed);
       router.refresh();
     } else setError(t("events.claim.error"));
   };

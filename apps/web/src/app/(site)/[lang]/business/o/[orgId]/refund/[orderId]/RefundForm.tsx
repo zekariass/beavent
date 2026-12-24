@@ -136,6 +136,13 @@ export function RefundForm({
       </section>
     );
 
+  if (refundable.refundableMinor <= 0)
+    return (
+      <p role="status" className="bv-type-body">
+        {t("refund.nothing")}
+      </p>
+    );
+
   return (
     <div className="flex max-w-xl flex-col gap-6">
       <div role="group" className="flex flex-wrap gap-3">

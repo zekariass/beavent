@@ -21,7 +21,7 @@ test("a customer finds the booking confirmation in the inbox, opens it and remov
   await web.waitForTimeout(31_000); // a new sign-in code can be sent 30 seconds after the last one
   await web.goto("/en/account/inbox");
   await expect(web.getByText("Sign in to read your messages.")).toBeVisible();
-  await web.getByLabel("Phone number").fill(booked.phone);
+  await web.getByRole("textbox", { name: "Phone number", exact: true }).fill(booked.phone);
   const seen = codeCount(booked.phone);
   await web.getByRole("button", { name: "Send code" }).click();
   await web.getByLabel(/Code sent to/).fill(await codeFor(booked.phone, seen));

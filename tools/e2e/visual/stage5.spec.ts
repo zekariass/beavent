@@ -23,6 +23,9 @@ async function signIn(page: Page, url: string, phone: string, local: string) {
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((u) => !u.pathname.endsWith("/sign-in"), { timeout: 60_000 });
+  // The account pages sign in on the page itself (no redirect): go on only when the code step has closed.
+  await expect(page.getByLabel(/Code sent to/)).toBeHidden({ timeout: 60_000 });
+  await page.waitForLoadState("networkidle").catch(() => undefined);
 }
 
 /** One page in both languages and themes, at phone and desktop width. */

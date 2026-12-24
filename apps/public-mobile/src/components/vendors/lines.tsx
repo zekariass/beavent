@@ -26,13 +26,12 @@ export function Fact({
       <Text role="body" tone="muted" style={{ flex: 1 }}>
         {label}
       </Text>
-      <Text
-        role={strong ? "bodyStrong" : "body"}
-        numeric
-        style={{ flexShrink: 1, maxWidth: "60%", textAlign: "right" }}
-      >
-        {value}
-      </Text>
+      {/* The value sits at the end of the row (left in a right-to-left language): a box at the end, not `textAlign: "right"`. */}
+      <View style={{ flexShrink: 1, maxWidth: "60%", alignItems: "flex-end" }}>
+        <Text role={strong ? "bodyStrong" : "body"} numeric>
+          {value}
+        </Text>
+      </View>
     </View>
   );
 }

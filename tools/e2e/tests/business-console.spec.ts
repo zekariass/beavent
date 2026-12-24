@@ -92,15 +92,15 @@ test("a salon builds its menu, staff prices and weekly rota", async ({ page }) =
       .replace("/am/", "/en/"),
   );
   await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
-  const link = (await page.locator("span.break-all").first().innerText()).trim();
-  expect(link).toMatch(/\/b\/[a-z0-9-]+\/[a-z0-9-]+$/);
+  // The page's address is shown as a link (no scheme), which opens the public venue page in the language shown.
+  const href = await page
+    .getByRole("link", { name: /\/b\/[a-z0-9-]+\/[a-z0-9-]+$/ })
+    .first()
+    .getAttribute("href");
+  expect(href).toMatch(/^\/en\/b\/[a-z0-9-]+\/[a-z0-9-]+$/);
   const visitor = await page.context().browser()!.newContext();
   const venue = await visitor.newPage();
-  await venue.goto(
-    link
-      .replace(/^https?:\/\/[^/]+/, process.env.WEB_URL ?? "http://localhost:3000")
-      .replace("/b/", "/en/b/"),
-  );
+  await venue.goto(`${process.env.WEB_URL ?? "http://localhost:3000"}${href}`);
   await expect(venue.getByRole("heading", { level: 1 })).toHaveText("Abeba Beauty Salon");
   await expect(venue.getByText("Haircut").first()).toBeVisible();
   await visitor.close();

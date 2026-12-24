@@ -29,7 +29,9 @@ test("a consultation form travels from the console to the client and back", asyn
   await page.goto(`/en/business/o/${salon.orgId}/forms`);
   await page.getByRole("link", { name: "New form" }).click();
   await page.getByLabel("Name in English").fill("Hair consultation");
-  await page.getByLabel("Box braids").check();
+  // The services are chips: the checkbox inside is not itself on screen, its label is.
+  await page.getByText("Box braids", { exact: true }).click();
+  await expect(page.getByRole("checkbox", { name: "Box braids" })).toBeChecked();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { name: "Hair consultation" })).toBeVisible();
 
@@ -42,7 +44,7 @@ test("a consultation form travels from the console to the client and back", asyn
   const web = await client.newPage();
   await web.waitForTimeout(31_000);
   await web.goto("/en/account/bookings");
-  await web.getByLabel("Phone number").fill(booked.phone);
+  await web.getByRole("textbox", { name: "Phone number", exact: true }).fill(booked.phone);
   const seen = codeCount(booked.phone);
   await web.getByRole("button", { name: "Send code" }).click();
   await web.getByLabel(/Code sent to/).fill(await codeFor(booked.phone, seen));

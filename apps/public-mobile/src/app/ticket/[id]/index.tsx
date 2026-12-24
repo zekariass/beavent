@@ -21,6 +21,7 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Linking, Platform, Share, StyleSheet, View } from "react-native";
 
+import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { ReviewPrompt } from "@/components/reviews/review-prompt";
 import { QrCode } from "@/components/wallet/qr-code";
 import { calendarUrl, directionsUrl, entryEnd, safeJoinUrl } from "@/wallet/actions.ts";
@@ -185,21 +186,17 @@ export default function TicketPassScreen() {
     }
   }
 
-  function addToCalendar() {
-    void openUrl(
-      calendarUrl({
-        title: event.title,
-        startsAt: event.startsAt,
-        endsAt: entryEnd(ticket),
-        place: venue,
-        details: t("wallet.pass.calendar.details", {
-          type: localized(ticket.ticketType.name, language),
-          serial: ticket.serial,
-          order: ticket.orderNumber,
-        }),
-      }),
-    );
-  }
+  const googleCalendar = calendarUrl({
+    title: event.title,
+    startsAt: event.startsAt,
+    endsAt: entryEnd(ticket),
+    place: venue,
+    details: t("wallet.pass.calendar.details", {
+      type: localized(ticket.ticketType.name, language),
+      serial: ticket.serial,
+      order: ticket.orderNumber,
+    }),
+  });
 
   // The join link is asked for only when the person taps: it is never saved on the phone, never in a list, never logged.
   async function join() {
@@ -469,7 +466,9 @@ export default function TicketPassScreen() {
         {upcoming ? (
           <>
             <Divider />
-            <ListRow title={t("wallet.pass.calendar")} chevron onPress={addToCalendar} />
+            <AddToCalendar google={googleCalendar} calendarPath={ticket.calendarPath}>
+              {(open) => <ListRow title={t("wallet.pass.calendar")} chevron onPress={open} />}
+            </AddToCalendar>
           </>
         ) : null}
       </View>

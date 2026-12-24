@@ -3,6 +3,9 @@ import { useApp } from "@beavent/native";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 
+import { KEEP } from "../lib/offline-cache.ts";
+import { offlineCache } from "../lib/offline.ts";
+
 /** What the person saved: places and events, and how fresh that is. */
 export interface SavedList {
   places: Schemas["SavedEntry"][];
@@ -14,8 +17,8 @@ export type SavedLoad =
   | { status: "error" }
   | { status: "ready"; list: SavedList; stale: "offline" | "failed" | null; at: number };
 
-// The last answer in this session, so the tab opens at once, and still shows something when there is no connection.
-// Kept in memory only: nothing about a person's saved list is written to the phone.
+// The last answer, so the tab opens at once, and still shows something when there is no connection. In memory for the
+// session, and in the keystore (a few dozen rows, emptied at sign-out) for the next start of the app.
 let cache: { list: SavedList; at: number } | null = null;
 
 /**
@@ -32,7 +35,12 @@ export function useSavedList() {
 
   const reload = useCallback(
     (isCurrent: () => boolean = () => true) => {
-      const fail = (stale: "offline" | "failed") => {
+      const fail = async (stale: "offline" | "failed") => {
+        // After a restart there is no copy in memory yet: the one on the phone is read.
+        if (!cache) {
+          const kept = await offlineCache.read<SavedList>("saved");
+          if (kept) cache = { list: kept.value, at: kept.savedAt };
+        }
         if (!isCurrent()) return;
         setLoad(
           cache ? { status: "ready", list: cache.list, stale, at: cache.at } : { status: "error" },
@@ -42,12 +50,17 @@ export function useSavedList() {
         .GET("/v1/me/saved")
         .then(({ data }) => {
           if (!isCurrent()) return;
-          if (!data) return fail("failed");
+          if (!data) return void fail("failed");
           const list = { places: data.items, events: data.events ?? [] };
           cache = { list, at: Date.now() };
+          void offlineCache.write(
+            "saved",
+            { places: list.places.slice(0, KEEP), events: list.events.slice(0, KEEP) },
+            cache.at,
+          );
           setLoad({ status: "ready", list, stale: null, at: cache.at });
         })
-        .catch(() => fail("offline"));
+        .catch(() => void fail("offline"));
     },
     [api],
   );

@@ -36,7 +36,7 @@ test("a cancelled time goes to the person on the waitlist, who books it", async 
   await page.goto(
     `/en/b/${salon.orgSlug}/${salon.locationSlug}/waitlist?variant=${salon.variantId}&day=${day}`,
   );
-  await page.getByLabel("Phone number").fill(phone);
+  await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(phone);
   const seen = codeCount(phone);
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));

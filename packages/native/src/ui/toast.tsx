@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -31,6 +32,32 @@ interface ToastState extends ToastOptions {
 const ToastContext = createContext<{ show: (message: string, options?: ToastOptions) => void }>({
   show: () => undefined,
 });
+
+/**
+ * Where the toast is drawn. The provider draws it over the whole app, but a native modal screen (a full-screen flow such as
+ * booking or checkout) is a separate layer above that, which hides it. Such a screen mounts a `ToastHost`; the host that
+ * mounted last (the screen on top) draws the toast.
+ */
+const HostContext = createContext<{
+  toast: ToastState | null;
+  dismiss: () => void;
+  active: string | null;
+  register: (id: string) => () => void;
+}>({ toast: null, dismiss: () => undefined, active: null, register: () => () => undefined });
+
+/**
+ * Draws the toast inside the screen it is mounted in, so it shows above native modal screens. Put one at the end of the
+ * content of every screen (for expo-router: `screenLayout` of the root `Stack`); it draws nothing while another screen
+ * is on top of this one.
+ */
+export function ToastHost() {
+  const id = useId();
+  const { toast, dismiss, active, register } = useContext(HostContext);
+  useEffect(() => register(id), [id, register]);
+  return toast && active === id ? (
+    <ToastView key={toast.id} toast={toast} onDismiss={dismiss} />
+  ) : null;
+}
 
 /** Shows a success toast (Figma States › S-06): `const toast = useToast(); toast.show(t("..."))`. */
 export function useToast() {
@@ -76,11 +103,25 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  // The screens that draw the toast themselves (a stack, the last one is on top); with none, it is drawn here.
+  const [hosts, setHosts] = useState<string[]>([]);
+  const register = useCallback((id: string) => {
+    setHosts((list) => [...list, id]);
+    return () => setHosts((list) => list.filter((h) => h !== id));
+  }, []);
   const value = useMemo(() => ({ show }), [show]);
+  const hostValue = useMemo(
+    () => ({ toast, dismiss, active: hosts[hosts.length - 1] ?? null, register }),
+    [toast, dismiss, hosts, register],
+  );
   return (
     <ToastContext.Provider value={value}>
-      {children}
-      {toast ? <ToastView key={toast.id} toast={toast} onDismiss={dismiss} /> : null}
+      <HostContext.Provider value={hostValue}>
+        {children}
+        {toast && hosts.length === 0 ? (
+          <ToastView key={toast.id} toast={toast} onDismiss={dismiss} />
+        ) : null}
+      </HostContext.Provider>
     </ToastContext.Provider>
   );
 }

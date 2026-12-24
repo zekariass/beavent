@@ -196,7 +196,7 @@ test("classes · the class step, a clash, a substitute and the public page, both
     await expect(p.getByText(/Not saved|አልተቀመጠም/)).toBeVisible();
   });
   await everyLook(page, `${WEB}/LANG/business/o/${salon.orgId}/events/new`, "new", async (p) => {
-    await p.locator("select[name=kind]").selectOption("CLASS_SERIES");
+    await p.locator("label:has(input[name=kind][value=CLASS_SERIES])").click();
   });
   await context.close();
 

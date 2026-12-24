@@ -42,13 +42,8 @@ export default async function RefundPage({
         </p>
       ) : null}
 
-      {refundable.refundableMinor > 0 ? (
-        <RefundForm language={language} orgId={orgId} refundable={refundable} />
-      ) : (
-        <p role="status" className="bv-type-body">
-          {t("refund.nothing")}
-        </p>
-      )}
+      {/* Always mounted: it shows what was given back after the page refreshes, and says when nothing is left. */}
+      <RefundForm language={language} orgId={orgId} refundable={refundable} />
 
       {refundable.refunds.length > 0 ? (
         <Section title={t("refund.past")}>

@@ -221,6 +221,20 @@ async function organizer(
     page.getByRole("link", { name }).filter({ visible: true }).last();
   const label = (key: Parameters<typeof t>[0]) =>
     page.getByLabel(t(key), { exact: true }).filter({ visible: true }).first();
+  // A step-up the session did a few minutes ago is still good, so the sheet asks for a code only when it has run out:
+  // answer it when it comes, and go on when the action simply went through.
+  const confirmWithCode = async (
+    done: ReturnType<typeof shown>,
+    seen: number,
+    shotName: string,
+  ) => {
+    const code = page.getByLabel(t("mobile.stepUp.code"), { exact: true });
+    await expect(code.or(done)).toBeVisible();
+    if (!(await code.isVisible())) return;
+    await shot(page, shotName);
+    await code.fill(await codeFor(event.salon.phone, seen));
+    await button(page, t("mobile.stepUp.confirm")).click();
+  };
   await page.goto(`${BUSINESS_APP}/checkin`);
 
   // The organizer sees every tab, and the events list from Check-in.
@@ -264,12 +278,7 @@ async function organizer(
   await shot(page, `${tag}-9-void-question`);
   let seen = codeCount(event.salon.phone);
   await button(page, t("events.ops.void.confirm")).click();
-  await expect(page.getByLabel(t("mobile.stepUp.code"), { exact: true })).toBeVisible();
-  await shot(page, `${tag}-10-void-code`);
-  await page
-    .getByLabel(t("mobile.stepUp.code"), { exact: true })
-    .fill(await codeFor(event.salon.phone, seen));
-  await button(page, t("mobile.stepUp.confirm")).click();
+  await confirmWithCode(shown(page, t("events.ops.status.VOID")), seen, `${tag}-10-void-code`);
   await expect(shown(page, t("events.ops.status.VOID"))).toBeVisible();
   await shot(page, `${tag}-11-voided`);
   await page.goBack();
@@ -308,12 +317,11 @@ async function organizer(
   await shot(page, `${tag}-17-postpone-question`);
   seen = codeCount(event.salon.phone);
   await button(page, t("events.ops.postpone.action")).click();
-  await expect(page.getByLabel(t("mobile.stepUp.code"), { exact: true })).toBeVisible();
-  await shot(page, `${tag}-18-postpone-code`);
-  await page
-    .getByLabel(t("mobile.stepUp.code"), { exact: true })
-    .fill(await codeFor(event.salon.phone, seen));
-  await button(page, t("mobile.stepUp.confirm")).click();
+  await confirmWithCode(
+    shown(page, t("events.ops.postpone.done")),
+    seen,
+    `${tag}-18-postpone-code`,
+  );
   await expect(shown(page, t("events.ops.postpone.done"))).toBeVisible();
   await shot(page, `${tag}-19-postponed`);
   await button(page, t("events.ops.cancel.action")).click();
@@ -329,9 +337,11 @@ async function organizer(
   await expect(shown(page, t("refund.reason"))).toBeVisible();
   await shot(page, `${tag}-21-refund`);
   await label("refund.note").fill("The buyer changed their mind");
-  await button(page, /^(Give back|.*መልሰው ይስጡ)/).click();
+  const [before, after] = t("door.refund.give", { amount: "§" }).split("§");
+  await button(page, new RegExp(`^${before}.*\\d.*${after}$`)).click();
+  // The screen starts with one of the two tickets chosen (the stepper's buttons also start with "Give back": the amount has digits).
   await expect(
-    shown(page, new RegExp(t("door.refund.tickets", { count: 2 }).replace(/[()]/g, "\\$&"))),
+    shown(page, new RegExp(t("door.refund.tickets", { count: 1 }).replace(/[()]/g, "\\$&"))),
   ).toBeVisible();
   await shot(page, `${tag}-22-refunded`);
 
