@@ -71,6 +71,7 @@ test("a team member sees their own schedule in the business app", async ({ page 
         countryCode: "ET",
         adminAreaId: regions.items[0].id,
         landmark: "Near the stadium",
+        geo: { latitude: 9.0108, longitude: 38.7598 },
       },
     },
     token,

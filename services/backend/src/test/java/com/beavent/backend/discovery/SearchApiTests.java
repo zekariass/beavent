@@ -89,7 +89,7 @@ class SearchApiTests extends SchedulingTestSupport {
 
     static List<String> titles(JsonNode page) {
         List<String> out = new ArrayList<>();
-        page.get("items").forEach(i -> out.add(i.get("title").asString()));
+        (page.has("pins") ? page.get("pins") : page.get("items")).forEach(i -> out.add(i.get("title").asString()));
         return out;
     }
 
@@ -264,6 +264,40 @@ class SearchApiTests extends SchedulingTestSupport {
         assertThat(call(get("/v1/public/search/pins?west=39&south=9&east=38&north=10"), null, null)
                         .status())
                 .isEqualTo(400);
+    }
+
+    @Test
+    void aListingFollowsThePinOfItsPlaceAndAPlaceWithoutOneIsNotOnTheMap() throws Exception {
+        String m = marker();
+        Place moved = place(m + " Moved", 9.2000, 38.90, 100_000);
+        Place pinless = place(m + " Pinless", 9.2000, 38.90, 100_000);
+        system.execute(
+                "UPDATE tenant.places SET geo = NULL"
+                        + " WHERE id = (SELECT place_id FROM tenant.locations WHERE id = ?)",
+                pinless.salon().location1());
+        refresh();
+        String here = "/v1/public/search/pins?q=" + m + "&west=38.85&south=9.15&east=38.95&north=9.25";
+        assertThat(titles(pins(here))).containsExactly(m + " Moved");
+
+        // The pin of the place is the one source: the listing takes the new coordinates the next time it is refreshed,
+        // it does not keep (or invent) coordinates of its own.
+        system.execute(
+                "UPDATE tenant.places SET geo = ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography"
+                        + " WHERE id = (SELECT place_id FROM tenant.locations WHERE id = ?)",
+                38.7871,
+                8.9967,
+                moved.salon().location1());
+        refresh();
+        assertThat(titles(pins(here))).isEmpty();
+        JsonNode there = pins("/v1/public/search/pins?q=" + m + "&west=38.70&south=8.95&east=38.85&north=9.08");
+        assertThat(titles(there)).containsExactly(m + " Moved");
+        assertThat(there.get("pins").get(0).get("latitude").asDouble()).isEqualTo(8.9967);
+    }
+
+    JsonNode pins(String path) throws Exception {
+        Call response = call(get(path), null, null);
+        assertThat(response.status()).as(String.valueOf(response.body())).isEqualTo(200);
+        return response.body();
     }
 
     @Test
