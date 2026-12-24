@@ -30,6 +30,19 @@ test("adds auth, language and request id headers; parses problems", async () => 
   assert.equal(error.code, "UNAUTHENTICATED");
 });
 
+test("on a Node server the request carries no credentials (the API takes bearer tokens, never cookies)", async () => {
+  let seen: Request | undefined;
+  const client = createApiClient({
+    baseUrl: "http://api.test",
+    fetch: async (input) => {
+      seen = input as Request;
+      return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+    },
+  });
+  await client.GET("/v1/me");
+  assert.equal(seen?.credentials, "omit");
+});
+
 test("idempotency keys and request ids are unique UUIDs", () => {
   const keys = new Set(Array.from({ length: 100 }, () => newIdempotencyKey()));
   assert.equal(keys.size, 100);
