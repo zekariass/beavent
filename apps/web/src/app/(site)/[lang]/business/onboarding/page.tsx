@@ -1,7 +1,8 @@
 import { localized } from "@beavent/i18n";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, publicApi, unwrap } from "@/lib/business/session";
-import { OnboardingForm, type Option } from "./OnboardingForm";
+import { areaOptions } from "@/lib/business/areas";
+import { OnboardingForm } from "./OnboardingForm";
 
 export default async function OnboardingPage({ params }: PageProps<"/[lang]/business/onboarding">) {
   const language = routeLanguage((await params).lang);
@@ -11,26 +12,9 @@ export default async function OnboardingPage({ params }: PageProps<"/[lang]/busi
   const categories = unwrap(
     await ref.GET("/v1/ref/categories", { params: { query: { kind: "BUSINESS" } } }),
   );
-  const regions = unwrap(
-    await ref.GET("/v1/ref/admin-areas", { params: { query: { countryCode: "ET" } } }),
-  );
-  // Addis Ababa's sub-cities first (the pilot city), then the other regions.
-  const addis = regions.items.find((r) => r.path === "ET.AA");
-  const subCities = addis
-    ? unwrap(
-        await ref.GET("/v1/ref/admin-areas", {
-          params: { query: { countryCode: "ET", parentId: addis.id } },
-        }),
-      ).items
-    : [];
+  const areas = await areaOptions(language);
   // An organizer and an event-services business have a category of their own; the rest choose theirs.
   const own = (code: string) => categories.items.find((c) => c.code === code)?.id ?? "";
-  const name = (a: { name: string; nameI18n?: Record<string, string> }) =>
-    localized(a.nameI18n, language) || a.name;
-  const areas: Option[] = [
-    ...subCities.map((a) => ({ id: a.id, label: `${name(a)} — ${addis ? name(addis) : ""}` })),
-    ...regions.items.filter((r) => r.path !== "ET.AA").map((r) => ({ id: r.id, label: name(r) })),
-  ];
   return (
     <main className="mx-auto flex w-full max-w-160 flex-1 flex-col gap-8 px-6 py-12">
       <h1 className="bv-type-display text-balance">{t("portal.onboarding.title")}</h1>

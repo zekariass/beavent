@@ -74,7 +74,10 @@ export default async function WorkspaceLayout({
         },
         {
           heading: t("portal.nav.group.business"),
-          links: [link("team", t("portal.nav.teamRoles"))],
+          links: [
+            link("team", t("portal.nav.teamRoles")),
+            link("settings", t("portal.nav.settings")),
+          ],
         },
       ]
     : [
@@ -128,6 +131,10 @@ export default async function WorkspaceLayout({
               },
             ]
           : []),
+        {
+          heading: t("portal.nav.group.business"),
+          links: [link("settings", t("portal.nav.settings"))],
+        },
       ];
 
   return (

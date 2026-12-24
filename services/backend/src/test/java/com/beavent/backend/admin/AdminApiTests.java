@@ -318,10 +318,10 @@ class AdminApiTests extends ApiTestSupport {
         Person ops = staff("OPS_ADMIN", null);
         assertThat(call(put(path), body, ops.token()).text("code")).isEqualTo("STEP_UP_REQUIRED");
         String fresh = stepUp(ops);
-        assertThat(call(put(path), Map.of("capabilities", List.of("EVENTS"), "reason", "no"), fresh)
+        assertThat(callInvalid(put(path), Map.of("capabilities", List.of("EVENTS"), "reason", "no"), fresh)
                         .status())
                 .isEqualTo(400);
-        assertThat(call(put(path), Map.of("capabilities", List.of(), "reason", "Nothing at all"), fresh)
+        assertThat(callInvalid(put(path), Map.of("capabilities", List.of(), "reason", "Nothing at all"), fresh)
                         .status())
                 .isEqualTo(400);
         assertThat(call(put("/v1/admin/orgs/" + UUID.randomUUID() + "/capabilities"), body, fresh)
