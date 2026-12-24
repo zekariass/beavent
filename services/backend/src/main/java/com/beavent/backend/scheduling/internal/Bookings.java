@@ -1612,14 +1612,17 @@ class Bookings {
         if (who.customerId() != null) {
             return dsl.select(CUSTOMERS.ID)
                     .from(CUSTOMERS)
-                    .where(CUSTOMERS.ID.eq(who.customerId()), CUSTOMERS.STATUS.eq("ACTIVE"))
+                    .where(CUSTOMERS.ORG_ID.eq(orgId), CUSTOMERS.ID.eq(who.customerId()), CUSTOMERS.STATUS.eq("ACTIVE"))
                     .fetchOptional(CUSTOMERS.ID)
                     .orElseThrow(() -> new ApiException(ProblemCode.REFERENCE_NOT_FOUND, "There is no such customer."));
         }
         if (who.phone() != null) {
             UUID known = dsl.select(CUSTOMERS.ID)
                     .from(CUSTOMERS)
-                    .where(CUSTOMERS.PHONE_E164.eq(who.phone()), CUSTOMERS.STATUS.eq("ACTIVE"))
+                    .where(
+                            CUSTOMERS.ORG_ID.eq(orgId),
+                            CUSTOMERS.PHONE_E164.eq(who.phone()),
+                            CUSTOMERS.STATUS.eq("ACTIVE"))
                     .orderBy(CUSTOMERS.FIRST_SEEN_AT)
                     .limit(1)
                     .fetchOne(CUSTOMERS.ID);
