@@ -9678,8 +9678,13 @@ export interface components {
             email?: string;
             roleId: components["schemas"]["Uuid"];
             locationIds?: components["schemas"]["Uuid"][];
-            /** @description `DECLINED` when the invited person said no. More states may be added: a client shows an invitation whose state it does not know as no longer open. */
-            status: string;
+            /**
+             * @description Kept as it was for existing clients: an invitation the invited person declined shows here as `REVOKED` (no longer open). Read `state` for the exact state.
+             * @enum {string}
+             */
+            status: "PENDING" | "ACCEPTED" | "REVOKED" | "EXPIRED";
+            /** @description The exact state: `DECLINED` when the invited person said no. More states may be added: a client shows an invitation whose state it does not know as no longer open. */
+            state?: string;
             expiresAt: components["schemas"]["Instant"];
             createdAt: components["schemas"]["Instant"];
         };
@@ -9740,7 +9745,7 @@ export interface components {
             isActive?: boolean;
         };
         InvitationAccept: {
-            /** @description From the invitation link sent by SMS or email. */
+            /** @description From the invitation link sent by SMS or email (the server refuses one longer than 200 characters). */
             token: string;
         };
         InvitationPreview: {

@@ -464,10 +464,12 @@ public class Invitations {
     }
 
     private static Bodies.Invitation view(InvitationsRecord invitation) {
-        String status = "PENDING".equals(invitation.getStatus())
+        String state = "PENDING".equals(invitation.getStatus())
                         && !invitation.getExpiresAt().isAfter(OffsetDateTime.now())
                 ? "EXPIRED"
                 : invitation.getStatus();
+        // `status` keeps its original closed set for existing clients; a declined invitation is no longer open there.
+        String status = "DECLINED".equals(state) ? "REVOKED" : state;
         return new Bodies.Invitation(
                 invitation.getId(),
                 invitation.getPhoneE164(),
@@ -475,6 +477,7 @@ public class Invitations {
                 invitation.getRoleId(),
                 Arrays.asList(invitation.getLocationIds()),
                 status,
+                state,
                 Support.instant(invitation.getExpiresAt()),
                 Support.instant(invitation.getCreatedAt()));
     }

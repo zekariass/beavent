@@ -19078,7 +19078,15 @@ components:
             $ref: '#/components/schemas/Uuid'
         status:
           type: string
-          description: '`DECLINED` when the invited person said no. More states may be added: a client shows an invitation whose state it does not know as no longer open.'
+          description: 'Kept as it was for existing clients: an invitation the invited person declined shows here as `REVOKED` (no longer open). Read `state` for the exact state.'
+          enum:
+            - PENDING
+            - ACCEPTED
+            - REVOKED
+            - EXPIRED
+        state:
+          type: string
+          description: 'The exact state: `DECLINED` when the invited person said no. More states may be added: a client shows an invitation whose state it does not know as no longer open.'
           x-extensible-enum:
             - PENDING
             - ACCEPTED
@@ -19241,8 +19249,7 @@ components:
       properties:
         token:
           type: string
-          maxLength: 200
-          description: From the invitation link sent by SMS or email.
+          description: From the invitation link sent by SMS or email (the server refuses one longer than 200 characters).
     InvitationPreview:
       type: object
       required:
