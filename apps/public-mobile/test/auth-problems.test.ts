@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { defaultDisplayPreferences } from "@beavent/calendar";
-import { createTranslator } from "@beavent/i18n";
+import { createTranslator, isE164, toE164 } from "@beavent/i18n";
 
 import {
   authProblemText,
   classifyAuthProblem,
 } from "../../../packages/native/src/auth-problems.ts";
-import { checkEmail, isPhone, normalizePhone } from "../../../packages/native/src/contact.ts";
+import { checkEmail } from "../../../packages/native/src/contact.ts";
 
 const problem = (
   status: number,
@@ -28,11 +28,12 @@ const display = defaultDisplayPreferences("en");
 
 describe("phone numbers and email addresses typed by a person", () => {
   test("Ethiopian local numbers become +251, spaces are ignored", () => {
-    assert.equal(normalizePhone("0911 23 45 67"), "+251911234567");
-    assert.equal(normalizePhone("+251 91 123 4567"), "+251911234567");
-    assert.ok(isPhone("+251911234567"));
-    assert.ok(!isPhone("+0911"));
-    assert.ok(!isPhone("+25191"));
+    assert.equal(toE164("0911 23 45 67"), "+251911234567");
+    assert.equal(toE164("+251 91 123 4567"), "+251911234567");
+    assert.equal(toE164("=251 91 123 4567"), undefined);
+    assert.ok(isE164("+251911234567"));
+    assert.ok(!isE164("+0911"));
+    assert.ok(!isE164("+25191"));
   });
   test("email addresses are checked the way the API checks them", () => {
     assert.equal(checkEmail("selam@example.com"), "ok");

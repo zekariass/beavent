@@ -31,6 +31,7 @@ describe("parsePhone", () => {
     assert.equal(toE164("+1 (202) 555-0143"), "+12025550143");
     assert.equal(toE164("+44 20 7946 0958"), "+442079460958");
     assert.equal(toE164("+251 11 123 4567"), "+251111234567"); // an Addis landline
+    assert.equal(toE164("00251 911 234 567"), "+251911234567"); // "00" for "+", as the API reads it
   });
 
   test("anything else is refused, never cleaned up", () => {
@@ -63,12 +64,12 @@ describe("parsePhone", () => {
       "091123456",
       "0811234567",
       "0111234567",
-      "00251911234567",
       "12025550143",
       "+0911234567",
       "+251",
       "+25191",
       "+1234567890123456",
+      "0000",
     ]) {
       const checked = parsePhone(typed);
       assert.equal(checked.ok, false, typed);

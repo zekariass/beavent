@@ -324,9 +324,11 @@ export function TicketPicker({
             ? t("events.checkout.error.rate")
             : code === "UNAUTHENTICATED"
               ? t("events.checkout.error.code")
-              : code === "VALIDATION_FAILED"
-                ? t("events.checkout.error.form")
-                : t("events.checkout.error.generic");
+              : code === "PHONE_INVALID"
+                ? t("phone.invalid")
+                : code === "VALIDATION_FAILED"
+                  ? t("events.checkout.error.form")
+                  : t("events.checkout.error.generic");
 
   const sendCode = async () => {
     setBusy("code");

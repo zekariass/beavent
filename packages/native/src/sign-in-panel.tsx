@@ -1,4 +1,5 @@
 import { isProblem } from "@beavent/api-client";
+import { parsePhone } from "@beavent/i18n";
 import { space } from "@beavent/ui";
 import { useState } from "react";
 import { View } from "react-native";
@@ -6,7 +7,7 @@ import { View } from "react-native";
 import { Button, CodeCells, Text, TextField, Wordmark } from "./ui";
 import { useApp } from "./app-context";
 import { authProblemText } from "./auth-problems";
-import { checkEmail, isPhone, normalizePhone } from "./contact";
+import { checkEmail } from "./contact";
 import { clockText, useSecondsUntil } from "./hooks/use-countdown";
 
 /** Wrong codes the API allows on one code before it is used up (identity `max-attempts`, 5 unless configured otherwise). */
@@ -54,8 +55,9 @@ export function SignInPanel({
   /** Asks for a code to the typed phone number or email; false when it could not be sent (the error is shown). */
   async function requestCode(): Promise<boolean> {
     const byEmail = destination.includes("@");
-    const target = byEmail ? destination.trim().toLowerCase() : normalizePhone(destination);
-    if (byEmail ? checkEmail(target) !== "ok" : !isPhone(target)) {
+    const phone = byEmail ? null : parsePhone(destination);
+    const target = phone?.ok ? phone.e164 : destination.trim().toLowerCase();
+    if (byEmail ? checkEmail(target) !== "ok" : !phone?.ok) {
       setError(t("signIn.destination.invalid"));
       return false;
     }

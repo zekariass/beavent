@@ -1,7 +1,7 @@
 "use server";
 
 import type { ActionState } from "@/components/ops/ActionDialog";
-import { normalizePhone } from "@/lib/customer/session";
+import { parsePhone } from "@beavent/i18n";
 import { adminT } from "@/lib/ops/language";
 import { problemText, staffApi } from "@/lib/ops/session";
 
@@ -17,7 +17,9 @@ export async function inviteStaff(_: ActionState, form: FormData): Promise<Actio
   const reason = text(form, "reason");
   if (!contact) return { error: t("admin.staff.err.contact") };
   if (reason.length < 5) return { error: t("admin.err.reasonShort") };
-  const who = contact.includes("@") ? { email: contact } : { phone: normalizePhone(contact) };
+  const phone = contact.includes("@") ? null : parsePhone(contact);
+  if (phone && !phone.ok) return { error: t("phone.invalid") };
+  const who = phone?.ok ? { phone: phone.e164 } : { email: contact };
   const { data, error } = await (
     await staffApi({ stepUp: true })
   ).POST("/v1/admin/staff", {

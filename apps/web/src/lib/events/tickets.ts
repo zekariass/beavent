@@ -3,13 +3,8 @@
 import type { Schemas } from "@beavent/api-client";
 import { revalidatePath } from "next/cache";
 import type { Result } from "@/lib/customer/actions";
-import {
-  customerApi,
-  normalizePhone,
-  problemCode,
-  problemText,
-  publicApi,
-} from "@/lib/customer/session";
+import { customerApi, problemCode, problemText, publicApi } from "@/lib/customer/session";
+import { phoneFrom } from "@/lib/phone";
 import { guestKeyOf, rememberGuestKey } from "@/lib/events/orders";
 
 export type Ticket = Schemas["Ticket"];
@@ -38,8 +33,10 @@ export async function offerTicket(
   ticket: { id: string; orderId: string },
   to: Destination,
 ): Promise<Result<TicketTransfer>> {
+  const phone = "phone" in to ? phoneFrom(language, to.phone) : null;
+  if (phone && !phone.ok) return phone;
   const body = {
-    ...("phone" in to ? { phone: normalizePhone(to.phone) } : { email: to.email.trim() }),
+    ...(phone?.ok ? { phone: phone.phone } : { email: "email" in to ? to.email.trim() : "" }),
     language: language === "am" ? ("am" as const) : ("en" as const),
   };
   if (mode === "me") {

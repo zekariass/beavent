@@ -13,12 +13,11 @@ import {
   checkEmail,
   classifyAuthProblem,
   clockText,
-  isPhone,
-  normalizePhone,
   useApp,
   useSecondsUntil,
   whenText,
 } from "@beavent/native";
+import { parsePhone } from "@beavent/i18n";
 import { radius, space } from "@beavent/ui";
 import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
@@ -71,13 +70,14 @@ export function ContactChange({ kind }: { kind: Kind }) {
       : hasEmail
         ? t("account.email.titleChange")
         : t("account.email.titleAdd");
-  const target = kind === "phone" ? normalizePhone(value) : value.trim().toLowerCase();
+  const typedPhone = kind === "phone" ? parsePhone(value) : null;
+  const target = typedPhone?.ok ? typedPhone.e164 : value.trim().toLowerCase();
   const usedUp = wrongCodes >= WRONG_CODES_ALLOWED;
 
   /** What is wrong with the typed value, before the API is asked. */
   function localError(): string | null {
     if (kind === "phone") {
-      if (!isPhone(target)) return t("account.phone.invalid");
+      if (!typedPhone?.ok) return t("account.phone.invalid");
       if (target === current) return t("account.phone.same");
       return null;
     }

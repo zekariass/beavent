@@ -7,8 +7,7 @@
 // refused, never silently cleaned up: the person is told, so a typo cannot become somebody else's number.
 
 export type PhoneCheck =
-  | { ok: true; e164: string }
-  | { ok: false; reason: "empty" | "characters" | "format" };
+  { ok: true; e164: string } | { ok: false; reason: "empty" | "characters" | "format" };
 
 /** What the person may type besides digits. */
 const SEPARATORS = /[\s().-]/g;
@@ -30,6 +29,8 @@ export function parsePhone(raw: string): PhoneCheck {
   let e164: string;
   if (compact.startsWith("+")) {
     e164 = compact;
+  } else if (digits.startsWith("00")) {
+    e164 = `+${digits.slice(2)}`; // "00" is the international call prefix, as the API reads it too
   } else if (/^0[79]\d{8}$/.test(digits)) {
     e164 = `+251${digits.slice(1)}`;
   } else if (ETHIOPIAN_MOBILE.test(digits)) {
