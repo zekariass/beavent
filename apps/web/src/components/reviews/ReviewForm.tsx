@@ -6,6 +6,7 @@ import type { Language } from "@beavent/i18n";
 import { STARS } from "@beavent/venue";
 import { StarIcon } from "@/components/reviews/Stars";
 import { changeEventReview, writeEventReview } from "@/lib/event-reviews-actions";
+import { reviewVendorBooking } from "@/lib/vendors/actions";
 import { changeReview, writeReview } from "@/lib/reviews-actions";
 import { translator } from "@/lib/i18n";
 
@@ -18,7 +19,8 @@ export function ReviewForm({
   language,
   appointmentId,
   eventId,
-  kind = eventId ? "event" : "visit",
+  vendorBookingId,
+  kind = vendorBookingId ? "vendor" : eventId ? "event" : "visit",
   reviewId,
   initialRating = 0,
   initialBody = "",
@@ -27,7 +29,9 @@ export function ReviewForm({
   language: Language;
   appointmentId?: string;
   eventId?: string;
-  kind?: "visit" | "event";
+  /** An event-service booking whose event day has passed (reviews the vendor). */
+  vendorBookingId?: string;
+  kind?: "visit" | "event" | "vendor";
   reviewId?: string;
   initialRating?: number;
   initialBody?: string;
@@ -45,6 +49,14 @@ export function ReviewForm({
     if (rating < 1) return setMessage(t("reviews.rate.pickStars"));
     setMessage(null);
     start(async () => {
+      if (kind === "vendor") {
+        const sent = await reviewVendorBooking(language, vendorBookingId ?? "", rating, body);
+        if (sent.ok) {
+          onDone?.();
+          router.refresh();
+        } else setMessage(t("eventServices.booking.review.error"));
+        return;
+      }
       const result =
         kind === "event"
           ? reviewId

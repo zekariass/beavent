@@ -5,6 +5,7 @@ import { teamInvitationsEn } from "./team-invitations.en.ts";
 import { vendorsBusinessEn } from "./vendors-business.en.ts";
 import { consoleAccessEn } from "./console-access.en.ts";
 import { vendorsConsumerEn } from "./vendors-consumer.en.ts";
+import { vendorsWebEn } from "./vendors-web.en.ts";
 import { problemsEn } from "./problems.en.ts";
 import { consoleGapsEn } from "./console-gaps.en.ts";
 import { adminConsoleEn } from "./admin-console.en.ts";
@@ -3943,6 +3944,7 @@ export const en = {
   ...vendorsBusinessEn,
   ...consoleAccessEn,
   ...vendorsConsumerEn,
+  ...vendorsWebEn,
   ...sitePagesEn,
   ...privacyEn,
   ...teamInvitationsEn,
