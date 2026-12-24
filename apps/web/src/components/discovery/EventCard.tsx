@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Language } from "@beavent/i18n";
 import { eventStartText, pick, resultHref, resultPrice, type SearchItem } from "@beavent/venue";
 import { PlaceImage } from "@/components/discovery/PlaceImage";
+import { searchTitle } from "@/lib/event-text";
 import { translator } from "@/lib/i18n";
 
 /**
@@ -18,6 +19,7 @@ export function EventCard({
   onBand?: boolean;
 }) {
   const t = translator(language);
+  const title = searchTitle(item, language);
   const when =
     item.nextStartsAt && item.timezone
       ? eventStartText(item.nextStartsAt, item.timezone, language)
@@ -47,7 +49,7 @@ export function EventCard({
           <PlaceImage
             url={item.imageUrl}
             variants={item.imageVariants}
-            name={item.title}
+            name={title}
             size="w960"
             className="aspect-video w-full rounded-lg"
           />
@@ -60,7 +62,7 @@ export function EventCard({
         </span>
         <span className="flex flex-col gap-1">
           <span className={`bv-type-title2 line-clamp-2 group-hover:underline ${main}`}>
-            {item.title}
+            {title}
           </span>
           {when ? <span className={`bv-type-caption ${quiet}`}>{when}</span> : null}
           {where ? <span className={`bv-type-caption ${quiet}`}>{where}</span> : null}

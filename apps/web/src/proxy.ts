@@ -1,10 +1,11 @@
-import { isLanguage, negotiateLanguage } from "@beavent/i18n";
+import { isLanguage } from "@beavent/i18n";
 import { NextRequest, NextResponse } from "next/server";
 import { OPS_INTERNAL, adminBase } from "@/lib/admin-path";
 import { CSP_REPORT_ONLY_HEADER, CSP_REPORT_PATH, createNonce, scriptPolicy } from "@/lib/csp";
 import { embedColorMode, embedFramePolicy, embedLanguage, embedOwnerOf } from "@/lib/embed";
 import { DENY_ALL, loadEmbedSettings } from "@/lib/embed-settings";
 import { EMBED_PREFIX } from "@/lib/security-headers";
+import { isSiteLanguage, negotiateSiteLanguage } from "@/lib/site-languages";
 
 const API_URL =
   process.env.BEAVENT_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
@@ -128,7 +129,7 @@ async function admin(request: NextRequest, base: string) {
  * One proxy for the whole web platform:
  * 1. The internal admin route does not exist for visitors (404).
  * 2. `/<ADMIN_PATH>/…` is the admin console (see `lib/admin-path.ts`).
- * 3. Everything else lives under a language prefix (/am, /en, /om): requests without one are redirected to the
+ * 3. Everything else lives under a language prefix (/am, /en; Oromo is not served until it is translated): requests without one are redirected to the
  *    remembered choice or the browser's languages (Amharic by default); business-console sessions are kept alive.
  */
 async function route(request: NextRequest) {
@@ -141,13 +142,15 @@ async function route(request: NextRequest) {
   if (base && (pathname === base || pathname.startsWith(`${base}/`))) return admin(request, base);
 
   const first = pathname.split("/")[1];
-  if (!isLanguage(first)) {
+  if (!isSiteLanguage(first)) {
     const remembered = request.cookies.get("bv_lang")?.value;
-    const language = isLanguage(remembered)
+    const language = isSiteLanguage(remembered)
       ? remembered
-      : negotiateLanguage(request.headers.get("accept-language"));
+      : negotiateSiteLanguage(request.headers.get("accept-language"));
+    // A language the site knows but does not serve yet (Oromo) loses its prefix: the same page, in a served language.
+    const rest = isLanguage(first) ? pathname.slice(first.length + 1) : pathname;
     return NextResponse.redirect(
-      new URL(`/${language}${pathname === "/" ? "" : pathname}${search}`, request.url),
+      new URL(`/${language}${rest === "/" ? "" : rest}${search}`, request.url),
     );
   }
 

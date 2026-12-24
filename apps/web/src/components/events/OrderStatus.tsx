@@ -45,12 +45,15 @@ export function OrderStatus({
   mode,
   outcome,
   signedIn,
+  eventCancelled = false,
 }: {
   language: Language;
   initial: EventOrder;
   mode: OrderMode;
   outcome: "success" | "cancel" | "error" | "pay-error" | "pending";
   signedIn: boolean;
+  /** The event was cancelled since the order was placed: the page says so instead of "you're going". */
+  eventCancelled?: boolean;
 }) {
   const t = useMemo(() => createTranslator(language), [language]);
   const online = useOnline();
@@ -158,39 +161,46 @@ export function OrderStatus({
   const status = order.status;
   const payment = order.payment;
   const fmt = (minor: number) => price(minor, order.currency, language);
-  const confirmed = status === "CONFIRMED" || status === "COMPLETED";
-  const expired = status === "EXPIRED" || status === "CANCELLED";
+  // The event was cancelled after the order was placed: the order is no longer "going", whatever its own status says.
+  const voided =
+    eventCancelled && (status === "CONFIRMED" || status === "COMPLETED" || status === "CANCELLED");
+  const confirmed = !voided && (status === "CONFIRMED" || status === "COMPLETED");
+  const expired = voided || status === "EXPIRED" || status === "CANCELLED";
   const failed = payment?.state === "FAILED" || (outcome === "error" && pending);
-  const heading = confirmed
-    ? t("events.order.title.CONFIRMED")
-    : status === "EXPIRED"
-      ? t("events.order.title.EXPIRED")
-      : status === "CANCELLED"
-        ? t("events.order.title.CANCELLED")
-        : asking
-          ? t("events.order.title.checking")
-          : failed
-            ? t("events.order.title.failed")
-            : gaveUp
-              ? t("events.order.title.stillWaiting")
-              : outcome === "cancel"
-                ? t("events.order.title.cancelledPayment")
-                : t("events.order.title.PENDING_PAYMENT");
-  const body = confirmed
-    ? t("events.order.body.CONFIRMED")
-    : status === "EXPIRED"
-      ? t("events.order.body.EXPIRED")
-      : status === "CANCELLED"
-        ? t("events.order.body.CANCELLED")
-        : asking
-          ? t("events.order.body.checking")
-          : failed
-            ? t("events.order.body.failed")
-            : gaveUp
-              ? t("events.order.body.stillWaiting")
-              : outcome === "cancel"
-                ? t("events.order.body.cancelledPayment")
-                : t("events.order.body.PENDING_PAYMENT");
+  const heading = voided
+    ? t("web.order.voided.title")
+    : confirmed
+      ? t("events.order.title.CONFIRMED")
+      : status === "EXPIRED"
+        ? t("events.order.title.EXPIRED")
+        : status === "CANCELLED"
+          ? t("events.order.title.CANCELLED")
+          : asking
+            ? t("events.order.title.checking")
+            : failed
+              ? t("events.order.title.failed")
+              : gaveUp
+                ? t("events.order.title.stillWaiting")
+                : outcome === "cancel"
+                  ? t("events.order.title.cancelledPayment")
+                  : t("events.order.title.PENDING_PAYMENT");
+  const body = voided
+    ? t("web.order.voided.body")
+    : confirmed
+      ? t("events.order.body.CONFIRMED")
+      : status === "EXPIRED"
+        ? t("events.order.body.EXPIRED")
+        : status === "CANCELLED"
+          ? t("events.order.body.CANCELLED")
+          : asking
+            ? t("events.order.body.checking")
+            : failed
+              ? t("events.order.body.failed")
+              : gaveUp
+                ? t("events.order.body.stillWaiting")
+                : outcome === "cancel"
+                  ? t("events.order.body.cancelledPayment")
+                  : t("events.order.body.PENDING_PAYMENT");
 
   const event = order.event;
   const eventHref = event ? `/${language}/e/${event.organizerSlug}/${event.eventSlug}` : null;
@@ -398,6 +408,10 @@ export function OrderStatus({
                 {t("events.order.seeEvent")}
               </Link>
             </>
+          ) : voided ? (
+            <Link href={eventHref} className={`${secondaryClass} self-start`}>
+              {t("events.order.seeEvent")}
+            </Link>
           ) : (
             <Link href={eventHref} className={`${primaryClass} self-start`}>
               {t("events.order.chooseAgain")}

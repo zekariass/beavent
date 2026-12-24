@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { PhoneSignIn } from "@/components/customer/PhoneSignIn";
+import { EventStateBanner } from "@/components/events/EventStateBanner";
 import { OrderStatus } from "@/components/events/OrderStatus";
+import { PostponedChoice } from "@/components/events/PostponedChoice";
 import { SiteHeader } from "@/components/SiteHeader";
 import { customerApi } from "@/lib/customer/session";
+import { holderEventState } from "@/lib/events/holder-state";
 import { guestKeyOf } from "@/lib/events/orders";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { publicApi } from "@/lib/customer/session";
@@ -49,10 +52,40 @@ export default async function OrderPage({
     else if (response.status !== 404) throw new Error(`order: ${response.status}`);
   }
 
+  // The event may have been cancelled or postponed since the order was placed: the holder is told here (frames EV3, EV4).
+  const order = found?.order;
+  const standing =
+    order?.event && ["CONFIRMED", "COMPLETED", "CANCELLED"].includes(order.status)
+      ? await holderEventState(order.event.organizerSlug, order.event.eventSlug)
+      : null;
+  const paid = (order?.totalMinor ?? 0) > 0;
+  const refunded =
+    order?.paymentStatus === "REFUNDED" || order?.paymentStatus === "PARTIALLY_REFUNDED";
+
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path={`/tickets/order/${orderId}`} />
       <main className="bv-column flex flex-1 flex-col gap-6 py-8">
+        {found && order?.event && standing && standing.state !== "open" ? (
+          <EventStateBanner
+            language={language}
+            state={standing.state}
+            timezone={order.event.timezone}
+            newStartsAt={standing.newStartsAt}
+            paid={paid}
+          >
+            {standing.state === "postponed" &&
+            standing.refundOpen &&
+            paid &&
+            !refunded &&
+            order.status !== "CANCELLED" ? (
+              <PostponedChoice language={language} mode={found.mode} orderId={order.id} />
+            ) : null}
+          </EventStateBanner>
+        ) : null}
+        {found && paid && refunded && standing && standing.state !== "open" ? (
+          <p className="bv-type-body text-fg-muted">{t("web.order.refunded")}</p>
+        ) : null}
         {found ? (
           <OrderStatus
             language={language}
@@ -60,6 +93,7 @@ export default async function OrderPage({
             mode={found.mode}
             outcome={outcome}
             signedIn={signedIn}
+            eventCancelled={standing?.state === "cancelled"}
           />
         ) : (
           <section className="flex flex-col gap-3">

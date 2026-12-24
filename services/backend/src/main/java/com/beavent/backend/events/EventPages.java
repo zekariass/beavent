@@ -38,6 +38,7 @@ public interface EventPages {
      * @param onlineProvider where an online or hybrid event is held ({@code ZOOM} …); the link is not public
      * @param rating the average of the event's published reviews (two decimals); absent when it has none (plan 8.3)
      * @param ratingCount how many published reviews there are; absent when none
+     * @param postponement set when the page's date was moved (the status stays {@code PUBLISHED}); absent otherwise
      */
     record PublicEvent(
             UUID id,
@@ -65,7 +66,17 @@ public interface EventPages {
             Instant publishedAt,
             PublicClass classInfo,
             Double rating,
-            Integer ratingCount) {}
+            Integer ratingCount,
+            Postponement postponement) {}
+
+    /**
+     * A date that was moved: where it was, and until when a holder who cannot come may ask for the money back. Both
+     * are about the date the page shows ({@code schedule}), which already carries the new time.
+     *
+     * @param from when the date was first planned
+     * @param refundWindowEndsAt the end of the time to ask for the money back; absent when the organizer gave none
+     */
+    record Postponement(Instant from, Instant refundWindowEndsAt) {}
 
     /**
      * One date of a class: who teaches it and in which room.

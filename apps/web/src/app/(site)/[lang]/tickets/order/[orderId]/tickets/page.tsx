@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { TicketList, splitTickets } from "@/components/events/TicketList";
-import { primaryClass, secondaryClass } from "@/components/events/ui";
+import { primaryClass, secondaryClass } from "@/components/events/classes";
 import { SiteHeader } from "@/components/SiteHeader";
 import { publicApi } from "@/lib/customer/session";
 import { guestKeyOf } from "@/lib/events/orders";

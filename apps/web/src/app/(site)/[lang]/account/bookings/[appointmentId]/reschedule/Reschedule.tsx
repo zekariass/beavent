@@ -40,12 +40,16 @@ export function Reschedule({
   const [loaded, setLoaded] = useState<{
     key: string;
     slots: Schemas["AvailabilitySlot"][];
+    /** The last date that can be booked online (the strictest of the chosen services). */
+    until: string;
   } | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const question = `${key}|${weekStart}|${attempt}`;
   const slots = loaded?.key === question ? loaded.slots : null;
+  const until = loaded?.until;
+  const laterWeekOut = until !== undefined && addDays(weekStart, 7) > until;
 
   useEffect(() => {
     let cancelled = false;
@@ -56,7 +60,8 @@ export function Reschedule({
       addDays(weekStart, 6),
     )
       .then((r) => {
-        if (!cancelled && r.ok) setLoaded({ key: question, slots: r.slots });
+        if (!cancelled && r.ok)
+          setLoaded({ key: question, slots: r.slots, until: r.bookableUntil });
       })
       .catch(() => undefined);
     return () => {
@@ -69,7 +74,14 @@ export function Reschedule({
   const withTimes = new Set(offered.map((s) => localDateOf(s.start, zone)));
   const day = pickedDay ?? [...withTimes].sort()[0] ?? weekStart;
   const daySlots = offered.filter((s) => localDateOf(s.start, zone) === day);
-  const current = `${formatDualDate(appointment.start, prefs, { weekday: true }).primary} · ${formatDualTime(appointment.start, prefs).primary}`;
+  // A time is shown in both calendars and both clocks (DD7): the reader's first, then the other.
+  const both = (instant: string) => {
+    const d = formatDualDate(instant, prefs, { weekday: true });
+    const c = formatDualTime(instant, prefs);
+    return { primary: `${d.primary} · ${c.primary}`, secondary: `${d.secondary} · ${c.secondary}` };
+  };
+  const current = both(appointment.start);
+  const chosenText = chosen ? both(chosen) : null;
 
   return (
     <main className="bv-column max-w-4xl flex flex-1 flex-col gap-5 py-6">
@@ -80,23 +92,29 @@ export function Reschedule({
         ‹ {t("appointment.title")}
       </Link>
       <h1 className="bv-display-m">{t("appointment.reschedule")}</h1>
-      <p className="bv-type-body text-fg-muted">{t("appointment.currently", { time: current })}</p>
+      <div className="flex flex-col gap-0.5">
+        <p className="bv-type-body text-fg-muted">
+          {t("appointment.currently", { time: current.primary })}
+        </p>
+        <p className="bv-type-caption text-fg-muted">{current.secondary}</p>
+      </div>
       {error ? (
         <p role="alert" className="bv-type-body rounded-lg bg-danger-subtle px-4 py-3 text-fg">
           {error}
         </p>
       ) : null}
-      {chosen ? (
+      {chosen && chosenText ? (
         <section
           role="dialog"
           aria-labelledby="move-title"
           className="flex flex-col gap-3 rounded-lg border border-border p-4"
         >
-          <h2 id="move-title" className="bv-type-title2 text-fg">
-            {t("appointment.moveTo", {
-              time: `${formatDualDate(chosen, prefs, { weekday: true }).primary} · ${formatDualTime(chosen, prefs).primary}`,
-            })}
-          </h2>
+          <div className="flex flex-col gap-0.5">
+            <h2 id="move-title" className="bv-type-title2 text-fg">
+              {t("appointment.moveTo", { time: chosenText.primary })}
+            </h2>
+            <p className="bv-type-caption text-fg-muted">{chosenText.secondary}</p>
+          </div>
           <p className="bv-type-body text-fg-muted">{t("appointment.pricesKept")}</p>
           <div className="flex flex-wrap gap-3">
             <button
@@ -139,6 +157,7 @@ export function Reschedule({
         <button
           type="button"
           className={quiet}
+          disabled={laterWeekOut}
           onClick={() => {
             setWeekStart(addDays(weekStart, 7));
             setDay(null);
@@ -149,6 +168,7 @@ export function Reschedule({
       </div>
       <DayStrip
         from={weekStart}
+        until={until}
         selected={day}
         language={language}
         withTimes={slots ? withTimes : null}

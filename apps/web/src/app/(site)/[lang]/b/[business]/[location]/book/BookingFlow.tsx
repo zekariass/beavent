@@ -117,11 +117,15 @@ export function BookingFlow({
   const [loaded, setLoaded] = useState<{
     key: string;
     slots: Schemas["AvailabilitySlot"][];
+    /** The last date that can be booked online (the strictest of the chosen services). */
+    until: string;
   } | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const choiceKey = JSON.stringify(choices);
   const question = `${choiceKey}|${weekStart}|${refresh}`;
   const slots = loaded?.key === question ? loaded.slots : null;
+  const until = loaded?.until;
+  const laterWeekOut = until !== undefined && addDays(weekStart, 7) > until;
   // The time-zone note appears only when the device's zone differs (known only in the browser).
   const otherZone = useSyncExternalStore(
     () => () => {},
@@ -140,7 +144,7 @@ export function BookingFlow({
     )
       .then((r) => {
         if (cancelled) return;
-        if (r.ok) setLoaded({ key: question, slots: r.slots });
+        if (r.ok) setLoaded({ key: question, slots: r.slots, until: r.bookableUntil });
         else setError(t("booking.error"));
       })
       .catch(() => !cancelled && setError(t("booking.error")));
@@ -524,6 +528,7 @@ export function BookingFlow({
                 <button
                   type="button"
                   className={`${secondaryButton} border-0 px-2`}
+                  disabled={laterWeekOut}
                   onClick={() => {
                     setWeekStart(addDays(weekStart, 7));
                     setDay(null);
@@ -535,6 +540,7 @@ export function BookingFlow({
               </div>
               <DayStrip
                 from={weekStart}
+                until={until}
                 selected={day}
                 language={language}
                 withTimes={slots ? daysWithTimes : null}
@@ -579,6 +585,7 @@ export function BookingFlow({
                     <button
                       type="button"
                       className={secondaryButton}
+                      disabled={laterWeekOut}
                       onClick={() => {
                         setWeekStart(addDays(weekStart, 7));
                         setDay(null);

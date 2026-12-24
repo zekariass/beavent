@@ -113,12 +113,16 @@ export function EmbedBooking({
   const [loaded, setLoaded] = useState<{
     key: string;
     slots: Schemas["AvailabilitySlot"][];
+    /** The last date that can be booked online (the strictest of the chosen services). */
+    until: string;
   } | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const [timesFailed, setTimesFailed] = useState<string | null>(null);
   const choiceKey = JSON.stringify(choices);
   const question = `${choiceKey}|${weekStart}|${refresh}`;
   const slots = loaded?.key === question ? loaded.slots : null;
+  const until = loaded?.until;
+  const laterWeekOut = until !== undefined && addDays(weekStart, 7) > until;
 
   useEffect(() => {
     if (step !== "time") return;
@@ -133,7 +137,7 @@ export function EmbedBooking({
         if (cancelled) return;
         if (r.ok) {
           setTimesFailed(null);
-          setLoaded({ key: question, slots: r.slots });
+          setLoaded({ key: question, slots: r.slots, until: r.bookableUntil });
         } else setTimesFailed(question);
       })
       .catch(() => !cancelled && setTimesFailed(question));
@@ -534,6 +538,7 @@ export function EmbedBooking({
             <button
               type="button"
               className={`${secondaryButton} border-0 px-2`}
+              disabled={laterWeekOut}
               onClick={() => {
                 setWeekStart(addDays(weekStart, 7));
                 setDay(null);
@@ -545,6 +550,7 @@ export function EmbedBooking({
           </div>
           <DayStrip
             from={weekStart}
+            until={until}
             selected={day}
             language={language}
             withTimes={slots ? daysWithTimes : null}
@@ -599,6 +605,7 @@ export function EmbedBooking({
                 <button
                   type="button"
                   className={secondaryButton}
+                  disabled={laterWeekOut}
                   onClick={() => {
                     setWeekStart(addDays(weekStart, 7));
                     setDay(null);

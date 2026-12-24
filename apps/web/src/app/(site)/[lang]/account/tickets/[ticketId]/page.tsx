@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { PhoneSignIn } from "@/components/customer/PhoneSignIn";
 import { TicketScreen } from "@/components/events/TicketScreen";
-import { primaryClass } from "@/components/events/ui";
+import { primaryClass } from "@/components/events/classes";
 import { SiteHeader } from "@/components/SiteHeader";
 import { customerApi } from "@/lib/customer/session";
 import { routeLanguage, translator } from "@/lib/i18n";
