@@ -4,6 +4,7 @@ import { minorFromInput } from "@beavent/money";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { portalApi, problemMessage } from "@/lib/business/session";
+import { routeLanguage, translator } from "@/lib/i18n";
 
 export interface FormState {
   error?: string;
@@ -138,4 +139,46 @@ export async function saveStaffPrices(
   if (!data) return { error: problemMessage(error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/services/${serviceId}`);
   return { done: "✓" };
+}
+
+/** Renames a section (its name in each language), keeping its place in the menu. */
+export async function renameSection(
+  language: string,
+  orgId: string,
+  groupId: string,
+  sortOrder: number,
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const t = translator(routeLanguage(language));
+  const name: Record<string, string> = {};
+  for (const lang of ["en", "am"] as const) {
+    const value = String(form.get(`name_${lang}`) ?? "").trim();
+    if (value) name[lang] = value;
+  }
+  if (Object.keys(name).length === 0) return { error: t("catalogue.groups.needName") };
+  const { data, error } = await (
+    await portalApi(language)
+  ).PUT("/v1/orgs/{orgId}/service-groups/{groupId}", {
+    params: { path: { orgId, groupId } },
+    body: { name, sortOrder },
+  });
+  if (!data) return { error: problemMessage(error, language, t("catalogue.groups.error")) };
+  revalidatePath(`/${language}/business/o/${orgId}/services`);
+  return { done: t("catalogue.common.saved") };
+}
+
+/** Deletes a section (the API refuses one that still holds services). */
+export async function deleteSection(
+  language: string,
+  orgId: string,
+  groupId: string,
+): Promise<FormState> {
+  const t = translator(routeLanguage(language));
+  const { response, error } = await (
+    await portalApi(language)
+  ).DELETE("/v1/orgs/{orgId}/service-groups/{groupId}", { params: { path: { orgId, groupId } } });
+  if (!response.ok) return { error: problemMessage(error, language, t("catalogue.groups.error")) };
+  revalidatePath(`/${language}/business/o/${orgId}/services`);
+  return { done: t("catalogue.groups.deleted") };
 }

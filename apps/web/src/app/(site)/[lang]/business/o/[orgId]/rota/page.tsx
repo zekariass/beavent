@@ -69,6 +69,14 @@ export default async function RotaPage({
   return (
     <>
       <PageHeader title={t("portal.rota.title")} subtitle={t("portal.rota.intro")} />
+      <nav className="flex flex-wrap gap-x-6">
+        <Link href={`/${language}/business/o/${orgId}/rota/time-off`} className={textButtonClass}>
+          {t("catalogue.timeOff.link")}
+        </Link>
+        <Link href={`/${language}/business/o/${orgId}/rota/shifts`} className={textButtonClass}>
+          {t("catalogue.shifts.link")}
+        </Link>
+      </nav>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`${base}?week=${iso(new Date(start.getTime() - 7 * 86_400_000))}`}

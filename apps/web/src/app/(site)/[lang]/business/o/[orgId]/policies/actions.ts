@@ -3,6 +3,7 @@
 import { minorFromInput } from "@beavent/money";
 import { revalidatePath } from "next/cache";
 import { portalApi, problemMessage } from "@/lib/business/session";
+import { routeLanguage, translator } from "@/lib/i18n";
 
 export interface FormState {
   error?: string;
@@ -43,4 +44,23 @@ export async function savePolicy(
   if (!data) return { error: problemMessage(error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/policies`);
   return { done: "✓" };
+}
+
+/** Deletes a rule that applies to one location or service (the organization's own rules are not deleted). */
+export async function deletePolicy(
+  language: string,
+  orgId: string,
+  policyId: string,
+): Promise<FormState> {
+  const t = translator(routeLanguage(language));
+  const { response, error } = await (
+    await portalApi(language)
+  ).DELETE("/v1/orgs/{orgId}/booking-policies/{policyId}", {
+    params: { path: { orgId, policyId } },
+  });
+  if (!response.ok) {
+    return { error: problemMessage(error, language, t("catalogue.policies.error")) };
+  }
+  revalidatePath(`/${language}/business/o/${orgId}/policies`);
+  return { done: t("catalogue.policies.deleted") };
 }
