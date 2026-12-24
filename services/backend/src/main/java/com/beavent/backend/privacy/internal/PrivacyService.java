@@ -137,8 +137,8 @@ public class PrivacyService implements PrivacyRequests, PrivacySweeps {
                 next,
                 open == null ? null : deletionView(open),
                 blockers,
-                (int) properties.deletionGracePeriod().toDays(),
-                (int) properties.exportRetention().toDays());
+                days(properties.deletionGracePeriod()),
+                days(properties.exportRetention()));
     }
 
     /** Downloads asked for within the window, oldest first. */
@@ -296,7 +296,7 @@ public class PrivacyService implements PrivacyRequests, PrivacySweeps {
                 notices.toPerson(
                         userId,
                         SecurityNotices.Kind.DELETION_SCHEDULED,
-                        Map.of("days", properties.deletionGracePeriod().toDays()));
+                        Map.of("days", days(properties.deletionGracePeriod())));
                 return deletionView(row);
             });
         } catch (DuplicateKeyException e) {
@@ -427,7 +427,7 @@ public class PrivacyService implements PrivacyRequests, PrivacySweeps {
                     notices.toPerson(
                             claimed.getUserId(),
                             SecurityNotices.Kind.DATA_EXPORT_READY,
-                            Map.of("days", properties.exportRetention().toDays()));
+                            Map.of("days", days(properties.exportRetention())));
                 });
                 ready++;
             } catch (RuntimeException e) {
@@ -615,6 +615,12 @@ public class PrivacyService implements PrivacyRequests, PrivacySweeps {
                 .where(USERS.ID.eq(userId), USERS.STATUS.ne("CLOSED"))
                 .forUpdate()
                 .fetchOne(USERS.ID);
+    }
+
+    /** Whole days for people to read, rounded up and at least one (a setting shorter than a day is for testing). */
+    static int days(java.time.Duration d) {
+        long whole = d.toDays();
+        return (int) Math.max(1, d.minusDays(whole).isZero() ? whole : whole + 1);
     }
 
     private DataSubjectRequestsRecord openErasure(UUID userId, boolean lock) {

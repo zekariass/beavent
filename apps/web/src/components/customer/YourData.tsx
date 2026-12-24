@@ -354,9 +354,9 @@ export function YourData({ language, initial }: { language: Language; initial: P
           <div
             role="group"
             aria-labelledby="your-data-confirm"
-            className="flex flex-col gap-3 rounded-lg bg-danger-subtle p-4"
+            className="flex max-w-prose flex-col gap-3 rounded-lg bg-danger-subtle p-4"
           >
-            <p id="your-data-confirm" className="bv-type-headline text-fg">
+            <p id="your-data-confirm" className="bv-type-body-strong text-fg">
               {t("yourData.delete.confirmTitle")}
             </p>
             <p className="bv-type-body text-fg">
@@ -412,8 +412,8 @@ function Blockers({
   const t = translator(language);
   const lines = blockerLines(blockers, t);
   return (
-    <div className="flex flex-col gap-2 rounded-lg bg-warning-subtle p-4">
-      {title ? <p className="bv-type-headline text-fg">{title}</p> : null}
+    <div className="flex max-w-prose flex-col gap-2 rounded-lg bg-warning-subtle p-4">
+      {title ? <p className="bv-type-body-strong text-fg">{title}</p> : null}
       <p className="bv-type-body text-fg">{t("yourData.delete.blockedBody")}</p>
       <ul className="flex list-disc flex-col gap-1 ps-5">
         {lines.map((line, i) => (
@@ -484,7 +484,7 @@ function CodeStep({
           if (!ok) setProblem(t("yourData.code.wrong"));
         });
       }}
-      className="flex flex-col gap-3 rounded-lg bg-surface p-4"
+      className="flex max-w-prose flex-col gap-3 rounded-lg bg-surface p-4"
     >
       <p className="bv-type-body text-fg">{why}</p>
       {sent ? (
