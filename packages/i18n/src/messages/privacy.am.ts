@@ -1,0 +1,128 @@
+import type { Catalogue } from "./en.ts";
+
+// Amharic for "Your data" (B6) and the admin console's privacy requests. Copy to be reviewed by a native-speaking
+// editor (and, for what is kept after deletion, by a lawyer).
+export const privacyAm: Catalogue = {
+  "yourData.title": "የእርስዎ መረጃ",
+  "yourData.row": "የእርስዎ መረጃ",
+  "yourData.row.subtitle": "መረጃዎን ያውርዱ፣ መለያዎን ለጊዜው ያቁሙ ወይም ይሰርዙ",
+  "yourData.row.web": "መረጃዎን ያውርዱ፣ መለያዎን ለጊዜው ያቁሙ ወይም ይሰርዙ። ድረ ገጹን ይከፍታል።",
+  "yourData.intro": "ቢቨንት ስለ እርስዎ የያዘውን መረጃ ቅጂ ያውርዱ፣ መለያዎን ለጊዜው ያቁሙ ወይም ይሰርዙት።",
+  "yourData.signedOut": "መረጃዎን ለማውረድ፣ መለያዎን ለማቆም ወይም ለመሰረዝ ይግቡ።",
+  "yourData.error": "ይህን ገጽ መጫን አልቻልንም።",
+  "yourData.offline": "ከኢንተርኔት ጋር አልተገናኙም። ይህን ለማየት እና ለመቀየር ይገናኙ።",
+
+  "yourData.export.title": "መረጃዎን ያውርዱ",
+  "yourData.export.body":
+    "መገለጫዎን፣ ቀጠሮዎችዎን፣ ትኬቶችዎን፣ ክፍያዎችዎን እና ተመላሽ ገንዘቦችዎን፣ ግምገማዎችዎን፣ ያስቀመጧቸውን ቦታዎች እና መልዕክቶችዎን የያዘ አንድ ፋይል። ጥቂት ደቂቃዎች ይወስዳል፤ ሲዘጋጅ እናሳውቅዎታለን።",
+  "yourData.export.ask": "ቅጂ ይጠይቁ",
+  "yourData.export.askAgain": "አዲስ ቅጂ ይጠይቁ",
+  "yourData.export.queued": "ፋይልዎን እያዘጋጀን ነው። ሲዘጋጅ እናሳውቅዎታለን።",
+  "yourData.export.ready": "ፋይልዎ ዝግጁ ነው። እስከ {date} ድረስ ማውረድ ይችላሉ።",
+  "yourData.export.download": "አውርድ",
+  "yourData.export.downloadHint": "የሚነበብ ገጽ እና ሌሎች መተግበሪያዎች ሊጠቀሙበት የሚችሉ ፋይል የያዘ የZIP ፋይል።",
+  "yourData.export.started": "ማውረዱ ተጀምሯል።",
+  "yourData.export.failed": "ፋይልዎን ማዘጋጀት አልቻልንም። ቡድናችን ተነግሮታል፤ እንደገና ይሞክራል።",
+  "yourData.export.expired": "የመጨረሻው ፋይልዎ ጊዜው አልፏል። ከፈለጉ አዲስ ቅጂ ይጠይቁ።",
+  "yourData.export.limit": "አዲስ ቅጂ ከ{date} ጀምሮ መጠየቅ ይችላሉ።",
+  "yourData.export.refresh": "እንደገና ይመልከቱ",
+  "yourData.export.notReady": "ይህ ፋይል ገና ዝግጁ አይደለም።",
+  "yourData.export.stepUpWhy": "መረጃዎ ደህንነቱ እንዲጠበቅ ከማውረድዎ በፊት ኮድ እንልክልዎታለን።",
+  "yourData.export.error": "አልተሳካም። እባክዎ እንደገና ይሞክሩ።",
+
+  "yourData.pause.title": "መለያዎን ለጊዜው ያቁሙ",
+  "yourData.pause.body":
+    "ስምዎ በግምገማዎችዎ ላይ ይደበቃል፤ የማስታወቂያ መልዕክቶችም ይቆማሉ። ስለ ቀጠሮዎችዎ እና ትኬቶችዎ የሚላኩ መልዕክቶች ግን ይደርሱዎታል፤ ማስያዝም ይችላሉ።",
+  "yourData.pause.action": "መለያውን አቁም",
+  "yourData.pause.on": "መለያዎ ከ{date} ጀምሮ ቆሟል።",
+  "yourData.pause.resume": "ቀጥል",
+  "yourData.pause.byDeletion": "መለያዎን እንዲሰረዝ ሲጠይቁ ቆሟል። እስከዚያው መልሰው ማስቀጠል ይችላሉ።",
+  "yourData.pause.error": "አልተሳካም። እባክዎ እንደገና ይሞክሩ።",
+
+  "yourData.delete.title": "መለያዎን ይሰርዙ",
+  "yourData.delete.body":
+    "ሀሳብዎን መቀየር እንዲችሉ ከመሰረዛችን በፊት {days, plural, one {# ቀን} other {# ቀናት}} እንጠብቃለን። ከዚያ ስምዎን፣ ስልክ ቁጥርዎን፣ ኢሜይልዎን፣ ያስቀመጧቸውን ቦታዎች፣ የሚከተሏቸውን እና መልዕክቶችዎን እናጠፋለን፤ ከሁሉም መሣሪያዎችም እናስወጣዎታለን።",
+  "yourData.delete.keeps":
+    "ሕጉ ስለሚያስገድደን የክፍያ፣ የተመላሽ ገንዘብ፣ የደረሰኝ እና የግብር መዝገቦችን እንዲሁም ያለፉ ቀጠሮዎችዎን እና ትኬቶችዎን ያለ ስምዎ እናስቀምጣለን። ግምገማዎችዎ ያለ ስምዎ ይቆያሉ። አንድ ንግድ ስለ እርስዎ የራሱን የደንበኛ መዝገብ ሊያስቀምጥ ይችላል፤ እንዲጠፋ ከፈለጉ ንግዱን ይጠይቁ።",
+  "yourData.delete.action": "መለያዬን ሰርዝ",
+  "yourData.delete.confirmTitle": "መለያዎን ይሰርዙ?",
+  "yourData.delete.confirmBody":
+    "መለያዎ ከ{days, plural, one {# ቀን} other {# ቀናት}} በኋላ ይሰረዛል። እስከዚያው ቆሞ ይቆያል። ገብተው «መለያዬን አቆይ» የሚለውን በመምረጥ ማቆየት ይችላሉ።",
+  "yourData.delete.confirm": "መለያዬን ሰርዝ",
+  "yourData.delete.notNow": "አሁን አይደለም",
+  "yourData.delete.stepUpWhy": "መለያውን መሰረዝ የሚችሉት እርስዎ ብቻ እንዲሆኑ አዲስ ኮድ ያስፈልጋል።",
+  "yourData.delete.blockedTitle": "መለያዎን ገና መሰረዝ አይችሉም",
+  "yourData.delete.blockedBody": "መጀመሪያ እነዚህን ያጠናቅቁ ወይም ይሰርዙ፦",
+  "yourData.delete.scheduled": "መለያዎ በ{date} ይሰረዛል። እስከዚያው ቆሞ ይቆያል።",
+  "yourData.delete.keep": "መለያዬን አቆይ",
+  "yourData.delete.cancelled": "መለያዎን አቆይተዋል። እንዳለ ይቆያል።",
+  "yourData.delete.postponed": "ገና ያልተጠናቀቀ ነገር ስላለ መለያዎን መሰረዝ አልቻልንም። በ{date} እንደገና እንመለከታለን።",
+  "yourData.delete.inProgress": "መለያዎ እየተሰረዘ ነው። በቅርቡ ይወጣሉ።",
+  "yourData.delete.error": "አልተሳካም። እባክዎ እንደገና ይሞክሩ።",
+
+  "yourData.blocker.UPCOMING_BOOKING":
+    "{count, plural, one {አንድ መጪ ቀጠሮ} other {# መጪ ቀጠሮዎች}}። መጀመሪያ ይሂዱ ወይም ይሰርዙ።",
+  "yourData.blocker.UPCOMING_TICKET":
+    "ገና ላልተካሄደ ዝግጅት {count, plural, one {አንድ ትኬት} other {# ትኬቶች}}።",
+  "yourData.blocker.UNSETTLED_REFUND":
+    "ገና በሂደት ላይ ያለ {count, plural, one {አንድ ተመላሽ ገንዘብ} other {# ተመላሽ ገንዘቦች}}።",
+  "yourData.blocker.OPEN_VENDOR_BOOKING":
+    "ገና ያልተጠናቀቀ {count, plural, one {አንድ የአገልግሎት ሰጪ ቦታ ማስያዝ} other {# የአገልግሎት ሰጪ ቦታ ማስያዣዎች}}።",
+  "yourData.blocker.GIFT_CARD_BALANCE":
+    "ገንዘብ የቀረበት {count, plural, one {አንድ የስጦታ ካርድ} other {# የስጦታ ካርዶች}}። መጀመሪያ ይጠቀሙበት።",
+  "yourData.blocker.ACCOUNT_CREDIT":
+    "{count, plural, one {በአንድ ንግድ} other {በ# ንግዶች}} ዘንድ የቀረ ሂሳብ። መጀመሪያ ይጠቀሙበት።",
+  "yourData.blocker.SOLE_OWNER": "የ{names} ብቸኛ ባለቤት እርስዎ ነዎት። መጀመሪያ ሌላ ባለቤት ይጨምሩ ወይም ንግዱን ይዝጉ።",
+  "yourData.blocker.STAFF_ROLE": "የቢቨንት ሠራተኛ ሚና አለዎት። መጀመሪያ የሠራተኞች አስተዳዳሪ እንዲያነሳልዎ ይጠይቁ።",
+  "yourData.blocker.other": "በመለያዎ ላይ ገና ያልተጠናቀቀ ነገር አለ።",
+
+  "yourData.code.send": "ኮድ ላክ",
+  "yourData.code.sentTo": "ወደ {destination} ኮድ ልከናል።",
+  "yourData.code.label": "ኮድ",
+  "yourData.code.confirm": "አረጋግጥ",
+  "yourData.code.wrong": "ይህ ኮድ አልሰራም። ያረጋግጡት ወይም አዲስ ኮድ ይጠይቁ።",
+  "yourData.code.noContact": "መለያዎ ኮድ የሚላክበት የተረጋገጠ ስልክ ቁጥር ወይም ኢሜይል የለውም።",
+  "yourData.code.sendError": "ኮድ መላክ አልቻልንም። እባክዎ ከአንድ ደቂቃ በኋላ እንደገና ይሞክሩ።",
+  "yourData.code.cancel": "ተወው",
+
+  "admin.privacy.nav": "የግላዊነት ጥያቄዎች",
+  "admin.privacy.title": "የግላዊነት ጥያቄዎች",
+  "admin.privacy.intro":
+    "ሰዎች የጠየቋቸው የመረጃ ቅጂዎች እና የመለያ ስረዛዎች። የመገናኛ መረጃዎች ተሸፍነዋል፤ እያንዳንዱ እይታ ይመዘገባል።",
+  "admin.privacy.filter.kind": "ዓይነት",
+  "admin.privacy.filter.status": "ሁኔታ",
+  "admin.privacy.filter.all": "ሁሉም",
+  "admin.privacy.filter.apply": "አሳይ",
+  "admin.privacy.kind.ACCESS": "የመረጃ ቅጂ",
+  "admin.privacy.kind.ERASURE": "ስረዛ",
+  "admin.privacy.status.RECEIVED": "በመጠበቅ ላይ",
+  "admin.privacy.status.VERIFYING": "በማጣራት ላይ",
+  "admin.privacy.status.IN_PROGRESS": "በሂደት ላይ",
+  "admin.privacy.status.COMPLETED": "ተጠናቋል",
+  "admin.privacy.status.REJECTED": "አልተደረገም",
+  "admin.privacy.status.SCHEDULED": "በመጠባበቂያ ጊዜ ላይ",
+  "admin.privacy.status.POSTPONED": "ተራዝሟል",
+  "admin.privacy.status.CANCELLED": "ተቋርጧል",
+  "admin.privacy.status.FAILED": "አልተሳካም",
+  "admin.privacy.status.EXPIRED": "ጊዜው አልፏል",
+  "admin.privacy.col.person": "ሰው",
+  "admin.privacy.col.kind": "ዓይነት",
+  "admin.privacy.col.status": "ሁኔታ",
+  "admin.privacy.col.requested": "የተጠየቀበት",
+  "admin.privacy.col.due": "የሚጠናቀቅበት",
+  "admin.privacy.col.attempts": "ሙከራዎች",
+  "admin.privacy.col.problem": "ችግር",
+  "admin.privacy.erased": "መለያው ተሰርዟል",
+  "admin.privacy.blockers": "ገና ያልተጠናቀቁ፦ {list}",
+  "admin.privacy.empty": "የሚመሳሰል ጥያቄ የለም።",
+  "admin.privacy.more": "ተጨማሪ አሳይ",
+  "admin.privacy.retry": "እንደገና ሞክር",
+  "admin.privacy.retryTitle": "ይህን ጥያቄ እንደገና ይሞክሩ?",
+  "admin.privacy.retryBody": "ወደ ወረፋው ተመልሶ በጥቂት ደቂቃዎች ውስጥ እንደገና ይሞከራል። ምክንያቱ በኦዲት መዝገቡ ውስጥ ይቀመጣል።",
+  "admin.privacy.reason": "ምክንያት",
+  "admin.privacy.reasonHint": "ቢያንስ 5 ፊደላት፤ በኦዲት መዝገቡ ውስጥ ይቀመጣል።",
+  "admin.privacy.retried": "እንደገና ተሰልፏል።",
+  "admin.privacy.error": "አልተሳካም። እባክዎ እንደገና ይሞክሩ።",
+  "admin.privacy.forbidden": "የሠራተኛ ሚናዎ የግላዊነት ጥያቄዎችን ማየት አይፈቅድም።",
+  "admin.privacy.loadError": "የግላዊነት ጥያቄዎችን መጫን አልተቻለም።",
+};

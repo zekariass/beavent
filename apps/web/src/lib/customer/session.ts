@@ -110,3 +110,11 @@ export async function saveName(api: ApiClient, given: string, father: string) {
   });
   return error;
 }
+
+/**
+ * Keeps the refresh token a fresh code rotated (step-up): the next refresh would otherwise look like token reuse. The
+ * short-lived step-up access token is not stored; it is used for the one action that asked for it.
+ */
+export async function storeCustomerRefresh(refreshToken: string) {
+  (await cookies()).set(CUSTOMER_REFRESH, refreshToken, options(60 * 60 * 24 * 90));
+}

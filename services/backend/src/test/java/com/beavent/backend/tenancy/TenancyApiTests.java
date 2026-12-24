@@ -617,7 +617,9 @@ class TenancyApiTests extends ApiTestSupport {
         assertThat(call(get("/v1/orgs/" + orgId + "/invitations"), null, owner.token())
                         .body()
                         .toString())
-                .contains("DECLINED");
+                // `status` keeps its original closed set (a declined invitation is no longer open); `state` is exact.
+                .contains("\"state\":\"DECLINED\"")
+                .contains("\"status\":\"REVOKED\"");
 
         // A revoked invitation says so; an accepted one too.
         String revokedPhone = newPhone();

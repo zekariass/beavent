@@ -93,6 +93,12 @@ export default async function BookingsPage({
               >
                 {t("account.security.title")}
               </Link>
+              <Link
+                href={`/${language}/account/data`}
+                className="bv-type-label inline-flex min-h-12 items-center text-primary hover:text-primary-pressed focus-visible:outline-2 focus-visible:outline-focus"
+              >
+                {t("yourData.title")}
+              </Link>
             </nav>
           </div>
         ) : null}

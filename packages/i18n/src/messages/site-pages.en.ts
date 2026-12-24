@@ -121,10 +121,10 @@ export const sitePagesEn = {
     "We send messages about your bookings and tickets. A business can send you marketing only if you agreed, and you can stop it at any time in Account, then Notifications.",
   "page.privacy.5.h": "How long we keep it",
   "page.privacy.5.p":
-    "We keep your account while you use it. Payment and tax records are kept for as long as the law requires. When you ask us to delete your account we remove what we are allowed to and keep only what the law requires.",
+    "We keep your account while you use it. When you ask us to delete it we wait 14 days, so you can change your mind by signing in, then remove your name, phone number, email, saved places, follows, messages and devices, and sign you out everywhere. Payment, refund, invoice and tax records, and your past bookings and tickets, are kept without your name for as long as the law requires. Your reviews stay, shown without your name. A business you booked with keeps its own client card of you, because that card is the business's record; deleting your account unlinks it from you, and you can ask the business to remove it.",
   "page.privacy.6.h": "Your choices",
   "page.privacy.6.p":
-    "You can see and change your details in Account, ask for a copy of your data, change your phone number, sign out of every device, and ask us to delete your account.",
+    "You can see and change your details in Account, change your phone number and sign out of every device. In Account, then Your data, you can download a copy of your data, pause your account (your name is hidden on reviews and marketing stops, while messages about your bookings continue) and ask us to delete it.",
   "page.privacy.7.h": "Contact",
   "page.privacy.7.p": "Write to us from Account, then Help, with questions about your data.",
 } as const;

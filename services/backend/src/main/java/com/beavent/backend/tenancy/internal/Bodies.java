@@ -239,6 +239,7 @@ public final class Bodies {
             UUID roleId,
             List<UUID> locationIds,
             String status,
+            String state,
             Instant expiresAt,
             Instant createdAt) {}
 
