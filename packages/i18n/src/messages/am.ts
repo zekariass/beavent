@@ -2782,6 +2782,8 @@ export const am: Catalogue = {
   "account.phone.new": "አዲስ ስልክ ቁጥር",
   "account.phone.newHint": "ለምሳሌ 0911 23 45 67",
   "account.phone.invalid": "እንደ 0911 23 45 67 ያለ ስልክ ቁጥር ያስገቡ።",
+  "phone.invalid":
+    "ስልክ ቁጥሩን ይመልከቱ። ቁጥሮችን ብቻ ይጻፉ፣ ለምሳሌ 0911 23 45 67 ወይም +251 911 23 45 67።",
   "account.phone.same": "ይህ ቁጥር አሁንም የመለያዎ ቁጥር ነው።",
   "account.phone.codeSentTo": "ኮድ ወደ አዲሱ ቁጥር {destination} ተልኳል",
   "account.phone.doneTitle": "ስልክ ቁጥርዎ ተቀይሯል",
