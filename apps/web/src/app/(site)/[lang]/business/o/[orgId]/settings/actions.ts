@@ -12,6 +12,9 @@ export interface SettingsState {
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 const path = (language: string, orgId: string) => `/${language}/business/o/${orgId}/settings`;
+/** The cover and the gallery are also edited from the event-services profile (its checklist reads them). */
+const alsoVendors = (language: string, orgId: string) =>
+  revalidatePath(`/${language}/business/o/${orgId}/vendors`, "layout");
 
 /** The two descriptions of a picture or of the business, as the form has them (blank ones are left out). */
 function perLanguage(form: FormData, prefix: string): Record<string, string> {
@@ -59,6 +62,7 @@ export async function saveOrganization(
   });
   if (!response.ok) return { error: problemMessage(error, language, t("settings.error")) };
   revalidatePath(path(language, orgId));
+  alsoVendors(language, orgId);
   return { done: t("settings.org.saved") };
 }
 
@@ -129,6 +133,7 @@ export async function uploadCover(
   });
   if (!response.ok) return { error: problemMessage(error, language, t("settings.error")) };
   revalidatePath(path(language, orgId));
+  alsoVendors(language, orgId);
   return { done: t("settings.cover.saved") };
 }
 
@@ -148,6 +153,7 @@ export async function saveCoverAlt(
   });
   if (!response.ok) return { error: problemMessage(error, language, t("settings.error")) };
   revalidatePath(path(language, orgId));
+  alsoVendors(language, orgId);
   return { done: t("settings.cover.altSaved") };
 }
 
@@ -162,5 +168,6 @@ export async function removeCover(language: string, orgId: string): Promise<Sett
   });
   if (!response.ok) return { error: problemMessage(error, language, t("settings.error")) };
   revalidatePath(path(language, orgId));
+  alsoVendors(language, orgId);
   return { done: t("settings.cover.removed") };
 }

@@ -109,10 +109,10 @@ export async function createBusiness(
   if (!data) return { orgId, legalEntityId, error: problemMessage(error, language) };
   const base = `/${language}/business/o/${orgId}`;
   if (chosen.capabilities.includes("VENDOR")) {
-    // Event services continue in the Business app until the web version exists.
+    // Event services have their own overview; a business that also takes appointments starts with its menu.
     const home = chosen.capabilities.includes("APPOINTMENTS")
       ? `${base}/services`
-      : `${base}/verification`;
+      : `${base}/vendors`;
     return { orgId, legalEntityId, done: { orgId, home } };
   }
   redirect(`${base}/services`);

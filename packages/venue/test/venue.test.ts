@@ -574,6 +574,11 @@ test("an inbox item leads to the page of what it is about", () => {
     inboxWebPath({ type: "BUSINESS_REVIEWS", orgId }, "en"),
     `/en/business/o/${orgId}/reviews`,
   );
+  assert.equal(
+    inboxWebPath({ type: "BUSINESS_VENDOR_LEAD", id, orgId }, "am"),
+    `/am/business/o/${orgId}/vendors/requests/${id}`,
+  );
+  assert.equal(inboxWebPath({ type: "BUSINESS_VENDOR_LEAD", orgId }, "en"), null);
   assert.equal(inboxWebPath({ type: "APPOINTMENT" }, "en"), null);
   assert.equal(inboxWebPath(undefined, "en"), null);
   // The consumer app has the person's own pages only.

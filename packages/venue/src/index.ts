@@ -670,6 +670,11 @@ export function inboxWebPath(target: InboxTarget | undefined, language: Language
       return target.orgId ? `${base}/business/o/${target.orgId}/reviews` : null;
     case "BUSINESS_PAYOUTS":
       return target.orgId ? `${base}/business/o/${target.orgId}/get-paid` : null;
+    // A quote request in an event-services business's inbox (`id` is the lead; its page links to the booking).
+    case "BUSINESS_VENDOR_LEAD":
+      return target.orgId && target.id
+        ? `${base}/business/o/${target.orgId}/vendors/requests/${target.id}`
+        : null;
     // Tickets: the pass, the order (several tickets, a cancelled or moved date), an offer (signed in, no code needed).
     case "TICKET":
       return target.id ? `${base}/account/tickets/${target.id}` : null;
