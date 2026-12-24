@@ -24,7 +24,9 @@ test("a shared link shows the place, its menu, team, hours and rules", async ({ 
 
   await expect(page.getByText("Hana", { exact: true })).toBeVisible();
   await expect(page.getByText("Senior stylist")).toBeVisible();
-  await expect(page.getByText("Free cancellation up to 24 h before")).toBeVisible();
+  await expect(
+    page.getByText("Free cancellation up to 24 h before", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByText("A deposit of 20% is needed to book")).toBeVisible();
   await expect(page.getByRole("link", { name: "Call" })).toHaveAttribute(
     "href",

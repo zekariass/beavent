@@ -20,7 +20,7 @@ test("a customer cancels in time and the deposit goes back through the finance q
   const web = await customer.newPage();
   await web.waitForTimeout(31_000); // a new sign-in code can be sent 30 seconds after the last one
   await web.goto("/en/account/bookings");
-  await web.getByLabel("Phone number").fill(booked.phone);
+  await web.getByRole("textbox", { name: "Phone number", exact: true }).fill(booked.phone);
   const seen = codeCount(booked.phone);
   await web.getByRole("button", { name: "Send code" }).click();
   await web.getByLabel(/Code sent to/).fill(await codeFor(booked.phone, seen));
@@ -53,7 +53,9 @@ test("a customer cancels in time and the deposit goes back through the finance q
   await admin.getByRole("button", { name: "Sign in" }).click();
   await admin.waitForURL((url) => !url.pathname.endsWith("/sign-in"));
   await admin.goto(`${ADMIN}/refunds`);
-  const row = admin.getByRole("listitem").filter({ hasText: booked.phone }).first();
+  const row = admin.getByRole("row").filter({ hasText: booked.phone }).first();
+  // The decision form sits in the row under the refund.
+  const decision = row.locator("xpath=following-sibling::tr[1]");
   await expect(row.getByText("Br 360")).toBeVisible();
   await expect(row.getByText("Booking cancelled")).toBeVisible();
 
@@ -62,9 +64,9 @@ test("a customer cancels in time and the deposit goes back through the finance q
   await admin.getByRole("button", { name: "Send code" }).click();
   await admin.getByLabel(/Code sent to|Code/).fill(await codeFor(reviewer, stepCodes));
   await admin.getByRole("button", { name: "Confirm" }).click();
-  await row.getByText("Record the payment").click();
-  await row.getByLabel("Reference of the transfer").fill("TELEBIRR-REFUND-0042");
-  await row.getByRole("button", { name: "Mark as paid" }).click();
+  await decision.getByText("Record the payment").click();
+  await decision.getByLabel("Reference of the transfer").fill("TELEBIRR-REFUND-0042");
+  await decision.getByRole("button", { name: "Mark as paid" }).click();
   await admin.getByRole("link", { name: "Paid", exact: true }).click();
   await expect(admin.getByText("TELEBIRR-REFUND-0042")).toBeVisible();
 

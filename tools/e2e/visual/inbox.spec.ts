@@ -46,7 +46,7 @@ test("inbox · web and consumer app, both languages, both themes", async ({ brow
   const login = await signing.newPage();
   await login.waitForTimeout(31_000);
   await login.goto(`${WEB}/en/account/inbox`);
-  await login.getByLabel("Phone number").fill(first.phone);
+  await login.getByRole("textbox", { name: "Phone number", exact: true }).fill(first.phone);
   const seenWeb = codeCount(first.phone);
   await login.getByRole("button", { name: "Send code" }).click();
   await login.getByLabel(/Code sent to/).fill(await codeFor(first.phone, seenWeb));

@@ -9,7 +9,7 @@ const expect = baseExpect.configure({ timeout: 30_000 });
 /** Fills the guest's name and phone, asks for the code, and types it (the order is then ready to place). */
 async function guestDetails(page: Page, name: string, phone: string) {
   await page.getByLabel("Your name").fill(name);
-  await page.getByLabel("Phone number").fill(phone);
+  await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(phone);
   const seen = codeCount(phone);
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
@@ -60,7 +60,7 @@ test("a guest buys tickets by phone, pays on the provider's page and finds the o
   await pay.click();
 
   // The provider's page, then back on the order.
-  await page.waitForURL(/localhost:8091\/pay\//);
+  await page.waitForURL(/\/pay\//);
   await page.getByRole("button", { name: "Pay", exact: true }).click();
   await page.waitForURL(/\/en\/tickets\/order\/[0-9a-f-]{36}\?result=success/);
   const orderPath = new URL(page.url()).pathname;
@@ -69,7 +69,7 @@ test("a guest buys tickets by phone, pays on the provider's page and finds the o
   await expect(page.getByText("2 × General")).toBeVisible();
   await expect(page.getByText("Br 1,046 · Paid")).toBeVisible();
   await expect(
-    page.getByText("We'll send your tickets to you as soon as they're ready."),
+    page.getByText(/Your order is confirmed\. We sent your tickets by text message/),
   ).toBeVisible();
 
   // The key is in an httpOnly cookie, not in the address or the page.
@@ -84,7 +84,7 @@ test("a guest buys tickets by phone, pays on the provider's page and finds the o
   const other = await (await browser.newContext({ locale: "en-US" })).newPage();
   await other.goto(`${WEB}${orderPath}`);
   await expect(other.getByRole("heading", { name: "We can't open this order" })).toBeVisible();
-  await expect(other.getByLabel("Phone number")).toBeVisible();
+  await expect(other.getByRole("textbox", { name: "Phone number", exact: true })).toBeVisible();
 });
 
 /**
@@ -117,7 +117,7 @@ test("a free order confirms at once, and guest orders are claimed after signing 
   // Signing in inline, with the same number (a new code may be asked for 30 seconds after the last one).
   await page.waitForTimeout(31_000);
   await page.getByRole("button", { name: "Sign in to keep your orders in your account" }).click();
-  await page.getByLabel("Phone number").fill(phone);
+  await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(phone);
   const seen = codeCount(phone);
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
@@ -202,8 +202,8 @@ test("sold out and not-yet tickets cannot be chosen; an unpaid order counts down
   await expect(page.getByText("3 tickets · Br 900")).toBeVisible();
 
   // A code that means nothing is told so.
-  await page.getByRole("button", { name: "Have a promo code?" }).click();
-  await page.getByLabel("Promo code").fill("NOSUCHCODE");
+  await page.getByRole("button", { name: "Have a promo or access code?" }).click();
+  await page.getByLabel("Promo or access code").fill("NOSUCHCODE");
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByText("That code isn't valid for this event.")).toBeVisible();
 
@@ -211,7 +211,7 @@ test("sold out and not-yet tickets cannot be chosen; an unpaid order counts down
   await page.getByRole("button", { name: "Continue" }).click();
   await guestDetails(page, "Selam Bekele", phoneEnding("0003"));
   await page.getByRole("button", { name: "Pay Br 900" }).click();
-  await page.waitForURL(/localhost:8091\/pay\//);
+  await page.waitForURL(/\/pay\//);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.waitForURL(/\/en\/tickets\/order\/[0-9a-f-]{36}\?result=cancel/);
   await expect(page.getByRole("status").first()).toHaveText("Payment cancelled");

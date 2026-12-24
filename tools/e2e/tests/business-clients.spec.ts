@@ -127,8 +127,10 @@ test("the business app opens the client from a visit and adds a note", async ({ 
   await expect(page.getByText("Allergy: Sensitive scalp").filter({ visible: true })).toBeVisible();
   await page.getByText("Client details").filter({ visible: true }).click();
   await expect(page.getByText("Allergy: Sensitive scalp").filter({ visible: true })).toBeVisible();
-  await page.getByLabel("Note").filter({ visible: true }).fill("Prefers Hana");
+  // "Add note" in the Notes heading opens the form, whose own button saves it.
   await page.getByRole("button", { name: "Add note" }).filter({ visible: true }).click();
+  await page.getByLabel("Note", { exact: true }).filter({ visible: true }).fill("Prefers Hana");
+  await page.getByRole("button", { name: "Add note" }).filter({ visible: true }).last().click();
   await expect(page.getByText("Prefers Hana").filter({ visible: true })).toBeVisible();
   await context.close();
 });

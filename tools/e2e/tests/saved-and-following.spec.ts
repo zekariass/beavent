@@ -17,7 +17,7 @@ test("a visitor saves a place and follows its business", async ({ page }) => {
   await page.goto(`/en/search?q=${encodeURIComponent(name)}`);
   await page.getByRole("button", { name: `Save: ${name}` }).click();
   const phone = newPhone();
-  await page.getByLabel("Phone number").fill(phone);
+  await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(phone);
   const seen = codeCount(phone);
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));

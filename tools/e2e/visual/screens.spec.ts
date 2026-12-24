@@ -356,7 +356,7 @@ test("bookings · list, detail, reschedule", async ({ browser }) => {
   await page.locator("fieldset button[aria-pressed]").first().click();
   await page.getByRole("button", { name: "Continue" }).first().click();
   const phone = newPhone();
-  await page.getByLabel("Phone number").fill(phone);
+  await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(phone);
   const seen = codeCount(phone);
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
@@ -455,7 +455,7 @@ test("consumer app · booking flow and bookings", async ({ browser }) => {
         page.getByText(text).filter({ visible: true }).first();
       await page.goto(`${MOBILE}/b/${salon.orgSlug}/${salon.locationSlug}/book`);
       const add = language === "am" ? "ጨምር ቦክስ ሹሩባ" : "Add Box braids";
-      await page.getByRole("button", { name: add }).click();
+      await page.getByRole("checkbox", { name: add }).click();
       await page.waitForTimeout(300);
       await shot(page, `mobile-book-services-${language}-${scheme}`);
       await page.getByRole("button", { name: language === "am" ? "ቀጥል" : "Continue" }).click();
@@ -863,7 +863,7 @@ test("forms and patch tests · console, web, consumer app, business app", async 
   const web = await browser.newContext({ timezoneId: "Africa/Addis_Ababa", viewport: DESKTOP });
   const wp = await web.newPage();
   await wp.goto(`${WEB}/en/account/bookings`);
-  await wp.getByLabel("Phone number").fill(booked.phone);
+  await wp.getByRole("textbox", { name: "Phone number", exact: true }).fill(booked.phone);
   seen = codeCount(booked.phone);
   await wp.getByRole("button", { name: "Send code" }).click();
   await wp.getByLabel(/Code sent to/).fill(await codeFor(booked.phone, seen));
@@ -1053,7 +1053,7 @@ test("waitlist · web, console, consumer app", async ({ browser }) => {
   const wp = await web.newPage();
   await wp.waitForTimeout(31_000);
   await wp.goto(`${WEB}/en/account/bookings`);
-  await wp.getByLabel("Phone number").fill(waiting.phone);
+  await wp.getByRole("textbox", { name: "Phone number", exact: true }).fill(waiting.phone);
   let seen = codeCount(waiting.phone);
   await wp.getByRole("button", { name: "Send code" }).click();
   await wp.getByLabel(/Code sent to/).fill(await codeFor(waiting.phone, seen));
@@ -1260,7 +1260,7 @@ test("deposits · review, payment pages, booking, console, apps", async ({ brows
   // Left to run out: its payment time is cut short in the local database; the API's own sweep then expires it.
   const expired = await bookAsCustomer(salon, await slot(10), "Liya Tadesse");
   execSync(
-    `docker exec beavent-postgres-1 psql -U beavent -d beavent -c "update commerce.orders o set expires_at = now() - interval '1 minute' from scheduling.appointments a where a.order_id = o.id and a.id = '${expired.id}'"`,
+    `docker exec ${process.env.POSTGRES_CONTAINER ?? "beavent-postgres-1"} psql -U beavent -d ${process.env.POSTGRES_DB ?? "beavent"} -c "update commerce.orders o set expires_at = now() - interval '1 minute' from scheduling.appointments a where a.order_id = o.id and a.id = '${expired.id}'"`,
     { stdio: "ignore" },
   );
   const startPay = async (who: { id: string; token: string }) => {
@@ -1431,7 +1431,7 @@ test("deposits · review, payment pages, booking, console, apps", async ({ brows
     const ap = await app.newPage();
     await ap.goto(`${MOBILE}/b/${salon.orgSlug}/${salon.locationSlug}/book`);
     await ap
-      .getByRole("button", { name: language === "am" ? "ጨምር ቦክስ ሹሩባ" : "Add Box braids" })
+      .getByRole("checkbox", { name: language === "am" ? "ጨምር ቦክስ ሹሩባ" : "Add Box braids" })
       .click();
     const next = language === "am" ? "ቀጥል" : "Continue";
     await ap.getByRole("button", { name: next }).click();
@@ -1603,11 +1603,11 @@ test("get paid · console page and the platform's review queue", async ({ browse
     stdio: "ignore",
     env: {
       ...process.env,
-      PGHOST: "localhost",
-      PGPORT: "5433",
-      PGUSER: "beavent",
-      PGDATABASE: "beavent",
-      PGPASSWORD: "beavent",
+      PGHOST: process.env.PGHOST ?? "localhost",
+      PGPORT: process.env.PGPORT ?? "5433",
+      PGUSER: process.env.PGUSER ?? "beavent",
+      PGDATABASE: process.env.POSTGRES_DB ?? process.env.PGDATABASE ?? "beavent",
+      PGPASSWORD: process.env.PGPASSWORD ?? "beavent",
     },
   });
 
@@ -2769,14 +2769,14 @@ test("counter · a discount, a gift card, credit and cash together", async ({ br
   await page.getByLabel("Gift card code").fill("AAAA-AAAA-AAAA-AAAA");
   await page.getByRole("button", { name: "Add the card" }).click();
   await page.getByRole("button", { name: "Complete the visit" }).click();
-  await page.getByRole("alert").waitFor();
+  await page.getByRole("alert").filter({ hasText: /\S/ }).waitFor();
   await shot(page, "counter-split-failed-en-light-desktop");
   await page.reload();
   await page.getByLabel("Gift card code").fill(cardB);
   await page.getByRole("button", { name: "Add the card" }).click();
   await page.getByLabel("Cash received (birr)").fill("100");
   await page.getByRole("button", { name: "Complete the visit" }).click();
-  await page.getByRole("alert").waitFor(); // the card paid; the cash was not enough
+  await page.getByRole("alert").filter({ hasText: /\S/ }).waitFor(); // the card paid; the cash was not enough
   await page.reload();
   await shot(page, "counter-split-started-en-light-desktop");
 

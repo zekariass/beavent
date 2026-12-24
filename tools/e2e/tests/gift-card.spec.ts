@@ -44,7 +44,7 @@ test("a customer buys a gift card, the friend gets its code and pays a deposit w
   await shop.getByLabel("Who is it for?").fill("Selam");
   await shop.getByLabel("Their phone number").fill(friendPhone);
   await shop.getByLabel("A message to go with it").fill("Happy birthday");
-  await shop.getByLabel("Phone number", { exact: true }).fill(buyerPhone);
+  await shop.getByRole("textbox", { name: "Phone number", exact: true }).fill(buyerPhone);
   const seen = codeCount(buyerPhone);
   await shop.getByRole("button", { name: "Send code" }).click();
   await shop.getByLabel(/Code sent to/).fill(await codeFor(buyerPhone, seen));
@@ -56,7 +56,7 @@ test("a customer buys a gift card, the friend gets its code and pays a deposit w
   await expect(shop.getByRole("status")).toHaveText("Pay for the gift card");
   await expect(shop.getByText("For Selam")).toBeVisible();
   await shop.getByRole("button", { name: /Pay Br\s500/ }).click();
-  await shop.waitForURL(/localhost:8091\/pay\//);
+  await shop.waitForURL(/\/pay\//);
   await shop.getByRole("button", { name: "Pay", exact: true }).click();
   await shop.waitForURL(/\/pay\/.+\?result=success/);
   await expect(shop.getByRole("status")).toHaveText("Thank you, the gift card is paid", {
@@ -75,7 +75,7 @@ test("a customer buys a gift card, the friend gets its code and pays a deposit w
   const page = await friend.newPage();
   await page.waitForTimeout(31_000); // a new sign-in code can be sent 30 seconds after the last one
   await page.goto("/en/account/bookings");
-  await page.getByLabel("Phone number", { exact: true }).fill(booked.phone);
+  await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(booked.phone);
   const signIn = codeCount(booked.phone);
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel(/Code sent to/).fill(await codeFor(booked.phone, signIn));

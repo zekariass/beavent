@@ -82,7 +82,7 @@ test("step-up codes · large refund, cancel, postpone and take back, both langua
     await shot(page, `stepup-refund-code-${look.language}-${look.scheme}-${look.viewport}`);
     await code.fill("000000");
     await page.locator("button.bg-primary").last().click();
-    await expect(page.getByRole("alert").first()).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: /\S/ }).first()).toBeVisible();
     await shot(page, `stepup-refund-wrong-${look.language}-${look.scheme}-${look.viewport}`);
   }
 

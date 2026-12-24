@@ -100,7 +100,7 @@ test("the business app gives a jar back from a receipt", async ({ browser }) => 
     .first()
     .click();
   await page
-    .getByRole("checkbox", { name: "Put back on the shelf" })
+    .getByRole("switch", { name: "Put back on the shelf" })
     .filter({ visible: true })
     .first()
     .click();
@@ -179,7 +179,7 @@ test("the customer asks in the consumer app and the business answers in its app"
     biz.getByText("Today", { exact: true }).filter({ visible: true }).first(),
   ).toBeVisible();
   await biz.goto(`${BUSINESS_APP}/more`);
-  await biz.getByText("Refund requests (1)").filter({ visible: true }).first().click();
+  await biz.getByText("Refund requests", { exact: true }).filter({ visible: true }).first().click();
   await expect(
     biz.getByText(/Asked for Br\s200 · A problem with the service/).first(),
   ).toBeVisible();
