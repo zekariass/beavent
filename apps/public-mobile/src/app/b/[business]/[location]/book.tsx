@@ -566,6 +566,7 @@ function Flow({ venue }: { venue: Venue }) {
                       key={p.id ?? "any"}
                       name={p.name}
                       photo={p.photo}
+                      anyone={p.id === null}
                       selected={staffId === p.id}
                       onPress={() => {
                         setStaffId(p.id);
@@ -639,7 +640,7 @@ function Flow({ venue }: { venue: Venue }) {
               />
             )}
             {/* The venue's own time, whatever the phone's zone says (Figma M-BK-02). */}
-            <View style={{ flexDirection: "row", gap: space[2], alignItems: "flex-start" }}>
+            <View style={{ flexDirection: "row", gap: space[2], alignItems: "center" }}>
               <Icon name="info" size="sm" tone="textMuted" />
               <Text role="caption" tone="muted" style={{ flex: 1 }}>
                 {t("booking.time.zone")}
@@ -948,11 +949,14 @@ function ServicePick({
 function Pro({
   name,
   photo,
+  anyone,
   selected,
   onPress,
 }: {
   name: string;
   photo?: string;
+  /** "Anyone": the group glyph; a professional without a photo shows the first letter of the name. */
+  anyone?: boolean;
   selected: boolean;
   onPress: () => void;
 }) {
@@ -987,8 +991,12 @@ function Pro({
             style={{ width: "100%", height: "100%" }}
             accessible={false}
           />
-        ) : (
+        ) : anyone ? (
           <Icon name="users" size="lg" tone="textMuted" />
+        ) : (
+          <Text role="title2" tone="muted">
+            {[...name][0]}
+          </Text>
         )}
       </View>
       <Text role={selected ? "labelStrong" : "label"} lines={1} style={{ textAlign: "center" }}>
