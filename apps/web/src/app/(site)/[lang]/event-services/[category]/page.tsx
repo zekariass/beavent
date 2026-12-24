@@ -6,7 +6,8 @@ import { pick, todayIn } from "@beavent/venue";
 import { dualDayShort, eventServicesPath } from "@beavent/venue/vendors";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ListFailed } from "@/components/vendors/ListFailed";
-import { filterQuery, VendorFilters } from "@/components/vendors/VendorFilters";
+import { VendorFilters } from "@/components/vendors/VendorFilters";
+import { filterQuery } from "@/lib/vendors/filter-query";
 import { VendorList } from "@/components/vendors/VendorList";
 import { routeLanguage, SITE_LANGUAGES, translator } from "@/lib/i18n";
 import {

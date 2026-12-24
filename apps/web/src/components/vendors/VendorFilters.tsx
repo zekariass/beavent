@@ -5,6 +5,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import type { Language } from "@beavent/i18n";
 import { pick } from "@beavent/venue";
 import { translator } from "@/lib/i18n";
+import { filterQuery } from "@/lib/vendors/filter-query";
 import type { ListFilters } from "@/lib/vendors/data";
 
 export interface AreaChoice {
@@ -17,15 +18,6 @@ const chip =
   "bv-type-label inline-flex min-h-12 shrink-0 cursor-pointer items-center rounded-full border px-4 focus-visible:outline-2 focus-visible:outline-focus";
 const chipOff = "border-border-strong bg-surface-raised text-fg hover:border-primary";
 const chipOn = "border-primary bg-primary-subtle text-fg";
-
-/** The query of a set of filters (`date=2027-01-16&guests=150`): empty when nothing narrows the list. */
-export function filterQuery(filters: ListFilters): string {
-  const query = new URLSearchParams();
-  if (filters.date) query.set("date", filters.date);
-  if (filters.guests) query.set("guests", String(filters.guests));
-  if (filters.area) query.set("area", filters.area);
-  return query.toString();
-}
 
 /**
  * The date, the number of guests and the area narrow the list, as chips like the search's: each one applies as soon as it
