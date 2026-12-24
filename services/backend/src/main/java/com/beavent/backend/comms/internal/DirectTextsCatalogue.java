@@ -13,6 +13,11 @@ class DirectTextsCatalogue implements DirectTexts {
     }
 
     @Override
+    public String boxOfficeTickets(String language, BoxOfficeTickets tickets) {
+        return TicketTexts.boxOffice(DirectTexts.language(language), tickets);
+    }
+
+    @Override
     public String roleName(String language, String roleCode, String roleName, boolean systemRole) {
         return TeamTexts.roleName(DirectTexts.language(language), roleCode, roleName, systemRole);
     }

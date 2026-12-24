@@ -372,4 +372,24 @@ class TextsTest {
         assertThat(InboxService.target(EventNotifier.POSTPONED, Map.of())).isNull();
         assertThat(InboxService.target(TicketNotifier.TRANSFER_OFFER, Map.of())).isNull();
     }
+
+    @Test
+    void aBoxOfficeSaleIsTextedWithEveryCodeInTheBuyersLanguage() {
+        var two = new com.beavent.backend.comms.DirectTexts.BoxOfficeTickets(
+                "Ethio Jazz Night", "E-1042", java.util.List.of("TK7M2Q", "TK8N3R"));
+        String en = TicketTexts.boxOffice("en", two);
+        assertThat(en)
+                .startsWith("Beavent: your tickets for \"Ethio Jazz Night\"")
+                .contains("E-1042", "TK7M2Q, TK8N3R", "Show a code at the door.");
+        String am = TicketTexts.boxOffice("am", two);
+        assertThat(am).startsWith("ቢቨንት፦").contains("«Ethio Jazz Night»", "E-1042", "TK7M2Q, TK8N3R", "ትኬቶችዎ");
+        var one = new com.beavent.backend.comms.DirectTexts.BoxOfficeTickets(
+                "Ethio Jazz Night", "E-1043", java.util.List.of("TK9P4S"));
+        assertThat(TicketTexts.boxOffice("en", one))
+                .contains("your ticket for", "Ticket code: TK9P4S", "Show the code");
+        assertThat(TicketTexts.boxOffice("am", one)).contains("ትኬትዎ", "የትኬት ኮድ፦ TK9P4S");
+        assertThat(new DirectTextsCatalogue().boxOfficeTickets("om", one))
+                .as("other languages read English")
+                .isEqualTo(TicketTexts.boxOffice("en", one));
+    }
 }

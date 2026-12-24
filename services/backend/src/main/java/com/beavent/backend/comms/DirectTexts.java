@@ -28,6 +28,16 @@ public interface DirectTexts {
     /** "You are invited to join {business} as {role}". */
     Message invitation(String language, Invitation invitation);
 
+    /**
+     * @param event the event's title
+     * @param orderNumber the order's number, as on the receipt
+     * @param serials every ticket's code: a box-office buyer has no app, so the door needs them all
+     */
+    record BoxOfficeTickets(String event, String orderNumber, java.util.List<String> serials) {}
+
+    /** The text message with the tickets of a box-office sale (no link: the codes are shown at the door). */
+    String boxOfficeTickets(String language, BoxOfficeTickets tickets);
+
     /** The name of a role as a person reads it: a built-in role's translated name, else the business's own words. */
     String roleName(String language, String roleCode, String roleName, boolean systemRole);
 
