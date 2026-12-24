@@ -92,7 +92,7 @@ describe("pairing", () => {
   });
 });
 
-describe("the \"removed from the door\" notice", () => {
+describe('the "removed from the door" notice', () => {
   test("a phone that was never paired never says it was removed, whatever the server answers", async () => {
     const { server, engine } = setup();
     const door = engine();
