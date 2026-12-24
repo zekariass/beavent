@@ -130,7 +130,14 @@ class Availabilities implements Availability {
                 }
                 offers.add(new Offer(slot.start(), slot.end(), assigned));
             }
-            return new Result(q.place().zone(), offers);
+            int maxAdvance = q.request().maxAdvanceDays();
+            // The engine offers starts strictly before now + horizon: the last day is the one holding the instant
+            // before.
+            LocalDate until = now.plus(Duration.ofDays(maxAdvance))
+                    .minusNanos(1)
+                    .atZone(q.place().zone())
+                    .toLocalDate();
+            return new Result(q.place().zone(), offers, maxAdvance, until);
         });
     }
 

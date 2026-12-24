@@ -166,7 +166,7 @@ AvailabilitySlot:
         $ref: '#/AvailabilityAssignment'
 AvailabilityResult:
   type: object
-  required: [timezone, slots]
+  required: [timezone, slots, maxAdvanceDays, bookableUntil]
   properties:
     timezone:
       type: string
@@ -175,6 +175,16 @@ AvailabilityResult:
       type: array
       items:
         $ref: '#/AvailabilitySlot'
+    maxAdvanceDays:
+      type: integer
+      minimum: 0
+      description: How many days ahead these services can be booked online (the strictest of them).
+    bookableUntil:
+      type: string
+      format: date
+      description: |
+        The last date, in the location's time zone, with a start that can be booked online today. A calendar should
+        not offer later dates; asking for them returns no slots.
 HoldInput:
   type: object
   required: [items, start]

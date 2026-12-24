@@ -10783,6 +10783,14 @@ export interface components {
             /** @example Africa/Addis_Ababa */
             timezone: string;
             slots: components["schemas"]["AvailabilitySlot"][];
+            /** @description How many days ahead these services can be booked online (the strictest of them). */
+            maxAdvanceDays: number;
+            /**
+             * Format: date
+             * @description The last date, in the location's time zone, with a start that can be booked online today. A calendar should
+             *     not offer later dates; asking for them returns no slots.
+             */
+            bookableUntil: string;
         };
         HoldInput: {
             items: components["schemas"]["AvailabilityItem"][];

@@ -45,7 +45,7 @@ class AvailabilityController {
 
     record SlotBody(Instant start, Instant end, List<AssignmentBody> items) {}
 
-    record ResultBody(String timezone, List<SlotBody> slots) {}
+    record ResultBody(String timezone, List<SlotBody> slots, int maxAdvanceDays, LocalDate bookableUntil) {}
 
     private static final int PER_IP_PER_MINUTE = 120;
 
@@ -84,7 +84,9 @@ class AvailabilityController {
                                 o.items().stream()
                                         .map(a -> new AssignmentBody(a.variantId(), a.staffId()))
                                         .toList()))
-                        .toList());
+                        .toList(),
+                result.maxAdvanceDays(),
+                result.bookableUntil());
     }
 
     @Configuration(proxyBeanMethods = false)

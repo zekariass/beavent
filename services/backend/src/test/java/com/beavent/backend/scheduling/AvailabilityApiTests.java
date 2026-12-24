@@ -34,6 +34,13 @@ class AvailabilityApiTests extends SchedulingTestSupport {
         // 60 minutes in a 09:00-18:00 day on a 15-minute grid: the last start is 17:00.
         assertThat(starts).hasSize(33).startsWith("09:00", "09:15").endsWith("16:45", "17:00");
         assertThat(open.body().get("timezone").asString()).isEqualTo("Africa/Addis_Ababa");
+        // The horizon comes with the answer, so a calendar stops at the last bookable date (default policy: 90 days).
+        assertThat(open.body().get("maxAdvanceDays").asInt()).isEqualTo(90);
+        assertThat(LocalDate.parse(open.body().get("bookableUntil").asString()))
+                .isBetween(
+                        LocalDate.now(ADDIS).plusDays(89), LocalDate.now(ADDIS).plusDays(90));
+        Call beyond = search(shop, LocalDate.now(ADDIS).plusDays(91), item(shop.variant(), null));
+        assertThat(starts(beyond)).isEmpty();
         assertThat(staffOf(open, "09:00", 0)).isEqualTo(shop.abebe());
 
         // Abebe is busy 10:00-11:00: his 10-minute buffer after a 09:00 haircut would run into it, so Sara takes 09:00.
