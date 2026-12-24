@@ -22,6 +22,9 @@ const secondary =
 const primary =
   "bv-type-label inline-flex min-h-12 items-center justify-center rounded-md bg-brand-gradient px-5 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-focus";
 
+/** The time of this request: the page is rendered once per request on the server. */
+const requestTime = () => Date.now();
+
 /** Appointment detail (S-11): status, when and where, what and with whom, the terms, and what can be done now. */
 export default async function AppointmentPage({
   params,
@@ -256,9 +259,11 @@ export default async function AppointmentPage({
 
             {!finished && a.booking.policy.cancellationWindowMinutes > 0 ? (
               <p className="bv-type-label text-fg">
-                {t("booking.review.freeUntil", {
-                  time: `${formatDualDate(free, prefs, { weekday: true }).primary}, ${formatDualTime(free, prefs).primary}`,
-                })}
+                {Date.parse(free) > requestTime()
+                  ? t("booking.review.freeUntil", {
+                      time: `${formatDualDate(free, prefs, { weekday: true }).primary}, ${formatDualTime(free, prefs).primary}`,
+                    })
+                  : t("booking.review.freeEnded")}
               </p>
             ) : null}
           </div>
