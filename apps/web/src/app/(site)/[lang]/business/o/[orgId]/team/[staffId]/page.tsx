@@ -1,12 +1,17 @@
+import { todayIn } from "@beavent/venue";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
+import { localized } from "@beavent/i18n";
+import Link from "next/link";
+import { textButtonClass } from "@/components/business/ui";
 import { HoursForm } from "./HoursForm";
+import { ProfileForm } from "./ProfileForm";
 
 /** The next Monday (or today if it is Monday), in Addis Ababa. */
 function nextMonday(): string {
-  const now = new Date(Date.now() + 3 * 3600_000);
-  const offset = (8 - (now.getUTCDay() || 7)) % 7;
-  return new Date(now.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
+  const today = new Date(`${todayIn("Africa/Addis_Ababa")}T00:00:00Z`);
+  const offset = (8 - (today.getUTCDay() || 7)) % 7;
+  return new Date(today.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
 }
 
 export default async function StaffPage({
@@ -29,6 +34,11 @@ export default async function StaffPage({
       params: { path: { orgId, staffId }, query: { date: nextMonday() } },
     }),
   );
+  const services = unwrap(
+    await api.GET("/v1/orgs/{orgId}/services", {
+      params: { path: { orgId }, query: { limit: 100 } },
+    }),
+  );
   const days = [1, 2, 3, 4, 5, 6, 7].map((day) => ({
     day,
     label: t(`portal.weekday.${day}` as "portal.weekday.1"),
@@ -38,7 +48,28 @@ export default async function StaffPage({
   }));
   return (
     <>
+      <Link href={`/${language}/business/o/${orgId}/team`} className={textButtonClass}>
+        ‹ {t("catalogue.staff.back")}
+      </Link>
       <h1 className="bv-type-display text-balance">{staff.displayName}</h1>
+      <ProfileForm
+        language={language}
+        orgId={orgId}
+        staffId={staffId}
+        values={{
+          displayName: staff.displayName,
+          jobTitle: staff.jobTitle ?? "",
+          phone: staff.phone ?? "",
+          email: staff.email ?? "",
+          bookableOnline: staff.bookableOnline,
+          locationIds: staff.locationIds,
+          serviceIds: staff.serviceIds,
+        }}
+        locations={locations.items.map((l) => ({ id: l.id, label: l.name }))}
+        services={services.items
+          .filter((s) => s.status === "ACTIVE")
+          .map((s) => ({ id: s.id, label: localized(s.name, language) }))}
+      />
       <h2 className="font-semibold">{t("portal.hours.title")}</h2>
       <HoursForm
         language={language}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageTitle } from "@/components/ops/ui";
+import { adminT } from "@/lib/ops/language";
 import { staffApi, unwrap } from "@/lib/ops/session";
 import { adminPath } from "@/lib/admin-path";
 
@@ -21,6 +22,7 @@ const countOf = (result: {
 
 /** A-01: the queues waiting for platform staff, each with its count; a queue the person cannot act on is not shown. */
 export default async function OverviewPage() {
+  const { t } = await adminT();
   const api = await staffApi();
   const me = unwrap(await api.GET("/v1/admin/me"));
   const can = (permission: string) => me.permissions.includes(permission);
@@ -44,41 +46,41 @@ export default async function OverviewPage() {
       : null,
   ]);
   const rows: [string, string, string, ReturnType<typeof countOf>][] = [
-    [
-      "/verification",
-      "Verification cases waiting",
-      "Businesses sent their documents for a check",
-      kyb && countOf(kyb),
-    ],
+    ["/verification", t("admin.overview.kyb"), t("admin.overview.kybHint"), kyb && countOf(kyb)],
     [
       "/payouts",
-      "Payouts to approve",
-      "Held for a first payout, a new account or a large amount",
+      t("admin.overview.payouts"),
+      t("admin.overview.payoutsHint"),
       payouts && countOf(payouts),
     ],
     [
       "/refunds",
-      "Refunds to pay",
-      "Approved, waiting to be paid back",
+      t("admin.overview.refunds"),
+      t("admin.overview.refundsHint"),
       refunds && countOf(refunds),
     ],
     [
       "/marketplace",
-      "Marketplace requests",
-      "Businesses asking to be found in search",
+      t("admin.overview.marketplace"),
+      t("admin.overview.marketplaceHint"),
       marketplace && countOf(marketplace),
     ],
-    ["/reviews", "Reported reviews", "Reported by the business", reviews && countOf(reviews)],
+    [
+      "/reviews",
+      t("admin.overview.reviews"),
+      t("admin.overview.reviewsHint"),
+      reviews && countOf(reviews),
+    ],
   ];
   const queues: Queue[] = rows.flatMap(([href, title, hint, c]) =>
     c ? [{ href: adminPath(href), title, hint, ...c }] : [],
   );
   return (
     <>
-      <PageTitle title="Overview" subtitle="Work waiting for platform staff." />
+      <PageTitle title={t("admin.nav.overview")} subtitle={t("admin.overview.subtitle")} />
       {queues.length === 0 ? (
         <p className="bv-type-body text-fg-muted">
-          Nothing is waiting for your role. Your permissions: {me.permissions.join(", ")}
+          {t("admin.overview.nothing", { permissions: me.permissions.join(", ") })}
         </p>
       ) : (
         <ul className="max-w-3xl divide-y divide-border border-y border-border">

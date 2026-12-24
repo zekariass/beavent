@@ -5,6 +5,10 @@ import { teamInvitationsEn } from "./team-invitations.en.ts";
 import { vendorsBusinessEn } from "./vendors-business.en.ts";
 import { consoleAccessEn } from "./console-access.en.ts";
 import { vendorsConsumerEn } from "./vendors-consumer.en.ts";
+import { problemsEn } from "./problems.en.ts";
+import { consoleGapsEn } from "./console-gaps.en.ts";
+import { adminConsoleEn } from "./admin-console.en.ts";
+import { consoleCatalogueEn } from "./console-catalogue.en.ts";
 import { privacyEn } from "./privacy.en.ts";
 import { webPublicEn } from "./web-public.en.ts";
 
@@ -3942,6 +3946,10 @@ export const en = {
   ...sitePagesEn,
   ...privacyEn,
   ...teamInvitationsEn,
+  ...problemsEn,
+  ...consoleGapsEn,
+  ...adminConsoleEn,
+  ...consoleCatalogueEn,
   ...webPublicEn,
 } as const;
 

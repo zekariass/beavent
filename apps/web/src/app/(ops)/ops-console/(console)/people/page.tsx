@@ -13,12 +13,13 @@ import { Stamp } from "@/components/ops/Stamp";
 import { adminPath } from "@/lib/admin-path";
 import { adminT } from "@/lib/ops/language";
 import { PEOPLE_PERMISSIONS } from "@/lib/ops/people";
-import { problemText, staffApi, unwrap } from "@/lib/ops/session";
+import { problemMessage, staffApi, unwrap } from "@/lib/ops/session";
 
 /** Finding a person for support: masked contact details, audited, at least four characters. */
 export default async function PeoplePage({ searchParams }: PageProps<"/ops-console/people">) {
   const { q, cursor } = (await searchParams) as { q?: string; cursor?: string };
-  const { language, t } = await adminT();
+  const admin = await adminT();
+  const { language, t } = admin;
   const api = await staffApi();
   const me = unwrap(await api.GET("/v1/admin/me"));
   if (!PEOPLE_PERMISSIONS.some((p) => me.permissions.includes(p))) {
@@ -48,7 +49,7 @@ export default async function PeoplePage({ searchParams }: PageProps<"/ops-conso
       <p className="mb-4 bv-type-caption text-fg-muted">{t("admin.people.audited")}</p>
       {searched && !result && (
         <p role="alert" className="mb-4 bv-type-label text-danger">
-          {problemText(searched.error, t("admin.people.failed"))}
+          {problemMessage(searched.error, admin, t("admin.people.failed"))}
         </p>
       )}
       {result &&

@@ -3,7 +3,7 @@
 import type { Schemas } from "@beavent/api-client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 
 export interface FormState {
   error?: string;
@@ -87,7 +87,7 @@ export async function saveForm(
         body,
       })
     : await api.POST("/v1/orgs/{orgId}/forms", { params: { path: { orgId } }, body });
-  if (!result.data) return { error: problemText(result.error) };
+  if (!result.data) return { error: problemMessage(result.error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/forms`);
   if (!formId) redirect(`/${language}/business/o/${orgId}/forms/${result.data.id}`);
   revalidatePath(`/${language}/business/o/${orgId}/forms/${formId}`);

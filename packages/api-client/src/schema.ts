@@ -7072,6 +7072,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/orgs/{orgId}/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change what an organization does on Beavent (step-up, audited)
+         * @description Needs `admin.orgs.manage` in the organization's market and a fresh code. Replaces the set of switched-on capabilities
+         *     (what the owner can also do in their own settings: appointments, events, event services and the rest). A capability the
+         *     market has switched off is refused (`CONSTRAINT_VIOLATION`). Only the capabilities in the list are on afterwards. The
+         *     reason is kept in the audit log with the before and after.
+         */
+        put: operations["setOrganizationCapabilities"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/markets": {
         parameters: {
             query?: never;
@@ -14393,6 +14416,14 @@ export interface components {
             /** Format: int64 */
             amountMinor: number;
             reference: string;
+        };
+        OrgCapabilitiesChange: {
+            capabilities: components["schemas"]["Capability"][];
+            reason: string;
+        };
+        OrgCapabilities: {
+            orgId: components["schemas"]["Uuid"];
+            capabilities: components["schemas"]["Capability"][];
         };
         MarketSummary: {
             id: components["schemas"]["Uuid"];
@@ -27818,6 +27849,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Receivable"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setOrganizationCapabilities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrgCapabilitiesChange"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgCapabilities"];
                 };
             };
             400: components["responses"]["BadRequest"];

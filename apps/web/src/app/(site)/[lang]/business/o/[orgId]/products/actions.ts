@@ -1,8 +1,9 @@
 "use server";
 
+import { minorFromInput } from "@beavent/money";
 import { revalidatePath } from "next/cache";
 import { routeLanguage, translator } from "@/lib/i18n";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 
 export interface FormState {
   error?: string;
@@ -11,8 +12,7 @@ export interface FormState {
 
 /** Birr as typed ("1,250.50") to minor units; null when it is not an amount. */
 function minor(value: string): number | null {
-  const n = Number(value.replace(/,/g, "").trim());
-  return value.trim() !== "" && Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
+  return minorFromInput(value);
 }
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
@@ -30,7 +30,7 @@ export async function addProduct(
   if (text(form, "nameEn")) name.en = text(form, "nameEn");
   if (text(form, "nameAm")) name.am = text(form, "nameAm");
   if (price === null || cost === null || Object.keys(name).length === 0) {
-    return { error: problemText(undefined, t("counter.checkout.error")) };
+    return { error: problemMessage(undefined, language, t("counter.checkout.error")) };
   }
   const { data, error } = await (
     await portalApi(language)
@@ -50,7 +50,7 @@ export async function addProduct(
       ],
     },
   });
-  if (!data) return { error: problemText(error) };
+  if (!data) return { error: problemMessage(error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/products`);
   return { done: t("products.saved") };
 }
@@ -92,7 +92,7 @@ export async function setPrice(
         })),
     },
   });
-  if (!data) return { error: problemText(error) };
+  if (!data) return { error: problemMessage(error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/products`);
   return { done: t("products.priceSaved") };
 }
@@ -142,7 +142,7 @@ export async function receiveStock(
     params: { path: { orgId } },
     body: { locationId, variantId, quantity, reason: text(form, "reason") },
   });
-  if (!response.ok) return { error: problemText(error) };
+  if (!response.ok) return { error: problemMessage(error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/products`);
   return { done: t("products.stock.saved") };
 }
@@ -172,7 +172,10 @@ export async function correctStock(
     },
   });
   if (!response.ok) {
-    return { error: response.status === 409 ? t("products.stock.tooMany") : problemText(error) };
+    return {
+      error:
+        response.status === 409 ? t("products.stock.tooMany") : problemMessage(error, language),
+    };
   }
   revalidatePath(`/${language}/business/o/${orgId}/products`);
   return { done: t("products.stock.saved") };

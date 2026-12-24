@@ -2,15 +2,17 @@
 
 import { useActionState, useState } from "react";
 import { radioClass } from "@/components/business/ui";
+import { useAdminT } from "@/components/ops/AdminLanguage";
 import { decide, reveal, type ReviewState } from "./actions";
 
 /** Shows the full account number once, after a fresh code and a reason (both audited). */
 export function RevealForm({ accountId }: { accountId: string }) {
+  const { t } = useAdminT();
   const [state, action, pending] = useActionState(reveal.bind(null, accountId), {} as ReviewState);
   return (
     <form action={action} className="bv-type-body flex flex-col gap-3">
       <label className="bv-type-label flex flex-col gap-1.5">
-        Why do you need the full number? (audited)
+        {t("admin.pa.revealReason")}
         <input
           name="reason"
           required
@@ -33,21 +35,22 @@ export function RevealForm({ accountId }: { accountId: string }) {
         disabled={pending}
         className="inline-flex min-h-12 items-center self-start rounded-lg border border-border-strong bg-surface-raised px-5 font-semibold hover:bg-surface disabled:opacity-50"
       >
-        Show the full number
+        {t("admin.pa.reveal")}
       </button>
     </form>
   );
 }
 
 export function DecisionForm({ accountId }: { accountId: string }) {
+  const { t } = useAdminT();
   const [state, action, pending] = useActionState(decide.bind(null, accountId), {} as ReviewState);
   const [choice, setChoice] = useState("");
   return (
     <form action={action} className="bv-type-body flex flex-col gap-3">
       <div className="flex flex-col">
         {[
-          ["APPROVE", "Approve"],
-          ["REJECT", "Reject"],
+          ["APPROVE", t("admin.action.approve")],
+          ["REJECT", t("admin.action.reject")],
         ].map(([value, label]) => (
           <label
             key={value}
@@ -67,7 +70,7 @@ export function DecisionForm({ accountId }: { accountId: string }) {
         ))}
       </div>
       <label className="bv-type-label flex flex-col gap-1.5">
-        Reason (audited; shown to the business when rejecting)
+        {t("admin.pa.reasonLabel")}
         <textarea
           name="reason"
           required
@@ -87,7 +90,7 @@ export function DecisionForm({ accountId }: { accountId: string }) {
         disabled={pending || !choice}
         className="self-start inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90 disabled:opacity-50"
       >
-        Save decision
+        {t("admin.decision.save")}
       </button>
     </form>
   );

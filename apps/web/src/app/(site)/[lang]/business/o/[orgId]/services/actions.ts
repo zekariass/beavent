@@ -1,8 +1,10 @@
 "use server";
 
+import { minorFromInput } from "@beavent/money";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
+import { routeLanguage, translator } from "@/lib/i18n";
 
 export interface FormState {
   error?: string;
@@ -22,7 +24,7 @@ export async function addSection(
     params: { path: { orgId } },
     body: { name: { [language]: name } },
   });
-  if (!data) return { error: problemText(error) };
+  if (!data) return { error: problemMessage(error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/services`);
   return {};
 }
@@ -59,8 +61,8 @@ export async function saveService(
   let variants;
   try {
     variants = payload.variants.map((v, i) => {
-      const price = Math.round(Number(v.priceBirr.replace(/,/g, "")) * 100);
-      if (!Number.isFinite(price) || price < 0) throw new Error(`Price ${i + 1}`);
+      const price = minorFromInput(v.priceBirr);
+      if (price === null) throw new Error(`Price ${i + 1}`);
       return {
         ...(v.id ? { id: v.id } : {}),
         ...(v.name.trim() ? { name: { [language]: v.name.trim() } } : {}),
@@ -91,7 +93,7 @@ export async function saveService(
         body,
       })
     : await api.POST("/v1/orgs/{orgId}/services", { params: { path: { orgId } }, body });
-  if (!result.data) return { error: problemText(result.error) };
+  if (!result.data) return { error: problemMessage(result.error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/services`);
   redirect(`/${language}/business/o/${orgId}/services/${result.data.id}`);
 }
@@ -121,20 +123,62 @@ export async function saveStaffPrices(
   const current = await api.GET("/v1/orgs/{orgId}/services/{serviceId}/prices", {
     params: { path: { orgId, serviceId } },
   });
-  if (!current.data) return { error: problemText(current.error) };
+  if (!current.data) return { error: problemMessage(current.error, language) };
   const items = current.data.items.filter((p) => !p.staffId);
   for (const [key, value] of form.entries()) {
     if (!key.startsWith("price:") || String(value).trim() === "") continue;
     const [, staffId, variantId] = key.split(":");
-    const minor = Math.round(Number(String(value).replace(/,/g, "")) * 100);
-    if (!Number.isFinite(minor) || minor < 0) return { error: `? ${value}` };
+    const minor = minorFromInput(String(value));
+    if (minor === null) return { error: `? ${value}` };
     items.push({ variantId: variantId!, staffId: staffId!, priceMinor: minor });
   }
   const { data, error } = await api.PUT("/v1/orgs/{orgId}/services/{serviceId}/prices", {
     params: { path: { orgId, serviceId } },
     body: { items },
   });
-  if (!data) return { error: problemText(error) };
+  if (!data) return { error: problemMessage(error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/services/${serviceId}`);
   return { done: "✓" };
+}
+
+/** Renames a section (its name in each language), keeping its place in the menu. */
+export async function renameSection(
+  language: string,
+  orgId: string,
+  groupId: string,
+  sortOrder: number,
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const t = translator(routeLanguage(language));
+  const name: Record<string, string> = {};
+  for (const lang of ["en", "am"] as const) {
+    const value = String(form.get(`name_${lang}`) ?? "").trim();
+    if (value) name[lang] = value;
+  }
+  if (Object.keys(name).length === 0) return { error: t("catalogue.groups.needName") };
+  const { data, error } = await (
+    await portalApi(language)
+  ).PUT("/v1/orgs/{orgId}/service-groups/{groupId}", {
+    params: { path: { orgId, groupId } },
+    body: { name, sortOrder },
+  });
+  if (!data) return { error: problemMessage(error, language, t("catalogue.groups.error")) };
+  revalidatePath(`/${language}/business/o/${orgId}/services`);
+  return { done: t("catalogue.common.saved") };
+}
+
+/** Deletes a section (the API refuses one that still holds services). */
+export async function deleteSection(
+  language: string,
+  orgId: string,
+  groupId: string,
+): Promise<FormState> {
+  const t = translator(routeLanguage(language));
+  const { response, error } = await (
+    await portalApi(language)
+  ).DELETE("/v1/orgs/{orgId}/service-groups/{groupId}", { params: { path: { orgId, groupId } } });
+  if (!response.ok) return { error: problemMessage(error, language, t("catalogue.groups.error")) };
+  revalidatePath(`/${language}/business/o/${orgId}/services`);
+  return { done: t("catalogue.groups.deleted") };
 }

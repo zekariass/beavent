@@ -806,6 +806,43 @@ adminRefundFloat:
         $ref: ../common/responses.yaml#/Unauthorized
       '403':
         $ref: ../common/responses.yaml#/Forbidden
+adminOrgCapabilities:
+  put:
+    tags: [Admin]
+    operationId: setOrganizationCapabilities
+    summary: Change what an organization does on Beavent (step-up, audited)
+    description: |
+      Needs `admin.orgs.manage` in the organization's market and a fresh code. Replaces the set of switched-on capabilities
+      (what the owner can also do in their own settings: appointments, events, event services and the rest). A capability the
+      market has switched off is refused (`CONSTRAINT_VIOLATION`). Only the capabilities in the list are on afterwards. The
+      reason is kept in the audit log with the before and after.
+    parameters:
+      - name: orgId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/OrgCapabilitiesChange
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/OrgCapabilities
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
 adminRecoveryTerms:
   put:
     tags: [Admin]

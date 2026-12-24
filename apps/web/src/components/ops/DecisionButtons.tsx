@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
+import { useAdminT } from "./AdminLanguage";
 
 export interface DecisionState {
   error?: string;
@@ -21,8 +22,8 @@ export function DecisionButtons({
   action,
   title,
   reasonLabel,
-  reasonHint = "5–500 characters. Recorded in the audit log.",
-  labels = { cancel: "Cancel", save: "Save decision" },
+  reasonHint,
+  labels,
   quiet = false,
 }: {
   choices: [value: string, label: string][];
@@ -30,11 +31,12 @@ export function DecisionButtons({
   title: string;
   reasonLabel: string;
   reasonHint?: string;
-  /** The dialog's two buttons, in the console's language. */
+  /** The dialog's two buttons; the console's own wording when not given. */
   labels?: { cancel: string; save: string };
   /** In a list with a decision per row no button takes the gradient: the screen keeps its one main action. */
   quiet?: boolean;
 }) {
+  const { t } = useAdminT();
   const dialog = useRef<HTMLDialogElement>(null);
   const [choice, setChoice] = useState(choices[0]?.[0] ?? "");
   const [state, formAction, pending] = useActionState(action, {} as DecisionState);
@@ -83,7 +85,9 @@ export function DecisionButtons({
               rows={3}
               className="rounded-lg border border-border-strong bg-surface-raised px-4 py-3 text-base font-normal outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             />
-            <span className="bv-type-caption font-normal text-fg-muted">{reasonHint}</span>
+            <span className="bv-type-caption font-normal text-fg-muted">
+              {reasonHint ?? t("admin.decision.hint")}
+            </span>
           </label>
           {state.error && (
             <p role="alert" className="bv-type-label text-danger">
@@ -92,10 +96,10 @@ export function DecisionButtons({
           )}
           <div className="flex flex-wrap justify-end gap-3 pt-2">
             <button type="button" className={quietClass} onClick={() => dialog.current?.close()}>
-              {labels.cancel}
+              {labels?.cancel ?? t("admin.cancel")}
             </button>
             <button disabled={pending} className={primaryClass}>
-              {labels.save}
+              {labels?.save ?? t("admin.decision.save")}
             </button>
           </div>
         </form>

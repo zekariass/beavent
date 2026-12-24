@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useAdminT } from "@/components/ops/AdminLanguage";
 import { approveRefund, payRefund, type RefundState } from "./actions";
 
 const field =
@@ -24,6 +25,7 @@ const button =
 
 /** A duplicate payment is the customer's money: approving it puts it in the queue to pay. */
 export function ApproveForm({ refundId }: { refundId: string }) {
+  const { t } = useAdminT();
   const [state, action, pending] = useActionState(
     approveRefund.bind(null, refundId),
     {} as RefundState,
@@ -31,12 +33,12 @@ export function ApproveForm({ refundId }: { refundId: string }) {
   return (
     <form action={action} className="bv-type-body flex flex-col gap-3">
       <label className="flex flex-col gap-1">
-        Note (optional, audited)
+        {t("admin.refunds.noteOptionalAudited")}
         <input name="note" maxLength={500} className={field} />
       </label>
       <Result state={state} />
       <button disabled={pending} className={button}>
-        Approve the refund
+        {t("admin.refunds.approve")}
       </button>
     </form>
   );
@@ -44,6 +46,7 @@ export function ApproveForm({ refundId }: { refundId: string }) {
 
 /** After sending the money to the customer's phone: the transfer's reference closes the refund. */
 export function PayForm({ refundId }: { refundId: string }) {
+  const { t } = useAdminT();
   const [state, action, pending] = useActionState(
     payRefund.bind(null, refundId),
     {} as RefundState,
@@ -51,16 +54,16 @@ export function PayForm({ refundId }: { refundId: string }) {
   return (
     <form action={action} className="bv-type-body flex flex-col gap-3">
       <label className="flex flex-col gap-1">
-        Reference of the transfer
+        {t("admin.refunds.transferLabel")}
         <input name="reference" required maxLength={120} className={field} />
       </label>
       <label className="flex flex-col gap-1">
-        Note (optional)
+        {t("admin.refunds.noteOptional")}
         <input name="note" maxLength={500} className={field} />
       </label>
       <Result state={state} />
       <button disabled={pending} className={button}>
-        Mark as paid
+        {t("admin.refunds.markPaid")}
       </button>
     </form>
   );
