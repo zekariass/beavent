@@ -37,7 +37,9 @@ export default function SavedScreen() {
   const events = scope === "events";
 
   const explore = () => router.push("/");
-  const exploreLink = <Button variant="tertiary" label={t("saved.explore")} onPress={explore} />;
+  const exploreLink = (
+    <Button flush variant="tertiary" label={t("saved.explore")} onPress={explore} />
+  );
 
   return (
     <Screen inTabs>
@@ -91,6 +93,7 @@ export default function SavedScreen() {
         <View style={{ gap: space[2] }}>
           <Divider inset={0} />
           <Button
+            flush
             variant="tertiary"
             label={t("following.title")}
             onPress={() => router.push("/following")}

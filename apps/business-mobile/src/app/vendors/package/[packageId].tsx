@@ -280,6 +280,7 @@ function PackageForm({
         {existing && existing.status === "ACTIVE" ? (
           <View style={{ alignItems: "flex-start" }}>
             <Button
+              flush
               variant="destructiveTertiary"
               label={t("vendorConsole.packages.archive")}
               onPress={() => setArchiving(true)}

@@ -105,8 +105,9 @@ export function DoorHome() {
           onPress={() => router.push("/door/sell")}
         />
         {orgId && door.event ? (
-          <View style={{ alignItems: "center" }}>
+          <View style={{ alignItems: "flex-start" }}>
             <Button
+              flush
               label={t("door.home.event")}
               variant="tertiary"
               onPress={() => router.push(`/event/${orgId}/${door.event!.id}`)}
