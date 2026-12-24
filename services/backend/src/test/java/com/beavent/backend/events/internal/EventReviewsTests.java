@@ -470,6 +470,9 @@ class EventReviewsTests extends DoorTestSupport {
         assertThat(rating(eventId)).isEqualTo("null/0");
         assertThat(absent(eventPage(live), "rating")).isTrue();
         assertThat(absent(publicReviews(live).get("summary"), "average")).isTrue();
+        // The organizer has nothing behind them yet: no past event, no rating.
+        assertThat(eventPage(live).get("organizer").get("pastEvents").asInt()).isZero();
+        assertThat(absent(eventPage(live).get("organizer"), "rating")).isTrue();
 
         open(live);
         Gate gate = gate(live, "Phone", null, null);
@@ -486,8 +489,18 @@ class EventReviewsTests extends DoorTestSupport {
             assertThat(write(people.get(i), live, stars[i], i == 0 ? "First!" : null)
                             .status())
                     .isEqualTo(201);
+            if (i == 1) {
+                // Two reviews are not enough to rate the organizer by.
+                assertThat(absent(eventPage(live).get("organizer"), "rating")).isTrue();
+                assertThat(absent(eventPage(live).get("organizer"), "ratingCount"))
+                        .isTrue();
+            }
         }
         assertThat(rating(eventId)).isEqualTo("4.33/3");
+        JsonNode organizer = eventPage(live).get("organizer");
+        assertThat(organizer.get("pastEvents").asInt()).as("the event is over").isEqualTo(1);
+        assertThat(organizer.get("rating").asDouble()).isEqualTo(4.33);
+        assertThat(organizer.get("ratingCount").asInt()).isEqualTo(3);
 
         JsonNode summary = publicReviews(live).get("summary");
         assertThat(summary.get("count").asInt()).isEqualTo(3);

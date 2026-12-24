@@ -39,7 +39,8 @@ final class PushPolicy {
             "REVIEW_RECEIVED",
             "REVIEW_EVENT_RECEIVED",
             "REVIEW_REPORT_OUTCOME",
-            "MARKETPLACE_CHANGED");
+            "MARKETPLACE_CHANGED",
+            TeamTexts.ROLE_CHANGED);
 
     /** Which app a notification of this kind belongs to. */
     static App app(String code) {
@@ -53,7 +54,8 @@ final class PushPolicy {
                 || code.equals(VendorTexts.LEAD_WON)
                 || code.equals(VendorTexts.LEAD_LOST)
                 || code.equals(VendorTexts.LEAD_WITHDRAWN)
-                || code.equals(VendorTexts.CANCELLED_BY_CUSTOMER);
+                || code.equals(VendorTexts.CANCELLED_BY_CUSTOMER)
+                || code.startsWith("TEAM_");
         return business ? App.BUSINESS : App.CONSUMER;
     }
 

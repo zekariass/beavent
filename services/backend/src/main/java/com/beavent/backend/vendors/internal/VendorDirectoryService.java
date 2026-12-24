@@ -39,6 +39,7 @@ public class VendorDirectoryService {
 
     private static final String BASE = """
             SELECT o.id, o.slug::text AS slug, o.display_name, o.description_i18n, o.logo_file_id, o.cover_file_id,
+                   o.cover_alt_text_i18n,
                    o.contact_phone, l.phone AS location_phone, l.timezone, l.currency_code,
                    aa.name AS area, pl.landmark, p.min_guests, p.max_guests, p.deposit_percent, p.free_cancel_days,
                    (SELECT avg(r.rating)::float8 FROM discovery.reviews r
@@ -142,6 +143,7 @@ public class VendorDirectoryService {
                 reads.categoriesOf(orgId),
                 reads.image(r.get("logo_file_id", UUID.class)),
                 reads.image(r.get("cover_file_id", UUID.class)),
+                r.get("cover_file_id") == null ? null : reads.textOrNull(r.get("cover_alt_text_i18n", JSONB.class)),
                 r.get("area", String.class),
                 r.get("landmark", String.class),
                 round(r.get("rating", Double.class)),
@@ -213,6 +215,7 @@ public class VendorDirectoryService {
                 card.categories(),
                 card.logoUrl(),
                 card.coverUrl(),
+                card.coverAltText(),
                 card.area(),
                 card.landmark(),
                 phone,

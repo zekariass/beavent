@@ -7,6 +7,7 @@ import com.beavent.backend.tenancy.internal.Invitations;
 import com.beavent.backend.tenancy.internal.Members;
 import com.beavent.backend.tenancy.internal.Roles;
 import com.beavent.backend.tenancy.internal.Verification;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -105,9 +106,26 @@ class AccessController {
         return ResponseEntity.noContent().build();
     }
 
+    /** Public: what the link opens. Signed in, it also says whether the invitation is for this person. */
+    @PostMapping("/v1/invitations/preview")
+    Bodies.InvitationPreview previewInvitation(
+            @Valid @RequestBody Bodies.InvitationAccept body,
+            @AuthenticationPrincipal Jwt jwt,
+            HttpServletRequest request) {
+        return invitations.preview(
+                body.token(), jwt == null ? null : UUID.fromString(jwt.getSubject()), request.getRemoteAddr());
+    }
+
     @PostMapping("/v1/invitations/accept")
     Bodies.Member acceptInvitation(@Valid @RequestBody Bodies.InvitationAccept body, @AuthenticationPrincipal Jwt jwt) {
         return invitations.accept(UUID.fromString(jwt.getSubject()), body.token());
+    }
+
+    @PostMapping("/v1/invitations/decline")
+    ResponseEntity<Void> declineInvitation(
+            @Valid @RequestBody Bodies.InvitationAccept body, @AuthenticationPrincipal Jwt jwt) {
+        invitations.decline(UUID.fromString(jwt.getSubject()), body.token());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/v1/orgs/{orgId}/verification-cases")

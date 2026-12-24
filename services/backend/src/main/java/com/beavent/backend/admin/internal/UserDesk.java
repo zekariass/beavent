@@ -13,6 +13,7 @@ import com.beavent.backend.identity.AccountControl;
 import com.beavent.backend.identity.Assurance;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.Audit;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.Masks;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.RateLimiter;
@@ -57,12 +58,16 @@ public class UserDesk {
     private final Audit audit;
     private final RateLimiter limiter;
 
+    private final Limits limits;
+
     UserDesk(
             @SystemDb DSLContext system,
             @SystemDb TransactionTemplate transactions,
             AccountControl control,
             Audit audit,
-            RateLimiter limiter) {
+            RateLimiter limiter,
+            Limits limits) {
+        this.limits = limits;
         this.system = system;
         this.transactions = transactions;
         this.control = control;
@@ -76,7 +81,10 @@ public class UserDesk {
         if (!staff.can(MANAGE) && !staff.can(SUPPORT)) {
             throw new ApiException(ProblemCode.FORBIDDEN, "Your staff role does not allow searching people.");
         }
-        limiter.hit("admin:user-lookup:" + staff.userId(), 60, Duration.ofMinutes(10));
+        limiter.hit(
+                "admin:user-lookup:" + staff.userId(),
+                limits.admin().userLookupsPerStaffPer10Minutes(),
+                Duration.ofMinutes(10));
         String q = query == null ? "" : query.strip();
         if (q.length() < MIN_QUERY) {
             throw new ApiException(
@@ -238,7 +246,10 @@ public class UserDesk {
     private void authorize(StaffAccess staff, UUID userId) {
         staff.require(MANAGE);
         Assurance.requireStepUp();
-        limiter.hit("admin:account-action:" + staff.userId(), 20, Duration.ofHours(1));
+        limiter.hit(
+                "admin:account-action:" + staff.userId(),
+                limits.admin().accountActionsPerStaffPerHour(),
+                Duration.ofHours(1));
         String country = system.select(USERS.COUNTRY_CODE)
                 .from(USERS)
                 .where(USERS.ID.eq(userId))

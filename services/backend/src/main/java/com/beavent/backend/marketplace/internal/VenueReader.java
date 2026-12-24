@@ -102,6 +102,7 @@ class VenueReader implements Venues {
                         ORGANIZATIONS.DESCRIPTION_I18N,
                         ORGANIZATIONS.LOGO_FILE_ID,
                         ORGANIZATIONS.COVER_FILE_ID,
+                        ORGANIZATIONS.COVER_ALT_TEXT_I18N,
                         CATEGORIES.NAME_I18N,
                         LOCATIONS.ID,
                         LOCATIONS.ORG_ID,
@@ -155,7 +156,7 @@ class VenueReader implements Venues {
 
         // The business's own photos first (its cover, then this location's), then the rest of the gallery.
         List<Image> gallery = new ArrayList<>();
-        Image cover = image(row.get(ORGANIZATIONS.COVER_FILE_ID), Map.of());
+        Image cover = image(row.get(ORGANIZATIONS.COVER_FILE_ID), text(row.get(ORGANIZATIONS.COVER_ALT_TEXT_I18N)));
         if (cover != null) {
             gallery.add(cover);
         }

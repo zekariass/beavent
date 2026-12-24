@@ -4,6 +4,7 @@ import com.beavent.backend.events.Checkout;
 import com.beavent.backend.marketing.Marketing;
 import com.beavent.backend.payments.Payments;
 import com.beavent.backend.platform.ApiException;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.PublicEndpoints;
 import com.beavent.backend.platform.RateLimiter;
@@ -140,11 +141,15 @@ class EventCheckoutController {
     private final RateLimiter rateLimiter;
     private final int guestOrdersPerIpPerHour;
 
+    private final Limits limits;
+
     EventCheckoutController(
             Checkout checkout,
             RateLimiter rateLimiter,
             @org.springframework.beans.factory.annotation.Value("${beavent.events.guest-orders-per-ip-per-hour:20}")
-                    int guestOrdersPerIpPerHour) {
+                    int guestOrdersPerIpPerHour,
+            Limits limits) {
+        this.limits = limits;
         this.checkout = checkout;
         this.rateLimiter = rateLimiter;
         this.guestOrdersPerIpPerHour = guestOrdersPerIpPerHour;
@@ -153,8 +158,12 @@ class EventCheckoutController {
     /** A buyer who types an access code is guessing at what the organizer hid: limit the tries, whoever asks. */
     private void limitCodeTries(String accessCode, String address, String organizer, String event) {
         if (accessCode == null || accessCode.isBlank()) return;
-        rateLimiter.hit("access-code:ip:" + address, 30, Duration.ofMinutes(10));
-        rateLimiter.hit("access-code:event:" + organizer + "/" + event, 600, Duration.ofHours(1));
+        rateLimiter.hit(
+                "access-code:ip:" + address, limits.events().accessCodesPerIpPer10Minutes(), Duration.ofMinutes(10));
+        rateLimiter.hit(
+                "access-code:event:" + organizer + "/" + event,
+                limits.events().accessCodesPerEventPerHour(),
+                Duration.ofHours(1));
     }
 
     private UUID orgOfOrder(UUID userId, UUID orderId) {
@@ -168,7 +177,8 @@ class EventCheckoutController {
             @PathVariable String eventSlug,
             @Valid @RequestBody QuoteBody body,
             HttpServletRequest request) {
-        rateLimiter.hit("quote:ip:" + request.getRemoteAddr(), 120, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "quote:ip:" + request.getRemoteAddr(), limits.events().quotesPerIpPerMinute(), Duration.ofMinutes(1));
         limitCodeTries(body.accessCode(), request.getRemoteAddr(), organizerSlug, eventSlug);
         UUID orgId = checkout.organizationOfEvent(organizerSlug, eventSlug)
                 .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "There is no such event."));
@@ -180,7 +190,7 @@ class EventCheckoutController {
     ResponseEntity<Checkout.Order> place(
             @Valid @RequestBody PlaceBody body, @AuthenticationPrincipal Jwt jwt, HttpServletRequest request) {
         UUID userId = UUID.fromString(jwt.getSubject());
-        rateLimiter.hit("order:user:" + userId, 30, Duration.ofHours(1));
+        rateLimiter.hit("order:user:" + userId, limits.events().ordersPerUserPerHour(), Duration.ofHours(1));
         limitCodeTries(body.accessCode(), request.getRemoteAddr(), body.organizerSlug(), body.eventSlug());
         UUID orgId = checkout.organizationOfEvent(body.organizerSlug(), body.eventSlug())
                 .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "There is no such event."));
@@ -282,7 +292,10 @@ class EventCheckoutController {
     }
 
     private UUID orgOfGuestOrder(UUID orderId, String key, HttpServletRequest request) {
-        rateLimiter.hit("guest-order-key:ip:" + request.getRemoteAddr(), 120, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "guest-order-key:ip:" + request.getRemoteAddr(),
+                limits.events().guestOrderKeysPerIpPerMinute(),
+                Duration.ofMinutes(1));
         return checkout.organizationOfGuestOrder(orderId, key)
                 .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "There is no such order."));
     }
@@ -332,7 +345,7 @@ class EventCheckoutController {
     @PostMapping("/v1/me/event-orders/claim")
     Checkout.Claimed claim(@Valid @RequestBody ClaimBody body, @AuthenticationPrincipal Jwt jwt) {
         UUID userId = UUID.fromString(jwt.getSubject());
-        rateLimiter.hit("claim:user:" + userId, 10, Duration.ofHours(1));
+        rateLimiter.hit("claim:user:" + userId, limits.events().claimsPerUserPerHour(), Duration.ofHours(1));
         return checkout.claimGuestOrders(userId, body.challengeId(), body.code(), Instant.now());
     }
 

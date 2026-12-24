@@ -2,6 +2,7 @@ package com.beavent.backend.discovery.web;
 
 import com.beavent.backend.discovery.Search;
 import com.beavent.backend.platform.ApiException;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.PublicEndpoints;
 import com.beavent.backend.platform.RateLimiter;
@@ -27,8 +28,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/v1/public/search")
 class SearchController {
 
-    private static final int SEARCHES_PER_MINUTE = 120;
-    private static final int SUGGESTIONS_PER_MINUTE = 300;
     private static final int DEFAULT_RADIUS_METERS = 5_000;
     private static final int MAX_RADIUS_METERS = 50_000;
     private static final int MAX_TEXT = 100;
@@ -38,7 +37,10 @@ class SearchController {
     private final Search search;
     private final RateLimiter rateLimiter;
 
-    SearchController(Search search, RateLimiter rateLimiter) {
+    private final Limits limits;
+
+    SearchController(Search search, RateLimiter rateLimiter, Limits limits) {
+        this.limits = limits;
         this.search = search;
         this.rateLimiter = rateLimiter;
     }
@@ -74,7 +76,7 @@ class SearchController {
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false, defaultValue = "20") int limit,
             HttpServletRequest http) {
-        hit(http, "search", SEARCHES_PER_MINUTE);
+        hit(http, "search", limits.pages().searchesPerIpPerMinute());
         Search.Request request = request(
                 q, kind, market, category, area, lat, lng, radius, west, south, east, north, sort, maxPrice, minRating,
                 openNow, atHome, audience, language, date, dateTo, part, free, online, business, location, cursor,
@@ -114,7 +116,7 @@ class SearchController {
             @RequestParam(required = false) String business,
             @RequestParam(required = false) String location,
             HttpServletRequest http) {
-        hit(http, "pins", SEARCHES_PER_MINUTE);
+        hit(http, "pins", limits.pages().searchesPerIpPerMinute());
         Search.Request request = request(
                 q, kind, market, category, area, lat, lng, radius, west, south, east, north, null, maxPrice, minRating,
                 openNow, atHome, audience, language, date, dateTo, part, free, online, business, location, null, 1);
@@ -127,7 +129,7 @@ class SearchController {
             @RequestParam(required = false) String market,
             @RequestParam(required = false, defaultValue = "3") int limit,
             HttpServletRequest http) {
-        hit(http, "suggest", SUGGESTIONS_PER_MINUTE);
+        hit(http, "suggest", limits.pages().suggestionsPerIpPerMinute());
         if (q.length() > MAX_TEXT) {
             throw invalid("The search text is too long.");
         }

@@ -84,7 +84,16 @@ export interface DoorEnv {
   newId: () => string;
   platform: "IOS" | "ANDROID" | "WEB";
   appVersion?: string;
+  /** Waits between pairing tries (tests pass one that does not wait). */
+  sleep?: (ms: number) => Promise<void>;
 }
+
+/**
+ * Waits before each new try of a pairing whose answer did not arrive. The server lets the same installation send the
+ * same code again for ten minutes after it was used (a fresh credential; the lost one stops working), so the tries
+ * all reuse the code.
+ */
+export const PAIR_RETRY_DELAYS_MS = [1_000, 3_000];
 
 interface Session {
   credential: string;
@@ -295,7 +304,9 @@ export class DoorEngine {
 
   /**
    * Exchanges a pairing code for the device credential, keeps the manifest key and downloads the offline list.
-   * The result says what to tell the person: a wrong code, too many tries, no connection.
+   * A try that gets no answer (no connection, or the server or a gateway failed) is made again with the same code a
+   * few times: the server may have paired the phone and the answer been lost on the way. The result says what to tell
+   * the person: a wrong code, too many tries, no connection (try again with the same code).
    */
   async pair(
     code: string,
@@ -305,15 +316,27 @@ export class DoorEngine {
     { ok: true } | { ok: false; error: "invalid" | "rateLimited" | "network" | "server" }
   > {
     const { api, storage, platform, appVersion } = this.env;
+    const sleep = this.env.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
     try {
-      const paired = await api.pair({
+      const body = {
         code: code.trim(),
         installationId: await this.installationId(),
         platform,
         appVersion,
         ...(gateName?.trim() ? { gateName: gateName.trim() } : {}),
         ...(staffName?.trim() ? { staffName: staffName.trim() } : {}),
-      });
+      };
+      let paired: DoorPaired | undefined;
+      for (let attempt = 0; !paired; attempt++) {
+        try {
+          paired = await api.pair(body);
+        } catch (error) {
+          const kind = error instanceof DoorApiError ? error.kind : "network";
+          const delay = PAIR_RETRY_DELAYS_MS[attempt];
+          if ((kind !== "network" && kind !== "server") || delay === undefined) throw error;
+          await sleep(delay);
+        }
+      }
       this.session = {
         credential: paired.credential,
         device: paired.device,

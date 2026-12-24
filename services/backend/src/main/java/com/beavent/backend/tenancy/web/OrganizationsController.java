@@ -3,6 +3,7 @@ package com.beavent.backend.tenancy.web;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.CursorPage;
 import com.beavent.backend.platform.ETags;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.RateLimiter;
 import com.beavent.backend.tenancy.OrgAccess;
@@ -42,12 +43,16 @@ class OrganizationsController {
     private final RateLimiter rateLimiter;
     private final LocationExtras locationExtras;
 
+    private final Limits limits;
+
     OrganizationsController(
             Organizations organizations,
             LegalEntities legalEntities,
             Locations locations,
             RateLimiter rateLimiter,
-            LocationExtras locationExtras) {
+            LocationExtras locationExtras,
+            Limits limits) {
+        this.limits = limits;
         this.organizations = organizations;
         this.legalEntities = legalEntities;
         this.locations = locations;
@@ -59,7 +64,7 @@ class OrganizationsController {
     ResponseEntity<Bodies.Organization> create(
             @Valid @RequestBody Bodies.OrganizationCreate body, @AuthenticationPrincipal Jwt jwt) {
         UUID userId = UUID.fromString(jwt.getSubject());
-        rateLimiter.hit("org-create:" + userId, 5, Duration.ofDays(1));
+        rateLimiter.hit("org-create:" + userId, limits.accounts().organizationsPerUserPerDay(), Duration.ofDays(1));
         return withETag(HttpStatus.CREATED, organizations.create(userId, body));
     }
 

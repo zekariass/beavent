@@ -42,7 +42,11 @@ public interface Availability {
     /** A bookable start. {@code end} is when the customer is done. */
     record Offer(Instant start, Instant end, List<Assigned> items) {}
 
-    record Result(ZoneId zone, List<Offer> slots) {}
+    /**
+     * @param maxAdvanceDays how many days ahead the customer may book (the strictest of the services asked for)
+     * @param bookableUntil the last local date, in the location's zone, on which a start can still be booked today
+     */
+    record Result(ZoneId zone, List<Offer> slots, int maxAdvanceDays, LocalDate bookableUntil) {}
 
     /**
      * @param now the request's clock (notice and horizon are measured from it)

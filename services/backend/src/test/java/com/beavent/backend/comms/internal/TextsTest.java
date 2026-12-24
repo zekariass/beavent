@@ -2,9 +2,11 @@ package com.beavent.backend.comms.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.beavent.backend.comms.Inbox;
 import com.beavent.backend.platform.EthiopianCalendar;
 import java.time.LocalTime;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 /** Booking message texts: every code in both languages, dates and times in both conventions. */
@@ -353,10 +355,56 @@ class TextsTest {
         // An offer without its id still opens the tickets list rather than nothing.
         assertThat(Dispatcher.route(TicketNotifier.TRANSFER_OFFER, Map.of())).isEqualTo(Map.of("route", "/bookings"));
 
-        // Inbox targets for tickets wait for the next one-time contract acknowledgement: no target for now.
-        assertThat(InboxService.target(TicketNotifier.ISSUED, Map.of("ticketId", ticket)))
-                .isNull();
+        // In the inbox: the pass, the order, the offer.
+        String order = "33333333-3333-3333-3333-333333333333";
+        assertThat(InboxService.target(TicketNotifier.ISSUED, Map.of("ticketId", ticket, "orderId", order)))
+                .isEqualTo(new Inbox.Target("TICKET", UUID.fromString(ticket), null));
+        assertThat(InboxService.target(TicketNotifier.ISSUED, Map.of("orderId", order)))
+                .isEqualTo(new Inbox.Target("EVENT_ORDER", UUID.fromString(order), null));
         assertThat(InboxService.target(TicketNotifier.TRANSFER_OFFER, Map.of("transferId", transfer)))
-                .isNull();
+                .isEqualTo(new Inbox.Target("TICKET_OFFER", UUID.fromString(transfer), null));
+        assertThat(InboxService.target(EventNotifier.CANCELLED, Map.of("orderId", order)))
+                .isEqualTo(new Inbox.Target("EVENT_ORDER", UUID.fromString(order), null));
+        assertThat(InboxService.target(EventNotifier.POSTPONED, Map.of("orderId", order)))
+                .isEqualTo(new Inbox.Target("EVENT_ORDER", UUID.fromString(order), null));
+        // A message from before the order id was kept leads nowhere rather than somewhere wrong.
+        assertThat(InboxService.target(TicketNotifier.ISSUED, Map.of())).isNull();
+        assertThat(InboxService.target(EventNotifier.POSTPONED, Map.of())).isNull();
+        assertThat(InboxService.target(TicketNotifier.TRANSFER_OFFER, Map.of())).isNull();
+    }
+
+    @Test
+    void aBoxOfficeSaleIsTextedWithEveryCodeInTheBuyersLanguage() {
+        var two = new com.beavent.backend.comms.DirectTexts.BoxOfficeTickets(
+                "Ethio Jazz Night", "E-1042", java.util.List.of("TK7M2Q", "TK8N3R"));
+        String en = TicketTexts.boxOffice("en", two);
+        assertThat(en)
+                .startsWith("Beavent: your tickets for \"Ethio Jazz Night\"")
+                .contains("E-1042", "TK7M2Q, TK8N3R", "Show a code at the door.");
+        String am = TicketTexts.boxOffice("am", two);
+        assertThat(am).startsWith("ቢቨንት፦").contains("«Ethio Jazz Night»", "E-1042", "TK7M2Q, TK8N3R", "ትኬቶችዎ");
+        var one = new com.beavent.backend.comms.DirectTexts.BoxOfficeTickets(
+                "Ethio Jazz Night", "E-1043", java.util.List.of("TK9P4S"));
+        assertThat(TicketTexts.boxOffice("en", one))
+                .contains("your ticket for", "Ticket code: TK9P4S", "Show the code");
+        assertThat(TicketTexts.boxOffice("am", one)).contains("ትኬትዎ", "የትኬት ኮድ፦ TK9P4S");
+        assertThat(new DirectTextsCatalogue().boxOfficeTickets("om", one))
+                .as("other languages read English")
+                .isEqualTo(TicketTexts.boxOffice("en", one));
+    }
+
+    @Test
+    void aRoleChangeNamesTheNewRoleInTheReadersLanguage() {
+        Map<String, Object> builtIn =
+                Map.of("business", "Abeba Beauty", "roleCode", "CASHIER", "roleName", "Cashier", "systemRole", true);
+        Texts.Message en = Texts.render(TeamTexts.ROLE_CHANGED, "en", builtIn);
+        assertThat(en.subject()).isEqualTo("Abeba Beauty · your role changed");
+        assertThat(en.text()).contains("Abeba Beauty", "is now Cashier");
+        Texts.Message am = Texts.render(TeamTexts.ROLE_CHANGED, "am", builtIn);
+        assertThat(am.text()).contains("«Abeba Beauty»", "«ገንዘብ ተቀባይ»").doesNotContain("CASHIER");
+        Map<String, Object> own = Map.of(
+                "business", "Abeba Beauty", "roleCode", "FRONT_DESK_2", "roleName", "Front desk", "systemRole", false);
+        assertThat(Texts.render(TeamTexts.ROLE_CHANGED, "am", own).text()).contains("«Front desk»");
+        assertThat(en.text().length()).as("one SMS").isLessThan(160);
     }
 }

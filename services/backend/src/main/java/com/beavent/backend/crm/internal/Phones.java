@@ -8,6 +8,8 @@ public final class Phones {
     private static final Pattern E164 = Pattern.compile("^\\+[1-9][0-9]{6,14}$");
     private static final Pattern ETHIOPIAN_LOCAL = Pattern.compile("^0[79][0-9]{8}$");
     private static final Pattern ETHIOPIAN_BARE = Pattern.compile("^251[79][0-9]{8}$");
+    /** A mobile number without its leading 0 ({@code 911234567}), as the shared parser accepts it. */
+    private static final Pattern ETHIOPIAN_MOBILE = Pattern.compile("^[79][0-9]{8}$");
 
     private Phones() {}
 
@@ -25,6 +27,8 @@ public final class Phones {
         }
         if (ETHIOPIAN_LOCAL.matcher(compact).matches()) {
             compact = "+251" + compact.substring(1);
+        } else if (ETHIOPIAN_MOBILE.matcher(compact).matches()) {
+            compact = "+251" + compact;
         } else if (ETHIOPIAN_BARE.matcher(compact).matches()) {
             compact = "+" + compact;
         }

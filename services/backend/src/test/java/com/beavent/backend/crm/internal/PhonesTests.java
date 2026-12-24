@@ -19,10 +19,13 @@ class PhonesTests {
                 "251911234567",
                 "+251911234567",
                 "+251 91 123 4567",
-                "00251911234567")) {
+                "00251911234567",
+                "911234567",
+                "91 123 4567")) {
             assertThat(Phones.normalize(typed)).as(typed).isEqualTo("+251911234567");
         }
         assertThat(Phones.normalize("0711234567")).isEqualTo("+251711234567");
+        assertThat(Phones.normalize("711234567")).isEqualTo("+251711234567");
         assertThat(Phones.normalize("+1 (202) 555-0143")).isEqualTo("+12025550143");
     }
 
@@ -40,6 +43,9 @@ class PhonesTests {
                 "++251911234567",
                 "0911",
                 "09112345678",
+                "811234567",
+                "91123456",
+                "9112345678",
                 "+0911234567",
                 "+1234567890123456")) {
             assertThatThrownBy(() -> Phones.normalize(typed)).as(typed).isInstanceOf(IllegalArgumentException.class);

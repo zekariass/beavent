@@ -127,6 +127,9 @@ public interface EventReviews {
     /** The average and count of an event's published reviews (the event page). */
     Reviews.Summary summaryOf(UUID eventId);
 
+    /** The published reviews of all of an organization's events together (the organizer's standing). */
+    Reviews.Summary summaryOfOrganizer(UUID orgId);
+
     // --- the reviewer -----------------------------------------------------------------------------------------
 
     /** Where the person stands with each of these events (an event with no ticket of theirs is {@code NOT_ELIGIBLE}). */

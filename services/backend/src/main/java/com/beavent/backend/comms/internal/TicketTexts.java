@@ -1,5 +1,6 @@
 package com.beavent.backend.comms.internal;
 
+import com.beavent.backend.comms.DirectTexts;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -94,5 +95,17 @@ final class TicketTexts {
                         from + " sent you a ticket",
                         business + ": " + from + " sent you a ticket to \"" + title + "\" (" + when + "). Accept it by "
                                 + until + ": " + link);
+    }
+
+    /** The tickets of a box-office sale, by text: every code, since the buyer shows one at the door. */
+    static String boxOffice(String lang, DirectTexts.BoxOfficeTickets tickets) {
+        String serials = String.join(", ", tickets.serials());
+        boolean one = tickets.serials().size() == 1;
+        return lang.equals("am")
+                ? "ቢቨንት፦ የ«" + tickets.event() + "» " + (one ? "ትኬትዎ" : "ትኬቶችዎ") + "። ትዕዛዝ " + tickets.orderNumber()
+                        + "። " + (one ? "የትኬት ኮድ" : "የትኬት ኮዶች") + "፦ " + serials + "። በመግቢያው ላይ ኮዱን ያሳዩ።"
+                : "Beavent: your " + (one ? "ticket" : "tickets") + " for \"" + tickets.event() + "\". Order "
+                        + tickets.orderNumber() + ". " + (one ? "Ticket code" : "Ticket codes") + ": " + serials
+                        + ". Show " + (one ? "the" : "a") + " code at the door.";
     }
 }

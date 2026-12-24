@@ -5,6 +5,7 @@ import static com.beavent.db.tenant.Tables.LOCATION_HOURS;
 import static com.beavent.db.tenant.Tables.ORGANIZATIONS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
@@ -44,6 +45,70 @@ class VenueApiTests extends ApiTestSupport {
         Call created = call(post(salon.path("/services")), input, salon.owner().token());
         assertThat(created.status()).as(String.valueOf(created.body())).isEqualTo(201);
         return created;
+    }
+
+    @Test
+    void theCoverCarriesItsAltTextPerLanguageOnTheOrganizationAndThePublicPage() throws Exception {
+        Salon salon = newSalon("Cover alt " + UUID.randomUUID().toString().substring(0, 6));
+        String token = salon.owner().token();
+        UUID picture = UUID.randomUUID();
+        system.insertInto(com.beavent.db.platform.Tables.FILES)
+                .set(com.beavent.db.platform.Tables.FILES.ID, picture)
+                .set(com.beavent.db.platform.Tables.FILES.ORG_ID, salon.id())
+                .set(com.beavent.db.platform.Tables.FILES.PURPOSE, "COVER")
+                .set(com.beavent.db.platform.Tables.FILES.VISIBILITY, "PUBLIC")
+                .set(com.beavent.db.platform.Tables.FILES.BUCKET, "beavent-public")
+                .set(
+                        com.beavent.db.platform.Tables.FILES.STORAGE_KEY,
+                        "orgs/" + salon.id() + "/" + picture + "/original.jpg")
+                .set(com.beavent.db.platform.Tables.FILES.CONTENT_TYPE, "image/jpeg")
+                .set(com.beavent.db.platform.Tables.FILES.SIZE_BYTES, 1000L)
+                .set(com.beavent.db.platform.Tables.FILES.UPLOADED_AT, java.time.OffsetDateTime.now())
+                .set(com.beavent.db.platform.Tables.FILES.SCAN_STATUS, "CLEAN")
+                .execute();
+        String orgPath = "/v1/orgs/" + salon.id();
+        Call before = call(get(orgPath), null, token);
+        assertThat(before.body().get("coverAltText")).isEmpty();
+
+        Call set = call(
+                patch(orgPath).header("If-Match", before.etag()).contentType("application/merge-patch+json"),
+                Map.of(
+                        "coverFileId",
+                        picture.toString(),
+                        "coverAltText",
+                        Map.of("en", " The chairs by the window ", "am", "በመስኮቱ አጠገብ ያሉት ወንበሮች", "om", " ")),
+                token);
+        assertThat(set.status()).as(set.raw()).isEqualTo(200);
+        assertThat(set.body().get("coverAltText").get("en").asString()).isEqualTo("The chairs by the window");
+        assertThat(set.body().get("coverAltText").get("am").asString()).isEqualTo("በመስኮቱ አጠገብ ያሉት ወንበሮች");
+        assertThat(set.body().get("coverAltText").has("om")).as("blank dropped").isFalse();
+
+        // The public page puts the cover first in the gallery, with its words.
+        JsonNode venue = call(
+                        get("/v1/public/venues/" + orgSlug(salon) + "/" + locationSlug(salon.location1())), null, null)
+                .body();
+        JsonNode cover = venue.get("gallery").get(0);
+        assertThat(cover.get("alt").get("en").asString()).isEqualTo("The chairs by the window");
+        assertThat(cover.get("alt").get("am").asString()).isEqualTo("በመስኮቱ አጠገብ ያሉት ወንበሮች");
+
+        // Too long, or not a language code: refused.
+        assertThat(call(
+                                patch(orgPath).header("If-Match", "*").contentType("application/merge-patch+json"),
+                                Map.of("coverAltText", Map.of("en", "x".repeat(301))),
+                                token)
+                        .status())
+                .isEqualTo(400);
+        assertThat(call(
+                                patch(orgPath).header("If-Match", "*").contentType("application/merge-patch+json"),
+                                Map.of("coverAltText", Map.of("English", "Chairs")),
+                                token)
+                        .status())
+                .isEqualTo(400);
+
+        // Removing the cover removes its description.
+        Call removed = call(patch(orgPath).header("If-Match", "*"), "{\"coverFileId\":null}", token);
+        assertThat(removed.status()).as(removed.raw()).isEqualTo(200);
+        assertThat(removed.body().get("coverAltText")).isEmpty();
     }
 
     @Test

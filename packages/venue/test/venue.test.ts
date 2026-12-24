@@ -584,6 +584,15 @@ test("an inbox item leads to the page of what it is about", () => {
   assert.equal(inboxAppRoute({ type: "VENDOR_REQUEST", id }), `/quote-request/${id}`);
   assert.equal(inboxAppRoute({ type: "VENDOR_BOOKING", id }), `/vendor-booking/${id}`);
   assert.equal(inboxAppRoute({ type: "VENDOR_BOOKING" }), null);
+  // Tickets: the pass, the order and an offer, on the web and in the app.
+  assert.equal(inboxWebPath({ type: "TICKET", id }, "am"), `/am/account/tickets/${id}`);
+  assert.equal(inboxWebPath({ type: "EVENT_ORDER", id }, "en"), `/en/tickets/order/${id}`);
+  assert.equal(inboxWebPath({ type: "TICKET_OFFER", id }, "en"), `/en/tickets/transfer/${id}`);
+  assert.equal(inboxWebPath({ type: "EVENT_ORDER" }, "en"), null);
+  assert.equal(inboxAppRoute({ type: "TICKET", id }), `/ticket/${id}`);
+  assert.equal(inboxAppRoute({ type: "EVENT_ORDER", id }), `/event-order/${id}`);
+  assert.equal(inboxAppRoute({ type: "TICKET_OFFER", id }), `/ticket-offer/${id}`);
+  assert.equal(inboxAppRoute({ type: "TICKET" }), null);
   // A type this version does not know has no link, rather than an error.
   assert.equal(inboxAppRoute({ type: "SOMETHING_NEW", id }), null);
   assert.equal(inboxAppRoute(undefined), null);

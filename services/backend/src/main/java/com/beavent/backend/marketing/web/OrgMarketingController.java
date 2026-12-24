@@ -4,6 +4,7 @@ import com.beavent.backend.marketing.Marketing;
 import com.beavent.backend.marketing.MarketingAutomations;
 import com.beavent.backend.marketing.MarketingSegments;
 import com.beavent.backend.platform.ApiException;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.RateLimiter;
 import com.beavent.backend.tenancy.OrgAccess;
@@ -87,11 +88,15 @@ class OrgMarketingController {
     private final MarketingSegments segments;
     private final RateLimiter rateLimiter;
 
+    private final Limits limits;
+
     OrgMarketingController(
             Marketing marketing,
             MarketingAutomations automations,
             MarketingSegments segments,
-            RateLimiter rateLimiter) {
+            RateLimiter rateLimiter,
+            Limits limits) {
+        this.limits = limits;
         this.rateLimiter = rateLimiter;
         this.marketing = marketing;
         this.automations = automations;
@@ -167,7 +172,10 @@ class OrgMarketingController {
     @PostMapping("/v1/orgs/{orgId}/marketing/segments/preview")
     MarketingSegments.Preview previewRules(@PathVariable UUID orgId, @Valid @RequestBody RulesInput body) {
         OrgAccess access = access();
-        rateLimiter.hit("marketing:segment-preview:" + access.userId(), 60, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "marketing:segment-preview:" + access.userId(),
+                limits.marketing().segmentPreviewsPerUserPerMinute(),
+                Duration.ofMinutes(1));
         return segments.preview(access.orgId(), body.rules());
     }
 

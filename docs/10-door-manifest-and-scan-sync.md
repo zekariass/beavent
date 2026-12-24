@@ -22,6 +22,15 @@ The server remembers what it last gave a device (`manifest_version`, `last_sync_
 
 **Staleness is bounded by the sync.** A ticket voided at 20:00 reaches an offline device only when the device next downloads. Staff are told the manifest's age; a device that is online refreshes the manifest and sends scans continuously. This is the accepted trade-off of offline mode (plan Stage 7 done-when: a transferred ticket's old QR is rejected once the device has synced).
 
+**Pairing again after a lost answer (24 Dec 2026, migration `V9_24`).** A pairing code works once, but the phone may
+never see the answer (the network drops after the server paired it). For 10 minutes after the code was used
+(`beavent.events.device-pairing-retry-window`) the same installation (`installationId`) may send the same code again:
+it gets a fresh credential and the first stops working (credentials are kept only as hashes, so the first cannot be sent
+again). Any other installation, or the same one after the window, gets the same `404` as a wrong code, and the try is
+audited (`door.device_pairing_refused`); a repeat is audited as `door.device_pairing_repeated`. Revoking the device ends
+the window. The app retries a pairing that failed for lack of a connection a few times with the same code (short
+backoff) before it tells the person to check the connection and try again with the same code.
+
 ### 2.1 Signature
 
 `GET /v1/door/manifest/key` (device credential) returns `{ keyId, algorithm: "Ed25519", publicKey }` (the 32 raw bytes, base64). The device fetches and **keeps the key when it pairs** and checks every manifest with it; a manifest whose `keyId` is not the one it holds is refused until the device fetches the key again over the authenticated channel.

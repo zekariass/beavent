@@ -7,6 +7,7 @@ import static com.beavent.db.crm.Tables.CUSTOMERS;
 import com.beavent.backend.commerce.CashDrawers;
 import com.beavent.backend.commerce.Orders;
 import com.beavent.backend.commerce.Receipts;
+import com.beavent.backend.comms.DirectTexts;
 import com.beavent.backend.events.BoxOffice;
 import com.beavent.backend.events.Checkout;
 import com.beavent.backend.events.TicketCredentials;
@@ -83,6 +84,7 @@ class BoxOfficeService implements BoxOffice {
     private final Audit audit;
     private final Outbox outbox;
     private final SmsGateway sms;
+    private final DirectTexts texts;
     private final JsonMapper json;
 
     BoxOfficeService(
@@ -101,6 +103,7 @@ class BoxOfficeService implements BoxOffice {
             Audit audit,
             Outbox outbox,
             SmsGateway sms,
+            DirectTexts texts,
             JsonMapper json) {
         this.dsl = dsl;
         this.system = system;
@@ -117,6 +120,7 @@ class BoxOfficeService implements BoxOffice {
         this.audit = audit;
         this.outbox = outbox;
         this.sms = sms;
+        this.texts = texts;
         this.json = json;
     }
 
@@ -584,14 +588,14 @@ class BoxOfficeService implements BoxOffice {
     private String text(UUID orgId, UUID orderId, Cart cart, Sale sale) {
         try {
             List<TicketCredentials.Ticket> made = credentials.ofBoxOfficeOrder(orgId, orderId, false);
-            String serials = String.join(
-                    ", ", made.stream().map(TicketCredentials.Ticket::serial).toList());
             String title = cart.event().get("title", String.class);
             String number = made.isEmpty() ? "" : made.getFirst().orderNumber();
-            String message = "am".equals(sale.language())
-                    ? "Beavent፦ ለ" + title + " የትኬት ኮዶችዎ፦ " + serials + "። ትዕዛዝ " + number + "። በበሩ ላይ ያሳዩ።"
-                    : "Beavent: your tickets for " + title + ". Order " + number + ". Ticket codes: " + serials
-                            + ". Show a code at the door.";
+            String message = texts.boxOfficeTickets(
+                    sale.language(),
+                    new DirectTexts.BoxOfficeTickets(
+                            title,
+                            number,
+                            made.stream().map(TicketCredentials.Ticket::serial).toList()));
             sms.send(sale.buyerPhone(), SmsGateway.Channel.SMS, message);
             return "SENT";
         } catch (RuntimeException e) {

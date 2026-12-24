@@ -25,6 +25,7 @@ import com.beavent.backend.platform.Ids;
 import com.beavent.backend.platform.Outbox;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.SystemDb;
+import com.beavent.backend.platform.Timings;
 import com.beavent.backend.retention.GiftCards;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -63,7 +64,6 @@ class GiftCardService implements GiftCards, PaymentFulfilment, StoredValue {
     private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
     private static final SecureRandom RANDOM = new SecureRandom();
-    private static final Duration PAYMENT_WINDOW = Duration.ofMinutes(30);
 
     private final DSLContext system;
     private final TransactionTemplate systemTx;
@@ -78,6 +78,8 @@ class GiftCardService implements GiftCards, PaymentFulfilment, StoredValue {
     private final Audit audit;
     private final String webUrl;
 
+    private final Timings timings;
+
     GiftCardService(
             @SystemDb DSLContext system,
             @SystemDb TransactionTemplate systemTx,
@@ -90,7 +92,9 @@ class GiftCardService implements GiftCards, PaymentFulfilment, StoredValue {
             com.beavent.backend.tenancy.PublicLocations locations,
             Outbox outbox,
             Audit audit,
-            @Value("${beavent.web.public-url}") String webUrl) {
+            @Value("${beavent.web.public-url}") String webUrl,
+            Timings timings) {
+        this.timings = timings;
         this.system = system;
         this.systemTx = systemTx;
         this.dsl = dsl;
@@ -333,8 +337,8 @@ class GiftCardService implements GiftCards, PaymentFulfilment, StoredValue {
                     null,
                     null,
                     now);
-            Orders.Placed placed =
-                    orders.place(orgId, basket, "PENDING_PAYMENT", now.plus(PAYMENT_WINDOW), buyerUserId);
+            Orders.Placed placed = orders.place(
+                    orgId, basket, "PENDING_PAYMENT", now.plus(timings.giftCardPaymentWindow()), buyerUserId);
             payments.plan(
                     orgId,
                     placed.orderId(),

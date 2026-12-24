@@ -18,10 +18,10 @@ import com.beavent.backend.platform.Outbox;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.RequestContext;
 import com.beavent.backend.platform.SystemDb;
+import com.beavent.backend.platform.Timings;
 import com.beavent.backend.scheduling.Availability;
 import com.beavent.backend.tenancy.OrgAccess;
 import com.beavent.backend.tenancy.PublicLocations;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -48,15 +48,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * The waitlist for fully booked times (plan step 2.6, S-15). A person joins for a service (and maybe a person) on up
  * to seven days and parts of the day. When a matching time is free — a cancellation, a move, a removed block, new
- * working hours — the oldest waiting entry gets an offer: the time is held for {@link #OFFER_TIME} and the person is
- * told by text message. Booking it turns the hold into an appointment (source {@code WAITLIST}); declining or letting
- * it run out hands the time to the next person (a time is never offered twice to the same entry).
+ * working hours — the oldest waiting entry gets an offer: the time is held for the offer time
+ * ({@code beavent.scheduling.waitlist-offer-time}) and the person is told by text message. Booking it turns the hold
+ * into an appointment (source {@code WAITLIST}); declining or letting it run out hands the time to the next person (a
+ * time is never offered twice to the same entry).
  */
 @Component
 public class Waitlist {
-
-    /** How long an offered time is held for the person. */
-    public static final Duration OFFER_TIME = Duration.ofMinutes(15);
 
     static final int MAX_ACTIVE = 5;
     static final int MAX_DAYS = 7;
@@ -118,6 +116,8 @@ public class Waitlist {
     private final Outbox outbox;
     private final tools.jackson.databind.json.JsonMapper json;
 
+    private final Timings timings;
+
     Waitlist(
             DSLContext dsl,
             TransactionTemplate transactions,
@@ -128,7 +128,9 @@ public class Waitlist {
             People people,
             PublicLocations locations,
             Outbox outbox,
-            tools.jackson.databind.json.JsonMapper json) {
+            tools.jackson.databind.json.JsonMapper json,
+            Timings timings) {
+        this.timings = timings;
         this.dsl = dsl;
         this.transactions = transactions;
         this.system = system;
@@ -599,7 +601,7 @@ public class Waitlist {
                     null,
                     slot.start(),
                     now,
-                    OFFER_TIME);
+                    timings.waitlistOfferTime());
             UUID offerId = Ids.newId();
             dsl.execute(
                     "insert into commerce.waitlist_offers (id, org_id, entry_id, offered_at, expires_at, offered_slot, "

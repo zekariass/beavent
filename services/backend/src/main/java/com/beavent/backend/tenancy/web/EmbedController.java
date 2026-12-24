@@ -1,6 +1,7 @@
 package com.beavent.backend.tenancy.web;
 
 import com.beavent.backend.platform.ApiException;
+import com.beavent.backend.platform.Limits;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.PublicEndpoints;
 import com.beavent.backend.platform.RateLimiter;
@@ -30,12 +31,14 @@ import org.springframework.web.bind.annotation.RestController;
 class EmbedController {
 
     // Per address and minute. The web platform asks once per widget view (and caches for seconds), like the venue page.
-    private static final int PER_IP_PER_MINUTE = 600;
 
     private final EmbedSettings settings;
     private final RateLimiter rateLimiter;
 
-    EmbedController(EmbedSettings settings, RateLimiter rateLimiter) {
+    private final Limits limits;
+
+    EmbedController(EmbedSettings settings, RateLimiter rateLimiter, Limits limits) {
+        this.limits = limits;
         this.settings = settings;
         this.rateLimiter = rateLimiter;
     }
@@ -52,7 +55,8 @@ class EmbedController {
 
     @GetMapping("/v1/public/embed/{businessSlug}")
     ResponseEntity<EmbedSettings.Public> publicSettings(@PathVariable String businessSlug, HttpServletRequest request) {
-        rateLimiter.hit("embed:ip:" + request.getRemoteAddr(), PER_IP_PER_MINUTE, Duration.ofMinutes(1));
+        rateLimiter.hit(
+                "embed:ip:" + request.getRemoteAddr(), limits.pages().embedPerIpPerMinute(), Duration.ofMinutes(1));
         EmbedSettings.Public found = settings.forBusiness(businessSlug)
                 .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "This business is not on Beavent."));
         // Never cached: removing an origin must stop the next framing.
