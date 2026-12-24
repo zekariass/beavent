@@ -1595,8 +1595,26 @@ export const en = {
   "notifications.phone.turnOff": "Turn off on this phone",
   "notifications.phone.denied": "Notifications are off for Beavent in your phone's settings.",
   "notifications.phone.openSettings": "Open settings",
-  "notifications.phone.unavailable": "Notifications are not available in this version of the app.",
+  "notifications.phone.unavailable": "Notifications are not available on this phone.",
+  "notifications.phone.unavailable.web":
+    "Notifications for the Beavent app are set up in the phone app, not here.",
+  "notifications.phone.unavailable.native":
+    "This build has no notification support. Make a new development build (npx expo run:ios or run:android, or eas build).",
+  "notifications.phone.unavailable.simulator":
+    "Push tokens come from a real phone, not a simulator.",
+  "notifications.phone.unavailable.project":
+    "No EAS project: run eas init and set EAS_PROJECT_ID, then make a new build.",
+  "push.channel.default": "General",
+  "push.channel.bookings": "Bookings",
+  "push.channel.tickets": "Tickets",
+  "push.channel.account": "Account and security",
+  "push.channel.marketing": "Offers from businesses",
+  "push.channel.door": "Door and check-in",
+  "push.channel.payouts": "Payouts",
   "notifications.phone.prompt": "Get reminders for this visit on your phone.",
+  "notifications.phone.promptBusiness": "Get new bookings, requests and payout news on this phone.",
+  "notifications.phone.promptTickets":
+    "Get your tickets, and any change to the event, on your phone.",
   "notifications.sms": "Text message",
   "notifications.email": "Email",
   "notifications.quiet": "Quiet hours",

@@ -20,6 +20,7 @@ import { Stack, useFocusEffect, useLocalSearchParams, useRouter, type Href } fro
 import { useCallback, useEffect, useState } from "react";
 import { Linking, View } from "react-native";
 
+import { PushPrompt } from "@/components/notifications/push-prompt";
 import { StickyBar } from "@/components/tickets/sticky-bar";
 import { feeLines, holdClock, orderPhase, type EventOrder } from "@/tickets/model.ts";
 import { eventWhen } from "@/wallet/format.ts";
@@ -351,6 +352,8 @@ export default function EventOrderScreen() {
             )}
           </Section>
         ) : null}
+
+        {phase === "confirmed" ? <PushPrompt prompt="notifications.phone.promptTickets" /> : null}
 
         {phase === "confirmed" && order.pickups.length > 0 ? (
           <Section title={t("events.order.pickup.title")}>

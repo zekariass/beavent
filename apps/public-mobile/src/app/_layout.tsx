@@ -1,9 +1,10 @@
 import { AppProvider, ToastProvider, useApp, useBeaventShell } from "@beavent/native";
 import { Stack, ThemeProvider, useRouter, type Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { AppState } from "react-native";
 
-import { listenForPushes, syncPush } from "../lib/push";
+import { listenForPushes, setBadge, syncPush } from "../lib/push";
 import { walletStore } from "../wallet/kv.ts";
 
 export default function RootLayout() {
@@ -21,11 +22,21 @@ function Shell() {
   const { t, api, language, signedIn } = useApp();
   const router = useRouter();
   const { ready, theme, scheme, colors } = useBeaventShell();
-  // A tapped notification opens the screen it names; a signed-in person's phone is kept registered for pushes.
+  // A tapped notification opens the screen it names (also when the tap started the app); a signed-in person's phone is
+  // kept registered for pushes, again whenever Expo changes this phone's token.
+  const registration = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    registration.current = () => {
+      if (signedIn) void syncPush(api, language, t);
+    };
+  }, [api, language, signedIn, t]);
   useEffect(() => {
     let stop: () => void = () => undefined;
     let cancelled = false;
-    void listenForPushes((route) => router.push(route as Href)).then((off) => {
+    void listenForPushes(
+      (route) => router.push(route as Href),
+      () => registration.current(),
+    ).then((off) => {
       if (cancelled) off();
       else stop = off;
     });
@@ -35,8 +46,27 @@ function Shell() {
     };
   }, [router]);
   useEffect(() => {
-    if (signedIn) void syncPush(api, language);
-  }, [api, language, signedIn]);
+    if (signedIn) void syncPush(api, language, t);
+  }, [api, language, signedIn, t]);
+  // The number on the app icon is the inbox's unread count: set when the app opens and comes back to the front,
+  // and cleared when the person signs out.
+  useEffect(() => {
+    if (signedIn === false) {
+      void setBadge(0);
+      return;
+    }
+    if (!signedIn) return;
+    const refresh = () =>
+      void api
+        .GET("/v1/me/inbox/unread")
+        .then(({ data }) => setBadge(data?.unread ?? 0))
+        .catch(() => undefined);
+    refresh();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") refresh();
+    });
+    return () => subscription.remove();
+  }, [api, signedIn]);
   // Signing out (or a session that ended) empties the ticket wallet on this phone: the saved QR texts are credentials.
   useEffect(() => {
     if (signedIn === false) void walletStore.clear().catch(() => undefined);

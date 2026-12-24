@@ -44,6 +44,12 @@
       ],
       "expo-secure-store",
       [
+        "expo-notifications",
+        {
+          "color": "#6E2FB3"
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "Beavent Business uses the camera to read the QR code on event tickets at the door. Nothing is saved.",
