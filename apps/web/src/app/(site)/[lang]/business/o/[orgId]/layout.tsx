@@ -40,7 +40,8 @@ export default async function WorkspaceLayout({
   const unknown = caps.size === 0;
   const bookable = unknown || caps.has("APPOINTMENTS") || caps.has("CLASSES");
   const hasEvents = unknown || caps.has("EVENTS");
-  const organizerOnly = hasEvents && !bookable;
+  // No appointments: an organizer (events) or an event-services business; neither has a calendar, menu or till.
+  const organizerOnly = !bookable;
 
   const money = {
     heading: t("portal.nav.group.money"),
@@ -53,10 +54,14 @@ export default async function WorkspaceLayout({
   };
   const groups: NavGroup[] = organizerOnly
     ? [
-        {
-          heading: t("portal.nav.group.events"),
-          links: [link("events", t("portal.nav.events")), link("door", t("doorStaff.title"))],
-        },
+        ...(hasEvents
+          ? [
+              {
+                heading: t("portal.nav.group.events"),
+                links: [link("events", t("portal.nav.events")), link("door", t("doorStaff.title"))],
+              },
+            ]
+          : []),
         money,
         {
           heading: t("portal.nav.group.found"),
@@ -64,7 +69,7 @@ export default async function WorkspaceLayout({
             link("marketplace", t("portal.nav.marketplace")),
             link("reviews", t("portal.nav.reviews")),
             link("marketing", t("portal.nav.marketing")),
-            link("embed", t("portal.nav.ticketWidget")),
+            ...(hasEvents ? [link("embed", t("portal.nav.ticketWidget"))] : []),
           ],
         },
         {

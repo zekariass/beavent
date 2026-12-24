@@ -252,6 +252,88 @@ export function RadioRows({
   );
 }
 
+/** A native checkbox drawn as a rounded square with a tick (the tick is an icon over the input, in the on-primary colour). */
+export function CheckBox({
+  name,
+  value,
+  checked,
+  defaultChecked,
+  onChange,
+  disabled,
+}: {
+  name: string;
+  value?: string;
+  checked?: boolean;
+  defaultChecked?: boolean;
+  onChange?: (checked: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <span className="relative inline-flex size-6 shrink-0">
+      <input
+        type="checkbox"
+        name={name}
+        value={value}
+        checked={checked}
+        defaultChecked={defaultChecked}
+        disabled={disabled}
+        onChange={onChange ? (e) => onChange(e.target.checked) : undefined}
+        className="peer size-6 cursor-pointer appearance-none rounded-md border-2 border-border-strong bg-surface-raised checked:border-primary checked:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      />
+      <svg
+        aria-hidden
+        viewBox="0 0 24 24"
+        className="pointer-events-none absolute inset-0 m-auto hidden size-4 fill-none stroke-on-primary stroke-[3] peer-checked:block"
+      >
+        <path d="m5 12.5 4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </span>
+  );
+}
+
+/** Some choices from a few, as rows: label and a line of help on the left, the checkbox on the end. */
+export function CheckRows({
+  legend,
+  hint,
+  name,
+  options,
+  values,
+  onChange,
+}: {
+  legend: string;
+  hint?: string;
+  name: string;
+  options: readonly { value: string; label: string; hint?: string }[];
+  values: readonly string[];
+  onChange: (value: string, checked: boolean) => void;
+}) {
+  return (
+    <fieldset className="flex flex-col gap-3">
+      <legend className="bv-type-title2">{legend}</legend>
+      {hint ? <p className="bv-type-body text-fg-muted">{hint}</p> : null}
+      <div className="divide-y divide-border border-y border-border">
+        {options.map((o) => (
+          <label
+            key={o.value}
+            className="flex min-h-14 cursor-pointer items-center justify-between gap-4 py-3"
+          >
+            <span className="flex flex-col">
+              <span className="bv-type-body">{o.label}</span>
+              {o.hint ? <span className="bv-type-caption text-fg-muted">{o.hint}</span> : null}
+            </span>
+            <CheckBox
+              name={name}
+              value={o.value}
+              checked={values.includes(o.value)}
+              onChange={(checked) => onChange(o.value, checked)}
+            />
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 /** One choice from a few, shown as chips (native radios inside, so keyboard and form posts work unchanged). */
 export function ChipGroup({
   legend,
