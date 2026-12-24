@@ -13,6 +13,8 @@ import { layout, space } from "@beavent/ui";
 import { addDays, calendarLanguage, partOfDay, todayIn } from "@beavent/venue";
 import { ScrollView, View, useWindowDimensions } from "react-native";
 
+import { monthTitle } from "@/lib/month";
+
 /**
  * The time step shared by booking (S-08) and rescheduling (S-12) in the app: a strip of seven days with the reader's
  * calendar first, then times grouped into morning, afternoon and evening, each in both conventions (DD7). Same
@@ -148,6 +150,24 @@ export function TimeGrid({
           </View>
         );
       })}
+    </View>
+  );
+}
+
+/**
+ * The month shown beside the day strip ("December 2026", the other calendar's month under it), as in Figma M-BK-02. It
+ * names the month of the selected day.
+ */
+export function MonthHeading({ date }: { date: string }) {
+  const { language } = useApp();
+  const lang = calendarLanguage(language);
+  const title = monthTitle(date, lang, defaultDisplayPreferences(lang).calendar === "ETHIOPIAN");
+  return (
+    <View style={{ flex: 1, gap: space[1] }} accessible accessibilityRole="header">
+      <Text role="title1">{title.primary}</Text>
+      <Text role="label" tone="muted">
+        {title.secondary}
+      </Text>
     </View>
   );
 }

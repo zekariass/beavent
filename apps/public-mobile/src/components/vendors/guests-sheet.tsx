@@ -30,7 +30,12 @@ export function GuestsSheet({
       closeLabel={t("booking.close")}
       footer={
         <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
-          <Button variant="tertiary" label={t("eventServices.filter.clear")} onPress={onClear} />
+          <Button
+            flush
+            variant="tertiary"
+            label={t("eventServices.filter.clear")}
+            onPress={onClear}
+          />
           <View style={{ flex: 1 }}>
             <Button
               block

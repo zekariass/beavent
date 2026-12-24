@@ -157,7 +157,12 @@ export default function AskForQuoteScreen() {
           title={t("eventServices.ask.signIn.title")}
           body={t("eventServices.ask.signIn.body")}
         />
-        <Button variant="tertiary" label={t("booking.back")} onPress={() => setSignIn(false)} />
+        <Button
+          flush
+          variant="tertiary"
+          label={t("booking.back")}
+          onPress={() => setSignIn(false)}
+        />
       </Screen>
     );
 

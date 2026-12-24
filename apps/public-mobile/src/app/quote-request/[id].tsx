@@ -262,8 +262,9 @@ export default function CompareQuotesScreen() {
         ) : null}
 
         {open ? (
-          <View style={{ flexDirection: "row", marginStart: -space[4] }}>
+          <View style={{ flexDirection: "row" }}>
             <Button
+              flush
               variant="destructiveTertiary"
               size="sm"
               label={t("eventServices.compare.withdraw")}

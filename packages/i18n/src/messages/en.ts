@@ -572,6 +572,7 @@ export const en = {
   "mobile.walkIn.starts": "Starts {time}",
   "business.createOnWeb": "Create a business on the web",
   "account.business.row": "Beavent for business",
+  "account.business.subtitle": "Opens the website",
   "account.bookings.upcoming": "Upcoming",
   "account.bookings.past": "Past",
   "account.bookings.emptyUpcoming": "No upcoming bookings",

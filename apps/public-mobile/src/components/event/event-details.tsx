@@ -148,6 +148,7 @@ export function EventDetails({
               h.url && isWebLink(h.url) ? (
                 <Button
                   key={i}
+                  flush
                   variant="tertiary"
                   label={h.name}
                   onPress={() => void Linking.openURL(h.url as string)}
@@ -168,6 +169,7 @@ export function EventDetails({
             {links.map((l, i) => (
               <Button
                 key={i}
+                flush
                 variant="tertiary"
                 label={l.label}
                 onPress={() => void Linking.openURL(l.url)}

@@ -94,6 +94,7 @@ export function EventResultRow({
             {t("saved.ev.removed")}
           </Text>
           <Button
+            flush="end"
             variant="tertiary"
             size="sm"
             label={t("saved.ev.undo")}

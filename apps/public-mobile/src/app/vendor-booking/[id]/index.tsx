@@ -292,8 +292,9 @@ export default function VendorBookingScreen() {
           />
         ) : null}
         {canCancel(b, now) ? (
-          <View style={{ flexDirection: "row", marginStart: -space[4] }}>
+          <View style={{ flexDirection: "row" }}>
             <Button
+              flush
               variant="destructiveTertiary"
               size="sm"
               label={t("eventServices.booking.cancel")}

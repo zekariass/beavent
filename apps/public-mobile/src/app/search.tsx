@@ -219,6 +219,7 @@ export default function SearchScreen() {
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
                   <View style={{ flex: 1 }}>{heading(t("search.recent"))}</View>
                   <Button
+                    flush="end"
                     variant="tertiary"
                     size="sm"
                     label={t("search.clearRecent")}
