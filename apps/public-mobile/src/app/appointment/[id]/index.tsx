@@ -270,6 +270,7 @@ export default function AppointmentScreen() {
             {written.body ? <Text>{written.body}</Text> : null}
             <View style={{ flexDirection: "row" }}>
               <Button
+                flush
                 variant="tertiary"
                 size="sm"
                 label={t("reviews.page.title")}

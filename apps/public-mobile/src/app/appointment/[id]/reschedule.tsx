@@ -317,6 +317,7 @@ function Picker({ appointment }: { appointment: Appointment }) {
         <Divider inset={0} />
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
           <Button
+            flush
             variant="tertiary"
             size="sm"
             label={`‹ ${t("booking.time.earlierWeek")}`}
@@ -328,6 +329,7 @@ function Picker({ appointment }: { appointment: Appointment }) {
             }}
           />
           <Button
+            flush="end"
             variant="tertiary"
             size="sm"
             label={`${t("booking.time.laterWeek")} ›`}

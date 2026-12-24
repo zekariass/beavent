@@ -156,6 +156,7 @@ export default function ReviewsScreen() {
                         ) : (
                           <View style={{ flexDirection: "row", gap: space[2] }}>
                             <Button
+                              flush
                               variant="tertiary"
                               size="sm"
                               label={t("reviews.rate.edit")}

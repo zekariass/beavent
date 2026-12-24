@@ -510,6 +510,7 @@ function EventView({
                   </View>
                   {map ? (
                     <Button
+                      flush="end"
                       variant="tertiary"
                       size="sm"
                       label={t("venue.directions")}

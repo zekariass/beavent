@@ -127,6 +127,7 @@ export function EventReviewItem({
         ) : null}
         {onReport ? (
           <Button
+            flush
             variant="tertiary"
             size="sm"
             label={t("eventReviews.report.action")}

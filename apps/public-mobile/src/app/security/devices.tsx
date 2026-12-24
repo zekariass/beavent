@@ -188,6 +188,7 @@ export default function DevicesScreen() {
             </Group>
             {others.length > 1 ? (
               <Button
+                flush
                 variant="destructiveTertiary"
                 label={t("account.devices.signOutOthers")}
                 onPress={() => {

@@ -87,6 +87,7 @@ export function FilterSheet({
       footer={
         <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
           <Button
+            flush
             variant="tertiary"
             label={t("filter.clear")}
             onPress={() =>

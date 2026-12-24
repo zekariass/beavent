@@ -80,6 +80,7 @@ export function MyEventReviewView({
           </Text>
           <View style={{ flexDirection: "row", gap: space[2] }}>
             <Button
+              flush
               variant="destructiveTertiary"
               size="sm"
               label={t("reviews.rate.delete")}
@@ -97,6 +98,7 @@ export function MyEventReviewView({
       ) : (
         <View style={{ flexDirection: "row", gap: space[2] }}>
           <Button
+            flush
             variant="tertiary"
             size="sm"
             label={t("reviews.rate.edit")}
