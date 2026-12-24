@@ -252,6 +252,31 @@ export async function cancelOrder(
   return { ok: true, value: data };
 }
 
+/**
+ * The holder of a postponed event's order asks for the whole order back (the tickets then stop working). A signed-in
+ * buyer asks with the session, a guest with the key kept on this browser. `409` once the organizer's time to ask has
+ * passed (or the order cannot be refunded); asking again changes nothing.
+ */
+export async function askPostponementRefund(
+  language: string,
+  mode: OrderMode,
+  orderId: string,
+): Promise<Result<Schemas["PostponementRefund"]>> {
+  const who = await orderApi(language, mode, orderId);
+  if (!who) return { ok: false, code: "UNAUTHENTICATED", message: "" };
+  const { data, error } =
+    who.mode === "me"
+      ? await who.api.POST("/v1/me/event-orders/{orderId}/postponement-refund", {
+          params: { path: { orderId } },
+        })
+      : await who.api.POST("/v1/public/event-orders/{orderId}/postponement-refund", {
+          params: { path: { orderId }, header: { "X-Order-Key": who.key } },
+        });
+  if (!data) return fail(error);
+  revalidatePath(`/${language}/tickets/order/${orderId}`);
+  return { ok: true, value: data };
+}
+
 /** After signing in: a code to the phone the guest orders were bought with (purpose CLAIM_GUEST_ORDERS). */
 export async function sendClaimCode(
   language: string,

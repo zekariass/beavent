@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { PhoneSignIn } from "@/components/customer/PhoneSignIn";
 import { SiteHeader } from "@/components/SiteHeader";
-import { loadFollowing } from "@/lib/customer/saved";
+import { EventResultRow } from "@/components/discovery/EventResultRow";
+import { loadFollowedEvents, loadFollowing } from "@/lib/customer/saved";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { FollowingRow } from "./FollowingRow";
 
@@ -14,6 +15,7 @@ export default async function FollowingPage({ params }: PageProps<"/[lang]/accou
   const language = routeLanguage((await params).lang);
   const t = translator(language);
   const { signedIn, items } = await loadFollowing(language);
+  const events = signedIn && items.length > 0 ? await loadFollowedEvents(language) : [];
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <SiteHeader language={language} path="/account/following" />
@@ -30,11 +32,28 @@ export default async function FollowingPage({ params }: PageProps<"/[lang]/accou
             <p className="bv-type-body max-w-prose text-fg-muted">{t("following.empty.body")}</p>
           </section>
         ) : (
-          <ul>
-            {items.map((item) => (
-              <FollowingRow key={item.businessSlug} language={language} item={item} />
-            ))}
-          </ul>
+          <>
+            <section className="flex flex-col gap-2">
+              <h2 className="bv-type-title2 text-fg">{t("following.events.title")}</h2>
+              {events.length === 0 ? (
+                <p className="bv-type-body text-fg-muted">{t("following.events.empty")}</p>
+              ) : (
+                <ul className="border-t border-border">
+                  {events.map((item) => (
+                    <EventResultRow key={item.id} item={item} language={language} />
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section className="flex flex-col gap-2">
+              <h2 className="bv-type-title2 text-fg">{t("following.list.title")}</h2>
+              <ul>
+                {items.map((item) => (
+                  <FollowingRow key={item.businessSlug} language={language} item={item} />
+                ))}
+              </ul>
+            </section>
+          </>
         )}
       </main>
     </div>

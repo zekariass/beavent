@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Language } from "@beavent/i18n";
 import { eventStartText, pick, resultHref, resultPrice, type SearchItem } from "@beavent/venue";
 import { PlaceImage } from "@/components/discovery/PlaceImage";
+import { searchTitle } from "@/lib/event-text";
 import { translator } from "@/lib/i18n";
 
 /**
@@ -10,6 +11,7 @@ import { translator } from "@/lib/i18n";
  */
 export function EventResultRow({ item, language }: { item: SearchItem; language: Language }) {
   const t = translator(language);
+  const title = searchTitle(item, language);
   const href = `/${language}${resultHref(item)}`;
   const when =
     item.nextStartsAt && item.timezone
@@ -30,7 +32,7 @@ export function EventResultRow({ item, language }: { item: SearchItem; language:
         <PlaceImage
           url={item.imageUrl}
           variants={item.imageVariants}
-          name={item.title}
+          name={title}
           className="size-[104px] rounded-lg"
         />
       </Link>
@@ -39,7 +41,7 @@ export function EventResultRow({ item, language }: { item: SearchItem; language:
           href={href}
           className={`bv-type-body line-clamp-2 min-h-6 font-semibold text-fg hover:text-primary ${focus}`}
         >
-          {item.title}
+          {title}
         </Link>
         {when ? <p className="bv-type-label text-fg">{when}</p> : null}
         {where ? <p className="bv-type-label text-fg-muted">{where}</p> : null}

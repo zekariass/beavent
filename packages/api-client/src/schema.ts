@@ -11669,6 +11669,13 @@ export interface components {
             /** @description The dates still to come, up to 100, with who teaches and the places left. */
             dates: components["schemas"]["PublicClassDate"][];
         } | null;
+        /** @description Present when the date shown in `schedule` was moved. The event's `status` stays `PUBLISHED`; this is how a ticket holder's page learns of the move. Optional: older servers do not send it. */
+        PublicEventPostponement: {
+            /** @description When the date was first planned. */
+            from: components["schemas"]["Instant"];
+            /** @description Until when a holder who cannot come may ask for their money back (`POST /v1/me/event-orders/{orderId}/postponement-refund`). Absent when the organizer gave no time. */
+            refundWindowEndsAt?: components["schemas"]["Instant"];
+        };
         PublicEvent: {
             id: components["schemas"]["Uuid"];
             slug: string;
@@ -11707,6 +11714,7 @@ export interface components {
             rating?: number;
             /** @description How many published reviews the event has. Absent when none. */
             ratingCount?: number;
+            postponement?: components["schemas"]["PublicEventPostponement"];
         };
         CheckoutItem: {
             ticketTypeId: components["schemas"]["Uuid"];

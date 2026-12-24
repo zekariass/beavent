@@ -28,19 +28,22 @@ const items = (choices: ItemChoice[]) =>
     ...(c.staffId ? { staffId: c.staffId } : {}),
   }));
 
-/** Bookable start times between two local dates (the location's zone). */
+/**
+ * Bookable start times between two local dates (the location's zone), and the last date that can be booked online
+ * today (`bookableUntil`): a calendar offers no later date.
+ */
 export async function findTimes(
   locationId: string,
   choices: ItemChoice[],
   from: string,
   to: string,
-): Promise<{ ok: true; slots: Schemas["AvailabilitySlot"][] } | Failure> {
+): Promise<{ ok: true; slots: Schemas["AvailabilitySlot"][]; bookableUntil: string } | Failure> {
   const { data, error } = await publicApi().POST("/v1/public/locations/{locationId}/availability", {
     params: { path: { locationId } },
     body: { items: items(choices), from, to },
   });
   if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
-  return { ok: true, slots: data.slots };
+  return { ok: true, slots: data.slots, bookableUntil: data.bookableUntil };
 }
 
 /** Holds the chosen start for a few minutes while the person reviews and signs in. */

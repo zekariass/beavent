@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { LANGUAGE_NAMES, LANGUAGES, type Language } from "@beavent/i18n";
+import { LANGUAGE_NAMES, type Language } from "@beavent/i18n";
+import { SITE_LANGUAGES } from "@/lib/site-languages";
 
 /** Links to the same page in each language (the language is the first path segment). */
 export function LanguageSwitch({
@@ -13,7 +14,7 @@ export function LanguageSwitch({
 }) {
   return (
     <nav aria-label={label} className="flex gap-3 text-sm">
-      {LANGUAGES.map((language) => (
+      {SITE_LANGUAGES.map((language) => (
         <Link
           key={language}
           href={`/${language}${path}`}
