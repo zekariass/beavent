@@ -11069,7 +11069,10 @@ export interface components {
             /** @description Events only. The id the save-event endpoints and the event's review endpoints take. */
             eventId?: components["schemas"]["Uuid"];
             kind: components["schemas"]["SearchKind"];
+            /** @description The title in the listing's source language (an event's) or the place's name. */
             title: string;
+            /** @description Events: the title in every language it was written in (its translations; empty for a place), so a list shows the reader's language like the detail page; pick the reader's language, else `title`. Optional: older servers do not send it. */
+            titleI18n?: components["schemas"]["LocalizedText"];
             summary: components["schemas"]["LocalizedText"];
             imageUrl?: string;
             /** @description Smaller sizes by name (w320, w960). */

@@ -22743,6 +22743,10 @@ components:
           $ref: '#/components/schemas/SearchKind'
         title:
           type: string
+          description: The title in the listing's source language (an event's) or the place's name.
+        titleI18n:
+          $ref: '#/components/schemas/LocalizedText'
+          description: 'Events: the title in every language it was written in (its translations; empty for a place), so a list shows the reader''s language like the detail page; pick the reader''s language, else `title`. Optional: older servers do not send it.'
         summary:
           $ref: '#/components/schemas/LocalizedText'
         imageUrl:
