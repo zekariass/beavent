@@ -541,7 +541,13 @@ class MarketingService implements Marketing {
                             ProblemCode.CONSTRAINT_VIOLATION,
                             "Add and confirm your email address to get a test message.");
                 }
-                email.send(to, "[Test] " + p.subject(), p.text());
+                try {
+                    email.send(EmailGateway.Email.marketing(to, "[Test] " + p.subject(), p.text(), null, null));
+                } catch (EmailGateway.UndeliverableException e) {
+                    throw new ApiException(
+                            ProblemCode.CONSTRAINT_VIOLATION,
+                            "Marketing email is not set up yet, so a test message cannot be sent.");
+                }
             }
             case "PUSH" -> {
                 List<String> tokens = system.resultQuery(

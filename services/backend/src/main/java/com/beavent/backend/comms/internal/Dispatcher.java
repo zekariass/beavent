@@ -10,6 +10,7 @@ import static com.beavent.db.tenant.Tables.ORGANIZATIONS;
 import com.beavent.backend.comms.NotificationSettings;
 import com.beavent.backend.platform.ChatGateway;
 import com.beavent.backend.platform.EmailGateway;
+import com.beavent.backend.platform.EmailLayout;
 import com.beavent.backend.platform.Ids;
 import com.beavent.backend.platform.PushGateway;
 import com.beavent.backend.platform.SecretBox;
@@ -570,6 +571,7 @@ class Dispatcher {
     }
 
     private boolean send(Claimed c) {
+        String providerMessageId = null;
         try {
             Texts.Message message = Texts.render(c.code(), c.language(), unsealed(c.data()));
             if ("PUSH".equals(c.channel())) {
@@ -584,11 +586,21 @@ class Dispatcher {
                         .orElseThrow(() -> new IllegalStateException(c.channel() + " is not set up"));
                 gateway.send(c.phone(), message.text(), null);
             } else {
-                email.send(c.email(), message.subject(), message.text());
+                // The delivery's id goes to the provider as the reference, so its notices can be matched back to it.
+                String html = EmailLayout.html(c.language(), message.subject(), message.text(), null, null);
+                String reference = c.deliveryId().toString();
+                providerMessageId = email.send(
+                        Notifier.MARKETING_CAMPAIGN.equals(c.code())
+                                ? EmailGateway.Email.marketing(
+                                        c.email(), message.subject(), message.text(), html, reference)
+                                : EmailGateway.Email.transactional(
+                                        c.email(), message.subject(), message.text(), html, reference));
             }
+            String sentId = providerMessageId;
             transactions.executeWithoutResult(status -> {
                 system.update(DELIVERIES)
                         .set(DELIVERIES.STATUS, "SENT")
+                        .set(DELIVERIES.PROVIDER_MESSAGE_ID, sentId)
                         .set(DELIVERIES.SENT_AT, OffsetDateTime.now(ZoneOffset.UTC))
                         .setNull(DELIVERIES.NEXT_ATTEMPT_AT)
                         .where(DELIVERIES.ID.eq(c.deliveryId()))
@@ -599,6 +611,20 @@ class Dispatcher {
                 }
             });
             return true;
+        } catch (EmailGateway.UndeliverableException e) {
+            // The provider will never take this message: no retries. An address that does not exist is recorded as a
+            // bounce; a refused message is a failure.
+            log.warn("Delivery {} ({}) cannot be delivered: {}", c.deliveryId(), c.channel(), e.getMessage());
+            transactions.executeWithoutResult(status -> {
+                system.update(DELIVERIES)
+                        .set(DELIVERIES.STATUS, e.addressProblem() ? "BOUNCED" : "FAILED")
+                        .set(DELIVERIES.ERROR, String.valueOf(e.getMessage()))
+                        .setNull(DELIVERIES.NEXT_ATTEMPT_AT)
+                        .where(DELIVERIES.ID.eq(c.deliveryId()))
+                        .execute();
+                if (Notifier.MARKETING_CAMPAIGN.equals(c.code())) recipientStatus(c.deliveryId(), "FAILED");
+            });
+            return false;
         } catch (RuntimeException e) {
             boolean last = c.attempts() >= MAX_ATTEMPTS;
             log.warn(

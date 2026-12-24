@@ -4,6 +4,7 @@ import static com.beavent.db.iam.Tables.AUTH_CHALLENGES;
 
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.EmailGateway;
+import com.beavent.backend.platform.EmailLayout;
 import com.beavent.backend.platform.IdentityDb;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.RateLimiter;
@@ -140,8 +141,16 @@ public class Otps {
             sms.send(phone, SmsGateway.Channel.valueOf(channel), message(code, language));
             caps.sent(channel, caps.isForeign(phone));
         } else {
-            email.send(
-                    target, "am".equals(language) ? "የBeavent ማረጋገጫ ኮድ" : "Your Beavent code", message(code, language));
+            String subject = "am".equals(language) ? "የBeavent ማረጋገጫ ኮድ" : "Your Beavent code";
+            String text = message(code, language);
+            try {
+                email.send(EmailGateway.Email.transactional(
+                        target, subject, text, EmailLayout.html(language, subject, text, code, null), id.toString()));
+            } catch (EmailGateway.UndeliverableException e) {
+                throw new ApiException(
+                        ProblemCode.CONSTRAINT_VIOLATION,
+                        "We could not send an email to this address. Check it or use another one.");
+            }
             caps.sent(channel, false);
         }
         return new Challenge(id, expires, now.plus(config.resendAfter()), channel, config.codeLength());

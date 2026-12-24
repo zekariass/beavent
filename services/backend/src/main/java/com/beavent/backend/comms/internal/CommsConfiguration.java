@@ -174,4 +174,10 @@ class CommsConfiguration {
                 .to(new TopicExchange(Outbox.EXCHANGE))
                 .with("ticket.transfer_offered");
     }
+
+    /** The email provider's bounce and complaint notices; signed, so no sign-in. */
+    @Bean
+    com.beavent.backend.platform.PublicEndpoints emailHooksPublicEndpoints() {
+        return () -> java.util.List.of("/v1/hooks/zeptomail");
+    }
 }
