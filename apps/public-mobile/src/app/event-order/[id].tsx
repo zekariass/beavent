@@ -488,7 +488,7 @@ export default function EventOrderScreen() {
           <Text role="bodyStrong" numeric style={{ flexShrink: 0 }}>
             {money(dueNow)}
           </Text>
-          <View style={{ flex: 1, alignItems: "flex-end" }}>
+          <View style={{ flex: 1, flexDirection: "row", justifyContent: "flex-end" }}>
             <Button
               label={t(phase === "failed" ? "events.order.tryAgain" : "events.order.pay", {
                 amount: money(dueNow),

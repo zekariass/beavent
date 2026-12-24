@@ -53,6 +53,8 @@ function Shell() {
           headerShadowVisible: false,
           // iOS would print the previous route's name ("(tabs)") next to the arrow.
           headerBackButtonDisplayMode: "minimal",
+          // ... and VoiceOver reads that name as the button's label, so it is the translated word instead.
+          headerBackTitle: t("booking.back"),
           contentStyle: { backgroundColor: colors.background },
         }}
       >
@@ -69,7 +71,7 @@ function Shell() {
         {/* Booking is a full-screen flow over the venue (DD4). */}
         <Stack.Screen
           name="b/[business]/[location]/book"
-          options={{ presentation: "fullScreenModal" }}
+          options={{ presentation: "fullScreenModal", headerShown: false }}
         />
         {/* Buying tickets is a full-screen flow over the event page (DD4); the order it makes pushes over the event. */}
         <Stack.Screen
