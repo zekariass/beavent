@@ -32,7 +32,7 @@ export default async function TimeOffPage({
     api.GET("/v1/orgs/{orgId}/staff", { params: { path: { orgId } } }).then(unwrap),
     api
       .GET("/v1/orgs/{orgId}/time-off", {
-        params: { path: { orgId }, query: { from: addDays(today, -30), to: addDays(today, 90) } },
+        params: { path: { orgId }, query: { from: addDays(today, -20), to: addDays(today, 40) } },
       })
       .then(unwrap),
   ]);

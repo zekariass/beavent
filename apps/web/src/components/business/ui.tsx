@@ -324,7 +324,7 @@ export function CheckRows({
             <CheckBox
               name={name}
               value={o.value}
-              checked={values.includes(o.value)}
+              defaultChecked={values.includes(o.value)}
               onChange={(checked) => onChange(o.value, checked)}
             />
           </label>

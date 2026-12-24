@@ -51,7 +51,7 @@ export const consoleCatalogueEn = {
   "catalogue.timeOff.title": "Time off",
   "catalogue.timeOff.intro":
     "Days when someone on the team is away. Approved time off closes their calendar for those days.",
-  "catalogue.timeOff.range": "Showing the last 30 days and the next 90 days.",
+  "catalogue.timeOff.range": "Showing the last 20 days and the next 40 days.",
   "catalogue.timeOff.none": "No time off in this period.",
   "catalogue.timeOff.new": "Add time off",
   "catalogue.timeOff.staff": "Team member",

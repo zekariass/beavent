@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { useAdminT } from "@/components/ops/AdminLanguage";
 import { CheckBox } from "@/components/business/ui";
 import { changeCapabilities, type CapabilityState } from "./actions";
@@ -21,7 +21,6 @@ export function CapabilityEditor({
   codes: string[];
 }) {
   const { t } = useAdminT();
-  const [on, setOn] = useState<string[]>(current);
   const [state, action, pending] = useActionState(
     changeCapabilities.bind(null, orgId),
     {} as CapabilityState,
@@ -35,21 +34,17 @@ export function CapabilityEditor({
     <form action={action} className="bv-type-body flex max-w-xl flex-col gap-4">
       <fieldset className="flex flex-col gap-1">
         <legend className="bv-type-label mb-2">{t("admin.org.cap.legend")}</legend>
-        <div className="divide-y divide-border border-y border-border">
+        <div
+          key={current.toSorted().join(",")}
+          className="divide-y divide-border border-y border-border"
+        >
           {codes.map((code) => (
             <label
               key={code}
               className="flex min-h-12 cursor-pointer items-center justify-between gap-4 py-2"
             >
               <span>{label(code)}</span>
-              <CheckBox
-                name="capability"
-                value={code}
-                checked={on.includes(code)}
-                onChange={(checked) =>
-                  setOn((now) => (checked ? [...now, code] : now.filter((c) => c !== code)))
-                }
-              />
+              <CheckBox name="capability" value={code} defaultChecked={current.includes(code)} />
             </label>
           ))}
         </div>
@@ -64,7 +59,7 @@ export function CapabilityEditor({
         </p>
       )}
       {state.done && <p className="text-success">{state.done}</p>}
-      <button disabled={pending || on.length === 0} className={button}>
+      <button disabled={pending} className={button}>
         {t("admin.recv.save")}
       </button>
     </form>

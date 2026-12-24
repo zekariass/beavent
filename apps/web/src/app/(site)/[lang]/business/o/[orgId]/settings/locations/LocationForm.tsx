@@ -62,12 +62,12 @@ function HoursEditor({
       <ul className="flex flex-col gap-2">
         {rows.map((r, i) => (
           <li key={i} className="flex flex-wrap items-end gap-2">
-            <label className="flex flex-col gap-1">
+            <label className="flex basis-full flex-col gap-1 sm:basis-auto">
               <span className="bv-type-caption text-fg-muted">{t("settings.loc.day")}</span>
               <select
                 value={r.isoWeekday}
                 onChange={(e) => set(i, { isoWeekday: Number(e.target.value) })}
-                className={`${inputClass} w-40`}
+                className={`${inputClass} w-full sm:w-40`}
               >
                 {WEEK.map((d) => (
                   <option key={d} value={d}>
@@ -82,7 +82,7 @@ function HoursEditor({
                 type="time"
                 value={r.opensAt}
                 onChange={(e) => set(i, { opensAt: e.target.value })}
-                className={`${inputClass} w-32`}
+                className={`${inputClass} w-28 sm:w-32`}
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -91,7 +91,7 @@ function HoursEditor({
                 type="time"
                 value={r.closesAt}
                 onChange={(e) => set(i, { closesAt: e.target.value })}
-                className={`${inputClass} w-32`}
+                className={`${inputClass} w-28 sm:w-32`}
               />
             </label>
             <button

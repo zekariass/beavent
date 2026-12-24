@@ -37,7 +37,7 @@ export function HoursForm({
     saveHours.bind(null, language, orgId, staffId),
     {} as FormState,
   );
-  const time = `${inputBaseClass} w-28`;
+  const time = `${inputBaseClass} w-32`;
   return (
     <form action={action} className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -60,42 +60,44 @@ export function HoursForm({
           </select>
         </Field>
       </div>
-      <table className="text-sm">
-        <tbody>
-          {days.map((d) => (
-            <tr key={d.day}>
-              <td className="py-1 pe-3">{d.label}</td>
-              {[1, 2].map((n) => (
-                <td key={n} className="py-1 pe-2">
-                  <input
-                    type="time"
-                    name={`start-${d.day}-${n}`}
-                    defaultValue={d.intervals[n - 1]?.startsAt ?? ""}
-                    className={time}
-                  />
-                  <span className="px-1">–</span>
-                  <input
-                    type="time"
-                    name={`end-${d.day}-${n}`}
-                    defaultValue={d.intervals[n - 1]?.endsAt ?? ""}
-                    className={time}
-                  />
+      <div className="max-w-full overflow-x-auto">
+        <table className="text-sm">
+          <tbody>
+            {days.map((d) => (
+              <tr key={d.day}>
+                <td className="py-1 pe-3">{d.label}</td>
+                {[1, 2].map((n) => (
+                  <td key={n} className="py-1 pe-2">
+                    <input
+                      type="time"
+                      name={`start-${d.day}-${n}`}
+                      defaultValue={d.intervals[n - 1]?.startsAt ?? ""}
+                      className={time}
+                    />
+                    <span className="px-1">–</span>
+                    <input
+                      type="time"
+                      name={`end-${d.day}-${n}`}
+                      defaultValue={d.intervals[n - 1]?.endsAt ?? ""}
+                      className={time}
+                    />
+                  </td>
+                ))}
+                <td>
+                  <label className="flex items-center gap-1">
+                    <input
+                      type="checkbox"
+                      name={`off-${d.day}`}
+                      defaultChecked={d.intervals.length === 0}
+                    />{" "}
+                    {labels.dayOff}
+                  </label>
                 </td>
-              ))}
-              <td>
-                <label className="flex items-center gap-1">
-                  <input
-                    type="checkbox"
-                    name={`off-${d.day}`}
-                    defaultChecked={d.intervals.length === 0}
-                  />{" "}
-                  {labels.dayOff}
-                </label>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <FormMessage error={state.error} done={state.done} />
       <button disabled={pending} className={`${buttonClass} self-start`}>
         {labels.save}

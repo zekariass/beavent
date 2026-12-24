@@ -50,7 +50,7 @@ export const consoleCatalogueAm: Catalogue = {
   "catalogue.timeOff.title": "የእረፍት ቀናት",
   "catalogue.timeOff.intro":
     "ከቡድኑ ውስጥ አንድ ሰው የሌለባቸው ቀናት። የጸደቀ እረፍት በእነዚያ ቀናት የሰውየውን የቀጠሮ ሰሌዳ ይዘጋል።",
-  "catalogue.timeOff.range": "ያለፉት 30 ቀናት እና የሚቀጥሉት 90 ቀናት ይታያሉ።",
+  "catalogue.timeOff.range": "ያለፉት 20 ቀናት እና የሚቀጥሉት 40 ቀናት ይታያሉ።",
   "catalogue.timeOff.none": "በዚህ ጊዜ ውስጥ የእረፍት ቀን የለም።",
   "catalogue.timeOff.new": "የእረፍት ቀን ያክሉ",
   "catalogue.timeOff.staff": "የቡድን አባል",
