@@ -117,8 +117,11 @@ export default async function EventPage({ params, searchParams }: Props) {
     e.settings.refundPolicy === "CUSTOM"
       ? e.settings.refundPolicyText
       : t(`event.refund.${e.settings.refundPolicy}`);
-  const notice =
-    e.status === "PUBLISHED"
+  // A moved date leaves the status at PUBLISHED: the page's `postponement` says so.
+  const moved = e.status === "PUBLISHED" && e.postponement !== undefined;
+  const notice = moved
+    ? t("event.status.POSTPONED")
+    : e.status === "PUBLISHED"
       ? null
       : t(`event.status.${e.status as "POSTPONED" | "CANCELLED" | "COMPLETED" | "SALES_PAUSED"}`);
 
@@ -129,10 +132,11 @@ export default async function EventPage({ params, searchParams }: Props) {
     description: text?.summary,
     startDate: schedule?.startsAt,
     endDate: schedule?.endsAt,
+    previousStartDate: e.postponement?.from,
     eventStatus:
       e.status === "CANCELLED"
         ? "https://schema.org/EventCancelled"
-        : e.status === "POSTPONED"
+        : e.status === "POSTPONED" || moved
           ? "https://schema.org/EventPostponed"
           : "https://schema.org/EventScheduled",
     eventAttendanceMode:

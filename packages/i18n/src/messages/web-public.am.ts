@@ -23,7 +23,8 @@ export const webPublicAm: Catalogue = {
   "web.event.kept": "ትኬቶችዎ ለአዲሱ ቀን የሚሰሩ ናቸው።",
   "web.event.keepOrRefund": "ትኬቶችን ማቆየት ወይም ገንዘብ መጠየቅ",
   "web.order.refunded": "የዚህ ትዕዛዝ ገንዘብ በከፈሉበት መንገድ ተመልሷል። እስኪታይ ጥቂት ቀናት ሊወስድ ይችላል።",
-  "web.order.refundPending": "ገንዘብዎ በከፈሉበት መንገድ እየተመለሰ ነው። እስኪታይ ጥቂት ቀናት ሊወስድ ይችላል።",
+  "web.order.voided.title": "ይህ ትዕዛዝ ከዝግጅቱ ጋር ተሰርዟል",
+  "web.order.voided.body": "ትኬቶቹ ከእንግዲህ አያገለግሉም።",
 
   "web.calendar.file": "የቀን መቁጠሪያ ፋይል (.ics)",
   "web.calendar.google": "Google Calendar",

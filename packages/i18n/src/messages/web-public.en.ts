@@ -27,8 +27,8 @@ export const webPublicEn = {
   "web.event.keepOrRefund": "Keep my tickets or ask for a refund",
   "web.order.refunded":
     "The money for this order was sent back the way you paid. It can take a few days to show.",
-  "web.order.refundPending":
-    "Your refund is on its way back the way you paid. It can take a few days to show.",
+  "web.order.voided.title": "This order was cancelled with the event",
+  "web.order.voided.body": "The tickets no longer work.",
 
   // Add to calendar
   "web.calendar.file": "Calendar file (.ics)",

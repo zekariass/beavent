@@ -4,7 +4,6 @@ import { PhoneSignIn } from "@/components/customer/PhoneSignIn";
 import { EventStateBanner } from "@/components/events/EventStateBanner";
 import { OrderStatus } from "@/components/events/OrderStatus";
 import { PostponedChoice } from "@/components/events/PostponedChoice";
-import { Notice } from "@/components/events/ui";
 import { SiteHeader } from "@/components/SiteHeader";
 import { customerApi } from "@/lib/customer/session";
 import { holderEventState } from "@/lib/events/holder-state";
@@ -75,15 +74,17 @@ export default async function OrderPage({
             newStartsAt={standing.newStartsAt}
             paid={paid}
           >
-            {standing.state === "postponed" && paid && !refunded && order.status !== "CANCELLED" ? (
+            {standing.state === "postponed" &&
+            standing.refundOpen &&
+            paid &&
+            !refunded &&
+            order.status !== "CANCELLED" ? (
               <PostponedChoice language={language} mode={found.mode} orderId={order.id} />
             ) : null}
-            {paid && refunded ? (
-              <Notice tone="success">{t("web.order.refunded")}</Notice>
-            ) : standing.state === "cancelled" && paid ? (
-              <Notice tone="info">{t("web.order.refundPending")}</Notice>
-            ) : null}
           </EventStateBanner>
+        ) : null}
+        {found && paid && refunded && standing && standing.state !== "open" ? (
+          <p className="bv-type-body text-fg-muted">{t("web.order.refunded")}</p>
         ) : null}
         {found ? (
           <OrderStatus
@@ -92,6 +93,7 @@ export default async function OrderPage({
             mode={found.mode}
             outcome={outcome}
             signedIn={signedIn}
+            eventCancelled={standing?.state === "cancelled"}
           />
         ) : (
           <section className="flex flex-col gap-3">

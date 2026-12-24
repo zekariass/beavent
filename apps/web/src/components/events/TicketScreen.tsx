@@ -6,7 +6,8 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { AddToCalendar } from "@/components/AddToCalendar";
 import { EventStateBanner } from "@/components/events/EventStateBanner";
-import { Notice, quietClass, secondaryClass } from "@/components/events/ui";
+import { quietClass, secondaryClass } from "@/components/events/classes";
+import { Notice } from "@/components/events/ui";
 import { OfflineNote } from "@/components/events/OfflineNote";
 import { TransferTicket } from "@/components/events/TransferTicket";
 import { holderEventState } from "@/lib/events/holder-state";
@@ -67,7 +68,7 @@ export async function TicketScreen({
           newStartsAt={standing.newStartsAt}
           paid
         >
-          {standing.state === "postponed" ? (
+          {standing.state === "postponed" && standing.refundOpen ? (
             <Link href={orderHref} className={`${secondaryClass} self-start`}>
               {t("web.event.keepOrRefund")}
             </Link>
