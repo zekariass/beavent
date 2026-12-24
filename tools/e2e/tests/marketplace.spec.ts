@@ -1,6 +1,6 @@
 import { execSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
-import { codeCount, codeFor, newPhone } from "./support.ts";
+import { codeCount, codeFor, followPages, newPhone } from "./support.ts";
 import { api, seedSalon } from "./seed.ts";
 
 const WEB = process.env.WEB_URL ?? "http://localhost:3000";
@@ -74,7 +74,7 @@ test("a business asks to be listed, staff list it, people find it, staff take it
   const admin = await (await browser.newContext({ locale: "en-US" })).newPage();
   await webSignIn(admin, `${ADMIN}/sign-in`, staffPhone, staffPhone);
   await admin.goto(`${ADMIN}/marketplace`);
-  const row = admin.getByRole("listitem").filter({ hasText: name });
+  const row = await followPages(admin, admin.getByRole("listitem").filter({ hasText: name }));
   await row.getByRole("button", { name: "List it" }).click();
   // The decision asks for its reason in a dialog.
   const decision = admin.getByRole("dialog");
@@ -92,7 +92,7 @@ test("a business asks to be listed, staff list it, people find it, staff take it
 
   // Staff take it off, with a reason the business can read.
   await admin.goto(`${ADMIN}/marketplace?status=LISTED`);
-  const listed = admin.getByRole("listitem").filter({ hasText: name });
+  const listed = await followPages(admin, admin.getByRole("listitem").filter({ hasText: name }));
   await listed.getByRole("button", { name: "Take it off" }).click();
   await decision.getByLabel(/Reason/).fill("Repeated no-shows reported.");
   await decision.getByRole("button", { name: "Save decision" }).click();

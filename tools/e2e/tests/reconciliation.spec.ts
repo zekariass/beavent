@@ -87,14 +87,16 @@ test("finance uploads the provider's statement; it matches, and what does not wa
   await expect(first).toContainText("2 · 1 matched · 0 to explain");
 
   // 2. The next day's statement has a payment of Br 75 nobody here has a record of: held, and in the queue.
+  // (A reference of its own: a stack that was used before still holds what earlier runs left in the queue.)
+  const unknown = `NOBODY-KNOWS-${Date.now().toString(36).toUpperCase()}`;
   await upload(
     nextDay,
     nextDay,
-    `reference,type,amount,fee,date\nNOBODY-KNOWS,COLLECTION,75.00,,${nextDay} 10:30\n`,
+    `reference,type,amount,fee,date\n${unknown},COLLECTION,75.00,,${nextDay} 10:30\n`,
   );
   await expect(admin.getByRole("status")).toContainText("1 to explain");
   await admin.reload();
-  const line = admin.getByRole("row").filter({ hasText: "NOBODY-KNOWS" });
+  const line = admin.getByRole("row").filter({ hasText: unknown });
   await expect(line).toContainText("The provider has it, we have no such record");
   await expect(line).toContainText("Br 75");
   // The form to explain it sits in the row under the line.
@@ -105,7 +107,7 @@ test("finance uploads the provider's statement; it matches, and what does not wa
     .fill("A test payment made by the provider during certification");
   await queue.getByRole("button", { name: "Mark as explained" }).click();
   // Explained: it leaves the queue.
-  await expect(admin.getByText("NOBODY-KNOWS")).toHaveCount(0);
+  await expect(admin.getByText(unknown)).toHaveCount(0);
   await expect(admin.getByRole("row").filter({ hasText: nextDay })).toContainText("Reconciled");
 
   // 3. The provider page lists what stands between it and going live.

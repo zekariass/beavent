@@ -77,8 +77,10 @@ for (const scheme of SCHEMES) {
 
 /** An Expo web build bundles each route the first time it is opened: wait for the screen, not for a fixed time. */
 async function settled(page: Page) {
-  await expect(page.getByRole("heading").filter({ visible: true }).first()).toBeVisible();
-  await expect(page.getByText(/^Bundling/)).toHaveCount(0);
+  await expect(page.getByRole("heading").filter({ visible: true }).first()).toBeVisible({
+    timeout: 180_000,
+  });
+  await expect(page.getByText(/^Bundling/)).toHaveCount(0, { timeout: 180_000 });
   await page.waitForTimeout(800);
 }
 

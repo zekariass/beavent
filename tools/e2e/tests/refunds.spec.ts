@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { seedFinanceStaff, seedPaidBooking } from "./seed.ts";
-import { codeCount, codeFor } from "./support.ts";
+import { codeCount, codeFor, followPages } from "./support.ts";
 
 const ADMIN = `${process.env.WEB_URL ?? "http://localhost:3000"}/${process.env.ADMIN_PATH ?? "ops"}`;
 
@@ -53,7 +53,9 @@ test("a customer cancels in time and the deposit goes back through the finance q
   await admin.getByRole("button", { name: "Sign in" }).click();
   await admin.waitForURL((url) => !url.pathname.endsWith("/sign-in"));
   await admin.goto(`${ADMIN}/refunds`);
-  const row = admin.getByRole("row").filter({ hasText: booked.phone }).first();
+  const row = (
+    await followPages(admin, admin.getByRole("row").filter({ hasText: booked.phone }))
+  ).first();
   // The decision form sits in the row under the refund.
   const decision = row.locator("xpath=following-sibling::tr[1]");
   await expect(row.getByText("Br 360")).toBeVisible();
@@ -65,10 +67,11 @@ test("a customer cancels in time and the deposit goes back through the finance q
   await admin.getByLabel(/Code sent to|Code/).fill(await codeFor(reviewer, stepCodes));
   await admin.getByRole("button", { name: "Confirm" }).click();
   await decision.getByText("Record the payment").click();
-  await decision.getByLabel("Reference of the transfer").fill("TELEBIRR-REFUND-0042");
+  const reference = `TELEBIRR-${Date.now().toString(36).toUpperCase()}`;
+  await decision.getByLabel("Reference of the transfer").fill(reference);
   await decision.getByRole("button", { name: "Mark as paid" }).click();
   await admin.getByRole("link", { name: "Paid", exact: true }).click();
-  await expect(admin.getByText("TELEBIRR-REFUND-0042")).toBeVisible();
+  await expect(await followPages(admin, admin.getByText(reference))).toBeVisible();
 
   await web.reload();
   await expect(web.getByText("Br 360 was refunded to you.")).toBeVisible();

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { seedFinanceStaff, seedPaidSale } from "./seed.ts";
-import { codeCount, codeFor } from "./support.ts";
+import { codeCount, codeFor, followPages } from "./support.ts";
 
 const ADMIN = `${process.env.WEB_URL ?? "http://localhost:3000"}/${process.env.ADMIN_PATH ?? "ops"}`;
 
@@ -51,7 +51,7 @@ test("a deposit becomes a payout that finance approves, exports and marks paid",
   await admin.getByRole("button", { name: "Sign in" }).click();
   await admin.waitForURL((url) => !url.pathname.endsWith("/sign-in"));
   await admin.goto(`${ADMIN}/payouts`);
-  const row = admin.getByRole("row").filter({ hasText: name });
+  const row = await followPages(admin, admin.getByRole("row").filter({ hasText: name }));
   // The decision form sits in the row under the payout.
   const decision = row.locator("xpath=following-sibling::tr[1]");
   await expect(row.getByText("Br 318.60")).toBeVisible();
@@ -67,7 +67,7 @@ test("a deposit becomes a payout that finance approves, exports and marks paid",
   await decision.getByLabel(/Reason/).fill("Account checked against the bank letter");
   await decision.getByRole("button", { name: "Save decision" }).click();
   await admin.getByRole("link", { name: "To pay" }).click();
-  const ready = admin.getByRole("row").filter({ hasText: name });
+  const ready = await followPages(admin, admin.getByRole("row").filter({ hasText: name }));
   await expect(ready.getByText("Br 318.60")).toBeVisible();
   const download = admin.waitForEvent("download");
   await admin.getByRole("button", { name: "Download the bank batch" }).click();
@@ -80,20 +80,20 @@ test("a deposit becomes a payout that finance approves, exports and marks paid",
   await admin.getByRole("link", { name: "In a bank batch" }).click();
   // Wait for the new list: the "To pay" rows have the same "Record what happened" and would be clicked first.
   await admin.waitForURL(/queue=PROCESSING/);
-  const processing = admin
-    .getByRole("row")
-    .filter({ hasText: name })
-    .locator("xpath=following-sibling::tr[1]");
+  const processing = (
+    await followPages(admin, admin.getByRole("row").filter({ hasText: name }))
+  ).locator("xpath=following-sibling::tr[1]");
   // The same payout row is reused from the earlier tabs, so the details the finance clerk opened to approve it
   // may still be open: open it only when it is closed.
   if (!(await processing.locator("details").evaluate((d) => (d as HTMLDetailsElement).open))) {
     await processing.getByText("Record what happened").click();
   }
   await processing.getByRole("radio", { name: "Paid" }).check();
-  await processing.getByLabel("Bank reference (when paid)").fill("CBE-20261125-0042");
+  const reference = `CBE-${Date.now().toString(36).toUpperCase()}`;
+  await processing.getByLabel("Bank reference (when paid)").fill(reference);
   await processing.getByRole("button", { name: "Save" }).click();
   await admin.getByRole("link", { name: "Paid", exact: true }).click();
-  await expect(admin.getByText("CBE-20261125-0042")).toBeVisible();
+  await expect(await followPages(admin, admin.getByText(reference))).toBeVisible();
 
   // The business sees it paid.
   await desk.reload();
