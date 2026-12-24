@@ -9302,6 +9302,12 @@ export interface components {
             pushToken?: string;
             appVersion?: string;
             locale?: string;
+            /**
+             * @description Which Beavent app this phone's push token belongs to. A customer's messages go to the consumer app and a business's notices (new bookings, payouts) to the business app.
+             * @default CONSUMER
+             * @enum {string}
+             */
+            app: "CONSUMER" | "BUSINESS";
         };
         ConsentAcceptance: {
             documentVersionIds: components["schemas"]["Uuid"][];

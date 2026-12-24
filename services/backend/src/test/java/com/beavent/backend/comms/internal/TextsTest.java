@@ -232,7 +232,7 @@ class TextsTest {
         }
         assertThat(Texts.render(Notifier.BOOKING_NEW, "en", data).text())
                 .isEqualTo(
-                        "Abeba Beauty: new booking K7M2QX from Meron T.: Box braids on Fri 27 Nov, 10:00 AM (4:00 in the"
+                        "Abeba Beauty: new booking K7M2QX from Meron T.: Box braids on Fri 27 Nov, 10:00 (4:00 in the"
                                 + " morning) with Abebe. https://beavent.example/en/business/o/org-1/calendar");
     }
 

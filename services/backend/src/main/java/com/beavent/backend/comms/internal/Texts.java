@@ -189,7 +189,7 @@ final class Texts {
         String customer = String.valueOf(data.get("customer"));
         ZonedDateTime start = Instant.parse(String.valueOf(data.get("startsAt")))
                 .atZone(ZoneId.of(String.valueOf(data.get("timezone"))));
-        String when = date(start, lang) + (am ? "፣ " : ", ") + time(start.toLocalTime(), lang);
+        String when = date(start, lang) + (am ? "፣ " : ", ") + staffTime(start.toLocalTime(), lang);
         String services = data.get("services") instanceof java.util.List<?> list
                 ? list.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(", "))
                 : "";
@@ -398,7 +398,7 @@ final class Texts {
         if (title == null) title = titles.values().iterator().next();
         ZonedDateTime start = Instant.parse(String.valueOf(data.get("startsAt")))
                 .atZone(ZoneId.of(String.valueOf(data.get("timezone"))));
-        String when = date(start, lang) + (am ? "፣ " : ", ") + time(start.toLocalTime(), lang);
+        String when = date(start, lang) + (am ? "፣ " : ", ") + staffTime(start.toLocalTime(), lang);
         boolean paid = Long.parseLong(String.valueOf(data.get("paidMinor"))) > 0;
         String amount = birr(Long.parseLong(String.valueOf(data.get("paidMinor"))), am);
         String order = String.valueOf(data.get("orderNumber"));
@@ -453,7 +453,7 @@ final class Texts {
         if (title == null) title = titles.values().iterator().next();
         ZonedDateTime start = Instant.parse(String.valueOf(data.get("startsAt")))
                 .atZone(ZoneId.of(String.valueOf(data.get("timezone"))));
-        String when = date(start, lang) + (am ? "፣ " : ", ") + time(start.toLocalTime(), lang);
+        String when = date(start, lang) + (am ? "፣ " : ", ") + staffTime(start.toLocalTime(), lang);
         String link = String.valueOf(data.get("eventUrl")).replace("{lang}", lang);
         Object instructor = data.get("instructorName");
         Object room = data.get("roomName");
@@ -537,6 +537,13 @@ final class Texts {
     }
 
     /** "ጠዋት 4:00 (10:00 AM)" in Amharic, "10:00 AM (4:00 in the morning)" otherwise. */
+    /** The 24-hour clock staff read (owner decision Q7, doc 06 §2.1) with the Ethiopian reading beside it: "14:30 (8:30 ቀን)". */
+    static String staffTime(LocalTime time, String lang) {
+        String ethiopian = EthiopianCalendar.formatTime(EthiopianCalendar.toEthiopianTime(time), lang);
+        String clock = String.format("%02d:%02d", time.getHour(), time.getMinute());
+        return lang.equals("am") ? ethiopian + " (" + clock + ")" : clock + " (" + ethiopian + ")";
+    }
+
     static String time(LocalTime time, String lang) {
         String ethiopian = EthiopianCalendar.formatTime(EthiopianCalendar.toEthiopianTime(time), lang);
         int h12 = time.getHour() % 12 == 0 ? 12 : time.getHour() % 12;

@@ -7,6 +7,7 @@ import static com.beavent.db.iam.Tables.USERS;
 import static com.beavent.db.scheduling.Tables.APPOINTMENTS;
 import static com.beavent.db.tenant.Tables.ORGANIZATIONS;
 
+import com.beavent.backend.comms.Inbox;
 import com.beavent.backend.comms.NotificationSettings;
 import com.beavent.backend.platform.ChatGateway;
 import com.beavent.backend.platform.EmailGateway;
@@ -63,6 +64,9 @@ class Dispatcher {
     private final NotificationSettings settings;
     private final PushGateway push;
     private final SecretBox secrets;
+    private final Inbox inbox;
+    /** Expo asks for about 15 minutes before a push receipt is asked for. */
+    private final Duration receiptDelay;
     /** WhatsApp and Telegram: none until a provider is set up (plan 8.4, D4). */
     private final org.springframework.beans.factory.ObjectProvider<ChatGateway> chat;
     /** Marketing is not sent between these times (the place's time), whatever the person chose: 20:00 to 08:00. */
@@ -77,6 +81,9 @@ class Dispatcher {
             NotificationSettings settings,
             PushGateway push,
             SecretBox secrets,
+            Inbox inbox,
+            @org.springframework.beans.factory.annotation.Value("${beavent.push.receipt-delay:15m}")
+                    Duration receiptDelay,
             org.springframework.beans.factory.ObjectProvider<ChatGateway> chat,
             @org.springframework.beans.factory.annotation.Value("${beavent.marketing.quiet-from:20:00}")
                     String quietFrom,
@@ -89,6 +96,8 @@ class Dispatcher {
         this.settings = settings;
         this.push = push;
         this.secrets = secrets;
+        this.inbox = inbox;
+        this.receiptDelay = receiptDelay;
         this.chat = chat;
         this.marketingHours = new NotificationSettings.Settings(false, false, false, true, quietFrom, quietTo);
     }
@@ -212,7 +221,9 @@ class Dispatcher {
                 }
                 String address = "EMAIL".equals(marketingChannel) ? customer.value2() : customer.value1();
                 if ("PUSH".equals(marketingChannel)) {
-                    if (person == null || devices(person).isEmpty()) stale = "no phone set up";
+                    if (person == null
+                            || devices(person, PushPolicy.app(n.getTemplateCode()))
+                                    .isEmpty()) stale = "no phone set up";
                     else if (stopped(n.getOrgId(), "PUSH", "user:" + person)) stale = "unsubscribed";
                 } else if (address != null && stopped(n.getOrgId(), marketingChannel, address)) {
                     stale = "unsubscribed";
@@ -235,7 +246,8 @@ class Dispatcher {
             } else if (stale == null && customer != null) {
                 // A person with the phone app set up gets a push notification; for reminders and review requests it
                 // replaces the (paid) text message, which stays for everything else.
-                boolean hasPhone = person != null && !devices(person).isEmpty();
+                boolean hasPhone = person != null
+                        && !devices(person, PushPolicy.app(n.getTemplateCode())).isEmpty();
                 boolean pushed = hasPhone && (prefs == null || prefs.remindersPush());
                 if (pushed) channels.add(new String[] {"PUSH", "this phone"});
                 boolean replacesSms = pushed
@@ -374,12 +386,13 @@ class Dispatcher {
         }
     }
 
-    /** The push tokens of the person's phones that can receive notifications. */
-    private List<String> devices(UUID user) {
+    /** The push tokens of the person's phones that can receive notifications from this app. */
+    private List<String> devices(UUID user, PushPolicy.App app) {
         return system.resultQuery(
-                        "SELECT push_token FROM iam.devices WHERE user_id = ? AND push_token IS NOT NULL"
+                        "SELECT push_token FROM iam.devices WHERE user_id = ? AND app = ? AND push_token IS NOT NULL"
                                 + " AND disabled_at IS NULL ORDER BY last_seen_at DESC NULLS LAST",
-                        user)
+                        user,
+                        app.name())
                 .fetch(0, String.class);
     }
 
@@ -488,28 +501,16 @@ class Dispatcher {
 
     /** Where tapping a push notification leads in the app, or nothing. */
     static Map<String, String> route(String code, Map<String, Object> data) {
-        if (code.equals(Notifier.REVIEW_REQUEST)
-                || code.equals(Notifier.REVIEW_REMOVED)
-                || code.equals(Notifier.REVIEW_RESTORED)) {
-            return Map.of("route", "/reviews");
-        }
-        if (code.startsWith("APPOINTMENT_")
-                && !code.equals(Notifier.WAITLIST_OFFER)
-                && data.get("appointmentId") != null) {
-            return Map.of("route", "/appointment/" + data.get("appointmentId"));
-        }
-        if (code.equals(TicketNotifier.ISSUED)) {
-            return Map.of("route", data.get("ticketId") != null ? "/ticket/" + data.get("ticketId") : "/bookings");
-        }
-        if (code.equals(TicketNotifier.TRANSFER_OFFER) && data.get("transferId") != null) {
-            return Map.of("route", "/ticket-offer/" + data.get("transferId"));
-        }
-        return Map.of();
+        return PushPolicy.route(PushPolicy.app(code), code, data);
     }
 
-    /** Sends to every phone the person has set up; phones that cannot receive any more are forgotten. */
+    /**
+     * Sends to every phone the person has set up in the app the message belongs to; phones that cannot receive any
+     * more are forgotten. Each accepted push leaves a ticket whose receipt {@link PushReceipts} checks later.
+     */
     private boolean sendPush(Claimed c, Texts.Message message) {
-        List<String> tokens = c.user() == null ? List.of() : devices(c.user());
+        PushPolicy.Profile profile = PushPolicy.of(c.code(), c.data(), Instant.now());
+        List<String> tokens = c.user() == null ? List.of() : devices(c.user(), profile.app());
         if (tokens.isEmpty()) {
             finish(c, "SUPPRESSED", "no phone set up");
             return false;
@@ -525,19 +526,62 @@ class Dispatcher {
                 return false;
             }
         }
-        Map<String, PushGateway.Outcome> outcomes = push.send(
-                tokens, new PushGateway.Message(message.subject(), message.text(), route(c.code(), c.data())));
+        // The number on the app icon is the inbox's unread count, which includes this message (consumer app only: the
+        // business app has no inbox to clear it, and a campaign is not an inbox item people need to count).
+        Integer badge = profile.app() == PushPolicy.App.CONSUMER && !Notifier.MARKETING_CAMPAIGN.equals(c.code())
+                ? inbox.unread(c.user())
+                : null;
+        Map<String, PushGateway.Result> results = push.send(
+                tokens,
+                new PushGateway.Message(
+                        message.subject(),
+                        message.text(),
+                        PushPolicy.route(profile.app(), c.code(), c.data()),
+                        profile.priority(),
+                        profile.ttl() == null ? null : (int) profile.ttl().toSeconds(),
+                        badge,
+                        profile.channel(),
+                        profile.interruptionLevel(),
+                        profile.sound()));
         boolean any = false;
-        for (var outcome : outcomes.entrySet()) {
-            if (outcome.getValue() == PushGateway.Outcome.SENT) {
-                any = true;
-            } else {
-                system.execute(
-                        "UPDATE iam.devices SET push_token = NULL, updated_at = now() WHERE push_token = ?",
-                        outcome.getKey());
+        String retryable = null;
+        String refusal = null;
+        Instant checkAfter = Instant.now().plus(receiptDelay);
+        for (var result : results.entrySet()) {
+            PushGateway.Result r = result.getValue();
+            switch (r.outcome()) {
+                case SENT -> {
+                    any = true;
+                    if (r.ticketId() != null) {
+                        system.execute(
+                                "INSERT INTO comms.push_receipts (ticket_id, push_token, delivery_id, check_after)"
+                                        + " VALUES (?, ?, ?, ?::timestamptz) ON CONFLICT DO NOTHING",
+                                r.ticketId(),
+                                result.getKey(),
+                                c.deliveryId(),
+                                checkAfter.atOffset(ZoneOffset.UTC).toString());
+                    }
+                }
+                case DEVICE_GONE ->
+                    system.execute(
+                            "UPDATE iam.devices SET push_token = NULL, updated_at = now() WHERE push_token = ?",
+                            result.getKey());
+                case REFUSED -> {
+                    log.warn("Push to a phone was refused by the provider: {}", r.error());
+                    if ("MessageRateExceeded".equals(r.error())) retryable = r.error();
+                    else refusal = r.error();
+                }
             }
         }
         if (!any) {
+            if (retryable != null) {
+                // Too many pushes to one phone just now: the delivery is tried again after its back-off.
+                throw new IllegalStateException("The push service is limiting messages to this phone: " + retryable);
+            }
+            if (refusal != null) {
+                finish(c, "FAILED", "push refused: " + refusal);
+                return false;
+            }
             finish(c, "SUPPRESSED", "phone cannot receive notifications");
             return false;
         }

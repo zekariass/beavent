@@ -369,6 +369,11 @@ DeviceRegistration:
       type: string
     locale:
       type: string
+    app:
+      type: string
+      enum: [CONSUMER, BUSINESS]
+      default: CONSUMER
+      description: Which Beavent app this phone's push token belongs to. A customer's messages go to the consumer app and a business's notices (new bookings, payouts) to the business app.
 ConsentAcceptance:
   type: object
   required: [documentVersionIds]
