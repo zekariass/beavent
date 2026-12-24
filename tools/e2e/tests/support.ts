@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import type { Locator, Page } from "@playwright/test";
 
 const API_LOG = process.env.API_LOG ?? "";
 
@@ -80,4 +81,19 @@ export async function receiptLinkFor(destination: string): Promise<string> {
     await new Promise((r) => setTimeout(r, 300));
   }
   throw new Error(`no receipt link for ${destination} in ${API_LOG}`);
+}
+
+/**
+ * The admin queues are paged, oldest first, and a stack that was used before keeps many entries: follow "Next page"
+ * until the wanted entry is on the page, then return it.
+ */
+export async function followPages(page: Page, wanted: Locator): Promise<Locator> {
+  for (let pages = 0; pages < 40 && (await wanted.count()) === 0; pages++) {
+    const next = page.getByRole("link", { name: "Next page" });
+    if ((await next.count()) === 0) break;
+    const from = page.url();
+    await next.click();
+    await page.waitForURL((url) => url.toString() !== from);
+  }
+  return wanted;
 }

@@ -156,7 +156,9 @@ test("a published event has a public page, is found in search and shows on its o
 
   // Search finds it under Events, and the row opens the page.
   await page.goto(`${WEB}/en/search?scope=events&q=${encodeURIComponent(title)}`);
-  await expect(page.getByRole("link", { name: "Events" })).toHaveAttribute("aria-current", "page");
+  await expect(
+    page.getByRole("navigation", { name: "What to search" }).getByRole("link", { name: "Events" }),
+  ).toHaveAttribute("aria-current", "page");
   await page.getByRole("link", { name: title }).first().click();
   await expect(page).toHaveURL(new RegExp(`/en/e/${salon.orgSlug}/${event.slug}$`));
 

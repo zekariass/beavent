@@ -1,6 +1,6 @@
 {
   "extends": "../../packages/config/tsconfig.base.json",
-  "include": ["tests", "visual", "playwright.config.ts", "visual.config.ts"],
+  "include": ["tests", "visual", "global-setup.ts", "playwright.config.ts", "visual.config.ts"],
   "compilerOptions": {
     "types": ["node"],
     "allowImportingTsExtensions": true

@@ -68,6 +68,8 @@ export function OrderStatus({
     outcome === "pay-error" ? t("events.checkout.error.paymentStart") : null,
   );
   const [openSignIn, setOpenSignIn] = useState(false);
+  // Once the orders are claimed the page is the account's, and the guest section (with its own answer) is gone.
+  const [claimedCount, setClaimedCount] = useState<number | null>(null);
   const tries = useRef(0);
 
   const ask = useCallback(async () => {
@@ -429,7 +431,11 @@ export function OrderStatus({
             {t("events.order.guest")}
           </p>
           {signedIn ? (
-            <ClaimGuestOrders language={language} intro={t("events.claim.banner")} />
+            <ClaimGuestOrders
+              language={language}
+              intro={t("events.claim.banner")}
+              onClaimed={setClaimedCount}
+            />
           ) : openSignIn ? (
             <PhoneSignIn language={language} />
           ) : (
@@ -442,6 +448,8 @@ export function OrderStatus({
             </button>
           )}
         </section>
+      ) : claimedCount !== null ? (
+        <Notice tone="success">{t("events.claim.done", { count: claimedCount })}</Notice>
       ) : null}
     </>
   );

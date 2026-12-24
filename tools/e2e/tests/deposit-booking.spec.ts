@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { chooseLaterTime } from "./mobile-support.ts";
 import { api, seedSalon, type SeededSalon } from "./seed.ts";
 import { codeCount, codeFor, phoneEnding } from "./support.ts";
 
@@ -25,14 +26,14 @@ async function reviewAs(page: Page, salon: SeededSalon, phone: string, name: str
   await expect(page.getByText("Br 1,440").first()).toBeVisible();
   await expect(page.getByText("A deposit confirms your booking")).toBeVisible();
 
-  await page.getByLabel("Phone number").fill(phone);
+  await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(phone);
   const seen = codeCount(phone);
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Confirm and pay deposit" }).click();
   await page.getByLabel("Given name").fill(name);
   await page.getByRole("button", { name: "Pay deposit and book" }).click();
-  await page.waitForURL(/localhost:8091\/pay\//);
+  await page.waitForURL(/\/pay\//);
   await expect(page.getByRole("heading", { name: "ArifPay (stub)" })).toBeVisible();
 }
 
@@ -91,7 +92,7 @@ test("a declined payment can be retried, and an abandoned one cancelled", async 
 
   // Trying again opens a new session; this time they pay.
   await page.getByRole("button", { name: "Try again with Br 360" }).click();
-  await page.waitForURL(/localhost:8091\/pay\//);
+  await page.waitForURL(/\/pay\//);
   await page.getByRole("button", { name: "Pay", exact: true }).click();
   await page.waitForURL(/\/payment\?result=success/);
   await expect(page.getByRole("status")).toHaveText("You're booked", { timeout: 40_000 });
@@ -123,13 +124,9 @@ test("the consumer app books with a deposit and waits for the payment made on th
   const page = await context.newPage();
   await page.goto(`${MOBILE}/b/${salon.orgSlug}/${salon.locationSlug}`);
   await page.getByRole("button", { name: "Book now" }).click();
-  await page.getByRole("button", { name: "Add Box braids" }).click();
+  await page.getByRole("checkbox", { name: "Add Box braids" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: /Later dates/ }).click();
-  await page
-    .getByRole("button", { name: /AM,|PM,/ })
-    .first()
-    .click();
+  await chooseLaterTime(page);
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByText("Pay now to book").filter({ visible: true })).toBeVisible();
   await expect(page.getByText("Br 360").filter({ visible: true }).first()).toBeVisible();
@@ -153,7 +150,7 @@ test("the consumer app books with a deposit and waits for the payment made on th
   await expect(page.getByText("Payment needed").filter({ visible: true })).toBeVisible();
   await expect(
     page
-      .getByText(/Pay the deposit to confirm this booking/)
+      .getByText(/Pay the deposit to confirm your booking/)
       .filter({ visible: true })
       .first(),
   ).toBeVisible();

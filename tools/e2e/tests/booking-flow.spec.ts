@@ -9,7 +9,7 @@ import { codeCount, codeFor, newPhone } from "./support.ts";
 test("a newcomer books from a shared link and signs in inline", async ({ page }) => {
   const salon = await seedSalon("Abeba Beauty");
   await page.goto(`/en/b/${salon.orgSlug}/${salon.locationSlug}`);
-  await page.getByRole("link", { name: "Book now" }).first().click();
+  await page.getByRole("link", { name: "Book now", exact: true }).first().click();
 
   // Services: add box braids, choose the small option and the add-on.
   await expect(page.getByRole("heading", { name: "Choose services" })).toBeVisible();
@@ -18,8 +18,10 @@ test("a newcomer books from a shared link and signs in inline", async ({ page })
   await page.getByLabel(/Deep conditioning/).check();
   await page.getByRole("button", { name: "Continue" }).first().click();
 
-  // Time: the first free time (Hana is the only stylist, so there is no professional step).
+  // Time: the first free time of next week, far enough ahead to be changed and cancelled for free (Hana is the only
+  // stylist, so there is no professional step).
   await expect(page.getByRole("heading", { name: "Choose a time" })).toBeVisible();
+  await page.getByRole("button", { name: /Later dates/ }).click();
   const firstTime = page.locator("fieldset button[aria-pressed]").first();
   await firstTime.waitFor();
   await firstTime.click();
@@ -30,7 +32,7 @@ test("a newcomer books from a shared link and signs in inline", async ({ page })
   await expect(page.getByText(/Free cancellation until/)).toBeVisible();
   await expect(page.getByText("Br 2,700").first()).toBeVisible();
   const phone = newPhone();
-  await page.getByLabel("Phone number").fill(phone);
+  await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(phone);
   const seen = codeCount(phone);
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));

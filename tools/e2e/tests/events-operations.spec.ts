@@ -47,7 +47,7 @@ test("an organizer sees sales and attendees, pauses, takes a ticket back and can
     "step",
   );
   await expect(page.getByText("3 tickets sold in 2 orders")).toBeVisible();
-  await expect(page.getByText("Paid by buyers", { exact: true })).toBeVisible();
+  await expect(page.getByText("Paid by buyers", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("You keep", { exact: true })).toBeVisible();
 
   // Who is coming: three tickets, a search, a filter.
@@ -84,7 +84,7 @@ test("an organizer sees sales and attendees, pauses, takes a ticket back and can
   await expect(page.getByText(/We sent a code to/)).toBeVisible();
   await page.getByLabel("Code", { exact: true }).fill("000000"); // a wrong code is said so and nothing is taken back
   await page.getByRole("button", { name: "Take this ticket back" }).first().click();
-  await expect(page.getByRole("alert").first()).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ }).first()).toBeVisible();
   await page.getByLabel("Code", { exact: true }).fill(await codeFor(salon.phone, seen));
   await page.getByRole("button", { name: "Take this ticket back" }).first().click();
   // The row turns into "Taken back" with the reason.

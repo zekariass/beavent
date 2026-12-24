@@ -62,7 +62,7 @@ test("questions, an access code and an add-on: set in the console, used at check
   await admin.getByRole("link", { name: "Add a question" }).click();
   await admin.getByLabel("Question in English").fill("T-shirt size");
   await admin.getByLabel(/^Asked/).selectOption("ATTENDEE");
-  await admin.getByLabel("Answer", { exact: true }).selectOption("CHOICE");
+  await admin.getByRole("combobox", { name: "Answer", exact: true }).selectOption("CHOICE");
   await admin.getByLabel("Answer 1 in English").fill("Small");
   await admin.getByLabel("Answer 2 in English").fill("Large");
   await admin.getByRole("button", { name: "Save" }).click();
@@ -75,7 +75,7 @@ test("questions, an access code and an add-on: set in the console, used at check
   await admin.getByLabel("Sponsor table").check();
   await admin.getByLabel(/^Most orders/).fill("2");
   await admin.getByRole("button", { name: "Save" }).click();
-  await expect(admin.getByRole("link", { name: /VIPGUEST/ })).toContainText("Not used yet");
+  await expect(admin.getByRole("link", { name: /VIPGUEST/ })).toContainText("0 of 2 orders");
   await expect(admin.getByRole("link", { name: /VIPGUEST/ })).toContainText("Sponsor table");
 
   await admin.getByRole("link", { name: "Add-ons" }).click();
@@ -117,19 +117,21 @@ test("questions, an access code and an add-on: set in the console, used at check
 
   // Questions: the pay button waits for every name and required answer.
   const phone = phoneEnding("0001");
-  await expect(page.getByRole("heading", { name: "A few questions" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "A few questions" })).toBeVisible();
   const seen = codeCount(phone);
   await page.getByLabel("Your name").fill("Meron Tesfaye");
-  await page.getByLabel("Phone number").fill(phone);
+  await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(phone);
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   const next = page.getByRole("button", { name: "Continue" });
   await expect(next).toBeDisabled();
-  await page.getByLabel("How did you hear about us?").fill("A friend sent the link");
+  // The required answer is still missing, so the names alone do not open the next step.
   await page.getByLabel("Name of the person this ticket is for").nth(0).fill("Meron Tesfaye");
   await page.getByLabel("Name of the person this ticket is for").nth(1).fill("Hana Girma");
-  await page.getByLabel("T-shirt size").nth(0).selectOption({ label: "Small" });
   await expect(next).toBeDisabled();
+  await page.getByLabel("How did you hear about us?").fill("A friend sent the link");
+  // The T-shirt size is optional.
+  await page.getByLabel("T-shirt size").nth(0).selectOption({ label: "Small" });
   await page.getByLabel("T-shirt size").nth(1).selectOption({ label: "Large" });
   await expect(next).toBeEnabled();
   await next.click();
@@ -143,7 +145,7 @@ test("questions, an access code and an add-on: set in the console, used at check
   await expect(pay).toBeEnabled();
   await pay.click();
 
-  await page.waitForURL(/localhost:8091\/pay\//);
+  await page.waitForURL(/\/pay\//);
   await page.getByRole("button", { name: "Pay", exact: true }).click();
   await page.waitForURL(/\/en\/tickets\/order\/[0-9a-f-]{36}\?result=success/);
   await expect(page.getByRole("status").first()).toHaveText("You're going", { timeout: 40_000 });
@@ -232,5 +234,5 @@ test("when the cap on early online sales is reached, buyers and the organizer ar
   await organizer(admin, event);
   await admin.goto(console_(event, "sales"));
   await expect(admin.getByText("Online sales are paused")).toBeVisible();
-  await expect(admin.getByText(/reached the limit of Br 500/)).toBeVisible();
+  await expect(admin.getByText(/reached the limit of Br\s500/)).toBeVisible();
 });
