@@ -10,4 +10,7 @@ export const consumerAppEn = {
   "calendar.add.file": "Calendar file",
   "calendar.add.file.hint": "Opens in the calendar app on your phone",
   "calendar.add.google": "Google Calendar",
+
+  // Refund request: the amount typed is not an amount
+  "refundRequest.amountInvalid": "Check the amount: use numbers only, for example 250 or 250.50.",
 } as const;

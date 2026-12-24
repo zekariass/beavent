@@ -3,6 +3,7 @@
 import { isProblem } from "@beavent/api-client";
 import type { Schemas } from "@beavent/api-client";
 import type { MessageKey } from "@beavent/i18n";
+import { minorFromInput } from "@beavent/money";
 
 export type TicketOption = Schemas["TicketOption"];
 export type TicketOptions = Schemas["TicketOptions"];
@@ -288,11 +289,9 @@ export function needsDetails(
   );
 }
 
-/** What a person typed as an amount in birr to minor units (100 per birr); `null` when it is not a number. */
-export function amountToMinor(text: string): number | null {
-  const clean = text.trim().replace(/,/g, "");
-  if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
-  return Math.round(Number(clean) * 100);
+/** What a person typed as an amount to minor units of the currency, exactly; `null` when it is not an amount. */
+export function amountToMinor(text: string, currency = "ETB"): number | null {
+  return minorFromInput(text, currency);
 }
 
 // --- what a refusal is called ---------------------------------------------------------------------------------------------------

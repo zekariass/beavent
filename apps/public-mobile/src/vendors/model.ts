@@ -11,6 +11,7 @@ import {
   type DualText,
 } from "@beavent/calendar";
 import type { Language, MessageKey, Translate } from "@beavent/i18n";
+import { minorFromInput } from "@beavent/money";
 import { calendarLanguage, price, todayIn } from "@beavent/venue";
 
 export type VendorCategory = Schemas["VendorCategory"];
@@ -150,12 +151,11 @@ export function packageGuestsText(pkg: VendorPackage, t: Translate): string | nu
  * The budget a person typed ("100,000") in whole units of the currency, as minor units; `undefined` for an empty field,
  * `null` for something that is not an amount.
  */
-export function budgetMinor(text: string, minorDigits = 2): number | undefined | null {
-  const clean = text.replace(/[,\s]/g, "");
+export function budgetMinor(text: string, currency = "ETB"): number | undefined | null {
+  const clean = text.replace(/\s/g, "");
   if (clean === "") return undefined;
-  if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
-  const minor = Math.round(Number(clean) * 10 ** minorDigits);
-  return minor > 0 && Number.isSafeInteger(minor) ? minor : null;
+  const minor = minorFromInput(clean, currency);
+  return minor !== null && minor > 0 ? minor : null;
 }
 
 /** One line of a quote's money: a label and what it comes to. */

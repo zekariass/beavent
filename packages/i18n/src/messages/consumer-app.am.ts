@@ -9,4 +9,6 @@ export const consumerAppAm: Catalogue = {
   "calendar.add.file": "የቀን መቁጠሪያ ፋይል",
   "calendar.add.file.hint": "በስልክዎ ባለው የቀን መቁጠሪያ መተግበሪያ ውስጥ ይከፈታል",
   "calendar.add.google": "ጉግል ካሌንደር",
+
+  "refundRequest.amountInvalid": "መጠኑን ያረጋግጡ፤ ቁጥሮችን ብቻ ይጻፉ፣ ለምሳሌ 250 ወይም 250.50።",
 };

@@ -62,6 +62,19 @@ export function parse(text: string, currency: string): Money {
   return money(sign ? -minor : minor, currency);
 }
 
+/**
+ * What a person typed in an amount field, as minor units: "1500", "1,500.5". `null` for anything that is not an amount
+ * (empty, letters, "1e3", more decimals than the currency has) so the form can say so. Exact: no floating point.
+ */
+export function minorFromInput(text: string, currency: string): number | null {
+  try {
+    const { amountMinor } = parse(text, currency);
+    return Number.isSafeInteger(amountMinor) ? amountMinor : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Plain decimal string ("1500.50"), as used by payment providers. */
 export function toDecimal({ amountMinor, currency }: Money): string {
   const digits = minorUnits(currency);

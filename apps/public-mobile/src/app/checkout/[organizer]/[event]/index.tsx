@@ -238,7 +238,7 @@ function Flow({
     const out: Record<string, number> = {};
     for (const o of types) {
       if (!asksAmount(o) || (selection[o.id] ?? 0) === 0) continue;
-      const minor = amountToMinor(amountText[o.id] ?? "");
+      const minor = amountToMinor(amountText[o.id] ?? "", o.currency);
       if (minor !== null) out[o.id] = minor;
     }
     return out;
@@ -432,7 +432,7 @@ function Flow({
               {types
                 .filter((o) => asksAmount(o) && (selection[o.id] ?? 0) > 0)
                 .map((o) => {
-                  const minor = amountToMinor(amountText[o.id] ?? "");
+                  const minor = amountToMinor(amountText[o.id] ?? "", o.currency);
                   const low = minor === null || minor < (o.minPriceMinor ?? 0);
                   return (
                     <TextField
