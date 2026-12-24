@@ -4,6 +4,7 @@ import { teamInvitationsAm } from "./team-invitations.am.ts";
 import { vendorsBusinessAm } from "./vendors-business.am.ts";
 import { consoleAccessAm } from "./console-access.am.ts";
 import { problemsAm } from "./problems.am.ts";
+import { businessAppGapsAm } from "./business-app-gaps.am.ts";
 import { consoleGapsAm } from "./console-gaps.am.ts";
 import { adminConsoleAm } from "./admin-console.am.ts";
 import { consoleCatalogueAm } from "./console-catalogue.am.ts";
@@ -3766,6 +3767,7 @@ export const am: Catalogue = {
   ...teamInvitationsAm,
   ...problemsAm,
   ...consoleGapsAm,
+  ...businessAppGapsAm,
   ...adminConsoleAm,
   ...consoleCatalogueAm,
   ...webPublicAm,
