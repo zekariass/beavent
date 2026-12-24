@@ -30,6 +30,7 @@ import { ProblemState } from "@/components/problem-state";
 import { useClockText, useRange, useServiceName } from "@/components/visit";
 import { VisitRow, staffNames } from "@/components/visit-row";
 import { useCalendar, type CalendarData } from "@/hooks/use-calendar";
+import { PlaceChips } from "@/components/place-chips";
 import { useWorkspace } from "@/hooks/use-workspace";
 import { entriesOfDay } from "@/logic/classes";
 import { mondayOf } from "@/logic/today";
@@ -146,6 +147,7 @@ export default function CalendarScreen() {
             />
           </View>
         ) : null}
+        <PlaceChips workspace={workspace} />
         {workspace.state === "signed-out" ? (
           <SignInPanel />
         ) : workspace.state === "error" ? (

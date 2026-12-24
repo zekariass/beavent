@@ -32,7 +32,9 @@ export function useCalendar(workspace: Workspace, from: string, to: string = fro
   const [loaded, setLoaded] = useState<{ key: string; data: CalendarData; at: number } | null>(
     null,
   );
-  const [saved, setSaved] = useState<{ data: CalendarData; at: number } | null>(null);
+  const [saved, setSaved] = useState<{ place: string; data: CalendarData; at: number } | null>(
+    null,
+  );
   const [failed, setFailed] = useState<{ key: string; why: CalendarProblem } | null>(null);
   const [tick, setTick] = useState(0);
 
@@ -59,7 +61,7 @@ export function useCalendar(workspace: Workspace, from: string, to: string = fro
           if (data) {
             const now = Date.now();
             setLoaded({ key, data, at: now });
-            setSaved({ data, at: now });
+            setSaved({ place: workspace.location.id, data, at: now });
             setFailed(null);
           } else setFailed({ key, why: response.status === 403 ? "forbidden" : "error" });
         })
@@ -74,7 +76,9 @@ export function useCalendar(workspace: Workspace, from: string, to: string = fro
   const current = loaded && loaded.key === key ? loaded : null;
   return {
     data: current?.data ?? null,
-    saved,
+    // The saved view is the same place's, never another place's calendar.
+    saved:
+      saved && workspace.state === "ready" && saved.place === workspace.location.id ? saved : null,
     at: current?.at ?? null,
     problem: failed && failed.key === key ? failed.why : null,
     reload: () => {

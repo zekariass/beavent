@@ -3,6 +3,7 @@ import { Banner, Button, Screen, SkeletonRows, useApp } from "@beavent/native";
 import { Stack } from "expo-router";
 import { useCallback } from "react";
 
+import { PlaceChips } from "@/components/place-chips";
 import { DrawerView, type DrawerActions } from "@/components/drawer";
 import { useRange } from "@/components/visit";
 import { useLoaded } from "@/hooks/use-loaded";
@@ -35,6 +36,7 @@ export default function CashScreen() {
     return (
       <Screen edges={[]}>
         {title}
+        <PlaceChips workspace={workspace} />
         <SkeletonRows count={4} />
       </Screen>
     );
@@ -81,6 +83,7 @@ export default function CashScreen() {
   return (
     <Screen edges={[]}>
       {title}
+      <PlaceChips workspace={workspace} />
       <DrawerView
         session={state.session ?? null}
         history={state.history}
