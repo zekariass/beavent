@@ -389,6 +389,24 @@ public final class AdminBodies {
 
     public record Reason(@NotBlank @Size(min = 5, max = 500) String reason) {}
 
+    /** A privacy request (download or deletion) for the staff list: masked contact details only. */
+    public record PrivacyRequestSummary(
+            UUID id,
+            UUID userId,
+            String phone,
+            String email,
+            String accountStatus,
+            String countryCode,
+            String kind,
+            String status,
+            Instant requestedAt,
+            Instant dueAt,
+            Instant scheduledFor,
+            Instant completedAt,
+            int attempts,
+            String lastError,
+            List<String> blockers) {}
+
     public record AccessUrl(String url, Instant expiresAt) {}
 
     public record FlagOverride(String marketCode, UUID orgId, UUID userId, boolean enabled) {}

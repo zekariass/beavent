@@ -1258,6 +1258,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your data — downloads, deletion and pause
+         * @description The signed-in person's own downloads, the deletion they asked for (if any), what would stop a deletion now, and whether the account is paused.
+         */
+        get: operations["getPrivacy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/data-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for a download of your data
+         * @description Needs a step-up token (a fresh code: `403 STEP_UP_REQUIRED` otherwise). The file is made in the background; a notice says when it is ready. It holds the person's own data only (profile, contacts, preferences and consents, bookings, orders and tickets, payments and refunds, reviews, follows and saved, inbox, devices and sign-ins, vendor requests and bookings, gift cards), never a secret or another person's details. One at a time: asking again while one is being made answers the same download. A few per day (`429` with `retryAfterSeconds`; the overview says when).
+         */
+        post: operations["requestDataExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/data-exports/{exportId}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A short-lived link to a ready download of your data
+         * @description Needs a step-up token. Only the person's own download (`404` for any other). `409` while it is not ready or once it has expired. Each link is written to the audit log.
+         */
+        post: operations["getDataExportLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for your account to be deleted
+         * @description Needs a step-up token. Refused with `409` (`reason` `OPEN_OBLIGATIONS`, `blockers`) while something is still open. Otherwise the deletion waits for the grace period (`gracePeriodDays`, 14 by default), during which the account is paused and the person can cancel it; a notice goes to their phone and email. After it the account is closed, every session ends, and the personal data is erased; bookings, payments, refunds, invoices and tax records are kept without the person's name. A business's own client card stays with the business. Asking again answers the deletion already waiting. Staff accounts are refused.
+         */
+        post: operations["requestAccountDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/deletion/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep your account (cancel the deletion)
+         * @description Possible until the deletion starts (`409` after). The pause the deletion started ends; a pause the person chose stays. `404` when no deletion is waiting.
+         */
+        post: operations["cancelAccountDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Pause your account
+         * @description The name is hidden on reviews, marketing and optional messages stop; messages about existing bookings and tickets still go out, and the person can still sign in and book. Repeating it changes nothing.
+         */
+        put: operations["pauseAccount"];
+        post?: never;
+        /** End the pause of your account */
+        delete: operations["unpauseAccount"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orgs": {
         parameters: {
             query?: never;
@@ -6406,6 +6527,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/privacy-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Downloads and deletions people asked for (masked, audited)
+         * @description Needs `admin.users.manage` or `admin.support`; staff see people of their own markets. Newest first. Every request shown is written to the audit log.
+         */
+        get: operations["listPrivacyRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/privacy-requests/{requestId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try a failed download or deletion again (audited)
+         * @description Needs `admin.users.manage` in the person's market. Only a `FAILED` request (`409` otherwise). A download is made again; a deletion is due again now (and still postponed if something is open).
+         */
+        post: operations["retryPrivacyRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/verification-cases": {
         parameters: {
             query?: never;
@@ -8135,6 +8296,20 @@ export interface components {
         BankList: {
             items: components["schemas"]["Bank"][];
         };
+        /**
+         * Format: date-time
+         * @description RFC 3339, UTC.
+         */
+        Instant: string;
+        /** @description Something still open that stops the account from being deleted. `UPCOMING_BOOKING` a booking not yet happened and not cancelled; `UPCOMING_TICKET` a valid ticket (held, or bought for others) for an event date not yet ended or postponed; `UNSETTLED_REFUND` a refund asked for or under way, or a refund request not yet answered; `OPEN_VENDOR_BOOKING` an event-vendor booking held or confirmed; `GIFT_CARD_BALANCE` a gift card with money on it; `ACCOUNT_CREDIT` credit with a business; `SOLE_OWNER` the only owner of a business (`names`); `STAFF_ROLE` a Beavent staff role. More kinds may be added: show a general sentence for a kind you do not know. */
+        PrivacyBlocker: {
+            kind: string;
+            count: number;
+            /** @description When the last of them ends or expires, when known. */
+            until?: components["schemas"]["Instant"];
+            /** @description With `SOLE_OWNER`, the businesses. */
+            names?: string[];
+        };
         /** @description RFC 9457 problem details with Beavent's stable `code`. */
         Problem: {
             /**
@@ -8153,7 +8328,7 @@ export interface components {
             /** @enum {string} */
             code: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "STEP_UP_REQUIRED" | "NOT_FOUND" | "CONFLICT" | "SLOT_TAKEN" | "HOLD_EXPIRED" | "SOLD_OUT" | "IMMUTABLE" | "CONCURRENT_UPDATE" | "IDEMPOTENCY_IN_PROGRESS" | "PRECONDITION_FAILED" | "IDEMPOTENCY_KEY_REUSED" | "REFERENCE_NOT_FOUND" | "CONSTRAINT_VIOLATION" | "PATCH_TEST_REQUIRED" | "PRECONDITION_REQUIRED" | "RATE_LIMITED" | "PAYMENT_UNAVAILABLE" | "INTERNAL";
             requestId?: string;
-            /** @description Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then. Sign-in codes: with `RATE_LIMITED`, which limit was reached: `TOO_MANY_REQUESTS_DESTINATION` (one number or address asked too often, or a code was asked again before the resend time), `TOO_MANY_REQUESTS_IP` (one client address), `DAILY_CEILING` (a per-day limit of the number, the address or all codes together) or `FOREIGN_PREFIX_CEILING` (the per-day limit of one foreign country prefix); with `FORBIDDEN`, `STEP_UP_HOLD` (the 24-hour hold after a phone or email change; see `holdUntil`); with `UNAUTHENTICATED`, `WRONG_CODE_LIMIT` (the code has no tries left: ask for a new one). The set is open: show the generic sentence for a value you do not know. */
+            /** @description Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then. Sign-in codes: with `RATE_LIMITED`, which limit was reached: `TOO_MANY_REQUESTS_DESTINATION` (one number or address asked too often, or a code was asked again before the resend time), `TOO_MANY_REQUESTS_IP` (one client address), `DAILY_CEILING` (a per-day limit of the number, the address or all codes together) or `FOREIGN_PREFIX_CEILING` (the per-day limit of one foreign country prefix); with `FORBIDDEN`, `STEP_UP_HOLD` (the 24-hour hold after a phone or email change; see `holdUntil`); with `UNAUTHENTICATED`, `WRONG_CODE_LIMIT` (the code has no tries left: ask for a new one); with `CONFLICT`, `OPEN_OBLIGATIONS` (an account cannot be deleted while something is still open: see `blockers`). The set is open: show the generic sentence for a value you do not know. */
             reason?: string;
             /** @description With `RATE_LIMITED` (also sent as the `Retry-After` header) and with the `STEP_UP_HOLD` reason: seconds until the request can be tried again, when known. */
             retryAfterSeconds?: number;
@@ -8162,6 +8337,8 @@ export interface components {
              * @description With the `STEP_UP_HOLD` reason, the time (UTC) from which sensitive actions are allowed again.
              */
             holdUntil?: string;
+            /** @description With the `OPEN_OBLIGATIONS` reason, what is still open. */
+            blockers?: components["schemas"]["PrivacyBlocker"][];
             /** @description With `SLOT_TAKEN` for a class: what the instructor, the room or the place is already doing at the time of the class's dates (an appointment, a block, another class, time off, a closure). */
             clashes?: {
                 /** @enum {string} */
@@ -8190,11 +8367,6 @@ export interface components {
         };
         /** Format: uuid */
         Uuid: string;
-        /**
-         * Format: date-time
-         * @description RFC 3339, UTC.
-         */
-        Instant: string;
         /** @description A payout account as screens show it. The number is only ever masked. */
         PayoutAccount: {
             id: components["schemas"]["Uuid"];
@@ -9404,6 +9576,52 @@ export interface components {
         };
         ConsentAcceptance: {
             documentVersionIds: components["schemas"]["Uuid"][];
+        };
+        /** @description A download of the person's data: `QUEUED` and `BUILDING` while it is made (a notice follows when it is ready), `READY` (open it with a fresh code until `expiresAt`), `FAILED` (support is looking at it), `EXPIRED` (ask for a new one). More statuses may be added. */
+        DataExport: {
+            id: components["schemas"]["Uuid"];
+            status: string;
+            requestedAt: components["schemas"]["Instant"];
+            readyAt?: components["schemas"]["Instant"];
+            expiresAt?: components["schemas"]["Instant"];
+        };
+        /** @description The deletion the person asked for. `SCHEDULED` until `scheduledFor` (the grace period; it can be cancelled), `POSTPONED` when something was still open on the due day (`blockers`; looked at again at `scheduledFor`), `IN_PROGRESS` once it has started (it can no longer be cancelled). More statuses may be added. */
+        AccountDeletion: {
+            id: components["schemas"]["Uuid"];
+            status: string;
+            requestedAt: components["schemas"]["Instant"];
+            scheduledFor?: components["schemas"]["Instant"];
+            blockers?: components["schemas"]["PrivacyBlocker"][];
+        };
+        /** @description The person's "Your data" page. */
+        PrivacyOverview: {
+            /** @description The account is paused: the name is hidden on reviews, marketing and optional messages stop; messages about existing bookings and tickets still go out. A deletion that is waiting pauses the account too. */
+            paused: boolean;
+            pausedAt?: components["schemas"]["Instant"];
+            /** @description The latest downloads, newest first (at most 5). */
+            exports: components["schemas"]["DataExport"][];
+            /** @description How many more downloads can be asked for now. */
+            exportsLeft: number;
+            /** @description With `exportsLeft` 0, when the next one can be asked for. */
+            nextExportAt?: components["schemas"]["Instant"];
+            deletion?: components["schemas"]["AccountDeletion"];
+            /** @description What would stop a deletion asked for now (empty when nothing would). */
+            blockers: components["schemas"]["PrivacyBlocker"][];
+            /** @description How long a deletion waits after it is asked for, during which it can be cancelled. */
+            gracePeriodDays: number;
+            /** @description How long a ready download is offered. */
+            exportRetentionDays: number;
+        };
+        /** @description The language of the notices and of the download's readable summary (`en` when not given). */
+        LanguageChoice: {
+            /** @enum {string} */
+            language?: "am" | "en";
+        };
+        /** @description A signed link to the ZIP file (JSON and a readable HTML page). It works for a few minutes only. */
+        DataExportLink: {
+            /** Format: uri */
+            url: string;
+            expiresAt: components["schemas"]["Instant"];
         };
         /** @enum {string} */
         OrganizationKind: "BUSINESS" | "INDEPENDENT_PROFESSIONAL" | "EVENT_ORGANIZER" | "VENUE_OPERATOR" | "NON_PROFIT" | "COMMUNITY_GROUP";
@@ -13862,6 +14080,34 @@ export interface components {
             status: string;
             sessionsEnded: number;
         };
+        /** @description A download or deletion a person asked for, as staff see it (masked contact details, never the file). */
+        AdminPrivacyRequest: {
+            id: components["schemas"]["Uuid"];
+            userId: components["schemas"]["Uuid"];
+            /** @description Masked; absent once the account is erased. */
+            phone?: string;
+            /** @description Masked; absent once the account is erased. */
+            email?: string;
+            accountStatus: string;
+            countryCode?: string;
+            /** @description `ACCESS` a download of the person's data, `ERASURE` an account deletion. */
+            kind: string;
+            /** @description `RECEIVED`, `IN_PROGRESS`, `COMPLETED`, `EXPIRED`, `REJECTED` (a download of an account deleted meanwhile), `SCHEDULED`, `POSTPONED`, `CANCELLED`, `FAILED` (after the last background try: retry it). */
+            status: string;
+            requestedAt: components["schemas"]["Instant"];
+            dueAt: components["schemas"]["Instant"];
+            scheduledFor?: components["schemas"]["Instant"];
+            completedAt?: components["schemas"]["Instant"];
+            attempts: number;
+            /** @description What went wrong last (an error class, never personal data). */
+            lastError?: string;
+            /** @description With `POSTPONED`, the kinds of what is still open. */
+            blockers?: string[];
+        };
+        AdminPrivacyRequestPage: {
+            items: components["schemas"]["AdminPrivacyRequest"][];
+            page: components["schemas"]["PageInfo"];
+        };
         CaseSummaryPage: {
             items: components["schemas"]["CaseSummary"][];
             page: components["schemas"]["PageInfo"];
@@ -17088,6 +17334,174 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             422: components["responses"]["Unprocessable"];
+        };
+    };
+    getPrivacy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyOverview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    requestDataExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LanguageChoice"];
+            };
+        };
+        responses: {
+            /** @description Asked for. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataExport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getDataExportLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exportId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataExportLink"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    requestAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LanguageChoice"];
+            };
+        };
+        responses: {
+            /** @description Asked for. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletion"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    cancelAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelled. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyOverview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    pauseAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paused. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyOverview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    unpauseAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No longer paused. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyOverview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
         };
     };
     createOrganization: {
@@ -26637,6 +27051,57 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listPrivacyRequests: {
+        parameters: {
+            query?: {
+                kind?: "ACCESS" | "ERASURE";
+                status?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPrivacyRequestPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    retryPrivacyRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVenueReason"];
+            };
+        };
+        responses: {
+            204: components["responses"]["NoContent"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listVerificationQueue: {

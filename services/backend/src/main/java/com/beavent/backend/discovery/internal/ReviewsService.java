@@ -47,11 +47,15 @@ class ReviewsService implements Reviews {
                  ORDER BY i.seq LIMIT 1) it ON true
             """;
 
-    /** "Hana T.": the given name and the initial of the father's name; null when the person gave no name. */
+    /**
+     * "Hana T.": the given name and the initial of the father's name; null when the person gave no name, paused their
+     * account or deleted it (the listing then shows the review without a name).
+     */
     static final String AUTHOR_NAME = """
-            nullif(btrim(coalesce(nullif(btrim(p.first_name), ''), nullif(btrim(p.display_name), ''), '')
+            CASE WHEN EXISTS (SELECT 1 FROM iam.users hu WHERE hu.id = p.user_id AND hu.paused_at IS NOT NULL) THEN NULL
+            ELSE nullif(btrim(coalesce(nullif(btrim(p.first_name), ''), nullif(btrim(p.display_name), ''), '')
                    || CASE WHEN nullif(btrim(p.first_name), '') IS NOT NULL AND nullif(btrim(p.last_name), '') IS NOT NULL
-                           THEN ' ' || left(btrim(p.last_name), 1) || '.' ELSE '' END), '')
+                           THEN ' ' || left(btrim(p.last_name), 1) || '.' ELSE '' END), '') END
             """;
 
     private static final tools.jackson.core.type.TypeReference<Map<String, String>> TEXT =

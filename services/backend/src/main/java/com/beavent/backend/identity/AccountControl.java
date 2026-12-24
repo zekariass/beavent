@@ -31,4 +31,23 @@ public interface AccountControl {
 
     /** SUSPENDED to ACTIVE. The sessions that ended stay ended: the person signs in again with a code. */
     Outcome restore(UUID userId, UUID actorUserId, String reason);
+
+    /**
+     * What a closed account had (for the last notice) and how many sessions ended.
+     *
+     * @param phoneE164 the number that signed the person in, or {@code null}
+     * @param email the address that signed the person in, or {@code null}
+     * @param alreadyClosed the account was closed before this call (nothing changed)
+     */
+    record Closed(
+            UUID userId, String phoneE164, String email, String language, int sessionsEnded, boolean alreadyClosed) {}
+
+    /**
+     * The last step of the person's own account deletion (privacy module, after the grace period): the account becomes
+     * {@code CLOSED}, its phone number and email are taken off it (so either can sign up again as a new account), its
+     * Google and Apple links are removed, and every session ends at once. The account row stays as a tombstone: bookings,
+     * orders and payments keep pointing at it. A notice goes to the old number and address in the same transaction.
+     * Repeating it changes nothing. Staff accounts are refused ({@code FORBIDDEN}): their roles are taken away first.
+     */
+    Closed closeForErasure(UUID userId);
 }

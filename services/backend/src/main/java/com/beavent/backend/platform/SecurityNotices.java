@@ -4,7 +4,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Notices about the security of an account: sessions ended by support, a suspension, a phone number or email change. Written in
+ * Notices about the security of an account: sessions ended by support, a suspension, a phone number or email change,
+ * a download of the person's data, the deletion of the account. Written in
  * the transaction of the change they report (so a notice never exists for a change that rolled back, and a change never
  * goes unannounced), delivered by the communications module on the person's verified phone and email, push and inbox.
  * The text is in the person's language (Amharic or English); it never carries a code or a link that signs anyone in,
@@ -22,7 +23,17 @@ public interface SecurityNotices {
         /** The number that signs the person in was changed; goes to the OLD number and the account's email. */
         PHONE_CHANGED,
         /** The email address that signs the person in was added or changed; goes to the OLD verified email and the phone. */
-        EMAIL_CHANGED;
+        EMAIL_CHANGED,
+        /** The download of the person's data they asked for is ready ({@code days}: how long it is offered). */
+        DATA_EXPORT_READY,
+        /** The person asked for their account to be deleted ({@code days}: the grace period, in which they can cancel). */
+        DELETION_SCHEDULED,
+        /** The person cancelled the deletion of their account. */
+        DELETION_CANCELLED,
+        /** The deletion was due, but something is still open; it is tried again later. */
+        DELETION_POSTPONED,
+        /** The account was deleted; goes to the old number and address (they are no longer on any account). */
+        ACCOUNT_DELETED;
 
         /** The notification template code ({@code SECURITY_} and the name); the texts are in the communications module. */
         public String templateCode() {
