@@ -35,6 +35,7 @@ final class PushPolicy {
             "VENDOR_LEAD_LOST",
             "VENDOR_LEAD_WITHDRAWN",
             "VENDOR_LEAD_WON",
+            "VENDOR_LISTING_RESTORED",
             "PAYOUT_PAID",
             "REVIEW_RECEIVED",
             "REVIEW_EVENT_RECEIVED",
@@ -55,6 +56,9 @@ final class PushPolicy {
                 || code.equals(VendorTexts.LEAD_LOST)
                 || code.equals(VendorTexts.LEAD_WITHDRAWN)
                 || code.equals(VendorTexts.CANCELLED_BY_CUSTOMER)
+                || code.equals(VendorTexts.LEAD_CANCELLED_BY_BEAVENT)
+                || code.equals(VendorTexts.LISTING_SUSPENDED)
+                || code.equals(VendorTexts.LISTING_RESTORED)
                 || code.startsWith("TEAM_");
         return business ? App.BUSINESS : App.CONSUMER;
     }
@@ -175,7 +179,9 @@ final class PushPolicy {
             if (code.equals(VendorTexts.LEAD_NEW) && data.get("leadId") != null) {
                 return Map.of("route", "/vendors/request/" + data.get("leadId"));
             }
-            if ((code.equals(VendorTexts.LEAD_WON) || code.equals(VendorTexts.CANCELLED_BY_CUSTOMER))
+            if ((code.equals(VendorTexts.LEAD_WON)
+                            || code.equals(VendorTexts.CANCELLED_BY_CUSTOMER)
+                            || code.equals(VendorTexts.LEAD_CANCELLED_BY_BEAVENT))
                     && data.get("bookingId") != null) {
                 return Map.of("route", "/vendors/booking/" + data.get("bookingId"));
             }

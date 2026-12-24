@@ -211,10 +211,17 @@ public class VendorBookingService implements PaymentFulfilment, VendorSweeps {
         if (!q.getStatus().equals("SENT") || !q.getValidUntil().toInstant().isAfter(now)) {
             throw new ApiException(ProblemCode.CONFLICT, "This quote can no longer be accepted.");
         }
-        UUID locationId = dsl.select(PROFILES.LOCATION_ID)
+        // The booking's trigger locks the vendor's profile anyway; taking it first also orders this acceptance after
+        // (or before) a suspension by staff.
+        var profile = dsl.select(PROFILES.LOCATION_ID, PROFILES.SUSPENDED_AT)
                 .from(PROFILES)
                 .where(PROFILES.ORG_ID.eq(q.getOrgId()))
-                .fetchSingle(PROFILES.LOCATION_ID);
+                .forUpdate()
+                .fetchSingle();
+        if (profile.value2() != null) {
+            throw new ApiException(ProblemCode.CONFLICT, "This vendor is not taking bookings right now.");
+        }
+        UUID locationId = profile.value1();
         String currency = q.getCurrencyCode().trim();
         Instant holdUntil = now.plus(props.paymentWindow());
         UUID customer = customerOf(q.getOrgId(), person);
@@ -522,7 +529,7 @@ public class VendorBookingService implements PaymentFulfilment, VendorSweeps {
             expireHold(bookingId, now, true);
             return myBooking(userId, bookingId, now);
         }
-        cancel(b, "CUSTOMER", userId, reason, now);
+        cancel(b, "CUSTOMER", userId, null, reason, now);
         return myBooking(userId, bookingId, now);
     }
 
@@ -537,12 +544,32 @@ public class VendorBookingService implements PaymentFulfilment, VendorSweeps {
             refunds.requireStepUpIfLarge(
                     order.value3().trim(), order.value1() - order.value2(), "vendor-cancel:" + bookingId);
         }
-        cancel(b, "VENDOR", actor, reason, now);
+        cancel(b, "VENDOR", actor, null, reason, now);
         return view(ofVendor(orgId, bookingId), true, now);
     }
 
-    private void cancel(BookingsRecord found, String by, UUID actor, String reason, Instant now) {
+    /**
+     * Platform staff cancel on behalf of one side ({@code CUSTOMER} or {@code VENDOR}): that side's path and terms,
+     * recorded as done by staff. The admin module checked who may and asked for a fresh code.
+     */
+    void cancelByStaff(UUID bookingId, String onBehalfOf, UUID staffUserId, String reason, Instant now) {
+        if (!onBehalfOf.equals("CUSTOMER") && !onBehalfOf.equals("VENDOR")) {
+            throw new ApiException(ProblemCode.VALIDATION_FAILED, "Cancel on behalf of the customer or the vendor.");
+        }
+        BookingsRecord b =
+                system.selectFrom(BOOKINGS).where(BOOKINGS.ID.eq(bookingId)).fetchOne();
+        if (b == null) throw new ApiException(ProblemCode.NOT_FOUND, "There is no such booking.");
+        cancel(b, onBehalfOf, staffUserId, staffUserId, reason, now);
+    }
+
+    /** @param staff the platform staff member who cancels on behalf of {@code by}, or {@code null} */
+    private void cancel(BookingsRecord found, String by, UUID actor, UUID staff, String reason, Instant now) {
         String why = reason == null || reason.isBlank() ? null : reason.strip();
+        String said = staff != null
+                ? (by.equals("VENDOR")
+                        ? "Cancelled by Beavent for the vendor"
+                        : "Cancelled by Beavent for the customer")
+                : by.equals("VENDOR") ? "Cancelled by the vendor" : "Cancelled by the customer";
         boolean changed = Boolean.TRUE.equals(systemTx.execute(tx -> {
             BookingsRecord b = system.selectFrom(BOOKINGS)
                     .where(BOOKINGS.ID.eq(found.getId()))
@@ -560,6 +587,7 @@ public class VendorBookingService implements PaymentFulfilment, VendorSweeps {
                     .set(BOOKINGS.STATUS, "CANCELLED")
                     .set(BOOKINGS.CANCELLED_AT, at(now))
                     .set(BOOKINGS.CANCELLED_BY, by)
+                    .set(BOOKINGS.CANCELLED_BY_STAFF, staff)
                     .set(BOOKINGS.CANCEL_REASON, why)
                     .where(BOOKINGS.ID.eq(b.getId()))
                     .execute();
@@ -571,9 +599,7 @@ public class VendorBookingService implements PaymentFulfilment, VendorSweeps {
             system.update(ORDERS)
                     .set(ORDERS.STATUS, "CANCELLED")
                     .set(ORDERS.CANCELLED_AT, at(now))
-                    .set(
-                            ORDERS.CANCEL_REASON,
-                            by.equals("VENDOR") ? "Cancelled by the vendor" : "Cancelled by the customer")
+                    .set(ORDERS.CANCEL_REASON, said)
                     .set(ORDERS.VERSION, ORDERS.VERSION.plus(1))
                     .where(ORDERS.ID.eq(b.getOrderId()))
                     .execute();
@@ -582,11 +608,11 @@ public class VendorBookingService implements PaymentFulfilment, VendorSweeps {
                     .set(ORDER_STATUS_HISTORY.ORDER_ID, b.getOrderId())
                     .set(ORDER_STATUS_HISTORY.FROM_STATUS, from)
                     .set(ORDER_STATUS_HISTORY.TO_STATUS, "CANCELLED")
-                    .set(ORDER_STATUS_HISTORY.ACTOR_KIND, by.equals("VENDOR") ? "STAFF" : "CUSTOMER")
-                    .set(ORDER_STATUS_HISTORY.ACTOR_USER_ID, actor)
                     .set(
-                            ORDER_STATUS_HISTORY.REASON,
-                            by.equals("VENDOR") ? "Cancelled by the vendor" : "Cancelled by the customer")
+                            ORDER_STATUS_HISTORY.ACTOR_KIND,
+                            staff != null ? "PLATFORM_ADMIN" : by.equals("VENDOR") ? "STAFF" : "CUSTOMER")
+                    .set(ORDER_STATUS_HISTORY.ACTOR_USER_ID, actor)
+                    .set(ORDER_STATUS_HISTORY.REASON, said)
                     .execute();
             // The request is over; the customer asks again for another vendor.
             system.update(QUOTE_REQUESTS)
@@ -599,12 +625,34 @@ public class VendorBookingService implements PaymentFulfilment, VendorSweeps {
             payload.put("leadId", b.getLeadId().toString());
             payload.put("customerUserId", b.getCustomerUserId().toString());
             payload.put("cancelledBy", by);
+            payload.put("byStaff", staff != null);
             payload.put("vendorName", reads.vendorName(b.getOrgId()));
             payload.put("eventOn", b.getEventOn().toString());
             payload.put("timezone", b.getTimezone());
             outbox.publish(new DomainEvent(
                     "vendors.booking", b.getId(), "vendor_booking.cancelled", 1, b.getOrgId(), payload));
-            if (by.equals("VENDOR")) {
+            if (staff != null) {
+                var order = system.select(ORDERS.PAID_MINOR, ORDERS.REFUNDED_MINOR, ORDERS.CURRENCY_CODE)
+                        .from(ORDERS)
+                        .where(ORDERS.ID.eq(b.getOrderId()))
+                        .fetchSingle();
+                long paid = order.value1() - order.value2();
+                Map<String, Object> after = new LinkedHashMap<>();
+                after.put("status", "CANCELLED");
+                after.put("onBehalfOf", by);
+                after.put("refundMinor", paid - keepMinor(b, by, now, paid));
+                after.put("currency", order.value3().trim());
+                audit.record(new Audit.Entry(
+                        Audit.Actor.PLATFORM_STAFF,
+                        staff,
+                        b.getOrgId(),
+                        "vendor_booking.cancelled_by_staff",
+                        "vendors.booking",
+                        b.getId().toString(),
+                        Map.of("status", "CONFIRMED"),
+                        after,
+                        why));
+            } else if (by.equals("VENDOR")) {
                 audit.record(new Audit.Entry(
                         Audit.Actor.USER,
                         actor,
@@ -700,8 +748,10 @@ public class VendorBookingService implements PaymentFulfilment, VendorSweeps {
                 return Outcome.CONFIRMED;
             }
             case "HELD", "EXPIRED" -> {
+                // A vendor suspended by staff takes no deposit, even one being paid when it was suspended.
                 boolean recheck = b.getStatus().equals("EXPIRED")
-                        || !b.getHoldExpiresAt().toInstant().isAfter(now);
+                        || !b.getHoldExpiresAt().toInstant().isAfter(now)
+                        || suspended(b.getOrgId());
                 if (recheck && !stillPossible(b, now)) {
                     system.update(BOOKINGS)
                             .set(BOOKINGS.STATUS, "EXPIRED")
@@ -719,7 +769,14 @@ public class VendorBookingService implements PaymentFulfilment, VendorSweeps {
         }
     }
 
-    /** A late deposit still books the vendor when nobody else was chosen and the day has room. */
+    private boolean suspended(UUID orgId) {
+        return system.fetchExists(PROFILES, PROFILES.ORG_ID.eq(orgId), PROFILES.SUSPENDED_AT.isNotNull());
+    }
+
+    /**
+     * A late deposit still books the vendor when nobody else was chosen, the day has room and the vendor is not
+     * suspended.
+     */
     private boolean stillPossible(BookingsRecord b, Instant now) {
         String request = system.select(QUOTE_REQUESTS.STATUS)
                 .from(QUOTE_REQUESTS)
@@ -742,11 +799,13 @@ public class VendorBookingService implements PaymentFulfilment, VendorSweeps {
                         .or(BOOKINGS.STATUS.eq("HELD").and(BOOKINGS.HOLD_EXPIRES_AT.gt(DSL.currentOffsetDateTime()))));
         if (other) return false;
         // The same check as the database's, under the same lock (the trigger then finds the same).
-        short capacity = system.select(PROFILES.EVENTS_PER_DAY)
+        var profile = system.select(PROFILES.EVENTS_PER_DAY, PROFILES.SUSPENDED_AT)
                 .from(PROFILES)
                 .where(PROFILES.ORG_ID.eq(b.getOrgId()))
                 .forUpdate()
-                .fetchSingle(PROFILES.EVENTS_PER_DAY);
+                .fetchSingle();
+        if (profile.value2() != null) return false;
+        short capacity = profile.value1();
         boolean closed = system.fetchExists(system.selectOne()
                 .from("vendors.closed_days")
                 .where("org_id = ? AND day = ?", b.getOrgId(), b.getEventOn()));
@@ -849,17 +908,58 @@ public class VendorBookingService implements PaymentFulfilment, VendorSweeps {
     public Settlement settlement(UUID orgId, UUID orderId, long paidMinor, Instant now) {
         BookingsRecord b = byOrder(orderId);
         if (b == null || !b.getStatus().equals("CANCELLED")) return null;
-        if (b.getCancelledBy().equals("CUSTOMER")) {
-            QuotesRecord q = system.selectFrom(QUOTES)
-                    .where(QUOTES.ID.eq(b.getQuoteId()))
-                    .fetchSingle();
-            // Free until the end of the free-cancellation day, in the vendor's time.
-            boolean free =
-                    b.getCancelledAt().toInstant().isBefore(VendorReads.endOf(q.getFreeCancelOn(), b.getTimezone()));
-            long keep = free ? 0 : Math.min(paidMinor, q.getDepositMinor());
-            return new Settlement(keep, "VENDOR_BOOKING_CANCELLED", "CUSTOMER", "ORIGINAL");
+        long keep = keepMinor(b, b.getCancelledBy(), b.getCancelledAt().toInstant(), paidMinor);
+        return b.getCancelledBy().equals("CUSTOMER")
+                ? new Settlement(keep, "VENDOR_BOOKING_CANCELLED", "CUSTOMER", "ORIGINAL")
+                : new Settlement(keep, "VENDOR_BOOKING_CANCELLED", "ORGANIZATION", "ORIGINAL");
+    }
+
+    /**
+     * What the vendor keeps of {@code paidMinor} when the booking is cancelled by {@code by} at {@code at} (docs/11 §4):
+     * the customer gets everything back until the end of the free-cancellation day (vendor's time), after it the vendor
+     * keeps the deposit; when the vendor cancels, everything goes back.
+     */
+    long keepMinor(BookingsRecord b, String by, Instant at, long paidMinor) {
+        if (!by.equals("CUSTOMER")) return 0;
+        QuotesRecord q =
+                system.selectFrom(QUOTES).where(QUOTES.ID.eq(b.getQuoteId())).fetchSingle();
+        boolean free = at.isBefore(VendorReads.endOf(q.getFreeCancelOn(), b.getTimezone()));
+        return free ? 0 : Math.min(paidMinor, q.getDepositMinor());
+    }
+
+    /** What cancelling the booking now would give back under each side's terms. */
+    com.beavent.backend.vendors.VendorOversight.CancelTerms cancelTerms(UUID bookingId, Instant now) {
+        BookingsRecord b =
+                system.selectFrom(BOOKINGS).where(BOOKINGS.ID.eq(bookingId)).fetchOne();
+        if (b == null) throw new ApiException(ProblemCode.NOT_FOUND, "There is no such booking.");
+        var order = system.select(ORDERS.PAID_MINOR, ORDERS.REFUNDED_MINOR, ORDERS.CURRENCY_CODE)
+                .from(ORDERS)
+                .where(ORDERS.ID.eq(b.getOrderId()))
+                .fetchSingle();
+        long paid = Math.max(0, order.value1() - order.value2());
+        QuotesRecord q =
+                system.selectFrom(QUOTES).where(QUOTES.ID.eq(b.getQuoteId())).fetchSingle();
+        boolean cancellable =
+                b.getStatus().equals("CONFIRMED") && now.isBefore(VendorReads.endOf(b.getEventOn(), b.getTimezone()));
+        return new com.beavent.backend.vendors.VendorOversight.CancelTerms(
+                cancellable,
+                paid,
+                paid - keepMinor(b, "CUSTOMER", now, paid),
+                paid - keepMinor(b, "VENDOR", now, paid),
+                order.value3().trim(),
+                q.getFreeCancelOn());
+    }
+
+    /** Lets every deposit of the vendor that is still being paid go, as if its time ran out; returns how many. */
+    int releaseHolds(UUID orgId, Instant now) {
+        int n = 0;
+        for (UUID id : system.select(BOOKINGS.ID)
+                .from(BOOKINGS)
+                .where(BOOKINGS.ORG_ID.eq(orgId), BOOKINGS.STATUS.eq("HELD"))
+                .fetch(BOOKINGS.ID)) {
+            if (expireHold(id, now, true)) n++;
         }
-        return new Settlement(0, "VENDOR_BOOKING_CANCELLED", "ORGANIZATION", "ORIGINAL");
+        return n;
     }
 
     @Override

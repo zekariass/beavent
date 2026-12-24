@@ -31,7 +31,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Tells the people concerned about event vendors (docs/11 §6): the vendor's team (with {@code vendor.quotes}) about a
  * new request, a won or lost one, a withdrawn request and a booking the customer cancelled; the customer about a quote,
- * a decline, a confirmed booking and a booking the vendor cancelled. The events carry what the texts need. Each
+ * a decline, a confirmed booking and a booking the vendor cancelled; both sides about a booking platform staff cancelled,
+ * and the vendor's managers about a suspended or restored listing. The events carry what the texts need. Each
  * notification has a dedupe key, so a redelivered event adds nothing.
  */
 @Component
@@ -47,7 +48,9 @@ class VendorNotifier {
         "vendor_booking.confirmed",
         "vendor_lead.lost",
         "vendor_request.withdrawn",
-        "vendor_booking.cancelled"
+        "vendor_booking.cancelled",
+        "vendor_profile.suspended",
+        "vendor_profile.restored"
     };
 
     @Configuration(proxyBeanMethods = false)
@@ -111,12 +114,20 @@ class VendorNotifier {
             case "vendor_request.withdrawn" ->
                 toTeam(orgId, VendorTexts.LEAD_WITHDRAWN, data, text(body, "requestId"), now);
             case "vendor_booking.cancelled" -> {
-                if ("VENDOR".equals(text(body, "cancelledBy"))) {
+                if (body.has("byStaff") && body.get("byStaff").asBoolean()) {
+                    // Platform staff cancelled it: both sides hear it from Beavent.
+                    toCustomer(orgId, body, VendorTexts.CANCELLED_BY_BEAVENT, data, text(body, "bookingId"), now);
+                    toTeam(orgId, VendorTexts.LEAD_CANCELLED_BY_BEAVENT, data, text(body, "bookingId"), now);
+                } else if ("VENDOR".equals(text(body, "cancelledBy"))) {
                     toCustomer(orgId, body, VendorTexts.CANCELLED_BY_VENDOR, data, text(body, "bookingId"), now);
                 } else {
                     toTeam(orgId, VendorTexts.CANCELLED_BY_CUSTOMER, data, text(body, "bookingId"), now);
                 }
             }
+            case "vendor_profile.suspended" ->
+                toManagers(orgId, VendorTexts.LISTING_SUSPENDED, data, text(body, "at"), now);
+            case "vendor_profile.restored" ->
+                toManagers(orgId, VendorTexts.LISTING_RESTORED, data, text(body, "at"), now);
             default -> {
                 // not for us
             }
@@ -130,6 +141,13 @@ class VendorNotifier {
 
     private void toTeam(UUID orgId, String code, Map<String, Object> data, String key, Instant now) {
         for (UUID user : people.with(orgId, "vendor.quotes")) {
+            add(orgId, user, code, "OPERATIONAL", data, code + ":" + key + ":" + user, now);
+        }
+    }
+
+    /** The people who run the vendor's settings (owner, admin, manager): its listing is about them. */
+    private void toManagers(UUID orgId, String code, Map<String, Object> data, String key, Instant now) {
+        for (UUID user : people.with(orgId, "vendor.manage")) {
             add(orgId, user, code, "OPERATIONAL", data, code + ":" + key + ":" + user, now);
         }
     }
