@@ -191,15 +191,20 @@ public class VendorDirectoryService {
                 .filter(java.util.Objects::nonNull)
                 .toList();
         List<Review> reviews = system.resultQuery("""
-                        SELECT id, rating, body, author_user_id, created_at FROM discovery.reviews
-                         WHERE org_id = ? AND vendor_booking_id IS NOT NULL AND status = 'PUBLISHED'
-                         ORDER BY created_at DESC LIMIT 10
+                        SELECT r.id, r.rating, r.body, r.author_user_id, r.created_at,
+                               (u.paused_at IS NOT NULL) AS author_paused
+                          FROM discovery.reviews r LEFT JOIN iam.users u ON u.id = r.author_user_id
+                         WHERE r.org_id = ? AND r.vendor_booking_id IS NOT NULL AND r.status = 'PUBLISHED'
+                         ORDER BY r.created_at DESC LIMIT 10
                         """, vendorId).fetch().stream()
                 .map(v -> new Review(
                         v.get("id", UUID.class),
                         v.get("rating", Integer.class),
                         v.get("body", String.class),
-                        reads.givenName(v.get("author_user_id", UUID.class)),
+                        // A paused account's name is not shown (docs/security/data-protection.md).
+                        Boolean.TRUE.equals(v.get("author_paused", Boolean.class))
+                                ? ""
+                                : reads.givenName(v.get("author_user_id", UUID.class)),
                         v.get("created_at", java.time.OffsetDateTime.class).toInstant()))
                 .toList();
         String phone = r.get("location_phone", String.class) != null

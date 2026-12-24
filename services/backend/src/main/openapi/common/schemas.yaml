@@ -136,9 +136,11 @@ Problem:
         address), `DAILY_CEILING` (a per-day limit of the number, the address or all codes together) or
         `FOREIGN_PREFIX_CEILING` (the per-day limit of one foreign country prefix); with `FORBIDDEN`, `STEP_UP_HOLD`
         (the 24-hour hold after a phone or email change; see `holdUntil`); with `UNAUTHENTICATED`, `WRONG_CODE_LIMIT`
-        (the code has no tries left: ask for a new one). The set is open: show the generic sentence for a value you do
-        not know.
+        (the code has no tries left: ask for a new one); with `CONFLICT`, `OPEN_OBLIGATIONS` (an account cannot be
+        deleted while something is still open: see `blockers`). The set is open: show the generic sentence for a value
+        you do not know.
       x-extensible-enum:
+        - OPEN_OBLIGATIONS
         - PRE_EVENT_SALES_CAP
         - TOO_MANY_REQUESTS_DESTINATION
         - TOO_MANY_REQUESTS_IP
@@ -157,6 +159,11 @@ Problem:
       format: date-time
       description: >-
         With the `STEP_UP_HOLD` reason, the time (UTC) from which sensitive actions are allowed again.
+    blockers:
+      type: array
+      description: With the `OPEN_OBLIGATIONS` reason, what is still open.
+      items:
+        $ref: ../privacy/schemas.yaml#/PrivacyBlocker
     clashes:
       type: array
       description: >-

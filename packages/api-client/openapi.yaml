@@ -2038,6 +2038,156 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '422':
           $ref: '#/components/responses/Unprocessable'
+  /v1/me/privacy:
+    get:
+      tags:
+        - Me
+      operationId: getPrivacy
+      summary: Your data — downloads, deletion and pause
+      description: The signed-in person's own downloads, the deletion they asked for (if any), what would stop a deletion now, and whether the account is paused.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivacyOverview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/me/data-exports:
+    post:
+      tags:
+        - Me
+      operationId: requestDataExport
+      summary: Ask for a download of your data
+      description: 'Needs a step-up token (a fresh code: `403 STEP_UP_REQUIRED` otherwise). The file is made in the background; a notice says when it is ready. It holds the person''s own data only (profile, contacts, preferences and consents, bookings, orders and tickets, payments and refunds, reviews, follows and saved, inbox, devices and sign-ins, vendor requests and bookings, gift cards), never a secret or another person''s details. One at a time: asking again while one is being made answers the same download. A few per day (`429` with `retryAfterSeconds`; the overview says when).'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LanguageChoice'
+      responses:
+        '202':
+          description: Asked for.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataExport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/me/data-exports/{exportId}/link:
+    post:
+      tags:
+        - Me
+      operationId: getDataExportLink
+      summary: A short-lived link to a ready download of your data
+      description: Needs a step-up token. Only the person's own download (`404` for any other). `409` while it is not ready or once it has expired. Each link is written to the audit log.
+      parameters:
+        - name: exportId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataExportLink'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/me/deletion:
+    post:
+      tags:
+        - Me
+      operationId: requestAccountDeletion
+      summary: Ask for your account to be deleted
+      description: Needs a step-up token. Refused with `409` (`reason` `OPEN_OBLIGATIONS`, `blockers`) while something is still open. Otherwise the deletion waits for the grace period (`gracePeriodDays`, 14 by default), during which the account is paused and the person can cancel it; a notice goes to their phone and email. After it the account is closed, every session ends, and the personal data is erased; bookings, payments, refunds, invoices and tax records are kept without the person's name. A business's own client card stays with the business. Asking again answers the deletion already waiting. Staff accounts are refused.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LanguageChoice'
+      responses:
+        '202':
+          description: Asked for.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDeletion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/me/deletion/cancel:
+    post:
+      tags:
+        - Me
+      operationId: cancelAccountDeletion
+      summary: Keep your account (cancel the deletion)
+      description: Possible until the deletion starts (`409` after). The pause the deletion started ends; a pause the person chose stays. `404` when no deletion is waiting.
+      responses:
+        '200':
+          description: Cancelled.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivacyOverview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/me/pause:
+    put:
+      tags:
+        - Me
+      operationId: pauseAccount
+      summary: Pause your account
+      description: The name is hidden on reviews, marketing and optional messages stop; messages about existing bookings and tickets still go out, and the person can still sign in and book. Repeating it changes nothing.
+      responses:
+        '200':
+          description: Paused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivacyOverview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags:
+        - Me
+      operationId: unpauseAccount
+      summary: End the pause of your account
+      responses:
+        '200':
+          description: No longer paused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivacyOverview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /v1/orgs:
     post:
       tags:
@@ -12371,6 +12521,74 @@ paths:
           $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /v1/admin/privacy-requests:
+    get:
+      tags:
+        - Admin
+      operationId: listPrivacyRequests
+      summary: Downloads and deletions people asked for (masked, audited)
+      description: Needs `admin.users.manage` or `admin.support`; staff see people of their own markets. Newest first. Every request shown is written to the audit log.
+      parameters:
+        - name: kind
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - ACCESS
+              - ERASURE
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPrivacyRequestPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/privacy-requests/{requestId}/retry:
+    post:
+      tags:
+        - Admin
+      operationId: retryPrivacyRequest
+      summary: Try a failed download or deletion again (audited)
+      description: Needs `admin.users.manage` in the person's market. Only a `FAILED` request (`409` otherwise). A download is made again; a deletion is due again now (and still postponed if something is open).
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueReason'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /v1/admin/verification-cases:
     get:
       tags:
@@ -15264,6 +15482,39 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Bank'
+    Instant:
+      type: string
+      format: date-time
+      description: RFC 3339, UTC.
+    PrivacyBlocker:
+      type: object
+      description: 'Something still open that stops the account from being deleted. `UPCOMING_BOOKING` a booking not yet happened and not cancelled; `UPCOMING_TICKET` a valid ticket (held, or bought for others) for an event date not yet ended or postponed; `UNSETTLED_REFUND` a refund asked for or under way, or a refund request not yet answered; `OPEN_VENDOR_BOOKING` an event-vendor booking held or confirmed; `GIFT_CARD_BALANCE` a gift card with money on it; `ACCOUNT_CREDIT` credit with a business; `SOLE_OWNER` the only owner of a business (`names`); `STAFF_ROLE` a Beavent staff role. More kinds may be added: show a general sentence for a kind you do not know.'
+      required:
+        - kind
+        - count
+      properties:
+        kind:
+          type: string
+          x-extensible-enum:
+            - UPCOMING_BOOKING
+            - UPCOMING_TICKET
+            - UNSETTLED_REFUND
+            - OPEN_VENDOR_BOOKING
+            - GIFT_CARD_BALANCE
+            - ACCOUNT_CREDIT
+            - SOLE_OWNER
+            - STAFF_ROLE
+        count:
+          type: integer
+          minimum: 1
+        until:
+          $ref: '#/components/schemas/Instant'
+          description: When the last of them ends or expires, when known.
+        names:
+          type: array
+          description: With `SOLE_OWNER`, the businesses.
+          items:
+            type: string
     Problem:
       type: object
       description: RFC 9457 problem details with Beavent's stable `code`.
@@ -15316,8 +15567,9 @@ components:
           type: string
         reason:
           type: string
-          description: 'Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then. Sign-in codes: with `RATE_LIMITED`, which limit was reached: `TOO_MANY_REQUESTS_DESTINATION` (one number or address asked too often, or a code was asked again before the resend time), `TOO_MANY_REQUESTS_IP` (one client address), `DAILY_CEILING` (a per-day limit of the number, the address or all codes together) or `FOREIGN_PREFIX_CEILING` (the per-day limit of one foreign country prefix); with `FORBIDDEN`, `STEP_UP_HOLD` (the 24-hour hold after a phone or email change; see `holdUntil`); with `UNAUTHENTICATED`, `WRONG_CODE_LIMIT` (the code has no tries left: ask for a new one). The set is open: show the generic sentence for a value you do not know.'
+          description: 'Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then. Sign-in codes: with `RATE_LIMITED`, which limit was reached: `TOO_MANY_REQUESTS_DESTINATION` (one number or address asked too often, or a code was asked again before the resend time), `TOO_MANY_REQUESTS_IP` (one client address), `DAILY_CEILING` (a per-day limit of the number, the address or all codes together) or `FOREIGN_PREFIX_CEILING` (the per-day limit of one foreign country prefix); with `FORBIDDEN`, `STEP_UP_HOLD` (the 24-hour hold after a phone or email change; see `holdUntil`); with `UNAUTHENTICATED`, `WRONG_CODE_LIMIT` (the code has no tries left: ask for a new one); with `CONFLICT`, `OPEN_OBLIGATIONS` (an account cannot be deleted while something is still open: see `blockers`). The set is open: show the generic sentence for a value you do not know.'
           x-extensible-enum:
+            - OPEN_OBLIGATIONS
             - PRE_EVENT_SALES_CAP
             - TOO_MANY_REQUESTS_DESTINATION
             - TOO_MANY_REQUESTS_IP
@@ -15333,6 +15585,11 @@ components:
           type: string
           format: date-time
           description: With the `STEP_UP_HOLD` reason, the time (UTC) from which sensitive actions are allowed again.
+        blockers:
+          type: array
+          description: With the `OPEN_OBLIGATIONS` reason, what is still open.
+          items:
+            $ref: '#/components/schemas/PrivacyBlocker'
         clashes:
           type: array
           description: 'With `SLOT_TAKEN` for a class: what the instructor, the room or the place is already doing at the time of the class''s dates (an appointment, a block, another class, time off, a closure).'
@@ -15392,10 +15649,6 @@ components:
     Uuid:
       type: string
       format: uuid
-    Instant:
-      type: string
-      format: date-time
-      description: RFC 3339, UTC.
     PayoutAccount:
       type: object
       description: A payout account as screens show it. The number is only ever masked.
@@ -18194,6 +18447,118 @@ components:
           minItems: 1
           items:
             $ref: '#/components/schemas/Uuid'
+    DataExport:
+      type: object
+      description: 'A download of the person''s data: `QUEUED` and `BUILDING` while it is made (a notice follows when it is ready), `READY` (open it with a fresh code until `expiresAt`), `FAILED` (support is looking at it), `EXPIRED` (ask for a new one). More statuses may be added.'
+      required:
+        - id
+        - status
+        - requestedAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        status:
+          type: string
+          x-extensible-enum:
+            - QUEUED
+            - BUILDING
+            - READY
+            - FAILED
+            - EXPIRED
+        requestedAt:
+          $ref: '#/components/schemas/Instant'
+        readyAt:
+          $ref: '#/components/schemas/Instant'
+        expiresAt:
+          $ref: '#/components/schemas/Instant'
+    AccountDeletion:
+      type: object
+      description: The deletion the person asked for. `SCHEDULED` until `scheduledFor` (the grace period; it can be cancelled), `POSTPONED` when something was still open on the due day (`blockers`; looked at again at `scheduledFor`), `IN_PROGRESS` once it has started (it can no longer be cancelled). More statuses may be added.
+      required:
+        - id
+        - status
+        - requestedAt
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        status:
+          type: string
+          x-extensible-enum:
+            - SCHEDULED
+            - POSTPONED
+            - IN_PROGRESS
+        requestedAt:
+          $ref: '#/components/schemas/Instant'
+        scheduledFor:
+          $ref: '#/components/schemas/Instant'
+        blockers:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrivacyBlocker'
+    PrivacyOverview:
+      type: object
+      description: The person's "Your data" page.
+      required:
+        - paused
+        - exports
+        - exportsLeft
+        - blockers
+        - gracePeriodDays
+        - exportRetentionDays
+      properties:
+        paused:
+          type: boolean
+          description: 'The account is paused: the name is hidden on reviews, marketing and optional messages stop; messages about existing bookings and tickets still go out. A deletion that is waiting pauses the account too.'
+        pausedAt:
+          $ref: '#/components/schemas/Instant'
+        exports:
+          type: array
+          description: The latest downloads, newest first (at most 5).
+          items:
+            $ref: '#/components/schemas/DataExport'
+        exportsLeft:
+          type: integer
+          minimum: 0
+          description: How many more downloads can be asked for now.
+        nextExportAt:
+          $ref: '#/components/schemas/Instant'
+          description: With `exportsLeft` 0, when the next one can be asked for.
+        deletion:
+          $ref: '#/components/schemas/AccountDeletion'
+        blockers:
+          type: array
+          description: What would stop a deletion asked for now (empty when nothing would).
+          items:
+            $ref: '#/components/schemas/PrivacyBlocker'
+        gracePeriodDays:
+          type: integer
+          minimum: 0
+          description: How long a deletion waits after it is asked for, during which it can be cancelled.
+        exportRetentionDays:
+          type: integer
+          minimum: 0
+          description: How long a ready download is offered.
+    LanguageChoice:
+      type: object
+      description: The language of the notices and of the download's readable summary (`en` when not given).
+      properties:
+        language:
+          type: string
+          enum:
+            - am
+            - en
+    DataExportLink:
+      type: object
+      description: A signed link to the ZIP file (JSON and a readable HTML page). It works for a few minutes only.
+      required:
+        - url
+        - expiresAt
+      properties:
+        url:
+          type: string
+          format: uri
+        expiresAt:
+          $ref: '#/components/schemas/Instant'
     OrganizationKind:
       type: string
       enum:
@@ -28911,6 +29276,84 @@ components:
           description: The account status afterwards (extensible).
         sessionsEnded:
           type: integer
+    AdminPrivacyRequest:
+      type: object
+      description: A download or deletion a person asked for, as staff see it (masked contact details, never the file).
+      required:
+        - id
+        - userId
+        - accountStatus
+        - kind
+        - status
+        - requestedAt
+        - dueAt
+        - attempts
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        userId:
+          $ref: '#/components/schemas/Uuid'
+        phone:
+          type: string
+          description: Masked; absent once the account is erased.
+        email:
+          type: string
+          description: Masked; absent once the account is erased.
+        accountStatus:
+          type: string
+        countryCode:
+          type: string
+        kind:
+          type: string
+          description: '`ACCESS` a download of the person''s data, `ERASURE` an account deletion.'
+          x-extensible-enum:
+            - ACCESS
+            - ERASURE
+        status:
+          type: string
+          description: '`RECEIVED`, `IN_PROGRESS`, `COMPLETED`, `EXPIRED`, `REJECTED` (a download of an account deleted meanwhile), `SCHEDULED`, `POSTPONED`, `CANCELLED`, `FAILED` (after the last background try: retry it).'
+          x-extensible-enum:
+            - RECEIVED
+            - VERIFYING
+            - IN_PROGRESS
+            - COMPLETED
+            - REJECTED
+            - SCHEDULED
+            - POSTPONED
+            - CANCELLED
+            - FAILED
+            - EXPIRED
+        requestedAt:
+          $ref: '#/components/schemas/Instant'
+        dueAt:
+          $ref: '#/components/schemas/Instant'
+        scheduledFor:
+          $ref: '#/components/schemas/Instant'
+        completedAt:
+          $ref: '#/components/schemas/Instant'
+        attempts:
+          type: integer
+          minimum: 0
+        lastError:
+          type: string
+          description: What went wrong last (an error class, never personal data).
+        blockers:
+          type: array
+          description: With `POSTPONED`, the kinds of what is still open.
+          items:
+            type: string
+    AdminPrivacyRequestPage:
+      type: object
+      required:
+        - items
+        - page
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminPrivacyRequest'
+        page:
+          $ref: '#/components/schemas/PageInfo'
     CaseSummaryPage:
       type: object
       required:

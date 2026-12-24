@@ -178,6 +178,15 @@ class Dispatcher {
             // What the person chose about reminders and review requests (transactional messages ignore it).
             NotificationSettings.Settings prefs = null;
             UUID person = customer == null ? null : customer.value3();
+            // A paused account (or one waiting to be deleted) gets no marketing and no optional messages such as
+            // review requests; reminders and messages about its bookings and tickets still go out.
+            if (stale == null
+                    && person != null
+                    && (Notifier.MARKETING_CAMPAIGN.equals(n.getTemplateCode())
+                            || Notifier.REVIEW_REQUEST.equals(n.getTemplateCode()))
+                    && system.fetchExists(USERS, USERS.ID.eq(person).and(USERS.PAUSED_AT.isNotNull()))) {
+                stale = "paused by the person";
+            }
             if (stale == null && person != null && OPTIONAL.contains(n.getTemplateCode())) {
                 prefs = settings.get(person);
                 Instant resume = prefs.quietHours() ? QuietHours.end(prefs, data, now) : null;

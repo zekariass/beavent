@@ -1,0 +1,231 @@
+mePrivacy:
+  get:
+    tags: [Me]
+    operationId: getPrivacy
+    summary: Your data — downloads, deletion and pause
+    description: >-
+      The signed-in person's own downloads, the deletion they asked for (if any), what would stop a deletion now, and
+      whether the account is paused.
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/PrivacyOverview
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+meDataExports:
+  post:
+    tags: [Me]
+    operationId: requestDataExport
+    summary: Ask for a download of your data
+    description: >-
+      Needs a step-up token (a fresh code: `403 STEP_UP_REQUIRED` otherwise). The file is made in the background; a
+      notice says when it is ready. It holds the person's own data only (profile, contacts, preferences and consents,
+      bookings, orders and tickets, payments and refunds, reviews, follows and saved, inbox, devices and sign-ins,
+      vendor requests and bookings, gift cards), never a secret or another person's details. One at a time: asking
+      again while one is being made answers the same download. A few per day (`429` with `retryAfterSeconds`; the
+      overview says when).
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/LanguageChoice
+    responses:
+      '202':
+        description: Asked for.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/DataExport
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+meDataExportLink:
+  post:
+    tags: [Me]
+    operationId: getDataExportLink
+    summary: A short-lived link to a ready download of your data
+    description: >-
+      Needs a step-up token. Only the person's own download (`404` for any other). `409` while it is not ready or
+      once it has expired. Each link is written to the audit log.
+    parameters:
+      - name: exportId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/DataExportLink
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+meDeletion:
+  post:
+    tags: [Me]
+    operationId: requestAccountDeletion
+    summary: Ask for your account to be deleted
+    description: >-
+      Needs a step-up token. Refused with `409` (`reason` `OPEN_OBLIGATIONS`, `blockers`) while something is still
+      open. Otherwise the deletion waits for the grace period (`gracePeriodDays`, 14 by default), during which the
+      account is paused and the person can cancel it; a notice goes to their phone and email. After it the account is
+      closed, every session ends, and the personal data is erased; bookings, payments, refunds, invoices and tax
+      records are kept without the person's name. A business's own client card stays with the business. Asking again
+      answers the deletion already waiting. Staff accounts are refused.
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/LanguageChoice
+    responses:
+      '202':
+        description: Asked for.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/AccountDeletion
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+meDeletionCancel:
+  post:
+    tags: [Me]
+    operationId: cancelAccountDeletion
+    summary: Keep your account (cancel the deletion)
+    description: >-
+      Possible until the deletion starts (`409` after). The pause the deletion started ends; a pause the person chose
+      stays. `404` when no deletion is waiting.
+    responses:
+      '200':
+        description: Cancelled.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/PrivacyOverview
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+mePause:
+  put:
+    tags: [Me]
+    operationId: pauseAccount
+    summary: Pause your account
+    description: >-
+      The name is hidden on reviews, marketing and optional messages stop; messages about existing bookings and
+      tickets still go out, and the person can still sign in and book. Repeating it changes nothing.
+    responses:
+      '200':
+        description: Paused.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/PrivacyOverview
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+  delete:
+    tags: [Me]
+    operationId: unpauseAccount
+    summary: End the pause of your account
+    responses:
+      '200':
+        description: No longer paused.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/PrivacyOverview
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+adminPrivacyRequests:
+  get:
+    tags: [Admin]
+    operationId: listPrivacyRequests
+    summary: Downloads and deletions people asked for (masked, audited)
+    description: >-
+      Needs `admin.users.manage` or `admin.support`; staff see people of their own markets. Newest first. Every request
+      shown is written to the audit log.
+    parameters:
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [ACCESS, ERASURE]
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - $ref: ../common/parameters.yaml#/Cursor
+      - $ref: ../common/parameters.yaml#/Limit
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/AdminPrivacyRequestPage
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+adminPrivacyRequestRetry:
+  post:
+    tags: [Admin]
+    operationId: retryPrivacyRequest
+    summary: Try a failed download or deletion again (audited)
+    description: >-
+      Needs `admin.users.manage` in the person's market. Only a `FAILED` request (`409` otherwise). A download is made
+      again; a deletion is due again now (and still postponed if something is open).
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../admin/schemas.yaml#/AdminVenueReason
+    responses:
+      '204':
+        $ref: ../common/responses.yaml#/NoContent
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
