@@ -35,7 +35,7 @@ async function checkIn(page: Page, serial: string) {
 }
 
 async function dismiss(page: Page) {
-  const next = page.getByRole("button", { name: /Scan next ticket|ቀጣዩን ቲኬት ይቃኙ/ });
+  const next = page.getByRole("button", { name: /Scan next ticket|ቀጣዩን ትኬት ይቃኙ/ });
   if (await next.isVisible().catch(() => false)) await next.click();
   else await page.waitForTimeout(1800);
 }
@@ -86,7 +86,7 @@ async function look(
 
   // Find a ticket: help, the name search signed out, then serials.
   await page
-    .getByRole("button", { name: am ? "ቲኬት ይፈልጉ" : "Find a ticket" })
+    .getByRole("button", { name: am ? "ትኬት ይፈልጉ" : "Find a ticket" })
     .filter({ visible: true })
     .click();
   await expect(page.getByLabel(/Name, phone or serial|ስም፣ ስልክ ወይም መለያ ቁጥር/)).toBeVisible();
@@ -125,7 +125,7 @@ async function look(
   await page.getByRole("button", { name: am ? "ቃኚውን ዝጋ" : "Close the scanner" }).click();
 
   await page
-    .getByRole("button", { name: am ? "ቲኬት ይፈልጉ" : "Find a ticket" })
+    .getByRole("button", { name: am ? "ትኬት ይፈልጉ" : "Find a ticket" })
     .filter({ visible: true })
     .click();
   // The date is not open yet, and then it is over.

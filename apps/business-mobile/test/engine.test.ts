@@ -92,6 +92,47 @@ describe("pairing", () => {
   });
 });
 
+describe('the "removed from the door" notice', () => {
+  test("a phone that was never paired never says it was removed, whatever the server answers", async () => {
+    const { server, engine } = setup();
+    const door = engine();
+    await door.start();
+    server.revoked = true;
+    await door.ping();
+    await door.syncNow();
+    await door.flush();
+    await door.syncManifest();
+    const snap = door.getSnapshot();
+    assert.equal(snap.phase, "unpaired");
+    assert.equal(snap.endedBecause, undefined);
+  });
+
+  test("it appears once the phone was paired and then removed, is cleared by dismissing, and by pairing again", async () => {
+    const { server, door } = await paired();
+    server.revoked = true;
+    await door.syncNow();
+    assert.equal(door.getSnapshot().endedBecause, "revoked");
+    door.dismissEnded();
+    assert.equal(door.getSnapshot().endedBecause, undefined);
+    assert.equal(door.getSnapshot().phase, "unpaired");
+
+    server.revoked = false;
+    assert.deepEqual(await door.pair("ABCD-2345"), { ok: true });
+    server.revoked = true;
+    await door.syncNow();
+    assert.equal(door.getSnapshot().endedBecause, "revoked");
+    server.revoked = false;
+    assert.deepEqual(await door.pair("ABCD-2345"), { ok: true });
+    assert.equal(door.getSnapshot().endedBecause, undefined);
+  });
+
+  test("dismissing does nothing while the phone is paired", async () => {
+    const { door } = await paired();
+    door.dismissEnded();
+    assert.equal(door.getSnapshot().phase, "paired");
+  });
+});
+
 describe("what the phone keeps (SEC-13)", () => {
   test("revoking, unpairing and a left-over manifest leave no list on the phone", async () => {
     const { server, storage, door, engine } = await paired();
