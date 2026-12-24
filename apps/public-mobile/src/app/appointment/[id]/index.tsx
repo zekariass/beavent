@@ -439,6 +439,7 @@ export default function AppointmentScreen() {
         {a.cancellation.allowed && !asking ? (
           <View style={{ alignSelf: "flex-start" }}>
             <Button
+              flush
               variant="destructiveTertiary"
               label={
                 a.status === "REQUESTED" ? t("appointment.cancelRequest") : t("appointment.cancel")

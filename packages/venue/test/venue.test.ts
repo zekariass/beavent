@@ -185,13 +185,25 @@ test("booking terms read with the exact end of free cancellation and the late fe
     freeCancellationUntil: "2026-12-05T10:00:00Z",
     lateCancelFeePercent: 50,
   };
-  const [until, fee, ...rest] = termsSentences(terms, "Africa/Addis_Ababa", "en", en);
+  const before = new Date("2026-12-01T00:00:00Z");
+  const [until, fee, ...rest] = termsSentences(terms, "Africa/Addis_Ababa", "en", en, before);
   assert.match(until!, /^Free cancellation until .*1:00 PM/);
   assert.equal(fee, "After that, a late cancellation fee of 50% applies.");
   assert.equal(rest.length, 0);
   assert.deepEqual(
-    termsSentences({ ...terms, cancellationWindowMinutes: 0 }, "Africa/Addis_Ababa", "en", en),
+    termsSentences(
+      { ...terms, cancellationWindowMinutes: 0 },
+      "Africa/Addis_Ababa",
+      "en",
+      en,
+      before,
+    ),
     [],
+  );
+  // Booked inside the window: no date in the past, just the late fee.
+  assert.deepEqual(
+    termsSentences(terms, "Africa/Addis_Ababa", "en", en, new Date("2026-12-05T12:00:00Z")),
+    ["This time is too close for free cancellation.", "A late cancellation fee of 50% applies."],
   );
 });
 

@@ -650,6 +650,8 @@ export const en = {
   "booking.review.payAtVenue": "You pay at the venue.",
   "booking.review.freeUntil": "Free cancellation until {time}",
   "booking.review.lateFee": "After that, a late cancellation fee of {percent}% applies.",
+  "booking.review.freeEnded": "This time is too close for free cancellation.",
+  "booking.review.lateFeeNow": "A late cancellation fee of {percent}% applies.",
   "booking.review.request": "The business confirms each booking. We'll tell you when they answer.",
   "booking.review.note": "Note for the business (optional)",
   "booking.review.held": "We're holding this time for you until {time}.",

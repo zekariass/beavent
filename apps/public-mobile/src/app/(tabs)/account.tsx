@@ -175,17 +175,20 @@ export default function AccountScreen() {
 
       {signedIn && (
         <View style={{ alignItems: "center" }}>
-          <Button
-            variant="destructiveTertiary"
-            label={t("mobile.signOut")}
-            onPress={() =>
-              // The phone stops getting this person's pushes first (needs the session), but never holds sign-out up.
-              void Promise.race([
-                disablePush(app.api),
-                new Promise((resolve) => setTimeout(resolve, 3000)),
-              ]).then(() => app.signOut())
-            }
-          />
+          {/* The button aligns itself to the start; its own wrapper is what the row centres (Figma M-AC-01). */}
+          <View>
+            <Button
+              variant="destructiveTertiary"
+              label={t("mobile.signOut")}
+              onPress={() =>
+                // The phone stops getting this person's pushes first (needs the session), but never holds sign-out up.
+                void Promise.race([
+                  disablePush(app.api),
+                  new Promise((resolve) => setTimeout(resolve, 3000)),
+                ]).then(() => app.signOut())
+              }
+            />
+          </View>
         </View>
       )}
     </Screen>

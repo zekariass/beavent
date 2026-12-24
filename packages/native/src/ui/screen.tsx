@@ -119,7 +119,14 @@ export function Section({
             </Text>
           )}
           {action && (
-            <Button variant="tertiary" size="sm" label={action.label} onPress={action.onPress} />
+            // Without a title the action opens the section at the start edge: its label lines up with the gutter.
+            <Button
+              variant="tertiary"
+              size="sm"
+              flush={!title}
+              label={action.label}
+              onPress={action.onPress}
+            />
           )}
         </View>
       )}

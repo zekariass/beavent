@@ -149,6 +149,8 @@ export function EmbedBooking({
 
   // --- review ----------------------------------------------------------------------------------------------
   const [hold, setHold] = useState<Schemas["Hold"] | null>(null);
+  // Judged when the hold is taken (an event), not on every render: a time inside the window has no free cancellation.
+  const [freeCancellationOpen, setFreeCancellationOpen] = useState(true);
   const [now, setNow] = useState(() => Date.now());
   const [note, setNote] = useState("");
   const [news, setNews] = useState(false);
@@ -188,6 +190,9 @@ export function EmbedBooking({
       const r = await holdTime(venue.locationId, choices, chosen).catch(() => null);
       if (r?.ok) {
         setHold(r.hold);
+        setFreeCancellationOpen(
+          Date.parse(r.hold.booking.policy.freeCancellationUntil) > Date.now(),
+        );
         go("review");
       } else if (r?.code === "SLOT_TAKEN") {
         setError(t("booking.time.taken"));
@@ -688,17 +693,21 @@ export function EmbedBooking({
             ) : null}
             {hold.booking.policy.cancellationWindowMinutes > 0 ? (
               <li>
-                {t("booking.review.freeUntil", {
-                  time: `${dateText(hold.booking.policy.freeCancellationUntil).primary}, ${
-                    timeText(hold.booking.policy.freeCancellationUntil).primary
-                  }`,
-                })}
+                {freeCancellationOpen
+                  ? t("booking.review.freeUntil", {
+                      time: `${dateText(hold.booking.policy.freeCancellationUntil).primary}, ${
+                        timeText(hold.booking.policy.freeCancellationUntil).primary
+                      }`,
+                    })
+                  : t("booking.review.freeEnded")}
               </li>
             ) : null}
             {hold.booking.policy.cancellationWindowMinutes > 0 &&
             hold.booking.policy.lateCancelFeePercent ? (
               <li>
-                {t("booking.review.lateFee", { percent: hold.booking.policy.lateCancelFeePercent })}
+                {t(freeCancellationOpen ? "booking.review.lateFee" : "booking.review.lateFeeNow", {
+                  percent: hold.booking.policy.lateCancelFeePercent,
+                })}
               </li>
             ) : null}
             {requiresApproval ? <li>{t("booking.review.request")}</li> : null}

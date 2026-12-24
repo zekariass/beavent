@@ -490,8 +490,16 @@ export function termsSentences(
   timeZone: string,
   language: Language,
   t: Translate,
+  now: Date = new Date(),
 ): string[] {
   if (terms.cancellationWindowMinutes <= 0) return [];
+  // A time booked inside the window has no free cancellation left: say so, not "free until" a moment in the past.
+  if (Date.parse(terms.freeCancellationUntil) <= now.getTime()) {
+    const out = [t("booking.review.freeEnded")];
+    if (terms.lateCancelFeePercent)
+      out.push(t("booking.review.lateFeeNow", { percent: terms.lateCancelFeePercent }));
+    return out;
+  }
   const prefs = defaultDisplayPreferences(calendarLanguage(language), timeZone);
   const day = formatDualDate(terms.freeCancellationUntil, prefs, { weekday: true }).primary;
   const time = formatDualTime(terms.freeCancellationUntil, prefs).primary;

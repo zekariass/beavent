@@ -55,6 +55,9 @@ type ItemChoice = { variantId: string; addonIds: string[]; staffId?: string };
  * Booking flow in the app (S-06 → S-10b, full-screen modal, DD4): the same steps, rules and wording as the web flow
  * (`apps/web/…/book/BookingFlow.tsx`). Sign-in happens on the review step with the shared phone-code panel (DD10).
  */
+/** The current time, read when a hold is taken (an event), not while rendering. */
+const clock = () => Date.now();
+
 export default function BookScreen() {
   const { business, location } = useLocalSearchParams<{ business: string; location: string }>();
   const { api, t } = useApp();
@@ -190,6 +193,8 @@ function Flow({ venue }: { venue: Venue }) {
 
   // --- review ----------------------------------------------------------------------------------------------
   const [hold, setHold] = useState<Schemas["Hold"] | null>(null);
+  // When the hold was taken: the free-cancellation window is judged against it, not against every render.
+  const [heldAt, setHeldAt] = useState(0);
   const [note, setNote] = useState("");
   const [done, setDone] = useState<Schemas["Appointment"] | null>(null);
 
@@ -222,6 +227,7 @@ function Flow({ venue }: { venue: Venue }) {
     setBusy(false);
     if (data) {
       setHold(data);
+      setHeldAt(clock());
       go("review");
     } else if (problem && "code" in problem && problem.code === "SLOT_TAKEN") {
       setTaken(chosen);
@@ -276,6 +282,10 @@ function Flow({ venue }: { venue: Venue }) {
   // The bar at the foot is short on width: the chosen time reads "December 10 · 9:00 AM" there, not the long date.
   const shortDate = (iso: string) => formatDualDate(iso, prefs, { year: false });
   const requiresApproval = hold?.booking.policy.requiresApproval ?? venue.policy.requiresApproval;
+  // A time booked inside the free-cancellation window has no free cancellation: say so instead of a date in the past.
+  const freeCancellationOpen = hold
+    ? Date.parse(hold.booking.policy.freeCancellationUntil) > heldAt
+    : true;
   // A deposit (or full payment) is paid on the provider's page right after booking; the label says so.
   const bookLabel = hold?.payment
     ? hold.payment.atVenueMinor > 0
@@ -751,21 +761,30 @@ function Flow({ venue }: { venue: Venue }) {
                   <Text role="title1" accessibilityRole="header">
                     {t("booking.review.cancellation")}
                   </Text>
-                  <View style={{ flexDirection: "row", gap: space[2], alignItems: "center" }}>
-                    <Icon name="success" tone="success" />
-                    <Text role="body" style={{ flex: 1 }}>
-                      {t("booking.review.freeUntil", {
-                        time: `${dateText(hold.booking.policy.freeCancellationUntil).primary}, ${
-                          timeText(hold.booking.policy.freeCancellationUntil).primary
-                        }`,
-                      })}
-                    </Text>
-                  </View>
+                  {freeCancellationOpen ? (
+                    <View style={{ flexDirection: "row", gap: space[2], alignItems: "center" }}>
+                      <Icon name="success" tone="success" />
+                      <Text role="body" style={{ flex: 1 }}>
+                        {t("booking.review.freeUntil", {
+                          time: `${dateText(hold.booking.policy.freeCancellationUntil).primary}, ${
+                            timeText(hold.booking.policy.freeCancellationUntil).primary
+                          }`,
+                        })}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Text role="body">{t("booking.review.freeEnded")}</Text>
+                  )}
                   {hold.booking.policy.lateCancelFeePercent ? (
                     <Text role="bodySmall" tone="muted">
-                      {t("booking.review.lateFee", {
-                        percent: hold.booking.policy.lateCancelFeePercent,
-                      })}
+                      {t(
+                        freeCancellationOpen
+                          ? "booking.review.lateFee"
+                          : "booking.review.lateFeeNow",
+                        {
+                          percent: hold.booking.policy.lateCancelFeePercent,
+                        },
+                      )}
                     </Text>
                   ) : null}
                 </>

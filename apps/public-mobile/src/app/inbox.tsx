@@ -206,8 +206,9 @@ export default function InboxScreen() {
                       </Text>
                     </View>
                   </Pressable>
-                  <View style={{ alignItems: "flex-start", marginStart: space[3] }}>
+                  <View style={{ alignItems: "flex-start", marginStart: space[2] + 2 + space[3] }}>
                     <Button
+                      flush
                       variant="tertiary"
                       size="sm"
                       label={t("inbox.dismiss")}
