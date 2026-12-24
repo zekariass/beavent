@@ -1,19 +1,16 @@
 import { formatDisplay, money } from "@beavent/money";
 import { Fragment } from "react";
-import { Badge, Cell, Empty, PageTitle, Table, formatInstant } from "@/components/ops/ui";
+import type { MessageKey } from "@beavent/i18n";
+import { Badge, Cell, Empty, PageTitle, Table } from "@/components/ops/ui";
+import { Stamp } from "@/components/ops/Stamp";
+import { stampText } from "@/lib/ops/format";
+import { adminT } from "@/lib/ops/language";
 import { staffApi, unwrap } from "@/lib/ops/session";
 import { ResolveForm, UploadForm } from "./ReconForms";
 
-const kindText: Record<string, string> = {
-  AMOUNT_MISMATCH: "The amount is not what we asked for",
-  MISSING_INTERNALLY: "The provider has it, we have no such record",
-  UNMATCHED: "Nothing of ours matches it",
-  MISSING_ON_STATEMENT: "We confirmed this payment; the statement does not show it",
-  BALANCE_DIFFERENCE: "The closing balance is not what the ledger says",
-};
-
 /** Matching the provider's statement with our own records (plan 3.9). */
 export default async function ReconciliationPage() {
+  const { language, t } = await adminT();
   const api = await staffApi();
   const [accounts, statements, exceptions, me] = await Promise.all([
     api.GET("/v1/admin/reconciliation/accounts"),
@@ -24,31 +21,38 @@ export default async function ReconciliationPage() {
   const staff = unwrap(me);
   const rows = unwrap(statements).items;
   const open = unwrap(exceptions).items;
-  const amount = (minor: number, currency: string) => formatDisplay(money(minor, currency), "en");
+  const amount = (minor: number, currency: string) =>
+    formatDisplay(money(minor, currency), language);
   return (
     <>
-      <PageTitle
-        title="Reconciliation"
-        subtitle="Upload the provider's statement for some days. Each line is matched to our payments, refunds and payouts; the provider's fees are posted; what does not match waits below until someone says why."
-      />
+      <PageTitle title={t("admin.nav.reconciliation")} subtitle={t("admin.recon.subtitle")} />
       {staff.permissions.includes("admin.reconciliation") ? (
         <section className="mb-8 flex flex-col gap-3">
-          <h2 className="bv-type-title2">Upload a statement</h2>
+          <h2 className="bv-type-title2">{t("admin.recon.upload")}</h2>
           <UploadForm accounts={unwrap(accounts).items} />
         </section>
       ) : null}
 
       <section className="mb-8 flex flex-col gap-3">
-        <h2 className="bv-type-title2">To explain ({open.length})</h2>
+        <h2 className="bv-type-title2">{t("admin.recon.toExplain", { count: open.length })}</h2>
         {open.length === 0 ? (
-          <Empty>Everything matches.</Empty>
+          <Empty>{t("admin.recon.allMatch")}</Empty>
         ) : (
-          <Table head={["What", "Amount", "Reference", "When"]}>
+          <Table
+            head={[
+              t("admin.recon.col.what"),
+              t("admin.col.amount"),
+              t("admin.recon.col.reference"),
+              t("admin.recon.col.when"),
+            ]}
+          >
             {open.map((e) => (
               <Fragment key={`${e.statementId}-${e.lineId ?? e.attemptId ?? e.kind}`}>
                 <tr>
                   <Cell>
-                    {kindText[e.kind] ?? e.kind}
+                    {t(`admin.recon.kind.${e.kind}` as MessageKey) === `admin.recon.kind.${e.kind}`
+                      ? e.kind
+                      : t(`admin.recon.kind.${e.kind}` as MessageKey)}
                     {e.note && (
                       <span className="bv-type-caption block font-normal text-fg-muted">
                         {e.note}
@@ -60,18 +64,20 @@ export default async function ReconciliationPage() {
                   </Cell>
                   <Cell>
                     <span className="text-fg-muted">
-                      {e.lineType} · {e.reference ?? "no reference"}
+                      {e.lineType} · {e.reference ?? t("admin.recon.noReference")}
                     </span>
                   </Cell>
                   <Cell>
-                    <span className="text-fg-muted">{formatInstant(e.occurredAt)}</span>
+                    <span className="text-fg-muted">
+                      <Stamp value={e.occurredAt} language={language} />
+                    </span>
                   </Cell>
                 </tr>
                 <tr>
                   <td colSpan={4} className="px-4 pb-4">
                     <details>
                       <summary className="bv-type-label-strong cursor-pointer text-primary">
-                        Explain it
+                        {t("admin.recon.explain")}
                       </summary>
                       <div className="mt-3 max-w-xl">
                         <ResolveForm
@@ -90,35 +96,49 @@ export default async function ReconciliationPage() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="bv-type-title2">Statements</h2>
+        <h2 className="bv-type-title2">{t("admin.recon.statements")}</h2>
         {rows.length === 0 ? (
-          <Empty>No statement has been imported yet.</Empty>
+          <Empty>{t("admin.recon.noStatements")}</Empty>
         ) : (
-          <Table head={["Provider", "Days", "Lines", "Balance", "Status"]}>
+          <Table
+            head={[
+              t("admin.recon.col.provider"),
+              t("admin.recon.col.days"),
+              t("admin.recon.col.lines"),
+              t("admin.recon.col.balance"),
+              t("admin.col.status"),
+            ]}
+          >
             {rows.map((s) => (
               <tr key={s.id}>
                 <Cell>
                   {s.provider}
                   <span className="bv-type-caption block font-normal text-fg-muted">
-                    Imported {formatInstant(s.importedAt)}
+                    {t("admin.recon.imported", { when: stampText(s.importedAt, language) })}
                   </span>
                 </Cell>
                 <Cell>
                   <span className="text-fg-muted">
-                    {s.from === s.to ? s.from : `${s.from} to ${s.to}`}
+                    {s.from === s.to ? s.from : t("admin.recon.range", { from: s.from, to: s.to })}
                   </span>
                 </Cell>
                 <Cell>
                   <span className="text-fg-muted">
-                    {s.lines} · {s.matched} matched · {s.exceptions} to explain
+                    {t("admin.recon.lineCounts", {
+                      lines: s.lines,
+                      matched: s.matched,
+                      exceptions: s.exceptions,
+                    })}
                   </span>
                 </Cell>
                 <Cell>
                   {s.differenceMinor != null ? (
                     <span className="text-fg-muted">
-                      Statement {amount(s.closingBalanceMinor ?? 0, s.currency)}, ledger{" "}
-                      {amount(s.ledgerBalanceMinor ?? 0, s.currency)}, difference{" "}
-                      {amount(s.differenceMinor, s.currency)}
+                      {t("admin.recon.balances", {
+                        statement: amount(s.closingBalanceMinor ?? 0, s.currency),
+                        ledger: amount(s.ledgerBalanceMinor ?? 0, s.currency),
+                        difference: amount(s.differenceMinor, s.currency),
+                      })}
                     </span>
                   ) : (
                     "—"

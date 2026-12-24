@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { Schemas } from "@beavent/api-client";
 import { routeLanguage, translator } from "@/lib/i18n";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 
 export type SegmentRules = Schemas["SegmentRules"];
 export type SegmentPreview = Schemas["SegmentPreview"];
@@ -39,7 +39,7 @@ export async function saveSegment(
         params: { path: { orgId } },
         body,
       });
-  if (!data) return { error: problemText(error, t("portal.marketing.error")) };
+  if (!data) return { error: problemMessage(error, language, t("portal.marketing.error")) };
   revalidatePath(`${base(language, orgId)}/segments`);
   if (!segmentId) redirect(`${base(language, orgId)}/segments/${data.id}`);
   return { done: t("portal.marketing.segments.saved") };
@@ -57,7 +57,9 @@ export async function previewSegment(
   ).GET("/v1/orgs/{orgId}/marketing/segments/{segmentId}/preview", {
     params: { path: { orgId, segmentId } },
   });
-  return data ? { preview: data } : { error: problemText(error, t("portal.marketing.error")) };
+  return data
+    ? { preview: data }
+    : { error: problemMessage(error, language, t("portal.marketing.error")) };
 }
 
 /**
@@ -76,7 +78,9 @@ export async function previewRules(
     params: { path: { orgId } },
     body: { rules },
   });
-  return data ? { preview: data } : { error: problemText(error, t("portal.marketing.error")) };
+  return data
+    ? { preview: data }
+    : { error: problemMessage(error, language, t("portal.marketing.error")) };
 }
 
 /** Deletes a segment; the API refuses (409) while an unsent campaign or an automation still uses it. */
@@ -96,7 +100,7 @@ export async function deleteSegment(
       error:
         response.status === 409
           ? t("portal.marketing.segments.inUse")
-          : problemText(error, t("portal.marketing.error")),
+          : problemMessage(error, language, t("portal.marketing.error")),
     };
   }
   revalidatePath(`${base(language, orgId)}/segments`);

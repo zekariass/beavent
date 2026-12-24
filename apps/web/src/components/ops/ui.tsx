@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
+import type { MessageKey } from "@beavent/i18n";
 import type { ReactNode } from "react";
+import { adminT } from "@/lib/ops/language";
 
 export function PageTitle({ title, subtitle }: { title: string; subtitle?: ReactNode }) {
   return (
@@ -38,12 +40,6 @@ const toneOf = (status: string) =>
         ? "red"
         : "grey";
 
-/** "AWAITING_INFO" → "Awaiting info" (the raw code stays available as a tooltip). */
-const humanize = (code: string) =>
-  code === "PENDING_REVIEW"
-    ? "Waiting"
-    : code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, " ");
-
 /** A status label in a tone (the label is always text: colour is never the only signal). */
 export function Pill({
   tone,
@@ -66,10 +62,14 @@ export function Pill({
   );
 }
 
-export function Badge({ status }: { status: string }) {
+/** A status label in the console's language; a code this build has no words for is shown as it is. */
+export async function Badge({ status }: { status: string }) {
+  const { t } = await adminT();
+  const key = `admin.status.${status}` as MessageKey;
+  const known = t(key) !== key;
   return (
     <Pill tone={toneOf(status)} title={status}>
-      {humanize(status)}
+      {known ? t(key) : status}
     </Pill>
   );
 }
@@ -145,23 +145,24 @@ export function Empty({ children }: { children: ReactNode }) {
   );
 }
 
-export function NextPage({ href }: { href: string | null }) {
+export async function NextPage({ href }: { href: string | null }) {
+  const { t } = await adminT();
   return href ? (
     <Link
       href={href}
       className="bv-type-label mt-4 inline-flex min-h-10 items-center font-semibold text-primary hover:underline"
     >
-      Next page
+      {t("admin.pager.next")}
     </Link>
   ) : null;
 }
 
 /** The search bar of a list (Figma A-15): a tinted bar with the search icon, the field, and a quiet button. */
-export function SearchForm({
+export async function SearchForm({
   name,
   value,
   placeholder,
-  button = "Search",
+  button,
   id,
 }: {
   name: string;
@@ -170,6 +171,7 @@ export function SearchForm({
   button?: string;
   id?: string;
 }) {
+  const { t } = await adminT();
   return (
     <form
       role="search"
@@ -185,21 +187,11 @@ export function SearchForm({
         className="bv-type-body min-h-11 w-full min-w-0 bg-transparent outline-none placeholder:text-fg-muted"
       />
       <button className="bv-type-label inline-flex min-h-11 shrink-0 items-center rounded-lg border border-border-strong bg-surface-raised px-4 hover:bg-surface-pressed">
-        {button}
+        {button ?? t("admin.search.button")}
       </button>
     </form>
   );
 }
-
-const dateTime = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Africa/Addis_Ababa",
-});
-
-/** Staff times are shown in Addis Ababa time (the launch market); the Ethiopian calendar arrives in step 0.11. */
-export const formatInstant = (value?: string | null) =>
-  value ? dateTime.format(new Date(value)) : "—";
 
 /** Builds a URL keeping existing search params. */
 export function withParams(

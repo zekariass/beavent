@@ -1,8 +1,9 @@
 "use server";
 
+import { minorFromInput } from "@beavent/money";
 import { revalidatePath } from "next/cache";
 import { routeLanguage, translator } from "@/lib/i18n";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 
 export interface FormState {
   error?: string;
@@ -11,8 +12,7 @@ export interface FormState {
 
 /** Birr as typed ("1,250.50") to minor units; null when it is not an amount (zero is one). */
 function minor(value: string): number | null {
-  const n = Number(value.replace(/,/g, "").trim());
-  return value.trim() !== "" && Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
+  return minorFromInput(value);
 }
 
 export async function openDrawer(
@@ -31,7 +31,7 @@ export async function openDrawer(
     params: { path: { orgId } },
     body: { locationId, openingFloatMinor: float },
   });
-  if (!data) return { error: problemText(error) };
+  if (!data) return { error: problemMessage(error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/cash`);
   revalidatePath(`/${language}/business/o/${orgId}/checkout`, "layout");
   revalidatePath(`/${language}/business/o/${orgId}/sell`, "layout");
@@ -59,7 +59,9 @@ export async function moveCash(
     },
   });
   if (!data)
-    return { error: response.status === 422 ? t("cash.move.tooMuch") : problemText(error) };
+    return {
+      error: response.status === 422 ? t("cash.move.tooMuch") : problemMessage(error, language),
+    };
   revalidatePath(`/${language}/business/o/${orgId}/cash`);
   return { done: "✓" };
 }
@@ -80,7 +82,7 @@ export async function closeDrawer(
     params: { path: { orgId, sessionId } },
     body: { countedMinor: counted },
   });
-  if (!data) return { error: problemText(error) };
+  if (!data) return { error: problemMessage(error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/cash`);
   return { done: "✓" };
 }

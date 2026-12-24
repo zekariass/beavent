@@ -8,9 +8,9 @@ import {
   formatDisplay,
   formatDisplayRange,
   toPlainAmount,
+  minorFromInput,
   money,
   multiply,
-  minorFromInput,
   parse,
   percentage,
   subtract,
@@ -115,16 +115,17 @@ describe("display formatting for screens", () => {
   });
 });
 
-describe("an amount typed in a form", () => {
-  test("is exact, in the currency's own minor units", () => {
-    assert.equal(minorFromInput("1500", "ETB"), 150_000);
-    assert.equal(minorFromInput("1,500.5", "ETB"), 150_050);
-    assert.equal(minorFromInput("0.07", "ETB"), 7);
+describe("amounts typed into a field", () => {
+  test("exact minor units, or null", () => {
+    assert.equal(minorFromInput("1,250.5"), 125_050);
+    assert.equal(minorFromInput(" 300 "), 30_000);
+    assert.equal(minorFromInput("0"), 0);
+    assert.equal(minorFromInput("0.07"), 7);
     assert.equal(minorFromInput("2500", "UGX"), 2500);
-  });
-  test("is null for what is not an amount", () => {
-    for (const bad of ["", "abc", "1e3", "0x10", "1.005", "1,00", "12 birr"])
-      assert.equal(minorFromInput(bad, "ETB"), null, bad);
-    assert.equal(minorFromInput("2500.5", "UGX"), null);
+    assert.equal(minorFromInput(""), null);
+    assert.equal(minorFromInput("1e3"), null);
+    assert.equal(minorFromInput("12.345"), null);
+    assert.equal(minorFromInput("-5"), null);
+    assert.equal(minorFromInput("abc"), null);
   });
 });

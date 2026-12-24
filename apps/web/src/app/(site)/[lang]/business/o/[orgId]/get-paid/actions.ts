@@ -8,7 +8,7 @@ import {
   REFRESH_COOKIE,
   cookieOptions,
   portalApi,
-  problemText,
+  problemMessage,
 } from "@/lib/business/session";
 import { createApiClient } from "@beavent/api-client";
 
@@ -48,7 +48,7 @@ async function sendCode(language: string) {
         : null;
   if (!body) return { error: t("getPaid.error.noContact") };
   const { data, error } = await api.POST("/v1/auth/otp/request", { body });
-  if (!data) return { error: problemText(error, t("getPaid.error.sendCode")) };
+  if (!data) return { error: problemMessage(error, language, t("getPaid.error.sendCode")) };
   return { challengeId: data.challengeId, sentTo: "phone" in body ? body.phone : body.email };
 }
 
@@ -58,7 +58,7 @@ async function confirm(language: string, challengeId: string, code: string) {
   const { data, error } = await (
     await portalApi(language)
   ).POST("/v1/auth/step-up", { body: { challengeId, code } });
-  if (!data) return { error: problemText(error, t("getPaid.error.code")) };
+  if (!data) return { error: problemMessage(error, language, t("getPaid.error.code")) };
   // Step-up rotates the session: keep the new refresh token, or the next refresh would look like token reuse.
   (await cookies()).set(REFRESH_COOKIE, data.refreshToken, cookieOptions(60 * 60 * 24 * 30));
   return { token: data.accessToken };
@@ -92,7 +92,11 @@ export async function addPayoutAccount(
     "/v1/orgs/{orgId}/payout-accounts",
     { params: { path: { orgId } }, body: state.values! },
   );
-  if (!data) return { values: state.values, error: problemText(error, t("getPaid.error.save")) };
+  if (!data)
+    return {
+      values: state.values,
+      error: problemMessage(error, language, t("getPaid.error.save")),
+    };
   revalidatePath(`/${language}/business/o/${orgId}/get-paid`);
   return { done: true };
 }
@@ -119,7 +123,8 @@ export async function withdrawPayoutAccount(
     "/v1/orgs/{orgId}/payout-accounts/{accountId}",
     { params: { path: { orgId, accountId } } },
   );
-  if (!response.ok) return { ...state, error: problemText(error, t("getPaid.error.save")) };
+  if (!response.ok)
+    return { ...state, error: problemMessage(error, language, t("getPaid.error.save")) };
   revalidatePath(`/${language}/business/o/${orgId}/get-paid`);
   return { done: true };
 }

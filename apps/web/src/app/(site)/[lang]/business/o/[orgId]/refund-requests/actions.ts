@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { problemText } from "@/lib/business/session";
+import { problemMessage } from "@/lib/business/session";
 import { actingClient, stepUpNeeded, type StepUpProof } from "@/lib/business/step-up";
 
 export type DecisionOutcome = { ok: true } | { ok: false; message: string; stepUp?: boolean };
@@ -34,7 +34,7 @@ export async function decideRefundRequest(
   );
   if (!response.ok) {
     if (stepUpNeeded(error)) return { ok: false, message: "", stepUp: true };
-    return { ok: false, message: problemText(error) };
+    return { ok: false, message: problemMessage(error, language) };
   }
   revalidatePath(`/${language}/business/o/${orgId}`, "layout");
   return { ok: true };

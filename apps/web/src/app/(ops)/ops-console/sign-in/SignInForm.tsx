@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useAdminT } from "@/components/ops/AdminLanguage";
 import { requestCode, verifyCode, type SignInState } from "./actions";
 
 const input =
@@ -9,6 +10,7 @@ const button =
   "inline-flex w-full min-h-12 items-center justify-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90 disabled:opacity-50";
 
 export function SignInForm() {
+  const { t } = useAdminT();
   const [state, action, pending] = useActionState(
     async (previous: SignInState, form: FormData): Promise<SignInState> =>
       previous.step === "identify" ? requestCode(previous, form) : verifyCode(previous, form),
@@ -18,18 +20,18 @@ export function SignInForm() {
     <form action={action} className="flex flex-col gap-4">
       {state.step === "identify" ? (
         <label className="bv-type-label flex flex-col gap-2">
-          Phone number or work email
+          {t("admin.signIn.destination")}
           <input
             name="destination"
             required
             autoComplete="username"
-            placeholder="09…, +251… or you@…"
+            placeholder={t("admin.signIn.placeholder")}
             className={input}
           />
         </label>
       ) : (
         <label className="bv-type-label flex flex-col gap-2">
-          Code sent to {state.destination}
+          {t("admin.signIn.codeSentTo", { destination: state.destination ?? "" })}
           <input
             name="code"
             inputMode="numeric"
@@ -45,7 +47,7 @@ export function SignInForm() {
         </p>
       )}
       <button type="submit" disabled={pending} className={button}>
-        {state.step === "identify" ? "Send code" : "Sign in"}
+        {state.step === "identify" ? t("admin.signIn.send") : t("admin.signIn.submit")}
       </button>
     </form>
   );

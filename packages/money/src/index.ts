@@ -63,13 +63,15 @@ export function parse(text: string, currency: string): Money {
 }
 
 /**
- * What a person typed in an amount field, as minor units: "1500", "1,500.5". `null` for anything that is not an amount
- * (empty, letters, "1e3", more decimals than the currency has) so the form can say so. Exact: no floating point.
+ * The amount a person typed into a money field, in minor units, or `null` when it is not an amount. Exact (no floating
+ * point): "1,250.5" is 125 050 ETB minor units; "1e3", "12.345" and "-5" are refused. An empty field is `null` too.
+ * This is the one place screens turn typed text into money (never `Math.round(Number(text) * 100)`).
  */
-export function minorFromInput(text: string, currency: string): number | null {
+export function minorFromInput(text: string, currency = "ETB"): number | null {
+  if (text.trim() === "") return null;
   try {
     const { amountMinor } = parse(text, currency);
-    return Number.isSafeInteger(amountMinor) ? amountMinor : null;
+    return amountMinor < 0 ? null : amountMinor;
   } catch {
     return null;
   }

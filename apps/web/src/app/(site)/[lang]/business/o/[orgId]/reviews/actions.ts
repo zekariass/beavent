@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { routeLanguage, translator } from "@/lib/i18n";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 
 export interface ReviewState {
   error?: string;
@@ -29,7 +29,7 @@ export async function reply(
     params: { path: { orgId, reviewId } },
     body: { body },
   });
-  if (!data) return { error: problemText(error, t("portal.reviews.error")) };
+  if (!data) return { error: problemMessage(error, language, t("portal.reviews.error")) };
   refresh(language, orgId);
   return {};
 }
@@ -46,7 +46,7 @@ export async function removeReply(
   ).DELETE("/v1/orgs/{orgId}/reviews/{reviewId}/response", {
     params: { path: { orgId, reviewId } },
   });
-  if (!data) return { error: problemText(error, t("portal.reviews.error")) };
+  if (!data) return { error: problemMessage(error, language, t("portal.reviews.error")) };
   refresh(language, orgId);
   return {};
 }
@@ -69,7 +69,7 @@ export async function report(
     params: { path: { orgId, reviewId } },
     body: { reason, details: details || undefined },
   });
-  if (!data) return { error: problemText(error, t("portal.reviews.error")) };
+  if (!data) return { error: problemMessage(error, language, t("portal.reviews.error")) };
   refresh(language, orgId);
   return { done: t("portal.reviews.reported") };
 }

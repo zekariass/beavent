@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { parse } from "@beavent/money";
 import { localToInstant } from "@beavent/venue";
 import { routeLanguage, translator } from "@/lib/i18n";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 
 export interface EventState {
   error?: string;
@@ -38,7 +38,7 @@ export async function createEvent(
       sourceLanguage: text(form, "sourceLanguage") === "en" ? "en" : "am",
     },
   });
-  if (!data) return { error: problemText(error, t("portal.events.error")) };
+  if (!data) return { error: problemMessage(error, language, t("portal.events.error")) };
   revalidatePath(base(language, orgId));
   redirect(`${base(language, orgId)}/${data.id}?step=details`);
 }
@@ -67,7 +67,7 @@ export async function saveDetails(
         },
       },
     );
-    if (!response.ok) return { error: problemText(error, t("portal.events.error")) };
+    if (!response.ok) return { error: problemMessage(error, language, t("portal.events.error")) };
   }
   revalidatePath(`${base(language, orgId)}/${eventId}`);
   return { done: t("portal.events.saved") };
@@ -100,7 +100,7 @@ export async function saveSchedule(
       doorsOpenAt: doorsTime ? localToInstant(startDate, doorsTime, zone) : undefined,
     },
   });
-  if (!response.ok) return { error: problemText(error, t("portal.events.error")) };
+  if (!response.ok) return { error: problemMessage(error, language, t("portal.events.error")) };
   revalidatePath(`${base(language, orgId)}/${eventId}`);
   return { done: t("portal.events.saved") };
 }
@@ -148,7 +148,7 @@ export async function savePattern(
       slotMinutes: timed ? number("slotMinutes") : undefined,
     },
   });
-  if (!response.ok) return { error: problemText(error, t("portal.events.error")) };
+  if (!response.ok) return { error: problemMessage(error, language, t("portal.events.error")) };
   revalidatePath(`${base(language, orgId)}/${eventId}`);
   return { done: t("portal.events.saved") };
 }
@@ -185,7 +185,7 @@ export async function saveVenue(
       online,
     },
   });
-  if (!response.ok) return { error: problemText(error, t("portal.events.error")) };
+  if (!response.ok) return { error: problemMessage(error, language, t("portal.events.error")) };
   revalidatePath(`${base(language, orgId)}/${eventId}`);
   return { done: t("portal.events.saved") };
 }
@@ -253,7 +253,7 @@ export async function saveContent(
     params: { path: { orgId, eventId } },
     body: { agenda, lineup, faqs, highlights, links, cohosts },
   });
-  if (!response.ok) return { error: problemText(error, t("portal.events.error")) };
+  if (!response.ok) return { error: problemMessage(error, language, t("portal.events.error")) };
   revalidatePath(`${base(language, orgId)}/${eventId}`);
   return { done: t("portal.events.saved") };
 }
@@ -298,7 +298,9 @@ export async function uploadCover(
     },
   });
   if (!started.data)
-    return { error: problemText(started.error, t("portal.events.cover.uploadFailed")) };
+    return {
+      error: problemMessage(started.error, language, t("portal.events.cover.uploadFailed")),
+    };
   const { file: created, upload } = started.data;
   try {
     const sent = await fetch(upload.url, {
@@ -314,7 +316,9 @@ export async function uploadCover(
     params: { path: { orgId, fileId: created.id } },
   });
   if (!completed.data)
-    return { error: problemText(completed.error, t("portal.events.cover.uploadFailed")) };
+    return {
+      error: problemMessage(completed.error, language, t("portal.events.cover.uploadFailed")),
+    };
   // Processing (scan, strip metadata, resize) runs in the background: wait a little for it.
   let status = completed.data.status;
   for (let i = 0; i < 15 && status !== "READY" && status !== "REJECTED"; i++) {
@@ -330,7 +334,7 @@ export async function uploadCover(
     params: { path: { orgId, eventId } },
     body: { fileId: created.id, altText: coverAltText(form) },
   });
-  if (!response.ok) return { error: problemText(error, t("portal.events.error")) };
+  if (!response.ok) return { error: problemMessage(error, language, t("portal.events.error")) };
   revalidatePath(`${base(language, orgId)}/${eventId}`);
   return { done: t("portal.events.cover.saved") };
 }
@@ -351,7 +355,7 @@ export async function saveCoverAlt(
     params: { path: { orgId, eventId } },
     body: { fileId: coverFileId, altText: coverAltText(form) },
   });
-  if (!response.ok) return { error: problemText(error, t("portal.events.error")) };
+  if (!response.ok) return { error: problemMessage(error, language, t("portal.events.error")) };
   revalidatePath(`${base(language, orgId)}/${eventId}`);
   return { done: t("portal.events.cover.altSaved") };
 }
@@ -369,7 +373,7 @@ export async function removeCover(
     params: { path: { orgId, eventId } },
     body: {},
   });
-  if (!response.ok) return { error: problemText(error, t("portal.events.error")) };
+  if (!response.ok) return { error: problemMessage(error, language, t("portal.events.error")) };
   revalidatePath(`${base(language, orgId)}/${eventId}`);
   return { done: t("portal.events.cover.removed") };
 }
@@ -398,7 +402,7 @@ export async function saveSettings(
       askMarketingConsent: form.get("askMarketingConsent") === "on",
     },
   });
-  if (!response.ok) return { error: problemText(error, t("portal.events.error")) };
+  if (!response.ok) return { error: problemMessage(error, language, t("portal.events.error")) };
   revalidatePath(`${base(language, orgId)}/${eventId}`);
   return { done: t("portal.events.saved") };
 }
@@ -420,7 +424,7 @@ export async function submitEvent(
     params: { path: { orgId, eventId } },
     body: { publishAt: date && time ? localToInstant(date, time, ZONE) : undefined },
   });
-  if (!response.ok) return { error: problemText(error, t("portal.events.error")) };
+  if (!response.ok) return { error: problemMessage(error, language, t("portal.events.error")) };
   revalidatePath(base(language, orgId));
   redirect(`${base(language, orgId)}/${eventId}?step=review`);
 }
@@ -542,7 +546,7 @@ export async function saveTicketType(
         params: { path: { orgId, eventId } },
         body,
       });
-  if (!data) return { error: problemText(error, t("portal.events.error")) };
+  if (!data) return { error: problemMessage(error, language, t("portal.events.error")) };
   revalidatePath(`${base(language, orgId)}/${eventId}`);
   if (!typeId) redirect(`${base(language, orgId)}/${eventId}?step=tickets`);
   return { done: t("portal.events.saved") };
@@ -592,7 +596,7 @@ export async function saveCapacity(
         })),
     },
   });
-  if (!response.ok) return { error: problemText(error, t("portal.events.error")) };
+  if (!response.ok) return { error: problemMessage(error, language, t("portal.events.error")) };
   revalidatePath(`${base(language, orgId)}/${eventId}`);
   return { done: t("portal.events.saved") };
 }
@@ -617,7 +621,7 @@ export async function createHold(
       occurrenceId: text(form, "occurrenceId") || undefined,
     },
   });
-  if (!response.ok) return { error: problemText(error, t("portal.events.error")) };
+  if (!response.ok) return { error: problemMessage(error, language, t("portal.events.error")) };
   revalidatePath(`${base(language, orgId)}/${eventId}`);
   return { done: t("portal.events.saved") };
 }
@@ -675,7 +679,7 @@ export async function saveQuestion(
         params: { path: { orgId, eventId } },
         body,
       });
-  if (!data) return { error: problemText(error, t("portal.events.error")) };
+  if (!data) return { error: problemMessage(error, language, t("portal.events.error")) };
   revalidatePath(`${base(language, orgId)}/${eventId}`);
   if (!questionId) redirect(checkoutBase(language, orgId, eventId, "questions"));
   return { done: t("portal.events.saved") };
@@ -726,7 +730,7 @@ export async function saveAccessCode(
         params: { path: { orgId, eventId } },
         body,
       });
-  if (!data) return { error: problemText(error, t("portal.events.error")) };
+  if (!data) return { error: problemMessage(error, language, t("portal.events.error")) };
   revalidatePath(`${base(language, orgId)}/${eventId}`);
   if (!codeId) redirect(checkoutBase(language, orgId, eventId, "codes"));
   return { done: t("portal.events.saved") };
@@ -793,7 +797,7 @@ export async function saveExtra(
         params: { path: { orgId, eventId } },
         body,
       });
-  if (!data) return { error: problemText(error, t("portal.events.error")) };
+  if (!data) return { error: problemMessage(error, language, t("portal.events.error")) };
   revalidatePath(`${base(language, orgId)}/${eventId}`);
   if (!extraId) redirect(checkoutBase(language, orgId, eventId, "extras"));
   return { done: t("portal.events.saved") };

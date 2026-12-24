@@ -3,8 +3,9 @@
 import type { Schemas } from "@beavent/api-client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 import { routeLanguage, translator } from "@/lib/i18n";
+import { phoneFrom } from "@/lib/phone";
 
 export interface FormState {
   error?: string;
@@ -22,19 +23,21 @@ export async function addClient(
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
+  const typed = text(form, "phone") ? phoneFrom(language, text(form, "phone")) : null;
+  if (typed && !typed.ok) return { error: typed.message };
   const { data, error } = await (
     await portalApi(language)
   ).POST("/v1/orgs/{orgId}/customers", {
     params: { path: { orgId } },
     body: {
       name: text(form, "name"),
-      phone: text(form, "phone") || null,
+      phone: typed?.ok ? typed.phone : null,
       email: text(form, "email") || null,
       preferredLanguage: text(form, "preferredLanguage") || null,
       note: text(form, "note") || null,
     },
   });
-  if (!data) return { error: problemText(error) };
+  if (!data) return { error: problemMessage(error, language) };
   redirect(clientPath(language, orgId, data.id));
 }
 
@@ -55,7 +58,9 @@ export async function saveDetails(
     blockReason: blocked ? text(form, "blockReason") || null : null,
   };
   if (canContact) {
-    body.phone = text(form, "phone") || null;
+    const typed = text(form, "phone") ? phoneFrom(language, text(form, "phone")) : null;
+    if (typed && !typed.ok) return { error: typed.message };
+    body.phone = typed?.ok ? typed.phone : null;
     body.email = text(form, "email") || null;
   }
   const { data, error } = await (
@@ -64,7 +69,7 @@ export async function saveDetails(
     params: { path: { orgId, customerId } },
     body,
   });
-  if (!data) return { error: problemText(error) };
+  if (!data) return { error: problemMessage(error, language) };
   revalidatePath(clientPath(language, orgId, customerId));
   return { done: true };
 }
@@ -86,7 +91,7 @@ export async function addNote(
       pinned: form.get("pinned") === "on",
     },
   });
-  if (!data) return { error: problemText(error) };
+  if (!data) return { error: problemMessage(error, language) };
   revalidatePath(clientPath(language, orgId, customerId));
   return { done: true };
 }
@@ -123,7 +128,7 @@ export async function saveTags(
     params: { path: { orgId, customerId } },
     body: { tags },
   });
-  if (!data) return { error: problemText(error) };
+  if (!data) return { error: problemMessage(error, language) };
   revalidatePath(clientPath(language, orgId, customerId));
   return { done: true };
 }
@@ -141,7 +146,7 @@ export async function mergeClients(
     params: { path: { orgId, customerId } },
     body: { duplicateId },
   });
-  if (!data) return { error: problemText(error) };
+  if (!data) return { error: problemMessage(error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/clients`);
   redirect(clientPath(language, orgId, customerId));
 }
@@ -176,7 +181,7 @@ export async function importClients(
     params: { path: { orgId } },
     body: { csv, save },
   });
-  if (!data) return { stage: "error", message: problemText(error) };
+  if (!data) return { stage: "error", message: problemMessage(error, language) };
   if (save) revalidatePath(`/${language}/business/o/${orgId}/clients`);
   return { stage: save ? "saved" : "preview", csv, result: data };
 }
@@ -198,7 +203,7 @@ export async function recordPatchTest(
       notes: text(form, "notes") || null,
     },
   });
-  if (!data) return { error: problemText(error) };
+  if (!data) return { error: problemMessage(error, language) };
   revalidatePath(clientPath(language, orgId, customerId));
   return { done: true };
 }
@@ -234,7 +239,7 @@ export async function saveMarketingConsent(
     params: { path: { orgId, customerId } },
     body: { granted, channel, note: text(form, "note") || undefined },
   });
-  if (!data) return { error: problemText(error, t("portal.marketing.error")) };
+  if (!data) return { error: problemMessage(error, language, t("portal.marketing.error")) };
   revalidatePath(clientPath(language, orgId, customerId));
   return { done: true };
 }

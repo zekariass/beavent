@@ -1,7 +1,9 @@
 // Server-only: the partner session lives in httpOnly cookies; the browser never sees a token.
 import { createApiClient, isProblem, type ApiClient } from "@beavent/api-client";
+import { createTranslator, problemMessage as problemMessageOf } from "@beavent/i18n";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { routeLanguage } from "@/lib/i18n";
 
 export const ACCESS_COOKIE = "bv_portal_access";
 export const REFRESH_COOKIE = "bv_portal_refresh";
@@ -59,6 +61,15 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response: Respons
   throw new Error(detail);
 }
 
-export function problemText(error: unknown, fallback = "Something went wrong."): string {
-  return isProblem(error) ? (error.detail ?? error.title ?? fallback) : fallback;
+/**
+ * What a refused request means, in the page's language (a translated sentence for the API's problem code, never the API's
+ * English text unless it is the only thing there is; see `problemMessage` of @beavent/i18n).
+ */
+export function problemMessage(
+  error: unknown,
+  language: string | undefined,
+  fallback?: string,
+): string {
+  const lang = routeLanguage(language ?? "am");
+  return problemMessageOf(error, createTranslator(lang), { language: lang, fallback });
 }

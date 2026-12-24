@@ -1,5 +1,6 @@
 "use client";
 
+import { minorFromInput } from "@beavent/money";
 import type { Schemas } from "@beavent/api-client";
 import { createTranslator, type Language, type MessageKey } from "@beavent/i18n";
 import Link from "next/link";
@@ -15,8 +16,7 @@ const primary =
   "bv-type-label inline-flex min-h-12 items-center justify-center rounded-lg bg-brand-gradient px-5 text-on-gradient hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-surface disabled:text-fg-subtle";
 
 function minor(value: string): number {
-  const n = Number(value.replace(/,/g, "").trim());
-  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
+  return minorFromInput(value) ?? 0;
 }
 
 /** The payment for a walk-in sale: gift cards, the customer's credit, the cash and the change, then the receipt. */

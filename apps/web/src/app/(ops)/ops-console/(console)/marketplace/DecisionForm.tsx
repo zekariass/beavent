@@ -1,25 +1,24 @@
 "use client";
 
+import { useAdminT } from "@/components/ops/AdminLanguage";
 import { DecisionButtons } from "@/components/ops/DecisionButtons";
 import { decide } from "./actions";
 
-const CHOICES: Record<string, [string, string][]> = {
-  PENDING_REVIEW: [
-    ["LIST", "List it"],
-    ["REJECT", "Send back"],
-  ],
-  LISTED: [["DELIST", "Take it off"]],
-  DELISTED: [["LIST", "List it again"]],
-  HIDDEN: [["LIST", "List it"]],
-};
-
 export function DecisionForm({ orgId, status }: { orgId: string; status: string }) {
+  const { t } = useAdminT();
+  const list: [string, string] = ["LIST", t("admin.market.list")];
+  const choices: Record<string, [string, string][]> = {
+    PENDING_REVIEW: [list, ["REJECT", t("admin.market.sendBack")]],
+    LISTED: [["DELIST", t("admin.market.takeOff")]],
+    DELISTED: [["LIST", t("admin.market.listAgain")]],
+    HIDDEN: [list],
+  };
   return (
     <DecisionButtons
-      choices={CHOICES[status] ?? []}
+      choices={choices[status] ?? []}
       action={decide.bind(null, orgId)}
-      title="Marketplace"
-      reasonLabel="Reason (audited; shown to the business when sending back or taking off)"
+      title={t("admin.market.title")}
+      reasonLabel={t("admin.market.reasonLabel")}
     />
   );
 }

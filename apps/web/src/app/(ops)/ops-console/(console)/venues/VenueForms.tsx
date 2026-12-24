@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useAdminT } from "@/components/ops/AdminLanguage";
 import { createVenue, setVenueStatus, updateVenue, type VenueState } from "./actions";
 
 const field =
@@ -53,6 +54,7 @@ export function VenueForm({
   initial?: VenueValues;
   liveEvents?: number;
 }) {
+  const { t } = useAdminT();
   const [state, action, pending] = useActionState(
     venueId ? updateVenue.bind(null, venueId) : createVenue,
     {} as VenueState,
@@ -65,7 +67,7 @@ export function VenueForm({
         <input type="hidden" name="marketCode" value={market} />
       ) : (
         <label className="flex flex-col gap-1">
-          Market
+          {t("admin.venues.market")}
           <select name="marketCode" defaultValue={market} required className={field}>
             {markets.map((m) => (
               <option key={m}>{m}</option>
@@ -75,7 +77,7 @@ export function VenueForm({
       )}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1">
-          Name (English)
+          {t("admin.venues.nameEn")}
           <input
             name="name.en"
             defaultValue={initial?.name.en}
@@ -85,7 +87,7 @@ export function VenueForm({
           />
         </label>
         <label className="flex flex-col gap-1">
-          Name (Amharic)
+          {t("admin.venues.nameAm")}
           <input
             name="name.am"
             defaultValue={initial?.name.am}
@@ -95,7 +97,7 @@ export function VenueForm({
           />
         </label>
         <label className="flex flex-col gap-1">
-          Landmark (English), for example “Behind the stadium”
+          {t("admin.venues.landmarkEn")}
           <input
             name="landmark.en"
             defaultValue={initial?.landmark.en}
@@ -105,7 +107,7 @@ export function VenueForm({
           />
         </label>
         <label className="flex flex-col gap-1">
-          Landmark (Amharic)
+          {t("admin.venues.landmarkAm")}
           <input
             name="landmark.am"
             defaultValue={initial?.landmark.am}
@@ -115,7 +117,7 @@ export function VenueForm({
           />
         </label>
         <label className="flex flex-col gap-1">
-          Address line
+          {t("admin.venues.address")}
           <input
             name="addressLine"
             defaultValue={initial?.addressLine}
@@ -124,13 +126,13 @@ export function VenueForm({
           />
         </label>
         <label className="flex flex-col gap-1">
-          City
+          {t("admin.venues.city")}
           <input name="city" defaultValue={initial?.city} maxLength={80} className={field} />
         </label>
         <label className="flex flex-col gap-1">
-          Area (sub-city or region)
+          {t("admin.venues.area")}
           <select name="areaId" defaultValue={initial?.areaId ?? ""} className={field}>
-            <option value="">None</option>
+            <option value="">{t("admin.venues.areaNone")}</option>
             {options.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.label}
@@ -139,7 +141,7 @@ export function VenueForm({
           </select>
         </label>
         <label className="flex flex-col gap-1">
-          Capacity (people)
+          {t("admin.venues.capacityLabel")}
           <input
             name="capacity"
             inputMode="numeric"
@@ -148,7 +150,7 @@ export function VenueForm({
           />
         </label>
         <label className="flex flex-col gap-1">
-          Latitude
+          {t("admin.venues.latitude")}
           <input
             name="latitude"
             inputMode="decimal"
@@ -158,7 +160,7 @@ export function VenueForm({
           />
         </label>
         <label className="flex flex-col gap-1">
-          Longitude
+          {t("admin.venues.longitude")}
           <input
             name="longitude"
             inputMode="decimal"
@@ -168,7 +170,7 @@ export function VenueForm({
           />
         </label>
         <label className="flex flex-col gap-1">
-          Accessibility notes (English)
+          {t("admin.venues.accessEn")}
           <textarea
             name="accessibility.en"
             defaultValue={initial?.accessibility.en}
@@ -179,7 +181,7 @@ export function VenueForm({
           />
         </label>
         <label className="flex flex-col gap-1">
-          Accessibility notes (Amharic)
+          {t("admin.venues.accessAm")}
           <textarea
             name="accessibility.am"
             defaultValue={initial?.accessibility.am}
@@ -190,21 +192,16 @@ export function VenueForm({
           />
         </label>
       </div>
-      <p className="text-fg-muted">
-        Say where it is with a landmark, an address or a point on the map (both coordinates).
-      </p>
+      <p className="text-fg-muted">{t("admin.venues.where")}</p>
       {venueId && (liveEvents > 0 || state.needsConfirm) && (
         <label className="flex items-start gap-2">
           <input type="checkbox" name="confirmLiveEvents" className="mt-1" />
-          <span>
-            {liveEvents} live event{liveEvents === 1 ? " is" : "s are"} held here and would show a
-            changed name or place. Tick to confirm the change.
-          </span>
+          <span>{t("admin.venues.confirmLive", { count: liveEvents })}</span>
         </label>
       )}
       <Message state={state} />
       <button disabled={pending} className={primary}>
-        {venueId ? "Save changes" : "Add venue"}
+        {venueId ? t("admin.venues.saveChanges") : t("admin.venues.addBtn")}
       </button>
     </form>
   );
@@ -218,6 +215,7 @@ export function StatusForm({
   venueId: string;
   action: "archive" | "restore";
 }) {
+  const { t } = useAdminT();
   const [state, action, pending] = useActionState(
     setVenueStatus.bind(null, venueId, kind),
     {} as VenueState,
@@ -225,17 +223,15 @@ export function StatusForm({
   return (
     <form action={action} className="bv-type-body flex max-w-xl flex-col gap-3">
       <p className="text-fg-muted">
-        {kind === "archive"
-          ? "An archived venue can no longer be picked. Events already held there keep it."
-          : "The venue can be picked again."}
+        {kind === "archive" ? t("admin.venues.archiveHint") : t("admin.venues.restoreHint")}
       </p>
       <label className="flex flex-col gap-1">
-        Why (audited)
+        {t("admin.venues.why")}
         <input name="reason" required minLength={5} maxLength={500} className={field} />
       </label>
       <Message state={state} />
       <button disabled={pending} className={primary}>
-        {kind === "archive" ? "Archive venue" : "Restore venue"}
+        {kind === "archive" ? t("admin.venues.archiveBtn") : t("admin.venues.restoreBtn")}
       </button>
     </form>
   );

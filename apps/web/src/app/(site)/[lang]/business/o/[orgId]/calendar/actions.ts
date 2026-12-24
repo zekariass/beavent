@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 
 type Result = { ok: true } | { ok: false; message: string };
 
@@ -17,7 +17,7 @@ export async function changeStatus(
     params: { path: { orgId, appointmentId } },
     body: { status },
   });
-  if (!data) return { ok: false, message: problemText(error) };
+  if (!data) return { ok: false, message: problemMessage(error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/calendar`);
   return { ok: true };
 }
@@ -38,17 +38,17 @@ export async function answerRequest(
         params: { path: { orgId, appointmentId } },
         body: {},
       });
-  if (!data) return { ok: false, message: problemText(error) };
+  if (!data) return { ok: false, message: problemMessage(error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/calendar`);
   return { ok: true };
 }
 
 type Coded = { ok: true } | { ok: false; code?: string; message: string };
 
-const failure = (error: unknown): Coded => ({
+const failure = (language: string, error: unknown): Coded => ({
   ok: false,
   code: (error as { code?: string } | undefined)?.code,
-  message: problemText(error),
+  message: problemMessage(error, language),
 });
 
 /** A walk-in or phone booking. `bookAnyway` overlaps a busy person on purpose. */
@@ -97,7 +97,7 @@ export async function bookAtDesk(
       ...(input.repeat ? { repeat: input.repeat, skipTaken: input.skipTaken ?? false } : {}),
     },
   });
-  if (!data) return failure(error);
+  if (!data) return failure(language, error);
   revalidatePath(`/${language}/business/o/${orgId}/calendar`);
   return { ok: true, skipped: data.skipped ?? [] };
 }
@@ -119,7 +119,7 @@ export async function sendPaymentLink(
     "/v1/orgs/{orgId}/appointments/{appointmentId}/payment-link",
     { params: { path: { orgId, appointmentId } } },
   );
-  if (!data) return failure(error) as { ok: false; code?: string; message: string };
+  if (!data) return failure(language, error) as { ok: false; code?: string; message: string };
   revalidatePath(`/${language}/business/o/${orgId}/calendar`);
   return { ok: true, url: data.url, expiresAt: data.expiresAt, sentTo: data.sentTo };
 }
@@ -140,7 +140,7 @@ export async function cancelAtDesk(
       notifyCustomer: input.notifyCustomer,
     },
   });
-  if (!data) return failure(error);
+  if (!data) return failure(language, error);
   revalidatePath(`/${language}/business/o/${orgId}/calendar`);
   return { ok: true };
 }
@@ -156,7 +156,7 @@ export async function moveAppointment(
     params: { path: { orgId, appointmentId } },
     body: input,
   });
-  if (response.status !== 204) return failure(error);
+  if (response.status !== 204) return failure(language, error);
   revalidatePath(`/${language}/business/o/${orgId}/calendar`);
   return { ok: true };
 }
@@ -178,7 +178,7 @@ export async function blockTime(
     params: { path: { orgId } },
     body: { ...input, ...(input.title ? {} : { title: undefined }) },
   });
-  if (!data) return failure(error);
+  if (!data) return failure(language, error);
   revalidatePath(`/${language}/business/o/${orgId}/calendar`);
   return { ok: true };
 }
@@ -192,7 +192,7 @@ export async function removeBlock(
   const { error, response } = await api.DELETE("/v1/orgs/{orgId}/blocks/{blockId}", {
     params: { path: { orgId, blockId } },
   });
-  if (response.status !== 204) return failure(error);
+  if (response.status !== 204) return failure(language, error);
   revalidatePath(`/${language}/business/o/${orgId}/calendar`);
   return { ok: true };
 }

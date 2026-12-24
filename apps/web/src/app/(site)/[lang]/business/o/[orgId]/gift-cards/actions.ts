@@ -1,8 +1,9 @@
 "use server";
 
+import { minorFromInput } from "@beavent/money";
 import { revalidatePath } from "next/cache";
 import { routeLanguage, translator } from "@/lib/i18n";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 
 export interface FormState {
   error?: string;
@@ -11,8 +12,8 @@ export interface FormState {
 
 /** Birr as typed ("500", "1,000.50") to minor units; null when it is not an amount. */
 function minor(value: string): number | null {
-  const n = Number(value.replace(/,/g, "").trim());
-  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
+  const amount = minorFromInput(value);
+  return amount !== null && amount > 0 ? amount : null;
 }
 
 export async function saveProgram(
@@ -45,7 +46,7 @@ export async function saveProgram(
       sellOnline: form.get("sellOnline") === "on",
     },
   });
-  if (!data) return { error: problemText(error) };
+  if (!data) return { error: problemMessage(error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/gift-cards`);
   return { done: t("giftcards.setup.saved") };
 }
@@ -64,7 +65,7 @@ export async function voidCard(
     params: { path: { orgId, cardId } },
     body: { reason: String(form.get("reason") ?? "").trim() },
   });
-  if (!response.ok) return { error: problemText(error) };
+  if (!response.ok) return { error: problemMessage(error, language) };
   revalidatePath(`/${language}/business/o/${orgId}/gift-cards`);
   return { done: t("giftcards.void.done") };
 }

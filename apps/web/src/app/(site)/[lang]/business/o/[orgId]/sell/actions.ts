@@ -1,7 +1,7 @@
 "use server";
 
 import type { Schemas } from "@beavent/api-client";
-import { portalApi, problemText } from "@/lib/business/session";
+import { portalApi, problemMessage } from "@/lib/business/session";
 
 export type StartResult =
   { ok: true; orderId: string } | { ok: false; code?: string; message: string };
@@ -21,7 +21,7 @@ export async function startSale(
   });
   if (!data) {
     const code = (error as { code?: string } | undefined)?.code;
-    return { ok: false, code, message: problemText(error) };
+    return { ok: false, code, message: problemMessage(error, language) };
   }
   return { ok: true, orderId: data.orderId };
 }
@@ -48,7 +48,7 @@ export async function paySale(
   });
   if (!data) {
     const code = (error as { code?: string } | undefined)?.code;
-    return { ok: false, code, message: problemText(error) };
+    return { ok: false, code, message: problemMessage(error, language) };
   }
   return { ok: true, done: data };
 }
@@ -64,5 +64,5 @@ export async function cancelSale(
   ).POST("/v1/orgs/{orgId}/sales/{orderId}/cancel", {
     params: { path: { orgId, orderId } },
   });
-  return response.ok ? { ok: true } : { ok: false, message: problemText(error) };
+  return response.ok ? { ok: true } : { ok: false, message: problemMessage(error, language) };
 }

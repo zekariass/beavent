@@ -14,9 +14,10 @@ export default async function SellPage({
   const language = routeLanguage(lang);
   const t = translator(language);
   const api = await portalApi(language);
+  // A place that is closed down or archived is not offered at the counter.
   const locations = unwrap(
     await api.GET("/v1/orgs/{orgId}/locations", { params: { path: { orgId } } }),
-  ).items;
+  ).items.filter((l) => l.status === "ACTIVE");
   const location = locations.find((l) => l.id === query.location) ?? locations[0];
   const items = location
     ? sellables(

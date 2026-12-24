@@ -5,6 +5,7 @@ import static com.beavent.db.ref.Tables.MARKETS;
 
 import com.beavent.backend.admin.internal.AdminBodies;
 import com.beavent.backend.admin.internal.AuditTrail;
+import com.beavent.backend.admin.internal.CapabilityDesk;
 import com.beavent.backend.admin.internal.Directory;
 import com.beavent.backend.admin.internal.EventReview;
 import com.beavent.backend.admin.internal.FeePolicyDesk;
@@ -67,6 +68,7 @@ class AdminController {
     private final MarketLifecycle marketLifecycle;
     private final StaffDesk staffDesk;
     private final SupportContacts supportContacts;
+    private final CapabilityDesk capabilityDesk;
     private final PrivacyRequestDesk privacyRequests;
     private final DSLContext system;
 
@@ -91,6 +93,7 @@ class AdminController {
             MarketLifecycle marketLifecycle,
             StaffDesk staffDesk,
             SupportContacts supportContacts,
+            CapabilityDesk capabilityDesk,
             PrivacyRequestDesk privacyRequests,
             @SystemDb DSLContext system) {
         this.directory = directory;
@@ -113,6 +116,7 @@ class AdminController {
         this.marketLifecycle = marketLifecycle;
         this.staffDesk = staffDesk;
         this.supportContacts = supportContacts;
+        this.capabilityDesk = capabilityDesk;
         this.privacyRequests = privacyRequests;
         this.system = system;
     }
@@ -355,6 +359,12 @@ class AdminController {
     @PostMapping("/v1/admin/orgs/{orgId}/prefunds")
     AdminBodies.Receivable prefund(@PathVariable UUID orgId, @Valid @RequestBody AdminBodies.RecoveryTransfer body) {
         return receivablesDesk.prefund(StaffAccess.current(), orgId, body);
+    }
+
+    @PutMapping("/v1/admin/orgs/{orgId}/capabilities")
+    AdminBodies.OrgCapabilities setCapabilities(
+            @PathVariable UUID orgId, @Valid @RequestBody AdminBodies.OrgCapabilitiesChange body) {
+        return capabilityDesk.set(StaffAccess.current(), orgId, body);
     }
 
     @GetMapping("/v1/admin/support-settings")
