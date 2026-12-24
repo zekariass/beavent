@@ -365,6 +365,13 @@ export class DoorEngine {
     await this.endPairing(undefined);
   }
 
+  /** The person has read why the phone is not paired any more: the pairing screen stops saying it. */
+  dismissEnded(): void {
+    if (this.phase !== "unpaired" || !this.endedBecause) return;
+    this.endedBecause = undefined;
+    this.emit();
+  }
+
   private async endPairing(reason: "revoked" | "expired" | undefined): Promise<void> {
     const { storage } = this.env;
     this.session = null;
@@ -386,7 +393,9 @@ export class DoorEngine {
 
   /** The server refused our credential (revoked or ended): back to pairing, keeping the scans. */
   private async credentialRefused(): Promise<void> {
-    const expired = this.session && Date.parse(this.session.credentialExpiresAt) <= this.env.now();
+    // A phone that holds no pairing was never removed from a door: there is nothing to explain.
+    if (!this.session) return;
+    const expired = Date.parse(this.session.credentialExpiresAt) <= this.env.now();
     await this.endPairing(expired ? "expired" : "revoked");
   }
 

@@ -59,6 +59,12 @@ export function Pairing() {
           {door.waiting > 0 && (
             <Banner tone="info">{t("door.ended.waiting", { count: door.waiting })}</Banner>
           )}
+          <Button
+            flush
+            variant="tertiary"
+            label={t("door.ended.dismiss")}
+            onPress={() => engine.dismissEnded()}
+          />
         </View>
       ) : null}
       <Section title={t("door.pair.title")}>

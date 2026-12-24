@@ -1919,6 +1919,7 @@ export const am: Catalogue = {
   "door.pair.error.server": "ቤቬንትን ማግኘት አልቻልንም። እባክዎ እንደገና ይሞክሩ።",
   "door.ended.revoked": "ይህ ስልክ ከመግቢያው ተወግዷል። መቃኘት ለመቀጠል እንደገና ያጣምሩት።",
   "door.ended.expired": "የዚህ ስልክ ጥምረት አብቅቷል። መቃኘት ለመቀጠል እንደገና ያጣምሩት።",
+  "door.ended.dismiss": "ገባኝ",
   "door.ended.waiting":
     "{count, plural, one {ከዚህ በፊት የተቃኘ # ቅኝት አሁንም እየጠበቀ ነው። ሲያጣምሩ ይላካል።} other {ከዚህ በፊት የተቃኙ # ቅኝቶች አሁንም እየጠበቁ ነው። ሲያጣምሩ ይላካሉ።}}",
   "door.home.pairedAs": "የተጣመረው እንደ {device}",
