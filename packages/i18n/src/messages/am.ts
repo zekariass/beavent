@@ -1928,7 +1928,7 @@ export const am: Catalogue = {
   "door.pair.error.limit": "ብዙ ጊዜ ሞክረዋል። ጥቂት ደቂቃዎች ጠብቀው እንደገና ይሞክሩ።",
   "door.pair.error.offline":
     "ግንኙነት የለም። ለማጣመር ስልኩ አንድ ጊዜ ኢንተርኔት ያስፈልገዋል፤ ኢንተርኔቱን አረጋግጠው በዚሁ ኮድ እንደገና ይሞክሩ።",
-  "door.pair.error.server": "ቤቬንትን ማግኘት አልቻልንም። እባክዎ እንደገና ይሞክሩ።",
+  "door.pair.error.server": "ቤቬንትን ማግኘት አልቻልንም። እባክዎ በዚሁ ኮድ እንደገና ይሞክሩ።",
   "door.ended.revoked": "ይህ ስልክ ከመግቢያው ተወግዷል። መቃኘት ለመቀጠል እንደገና ያጣምሩት።",
   "door.ended.expired": "የዚህ ስልክ ጥምረት አብቅቷል። መቃኘት ለመቀጠል እንደገና ያጣምሩት።",
   "door.ended.dismiss": "ገባኝ",

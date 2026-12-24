@@ -2000,7 +2000,8 @@ export const en = {
   "door.pair.error.limit": "Too many tries. Wait a few minutes and try again.",
   "door.pair.error.offline":
     "No connection. This phone needs the internet once to pair: check it and try again with the same code.",
-  "door.pair.error.server": "We couldn't reach Beavent. Please try again.",
+  "door.pair.error.server":
+    "We couldn't reach Beavent. Please try again with the same code.",
   "door.ended.revoked": "This phone was removed from the door. Pair it again to keep scanning.",
   "door.ended.expired": "This phone's pairing has ended. Pair it again to keep scanning.",
   "door.ended.dismiss": "Got it",

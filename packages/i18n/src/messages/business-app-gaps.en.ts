@@ -11,11 +11,9 @@ export const businessAppGapsEn = {
   "business-app-gaps.waitlist.forbidden": "Your role doesn't show the waitlist.",
   "business-app-gaps.clients.hint": "Search, add and open a client",
   "business-app-gaps.clients.lastVisit": "Last visit {date}",
-  "business-app-gaps.clients.visitsCount": "{count, plural, one {# visit} other {# visits}}",
   "business-app-gaps.clients.forbidden": "Your role doesn't show clients.",
   "business-app-gaps.clients.added": "Client added",
   "business-app-gaps.clients.nameNeeded": "Write the client's name.",
-  "business-app-gaps.clients.phoneHidden": "Your role doesn't show phone numbers.",
   "business-app-gaps.visit.gone":
     "This visit is no longer in the calendar. It may have been cancelled or moved.",
 } as const;

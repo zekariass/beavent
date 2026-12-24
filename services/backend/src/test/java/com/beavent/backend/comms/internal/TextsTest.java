@@ -347,10 +347,14 @@ class TextsTest {
         String appointment = "44444444-4444-4444-4444-444444444444";
         String org = "55555555-5555-5555-5555-555555555555";
         var data = Map.<String, Object>of(
-                "appointmentId", appointment,
-                "orgId", org,
-                "startsAt", "2026-12-26T23:30:00Z",
-                "timezone", "Africa/Addis_Ababa");
+                "appointmentId",
+                appointment,
+                "orgId",
+                org,
+                "startsAt",
+                "2026-12-26T23:30:00Z",
+                "timezone",
+                "Africa/Addis_Ababa");
         assertThat(InboxService.target(Notifier.BOOKING_NEW, data))
                 .isEqualTo(new Inbox.Target(
                         "BUSINESS_APPOINTMENT", UUID.fromString(appointment), UUID.fromString(org), "2026-12-27"));

@@ -29,7 +29,7 @@ export default function VisitScreen() {
   const workspace = useWorkspace();
   const [attempt, setAttempt] = useState(0);
   const [found, setFound] = useState<
-    { visit: Visit; staff: Schemas["CalendarColumn"][]; zone: string } | null | "missing"
+    { visit: Visit; staff: Schemas["CalendarColumn"][]; zone: string } | null | "missing" | "error"
   >(null);
 
   useEffect(() => {
@@ -43,6 +43,7 @@ export default function VisitScreen() {
       ...workspace.locations.filter((l) => l.id !== workspace.location.id),
     ];
     void (async () => {
+      let unreachable = false;
       for (const place of places) {
         const { data } = await api
           .GET("/v1/orgs/{orgId}/calendar", {
@@ -50,23 +51,26 @@ export default function VisitScreen() {
           })
           .catch(() => ({ data: undefined }));
         if (cancelled) return;
+        if (!data) unreachable = true;
         const visit = data?.appointments.find((a) => a.id === id);
         if (visit && data) return setFound({ visit, staff: data.staff, zone: place.timezone });
       }
-      if (!cancelled) setFound("missing");
+      if (!cancelled) setFound(unreachable ? "error" : "missing");
     })();
     return () => {
       cancelled = true;
     };
   }, [api, workspace, id, date, attempt]);
 
-  if (found === "missing")
+  if (found === "missing" || found === "error")
     return (
       <Screen edges={[]}>
         <Stack.Screen options={{ title: t("mobile.visit.title") }} />
         <ProblemState
           title={t("error.generic")}
-          body={t("mobile.today.errorBody")}
+          body={
+            found === "missing" ? t("business-app-gaps.visit.gone") : t("mobile.today.errorBody")
+          }
           retryLabel={t("action.retry")}
           onRetry={() => {
             setFound(null);

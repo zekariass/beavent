@@ -10,10 +10,8 @@ export const businessAppGapsAm: Catalogue = {
   "business-app-gaps.waitlist.forbidden": "የእርስዎ ሚና ተጠባባቂ ዝርዝሩን አያሳይም።",
   "business-app-gaps.clients.hint": "ደንበኛ ይፈልጉ፣ ይጨምሩ ወይም ይክፈቱ",
   "business-app-gaps.clients.lastVisit": "የመጨረሻ ጉብኝት {date}",
-  "business-app-gaps.clients.visitsCount": "{count, plural, =1 {# ጉብኝት} other {# ጉብኝቶች}}",
   "business-app-gaps.clients.forbidden": "የእርስዎ ሚና ደንበኞችን አያሳይም።",
   "business-app-gaps.clients.added": "ደንበኛው ተጨምሯል",
   "business-app-gaps.clients.nameNeeded": "የደንበኛውን ስም ይጻፉ።",
-  "business-app-gaps.clients.phoneHidden": "የእርስዎ ሚና ስልክ ቁጥሮችን አያሳይም።",
   "business-app-gaps.visit.gone": "ይህ ቀጠሮ ከቀን መቁጠሪያው ውስጥ የለም። ተሰርዞ ወይም ተዛውሮ ሊሆን ይችላል።",
 } as const;
