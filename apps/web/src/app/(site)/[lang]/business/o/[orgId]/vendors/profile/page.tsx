@@ -133,7 +133,7 @@ export default async function VendorProfilePage({
       </Section>
 
       <section id="settings" className="flex scroll-mt-8 flex-col gap-4">
-        <h2 className="bv-type-title2">{t("vendorsConsole.profile.settings")}</h2>
+        <h2 className="sr-only">{t("vendorsConsole.profile.settings")}</h2>
         {!settings.configured && settings.capabilityEnabled ? (
           <Notice tone="info">{t("vendorConsole.profile.setup")}</Notice>
         ) : null}

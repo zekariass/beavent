@@ -12,7 +12,8 @@ import {
 } from "@beavent/venue/vendors-console";
 import { Blocked } from "@/components/vendors-console/Blocked";
 import { CapacityForm } from "@/components/vendors-console/CapacityForm";
-import { DayCell, dayTone } from "@/components/vendors-console/DayCell";
+import { DayCell } from "@/components/vendors-console/DayCell";
+import { dayTone } from "@/components/vendors-console/day-style";
 import { Facts } from "@/components/vendors-console/Facts";
 import { PageHeader, Section, secondaryButtonClass } from "@/components/business/ui";
 import { portalApi } from "@/lib/business/session";

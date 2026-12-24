@@ -299,9 +299,13 @@ export function shiftMonth(month: string, delta: number): string {
   return `${Math.floor(index / 12)}-${two((index % 12) + 1)}`;
 }
 
-/** What a day looks like: fully booked over booked over closed over open (a booking stands on a day closed later). */
+/**
+ * What a day looks like: a closed day with nothing booked is closed (the API also calls it `full`, since nobody can book
+ * it), then fully booked over booked over open (a booking stands on a day closed later).
+ */
 export function dayKind(day: Pick<DayFact, "booked" | "closed" | "full"> | undefined): DayKind {
   if (!day) return "open";
+  if (day.closed && day.booked === 0) return "closed";
   if (day.full) return "full";
   if (day.booked > 0) return "booked";
   if (day.closed) return "closed";

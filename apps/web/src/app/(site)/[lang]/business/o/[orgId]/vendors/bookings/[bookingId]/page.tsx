@@ -59,8 +59,17 @@ export default async function BookingPage({
     <>
       <PageHeader
         back={back}
-        title={booking.customerName ?? booking.description}
-        subtitle={<StatusLabel tone={status.tone}>{t(status.key)}</StatusLabel>}
+        title={
+          [booking.customerName, booking.guests ? f.guests(booking.guests) : null]
+            .filter(Boolean)
+            .join(" \u00B7 ") || booking.description
+        }
+        subtitle={
+          <span className="flex flex-wrap items-center gap-2">
+            <StatusLabel tone={status.tone}>{t(status.key)}</StatusLabel>
+            <span>{booking.description}</span>
+          </span>
+        }
       />
       {booking.status === "HELD" ? (
         <Notice tone="info">{t("vendorConsole.booking.heldNote")}</Notice>

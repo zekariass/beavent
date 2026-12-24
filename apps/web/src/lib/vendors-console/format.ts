@@ -10,7 +10,7 @@ import {
 import { createTranslator, type Language, type MessageKey } from "@beavent/i18n";
 import { calendarLanguage, price } from "@beavent/venue";
 import { askedWhen, shortDualDate, todayIn, type Asked } from "@beavent/venue/vendors-console";
-import { ZONE } from "@/lib/business/zone";
+import { ZONE } from "../business/zone.ts";
 
 type Money = Schemas["Money"];
 
