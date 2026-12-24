@@ -5981,6 +5981,51 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/Unprocessable'
+  /v1/public/calendar/appointments/{appointmentId}.ics:
+    get:
+      tags:
+        - Booking
+      operationId: appointmentCalendarFile
+      summary: An appointment as a calendar file (add to calendar)
+      description: 'The link is the `calendarPath` of the appointment''s answer. Public: the link is signed and stops working after a while (7 days by default), so ask for the appointment or ticket again for a fresh one. Times are in UTC; the calendar shows them in its own zone. The file is made when it is opened, so a moved or cancelled booking shows as it is now. A wrong, changed or old link answers 404. Limited per address.'
+      security: []
+      parameters:
+        - name: appointmentId
+          in: path
+          required: true
+          description: The appointment.
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: expires
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: sig
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 100
+        - name: lang
+          in: query
+          required: false
+          description: '`am` or `en` (anything else reads English).'
+          schema:
+            type: string
+            maxLength: 8
+      responses:
+        '200':
+          description: The iCalendar file (RFC 5545), one event.
+          content:
+            text/calendar:
+              schema:
+                type: string
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/me/appointments/{appointmentId}:
     get:
       tags:
@@ -7120,6 +7165,51 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TicketCheck'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/public/calendar/event-dates/{occurrenceId}.ics:
+    get:
+      tags:
+        - Events
+      operationId: eventDateCalendarFile
+      summary: An event date as a calendar file (add to calendar)
+      description: 'The link is the `calendarPath` of a ticket''s answer. Public: the link is signed and stops working after a while (7 days by default), so ask for the appointment or ticket again for a fresh one. Times are in UTC; the calendar shows them in its own zone. The file is made when it is opened, so a moved or cancelled booking shows as it is now. A wrong, changed or old link answers 404. Limited per address.'
+      security: []
+      parameters:
+        - name: occurrenceId
+          in: path
+          required: true
+          description: The event date the ticket is for.
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: expires
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: sig
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 100
+        - name: lang
+          in: query
+          required: false
+          description: '`am` or `en` (anything else reads English).'
+          schema:
+            type: string
+            maxLength: 8
+      responses:
+        '200':
+          description: The iCalendar file (RFC 5545), one event.
+          content:
+            text/calendar:
+              schema:
+                type: string
+        '404':
+          $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /v1/me/door-assignments:
@@ -17536,6 +17626,10 @@ components:
             Present once a cancelled, declined or missed booking with a deposit has been settled (a moment after it
             happens) or a refund exists: what goes back to the customer.
           $ref: '#/components/schemas/AppointmentRefund'
+        calendarPath:
+          type: string
+          description: '"Add to calendar": a signed link to this appointment''s calendar file, relative to the API''s address (put the API''s public address in front; add `&lang=am` or `&lang=en`). It works for a few days; ask again for a fresh one. Absent once the appointment is over, cancelled, declined or expired.'
+          example: /v1/public/calendar/appointments/0190a1b2-0000-7000-8000-000000000001.ics?expires=1767225600&sig=abc
     PayoutRow:
       type: object
       required:
@@ -24111,6 +24205,10 @@ components:
           description: Where the date is held, landmark first, with coordinates for directions. Absent for an online-only event. The join link of an online event is never here (see `getMyTicketOnline`).
         review:
           $ref: '#/components/schemas/TicketReviewPrompt'
+        calendarPath:
+          type: string
+          description: '"Add to calendar": a signed link to the calendar file of the ticket''s date, relative to the API''s address (put the API''s public address in front; add `&lang=am` or `&lang=en`). It works for a few days; ask again for a fresh one. Only for a good ticket the person still holds, until the date ends.'
+          example: /v1/public/calendar/event-dates/0190a1b2-0000-7000-8000-000000000002.ics?expires=1767225600&sig=abc
     TicketList:
       type: object
       required:

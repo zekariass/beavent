@@ -40,7 +40,8 @@ public record Limits(
             @DefaultValue("600") int embedPerIpPerMinute,
             @DefaultValue("120") int availabilityPerIpPerMinute,
             @DefaultValue("120") int searchesPerIpPerMinute,
-            @DefaultValue("300") int suggestionsPerIpPerMinute) {}
+            @DefaultValue("300") int suggestionsPerIpPerMinute,
+            @DefaultValue("60") int calendarPerIpPerMinute) {}
 
     /** Reviews of businesses and events. */
     public record Reviews(

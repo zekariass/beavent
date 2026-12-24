@@ -317,9 +317,49 @@ class BookingApiTests extends SchedulingTestSupport {
                 .as("someone else's")
                 .isEqualTo(404);
 
+        // "Add to calendar": the signed link opens the file without signing in, with the time in UTC and the
+        // reference, and nothing about the customer.
+        String calendar = detail.text("calendarPath");
+        assertThat(calendar).startsWith("/v1/public/calendar/appointments/" + booked.text("id") + ".ics?expires=");
+        Call ics = call(get(calendar + "&lang=am"), null, null);
+        assertThat(ics.status()).as(ics.raw()).isEqualTo(200);
+        String start = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'")
+                .withZone(ZoneOffset.UTC)
+                .format(Instant.parse(detail.text("start")));
+        assertThat(ics.raw())
+                .startsWith("BEGIN:VCALENDAR\r\n")
+                .contains("DTSTART:" + start + "\r\n")
+                .contains("STATUS:CONFIRMED\r\n")
+                .contains("የቀጠሮ ቁጥር፦ " + detail.text("reference"))
+                .doesNotContain("First visit");
+        assertThat(call(get(calendar.replaceAll("sig=[^&]+", "sig=AAAA")), null, null)
+                        .status())
+                .as("a changed signature")
+                .isEqualTo(404);
+        assertThat(call(
+                                get(calendar.replace(
+                                        booked.text("id"), UUID.randomUUID().toString())),
+                                null,
+                                null)
+                        .status())
+                .as("the signature of another appointment")
+                .isEqualTo(404);
+        assertThat(call(
+                                get(calendar.replaceAll(
+                                        "expires=\\d+",
+                                        "expires=" + (Instant.now().getEpochSecond() - 1))),
+                                null,
+                                null)
+                        .status())
+                .as("an old link")
+                .isEqualTo(404);
+
         Call cancelled = call(post(path + "/cancel"), Map.of("reason", "Travelling"), person.token());
         assertThat(cancelled.status()).as(String.valueOf(cancelled.body())).isEqualTo(200);
         assertThat(cancelled.text("status")).isEqualTo("CANCELLED");
+        assertThat(cancelled.body().has("calendarPath")).isFalse();
+        // A calendar that already has it learns it is cancelled.
+        assertThat(call(get(calendar), null, null).raw()).contains("STATUS:CANCELLED\r\n");
         assertThat(cancelled.body().get("cancellation").get("allowed").asBoolean())
                 .isFalse();
         assertThat(liveRowsFor(shop.abebe())).isZero();

@@ -606,6 +606,25 @@ class TicketCredentialTests extends EventSalesTestSupport {
         assertThat(myTickets(buyer.token(), "").get(0).get("endsAt").asString())
                 .isEqualTo(one.get("endsAt").asString());
 
+        // "Add to calendar": a signed link to the date's file, which opens without signing in.
+        String calendar = one.get("calendarPath").asString();
+        assertThat(calendar).startsWith("/v1/public/calendar/event-dates/" + live.occurrenceId() + ".ics?expires=");
+        Call ics = call(get(calendar + "&lang=en"), null, null);
+        assertThat(ics.status()).as(ics.raw()).isEqualTo(200);
+        assertThat(ics.raw())
+                .startsWith("BEGIN:VCALENDAR\r\n")
+                .contains("SUMMARY:Open Night\r\n")
+                .contains("DTSTART:"
+                        + java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'")
+                                .withZone(java.time.ZoneOffset.UTC)
+                                .format(start)
+                        + "\r\n")
+                .contains("STATUS:CONFIRMED\r\n")
+                .contains("LOCATION:");
+        assertThat(call(get(calendar.replaceAll("sig=[^&]+", "sig=AAAA")), null, null)
+                        .status())
+                .isEqualTo(404);
+
         // No online part: no join link to give.
         assertThat(call(get("/v1/me/tickets/" + id + "/online"), null, buyer.token())
                         .status())

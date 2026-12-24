@@ -105,6 +105,7 @@ Each limit counts in a fixed window, which is part of its name; over the limit t
 | `beavent.limits.pages.embed-per-ip-per-minute` | 600 | The booking widget on a business's own site |
 | `beavent.limits.pages.availability-per-ip-per-minute` | 120 | Free times of a location |
 | `beavent.limits.pages.searches-per-ip-per-minute`, `suggestions-per-ip-per-minute` | 120, 300 | Search and the map; suggestions while typing |
+| `beavent.limits.pages.calendar-per-ip-per-minute` | 60 | "Add to calendar" files |
 | `beavent.limits.reviews.reads-per-ip-per-minute` | 240 | Reading reviews of businesses and events |
 | `beavent.limits.reviews.reports-per-user-per-hour` | 30 | Reporting a review |
 | `beavent.limits.events.access-codes-per-ip-per-10-minutes` | 30 | Trying access codes of hidden tickets, per address |
@@ -130,6 +131,12 @@ Each limit counts in a fixed window, which is part of its name; over the limit t
 | `beavent.limits.uploads.per-org-per-hour`, `per-user-per-hour` | 300, 30 | File uploads by a business; by a person (their picture) |
 
 Other limits stay with their module: sign-in codes, phone and email changes (`beavent.auth.*`, above), slot holds (`beavent.booking.holds-per-ip-per-hour`), guest orders per address (`beavent.events.guest-orders-per-ip-per-hour`), door pairing (below) and team invitations (below).
+
+## Calendar links (`platform/CalendarLinks.java`)
+
+| Property | Default | Variable | Meaning |
+|---|---|---|---|
+| `beavent.calendar.link-life` | 7d | relaxed binding | How long an "add to calendar" link of an appointment or a ticket works. The link is signed with a key derived from `beavent.secrets.key`; the apps get a fresh one with every appointment or ticket answer |
 
 ## Team and organizer pages
 

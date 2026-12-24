@@ -1621,6 +1621,13 @@ Ticket:
         join link of an online event is never here (see `getMyTicketOnline`).
     review:
       $ref: '#/TicketReviewPrompt'
+    calendarPath:
+      type: string
+      description: >-
+        "Add to calendar": a signed link to the calendar file of the ticket's date, relative to the API's address (put
+        the API's public address in front; add `&lang=am` or `&lang=en`). It works for a few days; ask again for a
+        fresh one. Only for a good ticket the person still holds, until the date ends.
+      example: /v1/public/calendar/event-dates/0190a1b2-0000-7000-8000-000000000002.ics?expires=1767225600&sig=abc
 TicketReviewPrompt:
   type: object
   description: >-

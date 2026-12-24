@@ -2815,6 +2815,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/calendar/appointments/{appointmentId}.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An appointment as a calendar file (add to calendar)
+         * @description The link is the `calendarPath` of the appointment's answer. Public: the link is signed and stops working after a while (7 days by default), so ask for the appointment or ticket again for a fresh one. Times are in UTC; the calendar shows them in its own zone. The file is made when it is opened, so a moved or cancelled booking shows as it is now. A wrong, changed or old link answers 404. Limited per address.
+         */
+        get: operations["appointmentCalendarFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/appointments/{appointmentId}": {
         parameters: {
             query?: never;
@@ -3466,6 +3486,26 @@ export interface paths {
          * @description Public, for a person with a serial from an SMS. Answers only `valid`: an unknown serial, a ticket taken back and a ticket for a cancelled date all answer `false`, and nothing about the ticket, its holder or its event is given. Any spelling is accepted (`k7q3 9mxa`). Limited per address.
          */
         get: operations["checkTicketSerial"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/calendar/event-dates/{occurrenceId}.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An event date as a calendar file (add to calendar)
+         * @description The link is the `calendarPath` of a ticket's answer. Public: the link is signed and stops working after a while (7 days by default), so ask for the appointment or ticket again for a fresh one. Times are in UTC; the calendar shows them in its own zone. The file is made when it is opened, so a moved or cancelled booking shows as it is now. A wrong, changed or old link answers 404. Limited per address.
+         */
+        get: operations["eventDateCalendarFile"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9035,6 +9075,11 @@ export interface components {
              *     happens) or a refund exists: what goes back to the customer.
              */
             refund?: components["schemas"]["AppointmentRefund"];
+            /**
+             * @description "Add to calendar": a signed link to this appointment's calendar file, relative to the API's address (put the API's public address in front; add `&lang=am` or `&lang=en`). It works for a few days; ask again for a fresh one. Absent once the appointment is over, cancelled, declined or expired.
+             * @example /v1/public/calendar/appointments/0190a1b2-0000-7000-8000-000000000001.ics?expires=1767225600&sig=abc
+             */
+            calendarPath?: string;
         };
         PayoutRow: {
             id: components["schemas"]["Uuid"];
@@ -11653,6 +11698,11 @@ export interface components {
             /** @description Where the date is held, landmark first, with coordinates for directions. Absent for an online-only event. The join link of an online event is never here (see `getMyTicketOnline`). */
             place?: components["schemas"]["PublicEventPlace"];
             review?: components["schemas"]["TicketReviewPrompt"];
+            /**
+             * @description "Add to calendar": a signed link to the calendar file of the ticket's date, relative to the API's address (put the API's public address in front; add `&lang=am` or `&lang=en`). It works for a few days; ask again for a fresh one. Only for a good ticket the person still holds, until the date ends.
+             * @example /v1/public/calendar/event-dates/0190a1b2-0000-7000-8000-000000000002.ics?expires=1767225600&sig=abc
+             */
+            calendarPath?: string;
         };
         TicketList: {
             items: components["schemas"]["Ticket"][];
@@ -20561,6 +20611,36 @@ export interface operations {
             422: components["responses"]["Unprocessable"];
         };
     };
+    appointmentCalendarFile: {
+        parameters: {
+            query: {
+                expires: number;
+                sig: string;
+                /** @description `am` or `en` (anything else reads English). */
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The appointment. */
+                appointmentId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The iCalendar file (RFC 5545), one event. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": string;
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     getMyAppointment: {
         parameters: {
             query?: never;
@@ -21660,6 +21740,36 @@ export interface operations {
                     "application/json": components["schemas"]["TicketCheck"];
                 };
             };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    eventDateCalendarFile: {
+        parameters: {
+            query: {
+                expires: number;
+                sig: string;
+                /** @description `am` or `en` (anything else reads English). */
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The event date the ticket is for. */
+                occurrenceId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The iCalendar file (RFC 5545), one event. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": string;
+                };
+            };
+            404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
         };
     };

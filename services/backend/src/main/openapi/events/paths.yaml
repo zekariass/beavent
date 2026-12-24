@@ -3581,3 +3581,51 @@ publicEventExtras:
         $ref: ../common/responses.yaml#/NotFound
       '429':
         $ref: ../common/responses.yaml#/TooManyRequests
+eventDateCalendarFile:
+  get:
+    tags: [Events]
+    operationId: eventDateCalendarFile
+    summary: "An event date as a calendar file (add to calendar)"
+    description: >-
+      The link is the `calendarPath` of a ticket's answer. Public: the link is signed and stops working after a while (7 days by default), so ask for the
+      appointment or ticket again for a fresh one. Times are in UTC; the calendar shows them in its own zone. The
+      file is made when it is opened, so a moved or cancelled booking shows as it is now. A wrong, changed or old link
+      answers 404. Limited per address.
+    security: []
+    parameters:
+      - name: occurrenceId
+        in: path
+        required: true
+        description: The event date the ticket is for.
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: expires
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: sig
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+      - name: lang
+        in: query
+        required: false
+        description: '`am` or `en` (anything else reads English).'
+        schema:
+          type: string
+          maxLength: 8
+    responses:
+      '200':
+        description: The iCalendar file (RFC 5545), one event.
+        content:
+          text/calendar:
+            schema:
+              type: string
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
