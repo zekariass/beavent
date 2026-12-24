@@ -361,6 +361,31 @@ export function eventStartText(instant: string, timeZone: string, language: Lang
   return `${date.primary} · ${clock.primary} (${clock.secondary})`;
 }
 
+/**
+ * The refund sentence of an event page ("Good to know", checkout terms). A moved date opens a time to ask for the money
+ * back (`postponement.refundWindowEndsAt`); while it is open the page says so, and never "Tickets are not refunded".
+ * The event's own policy follows when it still adds something. `now` is for tests.
+ */
+export function eventRefundLine(
+  settings: { refundPolicy: string; refundPolicyText?: string | undefined },
+  postponement: { refundWindowEndsAt?: string | undefined } | undefined,
+  timeZone: string,
+  language: Language,
+  t: Translate,
+  now: number = Date.now(),
+): string {
+  const policy =
+    settings.refundPolicy === "CUSTOM"
+      ? (settings.refundPolicyText ?? "")
+      : t(`event.refund.${settings.refundPolicy}` as "event.refund.NO_REFUNDS");
+  const ends = postponement?.refundWindowEndsAt;
+  if (!ends || Date.parse(ends) <= now) return policy;
+  const moved = t("event.refund.postponedOpen", {
+    time: eventStartText(ends, timeZone, language),
+  });
+  return settings.refundPolicy === "NO_REFUNDS" || !policy ? moved : `${moved} ${policy}`;
+}
+
 /** URL-safe name of a category or city, for landing pages: "HAIR_SALON" → "hair-salon", "Addis Ababa" → "addis-ababa". */
 export const slugOf = (text: string): string =>
   text

@@ -33,7 +33,14 @@ import { useEventHoldings } from "@/hooks/use-event-holdings";
 import { useFollowing } from "@/hooks/use-following";
 import { useSavedEvent } from "@/hooks/use-saved-event";
 import { useTicketOptions } from "@/hooks/use-ticket-options";
-import { asksTickets, datesToList, mapUrl, showReviews } from "@/tickets/event-page.ts";
+import {
+  asksTickets,
+  canAskPostponementRefund,
+  datesToList,
+  eventStanding,
+  mapUrl,
+  showReviews,
+} from "@/tickets/event-page.ts";
 import {
   checkoutHref,
   clampSelection,
@@ -143,10 +150,13 @@ function EventView({
   const [chosen, setChosen] = useState<Selection>({});
   const tickets = useTicketOptions(organizer, slug, chosenDate, "", sells);
   const saved = useSavedEvent(event.id);
+  // A moved date leaves the status at PUBLISHED: `postponement` says it moved (and until when money can be asked back).
+  const standing = eventStanding(event);
+  const moved = standing.state === "postponed";
   const holdings = useEventHoldings(
     event.id,
     event.status === "CANCELLED" ? "affected" : "valid",
-    event.status === "CANCELLED" || event.status === "POSTPONED",
+    event.status === "CANCELLED" || moved,
   );
 
   // Back from the checkout (for example from "just taken"): the ticket types are asked again, so what is left is true.
@@ -180,7 +190,10 @@ function EventView({
   if (sale === "open" && options?.salesPaused && items?.every((o) => o.pricing !== "FREE"))
     sale = "paused";
   const salesAt = items ? firstSaleAt(items) : undefined;
+  // A moved event that still sells tells its holders the new date; one that sold out says so first.
+  const shown: SaleState = moved && (sale === "open" || sale === "postponed") ? "postponed" : sale;
   const mine = holdings.length > 0;
+  const askable = standing.refundOpen ? holdings.filter(canAskPostponementRefund) : [];
   const cancelled = sale === "cancelled";
 
   const when = startsAt ? eventWhen({ startsAt, timezone: zone }, display) : null;
@@ -403,16 +416,17 @@ function EventView({
 
           <View style={{ ...gutter, gap: layout.sectionGap, paddingTop: layout.sectionGap }}>
             <EventStateBanner
-              state={sale}
+              state={shown}
               timezone={zone}
               salesAt={salesAt}
               newStartsAt={startsAt}
               yours={mine}
+              refundOpen={askable.length > 0}
             >
-              {sale === "postponed" && mine
-                ? holdings.map((o) => (
+              {shown === "postponed" && mine
+                ? askable.map((o) => (
                     <View key={o.id} style={{ gap: space[2] }}>
-                      {holdings.length > 1 ? (
+                      {askable.length > 1 ? (
                         <Text role="label" tone="muted">
                           {t("eventPage.order", { number: o.number })}
                         </Text>

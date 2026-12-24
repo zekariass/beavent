@@ -12,16 +12,15 @@ import { View } from "react-native";
  */
 export function PostponedChoice({
   orderId,
-  onKeep,
   onRefunded,
 }: {
   orderId: string;
-  onKeep?: () => void;
   onRefunded?: () => void;
 }) {
   const { api, t, language } = useApp();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [kept, setKept] = useState(false);
   const [message, setMessage] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
 
   async function refund() {
@@ -59,7 +58,11 @@ export function PostponedChoice({
   return (
     <View style={{ gap: space[3] }}>
       {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
-      {message?.tone === "success" ? null : asking ? (
+      {message?.tone === "success" ? null : kept ? (
+        <Text role="body" accessibilityLiveRegion="polite">
+          {t("web.event.kept")}
+        </Text>
+      ) : asking ? (
         <View style={{ gap: space[3] }}>
           <Text role="body">{t("tickets.state.postponed.ask")}</Text>
           <Button
@@ -80,7 +83,7 @@ export function PostponedChoice({
           <Button
             variant="primary"
             label={t("tickets.state.postponed.keep")}
-            onPress={onKeep ?? (() => undefined)}
+            onPress={() => setKept(true)}
           />
           <Button
             variant="secondary"
