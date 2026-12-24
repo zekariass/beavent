@@ -13362,6 +13362,44 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/admin/orgs/{orgId}/capabilities:
+    put:
+      tags:
+        - Admin
+      operationId: setOrganizationCapabilities
+      summary: Change what an organization does on Beavent (step-up, audited)
+      description: |
+        Needs `admin.orgs.manage` in the organization's market and a fresh code. Replaces the set of switched-on capabilities
+        (what the owner can also do in their own settings: appointments, events, event services and the rest). A capability the
+        market has switched off is refused (`CONSTRAINT_VIOLATION`). Only the capabilities in the list are on afterwards. The
+        reason is kept in the audit log with the before and after.
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrgCapabilitiesChange'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgCapabilities'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/admin/markets:
     get:
       tags:
@@ -29937,6 +29975,33 @@ components:
           type: string
           minLength: 1
           maxLength: 120
+    OrgCapabilitiesChange:
+      type: object
+      required:
+        - capabilities
+        - reason
+      properties:
+        capabilities:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Capability'
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+    OrgCapabilities:
+      type: object
+      required:
+        - orgId
+        - capabilities
+      properties:
+        orgId:
+          $ref: '#/components/schemas/Uuid'
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Capability'
     MarketSummary:
       type: object
       required:

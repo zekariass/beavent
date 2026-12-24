@@ -2,6 +2,7 @@ package com.beavent.backend.admin;
 
 import static com.beavent.db.iam.Tables.USERS;
 import static com.beavent.db.iam.Tables.USER_STAFF_ROLES;
+import static com.beavent.db.platform.Tables.AUDIT_LOG;
 import static com.beavent.db.platform.Tables.FEATURE_FLAGS;
 import static com.beavent.db.platform.Tables.FILES;
 import static com.beavent.db.ref.Tables.CATEGORIES;
@@ -303,5 +304,48 @@ class AdminApiTests extends ApiTestSupport {
                         .status())
                 .isEqualTo(403);
         assertThat(call(get("/v1/admin/support-settings"), null, null).status()).isIn(401, 403);
+    }
+
+    @Test
+    void staffChangeWhatAnOrganizationDoesWithAFreshCodeAndAReason() throws Exception {
+        Org org = orgAwaitingVerification("Nu Events Studio");
+        String path = "/v1/admin/orgs/" + org.id() + "/capabilities";
+        Map<String, Object> body = Map.of("capabilities", List.of("EVENTS", "VENDOR"), "reason", "Owner asked by phone");
+
+        assertThat(call(put(path), body, staffToken("SUPPORT_AGENT", null)).status())
+                .as("support agents look, they do not change")
+                .isEqualTo(403);
+        Person ops = staff("OPS_ADMIN", null);
+        assertThat(call(put(path), body, ops.token()).text("code")).isEqualTo("STEP_UP_REQUIRED");
+        String fresh = stepUp(ops);
+        assertThat(call(put(path), Map.of("capabilities", List.of("EVENTS"), "reason", "no"), fresh)
+                        .status())
+                .isEqualTo(400);
+        assertThat(call(put(path), Map.of("capabilities", List.of(), "reason", "Nothing at all"), fresh)
+                        .status())
+                .isEqualTo(400);
+        assertThat(call(put("/v1/admin/orgs/" + UUID.randomUUID() + "/capabilities"), body, fresh)
+                        .status())
+                .isEqualTo(404);
+        assertThat(call(put(path), body, org.owner().token()).status()).as("not the owner").isIn(401, 403);
+
+        Call changed = call(put(path), body, fresh);
+        assertThat(changed.status()).as(changed.raw()).isEqualTo(200);
+        assertThat(changed.body().get("capabilities").toString()).isEqualTo("[\"EVENTS\",\"VENDOR\"]");
+        assertThat(call(get("/v1/orgs/" + org.id()), null, org.owner().token())
+                        .body()
+                        .get("capabilities")
+                        .toString())
+                .contains("EVENTS", "VENDOR")
+                .doesNotContain("APPOINTMENTS");
+        assertThat(call(get("/v1/admin/orgs/" + org.id()), null, fresh).body().toString())
+                .contains("organization.capabilities_changed");
+        assertThat(system.fetchCount(
+                        AUDIT_LOG,
+                        AUDIT_LOG.ACTION.eq("organization.capabilities_changed")
+                                .and(AUDIT_LOG.ORG_ID.eq(org.id()))
+                                .and(AUDIT_LOG.ACTOR_KIND.eq("PLATFORM_STAFF"))
+                                .and(AUDIT_LOG.REASON.eq("Owner asked by phone"))))
+                .isEqualTo(1);
     }
 }

@@ -486,4 +486,30 @@ export const adminConsoleEn = {
   "admin.auditLog.actionPlaceholder": "Action, e.g. verification_case.approve",
   "admin.auditLog.filter": "Filter",
   "admin.auditLog.none": "No entries.",
+  "admin.nav.prefunds": "Record a pre-funding",
+  "admin.prefund.title": "Record a pre-funding",
+  "admin.prefund.subtitle":
+    "An organizer that cancels an event pays the refunds in advance. When the money has reached Beavent, record it here so the refunds can be paid from it.",
+  "admin.prefund.stepUpWhat": "record a pre-funding",
+  "admin.prefund.noAccess":
+    "Recording a pre-funding is for finance. Ask someone who can approve refunds.",
+  "admin.prefund.searchPlaceholder": "Find the organization by name, address or id",
+  "admin.prefund.searchFirst": "Search for the organization that paid in advance.",
+  "admin.prefund.pick": "Choose",
+  "admin.prefund.change": "Choose another organization",
+  "admin.prefund.confirmFirst": "Confirm it is you with the code above, then enter the amount.",
+  "admin.prefund.reference": "Reference of the transfer",
+  "admin.prefund.referenceHint":
+    "The bank or mobile money reference. It is kept in the audit log, and repeating it records nothing more.",
+  "admin.prefund.record": "Record the pre-funding",
+  "admin.prefund.needRef": "Give the reference of the transfer.",
+  "admin.prefund.recorded": "Recorded: {amount}.",
+  "admin.org.cap.title": "What this organization does",
+  "admin.org.cap.hint":
+    "Appointments, events and event services are what people choose when they sign up. Change them if someone chose wrong or asks you to. The owner can also change them in their own settings.",
+  "admin.org.cap.legend": "Switched on for this organization",
+  "admin.org.cap.stepUpWhat": "change what this organization does",
+  "admin.org.cap.needOne": "Leave at least one part switched on.",
+  "admin.org.cap.needReason": "Say why, in a few words. It is kept in the audit log.",
+  "admin.org.cap.saved": "Saved.",
 } as const;

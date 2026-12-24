@@ -322,6 +322,12 @@ public final class AdminBodies {
             @Min(0) Long exposureCapMinor,
             @NotBlank @Size(min = 5, max = 500) String reason) {}
 
+    public record OrgCapabilitiesChange(
+            @NotNull @Size(min = 1, max = 30) List<@NotNull @Pattern(regexp = "[A-Z_]{3,40}") String> capabilities,
+            @NotBlank @Size(min = 5, max = 500) String reason) {}
+
+    public record OrgCapabilities(UUID orgId, List<String> capabilities) {}
+
     /** A transfer the seller made to the platform against what they owe, recorded by finance. */
     public record RecoveryTransfer(
             @NotBlank @Pattern(regexp = "[A-Z]{3}") String currency,

@@ -772,6 +772,8 @@ paths:
     $ref: ./admin/paths.yaml#/adminRecoveryTransfer
   /v1/admin/orgs/{orgId}/prefunds:
     $ref: ./admin/paths.yaml#/adminPrefund
+  /v1/admin/orgs/{orgId}/capabilities:
+    $ref: ./admin/paths.yaml#/adminOrgCapabilities
   /v1/admin/markets:
     $ref: ./admin/paths.yaml#/adminMarkets
   /v1/admin/markets/{marketId}/readiness:

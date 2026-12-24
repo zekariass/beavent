@@ -34,6 +34,12 @@ const sections: {
   { href: "/payouts", label: "admin.nav.payouts" },
   { href: "/refunds", label: "admin.nav.refunds" },
   { href: "/receivables", label: "admin.nav.receivables" },
+  {
+    href: "/prefunds",
+    label: "admin.nav.prefunds",
+    any: ["admin.payments.refund"],
+    child: true,
+  },
   { href: "/fee-policies", label: "admin.nav.feePolicies" },
   { href: "/reconciliation", label: "admin.nav.reconciliation" },
   { href: "/provider", label: "admin.nav.provider" },

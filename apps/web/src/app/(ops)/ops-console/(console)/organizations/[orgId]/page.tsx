@@ -3,7 +3,30 @@ import { Badge, Cell, Empty, PageTitle, Table } from "@/components/ops/ui";
 import { Stamp } from "@/components/ops/Stamp";
 import { codeText, stampText } from "@/lib/ops/format";
 import { adminT } from "@/lib/ops/language";
-import { staffApi, unwrap } from "@/lib/ops/session";
+import { hasStepUp, staffApi, unwrap } from "@/lib/ops/session";
+import { ConfirmPanel } from "@/components/ops/ConfirmPanel";
+import { CapabilityEditor } from "./CapabilityEditor";
+
+/** The parts of Beavent an organization can be switched onto: what people choose when they sign up first. */
+const CAPABILITIES = [
+  "APPOINTMENTS",
+  "EVENTS",
+  "VENDOR",
+  "CLASSES",
+  "RESERVED_SEATING",
+  "RETAIL",
+  "ONLINE_STORE",
+  "AT_HOME_SERVICES",
+  "GIFT_CARDS",
+  "MEMBERSHIPS",
+  "PACKAGES",
+  "LOYALTY",
+  "MARKETING",
+  "TEAM_PAY",
+  "AI_CONCIERGE",
+  "BOX_OFFICE",
+  "PUBLIC_API",
+];
 import { adminPath } from "@/lib/admin-path";
 
 export default async function OrganizationPage({
@@ -11,9 +34,14 @@ export default async function OrganizationPage({
 }: PageProps<"/ops-console/organizations/[orgId]">) {
   const { orgId } = await params;
   const { language, t } = await adminT();
-  const view = unwrap(
-    await (await staffApi()).GET("/v1/admin/orgs/{orgId}", { params: { path: { orgId } } }),
-  );
+  const api = await staffApi();
+  const [found, me, confirmed] = await Promise.all([
+    api.GET("/v1/admin/orgs/{orgId}", { params: { path: { orgId } } }),
+    api.GET("/v1/admin/me"),
+    hasStepUp(),
+  ]);
+  const view = unwrap(found);
+  const canManage = unwrap(me).permissions.includes("admin.orgs.manage");
   const o = view.organization;
   return (
     <>
@@ -43,6 +71,24 @@ export default async function OrganizationPage({
           </div>
         ))}
       </dl>
+      {canManage && (
+        <section className="mb-8">
+          <h2 className="bv-type-title2 mb-3">{t("admin.org.cap.title")}</h2>
+          <p className="bv-type-body mb-4 max-w-3xl text-fg-muted">{t("admin.org.cap.hint")}</p>
+          {confirmed ? (
+            <CapabilityEditor
+              orgId={orgId}
+              current={view.capabilities}
+              codes={[
+                ...CAPABILITIES,
+                ...view.capabilities.filter((c) => !CAPABILITIES.includes(c)),
+              ]}
+            />
+          ) : (
+            <ConfirmPanel what={t("admin.org.cap.stepUpWhat")} />
+          )}
+        </section>
+      )}
       <h2 className="bv-type-title2 mb-3">{t("admin.org.legalEntities")}</h2>
       {view.legalEntities.length === 0 ? (
         <Empty>{t("admin.org.noneYet")}</Empty>
