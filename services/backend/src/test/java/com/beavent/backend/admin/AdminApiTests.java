@@ -310,7 +310,8 @@ class AdminApiTests extends ApiTestSupport {
     void staffChangeWhatAnOrganizationDoesWithAFreshCodeAndAReason() throws Exception {
         Org org = orgAwaitingVerification("Nu Events Studio");
         String path = "/v1/admin/orgs/" + org.id() + "/capabilities";
-        Map<String, Object> body = Map.of("capabilities", List.of("EVENTS", "VENDOR"), "reason", "Owner asked by phone");
+        Map<String, Object> body =
+                Map.of("capabilities", List.of("EVENTS", "VENDOR"), "reason", "Owner asked by phone");
 
         assertThat(call(put(path), body, staffToken("SUPPORT_AGENT", null)).status())
                 .as("support agents look, they do not change")
@@ -327,7 +328,9 @@ class AdminApiTests extends ApiTestSupport {
         assertThat(call(put("/v1/admin/orgs/" + UUID.randomUUID() + "/capabilities"), body, fresh)
                         .status())
                 .isEqualTo(404);
-        assertThat(call(put(path), body, org.owner().token()).status()).as("not the owner").isIn(401, 403);
+        assertThat(call(put(path), body, org.owner().token()).status())
+                .as("not the owner")
+                .isIn(401, 403);
 
         Call changed = call(put(path), body, fresh);
         assertThat(changed.status()).as(changed.raw()).isEqualTo(200);
@@ -342,7 +345,9 @@ class AdminApiTests extends ApiTestSupport {
                 .contains("organization.capabilities_changed");
         assertThat(system.fetchCount(
                         AUDIT_LOG,
-                        AUDIT_LOG.ACTION.eq("organization.capabilities_changed")
+                        AUDIT_LOG
+                                .ACTION
+                                .eq("organization.capabilities_changed")
                                 .and(AUDIT_LOG.ORG_ID.eq(org.id()))
                                 .and(AUDIT_LOG.ACTOR_KIND.eq("PLATFORM_STAFF"))
                                 .and(AUDIT_LOG.REASON.eq("Owner asked by phone"))))
