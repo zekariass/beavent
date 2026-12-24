@@ -1,5 +1,6 @@
 "use server";
 
+import { createTranslator, isLanguage, parsePhone } from "@beavent/i18n";
 import { redirect } from "next/navigation";
 import { problemText, publicApi, storeTokens } from "@/lib/business/session";
 
@@ -8,12 +9,6 @@ export interface SignInState {
   destination?: string;
   challengeId?: string;
   error?: string;
-}
-
-function normalizePhone(raw: string): string {
-  const digits = raw.replace(/[^\d+]/g, "");
-  if (/^0[79]\d{8}$/.test(digits)) return `+251${digits.slice(1)}`;
-  return digits.startsWith("+") ? digits : `+${digits}`;
 }
 
 export async function signInStep(
@@ -25,7 +20,12 @@ export async function signInStep(
   if (state.step === "identify") {
     const input = String(form.get("destination") ?? "").trim();
     const byEmail = input.includes("@");
-    const destination = byEmail ? input.toLowerCase() : normalizePhone(input);
+    const phone = byEmail ? null : parsePhone(input);
+    if (phone && !phone.ok) {
+      const t = createTranslator(isLanguage(language) ? language : "en");
+      return { step: "identify", error: t("phone.invalid") };
+    }
+    const destination = phone?.ok ? phone.e164 : input.toLowerCase();
     const { data, error } = await api.POST("/v1/auth/otp/request", {
       body: byEmail
         ? {

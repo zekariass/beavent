@@ -120,6 +120,7 @@ export async function seedVendor(
         countryCode: "ET",
         adminAreaId: regions.items[0].id,
         landmark: "Near Bole Medhanialem, behind the Skylight Hotel",
+        geo: { latitude: 8.997, longitude: 38.7878 },
       },
       hours: [1, 2, 3, 4, 5, 6].map((isoWeekday) => ({
         isoWeekday,

@@ -9,7 +9,7 @@ import {
   useApp,
   useToast,
 } from "@beavent/native";
-import { localized } from "@beavent/i18n";
+import { localized, parsePhone } from "@beavent/i18n";
 import { radius, space } from "@beavent/ui";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
@@ -17,7 +17,7 @@ import { View } from "react-native";
 
 import { eventWhen } from "@/wallet/format.ts";
 import { usePass } from "@/wallet/use-pass.ts";
-import { normalizePhone, refusalOf, type Way } from "@/wallet/give.ts";
+import { refusalOf, type Way } from "@/wallet/give.ts";
 
 /**
  * Give a ticket to someone else (E-13): a phone number or an email address, then one message with a link the other person
@@ -41,7 +41,12 @@ export default function GiveTicketScreen() {
     setError(null);
     setOffline(false);
     try {
-      const to = way === "phone" ? { phone: normalizePhone(value) } : { email: value.trim() };
+      const phone = way === "phone" ? parsePhone(value) : null;
+      if (phone && !phone.ok) {
+        setError(t("events.transfer.error.phone"));
+        return;
+      }
+      const to = phone?.ok ? { phone: phone.e164 } : { email: value.trim() };
       const { data, error: problem } = await api.POST("/v1/me/tickets/{ticketId}/transfers", {
         params: { path: { ticketId: id } },
         body: { ...to, language: language === "am" ? "am" : "en" },

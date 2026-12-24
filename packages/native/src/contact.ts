@@ -1,13 +1,3 @@
-/** A typed phone number as E.164: Ethiopian local numbers (09… or 07…) become +251…; anything else keeps its country code. */
-export function normalizePhone(raw: string): string {
-  const digits = raw.replace(/[^\d+]/g, "");
-  if (/^0[79]\d{8}$/.test(digits)) return `+251${digits.slice(1)}`;
-  return digits.startsWith("+") ? digits : `+${digits}`;
-}
-
-/** True for an E.164 number (the shape the API accepts). */
-export const isPhone = (e164: string): boolean => /^\+[1-9][0-9]{6,14}$/.test(e164);
-
 export type EmailCheck = "ok" | "invalid" | "plus";
 
 /**

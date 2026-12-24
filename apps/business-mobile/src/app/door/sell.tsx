@@ -13,6 +13,7 @@ import {
   useApp,
   ActionBar,
 } from "@beavent/native";
+import { parsePhone } from "@beavent/i18n";
 import { space } from "@beavent/ui";
 import { price } from "@beavent/venue";
 import { Stack, useLocalSearchParams } from "expo-router";
@@ -31,7 +32,6 @@ import {
 import { ConnectionLine } from "@/components/door/status";
 import { useDoor } from "@/door/provider";
 import { parseBirr } from "@/lib/money";
-import { toE164 } from "@/lib/phone";
 
 type Box =
   | { kind: "loading" }
@@ -141,7 +141,17 @@ export default function SellScreen() {
   const short = total > 0 && handed < total;
   const drawerOpen = menu?.drawer?.status === "OPEN";
   const needsDrawer = total > 0 && !drawerOpen;
-  const ready = items.length > 0 && quote !== null && quote !== "error" && !short && !needsDrawer;
+  // A phone number is optional; one that is typed must be a real number (shown under the field, no sale until fixed).
+  const typedPhone = phone.trim() ? parsePhone(phone) : null;
+  const buyerPhone = typedPhone?.ok ? typedPhone.e164 : undefined;
+  const phoneError = typedPhone && !typedPhone.ok ? t("phone.invalid") : null;
+  const ready =
+    items.length > 0 &&
+    quote !== null &&
+    quote !== "error" &&
+    !short &&
+    !needsDrawer &&
+    !phoneError;
 
   const setQuantity = useCallback((id: string, quantity: number) => {
     setQuantities((q) => ({ ...q, [id]: Math.max(0, quantity) }));
@@ -173,7 +183,7 @@ export default function SellScreen() {
       items,
       ...(total > 0 && cash.trim() ? { cashTenderedMinor: handed } : {}),
       ...(name.trim() ? { buyerName: name.trim() } : {}),
-      ...(toE164(phone) ? { buyerPhone: toE164(phone)! } : {}),
+      ...(buyerPhone ? { buyerPhone } : {}),
       language: language === "am" ? ("am" as const) : ("en" as const),
     };
     // The same sale keeps its key, so a retry after a lost answer returns the sale instead of making another.
@@ -247,7 +257,7 @@ export default function SellScreen() {
     return (
       <Screen edges={[]}>
         {title}
-        <SoldView sold={sold} phone={toE164(phone) ?? ""} onAnother={another} />
+        <SoldView sold={sold} phone={buyerPhone ?? ""} onAnother={another} />
       </Screen>
     );
   if (box.kind === "loading" || !menu)
@@ -307,6 +317,7 @@ export default function SellScreen() {
               <TextField
                 label={t("door.sell.phone")}
                 helper={t("door.sell.phoneHelp")}
+                error={phoneError}
                 prefix="+251"
                 value={phone}
                 onChangeText={setPhone}

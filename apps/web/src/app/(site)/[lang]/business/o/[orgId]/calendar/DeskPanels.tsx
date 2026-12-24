@@ -8,7 +8,7 @@ import {
   formatStandardTime,
   zoned,
 } from "@beavent/calendar";
-import { createTranslator, formatDuration, type Language } from "@beavent/i18n";
+import { createTranslator, formatDuration, parsePhone, type Language } from "@beavent/i18n";
 import { calendarLanguage, localDateOf, localToInstant, price } from "@beavent/venue";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -146,8 +146,18 @@ export function NewPanel({
 
   const book = (anyway: boolean) =>
     run(async () => {
-      const e164 = (raw: string) =>
-        raw.trim() ? raw.replace(/[^\d+]/g, "").replace(/^0(?=[79]\d{8}$)/, "+251") : undefined;
+      // A phone number is optional; one that is typed must be a real number, and is never cleaned up silently.
+      const typedPhones = [customerId ? "" : phone, ...guests.map((g) => g.phone)].map((raw) =>
+        raw.trim() ? parsePhone(raw) : null,
+      );
+      if (typedPhones.some((p) => p && !p.ok)) {
+        setError(t("phone.invalid"));
+        return;
+      }
+      const e164 = (raw: string) => {
+        const typed = raw.trim() ? parsePhone(raw) : null;
+        return typed?.ok ? typed.e164 : undefined;
+      };
       const phoneE164 = e164(phone);
       const r = await bookAtDesk(language, orgId, {
         locationId,

@@ -199,6 +199,7 @@ test("business app schedule and preferences", async ({ page }) => {
         countryCode: "ET",
         adminAreaId: regions.items[0].id,
         landmark: "Near the stadium",
+        geo: { latitude: 9.0108, longitude: 38.7598 },
       },
     },
     token,

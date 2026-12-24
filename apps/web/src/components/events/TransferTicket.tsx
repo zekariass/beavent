@@ -105,6 +105,7 @@ export function TransferTicket({
   const refusal = (code: string | undefined, status?: string): string => {
     if (code === "RATE_LIMITED") return t("events.transfer.error.rate");
     if (code === "CONFLICT") return t("events.transfer.error.pending");
+    if (code === "PHONE_INVALID") return t("phone.invalid");
     if (code === "VALIDATION_FAILED")
       return t(way === "phone" ? "events.transfer.error.phone" : "events.transfer.error.email");
     if (code === "CONSTRAINT_VIOLATION" && status) return status;

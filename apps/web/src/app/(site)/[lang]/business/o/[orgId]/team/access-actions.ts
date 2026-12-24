@@ -1,5 +1,6 @@
 "use server";
 
+import { parsePhone } from "@beavent/i18n";
 import { revalidatePath } from "next/cache";
 import type { GuardedState } from "@/components/business/GuardedDialog";
 import { routeLanguage, translator } from "@/lib/i18n";
@@ -15,9 +16,8 @@ const page = (language: string, orgId: string) => `/${language}/business/o/${org
 /** A phone number as the API wants it (+251…), or an email address; null when it is neither. */
 function contactOf(raw: string): { phone: string } | { email: string } | null {
   if (raw.includes("@")) return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw) ? { email: raw } : null;
-  const digits = raw.replace(/[^\d+]/g, "");
-  if (/^0[79]\d{8}$/.test(digits)) return { phone: `+251${digits.slice(1)}` };
-  return /^\+\d{8,15}$/.test(digits) ? { phone: digits } : null;
+  const phone = parsePhone(raw);
+  return phone.ok ? { phone: phone.e164 } : null;
 }
 
 /** Sends an invitation to a phone number or an email address, for a role (and, when given, some locations). */

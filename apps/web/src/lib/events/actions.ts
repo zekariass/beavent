@@ -3,13 +3,8 @@
 import type { Schemas } from "@beavent/api-client";
 import { revalidatePath } from "next/cache";
 import type { Result } from "@/lib/customer/actions";
-import {
-  customerApi,
-  normalizePhone,
-  problemCode,
-  problemText,
-  publicApi,
-} from "@/lib/customer/session";
+import { customerApi, problemCode, problemText, publicApi } from "@/lib/customer/session";
+import { phoneFrom } from "@/lib/phone";
 import { forgetGuestKeys, guestKeyOf, guestOrderIds, rememberGuestKey } from "@/lib/events/orders";
 
 export type EventQuote = Schemas["EventQuote"];
@@ -106,7 +101,9 @@ export async function sendGuestCode(
   language: string,
   rawPhone: string,
 ): Promise<Result<{ challengeId: string; phone: string }>> {
-  const phone = normalizePhone(rawPhone);
+  const typed = phoneFrom(language, rawPhone);
+  if (!typed.ok) return typed;
+  const phone = typed.phone;
   const { data, error } = await publicApi(language).POST("/v1/auth/otp/request", {
     body: {
       phone,
@@ -262,7 +259,9 @@ export async function sendClaimCode(
 ): Promise<Result<{ challengeId: string; phone: string }>> {
   const api = await customerApi(language);
   if (!api) return { ok: false, code: "UNAUTHENTICATED", message: "" };
-  const phone = normalizePhone(rawPhone);
+  const typed = phoneFrom(language, rawPhone);
+  if (!typed.ok) return typed;
+  const phone = typed.phone;
   const { data, error } = await api.POST("/v1/auth/otp/request", {
     body: {
       phone,
