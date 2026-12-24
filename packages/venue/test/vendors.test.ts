@@ -17,6 +17,8 @@ import {
   cancellationSentence,
   groupQuotes,
   isFreeCancelOpen,
+  isUpcomingBooking,
+  latestEventDay,
   monthGrid,
   packageGuestsText,
   quoteLines,
@@ -24,12 +26,19 @@ import {
   requestBody,
   stillToPayMinor,
   type AskForm,
+  askPath,
+  eventServicesPath,
+  quoteRequestsPath,
+  vendorBookingPath,
+  vendorIdOf,
+  vendorPath,
+  vendorSegment,
   type Quote,
   type QuoteRequest,
   type QuoteRequestVendor,
   type VendorBooking,
   type VendorPackage,
-} from "../src/vendors/model.ts";
+} from "../src/vendors.ts";
 
 // Amounts keep a no-break space after "Br" on screen; the tests compare them with an ordinary one.
 const plain = (text: string) => text.replace(/\u00a0/g, " ");
@@ -367,6 +376,16 @@ describe("the request form", () => {
       guests: "eventServices.ask.error.guests",
     });
   });
+  test("a day more than two years ahead is refused when the form is given a last day", () => {
+    assert.equal(latestEventDay("2026-12-23"), "2028-12-23");
+    assert.equal(latestEventDay("2028-02-29"), "2030-02-28");
+    assert.deepEqual(askErrors({ ...form, eventOn: "2028-12-23" }, "2026-12-23", "2028-12-23"), {});
+    assert.deepEqual(askErrors({ ...form, eventOn: "2028-12-24" }, "2026-12-23", "2028-12-23"), {
+      eventOn: "vendorsWeb.ask.error.dateFar",
+    });
+    // Without a last day (the app) any later day is allowed.
+    assert.deepEqual(askErrors({ ...form, eventOn: "2031-01-01" }, "2026-12-23"), {});
+  });
   test("the budget is whole birr or birr and cents, in minor units; empty is no budget", () => {
     assert.equal(budgetMinor("100,000"), 10000000);
     assert.equal(budgetMinor("1250.5"), 125050);
@@ -432,5 +451,46 @@ describe("packages and the calendar of the date picker", () => {
     assert.deepEqual(addMonths(2026, 12, 1), { year: 2027, month: 1 });
     assert.deepEqual(addMonths(2027, 1, -1), { year: 2026, month: 12 });
     assert.deepEqual(addMonths(2027, 6, 0), { year: 2027, month: 6 });
+  });
+});
+
+describe("web addresses", () => {
+  const id = "0b7c1f4e-5d2a-4c61-9a3e-1f2b3c4d5e6f";
+  test("a vendor's address carries its id after its name, and the id can be read back", () => {
+    assert.equal(vendorSegment({ slug: "Lalibela Catering", id }), `lalibela-catering-${id}`);
+    assert.equal(vendorIdOf(`lalibela-catering-${id}`), id);
+    assert.equal(vendorIdOf(id.toUpperCase()), id);
+    assert.equal(vendorIdOf("lalibela-catering"), null);
+    assert.equal(vendorSegment({ slug: "", id }), `vendor-${id}`);
+  });
+  test("the pages of event services", () => {
+    assert.equal(eventServicesPath("en"), "/en/event-services");
+    assert.equal(eventServicesPath("am", "PHOTO_VIDEO"), "/am/event-services/photo-video");
+    assert.equal(
+      vendorPath("en", "CATERING", { slug: "lalibela", id }),
+      `/en/event-services/catering/lalibela-${id}`,
+    );
+    assert.equal(
+      askPath("en", "CATERING", { slug: "lalibela", id }, { date: "2027-01-16", guests: 150 }),
+      `/en/event-services/catering/lalibela-${id}/ask?date=2027-01-16&guests=150`,
+    );
+    assert.equal(quoteRequestsPath("en", id), `/en/account/quote-requests/${id}`);
+    assert.equal(
+      vendorBookingPath("am", id, "payment"),
+      `/am/account/vendor-bookings/${id}/payment`,
+    );
+  });
+  test("a booking is upcoming while it is being paid or confirmed and the day is not over", () => {
+    const booking = {
+      status: "CONFIRMED" as const,
+      eventOn: "2027-01-16",
+      timezone: "Africa/Addis_Ababa",
+    };
+    const before = Date.parse("2027-01-16T10:00:00Z");
+    const after = Date.parse("2027-01-16T21:30:00Z");
+    assert.equal(isUpcomingBooking(booking, before), true);
+    assert.equal(isUpcomingBooking(booking, after), false);
+    assert.equal(isUpcomingBooking({ ...booking, status: "CANCELLED" }, before), false);
+    assert.equal(isUpcomingBooking({ ...booking, status: "HELD" }, before), true);
   });
 });

@@ -5,6 +5,7 @@ import { Icon } from "@/components/Icon";
 import { Wordmark } from "@/components/Wordmark";
 import { translator } from "@/lib/i18n";
 import { searchHref } from "@/lib/search-filters";
+import { eventServicesPath } from "@beavent/venue/vendors";
 
 /**
  * Header of the public site (W-PU header): wordmark, the places you can go, the other language, your account and
@@ -17,6 +18,7 @@ export function SiteHeader({ language, path }: { language: Language; path: strin
   const nav = [
     { href: searchHref(language, {}), label: t("nav.beauty") },
     { href: searchHref(language, { scope: "events" }), label: t("nav.events") },
+    { href: eventServicesPath(language), label: t("eventServices.entry.title") },
     { href: `/${language}/business`, label: t("nav.forBusinesses") },
   ];
   return (

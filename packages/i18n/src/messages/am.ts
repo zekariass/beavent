@@ -9,6 +9,7 @@ import { consoleGapsAm } from "./console-gaps.am.ts";
 import { adminConsoleAm } from "./admin-console.am.ts";
 import { consoleCatalogueAm } from "./console-catalogue.am.ts";
 import { vendorsConsumerAm } from "./vendors-consumer.am.ts";
+import { vendorsWebAm } from "./vendors-web.am.ts";
 import { privacyAm } from "./privacy.am.ts";
 import { webPublicAm } from "./web-public.am.ts";
 
@@ -3760,6 +3761,7 @@ export const am: Catalogue = {
   ...vendorsConsoleAm,
   ...consoleAccessAm,
   ...vendorsConsumerAm,
+  ...vendorsWebAm,
   ...sitePagesAm,
   ...privacyAm,
   ...teamInvitationsAm,

@@ -1,14 +1,17 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { slugOf } from "@beavent/venue";
+import { vendorSegment } from "@beavent/venue/vendors";
 import { loadAllCategories, loadCity, loadPlaces } from "@/lib/discovery";
 import { SITE_LANGUAGES } from "@/lib/site-languages";
+import { loadVendorCategories, loadVendors } from "@/lib/vendors/data";
 import { siteUrl } from "@/lib/site-url";
 
 /** Pages every visitor can open, without the language prefix. */
 const STATIC_PAGES = [
   "",
   "/search",
+  "/event-services",
   "/about",
   "/pricing",
   "/help",
@@ -44,10 +47,11 @@ async function listings(scope: "events" | undefined): Promise<{ path: string; at
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   const origin = await siteUrl();
-  const [places, events, landing] = await Promise.all([
+  const [places, events, landing, services] = await Promise.all([
     listings(undefined),
     listings("events"),
     landingPaths(),
+    eventServicePaths(),
   ]);
   const businesses = [...new Set(places.map((p) => p.path.split("/")[1]).filter(Boolean))];
 
@@ -73,6 +77,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...businesses.flatMap((b) => entry(`/b/${b}`, "weekly", 0.7)),
     ...places.flatMap((p) => entry(`/b${p.path}`, "weekly", 0.8)),
     ...events.flatMap((e) => entry(`/e${e.path}`, "daily", 0.8)),
+    ...services.categories.flatMap((p) => entry(p, "daily", 0.8)),
+    ...services.vendors.flatMap((p) => entry(p, "weekly", 0.7)),
   ];
 }
 
@@ -94,4 +100,30 @@ async function landingPaths(): Promise<string[]> {
   } catch {
     return [];
   }
+}
+
+/** The event-service categories that have vendors, and every listed vendor under each category it offers. */
+async function eventServicePaths(): Promise<{ categories: string[]; vendors: string[] }> {
+  const out = { categories: [] as string[], vendors: [] as string[] };
+  try {
+    const categories = await loadVendorCategories("en");
+    for (const category of categories) {
+      const base = `/event-services/${slugOf(category.code)}`;
+      let cursor: string | undefined;
+      let any = false;
+      for (let page = 0; page < MAX_PAGES; page++) {
+        const result = await loadVendors("en", category.code, {}, [], { limit: 50, cursor });
+        for (const vendor of result.items) {
+          any = true;
+          out.vendors.push(`${base}/${vendorSegment(vendor)}`);
+        }
+        cursor = result.next;
+        if (!cursor) break;
+      }
+      if (any) out.categories.push(base);
+    }
+  } catch {
+    // Search engines get what we have; the next visit asks again.
+  }
+  return out;
 }
