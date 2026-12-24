@@ -1938,9 +1938,14 @@ class Bookings {
      * phone (now linked to their account), or a new one.
      */
     UUID customer(UUID orgId, People.Person person) {
+        // This business's record only: a person's own records at other businesses are visible to them (consumer self-access)
+        // and must not be mistaken for it.
         UUID existing = dsl.select(CUSTOMERS.ID)
                 .from(CUSTOMERS)
-                .where(CUSTOMERS.USER_ID.eq(person.userId()), CUSTOMERS.STATUS.eq("ACTIVE"))
+                .where(
+                        CUSTOMERS.ORG_ID.eq(orgId),
+                        CUSTOMERS.USER_ID.eq(person.userId()),
+                        CUSTOMERS.STATUS.eq("ACTIVE"))
                 .fetchOne(CUSTOMERS.ID);
         if (existing != null) {
             return notBlocked(existing);
@@ -1949,6 +1954,7 @@ class Bookings {
             UUID walkIn = dsl.select(CUSTOMERS.ID)
                     .from(CUSTOMERS)
                     .where(
+                            CUSTOMERS.ORG_ID.eq(orgId),
                             CUSTOMERS.PHONE_E164.eq(person.phone()),
                             CUSTOMERS.USER_ID.isNull(),
                             CUSTOMERS.STATUS.eq("ACTIVE"))
