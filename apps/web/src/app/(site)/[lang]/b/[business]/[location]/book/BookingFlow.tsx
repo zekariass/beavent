@@ -156,6 +156,8 @@ export function BookingFlow({
 
   // --- review ----------------------------------------------------------------------------------------------
   const [hold, setHold] = useState<Schemas["Hold"] | null>(null);
+  // Judged when the hold is taken (an event), not on every render: a time inside the window has no free cancellation.
+  const [freeCancellationOpen, setFreeCancellationOpen] = useState(true);
   const [now, setNow] = useState(() => Date.now());
   const [note, setNote] = useState("");
   // "Send me news and offers": optional, never pre-ticked, recorded only when ticked (plan 8.5).
@@ -198,6 +200,9 @@ export function BookingFlow({
       const r = await holdTime(venue.locationId, choices, chosen);
       if (r.ok) {
         setHold(r.hold);
+        setFreeCancellationOpen(
+          Date.parse(r.hold.booking.policy.freeCancellationUntil) > Date.now(),
+        );
         go("review");
       } else if (r.code === "SLOT_TAKEN") {
         setError(t("booking.time.taken"));
@@ -663,7 +668,7 @@ export function BookingFlow({
                 ) : null}
                 {hold.booking.policy.cancellationWindowMinutes > 0 ? (
                   <li>
-                    {Date.parse(hold.booking.policy.freeCancellationUntil) > Date.now()
+                    {freeCancellationOpen
                       ? t("booking.review.freeUntil", {
                           time: `${dateText(hold.booking.policy.freeCancellationUntil).primary}, ${
                             timeText(hold.booking.policy.freeCancellationUntil).primary
@@ -676,9 +681,7 @@ export function BookingFlow({
                 hold.booking.policy.lateCancelFeePercent ? (
                   <li>
                     {t(
-                      Date.parse(hold.booking.policy.freeCancellationUntil) > Date.now()
-                        ? "booking.review.lateFee"
-                        : "booking.review.lateFeeNow",
+                      freeCancellationOpen ? "booking.review.lateFee" : "booking.review.lateFeeNow",
                       { percent: hold.booking.policy.lateCancelFeePercent },
                     )}
                   </li>
