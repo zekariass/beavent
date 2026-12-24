@@ -43,8 +43,20 @@ export function randomId(): string {
  */
 export const newIdempotencyKey = (): string => randomId();
 
+/** True on a Node server (the web platform's server actions and pages), false in browsers and React Native. */
+const onNodeServer = (): boolean =>
+  Boolean((globalThis as { process?: { versions?: { node?: string } } }).process?.versions?.node);
+
 export function createApiClient(options: ApiClientOptions): ApiClient {
-  const client = createClient<paths>({ baseUrl: options.baseUrl, fetch: options.fetch });
+  const client = createClient<paths>({
+    baseUrl: options.baseUrl,
+    fetch: options.fetch,
+    // The API takes bearer tokens, never cookies. On a Node server, undici handles a `401` + `WWW-Authenticate` answer to
+    // a request that includes credentials by trying to send the body again, which Next.js's patched `fetch` made
+    // impossible: a wrong one-time code (a 401) then surfaced as "fetch failed" and the page crashed instead of
+    // reading the problem.
+    ...(onNodeServer() ? { credentials: "omit" as const } : {}),
+  });
   const headers: Middleware = {
     async onRequest({ request }) {
       const token = await options.getAccessToken?.();

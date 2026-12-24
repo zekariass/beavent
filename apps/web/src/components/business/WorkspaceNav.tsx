@@ -8,7 +8,10 @@ import type { ReactNode } from "react";
 export interface NavGroup {
   /** Group heading; the groups of one business are shown or hidden by what it does (its capabilities). */
   heading: string;
-  links: readonly (readonly [href: string, text: string])[];
+  /** A link (address, text); a third `true` marks the current page only when the address matches exactly (an overview). */
+  links: readonly (
+    readonly [href: string, text: string] | readonly [href: string, text: string, exact: true]
+  )[];
 }
 
 /**
@@ -25,8 +28,8 @@ export function WorkspaceNav({ groups, label }: { groups: readonly NavGroup[]; l
       {groups.map((group) => (
         <div key={group.heading} className="flex shrink-0 gap-1 lg:flex-col lg:gap-0.5">
           <p className="bv-type-caption hidden px-3 pb-1 text-fg-muted lg:block">{group.heading}</p>
-          {group.links.map(([href, text]) => {
-            const current = pathname === href || pathname.startsWith(`${href}/`);
+          {group.links.map(([href, text, exact]) => {
+            const current = pathname === href || (!exact && pathname.startsWith(`${href}/`));
             return (
               <Link
                 key={href}

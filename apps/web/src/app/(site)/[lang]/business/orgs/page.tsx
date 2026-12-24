@@ -3,7 +3,10 @@ import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
 import { Chevron, listClass, secondaryButtonLargeClass } from "@/components/business/ui";
 
-/** W-BC-02: choose a business. Organizer-only businesses open on their events, the rest on the service menu. */
+/**
+ * W-BC-02: choose a business. Organizer-only businesses open on their events, event-services businesses on their
+ * overview, the rest on the service menu.
+ */
 export default async function OrgsPage({ params }: PageProps<"/[lang]/business/orgs">) {
   const language = routeLanguage((await params).lang);
   const t = translator(language);
@@ -20,10 +23,16 @@ export default async function OrgsPage({ params }: PageProps<"/[lang]/business/o
               m.capabilities.includes("EVENTS") &&
               !m.capabilities.includes("APPOINTMENTS") &&
               !m.capabilities.includes("CLASSES");
+            const vendorOnly =
+              !organizerOnly &&
+              m.capabilities.includes("VENDOR") &&
+              !m.capabilities.includes("APPOINTMENTS") &&
+              !m.capabilities.includes("CLASSES");
+            const home = vendorOnly ? "vendors" : organizerOnly ? "events" : "services";
             return (
               <li key={m.orgId}>
                 <Link
-                  href={`/${language}/business/o/${m.orgId}/${organizerOnly ? "events" : "services"}`}
+                  href={`/${language}/business/o/${m.orgId}/${home}`}
                   className="flex min-h-18 items-center gap-4 px-1 py-3 hover:bg-surface"
                 >
                   <span

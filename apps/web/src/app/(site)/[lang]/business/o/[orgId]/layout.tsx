@@ -43,6 +43,36 @@ export default async function WorkspaceLayout({
   const hasEvents = unknown || caps.has("EVENTS");
   // No appointments: an organizer (events) or an event-services business; neither has a calendar, menu or till.
   const organizerOnly = !bookable;
+  // Event services (docs/11): its own group, for a business that offers them; the new requests are counted in the link.
+  const hasVendor = caps.has("VENDOR");
+  const newRequests = hasVendor
+    ? (
+        await (
+          await portalApi(language)
+        ).GET("/v1/orgs/{orgId}/quote-requests", {
+          params: { path: { orgId }, query: { state: "NEW", limit: 1 } },
+        })
+      ).data?.counts.new
+    : undefined;
+  const vendorGroup: NavGroup[] = hasVendor
+    ? [
+        {
+          heading: t("vendorConsole.title"),
+          links: [
+            [`${base}/vendors`, t("vendorsConsole.nav.overview"), true],
+            link(
+              "vendors/requests",
+              newRequests
+                ? `${t("vendorConsole.requests.title")} (${newRequests})`
+                : t("vendorConsole.requests.title"),
+            ),
+            link("vendors/bookings", t("vendorConsole.bookings.title")),
+            link("vendors/availability", t("vendorConsole.availability.title")),
+            link("vendors/profile", t("vendorConsole.profile.title")),
+          ],
+        },
+      ]
+    : [];
 
   const money = {
     heading: t("portal.nav.group.money"),
@@ -63,6 +93,7 @@ export default async function WorkspaceLayout({
               },
             ]
           : []),
+        ...vendorGroup,
         money,
         {
           heading: t("portal.nav.group.found"),
@@ -132,6 +163,7 @@ export default async function WorkspaceLayout({
               },
             ]
           : []),
+        ...vendorGroup,
         {
           heading: t("portal.nav.group.business"),
           links: [link("settings", t("portal.nav.settings"))],

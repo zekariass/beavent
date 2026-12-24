@@ -44,7 +44,7 @@ test("a business texts its followers and a follower stops the messages", async (
   await webSignIn(owner, `${WEB}/en/business/sign-in`, salon.phone, `0${salon.phone.slice(4)}`);
   await owner.goto(`${WEB}/en/business/o/${salon.orgId}/marketing/new`);
   await owner.getByLabel("Campaign name").fill("Half price braids");
-  await expect(owner.getByText("1 person would receive it.")).toBeVisible();
+  await expect(owner.getByText("Text message: 1 person would get it.")).toBeVisible();
   await owner.getByLabel("Message in English").fill("Hi {name}, braids are half price this week.");
   await expect(owner.getByText("1 text message")).toBeVisible();
   await owner.getByRole("button", { name: "Save draft" }).click();
@@ -62,7 +62,7 @@ test("a business texts its followers and a follower stops the messages", async (
   const reader = await (await browser.newContext({ locale: "en-US" })).newPage();
   await reader.goto(`${WEB}/l/${token}`);
   await reader.waitForURL(/\/b\/.*utm_source=sms/);
-  await expect(reader.getByRole("heading", { name: /Textme/ })).toBeVisible();
+  await expect(reader.getByRole("heading", { level: 1, name: /Textme/ })).toBeVisible();
 
   // The stop link names the business and stops only when asked.
   await reader.goto(`${WEB}/u/${token}`);
@@ -72,7 +72,7 @@ test("a business texts its followers and a follower stops the messages", async (
 
   // The business sees the click, and that nobody is left to reach.
   await owner.reload();
-  await expect(owner.getByText("Opened the link")).toBeVisible();
+  await expect(owner.getByText("Opened the link", { exact: true })).toBeVisible();
   await owner.goto(`${WEB}/en/business/o/${salon.orgId}/marketing/new`);
-  await expect(owner.getByText("0 people would receive it.")).toBeVisible();
+  await expect(owner.getByText("Text message: 0 people would get it.")).toBeVisible();
 });

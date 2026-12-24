@@ -89,10 +89,10 @@ test("a phone pairs, checks tickets in online, keeps working offline and syncs",
     .or(page.getByRole("link", { name: /Serial/ }))
     .first()
     .click();
-  await expect(visible(page.getByText("Admitted", { exact: true })).first()).toBeVisible({
+  await expect(visible(page.getByText("Admitted (offline)", { exact: true })).first()).toBeVisible({
     timeout: 30_000,
   });
-  await expect(visible(page.getByText(/Decided on this phone/)).first()).toBeVisible();
+  await expect(visible(page.getByText(/Checked against the saved list/)).first()).toBeVisible();
   await expect(visible(page.getByText(/Offline · 1 scan to send/)).first()).toBeVisible();
   expect(scanResults(second.id)).toEqual([]); // the server has not heard of it yet
   await page.waitForTimeout(2000);
@@ -128,7 +128,7 @@ test("a revoked phone goes back to pairing and keeps what it had not sent", asyn
     .or(page.getByRole("button", { name: /Serial/ }))
     .first()
     .click();
-  await expect(visible(page.getByText("Admitted", { exact: true })).first()).toBeVisible({
+  await expect(visible(page.getByText("Admitted (offline)", { exact: true })).first()).toBeVisible({
     timeout: 30_000,
   });
   const devices = await api(

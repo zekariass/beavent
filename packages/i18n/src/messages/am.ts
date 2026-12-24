@@ -2,6 +2,7 @@ import type { Catalogue } from "./en.ts";
 import { sitePagesAm } from "./site-pages.am.ts";
 import { teamInvitationsAm } from "./team-invitations.am.ts";
 import { vendorsBusinessAm } from "./vendors-business.am.ts";
+import { vendorsConsoleAm } from "./vendors-console.am.ts";
 import { consoleAccessAm } from "./console-access.am.ts";
 import { problemsAm } from "./problems.am.ts";
 import { businessAppGapsAm } from "./business-app-gaps.am.ts";
@@ -3759,6 +3760,7 @@ export const am: Catalogue = {
   "events.ticket.switchedOff": "ኮዱ በ{when} ተዘግቷል።",
   // vendors (business): the vendor side of the event-vendor marketplace in the business app.
   ...vendorsBusinessAm,
+  ...vendorsConsoleAm,
   ...consoleAccessAm,
   ...vendorsConsumerAm,
   ...vendorsWebAm,

@@ -10,7 +10,8 @@
     ".": "./src/index.ts",
     "./filters": "./src/filters.ts",
     "./vendors": "./src/vendors.ts",
-    "./vendors-api": "./src/vendors-api.ts"
+    "./vendors-api": "./src/vendors-api.ts",
+    "./vendors-console": "./src/vendors-console.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

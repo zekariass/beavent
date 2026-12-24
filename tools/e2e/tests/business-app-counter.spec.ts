@@ -80,8 +80,10 @@ test("the business app opens the drawer, checks a visit out, sells goods and clo
   await page.getByLabel("Cash received (birr)").filter({ visible: true }).fill("2500");
   await expect(seen("Change to give back: Br 270")).toBeVisible();
   await press(/Take Br 2,230 in cash/).click();
-  await expect(seen("Paid · Receipt R0000001")).toBeVisible();
-  await expect(seen("Give Br 270 change")).toBeVisible();
+  await expect(seen("Paid", true)).toBeVisible();
+  await expect(seen("Receipt R0000001")).toBeVisible();
+  await expect(seen("Give change", true)).toBeVisible();
+  await expect(seen("Br 270", true)).toBeVisible();
   await press("Receipt").click();
   await expect(seen("Receipt R0000001")).toBeVisible();
   await expect(seen("Shea butter")).toBeVisible();
@@ -94,7 +96,8 @@ test("the business app opens the drawer, checks a visit out, sells goods and clo
   await press("Continue to payment").click();
   await expect(press(/Take Br 500 in cash/)).toBeVisible();
   await press(/Take Br 500 in cash/).click();
-  await expect(seen("Paid · Receipt R0000002")).toBeVisible();
+  await expect(seen("Paid", true)).toBeVisible();
+  await expect(seen("Receipt R0000002")).toBeVisible();
 
   // The drawer: Br 500 + the visit's cash (Br 2,230 less nothing) + Br 500; counted level, closes with no difference.
   await page.goto(`${BUSINESS_APP}/cash`);

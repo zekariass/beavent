@@ -59,7 +59,7 @@ for (const scheme of SCHEMES) {
         ["/account", "account"],
       ] as const) {
         await page.goto(`${MOBILE}${route}`);
-        await page.waitForTimeout(800);
+        await settled(page);
         await shot(page, `mobile-${name}-${language}-${scheme}`);
       }
       for (const [route, name] of [
@@ -67,12 +67,21 @@ for (const scheme of SCHEMES) {
         ["/more", "more"],
       ] as const) {
         await page.goto(`${BUSINESS_APP}${route}`);
-        await page.waitForTimeout(800);
+        await settled(page);
         await shot(page, `business-app-${name}-${language}-${scheme}`);
       }
       await context.close();
     });
   }
+}
+
+/** An Expo web build bundles each route the first time it is opened: wait for the screen, not for a fixed time. */
+async function settled(page: Page) {
+  await expect(page.getByRole("heading").filter({ visible: true }).first()).toBeVisible({
+    timeout: 180_000,
+  });
+  await expect(page.getByText(/^Bundling/)).toHaveCount(0, { timeout: 180_000 });
+  await page.waitForTimeout(800);
 }
 
 test("business console, signed in", async ({ page }) => {
@@ -247,8 +256,11 @@ test("business app schedule and preferences", async ({ page }) => {
   // Preferences: Amharic + dark, chosen in More, survive a reload and apply to the schedule.
   await page.goto(`${BUSINESS_APP}/more`);
   await page.getByRole("radio", { name: "አማርኛ" }).click();
+  // The appearance has its own screen under More.
+  await page.getByRole("link", { name: "ገጽታ" }).click();
   await page.getByRole("radio", { name: "ጨለማ" }).click();
-  await page.reload();
+  await shot(page, "business-app-appearance-am-dark");
+  await page.goto(`${BUSINESS_APP}/more`);
   await page.waitForTimeout(800);
   await shot(page, "business-app-more-signed-in-am-dark");
   await page.goto(`${BUSINESS_APP}/schedule`);
@@ -356,7 +368,7 @@ test("bookings · list, detail, reschedule", async ({ browser }) => {
   await page.locator("fieldset button[aria-pressed]").first().click();
   await page.getByRole("button", { name: "Continue" }).first().click();
   const phone = newPhone();
-  await page.getByLabel("Phone number").fill(phone);
+  await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(phone);
   const seen = codeCount(phone);
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
@@ -455,7 +467,7 @@ test("consumer app · booking flow and bookings", async ({ browser }) => {
         page.getByText(text).filter({ visible: true }).first();
       await page.goto(`${MOBILE}/b/${salon.orgSlug}/${salon.locationSlug}/book`);
       const add = language === "am" ? "ጨምር ቦክስ ሹሩባ" : "Add Box braids";
-      await page.getByRole("button", { name: add }).click();
+      await page.getByRole("checkbox", { name: add }).click();
       await page.waitForTimeout(300);
       await shot(page, `mobile-book-services-${language}-${scheme}`);
       await page.getByRole("button", { name: language === "am" ? "ቀጥል" : "Continue" }).click();
@@ -522,6 +534,7 @@ test("business console · calendar and booking link", async ({ browser }) => {
 });
 
 test("business app · today, calendar, visit", async ({ browser }) => {
+  test.setTimeout(600_000); // two sign-ins 31 s apart, and the app bundles each route on first use
   const salon = await seedSalon("Abeba Beauty");
   const soon = (minutes: number) =>
     new Date(Math.ceil((Date.now() + minutes * 60_000) / 300_000) * 300_000).toISOString();
@@ -547,7 +560,10 @@ test("business app · today, calendar, visit", async ({ browser }) => {
       .getByRole("textbox")
       .last()
       .fill(await codeFor(salon.phone, seen));
-    await page.getByRole("button").filter({ visible: true }).last().click();
+    await page
+      .getByRole("button", { name: /^(Sign in|ግባ)$/ })
+      .filter({ visible: true })
+      .click();
     await page.getByText("Meron Tesfaye").filter({ visible: true }).first().waitFor();
     for (const scheme of SCHEMES) {
       await page.emulateMedia({ colorScheme: scheme });
@@ -688,7 +704,10 @@ test("business app · client", async ({ browser }) => {
       .getByRole("textbox")
       .last()
       .fill(await codeFor(salon.phone, seen));
-    await page.getByRole("button").filter({ visible: true }).last().click();
+    await page
+      .getByRole("button", { name: /^(Sign in|ግባ)$/ })
+      .filter({ visible: true })
+      .click();
     await page.getByText("Meron Tesfaye").filter({ visible: true }).first().waitFor();
     for (const scheme of SCHEMES) {
       await page.emulateMedia({ colorScheme: scheme });
@@ -863,7 +882,7 @@ test("forms and patch tests · console, web, consumer app, business app", async 
   const web = await browser.newContext({ timezoneId: "Africa/Addis_Ababa", viewport: DESKTOP });
   const wp = await web.newPage();
   await wp.goto(`${WEB}/en/account/bookings`);
-  await wp.getByLabel("Phone number").fill(booked.phone);
+  await wp.getByRole("textbox", { name: "Phone number", exact: true }).fill(booked.phone);
   seen = codeCount(booked.phone);
   await wp.getByRole("button", { name: "Send code" }).click();
   await wp.getByLabel(/Code sent to/).fill(await codeFor(booked.phone, seen));
@@ -950,11 +969,7 @@ test("forms · consumer app and business app", async ({ browser }) => {
     const ap = await app.newPage();
     await ap.waitForTimeout(31_000);
     await ap.goto(`${MOBILE}/bookings`);
-    await ap
-      .getByRole("button", { name: language === "am" ? "ይግቡ" : "Sign in" })
-      .filter({ visible: true })
-      .first()
-      .click();
+    // (The Bookings tab shows the sign-in form itself when signed out.)
     await ap.getByRole("textbox").filter({ visible: true }).first().fill(booked.phone);
     seen = codeCount(booked.phone);
     await ap
@@ -966,7 +981,10 @@ test("forms · consumer app and business app", async ({ browser }) => {
       .getByRole("textbox")
       .last()
       .fill(await codeFor(booked.phone, seen));
-    await ap.getByRole("button").filter({ visible: true }).last().click();
+    await ap
+      .getByRole("button", { name: /^(Sign in|ግባ)$/ })
+      .filter({ visible: true })
+      .click();
     await ap.waitForTimeout(1500);
     for (const scheme of SCHEMES) {
       await ap.emulateMedia({ colorScheme: scheme });
@@ -998,7 +1016,10 @@ test("forms · consumer app and business app", async ({ browser }) => {
       .getByRole("textbox")
       .last()
       .fill(await codeFor(salon.phone, seen));
-    await bp.getByRole("button").filter({ visible: true }).last().click();
+    await bp
+      .getByRole("button", { name: /^(Sign in|ግባ)$/ })
+      .filter({ visible: true })
+      .click();
     await bp.waitForTimeout(1500);
     for (const scheme of SCHEMES) {
       await bp.emulateMedia({ colorScheme: scheme });
@@ -1053,7 +1074,7 @@ test("waitlist · web, console, consumer app", async ({ browser }) => {
   const wp = await web.newPage();
   await wp.waitForTimeout(31_000);
   await wp.goto(`${WEB}/en/account/bookings`);
-  await wp.getByLabel("Phone number").fill(waiting.phone);
+  await wp.getByRole("textbox", { name: "Phone number", exact: true }).fill(waiting.phone);
   let seen = codeCount(waiting.phone);
   await wp.getByRole("button", { name: "Send code" }).click();
   await wp.getByLabel(/Code sent to/).fill(await codeFor(waiting.phone, seen));
@@ -1107,11 +1128,7 @@ test("waitlist · web, console, consumer app", async ({ browser }) => {
     const ap = await app.newPage();
     await ap.waitForTimeout(31_000);
     await ap.goto(`${MOBILE}/bookings`);
-    await ap
-      .getByRole("button", { name: language === "am" ? "ይግቡ" : "Sign in" })
-      .filter({ visible: true })
-      .first()
-      .click();
+    // (The Bookings tab shows the sign-in form itself when signed out.)
     await ap.getByRole("textbox").filter({ visible: true }).first().fill(waiting.phone);
     seen = codeCount(waiting.phone);
     await ap
@@ -1123,7 +1140,10 @@ test("waitlist · web, console, consumer app", async ({ browser }) => {
       .getByRole("textbox")
       .last()
       .fill(await codeFor(waiting.phone, seen));
-    await ap.getByRole("button").filter({ visible: true }).last().click();
+    await ap
+      .getByRole("button", { name: /^(Sign in|ግባ)$/ })
+      .filter({ visible: true })
+      .click();
     await ap.waitForTimeout(1500);
     for (const scheme of SCHEMES) {
       await ap.emulateMedia({ colorScheme: scheme });
@@ -1253,14 +1273,15 @@ test("deposits · review, payment pages, booking, console, apps", async ({ brows
   const salon = await seedSalon("Abeba Beauty", { deposit: true });
   const dayOffset = (n: number) =>
     new Date(Date.now() + (3 + n * 24) * 3600_000).toISOString().slice(0, 10);
-  const slot = (n: number) => firstFreeStart(salon, dayOffset(n), dayOffset(n));
+  // The salon works Monday to Friday: look over the next days for the first free time, not at one day.
+  const slot = (n: number) => firstFreeStart(salon, dayOffset(n), dayOffset(n + 4));
   const pending = await bookAsCustomer(salon, await slot(7), "Selam Bekele");
   const failed = await bookAsCustomer(salon, await slot(8), "Hiwot Alemu");
   const paid = await bookAsCustomer(salon, await slot(9), "Meron Tesfaye");
   // Left to run out: its payment time is cut short in the local database; the API's own sweep then expires it.
   const expired = await bookAsCustomer(salon, await slot(10), "Liya Tadesse");
   execSync(
-    `docker exec beavent-postgres-1 psql -U beavent -d beavent -c "update commerce.orders o set expires_at = now() - interval '1 minute' from scheduling.appointments a where a.order_id = o.id and a.id = '${expired.id}'"`,
+    `docker exec ${process.env.POSTGRES_CONTAINER ?? "beavent-postgres-1"} psql -U beavent -d ${process.env.POSTGRES_DB ?? "beavent"} -c "update commerce.orders o set expires_at = now() - interval '1 minute' from scheduling.appointments a where a.order_id = o.id and a.id = '${expired.id}'"`,
     { stdio: "ignore" },
   );
   const startPay = async (who: { id: string; token: string }) => {
@@ -1431,7 +1452,7 @@ test("deposits · review, payment pages, booking, console, apps", async ({ brows
     const ap = await app.newPage();
     await ap.goto(`${MOBILE}/b/${salon.orgSlug}/${salon.locationSlug}/book`);
     await ap
-      .getByRole("button", { name: language === "am" ? "ጨምር ቦክስ ሹሩባ" : "Add Box braids" })
+      .getByRole("checkbox", { name: language === "am" ? "ጨምር ቦክስ ሹሩባ" : "Add Box braids" })
       .click();
     const next = language === "am" ? "ቀጥል" : "Continue";
     await ap.getByRole("button", { name: next }).click();
@@ -1469,12 +1490,12 @@ test("deposits · the consumer app's unpaid booking and the business app's visit
     new Date(Date.now() + (3 + n * 24) * 3600_000).toISOString().slice(0, 10);
   const pending = await bookAsCustomer(
     salon,
-    await firstFreeStart(salon, dayOffset(7), dayOffset(7)),
+    await firstFreeStart(salon, dayOffset(7), dayOffset(11)),
     "Selam Bekele",
   );
   const paid = await bookAsCustomer(
     salon,
-    await firstFreeStart(salon, dayOffset(8), dayOffset(8)),
+    await firstFreeStart(salon, dayOffset(8), dayOffset(12)),
     "Meron Tesfaye",
   );
   const started = await api(
@@ -1507,11 +1528,7 @@ test("deposits · the consumer app's unpaid booking and the business app's visit
     const ap = await app.newPage();
     await ap.waitForTimeout(31_000); // the seed signed these phones in moments ago (codes are 30 s apart)
     await ap.goto(`${MOBILE}/bookings`);
-    await ap
-      .getByRole("button", { name: am ? "ይግቡ" : "Sign in" })
-      .filter({ visible: true })
-      .first()
-      .click();
+    // (The Bookings tab shows the sign-in form itself when signed out.)
     await ap.getByRole("textbox").filter({ visible: true }).first().fill(pending.phone);
     const seen = codeCount(pending.phone);
     await ap
@@ -1523,7 +1540,10 @@ test("deposits · the consumer app's unpaid booking and the business app's visit
       .getByRole("textbox")
       .last()
       .fill(await codeFor(pending.phone, seen));
-    await ap.getByRole("button").filter({ visible: true }).last().click();
+    await ap
+      .getByRole("button", { name: /^(Sign in|ግባ)$/ })
+      .filter({ visible: true })
+      .click();
     await ap.waitForTimeout(1500);
     for (const scheme of SCHEMES) {
       await ap.emulateMedia({ colorScheme: scheme });
@@ -1552,7 +1572,10 @@ test("deposits · the consumer app's unpaid booking and the business app's visit
       .getByRole("textbox")
       .last()
       .fill(await codeFor(salon.phone, sawOwner));
-    await bp.getByRole("button").filter({ visible: true }).last().click();
+    await bp
+      .getByRole("button", { name: /^(Sign in|ግባ)$/ })
+      .filter({ visible: true })
+      .click();
     await bp.waitForTimeout(2000);
     for (const scheme of SCHEMES) {
       await bp.emulateMedia({ colorScheme: scheme });
@@ -1603,11 +1626,11 @@ test("get paid · console page and the platform's review queue", async ({ browse
     stdio: "ignore",
     env: {
       ...process.env,
-      PGHOST: "localhost",
-      PGPORT: "5433",
-      PGUSER: "beavent",
-      PGDATABASE: "beavent",
-      PGPASSWORD: "beavent",
+      PGHOST: process.env.PGHOST ?? "localhost",
+      PGPORT: process.env.PGPORT ?? "5433",
+      PGUSER: process.env.PGUSER ?? "beavent",
+      PGDATABASE: process.env.POSTGRES_DB ?? process.env.PGDATABASE ?? "beavent",
+      PGPASSWORD: process.env.PGPASSWORD ?? "beavent",
     },
   });
 
@@ -1670,8 +1693,11 @@ test("get paid · console page and the platform's review queue", async ({ browse
   await admin.getByLabel(/Code sent to|Code/).fill(await codeFor(reviewerPhone, reviewCodes));
   await admin.getByRole("button", { name: "Confirm" }).click();
   // Earlier runs may have left waiting accounts: ours is the newest, at the end of the oldest-first queue.
-  const row = admin.getByRole("listitem").filter({ hasText: "Abeba Beauty" }).last();
-  await row.getByText("Review").click();
+  // Each waiting account has its own section under the table.
+  const row = admin
+    .locator("section")
+    .filter({ has: admin.getByRole("heading", { name: /Abeba Beauty/ }) })
+    .last();
   await row.getByLabel("Why do you need the full number?").fill("Check against the bank letter");
   await row.getByRole("button", { name: "Show the full number" }).click();
   await row.getByText("1000123456789").waitFor();
@@ -1735,8 +1761,10 @@ test("earnings · the business's page and the finance desk", async ({ browser })
   const admin = await staff.newPage();
   await webSignIn(admin, `${ADMIN}/sign-in`, reviewer, reviewer);
   await admin.goto(`${ADMIN}/payouts`);
-  const row = admin.getByRole("listitem").filter({ hasText: "Abeba Beauty" }).last();
-  await row.waitFor();
+  const payoutRow = admin.getByRole("row").filter({ hasText: "Abeba Beauty" }).last();
+  // The decision form sits in the table row under the payout.
+  const row = payoutRow.locator("xpath=following-sibling::tr[1]");
+  await payoutRow.waitFor();
   for (const scheme of SCHEMES) {
     await admin.emulateMedia({ colorScheme: scheme });
     await shot(admin, `earnings-admin-approval-${scheme}`);
@@ -1757,8 +1785,16 @@ test("earnings · the business's page and the finance desk", async ({ browser })
   await shot(admin, "earnings-admin-ready-light");
   await admin.getByRole("button", { name: "Download the bank batch" }).click();
   await admin.getByRole("link", { name: "In a bank batch" }).click();
-  const processing = admin.getByRole("listitem").filter({ hasText: "Abeba Beauty" }).last();
-  await processing.getByText("Record what happened").click();
+  await admin.waitForURL(/queue=PROCESSING/);
+  const processing = admin
+    .getByRole("row")
+    .filter({ hasText: "Abeba Beauty" })
+    .last()
+    .locator("xpath=following-sibling::tr[1]");
+  // The row is reused from the earlier tabs, so its details may still be open.
+  if (!(await processing.locator("details").evaluate((d) => (d as HTMLDetailsElement).open))) {
+    await processing.getByText("Record what happened").click();
+  }
   await processing.getByRole("radio", { name: "Paid" }).check();
   const reference = `CBE-${Date.now()}`;
   await processing.getByLabel("Bank reference (when paid)").fill(reference);
@@ -1799,7 +1835,7 @@ test("refunds · cancelling with a deposit, the refund's progress, the desk and 
     new Date(Date.now() + (3 + n * 24) * 3600_000).toISOString().slice(0, 10);
   const lateBooking = await bookAsCustomer(
     free.salon,
-    await firstFreeStart(free.salon, day(8), day(8)),
+    await firstFreeStart(free.salon, day(8), day(12)),
     "Selam Bekele",
   );
   const stub = process.env.ARIFPAY_STUB_URL ?? "http://localhost:8091";
@@ -1920,8 +1956,10 @@ test("refunds · cancelling with a deposit, the refund's progress, the desk and 
   const admin = await staff.newPage();
   await webSignIn(admin, `${ADMIN}/sign-in`, reviewer, reviewer);
   await admin.goto(`${ADMIN}/refunds`);
-  const row = admin.getByRole("listitem").filter({ hasText: free.booked.phone }).first();
-  await row.waitFor();
+  const refundRow = admin.getByRole("row").filter({ hasText: free.booked.phone }).first();
+  // The payment form sits in the table row under the refund.
+  const row = refundRow.locator("xpath=following-sibling::tr[1]");
+  await refundRow.waitFor();
   for (const scheme of SCHEMES) {
     await admin.emulateMedia({ colorScheme: scheme });
     await shot(admin, `refund-admin-queue-${scheme}`);
@@ -2053,8 +2091,8 @@ test("payment links · the customer's page and the desk's control", async ({ bro
 
   // 2. The desk: ask for a deposit, the link that was sent, and the balance button of a paid booking.
   const deskVisits = {
-    en: await phoneBook(10, "Meron Tesfaye"),
-    am: await phoneBook(11, "Meron Tesfaye"),
+    en: await phoneBook(10, "Mesfin Alemu"),
+    am: await phoneBook(11, "Mekdes Alemu"),
   };
   const owner = await browser.newContext({
     locale: "en-US",
@@ -2071,7 +2109,10 @@ test("payment links · the customer's page and the desk's control", async ({ bro
     await desk.goto(
       `${WEB}/${language}/business/o/${salon.orgId}/calendar?date=${localDay(deskVisits[language].start)}`,
     );
-    await desk.getByRole("button", { name: /Meron Tesfaye/ }).click();
+    // (Named differently from the paid booking below: they can fall on the same day.)
+    await desk
+      .getByRole("button", { name: language === "am" ? /Mekdes Alemu/ : /Mesfin Alemu/ })
+      .click();
     await shot(desk, `paylink-desk-ask-${language}-light-desktop`);
     await desk
       .getByRole("button", {
@@ -2769,14 +2810,14 @@ test("counter · a discount, a gift card, credit and cash together", async ({ br
   await page.getByLabel("Gift card code").fill("AAAA-AAAA-AAAA-AAAA");
   await page.getByRole("button", { name: "Add the card" }).click();
   await page.getByRole("button", { name: "Complete the visit" }).click();
-  await page.getByRole("alert").waitFor();
+  await page.getByRole("alert").filter({ hasText: /\S/ }).waitFor();
   await shot(page, "counter-split-failed-en-light-desktop");
   await page.reload();
   await page.getByLabel("Gift card code").fill(cardB);
   await page.getByRole("button", { name: "Add the card" }).click();
   await page.getByLabel("Cash received (birr)").fill("100");
   await page.getByRole("button", { name: "Complete the visit" }).click();
-  await page.getByRole("alert").waitFor(); // the card paid; the cash was not enough
+  await page.getByRole("alert").filter({ hasText: /\S/ }).waitFor(); // the card paid; the cash was not enough
   await page.reload();
   await shot(page, "counter-split-started-en-light-desktop");
 
@@ -3138,7 +3179,10 @@ test("business app · the counter: sales, drawer, checkout, selling goods, recei
       .getByRole("textbox")
       .last()
       .fill(await codeFor(salon.phone, seen));
-    await page.getByRole("button").filter({ visible: true }).last().click();
+    await page
+      .getByRole("button", { name: /^(Sign in|ግባ)$/ })
+      .filter({ visible: true })
+      .click();
     await page.getByText("Meron Tesfaye").filter({ visible: true }).first().waitFor();
 
     const look = async (name: string, path: string, prepare?: () => Promise<void>) => {
