@@ -13,6 +13,21 @@ Seats Comedy Show with three tickets), a customer and a staff member. It goes th
 | Customer                     | `+251911000201`                  | consumer app and web                                           |
 | Staff (SUPER_ADMIN)          | `+251911000301`                  | admin console at `/ops`                                        |
 
+## Photos
+
+Every business, event and the event vendor has pictures, so tiles show photos instead of letter fallbacks: a cover and a
+gallery for each business and for Lalibela Catering, a cover for each event (events take one cover; the API has no event
+gallery). The files are in [`photos/`](photos/) and are uploaded by the seed through the real files API (create upload,
+PUT to the pre-signed URL, complete, wait until processed), then attached through the organization cover, the gallery and
+the event cover endpoints (`../loadtest/lib/photos.mjs`, reusable by e2e and load tests). Every picture has alt text in
+English and Amharic (the business cover has none: the organization profile has no alt field; the venue page shows the
+gallery pictures' alt text). The seed needs the object storage of `docker compose` (`seaweedfs`, port 8333), and the
+pictures are attached before a business is listed, so the marketplace listing carries the cover.
+
+The photos are **demo only**: not for production, marketing or app-store material. Authors and licences (CC0, public
+domain, CC BY, CC BY-SA; the CC BY-SA ones are shared under the same licence) are in
+[`photos/CREDITS.md`](photos/CREDITS.md). Do not add a photo to the folder without adding its credit.
+
 Sign-in codes are not sent: the local API logs them. `grep "<phone>" api.log | tail -1`. Wait 30 seconds between code
 requests for one number.
 
@@ -57,5 +72,6 @@ Stop the processes you started (by process id, not by a broad `pkill`), then
 
 ## Status
 
-Assembled from the three pieces run by hand on 9 Dec 2026; **not re-run as one script**. The first event of a verified
+Re-run as one script on a fresh database on 24 Dec 2026 (with photos). A saved staff token in `tools/loadtest/.data/staff.json`
+belongs to one database: delete it when you recreate the database. Earlier it was assembled from three pieces run by hand. The first event of a verified
 organizer publishes without staff review (the helper tolerates the 409 on the approval call).
