@@ -24,4 +24,9 @@ export const consumerAppEn = {
 
   // Event page: the map card
   "event.map.open": "Open {name} in your maps app",
+
+  // Offline: the last loaded lists
+  "bookings.offline.cached":
+    "You're offline. These are your upcoming appointments as of {time}. Tickets still open here.",
+  "saved.lastUpdated": "Last updated {time}.",
 } as const;

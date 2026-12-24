@@ -26,6 +26,9 @@ import { QuotesScope } from "@/components/vendors/quotes-scope";
 import { isUpcoming, VendorBookingsSection } from "@/components/vendors/vendor-bookings-section";
 import { TicketsSection } from "@/components/wallet/tickets-section";
 import { useMenuNames } from "@/hooks/use-menu-names";
+import { KEEP } from "@/lib/offline-cache.ts";
+import { offlineCache } from "@/lib/offline.ts";
+import { momentText } from "@/wallet/format.ts";
 import { useMyQuotes, useMyVendorBookings } from "@/vendors/use-quotes";
 import { splitTickets } from "@/wallet/model.ts";
 import { useWallet } from "@/wallet/use-wallet.ts";
@@ -39,7 +42,7 @@ const UPCOMING = new Set(["REQUESTED", "PENDING_PAYMENT", "CONFIRMED", "ARRIVED"
  * Refreshes whenever the tab comes into view.
  */
 export default function BookingsScreen() {
-  const { t, signedIn, api, language } = useApp();
+  const { t, signedIn, api, language, display } = useApp();
   const router = useRouter();
   const [past, setPast] = useState(false);
   // Event services: what was booked, and the quotes still being decided (a second scope, V-05).
@@ -49,6 +52,11 @@ export default function BookingsScreen() {
   const [items, setItems] = useState<Schemas["MyAppointment"][] | null | "error">(null);
   // The appointments request got no answer at all (no connection), as opposed to the server refusing.
   const [unreachable, setUnreachable] = useState(false);
+  // The last upcoming appointments that were loaded, for a phone with no connection.
+  const [cached, setCached] = useState<{
+    items: Schemas["MyAppointment"][];
+    savedAt: number;
+  } | null>(null);
   const [waitlists, setWaitlists] = useState<Schemas["WaitlistEntry"][]>([]);
   // When the list was fetched: what counts as upcoming is decided then, not on every render.
   const [fetchedAt, setFetchedAt] = useState(0);
@@ -70,14 +78,28 @@ export default function BookingsScreen() {
         .GET("/v1/me/appointments")
         .then(({ data }) => {
           if (cancelled) return;
-          setFetchedAt(Date.now());
+          const now = Date.now();
+          setFetchedAt(now);
           setUnreachable(false);
           setItems(data?.items ?? "error");
+          if (data)
+            void offlineCache.write(
+              "appointments",
+              data.items
+                .filter((a) => UPCOMING.has(a.status) && new Date(a.end).getTime() > now)
+                .sort((a, b) => a.start.localeCompare(b.start))
+                .slice(0, KEEP),
+              now,
+            );
         })
         .catch(() => {
           if (cancelled) return;
+          setFetchedAt(Date.now());
           setUnreachable(true);
           setItems("error");
+          void offlineCache
+            .read<Schemas["MyAppointment"][]>("appointments")
+            .then((c) => !cancelled && c && setCached({ items: c.value, savedAt: c.savedAt }));
         });
       api
         .GET("/v1/me/waitlist")
@@ -89,7 +111,9 @@ export default function BookingsScreen() {
     }, [api, signedIn, refreshWallet, attempt]),
   );
 
-  const list = Array.isArray(items) ? items : [];
+  // With no connection the upcoming appointments of the last visit are shown, with a note saying so (past ones are not kept).
+  const offlineCopy = items === "error" && unreachable && cached && !past ? cached : null;
+  const list = Array.isArray(items) ? items : (offlineCopy?.items ?? []);
   const shown = list
     .filter((a) => (UPCOMING.has(a.status) && new Date(a.end).getTime() > fetchedAt) !== past)
     .sort((a, b) => (past ? b.start.localeCompare(a.start) : a.start.localeCompare(b.start)));
@@ -99,16 +123,17 @@ export default function BookingsScreen() {
     (b) => isUpcoming(b, vendorBookings!.at) !== past,
   );
   const names = useMenuNames(shown.flatMap((a) => (a.place ? [a.place] : [])));
-  const days = new Map<string, Schemas["MyAppointment"][]>();
+  // Each day with both calendars (DD7): the reader's first, the other under it.
+  const days = new Map<string, { secondary: string; items: Schemas["MyAppointment"][] }>();
   for (const a of shown) {
-    const key = formatDualDate(
+    const date = formatDualDate(
       a.start,
       defaultDisplayPreferences(calendarLanguage(language), a.timezone),
-      {
-        weekday: true,
-      },
-    ).primary;
-    days.set(key, [...(days.get(key) ?? []), a]);
+      { weekday: true },
+    );
+    const day = days.get(date.primary);
+    if (day) day.items.push(a);
+    else days.set(date.primary, { secondary: date.secondary, items: [a] });
   }
 
   return (
@@ -151,7 +176,8 @@ export default function BookingsScreen() {
               onPress={() => setPast(true)}
             />
           </View>
-          <TicketsSection wallet={wallet} past={past} />
+          {/* One "Try again" for the whole page: the appointments' one below also asks for the tickets again. */}
+          <TicketsSection wallet={wallet} past={past} retry={items !== "error"} />
           {vendorBookings ? (
             <VendorBookingsSection
               bookings={vendorBookings.items}
@@ -166,11 +192,16 @@ export default function BookingsScreen() {
                 tone={unreachable ? "warning" : "danger"}
                 icon={unreachable ? "wifiOff" : undefined}
               >
-                {unreachable ? t("bookings.offline") : t("error.generic")}
+                {offlineCopy
+                  ? t("bookings.offline.cached", { time: momentText(offlineCopy.savedAt, display) })
+                  : unreachable
+                    ? t("bookings.offline")
+                    : t("error.generic")}
               </Banner>
               <Button variant="secondary" label={t("action.retry")} onPress={reload} />
             </View>
-          ) : items === null ? (
+          ) : null}
+          {items === "error" && !offlineCopy ? null : items === null ? (
             <SkeletonRows />
           ) : shown.length === 0 ? (
             tickets > 0 || vendorShown.length > 0 || !wallet.settled ? null : (
@@ -196,10 +227,13 @@ export default function BookingsScreen() {
               </View>
             )
           ) : (
-            [...days.entries()].map(([day, group]) => (
+            [...days.entries()].map(([day, { secondary, items: group }]) => (
               <View key={day} style={{ gap: space[1] }}>
                 <Text role="title2" accessibilityRole="header">
                   {day}
+                </Text>
+                <Text role="caption" tone="muted">
+                  {secondary}
                 </Text>
                 <View style={{ marginHorizontal: -space[4] }}>
                   {group.map((a, k) => {

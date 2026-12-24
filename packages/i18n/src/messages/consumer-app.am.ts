@@ -19,4 +19,8 @@ export const consumerAppAm: Catalogue = {
   "giftcards.buy.opened.done": "ጨርሻለሁ",
 
   "event.map.open": "{name}ን በካርታ መተግበሪያዎ ውስጥ ክፈት",
+
+  "bookings.offline.cached":
+    "ከመስመር ውጭ ነዎት። እነዚህ እስከ {time} ድረስ የነበሩ መጪ ቀጠሮዎችዎ ናቸው። ትኬቶች አሁንም እዚህ ይከፈታሉ።",
+  "saved.lastUpdated": "የመጨረሻ ማሻሻያ፦ {time}።",
 };

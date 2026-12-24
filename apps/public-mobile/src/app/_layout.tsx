@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { AppState } from "react-native";
 
 import { listenForPushes, setBadge, syncPush } from "../lib/push";
+import { offlineCache } from "../lib/offline.ts";
 import { walletStore } from "../wallet/kv.ts";
 
 export default function RootLayout() {
@@ -69,7 +70,10 @@ function Shell() {
   }, [api, signedIn]);
   // Signing out (or a session that ended) empties the ticket wallet on this phone: the saved QR texts are credentials.
   useEffect(() => {
-    if (signedIn === false) void walletStore.clear().catch(() => undefined);
+    if (signedIn === false) {
+      void walletStore.clear().catch(() => undefined);
+      void offlineCache.clear();
+    }
   }, [signedIn]);
   if (!ready) return null;
   return (
