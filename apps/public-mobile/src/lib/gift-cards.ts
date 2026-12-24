@@ -26,13 +26,16 @@ export function purchaseBody(input: {
   };
 }
 
-/** What a refused purchase says: a wrong amount or number, a business that does not sell cards, or something else. */
-export function giftCardProblem(error: unknown): MessageKey {
+/**
+ * What a refused purchase says when the page has its own words: a wrong amount or number, a business that does not sell
+ * cards. `null` for anything else: the caller then uses `problemMessage` (the sentence of the problem's code).
+ */
+export function giftCardProblem(error: unknown): MessageKey | null {
   if (isProblem(error)) {
     if (error.code === "VALIDATION_FAILED" || error.status === 400) return "giftcards.buy.invalid";
     if (error.status === 409) return "giftcards.buy.unavailable";
   }
-  return "booking.error";
+  return null;
 }
 
 /** What a gift card or credit that did not work says: the card is never described (unknown, spent, expired or another business's read the same). */

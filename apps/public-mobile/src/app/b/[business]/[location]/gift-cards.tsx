@@ -1,5 +1,5 @@
 import type { Schemas } from "@beavent/api-client";
-import { parsePhone } from "@beavent/i18n";
+import { parsePhone, problemMessage } from "@beavent/i18n";
 import { minorFromInput } from "@beavent/money";
 import {
   ActionBar,
@@ -169,7 +169,10 @@ function GiftCardForm({
       if (data) {
         setPayUrl(data.payUrl);
         await Linking.openURL(data.payUrl).catch(() => undefined);
-      } else setError(t(giftCardProblem(problem)));
+      } else {
+        const own = giftCardProblem(problem);
+        setError(own ? t(own) : problemMessage(problem, t, { language }));
+      }
     } catch {
       setError(t("giftcards.buy.offline"));
     } finally {

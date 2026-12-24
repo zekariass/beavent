@@ -35,14 +35,14 @@ describe("buying a gift card", () => {
     assert.equal(body.message, "Happy birthday");
   });
 
-  test("a refusal reads as a wrong amount, a business that does not sell cards, or a general error", () => {
+  test("a refusal reads as a wrong amount, a business that does not sell cards, or the caller's general sentence", () => {
     assert.equal(
       giftCardProblem({ code: "VALIDATION_FAILED", status: 400 }),
       "giftcards.buy.invalid",
     );
     assert.equal(giftCardProblem({ code: "CONFLICT", status: 409 }), "giftcards.buy.unavailable");
-    assert.equal(giftCardProblem({ code: "X", status: 500 }), "booking.error");
-    assert.equal(giftCardProblem(undefined), "booking.error");
+    assert.equal(giftCardProblem({ code: "X", status: 500 }), null);
+    assert.equal(giftCardProblem(undefined), null);
   });
 });
 

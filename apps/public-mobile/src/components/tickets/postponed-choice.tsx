@@ -1,4 +1,5 @@
 import { isProblem } from "@beavent/api-client";
+import { problemMessage } from "@beavent/i18n";
 import { Banner, Button, Text, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { price } from "@beavent/venue";
@@ -42,11 +43,10 @@ export function PostponedChoice({
       } else
         setMessage({
           tone: "danger",
-          text: t(
+          text:
             isProblem(error) && error.status === 409
-              ? "tickets.state.postponed.closed"
-              : "events.order.error",
-          ),
+              ? t("tickets.state.postponed.closed")
+              : problemMessage(error, t, { language }),
         });
     } catch {
       setMessage({ tone: "danger", text: t("events.order.offline") });
