@@ -120,6 +120,12 @@ export default function AccountScreen() {
               chevron
               onPress={() => router.push("/security/devices")}
             />
+            <ListRow
+              title={t("yourData.row")}
+              subtitle={t("yourData.row.subtitle")}
+              chevron
+              onPress={() => router.push("/security/data")}
+            />
           </Group>
         </Section>
       )}
