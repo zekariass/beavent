@@ -248,12 +248,24 @@ const PERIODS: Record<CalendarLanguage, Record<DayPeriod, string>> = {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** "1:30 ጠዋት" (Amharic puts the period first: "ጠዋት 1:30"), "1:30 in the morning". */
-export function formatEthiopianTime(time: EthiopianTime, language: CalendarLanguage): string {
+/** The part-of-day word without "in the" / "at", for a small button where the long form wraps ("3:00 morning"). */
+const SHORT_PERIODS: Record<CalendarLanguage, Record<DayPeriod, string>> = {
+  ...PERIODS,
+  en: { MORNING: "morning", AFTERNOON: "afternoon", EVENING: "evening", NIGHT: "night" },
+};
+
+/**
+ * "1:30 ጠዋት" (Amharic puts the period first: "ጠዋት 1:30"), "1:30 in the morning". `short` drops the English "in the" and "at"
+ * ("1:30 morning"): the words of a slot button, which is about 90 pt wide. The other languages are already short.
+ */
+export function formatEthiopianTime(
+  time: EthiopianTime,
+  language: CalendarLanguage,
+  options: { short?: boolean } = {},
+): string {
   const clock = `${time.hour}:${pad(time.minute)}`;
-  return language === "am"
-    ? `${PERIODS.am[time.period]} ${clock}`
-    : `${clock} ${PERIODS[language][time.period]}`;
+  const word = (options.short ? SHORT_PERIODS : PERIODS)[language][time.period];
+  return language === "am" ? `${word} ${clock}` : `${clock} ${word}`;
 }
 
 /** 24-hour "HH:mm" for the international (standard) convention. */
@@ -322,15 +334,20 @@ export interface DualText {
   secondary: string;
 }
 
-/** Time of an instant in both conventions, preferred first: { "ጠዋት 3:30", "09:30" } or { "9:30 AM", "3:30 in the morning" }. */
+/**
+ * Time of an instant in both conventions, preferred first: { "ጠዋት 3:30", "09:30" } or { "9:30 AM", "3:30 in the morning" }.
+ * `short` is for a time-slot button: the English Ethiopian time loses "in the" ("3:30 morning").
+ */
 export function formatDualTime(
   instant: Date | string | number,
   preferences: DisplayPreferences,
+  options: { short?: boolean } = {},
 ): DualText {
   const local = zoned(instant, preferences.timeZone);
   const ethiopian = formatEthiopianTime(
     toEthiopianTime(local.hour, local.minute),
     preferences.language,
+    options,
   );
   const standard = formatClock(local.hour, local.minute, preferences.language);
   return preferences.timeConvention === "ETHIOPIAN"

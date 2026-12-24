@@ -162,6 +162,22 @@ describe("display helpers for screens", () => {
       secondary: "3:30 in the morning",
     });
   });
+  test("short dual time drops 'in the' so a slot button stays on one line", () => {
+    assert.deepEqual(formatDualTime("2024-09-11T06:30:00Z", en, { short: true }), {
+      primary: "9:30 AM",
+      secondary: "3:30 morning",
+    });
+    // 09:00 UTC = 12:00 in Addis Ababa = 6:00 in the afternoon (Ethiopian time); "afternoon" is the longest word.
+    const afternoon = formatDualTime("2024-09-11T09:00:00Z", en, { short: true }).secondary;
+    assert.equal(afternoon, "6:00 afternoon");
+    assert.ok(afternoon.length <= 14);
+    // Amharic and the default are unchanged.
+    assert.deepEqual(formatDualTime("2024-09-11T06:30:00Z", am, { short: true }), {
+      primary: "ጠዋት 3:30",
+      secondary: "9:30 AM",
+    });
+    assert.equal(formatDualTime("2024-09-11T06:30:00Z", en).secondary, "3:30 in the morning");
+  });
   test("dual date, preferred calendar first", () => {
     const newYear = { year: 2024, month: 9, day: 11 };
     const amDate = formatDualDate(newYear, am, { weekday: true });

@@ -434,7 +434,7 @@ export default function AppointmentScreen() {
           />
         ) : a.cancellation.allowed && a.status === "CONFIRMED" ? (
           <Text role="body" tone="muted">
-            {t("appointment.callToChange")}
+            {t("appointment.callToReschedule")}
           </Text>
         ) : null}
         {a.cancellation.allowed && !asking ? (

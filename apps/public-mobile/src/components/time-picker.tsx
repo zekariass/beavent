@@ -110,7 +110,7 @@ function SlotRows({
                 {s ? (
                   <TimeSlot
                     fill
-                    value={formatDualTime(s.start, prefs)}
+                    value={formatDualTime(s.start, prefs, { short: true })}
                     selected={chosen === s.start}
                     onPress={() => onChoose(s.start)}
                   />

@@ -247,6 +247,60 @@ for (const [name, phone, place] of OWNERS) {
 }
 
 const [habesha, meskel] = businesses;
+
+// The shared helper gives every event the same Amharic title ("የሙዚቃ ምሽት"). Each demo event gets its own text in both languages,
+// so lists and detail pages can be checked in Amharic: the title of a result row is the Amharic one, not the English source.
+const EVENT_TEXT = {
+  "Addis Jazz Night": {
+    en: {
+      title: "Addis Jazz Night",
+      summary: "An evening of live jazz in Bole.",
+      description: "Doors at six. Two sets by local bands, with a break for food and drinks.",
+    },
+    am: {
+      title: "የአዲስ አበባ ጃዝ ምሽት",
+      summary: "በቦሌ የሚካሄድ የቀጥታ የጃዝ ሙዚቃ ምሽት።",
+      description:
+        "በሮች ከምሽቱ 12 ሰዓት ይከፈታሉ። በአገር ውስጥ ቡድኖች የሚቀርቡ ሁለት ዙር ሙዚቃዎች፣ በመካከል ለምግብና ለመጠጥ እረፍት ይኖራል።",
+    },
+  },
+  "Free Community Meetup": {
+    en: {
+      title: "Free Community Meetup",
+      summary: "Meet your neighbours over coffee.",
+      description: "A relaxed morning for people who live and work nearby. Entry is free.",
+    },
+    am: {
+      title: "ነጻ የጉርብትና ስብሰባ",
+      summary: "ከጎረቤቶችዎ ጋር በቡና ይተዋወቁ።",
+      description: "በአቅራቢያ ለሚኖሩና ለሚሠሩ ሰዎች የተዘጋጀ ዘና የሚያደርግ ጠዋት። መግቢያ ነጻ ነው።",
+    },
+  },
+  "Last Seats Comedy Show": {
+    en: {
+      title: "Last Seats Comedy Show",
+      summary: "Stand-up comedy with only a few seats left.",
+      description: "Three comedians, one night. Come early: the room is small.",
+    },
+    am: {
+      title: "የመጨረሻ ወንበሮች የቀልድ ትርዒት",
+      summary: "ጥቂት ወንበሮች ብቻ የቀሩት የቀልድ ትርዒት።",
+      description: "ሦስት ቀልደኞች፣ አንድ ምሽት። ቀደም ብለው ይምጡ፤ አዳራሹ ትንሽ ነው።",
+    },
+  },
+};
+async function writeEventText(event) {
+  const text = EVENT_TEXT[event.title];
+  if (!text) return;
+  for (const [language, body] of Object.entries(text))
+    await api(
+      "PUT",
+      `/v1/orgs/${event.orgId}/events/${event.eventId}/translations/${language}`,
+      body,
+      event.owner.token,
+    );
+}
+
 const events = [
   await seedEvent(
     "Addis Jazz Night",
@@ -273,6 +327,7 @@ const events = [
     { organizer: meskel, cover: eventCover("event-stage-lights") },
   ),
 ];
+for (const event of events) await writeEventText(event);
 for (const event of events)
   console.log("event", event.title, `/e/${event.orgSlug}/${event.eventSlug}`);
 

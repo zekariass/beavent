@@ -71,10 +71,10 @@ export function TakenSheet({
                     key={s.start}
                     value={
                       localDateOf(s.start, timeZone) === localDateOf(taken, timeZone)
-                        ? formatDualTime(s.start, prefs)
+                        ? formatDualTime(s.start, prefs, { short: true })
                         : {
-                            primary: `${formatDualDate(s.start, prefs, { weekday: true }).primary}, ${formatDualTime(s.start, prefs).primary}`,
-                            secondary: formatDualTime(s.start, prefs).secondary,
+                            primary: `${formatDualDate(s.start, prefs, { weekday: true }).primary}, ${formatDualTime(s.start, prefs, { short: true }).primary}`,
+                            secondary: formatDualTime(s.start, prefs, { short: true }).secondary,
                           }
                     }
                     onPress={() => onPick(s.start)}
