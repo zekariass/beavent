@@ -62,11 +62,17 @@ export function TimeSlot({
         <Text
           role="labelStrong"
           numeric
+          lines={1}
           tone={selected ? "onPrimary" : disabled ? "subtle" : "default"}
         >
           {value.primary}
         </Text>
-        <Text role="caption" numeric tone={selected ? "onPrimary" : disabled ? "subtle" : "muted"}>
+        <Text
+          role="caption"
+          numeric
+          lines={1}
+          tone={selected ? "onPrimary" : disabled ? "subtle" : "muted"}
+        >
           {value.secondary}
         </Text>
       </View>

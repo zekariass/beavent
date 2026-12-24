@@ -1,5 +1,5 @@
 import type { Schemas } from "@beavent/api-client";
-import { defaultDisplayPreferences, formatDualDate, formatDualTime } from "@beavent/calendar";
+import { formatDualDate, formatDualTime } from "@beavent/calendar";
 import { formatDuration } from "@beavent/i18n";
 import {
   Banner,
@@ -23,7 +23,6 @@ import { gradient, radius, space } from "@beavent/ui";
 import { LinearGradient } from "expo-linear-gradient";
 import {
   addDays,
-  calendarLanguage,
   directionsUrl,
   localDateOf,
   pick,
@@ -42,6 +41,7 @@ import { ActionBar } from "@/components/booking/action-bar";
 import { TakenSheet } from "@/components/booking/taken-sheet";
 import { DatePickerSheet } from "@/components/vendors/date-picker";
 import { DayStrip, MonthHeading, TimeGrid } from "@/components/time-picker";
+import { AddToCalendar } from "@/components/calendar/add-to-calendar";
 import { calendarUrl } from "@/lib/calendar-link";
 import {
   itemChoices,
@@ -105,11 +105,11 @@ export default function BookScreen() {
 }
 
 function Flow({ venue }: { venue: Venue }) {
-  const { api, t, language, colors, signedIn } = useApp();
+  const { api, t, language, colors, signedIn, display } = useApp();
   const router = useRouter();
   const prefs = useMemo(
-    () => defaultDisplayPreferences(calendarLanguage(language), venue.timezone),
-    [language, venue.timezone],
+    () => ({ ...display, timeZone: venue.timezone }),
+    [display, venue.timezone],
   );
   const services = useMemo(() => venue.groups.flatMap((g) => g.services), [venue]);
   // Services chosen on the venue page (or tapped in a result row) arrive as `?service=id,id`.
@@ -159,6 +159,8 @@ function Flow({ venue }: { venue: Venue }) {
     key: string;
     slots: Schemas["AvailabilitySlot"][];
   } | null>(null);
+  // The last day that can be booked online (`bookableUntil` of the availability answer): the calendar offers no later day.
+  const [until, setUntil] = useState<string | undefined>(undefined);
   const [chosen, setChosen] = useState<string | null>(null);
   // The time somebody else booked first (ST8): the sheet offers the closest free ones.
   const [taken, setTaken] = useState<string | null>(null);
@@ -179,8 +181,10 @@ function Flow({ venue }: { venue: Venue }) {
       })
       .then(({ data }) => {
         if (cancelled) return;
-        if (data) setLoaded({ key: question, slots: data.slots });
-        else setError(t("booking.error"));
+        if (data) {
+          setUntil(data.bookableUntil);
+          setLoaded({ key: question, slots: data.slots });
+        } else setError(t("booking.error"));
       })
       .catch(() => !cancelled && setError(t("booking.error")));
     return () => {
@@ -384,24 +388,27 @@ function Flow({ venue }: { venue: Venue }) {
         <View style={{ gap: space[3] }}>
           <View style={{ flexDirection: "row", gap: space[3] }}>
             <View style={{ flex: 1 }}>
-              <Button
-                block
-                variant="secondary"
-                label={t("booking.done.addToCalendar")}
-                onPress={() =>
-                  Linking.openURL(
-                    calendarUrl({
-                      title: `${venue.businessName}: ${done.booking.items.map((i) => itemName(i.variantId, i.serviceName)).join(", ")}`,
-                      start: done.booking.start,
-                      end: done.booking.end,
-                      location: [venue.businessName, venue.addressLine ?? venue.landmark]
-                        .filter(Boolean)
-                        .join(", "),
-                      details: t("booking.done.reference", { reference: done.reference }),
-                    }),
-                  ).catch(() => undefined)
-                }
-              />
+              <AddToCalendar
+                calendarPath={undefined}
+                google={calendarUrl({
+                  title: `${venue.businessName}: ${done.booking.items.map((i) => itemName(i.variantId, i.serviceName)).join(", ")}`,
+                  start: done.booking.start,
+                  end: done.booking.end,
+                  location: [venue.businessName, venue.addressLine ?? venue.landmark]
+                    .filter(Boolean)
+                    .join(", "),
+                  details: t("booking.done.reference", { reference: done.reference }),
+                })}
+              >
+                {(open) => (
+                  <Button
+                    block
+                    variant="secondary"
+                    label={t("booking.done.addToCalendar")}
+                    onPress={open}
+                  />
+                )}
+              </AddToCalendar>
             </View>
             {directionsUrl(venue) ? (
               <View style={{ flex: 1 }}>
@@ -605,7 +612,7 @@ function Flow({ venue }: { venue: Venue }) {
                 <Text role="body" tone="muted">
                   {withTimes.size === 0 ? t("booking.time.noneThisWeek") : t("booking.time.none")}
                 </Text>
-                {withTimes.size === 0 ? (
+                {withTimes.size === 0 && (!until || addDays(weekStart, 7) <= until) ? (
                   <Button
                     flush
                     variant="tertiary"
@@ -652,6 +659,7 @@ function Flow({ venue }: { venue: Venue }) {
                 title={t("nav.calendar")}
                 value={day}
                 min={firstDay}
+                max={until}
                 onClose={() => setCalendarOpen(false)}
                 onPick={(date) => {
                   setWeekStart(date);

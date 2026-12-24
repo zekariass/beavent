@@ -11,6 +11,7 @@ import { vendorsConsumerAm } from "./vendors-consumer.am.ts";
 import { vendorsWebAm } from "./vendors-web.am.ts";
 import { privacyAm } from "./privacy.am.ts";
 import { webPublicAm } from "./web-public.am.ts";
+import { consumerAppAm } from "./consumer-app.am.ts";
 
 // Amharic (complete for the shells). Copy to be reviewed by a native-speaking editor before launch.
 export const am: Catalogue = {
@@ -3768,4 +3769,5 @@ export const am: Catalogue = {
   ...adminConsoleAm,
   ...consoleCatalogueAm,
   ...webPublicAm,
+  ...consumerAppAm,
 };

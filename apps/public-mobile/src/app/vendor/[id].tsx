@@ -1,4 +1,4 @@
-import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
+import { formatDualDate } from "@beavent/calendar";
 import { formatDuration } from "@beavent/i18n";
 import {
   Banner,
@@ -14,7 +14,7 @@ import {
   useApp,
 } from "@beavent/native";
 import { layout, radius, space } from "@beavent/ui";
-import { calendarLanguage, pick, ratingNumber } from "@beavent/venue";
+import { pick, ratingNumber } from "@beavent/venue";
 import { Image } from "expo-image";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Linking, ScrollView, View } from "react-native";
@@ -43,7 +43,7 @@ export default function VendorScreen() {
     guests?: string;
     area?: string;
   }>();
-  const { t, language } = useApp();
+  const { t, language, display } = useApp();
   const router = useRouter();
   const { state, reload } = useResource(
     (api) => fetchVendor(api, params.id, params.date || undefined),
@@ -181,7 +181,7 @@ export default function VendorScreen() {
               {vendor.reviews.map((review) => {
                 const when = formatDualDate(
                   review.createdAt,
-                  defaultDisplayPreferences(calendarLanguage(language), vendor.timezone),
+                  { ...display, timeZone: vendor.timezone },
                   { year: false },
                 ).primary;
                 return (

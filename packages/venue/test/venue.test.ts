@@ -328,6 +328,7 @@ test("links and slugs", () => {
 import {
   activeFilterChips,
   activeFilterCount,
+  eventRefundLine,
   eventStartText,
   parseBox,
   patternText,
@@ -617,4 +618,25 @@ test("an inbox time reads in both calendars and clocks, the reader's first", () 
   const am = inboxTime(at, "am");
   assert.notEqual(am.primary, en.primary);
   assert.match(am.secondary, /3:30/);
+});
+
+test("the refund line says the money can be asked back while a postponement's time is open", () => {
+  const t = createTranslator("en");
+  const now = Date.parse("2026-12-24T10:00:00Z");
+  const zone = "Africa/Addis_Ababa";
+  const none = { refundPolicy: "NO_REFUNDS" };
+  assert.equal(eventRefundLine(none, undefined, zone, "en", t, now), "Tickets are not refunded.");
+  const open = { refundWindowEndsAt: "2027-01-02T16:00:00Z" };
+  const line = eventRefundLine(none, open, zone, "en", t, now);
+  assert.match(line, /ask for your money back until/);
+  assert.doesNotMatch(line, /not refunded/);
+  // Another policy still adds what it says; a window that has passed is the policy alone.
+  assert.match(
+    eventRefundLine({ refundPolicy: "UNTIL_7_DAYS" }, open, zone, "en", t, now),
+    /Refunds until 7 days/,
+  );
+  assert.equal(
+    eventRefundLine(none, { refundWindowEndsAt: "2026-12-01T00:00:00Z" }, zone, "en", t, now),
+    "Tickets are not refunded.",
+  );
 });

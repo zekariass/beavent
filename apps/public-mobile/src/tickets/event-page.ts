@@ -68,3 +68,46 @@ export function datesToList<T>(
   const shown = occurrences.slice(0, MAX_DATES);
   return { shown, more: Math.max(0, occurrenceCount - shown.length) };
 }
+
+// --- postponed events -------------------------------------------------------------------------------------------------------
+
+type StandingEvent = Pick<Schemas["PublicEvent"], "status" | "postponement"> & {
+  schedule?: Pick<NonNullable<Schemas["PublicEvent"]["schedule"]>, "startsAt"> | undefined;
+};
+
+/** How an event stands for someone who holds tickets to it: as planned, moved to a new date, or cancelled. */
+export interface EventStanding {
+  state: "open" | "postponed" | "cancelled";
+  /** The new start of a moved event. */
+  newStartsAt?: string | undefined;
+  /** The time to ask for the money back has not passed. A moved event that gave no time has none. */
+  refundOpen: boolean;
+}
+
+/**
+ * Whether the date of the event was moved. The API leaves a moved event's `status` at `PUBLISHED` and sends
+ * `postponement` instead; a `POSTPONED` status is read as well, for a server that sends it.
+ */
+export const isMoved = (event: Pick<StandingEvent, "status" | "postponement">): boolean =>
+  event.status === "POSTPONED" || event.postponement !== undefined;
+
+/** The event's standing today (the web page of a ticket reads it the same way). `now` is for tests. */
+export function eventStanding(event: StandingEvent, now: number = Date.now()): EventStanding {
+  if (event.status === "CANCELLED") return { state: "cancelled", refundOpen: false };
+  if (!isMoved(event)) return { state: "open", refundOpen: false };
+  const ends = event.postponement?.refundWindowEndsAt;
+  return {
+    state: "postponed",
+    newStartsAt: event.schedule?.startsAt,
+    refundOpen: ends ? Date.parse(ends) > now : false,
+  };
+}
+
+/** Orders a holder may ask a refund for after a postponement: paid, still standing and not refunded yet. */
+export const canAskPostponementRefund = (
+  order: Pick<OrderSummary, "status" | "paymentStatus" | "totalMinor">,
+): boolean =>
+  order.totalMinor > 0 &&
+  (order.status === "CONFIRMED" || order.status === "COMPLETED") &&
+  order.paymentStatus !== "REFUNDED" &&
+  order.paymentStatus !== "PARTIALLY_REFUNDED";

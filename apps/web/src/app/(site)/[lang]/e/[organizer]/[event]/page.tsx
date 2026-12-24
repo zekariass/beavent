@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { localDateOf, pick } from "@beavent/venue";
-import { dualClock, eventStartText, patternText } from "@beavent/venue";
+import { dualClock, eventRefundLine, eventStartText, patternText } from "@beavent/venue";
 import { zoned } from "@beavent/calendar";
 import { Icon, type IconName } from "@/components/Icon";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -113,10 +113,13 @@ export default async function EventPage({ params, searchParams }: Props) {
   const highlights = e.content.highlights ?? [];
   const links = e.content.links ?? [];
   const cohosts = e.content.cohosts ?? [];
-  const refund =
-    e.settings.refundPolicy === "CUSTOM"
-      ? e.settings.refundPolicyText
-      : t(`event.refund.${e.settings.refundPolicy}`);
+  const refund = eventRefundLine(
+    e.settings,
+    e.postponement,
+    e.schedule?.timezone ?? e.pattern?.timezone ?? "Africa/Addis_Ababa",
+    language,
+    t,
+  );
   // A moved date leaves the status at PUBLISHED: the page's `postponement` says so.
   const moved = e.status === "PUBLISHED" && e.postponement !== undefined;
   const notice = moved

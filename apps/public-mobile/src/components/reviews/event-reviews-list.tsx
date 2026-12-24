@@ -1,8 +1,8 @@
 import type { Schemas } from "@beavent/api-client";
-import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
+import { formatDualDate } from "@beavent/calendar";
 import { Button, Divider, Skeleton, Text, useApp } from "@beavent/native";
 import { radius, space } from "@beavent/ui";
-import { calendarLanguage, ratingLabel, ratingNumber, STARS } from "@beavent/venue";
+import { ratingLabel, ratingNumber, STARS } from "@beavent/venue";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
@@ -93,15 +93,11 @@ export function EventReviewItem({
   /** Shows a small "Report" action under the review; the list opens the report sheet for this review. */
   onReport?: (review: EventReview) => void;
 }) {
-  const { t, language } = useApp();
+  const { t, display } = useApp();
   let attended: string | null = null;
   if (review.attendedOn) {
     const [year, month, day] = review.attendedOn.split("-").map(Number) as [number, number, number];
-    const date = formatDualDate(
-      { year, month, day },
-      defaultDisplayPreferences(calendarLanguage(language)),
-      { year: true },
-    );
+    const date = formatDualDate({ year, month, day }, display, { year: true });
     attended = t("eventReviews.attended", { date: date.primary });
   }
   return (

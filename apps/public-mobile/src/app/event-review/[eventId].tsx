@@ -1,8 +1,7 @@
 import type { Schemas } from "@beavent/api-client";
-import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
+import { formatDualDate } from "@beavent/calendar";
 import { Banner, EmptyState, Screen, SkeletonRows, Text, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
-import { calendarLanguage } from "@beavent/venue";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
@@ -25,7 +24,7 @@ type Ticket = Schemas["Ticket"];
  */
 export default function EventReviewScreen() {
   const { eventId } = useLocalSearchParams<{ eventId: string }>();
-  const { t, language, api, signedIn } = useApp();
+  const { t, api, signedIn, display } = useApp();
   const router = useRouter();
   const { state, refresh } = useMyEventReviews();
   const [thanks, setThanks] = useState(false);
@@ -58,7 +57,7 @@ export default function EventReviewScreen() {
 
   const header = <Stack.Screen options={{ title: t("eventReviews.page.title") }} />;
   const leave = () => (router.canGoBack() ? router.back() : router.replace("/bookings"));
-  const prefs = defaultDisplayPreferences(calendarLanguage(language));
+  const prefs = display;
 
   if (!signedIn)
     return (
