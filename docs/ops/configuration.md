@@ -77,6 +77,34 @@ The vendor fee itself is a fee rule (`billing.fee_rules`, code `VENDOR_COMMISSIO
 | `beavent.comms.dispatch-interval-ms` | 5000 | relaxed binding | Delivery of due notifications |
 | `beavent.outbox.relay.enabled`, `interval-ms` | true, 500 | `OUTBOX_RELAY_ENABLED`, relaxed binding | Outbox relay |
 
+## Email and push (`platform/messaging`, `comms/internal`)
+
+Provider credentials are secrets and belong to the deployment; they are listed here so nothing is missed. Email goes through ZeptoMail (transactional only), push through the Expo push service.
+
+| Property | Default | Variable | Meaning |
+|---|---|---|---|
+| `beavent.email.provider` | `log` | `EMAIL_PROVIDER` | `log` (local; writes to the log) or `zeptomail`. The API refuses to start with `zeptomail` and no token or sender |
+| `beavent.email.marketing-provider` | `disabled` (`log` in the `local` profile) | `EMAIL_MARKETING_PROVIDER` | Campaign email. `zeptomail` is refused on purpose: ZeptoMail is for transactional mail, and marketing mail on it risks the account. Use a separate marketing service when one is chosen |
+| `beavent.email.from-address` | empty | `EMAIL_FROM_ADDRESS` | Sender; its domain must be verified in ZeptoMail |
+| `beavent.email.from-name` | Beavent | `EMAIL_FROM_NAME` | Sender name |
+| `beavent.email.reply-to` | empty | `EMAIL_REPLY_TO` | Optional reply address |
+| `beavent.email.zeptomail.api-url` | `https://api.zeptomail.com/v1.1/email` | `ZEPTOMAIL_API_URL` | Region host of the ZeptoMail account (must be https) |
+| `beavent.email.zeptomail.token` | empty | `ZEPTOMAIL_TOKEN` | Send Mail token of the ZeptoMail agent (secret; sent as `Zoho-enczapikey <token>`) |
+| `beavent.email.zeptomail.webhook-secret` | empty (the hook answers 404) | `ZEPTOMAIL_WEBHOOK_SECRET` | "Authentication Key" of the ZeptoMail webhook; verifies the `producer-signature` header of bounce and complaint notices |
+| `beavent.email.zeptomail.timeout` | 15s | relaxed binding | Per request |
+| `beavent.email.zeptomail.webhook-tolerance` | 24h | relaxed binding | How old a webhook timestamp may be |
+| `beavent.push.provider` | `expo` | `PUSH_PROVIDER` | `expo` or `log` |
+| `beavent.push.expo-access-token` | empty | `EXPO_PUSH_ACCESS_TOKEN` | Only when "enhanced push security" is on in the Expo project (secret) |
+| `beavent.push.expo-url`, `expo-receipts-url` | Expo's `send` and `getReceipts` URLs | relaxed binding | For tests and proxies |
+| `beavent.push.max-attempts` | 4 | relaxed binding | Tries per request on 429 or 5xx, with growing waits and jitter (`Retry-After` is honoured up to 30 s) |
+| `beavent.push.retry-base-delay` | 500ms | relaxed binding | First wait |
+| `beavent.push.receipt-delay` | 15m | relaxed binding | When the receipt of a sent push is first asked for (Expo has them about 15 minutes later, and keeps them 24 hours) |
+| `beavent.push.receipts-interval-ms` | 60000 | relaxed binding | How often due receipts are collected |
+
+Apps, at build time: `EAS_PROJECT_ID` (one Expo project per app; read by `app.config.js` into `extra.eas.projectId`, or set by `eas init` in `app.json`). Without it the app says push is not available.
+
+What a failure looks like: an address ZeptoMail refuses is recorded as `BOUNCED` and is not tried again; hard bounces and complaints reported by the webhook go to `comms.suppressions`; a push the phone no longer accepts clears its token; the metric `beavent.push.receipt.errors{error}` counts receipt errors. Runbook: [sms-provider-failure](runbooks/sms-provider-failure.md#email-and-push).
+
 ## Door
 
 There are no door-specific properties today (the door alerts use fixed thresholds in `ops/prometheus/rules/door.yml`, which are rules, not application settings). The manifest signing seed is a secret (`beavent.events.manifest-signing-seed`).

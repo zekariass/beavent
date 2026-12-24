@@ -45,8 +45,20 @@ The dispatcher sends due deliveries in batches of 50, five attempts in all, wait
 
 ## Email and push
 
-- Email: check the email provider's status and the credentials (`EMAIL_PROVIDER`). A bounce is the customer's address, not an outage.
-- Push: failures are phones that cannot receive (the token is dropped on its own). A high share for all of push means Expo's push service or its access token; check `EXPO_PUSH_ACCESS_TOKEN` and Expo's status page.
+**Email (ZeptoMail).** The API refuses to start with `EMAIL_PROVIDER=zeptomail` and no token or sender, so a failure at run time is the account or the provider.
+- What the deliveries say: `SELECT error, count(*) FROM comms.deliveries WHERE channel = 'EMAIL' AND status IN ('QUEUED','FAILED','BOUNCED') AND created_at > now() - interval '2 hours' GROUP BY error ORDER BY 2 DESC;`
+- 429, 5xx and timeouts are retried like SMS (five attempts). Errors that name the account (invalid or revoked token, unverified sender domain, exhausted credits or daily limit, suspended account) are logged by the API at error level without the token and retried; they do not clear on their own. Fix at ZeptoMail: new Send Mail token into `ZEPTOMAIL_TOKEN` and restart, verify the domain (SPF and DKIM), or buy credits.
+- A refused address (`BOUNCED`) is the customer's address, not an outage; it is not retried. Sign-in codes to such an address fail at once with a message to the person. Hard bounces and complaints that ZeptoMail reports through the webhook are in `comms.suppressions` (reason `HARD_BOUNCE` or `COMPLAINT`); further transactional mail to those addresses is blocked. To lift one after the owner of the address fixed it, delete the row (the hash is the sha256 of the lower-cased address).
+- The webhook answers 404 when `ZEPTOMAIL_WEBHOOK_SECRET` is empty and 401 for a wrong signature or a timestamp older than 24 hours; check the Authentication Key in the ZeptoMail agent and the clock of the API.
+- Email campaigns do not use ZeptoMail (`EMAIL_MARKETING_PROVIDER` is `disabled`), so a ZeptoMail outage never stops them and they never put its reputation at risk.
+
+**Push (Expo).**
+- Failures for single phones (token gone) are normal and clear the token. A high share for all of push means the Expo service (their status page) or credentials.
+- The API retries 429 and 5xx with growing waits. `MessageRateExceeded` is retried by the dispatcher; other refusals fail the delivery with "push refused: <code>".
+- Receipts are collected about 15 minutes after a send. The metric `beavent.push.receipt.errors{error}` counts them: `DeviceNotRegistered` is routine, **`InvalidCredentials` is not** (the APNs key or FCM service-account key of the Expo project is wrong, expired or revoked; upload it again with `eas credentials` for the right app), `MessageTooBig` means a code bug.
+- 401 or 403 from Expo: `EXPO_PUSH_ACCESS_TOKEN` is missing or wrong while enhanced security is on.
+- Consumer and business apps are separate Expo projects; a mixed send is split by the API by itself, but a token registered from the wrong project is refused by Expo with an error, not delivered.
+- Pending receipts: `SELECT status, count(*) FROM comms.push_receipts GROUP BY 1;` many `PENDING` rows older than an hour means the receipts sweep is not running ([background-jobs-stuck](background-jobs-stuck.md)).
 
 ## Escalate
 
