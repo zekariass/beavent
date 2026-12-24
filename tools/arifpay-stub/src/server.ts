@@ -462,6 +462,9 @@ button{display:block;width:100%;min-height:3rem;margin:.5rem 0;font-size:1rem}</
 if (import.meta.main) {
   const config = configFromEnv();
   const { server } = createStub(config);
+  // Node closes idle keep-alive connections after 5 s; the API's HTTP client reuses a pooled
+  // connection around then and sees "header parser received no bytes". Stay open longer.
+  server.keepAliveTimeout = 60_000;
   server.listen(config.port, () => {
     console.log(`ArifPay stub listening on :${config.port}`);
   });
