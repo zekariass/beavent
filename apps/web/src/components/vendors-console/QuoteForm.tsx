@@ -4,6 +4,7 @@ import type { Schemas } from "@beavent/api-client";
 import type { Language } from "@beavent/i18n";
 import { minorFromInput } from "@beavent/money";
 import { VALID_DAYS, quoteBody, type QuoteDraft } from "@beavent/venue/vendors-console";
+import { dualInline } from "@beavent/venue";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import {
@@ -316,7 +317,7 @@ export function QuoteForm({
           <p className="bv-type-caption text-fg-muted">
             {ready
               ? t("vendorConsole.quote.validUntil", {
-                  date: f.at(ready.validUntil, lead.timezone).primary,
+                  date: dualInline(f.at(ready.validUntil, lead.timezone)),
                 })
               : t("vendorConsole.quote.validHelper")}
           </p>
@@ -345,11 +346,11 @@ export function QuoteForm({
             <p className="bv-type-caption text-fg-muted">
               {t("vendorConsole.quote.restDue", {
                 amount: f.money(ready.balance),
-                date: f.day(ready.balanceDueOn).primary,
+                date: dualInline(f.day(ready.balanceDueOn)),
               })}
             </p>
             <p className="bv-type-caption text-fg-muted">
-              {t("vendorConsole.quote.freeCancel", { date: f.day(ready.freeCancelOn).primary })}
+              {t("vendorConsole.quote.freeCancel", { date: dualInline(f.day(ready.freeCancelOn)) })}
             </p>
             {manage ? (
               <p className="bv-type-caption text-fg-muted">

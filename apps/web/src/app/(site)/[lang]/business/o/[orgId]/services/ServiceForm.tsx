@@ -114,14 +114,16 @@ export function ServiceForm(props: ServiceFormProps) {
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm">{labels.variants}</legend>
         {value.variants.map((v, i) => (
-          <div key={i} className="grid grid-cols-[1fr_6rem_8rem_auto] items-end gap-2">
-            <Field label={labels.variantName!}>
-              <input
-                value={v.name}
-                onChange={(e) => setVariant(i, { name: e.target.value })}
-                className={inputClass}
-              />
-            </Field>
+          <div key={i} className="grid grid-cols-2 items-end gap-2 md:grid-cols-[1fr_6rem_8rem_auto]">
+            <div className="col-span-2 md:col-span-1">
+              <Field label={labels.variantName!}>
+                <input
+                  value={v.name}
+                  onChange={(e) => setVariant(i, { name: e.target.value })}
+                  className={inputClass}
+                />
+              </Field>
+            </div>
             <Field label={labels.duration!}>
               <input
                 type="number"
@@ -149,7 +151,7 @@ export function ServiceForm(props: ServiceFormProps) {
               onClick={() =>
                 setValue({ ...value, variants: value.variants.filter((_, j) => j !== i) })
               }
-              className={secondaryButtonClass}
+              className={`${secondaryButtonClass} col-span-2 justify-self-start md:col-span-1`}
             >
               {labels.remove}
             </button>

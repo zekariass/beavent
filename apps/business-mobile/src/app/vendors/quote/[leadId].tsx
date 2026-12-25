@@ -18,6 +18,7 @@ import {
   useToast,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
+import { dualInline } from "@beavent/venue";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
@@ -235,7 +236,7 @@ function Form({
           {[
             lead.customerName,
             f.eventType(lead.eventType),
-            day.primary,
+            dualInline(day),
             f.guests(lead.guests),
             lead.place,
           ].join(" \u00B7 ")}
@@ -368,7 +369,7 @@ function Form({
           <Text role="caption" tone="muted">
             {ready
               ? t("vendorConsole.quote.validUntil", {
-                  date: f.instant(preview.data.validUntil, lead.timezone).day.primary,
+                  date: dualInline(f.instant(preview.data.validUntil, lead.timezone).day),
                 })
               : t("vendorConsole.quote.validHelper")}
           </Text>
@@ -396,12 +397,12 @@ function Form({
             <Text role="caption" tone="muted">
               {t("vendorConsole.quote.restDue", {
                 amount: f.money(preview.data.balance),
-                date: f.shortDay(preview.data.balanceDueOn).primary,
+                date: dualInline(f.shortDay(preview.data.balanceDueOn)),
               })}
             </Text>
             <Text role="caption" tone="muted">
               {t("vendorConsole.quote.freeCancel", {
-                date: f.shortDay(preview.data.freeCancelOn).primary,
+                date: dualInline(f.shortDay(preview.data.freeCancelOn)),
               })}
             </Text>
             {manage ? (

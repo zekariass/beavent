@@ -2,6 +2,7 @@ import type { Schemas } from "@beavent/api-client";
 import { formatDualDate } from "@beavent/calendar";
 import { Banner, EmptyState, Screen, SkeletonRows, Text, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
+import { dualInline } from "@beavent/venue";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
@@ -140,7 +141,7 @@ export default function EventReviewScreen() {
           </Text>
           <Text role="label" tone="muted">
             {t("reviews.pending.until", {
-              date: formatDualDate(pending.canReviewUntil, prefs, { year: false }).primary,
+              date: dualInline(formatDualDate(pending.canReviewUntil, prefs, { year: false })),
             })}
           </Text>
         </View>

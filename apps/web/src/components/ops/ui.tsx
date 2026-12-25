@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import type { MessageKey } from "@beavent/i18n";
 import type { ReactNode } from "react";
+import { StackCell, StackTable } from "@/components/StackTable";
 import { adminT } from "@/lib/ops/language";
 
 export function PageTitle({ title, subtitle }: { title: string; subtitle?: ReactNode }) {
@@ -77,57 +78,26 @@ export async function Badge({ status }: { status: string }) {
 /**
  * A table: rounded outline, tinted header row, hairline dividers; the first column is the row's name. With `stack`, below
  * 768 px each row becomes a block (the name, then one "label  value" line per cell, labels from the `label` of each `Cell`)
- * instead of a wide table that has to be scrolled sideways.
+ * instead of a wide table that has to be scrolled sideways. The same component serves the business console
+ * (`StackTable`, which stacks by default).
  */
 export function Table({
   head,
   children,
-  stack,
+  stack = false,
 }: {
   head: string[];
   children: ReactNode;
   stack?: boolean;
 }) {
   return (
-    <div
-      className={`rounded-lg border border-border ${stack ? "md:overflow-x-auto" : "overflow-x-auto"}`}
-    >
-      <table className={`w-full text-start ${stack ? "max-md:block" : ""}`}>
-        <thead
-          className={`bv-type-caption bg-surface text-fg-muted ${stack ? "max-md:hidden" : ""}`}
-        >
-          <tr>
-            {head.map((h) => (
-              <th key={h} className="px-4 py-3 text-start font-normal">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody
-          className={`bv-type-body divide-y divide-border [&_td:first-child]:font-semibold ${
-            stack ? "max-md:block [&_tr]:max-md:block [&_tr]:max-md:py-3" : ""
-          }`}
-        >
-          {children}
-        </tbody>
-      </table>
-    </div>
+    <StackTable head={head} stack={stack}>
+      {children}
+    </StackTable>
   );
 }
 
-export const Cell = ({ children, label }: { children: ReactNode; label?: string }) => (
-  <td
-    data-label={label}
-    className={`px-4 py-3 align-top ${
-      label
-        ? "max-md:flex max-md:gap-3 max-md:py-1 max-md:before:w-28 max-md:before:shrink-0 max-md:before:font-normal max-md:before:text-fg-muted max-md:before:content-[attr(data-label)]"
-        : "max-md:block max-md:py-1"
-    }`}
-  >
-    {children}
-  </td>
-);
+export const Cell = StackCell;
 
 /** A tab link in a row of queues: a text tab with an underline in the primary colour when it is the current one. */
 export const tabClass = (current: boolean) =>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Language } from "@beavent/i18n";
 import {
+  dualDay,
   money,
   quoteRequestsPath,
   shortDay,
@@ -32,7 +33,10 @@ export function RequestGroups({ groups, language }: { groups: QuoteGroup[]; lang
             })}
           </h3>
           <p className="bv-type-caption text-fg-muted">
-            {t("eventServices.quotes.groupSub", { guests: request.guests, place: request.place })}
+            {[
+              dualDay(request.eventOn, language, { weekday: true, year: false }).secondary,
+              t("eventServices.quotes.groupSub", { guests: request.guests, place: request.place }),
+            ].join(" \u00B7 ")}
           </p>
           <ul className="mt-2 divide-y divide-border border-y border-border">
             {rows.map((row) => (

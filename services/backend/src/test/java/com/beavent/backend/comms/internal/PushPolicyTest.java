@@ -116,4 +116,21 @@ class PushPolicyTest {
         assertThat(Dispatcher.route(Notifier.PAYOUT_PAID, Map.of())).isEqualTo(Map.of("route", "/sales"));
         assertThat(Dispatcher.route(EventNotifier.CANCELLED, Map.of())).isEqualTo(Map.of("route", "/bookings"));
     }
+
+    @Test
+    void routesReviewNoticesToTheReviewsScreenOfTheBusinessAsTheInboxDoes() {
+        Map<String, Object> place = Map.of("orgId", "o1");
+        Map<String, Object> event = Map.of("orgId", "o1", "eventId", "e1");
+        assertThat(Dispatcher.route(Notifier.REVIEW_RECEIVED, place)).isEqualTo(Map.of("route", "/reviews?orgId=o1"));
+        assertThat(Dispatcher.route(Notifier.REVIEW_EVENT_RECEIVED, event))
+                .isEqualTo(Map.of("route", "/reviews?orgId=o1&scope=events&eventId=e1"));
+        assertThat(Dispatcher.route(Notifier.REVIEW_EVENT_RECEIVED, place))
+                .isEqualTo(Map.of("route", "/reviews?orgId=o1&scope=events"));
+        assertThat(Dispatcher.route(Notifier.REVIEW_REPORT_OUTCOME, place))
+                .isEqualTo(Map.of("route", "/reviews?orgId=o1"));
+        assertThat(Dispatcher.route(Notifier.REVIEW_REPORT_OUTCOME, event))
+                .isEqualTo(Map.of("route", "/reviews?orgId=o1&scope=events&eventId=e1"));
+        // Without the business there is nothing to open.
+        assertThat(Dispatcher.route(Notifier.REVIEW_RECEIVED, Map.of())).isEqualTo(Map.of());
+    }
 }

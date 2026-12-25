@@ -11,6 +11,7 @@ import { problemsEn } from "./problems.en.ts";
 import { businessAppGapsEn } from "./business-app-gaps.en.ts";
 import { businessAppGaps2En } from "./business-app-gaps-2.en.ts";
 import { eventReviewsConsoleEn } from "./event-reviews-console.en.ts";
+import { businessGaps3En } from "./business-gaps-3.en.ts";
 import { consoleGapsEn } from "./console-gaps.en.ts";
 import { consolePolishEn } from "./console-polish.en.ts";
 import { adminConsoleEn } from "./admin-console.en.ts";
@@ -3944,6 +3945,7 @@ export const en = {
   ...businessAppGapsEn,
   ...businessAppGaps2En,
   ...eventReviewsConsoleEn,
+  ...businessGaps3En,
   ...adminConsoleEn,
   ...vendorsAdminEn,
   ...consoleCatalogueEn,

@@ -4,7 +4,7 @@ import { todayIn } from "@beavent/venue";
 import { useRouter } from "expo-router";
 import { View } from "react-native";
 
-import { dualDay, money, type VendorBooking } from "@/vendors/model";
+import { dualDayInline, money, type VendorBooking } from "@/vendors/model";
 
 /** Whether a booking belongs to "Upcoming": being paid, or confirmed and the event day not over. */
 export function isUpcoming(booking: VendorBooking, now: number): boolean {
@@ -44,7 +44,7 @@ export function VendorBookingsSection({
             <ListRow
               title={b.vendorName ?? b.description}
               subtitle={[
-                dualDay(b.eventOn, language, { weekday: true, year: false }).primary,
+                dualDayInline(b.eventOn, language),
                 b.status === "CONFIRMED"
                   ? money(b.total, language)
                   : t(`eventServices.booking.status.${b.status}`),

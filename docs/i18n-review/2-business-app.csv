@@ -591,8 +591,6 @@ door.who.atGate,door and box office,apps/business-mobile,at {gate},በ{gate} በ
 door.who.byName,door and box office,apps/business-mobile,by {name},ያስገባው {name},{name},,,,
 door.pair.staff,door and box office,apps/business-mobile,Your name (optional),ስምዎ (አማራጭ),,,,,
 door.pair.staffHelp,door and box office,apps/business-mobile,Shown to your team when you let someone in. For example Abel T.,ሰው ሲያስገቡ ለቡድንዎ ይታያል። ለምሳሌ አበበ ከ።,,,,,
-evrev.filter.only,shared (business app),apps/business-mobile,Reviews of {event},የ«{event}» ግምገማዎች,{event},,new 2026-12-25,,
-evrev.filter.clear,shared (business app),apps/business-mobile,Show all events,ሁሉንም ዝግጅቶች አሳይ,,,new 2026-12-25,,
 vendorConsole.moreHint,shared (business app),apps/business-mobile,"Quote requests, bookings, availability",የዋጋ ጥያቄዎች፣ ቦታ ማስያዞች፣ ክፍት ቀናት,,,new 2026-12-23,,
 vendorConsole.close,shared (business app),apps/business-mobile,Close,ዝጋ,,,new 2026-12-23,,
 vendorConsole.showMore,shared (business app),apps/business-mobile,Show more,ተጨማሪ አሳይ,,,new 2026-12-23,,

@@ -1,6 +1,11 @@
 import Link from "next/link";
 import type { Language } from "@beavent/i18n";
-import { dualDay, money, vendorBookingPath, type VendorBooking } from "@beavent/venue/vendors";
+import {
+  dualDayInline,
+  money,
+  vendorBookingPath,
+  type VendorBooking,
+} from "@beavent/venue/vendors";
 import { Icon } from "@/components/Icon";
 import { translator } from "@/lib/i18n";
 
@@ -16,7 +21,6 @@ export function BookingRows({
   return (
     <ul className="divide-y divide-border border-y border-border">
       {bookings.map((b) => {
-        const when = dualDay(b.eventOn, language, { weekday: true, year: false });
         return (
           <li key={b.id}>
             <Link
@@ -27,7 +31,7 @@ export function BookingRows({
                 <span className="bv-type-body text-fg">{b.vendorName ?? b.description}</span>
                 <span className="bv-type-caption text-fg-muted">
                   {[
-                    `${when.primary} (${when.secondary})`,
+                    dualDayInline(b.eventOn, language),
                     b.status === "CONFIRMED"
                       ? money(b.total, language)
                       : t(`eventServices.booking.status.${b.status}`),
