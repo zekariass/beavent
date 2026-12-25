@@ -30,6 +30,16 @@ describe("problemMessage", () => {
       am("problem.reason.BOOKING_CANCELLED"),
     );
   });
+  test("an offer by hand from the waitlist is refused with the waitlist's own sentences", () => {
+    for (const [reason, key] of [
+      ["WAITLIST_OFFER_OPEN", "waitlist-by-hand.problem.offerOpen"],
+      ["WAITLIST_NOT_WAITING", "waitlist-by-hand.problem.notWaiting"],
+    ] as const) {
+      const answer = { code: "CONFLICT", status: 409, reason, detail: "x" };
+      assert.equal(problemMessage(answer, en, { language: "en" }), en(key));
+      assert.equal(problemMessage(answer, am, { language: "am" }), am(key));
+    }
+  });
   test("detail is for English readers of the codes where it names what clashed, and for unknown codes", () => {
     const clash = {
       code: "CONFLICT",

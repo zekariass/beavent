@@ -4,6 +4,8 @@ import { createTranslator } from "@beavent/i18n";
 import {
   addDays,
   attendedDates,
+  attendedText,
+  dualInline,
   dualClock,
   localDateOf,
   localToInstant,
@@ -454,9 +456,11 @@ test("a review says what the visit was, who did it and when, in the reader's cal
   );
   assert.equal(reviewedService({ serviceName: braids }, "am", createTranslator("am")), "ቦክስ ሹሩባ");
   assert.equal(reviewedService({}, "en", en), null);
-  assert.match(visitedText("2026-11-26", "en", en), /^Visited .*2026/);
+  assert.match(visitedText("2026-11-26", "en", en), /^Visited .*2026 \(.*2019 E\.C\.\)$/);
   // The Ethiopian calendar for Amharic readers: 26 Nov 2026 is 16 Hidar 2019.
   assert.match(visitedText("2026-11-26", "am", createTranslator("am")), /ኅዳር|ሕዳር/);
+  // Both calendars always: the second one in brackets, in the Gregorian calendar for Amharic readers.
+  assert.match(visitedText("2026-11-26", "am", createTranslator("am")), /\(.*2026.*\)/);
 });
 
 test("the star distribution turns into shares of all reviews", () => {
@@ -747,4 +751,12 @@ test("the day an event review's author went reads in both calendars", () => {
   assert.equal(day.primary, "December 24, 2026");
   assert.match(day.secondary, /2019/);
   assert.match(attendedDates("2026-12-24", "am").primary, /2019/);
+});
+
+test("an event review caption names the day in both calendars", () => {
+  assert.match(
+    attendedText("2026-12-24", "en", createTranslator("en")),
+    /December 24, 2026 \(.*2019 E\.C\.\)/,
+  );
+  assert.equal(dualInline({ primary: "A", secondary: "B" }), "A (B)");
 });

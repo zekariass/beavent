@@ -142,6 +142,48 @@ class Availabilities implements Availability {
     }
 
     /**
+     * The times the front desk can give: the front desk's rules ({@link #at(UUID, List, UUID, Instant, Instant,
+     * boolean)} with {@code staffSide}: no notice or horizon, people not bookable online included), but on the
+     * services' own time grid rounded up to five minutes, so the list reads like the booking screens. Every start it
+     * lists passes the staff-side check.
+     */
+    List<Offer> atDesk(Query query, Instant now) {
+        return transactions.execute(status -> {
+            Question q = question(query, now, true);
+            int interval = 5;
+            for (Planned p : q.planned()) {
+                interval = Math.max(
+                        interval,
+                        policies.effective(query.locationId(), p.serviceId()).slotIntervalMinutes());
+            }
+            interval = (interval + 4) / 5 * 5;
+            AvailabilityEngine.Request r = q.request();
+            AvailabilityEngine.Request request = new AvailabilityEngine.Request(
+                    r.items(),
+                    r.from(),
+                    r.to(),
+                    r.zone(),
+                    r.now(),
+                    r.minNoticeMinutes(),
+                    r.maxAdvanceDays(),
+                    interval,
+                    r.onPremises(),
+                    r.travelMinutes());
+            List<Offer> offers = new ArrayList<>();
+            for (AvailabilityEngine.Slot slot : AvailabilityEngine.slots(request, q.facts())) {
+                List<Assigned> assigned = new ArrayList<>();
+                for (int i = 0; i < q.planned().size(); i++) {
+                    assigned.add(new Assigned(
+                            q.planned().get(i).variantId(),
+                            slot.assignments().get(i).staffId()));
+                }
+                offers.add(new Offer(slot.start(), slot.end(), assigned));
+            }
+            return offers;
+        });
+    }
+
+    /**
      * The slot that starts exactly at {@code start}, if it can be booked now. Runs in the caller's transaction, so a
      * booking checks and writes against one view of the calendar (the database constraints still decide races).
      */

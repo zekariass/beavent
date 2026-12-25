@@ -407,6 +407,10 @@ paths:
     $ref: ./scheduling/paths.yaml#/myWaitlistDecline
   /v1/orgs/{orgId}/waitlist:
     $ref: ./scheduling/paths.yaml#/deskWaitlist
+  /v1/orgs/{orgId}/waitlist/{entryId}/times:
+    $ref: ./scheduling/paths.yaml#/deskWaitlistTimes
+  /v1/orgs/{orgId}/waitlist/{entryId}/offer:
+    $ref: ./scheduling/paths.yaml#/deskWaitlistOffer
   /v1/public/venues/{businessSlug}/locations:
     $ref: ./marketplace/paths.yaml#/businessLocations
   /v1/public/venues/{businessSlug}/{locationSlug}:

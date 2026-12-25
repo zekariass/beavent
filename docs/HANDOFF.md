@@ -5,8 +5,8 @@ This is the state of the platform at the end of a long build session, written fo
 partly built**, what is **not built**, and what has **never been looked at by a person**.
 
 **This text was written on 9 December 2026. Sections 1 to 11 describe that day, with the corrections marked "since"
-below. Section 12 is the state on 25 December 2026 (pull requests #111 to #152 and the polish branch) and is the part to
-trust where the two disagree.**
+below. Section 12 is the state on 25 December 2026 (pull requests #111 to #164) and is the part to trust where the two
+disagree.**
 
 Read this first, then [`README.md`](../README.md), [`AGENTS.md`](../AGENTS.md) and
 [`docs/07-implementation-plan.md`](07-implementation-plan.md) (the status paragraph in section 0.5 and the stage tables).
@@ -36,7 +36,7 @@ hosting. Everything that touches those is built against stubs and marked as need
 | Path | What |
 |---|---|
 | `services/backend/` | Spring Boot 4 modular monolith (Java 21, jOOQ, Flyway; modules checked by `ModularityTests`) |
-| `db/migration/` | The only schema source. Latest is `V9_33` (25 Dec 2026). **Next free number: `V9_34`. Never use `V9_13`**: it was skipped and Flyway does not run out of order |
+| `db/migration/` | The only schema source. Latest is `V9_36` (25 Dec 2026). **Next free number: `V9_37`. Never use `V9_13` or `V9_34`**: they were skipped and Flyway does not run out of order |
 | `apps/web/` | Next.js 16: public site `/[lang]`, business and organizer console `/[lang]/business`, admin console at `/$ADMIN_PATH` (`/ops` locally), embeddable widgets `/embed/...` |
 | `apps/public-mobile/` | Consumer app (Expo SDK 58, Expo Router) |
 | `apps/business-mobile/` | Business app: owners, staff, organizers, door scanner |
@@ -202,13 +202,14 @@ on the missing web frames. The pull requests of 9 Dec list their own gaps agains
 ## 6. What is not implemented, or only partly
 
 ### 6.1 Not built
-- **Organization co-hosts** (the `events.event_cohosts` table exists but no code uses it; decision taken: display only,
-  no ticket or revenue rights).
+- ~~Organization co-hosts~~: covered by the event's "Hosted with …" list (a name and an optional link per co-host, in
+  the event content), which is what the owner's decision asked for: display only, no ticket or revenue rights. The
+  `events.event_cohosts` table (a co-host that is a Beavent organization) is still unused.
 - ~~**Venue merge**~~: built since (admin console, step-up, audited; design and decisions in docs/07 6.1, "Venue merge").
 - **Manager override** on a used ticket ("let in anyway"); deferred until a real door has been watched.
 - ~~Account download, delete and pause by the person~~ and ~~the pre-funding page~~: built since (section 12).
 - **WhatsApp and Telegram** channels (adapters and stubs only; no accounts).
-- **Waitlist and "remind me" for events** (the waitlist API covers appointments only; there is no event reminder API).
+- ~~Waitlist and "remind me" for events~~: built since (#154, section 12).
 - **Guest checkout inside the mobile apps** (decided: not for the pilot; the web has it).
 - **Native calendar add** (`expo-calendar` or an `.ics` file; needs a dependency approval). A Google Calendar link is used.
 - **Store releases**: EAS and signing files are written; real builds need the Apple and Google accounts.
@@ -345,9 +346,9 @@ preview and review reports, visual QA round 2, the pilot dry-run checklist.
 
 ## 12. State on 25 December 2026
 
-Pull requests #111 to #152 and the branch `fix/polish-leftovers` (the polish pass; its commits are listed in 12.3). This
-section corrects sections 1 to 11 where they are out of date. `git log --merges` has the full list of pull requests;
-the ones that changed what a person can do are below.
+Pull requests #111 to #164, all merged into `main` with the 11 CI checks green. This section corrects sections 1 to 11
+where they are out of date. `git log --merges` has the full list of pull requests; the ones that changed what a person
+can do are below.
 
 ### 12.1 What changed since 9 December
 
@@ -380,7 +381,7 @@ the ones that changed what a person can do are below.
 - **Tests (#149):** the end-to-end and screenshot suites pass again; three product bugs fixed (claim notice, step-up
   crash on a Node server, refund result).
 
-### 12.2 The polish pass (this branch)
+### 12.2 The polish pass and what followed (#153 to #160)
 
 - **My gift cards.** New `GET /v1/me/gift-cards` lists the cards a person bought and the cards sent to them, with
   the business, balance, expiry, state and the last four characters of the code, never the code itself. A card sent to
@@ -402,24 +403,54 @@ the ones that changed what a person can do are below.
   the screens say the rest is not due, old cancelled bookings are corrected once by the vendor worker. No migration
   (docs/11 §4).
 
+- **Waitlist and "remind me" for events (#154).** When a ticket type sells out, people can join its waitlist; a
+  freed or returned ticket is offered to the next person and held for them; "remind me" tells people when sales open.
+  Refunds return their tickets to stock. Organizers see counts per ticket type and date on the event page. Migration
+  `V9_35`.
+- **Polish 2 (#155).** The owner sets what the business does (appointments, events, event services) on the settings
+  page ("What you do on Beavent"); every console form uses `DateInput` and `TimeInput` (both calendars); marketing
+  "send later" is in Addis time; Oromo is gone from the app language lists.
+- **Amharic pass (#156, #159).** One spelling for ticket (ትኬት) and for text message; dead keys removed;
+  `docs/i18n-review/TERM-DRIFT.md` lists the terms to settle with a native speaker. The review tool
+  (`tools/i18n-review`) now reads and writes every part file, not only `am.ts` and `en.ts`; sheets regenerated.
+- **Business app gaps (#157).** Place reviews (reply, report) and earnings screens in the business app; long status
+  labels wrap; waitlist rows show both calendars.
+- **Event reviews for organizers (#160).** The web console's Reviews page has a Places · Events switch (only the scopes
+  the business's capabilities allow), an event filter and a "Reviews of this event" link from each event; the business
+  app's Reviews screen has the same switch. Event-review notices open the events scope (inbox target
+  `BUSINESS_EVENT_REVIEWS`); in the business app, place-review notices now open the app's Reviews screen instead of the
+  website. The demo seed has a past event with five reviews.
+
+- **Business app and calendar gaps (#162).** An event picker on the business app's Reviews screen; business push
+  notices for reviews open it; both calendars on review captions and vendor-booking lines; console tables (event
+  Sales, Waitlist, Rota) stack into labelled rows on phones (`components/StackTable.tsx`); the Reviews screens are in
+  the screenshot suite.
+- **Waitlist offer by hand (#163).** The front desk picks a waiting client and offers a free time (web console and
+  business app), held and sent like the automatic offer (`POST /v1/orgs/{orgId}/waitlist/{entryId}/offer`).
+- **Venue merge (admin console).** Staff merge a duplicate shared venue into the one kept, with a fresh code and a
+  reason (audited, can't be undone). Dates, seat maps and locations move; tickets already issued keep the place they
+  were sold with (`events.tickets.sold_at_place_id`, migration `V9_36`). Design in docs/07 6.1.
+
 ### 12.3 What is left
 
-- **Never looked at on a real device** (section 6.4 still holds): screens, scanning, payments, push, offline sync. The
-  polish pass looked at the web in a browser and the consumer app's new screen in a browser (React Native Web), not on
-  a phone.
-- **Native date and time inputs** are still used in the other console forms (rota, hours, closures, finance, calendar,
-  marketing, segments, verification, the place form, reconciliation). They show the browser's `dd/mm/yyyy` and `--:--`
-  in Amharic too. Move them to `DateInput` and `TimeInput` (`components/business/DateTimeInputs.tsx`) form by form,
-  or build one Ethiopian-calendar picker.
-- **Oromo** is still listed in the mobile language lists (`packages/native` preferences and the public app's filter
-  sheet). Remove it there when the owner confirms.
-- **The consumer app in a browser** shows a plain serif wordmark; the app is not shipped as a website (the site is
-  `apps/web`), so it was left.
-- **An owner cannot change what their business does** (events, event services) without staff; add a screen on top of
-  `PUT /v1/orgs/{orgId}/capabilities`. The sign-up page and the admin page both say the owner can.
-- **Open from section 6.1:** co-hosts, manager override, WhatsApp and Telegram, native calendar add, store
-  releases, toolchain alignment. (Waitlist and "remind me" for events are in progress in another branch.)
-- **Only the owner can unblock:** unchanged (section 9), plus ZeptoMail and Expo push credentials and `eas init`.
-- **Amharic review.** Everything agents wrote in Amharic since 9 December still needs a native speaker, including the
-  strings of this pass (listed in its pull request).
-
+- **Never looked at on a real device** (section 6.4 still holds): screens, scanning, payments, push, offline sync. All
+  checks of this stretch were in a browser (the web, and the apps through React Native Web) or on a simulator.
+- **Not built (section 6.1):** a Beavent organization as co-host (the free-text list covers the decision), the manager
+  override at the door (deferred until a real door has been watched), WhatsApp and Telegram, native
+  calendar add (needs a dependency approval), store releases, toolchain alignment.
+- **Smaller gaps:**
+  - Most admin console tables scroll sideways on phones (Staff, Vendor bookings and Venues stack; the admin console is
+    a staff desktop tool).
+  - The business app's Events list and the vendor lead's "asked on" line show one calendar only.
+  - The waitlist offer confirmation ("They have until …") shows the 24-hour time only.
+  - Merging an archived duplicate venue is refused ("restore it first"); old tickets' calendar links follow the date
+    to the kept venue.
+- **Accepted behaviour, not a bug:** a vendor booking paid in several online payments can differ from the fee on the
+  whole quote by one santim per extra payment (each payment's share is rounded on its own, as for every split payment,
+  docs/04 §11). There is no dispute tool for vendor bookings (docs/11 §10).
+- **Tests:** three end-to-end specs fail now and then for a reason not yet found; 65 unused message keys were kept
+  because it was unclear whether anything reads them.
+- **Only the owner can unblock:** unchanged (section 9), plus ZeptoMail (sending domain, SPF and DKIM), Expo push
+  credentials and `eas init`.
+- **Amharic review.** Everything agents wrote in Amharic since 9 December still needs a native speaker
+  (`docs/i18n-review/`, with `TERM-DRIFT.md` first).

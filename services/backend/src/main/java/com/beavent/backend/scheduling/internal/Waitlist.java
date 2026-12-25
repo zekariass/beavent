@@ -12,6 +12,7 @@ import static com.beavent.db.tenant.Tables.LOCATIONS;
 
 import com.beavent.backend.identity.People;
 import com.beavent.backend.platform.ApiException;
+import com.beavent.backend.platform.Audit;
 import com.beavent.backend.platform.DomainEvent;
 import com.beavent.backend.platform.Ids;
 import com.beavent.backend.platform.Outbox;
@@ -105,16 +106,32 @@ public class Waitlist {
 
     public record Accepted(UUID appointmentId, String reference, String status) {}
 
+    /** A time the front desk can offer an entry: who would do it, from when to when. */
+    public record DeskTime(Instant start, Instant end, UUID staffId, String staffName) {}
+
+    /** The free times for an entry's service, in the location's zone, from {@code from} to {@code to}. */
+    public record DeskTimes(String timezone, LocalDate from, LocalDate to, List<DeskTime> items) {}
+
+    /** The problem {@code reason} when the entry has a live offer already (with {@code CONFLICT}). */
+    static final String OFFER_OPEN = "WAITLIST_OFFER_OPEN";
+
+    /** The problem {@code reason} when the entry is not waiting any more: booked, left or ran out ({@code CONFLICT}). */
+    static final String NOT_WAITING = "WAITLIST_NOT_WAITING";
+
+    /** How many days of free times the front desk sees at once. */
+    static final int DESK_DAYS = 7;
+
     private final DSLContext dsl;
     private final TransactionTemplate transactions;
     private final DSLContext system;
     private final TransactionTemplate systemTransactions;
-    private final Availability availability;
+    private final Availabilities availability;
     private final Bookings bookings;
     private final People people;
     private final PublicLocations locations;
     private final Outbox outbox;
     private final tools.jackson.databind.json.JsonMapper json;
+    private final Audit audit;
 
     private final Timings timings;
 
@@ -123,14 +140,16 @@ public class Waitlist {
             TransactionTemplate transactions,
             @SystemDb DSLContext system,
             @SystemDb TransactionTemplate systemTransactions,
-            Availability availability,
+            Availabilities availability,
             Bookings bookings,
             People people,
             PublicLocations locations,
             Outbox outbox,
             tools.jackson.databind.json.JsonMapper json,
+            Audit audit,
             Timings timings) {
         this.timings = timings;
+        this.audit = audit;
         this.dsl = dsl;
         this.transactions = transactions;
         this.system = system;
@@ -602,32 +621,193 @@ public class Waitlist {
                     slot.start(),
                     now,
                     timings.waitlistOfferTime());
-            UUID offerId = Ids.newId();
-            dsl.execute(
-                    "insert into commerce.waitlist_offers (id, org_id, entry_id, offered_at, expires_at, offered_slot, "
-                            + "hold_id, status) values (?, ?, ?, ?::timestamptz, ?::timestamptz, "
-                            + "tstzrange(?::timestamptz, ?::timestamptz, '[)'), ?, 'OPEN')",
-                    offerId,
-                    orgId,
-                    entryId,
-                    now.atOffset(ZoneOffset.UTC),
-                    held.expiresAt().atOffset(ZoneOffset.UTC),
-                    slot.start().atOffset(ZoneOffset.UTC),
-                    slot.end().atOffset(ZoneOffset.UTC),
-                    held.holdId());
-            dsl.update(WAITLIST_ENTRIES)
-                    .set(WAITLIST_ENTRIES.STATUS, "OFFERED")
-                    .set(WAITLIST_ENTRIES.UPDATED_AT, OffsetDateTime.now())
-                    .where(WAITLIST_ENTRIES.ID.eq(entryId))
-                    .execute();
-            outbox.publish(new DomainEvent(
-                    "commerce.waitlist_offer",
-                    offerId,
-                    "waitlist.offered",
-                    1,
-                    orgId,
-                    Map.of("offerId", offerId, "entryId", entryId)));
+            recordOffer(orgId, entryId, held, slot.start(), slot.end(), now);
             return true;
         });
+    }
+
+    /**
+     * The offer for a time held for the entry: the entry is offered, and the person is told (the same message, link and
+     * answer whether the sweep found the time or the business chose it). Runs in the caller's transaction, with the
+     * entry locked.
+     */
+    private UUID recordOffer(UUID orgId, UUID entryId, Bookings.Held held, Instant start, Instant end, Instant now) {
+        UUID offerId = Ids.newId();
+        dsl.execute(
+                "insert into commerce.waitlist_offers (id, org_id, entry_id, offered_at, expires_at, offered_slot, "
+                        + "hold_id, status) values (?, ?, ?, ?::timestamptz, ?::timestamptz, "
+                        + "tstzrange(?::timestamptz, ?::timestamptz, '[)'), ?, 'OPEN')",
+                offerId,
+                orgId,
+                entryId,
+                now.atOffset(ZoneOffset.UTC),
+                held.expiresAt().atOffset(ZoneOffset.UTC),
+                start.atOffset(ZoneOffset.UTC),
+                end.atOffset(ZoneOffset.UTC),
+                held.holdId());
+        dsl.update(WAITLIST_ENTRIES)
+                .set(WAITLIST_ENTRIES.STATUS, "OFFERED")
+                .set(WAITLIST_ENTRIES.UPDATED_AT, OffsetDateTime.now())
+                .where(WAITLIST_ENTRIES.ID.eq(entryId))
+                .execute();
+        outbox.publish(new DomainEvent(
+                "commerce.waitlist_offer",
+                offerId,
+                "waitlist.offered",
+                1,
+                orgId,
+                Map.of("offerId", offerId, "entryId", entryId)));
+        return offerId;
+    }
+
+    // --- the front desk offers a time by hand ----------------------------------------------------------------------
+
+    /**
+     * The times the front desk can offer an entry, for its service (and the person it asked for, or {@code staffId}):
+     * the front desk's rules, so times outside the entry's wishes are listed too (the business decides), but only
+     * inside opening hours and the person's working time and never over another booking. Needs {@code
+     * calendar.view_all}.
+     */
+    public DeskTimes deskTimes(
+            OrgAccess access, UUID entryId, LocalDate from, LocalDate to, UUID staffId, Instant now) {
+        access.require(Calendar.VIEW_ALL);
+        return transactions.execute(status -> {
+            var entry = deskEntry(access, entryId);
+            ZoneId zone = ZoneId.of(dsl.select(LOCATIONS.TIMEZONE)
+                    .from(LOCATIONS)
+                    .where(LOCATIONS.ID.eq(entry.getLocationId()))
+                    .fetchSingle(LOCATIONS.TIMEZONE));
+            LocalDate today = now.atZone(zone).toLocalDate();
+            LocalDate first = from == null || from.isBefore(today) ? today : from;
+            LocalDate last = to == null ? first.plusDays(DESK_DAYS - 1) : to;
+            if (last.isBefore(first) || last.isAfter(first.plusDays(DESK_DAYS - 1))) {
+                throw new ApiException(
+                        ProblemCode.VALIDATION_FAILED, "Ask for 1 to " + DESK_DAYS + " days from today on.");
+            }
+            UUID who = staffId != null ? staffId : entry.getStaffId();
+            List<Availability.Offer> offers = availability.atDesk(
+                    new Availability.Query(
+                            entry.getLocationId(),
+                            List.of(new Availability.Item(entry.getServiceVariantId(), List.of(), who)),
+                            first,
+                            last,
+                            null),
+                    now);
+            Set<UUID> people = new LinkedHashSet<>();
+            offers.forEach(o -> people.add(o.items().getFirst().staffId()));
+            Map<UUID, String> names = people.isEmpty()
+                    ? Map.of()
+                    : dsl.select(STAFF.ID, STAFF.DISPLAY_NAME)
+                            .from(STAFF)
+                            .where(STAFF.ID.in(people))
+                            .fetchMap(STAFF.ID, STAFF.DISPLAY_NAME);
+            List<DeskTime> items = offers.stream()
+                    .map(o -> {
+                        UUID s = o.items().getFirst().staffId();
+                        return new DeskTime(o.start(), o.end(), s, names.get(s));
+                    })
+                    .toList();
+            return new DeskTimes(zone.getId(), first, last, items);
+        });
+    }
+
+    /**
+     * The business offers a waiting entry a time by hand (front desk; the caller checked {@code appointments.manage},
+     * or {@code appointments.manage_own} for the person's own time). It works exactly like the sweep's offer: the entry
+     * row is locked (the sweep skips a locked entry, and an entry the sweep has just offered is refused here), the time
+     * is held through the same hold for the waitlist offer time, so a normal booking or another offer of the same time
+     * loses at the reservation ledger's exclusion constraints ({@code SLOT_TAKEN}), and the person gets the same
+     * message and answers the same way ({@code /v1/me/waitlist/{entryId}/accept}). The time may lie outside the
+     * entry's wishes, but it must be free under the front desk's rules (opening hours, the person's working time, the
+     * calendar). Audited.
+     *
+     * @throws ApiException {@code NOT_FOUND} for an entry of another location or business; {@code CONFLICT} with
+     *     reason {@value #OFFER_OPEN} while an offer is still open, or {@value #NOT_WAITING} when the entry was booked,
+     *     left or ran out; {@code VALIDATION_FAILED} for a time that has started; {@code SLOT_TAKEN} when the time is
+     *     not free for that person
+     */
+    public EntryBody offerByHand(OrgAccess access, UUID entryId, UUID staffId, Instant start, Instant now) {
+        UUID orgId = access.orgId();
+        return transactions.execute(status -> {
+            var entry = dsl.selectFrom(WAITLIST_ENTRIES)
+                    .where(WAITLIST_ENTRIES.ID.eq(entryId), WAITLIST_ENTRIES.SERVICE_VARIANT_ID.isNotNull())
+                    .forUpdate()
+                    .fetchOne();
+            if (entry == null || !access.canAccessLocation(entry.getLocationId())) {
+                throw new ApiException(ProblemCode.NOT_FOUND, "There is no such waitlist entry.");
+            }
+            String state = entry.getStatus();
+            if ("OFFERED".equals(state)) {
+                var open = openOffer(entryId);
+                if (open != null
+                        && open.get(WAITLIST_OFFERS.EXPIRES_AT).toInstant().isAfter(now)) {
+                    throw new ApiException(
+                            ProblemCode.CONFLICT,
+                            "This person has an open offer. Wait for their answer or for it to run out.",
+                            Map.of("reason", OFFER_OPEN));
+                }
+                // The offer ran out and the sweep has not seen it yet: what the sweep would do, now.
+                closeOpenOffer(entryId, "EXPIRED");
+                state = "WAITING";
+            }
+            if (!"WAITING".equals(state)) {
+                throw new ApiException(
+                        ProblemCode.CONFLICT, "This person is not waiting any more.", Map.of("reason", NOT_WAITING));
+            }
+            if (!start.isAfter(now)) {
+                throw new ApiException(ProblemCode.VALIDATION_FAILED, "Choose a time that has not started yet.");
+            }
+            Bookings.Held held;
+            try {
+                held = bookings.hold(
+                        orgId,
+                        entry.getLocationId(),
+                        List.of(new Availability.Item(entry.getServiceVariantId(), List.of(), staffId)),
+                        null,
+                        start,
+                        now,
+                        timings.waitlistOfferTime(),
+                        true);
+            } catch (ApiException e) {
+                if (e.code() == ProblemCode.SLOT_TAKEN) {
+                    throw new ApiException(
+                            ProblemCode.SLOT_TAKEN,
+                            "That time is not free for this person: booked, blocked, or outside opening hours or "
+                                    + "their working time.");
+                }
+                throw e;
+            }
+            UUID offerId = recordOffer(orgId, entryId, held, start, held.plan().end(), now);
+            audit.record(new Audit.Entry(
+                    Audit.Actor.USER,
+                    access.userId(),
+                    orgId,
+                    "waitlist.offered_by_hand",
+                    "waitlist_entry",
+                    entryId.toString(),
+                    Map.of("status", entry.getStatus()),
+                    Map.of(
+                            "status", "OFFERED",
+                            "offerId", offerId.toString(),
+                            "start", start.toString(),
+                            "staffId", staffId.toString(),
+                            "expiresAt", held.expiresAt().toString()),
+                    null));
+            return read(List.of(entryId)).getFirst();
+        });
+    }
+
+    /** A waiting or offered entry at a location the caller can see. */
+    private com.beavent.db.commerce.tables.records.WaitlistEntriesRecord deskEntry(OrgAccess access, UUID entryId) {
+        var entry = dsl.selectFrom(WAITLIST_ENTRIES)
+                .where(
+                        WAITLIST_ENTRIES.ID.eq(entryId),
+                        WAITLIST_ENTRIES.SERVICE_VARIANT_ID.isNotNull(),
+                        WAITLIST_ENTRIES.STATUS.in(ACTIVE))
+                .fetchOne();
+        if (entry == null || !access.canAccessLocation(entry.getLocationId())) {
+            throw new ApiException(ProblemCode.NOT_FOUND, "There is no such waitlist entry.");
+        }
+        return entry;
     }
 }

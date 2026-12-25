@@ -8,6 +8,7 @@ import {
   canSeeReviews,
   reviewMemberships,
   canSeeWaitlist,
+  canOfferFromWaitlist,
   dateToWork,
   doorDeviceMayOpen,
   homeTab,
@@ -238,6 +239,17 @@ describe("what the owner's tools show (clients, waitlist)", () => {
     assert.equal(canSeeWaitlist(access([member({ permissions: ["calendar.view_all"] })])), true);
     assert.equal(canSeeWaitlist(access([member({ permissions: ["calendar.view_own"] })])), false);
     assert.equal(canSeeWaitlist(access([member({ isOwner: true })])), true);
+  });
+
+  test("offering a waiting person a time needs booking at the desk, in that business", () => {
+    const desk = access([member({ permissions: ["calendar.view_all", "appointments.manage"] })]);
+    assert.equal(canOfferFromWaitlist(desk, "org-1"), true);
+    assert.equal(canOfferFromWaitlist(desk, "org-2"), false);
+    const own = access([member({ permissions: ["appointments.manage_own"] })]);
+    assert.equal(canOfferFromWaitlist(own, "org-1"), true);
+    const viewer = access([member({ permissions: ["calendar.view_all"] })]);
+    assert.equal(canOfferFromWaitlist(viewer, "org-1"), false);
+    assert.equal(canOfferFromWaitlist(access([member({ isOwner: true })]), "org-1"), true);
   });
 
   test("reviews need reviews.respond; payouts need payouts.view; the owner has both", () => {

@@ -1,7 +1,7 @@
 import { localized } from "@beavent/i18n";
 import type { Language } from "@beavent/i18n";
 import type { Schemas } from "@beavent/api-client";
-import { tableHeadClass, tableWrapClass } from "@/components/business/ui";
+import { StackCell, StackTable } from "@/components/StackTable";
 import { translator } from "@/lib/i18n";
 import { whenText } from "../when";
 
@@ -38,44 +38,28 @@ export function WaitlistPanel({
       {overview.types.length === 0 ? (
         <p className="bv-type-body text-fg-muted">{t("event-waitlist.console.empty")}</p>
       ) : (
-        <div className={`${tableWrapClass} overflow-x-auto`}>
-          <table className="w-full min-w-136 text-start">
-            <thead className={tableHeadClass}>
-              <tr>
-                <th className="px-4 py-3 text-start font-normal">
-                  {t("event-waitlist.console.date")}
-                </th>
-                <th className="px-2 py-3 text-start font-normal">
-                  {t("event-waitlist.console.ticket")}
-                </th>
-                <th className="px-2 py-3 text-start font-normal">
-                  {t("event-waitlist.console.people")}
-                </th>
-                <th className="px-2 py-3 text-start font-normal">
-                  {t("event-waitlist.console.tickets")}
-                </th>
-                <th className="px-4 py-3 text-start font-normal">
-                  {t("event-waitlist.console.held")}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bv-type-body bv-numeric divide-y divide-border">
-              {overview.types.map((x) => (
-                <tr key={`${x.occurrenceId}:${x.ticketTypeId}`}>
-                  <td className="px-4 py-3">
-                    {whenText(x.startsAt, x.timezone || zone, language)}
-                  </td>
-                  <td className="bv-type-label-strong px-2 py-3">
-                    {localized(x.ticketTypeName, language)}
-                  </td>
-                  <td className="px-2 py-3">{x.waitingPeople}</td>
-                  <td className="px-2 py-3">{x.waitingTickets}</td>
-                  <td className="px-4 py-3">{x.offeredTickets}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <StackTable
+          body="bv-numeric"
+          head={[
+            t("event-waitlist.console.date"),
+            t("event-waitlist.console.ticket"),
+            t("event-waitlist.console.people"),
+            t("event-waitlist.console.tickets"),
+            t("event-waitlist.console.held"),
+          ]}
+        >
+          {overview.types.map((x) => (
+            <tr key={`${x.occurrenceId}:${x.ticketTypeId}`}>
+              <StackCell>{whenText(x.startsAt, x.timezone || zone, language)}</StackCell>
+              <StackCell label={t("event-waitlist.console.ticket")}>
+                {localized(x.ticketTypeName, language)}
+              </StackCell>
+              <StackCell label={t("event-waitlist.console.people")}>{x.waitingPeople}</StackCell>
+              <StackCell label={t("event-waitlist.console.tickets")}>{x.waitingTickets}</StackCell>
+              <StackCell label={t("event-waitlist.console.held")}>{x.offeredTickets}</StackCell>
+            </tr>
+          ))}
+        </StackTable>
       )}
       <h3 className="bv-type-title2 pt-2">{t("event-waitlist.console.offers")}</h3>
       {overview.offers.length === 0 ? (

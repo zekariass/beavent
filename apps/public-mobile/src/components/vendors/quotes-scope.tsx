@@ -18,6 +18,7 @@ import { PlaceImage } from "@/components/marketplace/place-image";
 import type { Quotes } from "@/vendors/use-quotes";
 import {
   ANSWER_TONE,
+  dualDay,
   money,
   shortDay,
   type AnswerRow,
@@ -102,7 +103,10 @@ function Group({ group }: { group: QuoteGroup }) {
         })}
       </Text>
       <Text role="label" tone="muted">
-        {t("eventServices.quotes.groupSub", { guests: request.guests, place: request.place })}
+        {[
+          dualDay(request.eventOn, language, { weekday: true, year: false }).secondary,
+          t("eventServices.quotes.groupSub", { guests: request.guests, place: request.place }),
+        ].join(" \u00B7 ")}
       </Text>
       <View style={{ marginHorizontal: -layout.gutter, marginTop: space[2] }}>
         {rows.map((row, k) => (
@@ -219,7 +223,10 @@ function EarlierRow({ request }: { request: QuoteRequest }) {
       <View style={{ flex: 1, gap: space[1] }}>
         <Text role="body">{title}</Text>
         <Text role="bodySmall" tone="muted">
-          {status}
+          {[
+            dualDay(request.eventOn, language, { weekday: true, year: false }).secondary,
+            status,
+          ].join(" \u00B7 ")}
         </Text>
       </View>
       <Icon name="chevron" size="sm" tone="textMuted" />

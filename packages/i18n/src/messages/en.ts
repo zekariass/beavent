@@ -11,6 +11,7 @@ import { problemsEn } from "./problems.en.ts";
 import { businessAppGapsEn } from "./business-app-gaps.en.ts";
 import { businessAppGaps2En } from "./business-app-gaps-2.en.ts";
 import { eventReviewsConsoleEn } from "./event-reviews-console.en.ts";
+import { businessGaps3En } from "./business-gaps-3.en.ts";
 import { consoleGapsEn } from "./console-gaps.en.ts";
 import { consolePolishEn } from "./console-polish.en.ts";
 import { adminConsoleEn } from "./admin-console.en.ts";
@@ -21,6 +22,7 @@ import { webPublicEn } from "./web-public.en.ts";
 import { consumerAppEn } from "./consumer-app.en.ts";
 import { eventWaitlistEn } from "./event-waitlist.en.ts";
 import { venueMergeEn } from "./venue-merge.en.ts";
+import { waitlistByHandEn } from "./waitlist-by-hand.en.ts";
 
 export const en = {
   "app.name": "Beavent",
@@ -3945,6 +3947,7 @@ export const en = {
   ...businessAppGapsEn,
   ...businessAppGaps2En,
   ...eventReviewsConsoleEn,
+  ...businessGaps3En,
   ...adminConsoleEn,
   ...vendorsAdminEn,
   ...consoleCatalogueEn,
@@ -3952,6 +3955,7 @@ export const en = {
   ...consumerAppEn,
   ...eventWaitlistEn,
   ...venueMergeEn,
+  ...waitlistByHandEn,
 } as const;
 
 export type MessageKey = keyof typeof en;

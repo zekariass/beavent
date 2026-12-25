@@ -19,6 +19,7 @@ import {
   useToast,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
+import { dualInline } from "@beavent/venue";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { Linking, View } from "react-native";
@@ -161,7 +162,7 @@ function Detail({
 
   const day = f.shortDay(booking.eventOn);
   // Not due once the booking is cancelled (docs/11 §4), else how it was settled or the day it is due by.
-  const restLine = t(restLineKey(booking), { date: f.shortDay(booking.balanceDueOn).primary });
+  const restLine = t(restLineKey(booking), { date: dualInline(f.shortDay(booking.balanceDueOn)) });
 
   return (
     <>
@@ -237,7 +238,7 @@ function Detail({
             />
             <Row
               title={t("vendorConsole.booking.freeCancel", {
-                date: f.shortDay(booking.freeCancelOn).primary,
+                date: dualInline(f.shortDay(booking.freeCancelOn)),
               })}
             />
           </Rows>

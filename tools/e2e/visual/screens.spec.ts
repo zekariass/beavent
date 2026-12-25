@@ -1,5 +1,6 @@
 import { execSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
+import { seedReviewedBusiness } from "../tests/reviews-support.ts";
 import { codeCount, codeFor, giftCardCodeFor, newPhone, receiptLinkFor } from "../tests/support.ts";
 import {
   bookAsCustomer,
@@ -3275,6 +3276,103 @@ test("business app · the counter: sales, drawer, checkout, selling goods, recei
       salon.token,
     );
     await look("checkout-already", `/checkout/${visitB.id}`);
+    await context.close();
+  }
+});
+
+// --- Reviews: the business's side of what people wrote ----------------------------------------------------------------------
+
+test("reviews · the console's Reviews page (places and events) and the event's sales table", async ({
+  browser,
+}) => {
+  test.setTimeout(900_000);
+  const business = await seedReviewedBusiness("Photo Walk");
+  const context = await browser.newContext({ timezoneId: "Africa/Addis_Ababa", viewport: DESKTOP });
+  const page = await context.newPage();
+  await page.waitForTimeout(31_000);
+  await page.goto(`${WEB}/en/business/sign-in`);
+  await page.getByLabel("Phone number or email").fill(business.phone);
+  const seen = codeCount(business.phone);
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel(/Code sent to/).fill(await codeFor(business.phone, seen));
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("heading", { name: "Your businesses" }).waitFor();
+  const org = `business/o/${business.orgId}`;
+  for (const scheme of SCHEMES) {
+    await page.emulateMedia({ colorScheme: scheme });
+    for (const language of LANGUAGES) {
+      for (const [viewport, size] of [
+        ["desktop", DESKTOP],
+        ["phone", { width: 390, height: 844 }],
+      ] as const) {
+        await page.setViewportSize(size);
+        const at = `${WEB}/${language}/${org}`;
+        await page.goto(`${at}/reviews`);
+        await shot(page, `console-reviews-places-${language}-${scheme}-${viewport}`);
+        await page.goto(`${at}/reviews?scope=events`);
+        await shot(page, `console-reviews-events-${language}-${scheme}-${viewport}`);
+        await page.goto(`${at}/reviews?scope=events&eventId=${business.eventId}&unanswered=1`);
+        await shot(page, `console-reviews-event-unanswered-${language}-${scheme}-${viewport}`);
+        // The sales table stacks into labelled rows on a phone instead of scrolling sideways.
+        await page.goto(`${at}/events/${business.eventId}`);
+        await shot(page, `console-event-${language}-${scheme}-${viewport}`);
+      }
+    }
+  }
+  await context.close();
+});
+
+test("reviews · the business app's Reviews screen with the event picker", async ({ browser }) => {
+  test.setTimeout(900_000);
+  const business = await seedReviewedBusiness("Photo Walk");
+  for (const language of LANGUAGES) {
+    const context = await browser.newContext({
+      locale: language === "am" ? "am-ET" : "en-US",
+      timezoneId: "Africa/Addis_Ababa",
+      viewport: { width: 390, height: 1000 },
+    });
+    const page = await context.newPage();
+    await page.waitForTimeout(31_000);
+    await page.goto(BUSINESS_APP);
+    await page.getByRole("textbox").first().fill(business.phone);
+    const seen = codeCount(business.phone);
+    await page
+      .getByRole("button")
+      .filter({ hasText: language === "am" ? "ኮድ" : "Send code" })
+      .first()
+      .click();
+    await page
+      .getByRole("textbox")
+      .last()
+      .fill(await codeFor(business.phone, seen));
+    await page
+      .getByRole("button", { name: /^(Sign in|ግባ)$/ })
+      .filter({ visible: true })
+      .click();
+    await page.waitForTimeout(1500);
+    for (const scheme of SCHEMES) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto(`${BUSINESS_APP}/reviews`);
+      await page
+        .getByText(/Meron|Abel|መሮን|አቤል/)
+        .filter({ visible: true })
+        .first()
+        .waitFor();
+      await shot(page, `business-app-reviews-places-${language}-${scheme}`);
+      await page.goto(`${BUSINESS_APP}/reviews?scope=events`);
+      const chip = page
+        .getByRole("button", { name: /^(Event|ዝግጅት)[:፡]/ })
+        .filter({ visible: true })
+        .first();
+      await chip.waitFor();
+      await shot(page, `business-app-reviews-events-${language}-${scheme}`);
+      await chip.click();
+      await page.waitForTimeout(600);
+      await shot(page, `business-app-reviews-picker-${language}-${scheme}`);
+      await page.getByRole("radio").filter({ visible: true }).nth(1).click();
+      await page.waitForTimeout(1000);
+      await shot(page, `business-app-reviews-event-${language}-${scheme}`);
+    }
     await context.close();
   }
 });

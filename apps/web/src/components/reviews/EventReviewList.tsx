@@ -1,9 +1,8 @@
 "use client";
 
 import type { Schemas } from "@beavent/api-client";
-import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
 import { createTranslator, type Language } from "@beavent/i18n";
-import { calendarLanguage } from "@beavent/venue";
+import { attendedText } from "@beavent/venue";
 import { useId, useState, useTransition } from "react";
 import { PhoneSignIn } from "@/components/customer/PhoneSignIn";
 import { inputClass, Notice, primaryClass, secondaryClass } from "@/components/events/ui";
@@ -64,22 +63,11 @@ export function EventReviewList({
       setCursor(page.nextCursor);
     });
 
-  const prefs = defaultDisplayPreferences(calendarLanguage(language));
   return (
     <>
       <ul className="border-t border-border">
         {items.map((review) => {
-          let attended: string | null = null;
-          if (review.attendedOn) {
-            const [year, month, day] = review.attendedOn.split("-").map(Number) as [
-              number,
-              number,
-              number,
-            ];
-            attended = t("eventReviews.attended", {
-              date: formatDualDate({ year, month, day }, prefs, { year: true }).primary,
-            });
-          }
+          const attended = review.attendedOn ? attendedText(review.attendedOn, language, t) : null;
           return (
             <li key={review.id} className="flex flex-col gap-2 border-b border-border py-4">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

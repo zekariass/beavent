@@ -3176,6 +3176,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{orgId}/waitlist/{entryId}/times": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The times the front desk can offer a waiting entry (calendar.view_all)
+         * @description Free times for the entry's service with the person it asked for (or `staffId`, or anyone who does the service), under the front desk's rules: no notice or booking horizon, people not bookable online included, on the service's time grid. Times outside the entry's wishes are listed too (the business decides); every time is inside opening hours and the person's working time and clear of the calendar. Up to seven days from `from` (default today in the location's zone).
+         */
+        get: operations["listWaitlistOfferTimes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/waitlist/{entryId}/offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The front desk offers a waiting entry a time by hand (appointments.manage, or appointments.manage_own for the person's own time)
+         * @description Works like the waitlist's own offers: the time is held for the waitlist offer time (15 minutes by default), the person gets the same text message and push with the link, and answers with `POST /v1/me/waitlist/{entryId}/accept` or `…/decline`. The time may lie outside the entry's wishes but must be free for the person: `SLOT_TAKEN` when it is booked, held or blocked, or outside opening hours or their working time (and when another booking or offer took it at the same moment). `CONFLICT` with reason `WAITLIST_OFFER_OPEN` while the entry has an open offer, and with `WAITLIST_NOT_WAITING` when the entry was booked, left or ran out; `VALIDATION_FAILED` for a time that has started. Audited (`waitlist.offered_by_hand`).
+         */
+        post: operations["offerWaitlistTime"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/venues/{businessSlug}/locations": {
         parameters: {
             query?: never;
@@ -8662,7 +8702,7 @@ export interface components {
             /** @enum {string} */
             code: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "STEP_UP_REQUIRED" | "NOT_FOUND" | "CONFLICT" | "SLOT_TAKEN" | "HOLD_EXPIRED" | "SOLD_OUT" | "IMMUTABLE" | "CONCURRENT_UPDATE" | "IDEMPOTENCY_IN_PROGRESS" | "PRECONDITION_FAILED" | "IDEMPOTENCY_KEY_REUSED" | "REFERENCE_NOT_FOUND" | "CONSTRAINT_VIOLATION" | "PATCH_TEST_REQUIRED" | "PRECONDITION_REQUIRED" | "RATE_LIMITED" | "PAYMENT_UNAVAILABLE" | "INTERNAL";
             requestId?: string;
-            /** @description Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then. Sign-in codes: with `RATE_LIMITED`, which limit was reached: `TOO_MANY_REQUESTS_DESTINATION` (one number or address asked too often, or a code was asked again before the resend time), `TOO_MANY_REQUESTS_IP` (one client address), `DAILY_CEILING` (a per-day limit of the number, the address or all codes together) or `FOREIGN_PREFIX_CEILING` (the per-day limit of one foreign country prefix); with `FORBIDDEN`, `STEP_UP_HOLD` (the 24-hour hold after a phone or email change; see `holdUntil`); with `UNAUTHENTICATED`, `WRONG_CODE_LIMIT` (the code has no tries left: ask for a new one); with `CONFLICT`, `OPEN_OBLIGATIONS` (an account cannot be deleted while something is still open: see `blockers`) and `BOOKING_CANCELLED` (a vendor booking was cancelled, so its rest is not due: no link to pay it and nothing to record). The set is open: show the generic sentence for a value you do not know. */
+            /** @description Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then. Sign-in codes: with `RATE_LIMITED`, which limit was reached: `TOO_MANY_REQUESTS_DESTINATION` (one number or address asked too often, or a code was asked again before the resend time), `TOO_MANY_REQUESTS_IP` (one client address), `DAILY_CEILING` (a per-day limit of the number, the address or all codes together) or `FOREIGN_PREFIX_CEILING` (the per-day limit of one foreign country prefix); with `FORBIDDEN`, `STEP_UP_HOLD` (the 24-hour hold after a phone or email change; see `holdUntil`); with `UNAUTHENTICATED`, `WRONG_CODE_LIMIT` (the code has no tries left: ask for a new one); with `CONFLICT`, `OPEN_OBLIGATIONS` (an account cannot be deleted while something is still open: see `blockers`) and `BOOKING_CANCELLED` (a vendor booking was cancelled, so its rest is not due: no link to pay it and nothing to record), `WAITLIST_OFFER_OPEN` (the waitlist entry has an open offer: wait for the answer or for it to run out) and `WAITLIST_NOT_WAITING` (the entry was booked, left or ran out). The set is open: show the generic sentence for a value you do not know. */
             reason?: string;
             /** @description With `RATE_LIMITED` (also sent as the `Retry-After` header) and with the `STEP_UP_HOLD` reason: seconds until the request can be tried again, when known. */
             retryAfterSeconds?: number;
@@ -11568,6 +11608,26 @@ export interface components {
             days: string[];
             /** @description MORNING before 12:00, AFTERNOON 12:00–17:00, EVENING from 17:00 (local time). */
             parts: ("MORNING" | "AFTERNOON" | "EVENING")[];
+        };
+        WaitlistDeskTime: {
+            start: components["schemas"]["Instant"];
+            /** @description When the customer is done. */
+            end: components["schemas"]["Instant"];
+            staffId: components["schemas"]["Uuid"];
+            staffName?: string | null;
+        };
+        WaitlistDeskTimes: {
+            timezone: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            items: components["schemas"]["WaitlistDeskTime"][];
+        };
+        WaitlistOfferInput: {
+            start: components["schemas"]["Instant"];
+            /** @description Who would do it (a time from the list carries one). */
+            staffId: components["schemas"]["Uuid"];
         };
         VenueImage: {
             url: string;
@@ -22138,6 +22198,71 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    listWaitlistOfferTimes: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                staffId?: components["schemas"]["Uuid"];
+            };
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                entryId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Free times, earliest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistDeskTimes"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    offerWaitlistTime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                entryId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaitlistOfferInput"];
+            };
+        };
+        responses: {
+            /** @description Offered. The entry with its open offer. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistEntry"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     listBusinessLocations: {

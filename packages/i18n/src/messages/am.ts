@@ -8,6 +8,7 @@ import { problemsAm } from "./problems.am.ts";
 import { businessAppGapsAm } from "./business-app-gaps.am.ts";
 import { businessAppGaps2Am } from "./business-app-gaps-2.am.ts";
 import { eventReviewsConsoleAm } from "./event-reviews-console.am.ts";
+import { businessGaps3Am } from "./business-gaps-3.am.ts";
 import { consoleGapsAm } from "./console-gaps.am.ts";
 import { consolePolishAm } from "./console-polish.am.ts";
 import { adminConsoleAm } from "./admin-console.am.ts";
@@ -20,6 +21,7 @@ import { webPublicAm } from "./web-public.am.ts";
 import { consumerAppAm } from "./consumer-app.am.ts";
 import { eventWaitlistAm } from "./event-waitlist.am.ts";
 import { venueMergeAm } from "./venue-merge.am.ts";
+import { waitlistByHandAm } from "./waitlist-by-hand.am.ts";
 
 // Amharic (complete for the shells). Copy to be reviewed by a native-speaking editor before launch.
 export const am: Catalogue = {
@@ -3760,6 +3762,7 @@ export const am: Catalogue = {
   ...businessAppGapsAm,
   ...businessAppGaps2Am,
   ...eventReviewsConsoleAm,
+  ...businessGaps3Am,
   ...adminConsoleAm,
   ...vendorsAdminAm,
   ...consoleCatalogueAm,
@@ -3767,4 +3770,5 @@ export const am: Catalogue = {
   ...consumerAppAm,
   ...eventWaitlistAm,
   ...venueMergeAm,
+  ...waitlistByHandAm,
 };

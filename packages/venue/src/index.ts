@@ -652,7 +652,15 @@ export function ratingLine(
 export const ratingLabel = (average: number, language: Language, t: Translate): string =>
   t("reviews.rated", { rating: ratingNumber(average, language) });
 
-/** The day of a visit in the reader's calendar ("Visited Hamle 12"); `visitedOn` is a local date, so no zone shift. */
+/**
+ * A date in both calendars inside a sentence, the reader's own first ("December 24, 2026 (Tahsas 15, 2019)"), so a
+ * caption never shows one calendar only (DD7). Put it where the sentence has its `{date}`.
+ */
+export function dualInline(date: { primary: string; secondary: string }): string {
+  return `${date.primary} (${date.secondary})`;
+}
+
+/** The day of a visit in both calendars ("Visited Nov 26, 2026 (Hidar 17, 2019)"); `visitedOn` is a local date, so no zone shift. */
 export function visitedText(visitedOn: string, language: Language, t: Translate): string {
   const [year, month, day] = visitedOn.split("-").map(Number) as [number, number, number];
   const date = formatDualDate(
@@ -660,7 +668,12 @@ export function visitedText(visitedOn: string, language: Language, t: Translate)
     defaultDisplayPreferences(calendarLanguage(language)),
     { year: true },
   );
-  return t("reviews.visited", { date: date.primary });
+  return t("reviews.visited", { date: dualInline(date) });
+}
+
+/** The day an event review's author went, in both calendars, as the caption of an event review. */
+export function attendedText(attendedOn: string, language: Language, t: Translate): string {
+  return t("eventReviews.attended", { date: dualInline(attendedDates(attendedOn, language)) });
 }
 
 /** What the visit was, in the reader's language: "Box braids" or "Box braids with Hana"; null when nothing is named. */
