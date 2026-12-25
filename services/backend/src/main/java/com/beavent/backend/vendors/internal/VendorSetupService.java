@@ -75,7 +75,8 @@ public class VendorSetupService {
                 system.selectFrom(PROFILES).where(PROFILES.ORG_ID.eq(orgId)).fetchOne();
         boolean enabled = capabilityEnabled(orgId);
         if (p == null) {
-            return new Profile(false, enabled, marketplace, null, List.of(), null, null, null, null, null, null, null);
+            return new Profile(
+                    false, enabled, marketplace, null, List.of(), null, null, null, null, null, null, null, null);
         }
         return new Profile(
                 true,
@@ -89,7 +90,10 @@ public class VendorSetupService {
                 (int) p.getDepositPercent(),
                 (int) p.getFreeCancelDays(),
                 (int) p.getBalanceDueDays(),
-                p.getStatus());
+                p.getStatus(),
+                p.getSuspendedAt() == null
+                        ? null
+                        : new VendorBodies.ListingSuspension(p.getSuspendedAt().toInstant(), p.getSuspensionReason()));
     }
 
     public Profile saveProfile(UUID orgId, UUID actor, ProfileInput in) {

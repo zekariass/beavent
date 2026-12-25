@@ -153,7 +153,10 @@ class InboxService implements Inbox {
                     || code.equals(VendorTexts.LEAD_WON)
                     || code.equals(VendorTexts.LEAD_LOST)
                     || code.equals(VendorTexts.LEAD_WITHDRAWN)
-                    || code.equals(VendorTexts.CANCELLED_BY_CUSTOMER);
+                    || code.equals(VendorTexts.CANCELLED_BY_CUSTOMER)
+                    || code.equals(VendorTexts.LEAD_CANCELLED_BY_BEAVENT)
+                    || code.equals(VendorTexts.LISTING_SUSPENDED)
+                    || code.equals(VendorTexts.LISTING_RESTORED);
             if (toVendor) return lead == null || org == null ? null : new Target("BUSINESS_VENDOR_LEAD", lead, org);
             if (booking != null) return new Target("VENDOR_BOOKING", booking, null);
             return request == null ? null : new Target("VENDOR_REQUEST", request, null);

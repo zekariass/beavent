@@ -128,6 +128,7 @@ public class QuoteRequestService {
         }
         UUID requestId = Ids.newId();
         systemTx.executeWithoutResult(tx -> {
+            stillAskable(targets.stream().map(Target::orgId).toList());
             system.insertInto(QUOTE_REQUESTS)
                     .set(QUOTE_REQUESTS.ID, requestId)
                     .set(QUOTE_REQUESTS.USER_ID, userId)
@@ -151,6 +152,24 @@ public class QuoteRequestService {
                 addLead(requestId, userId, t, category, in.eventOn().toString(), in.guests());
         });
         return detail(userId, requestId, now);
+    }
+
+    /**
+     * Holds the vendors' profiles (shared) while their leads are written and refuses one that staff suspended since it
+     * was checked: a request to a vendor and the vendor's suspension happen one after the other, never across.
+     */
+    private void stillAskable(List<UUID> orgIds) {
+        if (orgIds.isEmpty()) return;
+        int askable = system.resultQuery(
+                        "SELECT org_id FROM vendors.profiles WHERE org_id = ANY(?::uuid[]) AND suspended_at IS NULL"
+                                + " ORDER BY org_id FOR SHARE",
+                        (Object) orgIds.toArray(UUID[]::new))
+                .fetch()
+                .size();
+        if (askable < orgIds.size()) {
+            throw new ApiException(
+                    ProblemCode.CONFLICT, "One of the vendors cannot be asked for this kind of service right now.");
+        }
     }
 
     private void addLead(UUID requestId, UUID userId, Target t, Category category, String eventOn, int guests) {
@@ -191,6 +210,7 @@ public class QuoteRequestService {
                     .fetch(LEADS.ORG_ID);
             List<Target> fresh =
                     targets.stream().filter(t -> !asked.contains(t.orgId())).toList();
+            stillAskable(fresh.stream().map(Target::orgId).toList());
             if (asked.size() + fresh.size() > props.maxVendorsPerRequest()) {
                 throw new ApiException(
                         ProblemCode.CONFLICT,
