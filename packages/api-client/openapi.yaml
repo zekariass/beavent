@@ -29596,11 +29596,13 @@ components:
             - TICKET_OFFER
             - EVENT_WAITLIST
             - EVENT
+            - BUSINESS_EVENT_REVIEWS
           description: |
             `APPOINTMENT` a booking of the person's (`id`); `WAITLIST` a waitlist offer (`id` is the waitlist entry);
             `REVIEWS` the person's reviews; `BUSINESS_APPOINTMENT` a booking in a business's calendar (`orgId`, `id`, `on`);
-            `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`); `VENDOR_REQUEST` the
-            person's quote request (`id`); `VENDOR_BOOKING` the person's vendor booking (`id`); `BUSINESS_VENDOR_LEAD` a
+            `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews of its places and its payouts (`orgId`);
+            `BUSINESS_EVENT_REVIEWS` the reviews of its events (`orgId`, `id` is the event when the message names one);
+            `VENDOR_REQUEST` the person's quote request (`id`); `VENDOR_BOOKING` the person's vendor booking (`id`); `BUSINESS_VENDOR_LEAD` a
             quote request in a vendor's inbox (`orgId`, `id` is the lead); `TICKET` one of the person's tickets (`id`, its
             pass); `EVENT_ORDER` an order of tickets (`id`: tickets issued, a date cancelled or postponed); `TICKET_OFFER` a
             ticket someone offered the person (`id` is the transfer); `EVENT_WAITLIST` the person's place on an event's

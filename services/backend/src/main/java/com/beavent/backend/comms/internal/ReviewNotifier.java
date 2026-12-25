@@ -196,6 +196,8 @@ class ReviewNotifier {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("business", businessName(orgId));
         if (body.has("eventId")) {
+            // The event travels with the message so the inbox can open the reviews of that event.
+            data.put("eventId", body.get("eventId").asString());
             data.put(
                     "place",
                     system.resultQuery("""

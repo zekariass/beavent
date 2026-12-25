@@ -211,7 +211,7 @@ class TextsTest {
                 .contains("https://beavent.example/en/business/o/org-1/reviews");
         assertThat(Texts.render(Notifier.REVIEW_EVENT_RECEIVED, "en", review).text())
                 .contains("2-star review of the event \"Bole\"")
-                .contains("https://beavent.example/en/business/o/org-1/reviews");
+                .contains("https://beavent.example/en/business/o/org-1/reviews?scope=events");
         assertThat(Texts.render(Notifier.REVIEW_REMOVED, "en", review).text()).contains("Reason: Insults the staff.");
         for (String status : new String[] {"LISTED", "DELISTED", "HIDDEN"}) {
             Map<String, Object> change = new java.util.HashMap<>(review);
@@ -349,6 +349,25 @@ class TextsTest {
         offer.remove("fromName");
         assertThat(Texts.render(TicketNotifier.TRANSFER_OFFER, "en", offer).text())
                 .contains("Someone sent you a ticket");
+    }
+
+    @Test
+    void anEventReviewMessageToTheBusinessLeadsToTheReviewsOfThatEvent() {
+        UUID org = UUID.fromString("55555555-5555-5555-5555-555555555555");
+        UUID event = UUID.fromString("66666666-6666-6666-6666-666666666666");
+        var data = Map.<String, Object>of("orgId", org.toString(), "eventId", event.toString());
+        assertThat(InboxService.target(Notifier.REVIEW_EVENT_RECEIVED, data))
+                .isEqualTo(new Inbox.Target("BUSINESS_EVENT_REVIEWS", event, org));
+        // A message from before the event travelled with it still opens the event scope, not one event.
+        assertThat(InboxService.target(Notifier.REVIEW_EVENT_RECEIVED, Map.of("orgId", org.toString())))
+                .isEqualTo(new Inbox.Target("BUSINESS_EVENT_REVIEWS", null, org));
+        // What staff decided about a reported event review leads to the same place; about a place review, to places.
+        assertThat(InboxService.target(Notifier.REVIEW_REPORT_OUTCOME, data))
+                .isEqualTo(new Inbox.Target("BUSINESS_EVENT_REVIEWS", event, org));
+        assertThat(InboxService.target(Notifier.REVIEW_REPORT_OUTCOME, Map.of("orgId", org.toString())))
+                .isEqualTo(new Inbox.Target("BUSINESS_REVIEWS", null, org));
+        assertThat(InboxService.target(Notifier.REVIEW_RECEIVED, data))
+                .isEqualTo(new Inbox.Target("BUSINESS_REVIEWS", null, org));
     }
 
     @Test

@@ -587,6 +587,44 @@ export type MyReview = Schemas["MyReview"];
 export type MyReviews = Schemas["MyReviews"];
 export type BusinessReview = Schemas["BusinessReview"];
 export type BusinessReviewPage = Schemas["BusinessReviewPage"];
+export type OrganizerEventReview = Schemas["OrganizerEventReview"];
+export type OrganizerEventReviewPage = Schemas["OrganizerEventReviewPage"];
+
+/** The two lists of reviews a business answers: those of its places (and event services) and those of its events. */
+export type ReviewScope = "places" | "events";
+
+/**
+ * Which review lists a business has, from what it does (its capabilities; none known yet shows both): the reviews of its
+ * places for anything that is not events only, the reviews of its events for an organizer. An organization that does
+ * neither (no capability the console knows) still gets the places.
+ */
+export function reviewScopes(capabilities: readonly string[]): readonly ReviewScope[] {
+  if (capabilities.length === 0) return ["places", "events"];
+  const events = capabilities.includes("EVENTS");
+  const places = capabilities.some((c) => c !== "EVENTS") || !events;
+  return [...(places ? (["places"] as const) : []), ...(events ? (["events"] as const) : [])];
+}
+
+/** The scope a page opens on: the one asked for when the business has it, else the first it has. */
+export function reviewScopeOf(
+  asked: string | null | undefined,
+  scopes: readonly ReviewScope[],
+): ReviewScope {
+  return scopes.find((s) => s === asked) ?? scopes[0] ?? "places";
+}
+
+/** The day an event review's author went, in both calendars (`attendedOn` is a local date, so no zone shift). */
+export function attendedDates(
+  attendedOn: string,
+  language: Language,
+): { primary: string; secondary: string } {
+  const [year, month, day] = attendedOn.split("-").map(Number) as [number, number, number];
+  return formatDualDate(
+    { year, month, day },
+    defaultDisplayPreferences(calendarLanguage(language)),
+    { year: true },
+  );
+}
 
 /** The star ratings people can give. */
 export const STARS = [1, 2, 3, 4, 5] as const;
@@ -702,6 +740,15 @@ export function inboxWebPath(target: InboxTarget | undefined, language: Language
         : null;
     case "BUSINESS_REVIEWS":
       return target.orgId ? `${base}/business/o/${target.orgId}/reviews` : null;
+    // The reviews of the business's events, of one event when the notice names it (the console filters by it).
+    case "BUSINESS_EVENT_REVIEWS":
+      return target.orgId
+        ? `${base}/business/o/${target.orgId}/reviews?scope=events${target.id ? `&eventId=${target.id}` : ""}`
+        : null;
+    case "BUSINESS_EVENT_REVIEWS":
+      return target.orgId
+        ? `${base}/business/o/${target.orgId}/reviews?scope=events${target.id ? `&eventId=${target.id}` : ""}`
+        : null;
     case "BUSINESS_PAYOUTS":
       return target.orgId ? `${base}/business/o/${target.orgId}/get-paid` : null;
     // A quote request in an event-services business's inbox (`id` is the lead; its page links to the booking).
@@ -789,9 +836,15 @@ export function inboxBusinessLink(
       };
     case "BUSINESS_VENDOR_LEAD":
       return target.id ? { kind: "app", route: `/vendors/request/${target.id}` } : null;
+    // Reviews of the places, and of the events (of one event when the notice names it): the app's Reviews screen.
     case "BUSINESS_REVIEWS":
+      return target.orgId ? { kind: "app", route: `/reviews?orgId=${target.orgId}` } : null;
+    case "BUSINESS_EVENT_REVIEWS":
       return target.orgId
-        ? { kind: "web", path: `/${language}/business/o/${target.orgId}/reviews` }
+        ? {
+            kind: "app",
+            route: `/reviews?orgId=${target.orgId}&scope=events${target.id ? `&eventId=${target.id}` : ""}`,
+          }
         : null;
     case "BUSINESS_PAYOUTS":
       return target.orgId
