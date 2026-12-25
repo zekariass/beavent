@@ -36,11 +36,13 @@ type Entry = Schemas["WaitlistEntry"];
 type DeskTime = Schemas["WaitlistDeskTime"];
 
 /** A time for the team: the 24-hour clock and Ethiopian time, the reader's own convention first (doc 06 §2.1). */
-function clock(instant: string, zone: string, language: Language) {
+function clock(instant: string, zone: string, language: Language, short = false) {
   const prefs = defaultDisplayPreferences(calendarLanguage(language), zone);
   const at = zoned(instant, zone);
   const standard = formatStandardTime(at.hour, at.minute);
-  const ethiopian = formatEthiopianTime(toEthiopianTime(at.hour, at.minute), prefs.language);
+  const ethiopian = formatEthiopianTime(toEthiopianTime(at.hour, at.minute), prefs.language, {
+    short,
+  });
   return prefs.timeConvention === "ETHIOPIAN"
     ? { primary: ethiopian, secondary: standard }
     : { primary: standard, secondary: ethiopian };
@@ -295,7 +297,7 @@ function OfferForm({
               </legend>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
                 {inPeriod.map((s) => {
-                  const label = clock(s.start, zone, language);
+                  const label = clock(s.start, zone, language, true);
                   const selected = chosen?.start === s.start && chosen.staffId === s.staffId;
                   return (
                     <button
