@@ -41,8 +41,12 @@ describe("sealed storage", () => {
     const sealed = sealedStorage(inner, cipher);
     await sealed.writeBlob("scan-a1.json", scan);
     const raw = inner.blobs.get("scan-a1.json")!;
-    assert.ok(!raw.includes("a1") && !raw.includes("queued"));
+    // Neither the text nor its bytes appear (a 2-letter marker such as "a1" turns up in random base64 now and then).
+    assert.ok(!raw.includes("clientScanId") && !raw.includes("queued"));
+    assert.ok(!raw.includes(Buffer.from(scan).toString("base64").slice(0, 16)));
     const bytes = fromBase64(raw)!;
+    assert.ok(!Buffer.from(bytes).includes(Buffer.from(scan)));
+    assert.ok(!Buffer.from(bytes).includes(Buffer.from('"clientScanId":"a1"')));
     assert.equal(bytes[0], SEALED_VERSION);
     assert.equal(bytes.length, 1 + 12 + utf8(scan).length + 16);
     assert.equal(await sealed.readBlob("scan-a1.json"), scan);
