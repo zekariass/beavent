@@ -11,6 +11,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *
  * @param holdTime how long a chosen time is held while the customer books it
  * @param waitlistOfferTime how long a time offered to someone on the waitlist is held for them
+ * @param eventWaitlistOfferTime how long tickets offered to someone on an event's waitlist are held for them
  * @param giftCardPaymentWindow how long an unpaid gift card order waits for its payment
  * @param reviewRequestDelay how long after a completed visit the customer is asked for a review
  * @param firstReminder how long before the visit the first reminder goes
@@ -20,6 +21,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record Timings(
         @DefaultValue("10m") Duration holdTime,
         @DefaultValue("15m") Duration waitlistOfferTime,
+        @DefaultValue("30m") Duration eventWaitlistOfferTime,
         @DefaultValue("30m") Duration giftCardPaymentWindow,
         @DefaultValue("2h") Duration reviewRequestDelay,
         @DefaultValue("24h") Duration firstReminder,

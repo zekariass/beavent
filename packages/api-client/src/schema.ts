@@ -3896,6 +3896,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/event-waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in person's places on event waitlists
+         * @description Active entries (waiting, or with an offer) and those that ended in the last week, offers first. Up to 50.
+         */
+        get: operations["listMyEventWaitlist"];
+        put?: never;
+        /**
+         * Join the waitlist of a sold-out ticket type
+         * @description Needs sign-in. The organizer keeps a waitlist (`TicketOptions.waitlist`) and the type is `SOLD_OUT` on that date. When tickets come back the people waiting are offered them in the order they joined: as many as are free, up to the number asked for, held for a while (`offer.expiresAt`), and told by text message, email or push. Joining again while on it answers the entry there is. At most 10 active entries per person. `CONFLICT` when the tickets are on sale, not on sale, or the event keeps no waitlist.
+         */
+        post: operations["joinEventWaitlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/event-waitlist/{entryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of the person's event waitlist entries, with its offer */
+        get: operations["getMyEventWaitlistEntry"];
+        put?: never;
+        post?: never;
+        /** Leave the waitlist (an open offer is let go and goes to the next person) */
+        delete: operations["leaveEventWaitlist"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/event-reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The person's "remind me when sales open" requests still to come
+         * @description With `eventId`, that event's reminder also when it was sent.
+         */
+        get: operations["listMyEventReminders"];
+        put?: never;
+        /**
+         * Ask to be told once when tickets of an event go on sale
+         * @description Needs sign-in. Only before sales open (`CONFLICT` once tickets are on sale). One message, by text message, email or push, when they do. Asking again answers the reminder there is.
+         */
+        post: operations["createEventReminder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/event-reminders/{reminderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancel a reminder */
+        delete: operations["cancelEventReminder"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/event-orders/claim": {
         parameters: {
             query?: never;
@@ -4295,6 +4378,26 @@ export interface paths {
          * @description Needs `events.manage`. For sponsors, guests or press, once the event is published or about to be. Counts against every limit the tickets count against; `SOLD_OUT` when not enough are left.
          */
         post: operations["createEventHold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{orgId}/events/{eventId}/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What waits on the event's waitlist: per ticket type and date, the open offers and the reminders
+         * @description Needs `events.manage`. Counts only, no names. Turning the waitlist off (`PUT …/settings`, `waitlist: false`) closes the entries still waiting and tells those people; open offers stay until they are bought or run out.
+         */
+        get: operations["getEventWaitlist"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -11978,6 +12081,8 @@ export interface components {
             holders?: components["schemas"]["CheckoutHolder"][];
             /** @description Answers to the organizer's questions (`GET …/questions`). */
             answers?: components["schemas"]["CheckoutAnswer"][];
+            /** @description The buyer's open waitlist offer (`EventWaitlistEntry.offer`): the order buys up to `offer.quantity` of the offered ticket type on its date (one item), and nothing else but add-ons. The held tickets become the order's. `HOLD_EXPIRED` when the offer ran out; `NOT_FOUND` when it is not the buyer's. */
+            waitlistOfferId?: components["schemas"]["Uuid"];
         };
         EventOrderLine: {
             /** @description `TICKET`, `EXTRA` (an add-on for pickup), or `BUYER_FEE` for a fee on them. */
@@ -12240,6 +12345,70 @@ export interface components {
             /** @description The code in the link the person was sent; not needed when the offer names their account. */
             code?: string;
         };
+        EventWaitlistEvent: {
+            eventId: components["schemas"]["Uuid"];
+            organizerSlug: string;
+            eventSlug: string;
+            organizerName: string;
+            /** @description In the event's own language. */
+            title: string;
+            occurrenceId?: components["schemas"]["Uuid"];
+            startsAt?: components["schemas"]["Instant"];
+            timezone?: string;
+        };
+        EventWaitlistOffer: {
+            id: components["schemas"]["Uuid"];
+            /** @description How many tickets are held for the person; they may buy up to this many. */
+            quantity: number;
+            offeredAt: components["schemas"]["Instant"];
+            expiresAt: components["schemas"]["Instant"];
+            /** @description `OPEN` until bought (`ACCEPTED`, with `orderId`), let go (`DECLINED`) or run out (`EXPIRED`). */
+            status: string;
+            orderId?: components["schemas"]["Uuid"];
+        };
+        EventWaitlistEntry: {
+            id: components["schemas"]["Uuid"];
+            status: string;
+            /** @description Why an entry that no longer waits ended. */
+            closedReason?: string;
+            ticketTypeId: components["schemas"]["Uuid"];
+            ticketTypeName: components["schemas"]["LocalizedText"];
+            /** @description How many tickets the person asked for. */
+            quantity: number;
+            /** @description A waiting entry's place in the line for this ticket type and date (1 is next). */
+            position?: number;
+            event: components["schemas"]["EventWaitlistEvent"];
+            offer?: components["schemas"]["EventWaitlistOffer"];
+            createdAt: components["schemas"]["Instant"];
+        };
+        EventWaitlistEntryList: {
+            items: components["schemas"]["EventWaitlistEntry"][];
+        };
+        EventWaitlistJoin: {
+            organizerSlug: string;
+            eventSlug: string;
+            /** @description The date; the next one when absent. */
+            occurrenceId?: components["schemas"]["Uuid"];
+            ticketTypeId: components["schemas"]["Uuid"];
+            /** @description How many tickets the person wants, within the type's and the event's per-order limits. */
+            quantity: number;
+            /** @description The person agrees to be told by text message, email or push when tickets come back. Must be true. */
+            consent: boolean;
+        };
+        EventReminder: {
+            id: components["schemas"]["Uuid"];
+            status: string;
+            event: components["schemas"]["EventWaitlistEvent"];
+            createdAt: components["schemas"]["Instant"];
+            sentAt?: components["schemas"]["Instant"];
+        };
+        EventReminderList: {
+            items: components["schemas"]["EventReminder"][];
+        };
+        EventReminderRequest: {
+            organizerSlug: string;
+            eventSlug: string;
+        };
         EventClaimRequest: {
             /** @description The code sent with `POST /v1/auth/otp/request`, purpose `CLAIM_GUEST_ORDERS`, to the number the orders were bought with. */
             challengeId: components["schemas"]["Uuid"];
@@ -12278,6 +12447,8 @@ export interface components {
             /** @description Answers to the organizer's questions (`GET …/questions`). */
             answers?: components["schemas"]["CheckoutAnswer"][];
             marketingAgreement?: components["schemas"]["MarketingAgreement"];
+            /** @description The buyer's open waitlist offer (`EventWaitlistEntry.offer`): the order buys up to `offer.quantity` of the offered ticket type on its date (one item), and nothing else but add-ons. The held tickets become the order's. `HOLD_EXPIRED` when the offer ran out; `NOT_FOUND` when it is not the buyer's. */
+            waitlistOfferId?: components["schemas"]["Uuid"];
         };
         SharedVenue: {
             id: components["schemas"]["Uuid"];
@@ -12534,6 +12705,38 @@ export interface components {
             name: string;
             quantity: number;
         };
+        EventWaitlistTypeLine: {
+            occurrenceId: components["schemas"]["Uuid"];
+            startsAt: components["schemas"]["Instant"];
+            timezone: string;
+            ticketTypeId: components["schemas"]["Uuid"];
+            ticketTypeName: components["schemas"]["LocalizedText"];
+            waitingPeople: number;
+            waitingTickets: number;
+            offeredPeople: number;
+            offeredTickets: number;
+        };
+        EventWaitlistOpenOffer: {
+            id: components["schemas"]["Uuid"];
+            occurrenceId: components["schemas"]["Uuid"];
+            ticketTypeId: components["schemas"]["Uuid"];
+            quantity: number;
+            offeredAt: components["schemas"]["Instant"];
+            expiresAt: components["schemas"]["Instant"];
+        };
+        EventWaitlistOverview: {
+            enabled: boolean;
+            /** @description How long an offer holds its tickets. */
+            offerMinutes: number;
+            /** @description What waits for each ticket type on each date (counts only, no names). */
+            types: components["schemas"]["EventWaitlistTypeLine"][];
+            /** @description Open offers, the soonest to run out first (up to 200). */
+            offers: components["schemas"]["EventWaitlistOpenOffer"][];
+            /** @description People who asked to be told when sales open and were not told yet. */
+            reminders: number;
+            /** @description Entries that ended in an order. */
+            converted: number;
+        };
         TicketOption: {
             id: components["schemas"]["Uuid"];
             name: components["schemas"]["LocalizedTexts"];
@@ -12556,6 +12759,7 @@ export interface components {
             /** @description How many can still be bought on this date; no limit when absent. */
             left?: number;
             minPerOrder: number;
+            /** @description The most one order can take now (within what is left); for a `SOLD_OUT` type when the event keeps a waitlist (`TicketOptions.waitlist`), the most one person may wait for. */
             maxPerOrder: number;
             admissionsPerUnit: number;
             transferable: boolean;
@@ -12576,6 +12780,8 @@ export interface components {
             accessCodeStatus?: string;
             /** @description Online sales of paid tickets are paused for now: the organizer has not held an event yet and has reached the cap on what may be sold online before then. Free tickets can still be taken. */
             salesPaused: boolean;
+            /** @description The organizer keeps a waitlist: a signed-in person can join it for a `SOLD_OUT` ticket type (`POST /v1/me/event-waitlist`). What people on it wait for is not on sale to others (`left` counts only what is beyond them). */
+            waitlist?: boolean;
         };
         ExtraOffer: {
             id: components["schemas"]["Uuid"];
@@ -13950,8 +14156,10 @@ export interface components {
              *     person's quote request (`id`); `VENDOR_BOOKING` the person's vendor booking (`id`); `BUSINESS_VENDOR_LEAD` a
              *     quote request in a vendor's inbox (`orgId`, `id` is the lead); `TICKET` one of the person's tickets (`id`, its
              *     pass); `EVENT_ORDER` an order of tickets (`id`: tickets issued, a date cancelled or postponed); `TICKET_OFFER` a
-             *     ticket someone offered the person (`id` is the transfer). More types may be added: a client shows an item whose
-             *     type it does not know without a link.
+             *     ticket someone offered the person (`id` is the transfer); `EVENT_WAITLIST` the person's place on an event's
+             *     waitlist (`id` is the entry: an offer, or the organizer closed it); `EVENT` an event's page (`id`, with
+             *     `organizerSlug` and `eventSlug`: its tickets went on sale). More types may be added: a client shows an item
+             *     whose type it does not know without a link.
              */
             type: string;
             id?: components["schemas"]["Uuid"];
@@ -13961,6 +14169,10 @@ export interface components {
              * @description For `BUSINESS_APPOINTMENT`: the local date of the booking at its place (the business calendar is asked by date).
              */
             on?: string;
+            /** @description `EVENT`: the organizer of the event. */
+            organizerSlug?: string;
+            /** @description `EVENT`: the event. */
+            eventSlug?: string;
         };
         InboxItem: {
             id: components["schemas"]["Uuid"];
@@ -22991,6 +23203,180 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    listMyEventWaitlist: {
+        parameters: {
+            query?: {
+                /** @description Only this event's. */
+                eventId?: components["schemas"]["Uuid"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventWaitlistEntryList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    joinEventWaitlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventWaitlistJoin"];
+            };
+        };
+        responses: {
+            /** @description On the waitlist. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventWaitlistEntry"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getMyEventWaitlistEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventWaitlistEntry"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    leaveEventWaitlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entryId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Left (or had already ended). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listMyEventReminders: {
+        parameters: {
+            query?: {
+                /** @description Only this event's. */
+                eventId?: components["schemas"]["Uuid"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventReminderList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    createEventReminder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventReminderRequest"];
+            };
+        };
+        responses: {
+            /** @description Asked. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventReminder"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    cancelEventReminder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminderId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelled (or already sent). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     claimGuestEventOrders: {
         parameters: {
             query?: never;
@@ -23734,6 +24120,32 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    getEventWaitlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["parameters"]["OrgId"];
+                eventId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventWaitlistOverview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     releaseEventHold: {

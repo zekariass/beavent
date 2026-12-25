@@ -179,9 +179,16 @@ class Erasure {
                     RetentionPolicy.WAITLIST,
                     "waitlist",
                     "UPDATE commerce.waitlist_entries SET contact_phone_e164 = NULL, contact_email = NULL,"
-                            + " status = CASE WHEN status = 'WAITING' THEN 'CANCELLED' ELSE status END, updated_at = now()"
+                            + " status = CASE WHEN status = 'WAITING' THEN 'CANCELLED' ELSE status END,"
+                            + " closed_reason = CASE WHEN status = 'WAITING' AND occurrence_id IS NOT NULL"
+                            + " THEN 'ACCOUNT_CLOSED' ELSE closed_reason END, updated_at = now()"
                             + " WHERE user_id = ?"
                             + " AND (status = 'WAITING' OR contact_phone_e164 IS NOT NULL OR contact_email IS NOT NULL)"),
+            new Step(
+                    RetentionPolicy.WAITLIST,
+                    "sale_reminders",
+                    "UPDATE events.sale_reminders SET cancelled_at = now()"
+                            + " WHERE user_id = ? AND sent_at IS NULL AND cancelled_at IS NULL"),
             // --- this request's own downloads: their files go below ---------------------------------------------
             new Step(
                     RetentionPolicy.FILES,

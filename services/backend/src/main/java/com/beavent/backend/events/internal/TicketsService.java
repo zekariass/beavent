@@ -1061,7 +1061,7 @@ class TicketsService implements Tickets {
     public Optional<TicketOptions> options(
             String organizerSlug, String eventSlug, UUID occurrenceId, Instant now, String accessCode) {
         Record e = system.resultQuery(
-                        "SELECT e.id, e.org_id, e.status, e.currency_code FROM events.events e"
+                        "SELECT e.id, e.org_id, e.status, e.currency_code, e.waitlist_enabled FROM events.events e"
                                 + " JOIN tenant.organizations o ON o.id = e.org_id"
                                 + " WHERE o.slug = ?::citext AND e.slug = ?::citext"
                                 + " AND o.status IN ('ACTIVE','ONBOARDING') AND e.visibility IN ('PUBLIC','UNLISTED')",
@@ -1175,6 +1175,32 @@ class TicketsService implements Tickets {
             poolTypes
                     .computeIfAbsent(m.get("ticket_type_id", UUID.class), k -> new HashSet<>())
                     .add(m.get("bucket_id", UUID.class));
+        }
+        // People waiting on the waitlist come first: what they wait for is not on sale to others (the public sees
+        // only what is left beyond them; the waitlist sweep offers it to them in the order they joined). The box office
+        // sells at the door whatever is left.
+        boolean waitlist = Boolean.TRUE.equals(e.field("waitlist_enabled") == null ? null : e.get("waitlist_enabled"));
+        if (waitlist && !boxOffice) {
+            Map<UUID, Integer> waiting = new HashMap<>();
+            for (Record w : system.resultQuery(
+                            "SELECT ticket_type_id, sum(quantity)::int AS n FROM commerce.waitlist_entries"
+                                    + " WHERE occurrence_id = ? AND status = 'WAITING' GROUP BY ticket_type_id",
+                            occ)
+                    .fetch()) {
+                waiting.put(w.get("ticket_type_id", UUID.class), w.get("n", Integer.class));
+            }
+            if (!waiting.isEmpty()) {
+                int all = waiting.values().stream().mapToInt(Integer::intValue).sum();
+                if (totalLeft != null) totalLeft = Math.max(0, totalLeft - all);
+                typeLeft.replaceAll(
+                        (type, left) -> left == null ? null : Math.max(0, left - waiting.getOrDefault(type, 0)));
+                Map<UUID, Integer> poolDemand = new HashMap<>();
+                poolTypes.forEach((type, pools) -> {
+                    for (UUID pool : pools) poolDemand.merge(pool, waiting.getOrDefault(type, 0), Integer::sum);
+                });
+                poolLeft.replaceAll(
+                        (pool, left) -> left == null ? null : Math.max(0, left - poolDemand.getOrDefault(pool, 0)));
+            }
         }
 
         record Type(
@@ -1328,7 +1354,10 @@ class TicketsService implements Tickets {
                     state == TicketRules.State.NOT_YET ? startsAt : null,
                     left,
                     t.min(),
-                    Math.min(t.max(), left == null ? t.max() : Math.max(left, 0)),
+                    // Sold out with a waitlist: the most one person may wait for (the type's own limit).
+                    state == TicketRules.State.SOLD_OUT && waitlist && !boxOffice
+                            ? t.max()
+                            : Math.min(t.max(), left == null ? t.max() : Math.max(left, 0)),
                     t.admissions(),
                     t.transferable(),
                     t.fees(),
@@ -1337,7 +1366,8 @@ class TicketsService implements Tickets {
                     t.pass() ? SeriesPass.VALIDITY : SeriesPass.SINGLE,
                     t.pass() ? coverage.dates().size() : null));
         }
-        return new TicketOptions(occ, instant(occurrence, "starts_at"), items, accessCodeStatus, salesPaused);
+        return new TicketOptions(
+                occ, instant(occurrence, "starts_at"), items, accessCodeStatus, salesPaused, waitlist && !boxOffice);
     }
 
     /**

@@ -716,6 +716,13 @@ export function inboxWebPath(target: InboxTarget | undefined, language: Language
       return target.id ? `${base}/tickets/order/${target.id}` : null;
     case "TICKET_OFFER":
       return target.id ? `${base}/tickets/transfer/${target.id}` : null;
+    // An event's waitlist (an offer, or the organizer closed it) and an event's page (its tickets went on sale).
+    case "EVENT_WAITLIST":
+      return target.id ? `${base}/account/event-waitlist/${target.id}` : null;
+    case "EVENT":
+      return target.organizerSlug && target.eventSlug
+        ? `${base}/e/${target.organizerSlug}/${target.eventSlug}`
+        : null;
     // Event services: the request with its quotes, and the booking.
     case "VENDOR_REQUEST":
       return target.id ? `${base}/account/quote-requests/${target.id}` : null;
@@ -748,6 +755,12 @@ export function inboxAppRoute(target: InboxTarget | undefined): string | null {
       return target.id ? `/event-order/${target.id}` : null;
     case "TICKET_OFFER":
       return target.id ? `/ticket-offer/${target.id}` : null;
+    case "EVENT_WAITLIST":
+      return target.id ? `/event-waitlist/${target.id}` : null;
+    case "EVENT":
+      return target.organizerSlug && target.eventSlug
+        ? `/e/${target.organizerSlug}/${target.eventSlug}`
+        : null;
     default:
       return null;
   }

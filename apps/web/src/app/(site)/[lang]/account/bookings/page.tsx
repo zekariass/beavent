@@ -1,6 +1,7 @@
 import type { Schemas } from "@beavent/api-client";
 import { defaultDisplayPreferences, formatDualDate, formatDualTime } from "@beavent/calendar";
-import { calendarLanguage, pick, waitlistWhen } from "@beavent/venue";
+import { calendarLanguage, eventStartText, pick, waitlistWhen } from "@beavent/venue";
+import { heldUntilText } from "@/components/events/waitlist-time";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -43,6 +44,19 @@ export default async function BookingsPage({
   const shown = split(result?.data?.items ?? [], past);
   const waitlists =
     signedIn && !past && api ? ((await api.GET("/v1/me/waitlist")).data?.items ?? []) : [];
+  // Places on events' waitlists (active, and those that ended lately) and "Remind me" not yet sent.
+  const eventWaitlists =
+    signedIn && !past && api
+      ? ((await api.GET("/v1/me/event-waitlist")).data?.items ?? []).filter(
+          (w) => w.status === "WAITING" || w.status === "OFFERED",
+        )
+      : [];
+  const reminders =
+    signedIn && !past && api
+      ? ((await api.GET("/v1/me/event-reminders")).data?.items ?? []).filter(
+          (r) => r.status === "ACTIVE",
+        )
+      : [];
   // Event-service bookings sit beside the appointments; a failure to read them leaves the rest of the page alone.
   const vendorBookings =
     signedIn && api
@@ -242,6 +256,84 @@ export default async function BookingsPage({
                             <span className={w.offer ? "text-primary" : ""}>
                               {w.offer ? t("waitlist.offered") : t("waitlist.waiting")}
                             </span>
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-fg-muted">
+                          <Icon name="chevronRight" size={18} />
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+            {eventWaitlists.length > 0 ? (
+              <section className="flex flex-col gap-2">
+                <h2 className="bv-type-title1 text-fg">{t("event-waitlist.section")}</h2>
+                <ul className="divide-y divide-border border-y border-border">
+                  {eventWaitlists.map((w) => {
+                    const zone = w.event.timezone ?? "Africa/Addis_Ababa";
+                    const open = w.status === "OFFERED" && w.offer?.status === "OPEN";
+                    return (
+                      <li key={w.id}>
+                        <Link
+                          href={`/${language}/account/event-waitlist/${w.id}`}
+                          className="flex min-h-16 items-center justify-between gap-4 py-3 focus-visible:outline-2 focus-visible:outline-focus"
+                        >
+                          <span className="flex min-w-0 flex-col gap-1">
+                            <span className="bv-type-body text-fg">{w.event.title}</span>
+                            <span className="bv-type-caption text-fg-muted">
+                              {[
+                                w.event.startsAt
+                                  ? eventStartText(w.event.startsAt, zone, language)
+                                  : null,
+                                t("event-waitlist.wanted", {
+                                  count: open && w.offer ? w.offer.quantity : w.quantity,
+                                  ticket: pick(w.ticketTypeName, language),
+                                }),
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </span>
+                            <span
+                              className={`bv-type-caption ${open ? "text-primary" : "text-fg-muted"}`}
+                            >
+                              {open && w.offer
+                                ? `${t("event-waitlist.status.OFFERED")} · ${t(
+                                    "event-waitlist.offer.heldUntil",
+                                    { time: heldUntilText(w.offer.expiresAt, zone, language) },
+                                  )}`
+                                : w.position
+                                  ? t("event-waitlist.position", { position: w.position })
+                                  : t("event-waitlist.status.WAITING")}
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-fg-muted">
+                            <Icon name="chevronRight" size={18} />
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ) : null}
+            {reminders.length > 0 ? (
+              <section className="flex flex-col gap-2">
+                <h2 className="bv-type-title1 text-fg">{t("event-waitlist.reminders.section")}</h2>
+                <ul className="divide-y divide-border border-y border-border">
+                  {reminders.map((r) => (
+                    <li key={r.id}>
+                      <Link
+                        href={`/${language}/e/${r.event.organizerSlug}/${r.event.eventSlug}`}
+                        className="flex min-h-16 items-center justify-between gap-4 py-3 focus-visible:outline-2 focus-visible:outline-focus"
+                      >
+                        <span className="flex min-w-0 flex-col gap-1">
+                          <span className="bv-type-body text-fg">{r.event.title}</span>
+                          <span className="bv-type-caption text-fg-muted">
+                            {[r.event.organizerName, t("event-waitlist.reminders.item")].join(
+                              " · ",
+                            )}
                           </span>
                         </span>
                         <span className="shrink-0 text-fg-muted">

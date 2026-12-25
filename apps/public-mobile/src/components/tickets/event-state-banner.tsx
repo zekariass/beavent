@@ -34,6 +34,7 @@ export function EventStateBanner({
   newStartsAt,
   yours = false,
   refundOpen = true,
+  body: bodyText,
   children,
 }: {
   state: SaleState;
@@ -47,6 +48,8 @@ export function EventStateBanner({
   yours?: boolean;
   /** A postponed event: a holder may still ask for the money back (the body then says so). */
   refundOpen?: boolean;
+  /** Says what the person can do instead of the usual line (sold out with a waitlist, not on sale with "Remind me"). */
+  body?: string | undefined;
   children?: ReactNode;
 }) {
   const { t, language, colors } = useApp();
@@ -90,6 +93,7 @@ export function EventStateBanner({
     default:
       title = t("events.checkout.closed");
   }
+  if (bodyText) body = bodyText;
 
   return (
     <View

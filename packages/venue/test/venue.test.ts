@@ -601,6 +601,21 @@ test("an inbox item leads to the page of what it is about", () => {
   assert.equal(inboxWebPath({ type: "EVENT_ORDER", id }, "en"), `/en/tickets/order/${id}`);
   assert.equal(inboxWebPath({ type: "TICKET_OFFER", id }, "en"), `/en/tickets/transfer/${id}`);
   assert.equal(inboxWebPath({ type: "EVENT_ORDER" }, "en"), null);
+  // An event's waitlist and an event's page (its tickets went on sale).
+  assert.equal(
+    inboxWebPath({ type: "EVENT_WAITLIST", id }, "am"),
+    `/am/account/event-waitlist/${id}`,
+  );
+  assert.equal(
+    inboxWebPath({ type: "EVENT", id, organizerSlug: "arada", eventSlug: "jazz" }, "en"),
+    "/en/e/arada/jazz",
+  );
+  assert.equal(inboxWebPath({ type: "EVENT", id }, "en"), null);
+  assert.equal(inboxAppRoute({ type: "EVENT_WAITLIST", id }), `/event-waitlist/${id}`);
+  assert.equal(
+    inboxAppRoute({ type: "EVENT", id, organizerSlug: "arada", eventSlug: "jazz" }),
+    "/e/arada/jazz",
+  );
   // Event services: the request with its quotes, the booking.
   assert.equal(
     inboxWebPath({ type: "VENDOR_REQUEST", id }, "en"),

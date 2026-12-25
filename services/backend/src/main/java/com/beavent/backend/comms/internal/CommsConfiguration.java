@@ -17,6 +17,7 @@ class CommsConfiguration {
     static final String PAYOUTS_QUEUE = "beavent.comms.payouts";
     static final String EVENTS_QUEUE = "beavent.comms.events";
     static final String TICKETS_QUEUE = "beavent.comms.tickets";
+    static final String EVENT_WAITLIST_QUEUE = "beavent.comms.event-waitlist";
 
     /** A payout account was added or changed: the people who manage payouts are told (plan 3.4). */
     @Bean
@@ -173,6 +174,28 @@ class CommsConfiguration {
         return BindingBuilder.bind(commsTicketsQueue)
                 .to(new TopicExchange(Outbox.EXCHANGE))
                 .with("ticket.transfer_offered");
+    }
+
+    /** An event's waitlist offered tickets or closed, or an event someone asked about went on sale (B7). */
+    @Bean
+    Queue commsEventWaitlistQueue() {
+        return QueueBuilder.durable(EVENT_WAITLIST_QUEUE)
+                .deadLetterExchange(Outbox.DEAD_LETTER_EXCHANGE)
+                .build();
+    }
+
+    @Bean
+    Binding commsEventWaitlistBinding(Queue commsEventWaitlistQueue) {
+        return BindingBuilder.bind(commsEventWaitlistQueue)
+                .to(new TopicExchange(Outbox.EXCHANGE))
+                .with("event_waitlist.*");
+    }
+
+    @Bean
+    Binding commsSaleReminderBinding(Queue commsEventWaitlistQueue) {
+        return BindingBuilder.bind(commsEventWaitlistQueue)
+                .to(new TopicExchange(Outbox.EXCHANGE))
+                .with("event_reminder.*");
     }
 
     /** The email provider's bounce and complaint notices; signed, so no sign-in. */

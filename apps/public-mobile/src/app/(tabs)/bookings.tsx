@@ -22,9 +22,11 @@ import { useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { InlineSignIn } from "@/components/account/inline-sign-in";
+import { EventWaitlistSection } from "@/components/tickets/event-waitlist-section";
 import { QuotesScope } from "@/components/vendors/quotes-scope";
 import { isUpcoming, VendorBookingsSection } from "@/components/vendors/vendor-bookings-section";
 import { TicketsSection } from "@/components/wallet/tickets-section";
+import { activeEntry } from "@/hooks/use-event-waitlist";
 import { useMenuNames } from "@/hooks/use-menu-names";
 import { KEEP } from "@/lib/offline-cache.ts";
 import { offlineCache } from "@/lib/offline.ts";
@@ -58,6 +60,9 @@ export default function BookingsScreen() {
     savedAt: number;
   } | null>(null);
   const [waitlists, setWaitlists] = useState<Schemas["WaitlistEntry"][]>([]);
+  // Places on events' waitlists that still count, and the "remind me" still to be sent.
+  const [eventWaitlists, setEventWaitlists] = useState<Schemas["EventWaitlistEntry"][]>([]);
+  const [reminders, setReminders] = useState<Schemas["EventReminder"][]>([]);
   // When the list was fetched: what counts as upcoming is decided then, not on every render.
   const [fetchedAt, setFetchedAt] = useState(0);
   const wallet = useWallet();
@@ -104,6 +109,19 @@ export default function BookingsScreen() {
       api
         .GET("/v1/me/waitlist")
         .then(({ data }) => !cancelled && setWaitlists(data?.items ?? []))
+        .catch(() => undefined);
+      api
+        .GET("/v1/me/event-waitlist")
+        .then(
+          ({ data }) => !cancelled && setEventWaitlists((data?.items ?? []).filter(activeEntry)),
+        )
+        .catch(() => undefined);
+      api
+        .GET("/v1/me/event-reminders")
+        .then(
+          ({ data }) =>
+            !cancelled && setReminders((data?.items ?? []).filter((r) => r.status === "ACTIVE")),
+        )
         .catch(() => undefined);
       return () => {
         cancelled = true;
@@ -200,7 +218,10 @@ export default function BookingsScreen() {
           {items === "error" && !offlineCopy ? null : items === null ? (
             <SkeletonRows />
           ) : shown.length === 0 ? (
-            tickets > 0 || vendorShown.length > 0 || !wallet.settled ? null : (
+            tickets > 0 ||
+            vendorShown.length > 0 ||
+            !wallet.settled ||
+            (!past && (eventWaitlists.length > 0 || reminders.length > 0)) ? null : (
               <View style={{ gap: space[4] }}>
                 <EmptyState
                   title={past ? t("account.bookings.emptyPast") : t("bookings.empty.title")}
@@ -265,6 +286,7 @@ export default function BookingsScreen() {
               </View>
             ))
           )}
+          {!past ? <EventWaitlistSection entries={eventWaitlists} reminders={reminders} /> : null}
           {!past && waitlists.length > 0 ? (
             <Section title={t("waitlist.section")}>
               <View style={{ marginHorizontal: -space[4] }}>

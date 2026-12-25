@@ -150,7 +150,8 @@ class CheckoutService implements Checkout {
             List<Chosen> chosen,
             UUID accessCodeId,
             List<ChosenExtra> extras,
-            List<UUID> passDates) {}
+            List<UUID> passDates,
+            EventWaitlistService.Held offer) {}
 
     private Record eventRow(String organizerSlug, String eventSlug) {
         Record e = system.resultQuery("""
@@ -198,8 +199,28 @@ class CheckoutService implements Checkout {
                 throw invalid("Choose a date.");
             }
         }
+        // A waitlist offer (B7): the order buys the tickets it holds, on its date, and nothing else but add-ons. They
+        // are
+        // held, so the type shows as sold out to everyone: the offer is what makes them buyable. Checked again, locked,
+        // when the order is placed.
+        EventWaitlistService.Held waitlistOffer = request.waitlistOfferId() == null
+                ? null
+                : EventWaitlistService.peekOffer(system, request.waitlistOfferId());
+        if (waitlistOffer != null) {
+            if (request.occurrenceId() != null && !request.occurrenceId().equals(waitlistOffer.occurrenceId())) {
+                throw invalid("This offer is for another date.");
+            }
+            if (request.items().size() != 1
+                    || !request.items().getFirst().ticketTypeId().equals(waitlistOffer.ticketTypeId())) {
+                throw invalid("An order from a waitlist offer buys the tickets it holds, and no others.");
+            }
+        }
         Tickets.TicketOptions options = tickets.options(
-                        organizerSlug, eventSlug, request.occurrenceId(), now, request.accessCode())
+                        organizerSlug,
+                        eventSlug,
+                        waitlistOffer != null ? waitlistOffer.occurrenceId() : request.occurrenceId(),
+                        now,
+                        request.accessCode())
                 .orElseThrow(() -> new ApiException(ProblemCode.NOT_FOUND, "There is no such date."));
         List<Chosen> chosen = new ArrayList<>();
         Set<UUID> seen = new HashSet<>();
@@ -216,22 +237,32 @@ class CheckoutService implements Checkout {
                     .findFirst()
                     .orElseThrow(() -> invalid("That ticket is not for sale."));
             boolean pass = SeriesPass.VALIDITY.equals(o.validity());
-            switch (o.state()) {
-                case "ON_SALE" -> {}
-                case "SOLD_OUT" ->
-                    throw pass
-                            ? new ApiException(ProblemCode.SOLD_OUT, "One of the dates this pass covers is full.")
-                            : new ApiException(ProblemCode.SOLD_OUT);
-                default -> throw new ApiException(ProblemCode.CONFLICT, "That ticket is not on sale right now.");
+            if (waitlistOffer != null) {
+                if (!o.state().equals("ON_SALE") && !o.state().equals("SOLD_OUT")) {
+                    throw new ApiException(ProblemCode.CONFLICT, "That ticket is not on sale right now.");
+                }
+                if (item.quantity() > waitlistOffer.quantity()) {
+                    throw invalid("This offer holds " + waitlistOffer.quantity() + " tickets.");
+                }
+            } else {
+                switch (o.state()) {
+                    case "ON_SALE" -> {}
+                    case "SOLD_OUT" ->
+                        throw pass
+                                ? new ApiException(ProblemCode.SOLD_OUT, "One of the dates this pass covers is full.")
+                                : new ApiException(ProblemCode.SOLD_OUT);
+                    default -> throw new ApiException(ProblemCode.CONFLICT, "That ticket is not on sale right now.");
+                }
             }
-            if (o.left() != null && item.quantity() > o.left()) {
+            if (waitlistOffer == null && o.left() != null && item.quantity() > o.left()) {
                 throw pass
                         ? new ApiException(
                                 ProblemCode.SOLD_OUT, "One of the dates this pass covers has too few places.")
                         : new ApiException(ProblemCode.SOLD_OUT);
             }
-            if (item.quantity() < o.minPerOrder() || item.quantity() > o.maxPerOrder()) {
-                throw invalid("Choose from " + o.minPerOrder() + " to " + o.maxPerOrder() + " of this ticket.");
+            int most = waitlistOffer != null ? waitlistOffer.quantity() : o.maxPerOrder();
+            if (item.quantity() < Math.min(o.minPerOrder(), most) || item.quantity() > most) {
+                throw invalid("Choose from " + Math.min(o.minPerOrder(), most) + " to " + most + " of this ticket.");
             }
             long unit = switch (o.pricing()) {
                 case "FREE" -> 0;
@@ -304,7 +335,8 @@ class CheckoutService implements Checkout {
                 chosen,
                 accessCodeId,
                 chosenExtras,
-                passDates);
+                passDates,
+                waitlistOffer);
     }
 
     private static String name(Map<String, String> texts, String preferred) {
@@ -440,6 +472,14 @@ class CheckoutService implements Checkout {
         UUID orgId = cart.event().get("org_id", UUID.class);
         UUID userId = buyer.userId();
         return transactions.execute(s -> {
+            // Lock order on this path: the waitlist entry and its offer first (as leaving the waitlist does), then the
+            // order counter, then the stock rows.
+            EventWaitlistService.Held offer = cart.offer() == null
+                    ? null
+                    : EventWaitlistService.lockOffer(dsl, userId, cart.offer().offerId(), now);
+            if (offer != null && cart.chosen().getFirst().quantity() > offer.quantity()) {
+                throw invalid("This offer holds " + offer.quantity() + " tickets.");
+            }
             UUID customerId = buyer.customer(orgId);
             Orders.TicketBasket basket = basket(cart, customerId, userId, request.promoCode(), now);
             Orders.Quote quote = orders.quoteTickets(orgId, basket);
@@ -487,6 +527,7 @@ class CheckoutService implements Checkout {
             // (paid orders of a new organizer) the sales cap, which waits for nothing.
             if (free) {
                 orders.assignNumber(orgId, placed.orderId());
+                if (offer != null) EventWaitlistService.convert(dsl, orgId, offer, placed.orderId(), userId);
                 OrderInventory.sell(dsl, orgId, placed.orderId(), userId);
                 issuance.issue(dsl, placed.orderId()); // its tickets, in the same transaction
                 outbox.publish(announced);
@@ -498,6 +539,8 @@ class CheckoutService implements Checkout {
                         List.of(new Payments.Installment("FULL", quote.totalMinor(), "ONLINE")));
                 outbox.publish(announced);
                 orders.assignNumber(orgId, placed.orderId());
+                // The offer's hold becomes this order's reservation in the same transaction: never counted twice.
+                if (offer != null) EventWaitlistService.convert(dsl, orgId, offer, placed.orderId(), userId);
                 OrderInventory.reserve(dsl, orgId, placed.orderId(), userId);
                 salesCap.settle(dsl, orgId, quote.totalMinor(), now);
             }

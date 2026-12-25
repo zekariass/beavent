@@ -30,12 +30,15 @@ export function QuantityStepper({
   name,
   value,
   canMore,
+  canFewer,
   onFewer,
   onMore,
 }: {
   name: string;
   value: number;
   canMore: boolean;
+  /** Whether "fewer" can be used; by default while the number is above 0. */
+  canFewer?: boolean;
   onFewer: () => void;
   onMore: () => void;
 }) {
@@ -78,7 +81,7 @@ export function QuantityStepper({
       accessibilityValue={{ text: String(value) }}
       style={{ flexDirection: "row", alignItems: "center", gap: space[1] }}
     >
-      {button("minus", t("events.checkout.fewer", { name }), value > 0, onFewer)}
+      {button("minus", t("events.checkout.fewer", { name }), canFewer ?? value > 0, onFewer)}
       <View style={{ minWidth: space[8], alignItems: "center" }}>
         <Text role="bodyStrong" numeric>
           {value}

@@ -17,14 +17,20 @@ public interface Inbox {
      * {@code BUSINESS_APPOINTMENT} (a booking in a business's calendar: {@code orgId} and {@code id}),
      * {@code BUSINESS_REVIEWS} ({@code orgId}), {@code BUSINESS_PAYOUTS} ({@code orgId}), {@code TICKET} (a ticket's
      * pass, {@code id}), {@code EVENT_ORDER} (an order of tickets, {@code id}) or {@code TICKET_OFFER} (a ticket
-     * offered to the person, {@code id} is the transfer); and the event-service types of the contract.
+     * offered to the person, {@code id} is the transfer), {@code EVENT_WAITLIST} (the person's place on an event's
+     * waitlist and its offer, {@code id} is the entry) or {@code EVENT} (an event's page: {@code id}, with
+     * {@code organizerSlug} and {@code eventSlug}); and the event-service types of the contract.
      *
      * @param on the local date of the booking, for {@code BUSINESS_APPOINTMENT} (the calendar is asked by date); {@code null}
      *     for the rest
      */
-    record Target(String type, UUID id, UUID orgId, String on) {
+    record Target(String type, UUID id, UUID orgId, String on, String organizerSlug, String eventSlug) {
         public Target(String type, UUID id, UUID orgId) {
-            this(type, id, orgId, null);
+            this(type, id, orgId, null, null, null);
+        }
+
+        public Target(String type, UUID id, UUID orgId, String on) {
+            this(type, id, orgId, on, null, null);
         }
     }
 

@@ -480,6 +480,14 @@ paths:
     $ref: ./events/paths.yaml#/guestEventOrderTicketTransfers
   /v1/public/event-orders/{orderId}/ticket-transfers/{transferId}/cancel:
     $ref: ./events/paths.yaml#/guestEventOrderTicketTransferCancel
+  /v1/me/event-waitlist:
+    $ref: ./events/paths.yaml#/myEventWaitlist
+  /v1/me/event-waitlist/{entryId}:
+    $ref: ./events/paths.yaml#/myEventWaitlistEntry
+  /v1/me/event-reminders:
+    $ref: ./events/paths.yaml#/myEventReminders
+  /v1/me/event-reminders/{reminderId}:
+    $ref: ./events/paths.yaml#/myEventReminder
   /v1/me/event-orders/claim:
     $ref: ./events/paths.yaml#/myEventOrdersClaim
   /v1/me/event-orders:
@@ -518,6 +526,8 @@ paths:
     $ref: ./events/paths.yaml#/orgEventCapacity
   /v1/orgs/{orgId}/events/{eventId}/holds:
     $ref: ./events/paths.yaml#/orgEventHolds
+  /v1/orgs/{orgId}/events/{eventId}/waitlist:
+    $ref: ./events/paths.yaml#/orgEventWaitlist
   /v1/orgs/{orgId}/events/{eventId}/holds/{holdId}:
     $ref: ./events/paths.yaml#/orgEventHold
   /v1/public/events/{organizerSlug}/{eventSlug}/tickets:

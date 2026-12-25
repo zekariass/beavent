@@ -23,6 +23,7 @@ import { ConfirmButton } from "./DeleteDraft";
 import { AttendeeList } from "./AttendeeList";
 import { ManagePanel } from "./ManagePanel";
 import { SalesCapNotice, SalesPanel } from "./SalesPanel";
+import { WaitlistPanel } from "./WaitlistPanel";
 import { PatternForm } from "./PatternForm";
 import { ClassForm } from "./ClassForm";
 import { ClassDates } from "./ClassDates";
@@ -1000,12 +1001,26 @@ export default async function EventPage({
       </div>
     );
   } else if (step === "sales") {
-    const sales = unwrap(
-      await api.GET("/v1/orgs/{orgId}/events/{eventId}/sales", {
-        params: { path: { orgId, eventId } },
-      }),
+    const [sales, waitlist] = await Promise.all([
+      api
+        .GET("/v1/orgs/{orgId}/events/{eventId}/sales", { params: { path: { orgId, eventId } } })
+        .then(unwrap),
+      // The waitlist is a side panel: if it does not load, the sales still show.
+      api
+        .GET("/v1/orgs/{orgId}/events/{eventId}/waitlist", {
+          params: { path: { orgId, eventId } },
+        })
+        .then((r) => r.data ?? null)
+        .catch(() => null),
+    ]);
+    body = (
+      <div className="flex flex-col gap-8">
+        <SalesPanel sales={sales} language={language} zone={zone} />
+        {waitlist && (waitlist.enabled || waitlist.types.length > 0) ? (
+          <WaitlistPanel overview={waitlist} language={language} zone={zone} />
+        ) : null}
+      </div>
     );
-    body = <SalesPanel sales={sales} language={language} zone={zone} />;
   } else if (step === "attendees") {
     const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
     const filters = {
