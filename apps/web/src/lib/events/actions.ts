@@ -38,6 +38,8 @@ export async function quoteTickets(
     promoCode?: string;
     accessCode?: string;
     extras?: CheckoutExtra[];
+    /** The person's open waitlist offer, whose held tickets the order buys. */
+    waitlistOfferId?: string;
   },
 ): Promise<Result<EventQuote>> {
   const { data, error } = await publicApi(language).POST(
@@ -50,6 +52,7 @@ export async function quoteTickets(
         ...(input.promoCode?.trim() ? { promoCode: input.promoCode.trim() } : {}),
         ...(input.accessCode?.trim() ? { accessCode: input.accessCode.trim() } : {}),
         ...(input.extras?.length ? { extras: input.extras } : {}),
+        ...(input.waitlistOfferId ? { waitlistOfferId: input.waitlistOfferId } : {}),
       },
     },
   );
@@ -72,6 +75,8 @@ export async function placeMemberOrder(
     answers?: CheckoutAnswer[];
     /** The wording of the box, when the buyer ticked "send me news and offers". */
     marketingWording?: string;
+    /** The person's open waitlist offer, whose held tickets the order buys. */
+    waitlistOfferId?: string;
   },
 ): Promise<Result<EventOrder>> {
   const api = await customerApi(language);
@@ -90,6 +95,7 @@ export async function placeMemberOrder(
       ...(input.marketingWording
         ? { marketingAgreement: { agreed: true, wording: input.marketingWording } }
         : {}),
+      ...(input.waitlistOfferId ? { waitlistOfferId: input.waitlistOfferId } : {}),
     },
   });
   if (!data) return fail(error);

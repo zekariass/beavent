@@ -9,6 +9,8 @@ import { Icon, type IconName } from "@/components/Icon";
 import { SiteHeader } from "@/components/SiteHeader";
 import { EventMap } from "@/components/events/EventMap";
 import { ReadMore } from "@/components/events/ReadMore";
+import { EventRemindMe } from "@/components/events/EventRemindMe";
+import { EventWaitlistJoin } from "@/components/events/EventWaitlistJoin";
 import { TicketPicker } from "@/components/events/TicketPicker";
 import { EventReviewsSection } from "@/components/reviews/EventReviewsSection";
 import { RatingInline } from "@/components/reviews/Stars";
@@ -52,7 +54,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function EventPage({ params, searchParams }: Props) {
   await connection();
   const { lang, organizer, event } = await params;
-  const { date: rawDate, code: rawCode } = await searchParams;
+  const { date: rawDate, code: rawCode, waitlist: rawWaitlist } = await searchParams;
   // A link from the organizer can carry an access code (`?code=…`): it shows the tickets the code unlocks.
   const code = typeof rawCode === "string" ? rawCode.trim().slice(0, 40) : "";
   const language = routeLanguage(lang);
@@ -72,6 +74,74 @@ export default async function EventPage({ params, searchParams }: Props) {
   const api = await customerApi(language);
   const me = api ? (await api.GET("/v1/me")).data : undefined;
   const signedInAs = me ? me.firstName?.trim() || me.displayName?.trim() || me.phone || null : null;
+  // The person's waitlist places and "Remind me" for this event; an open offer (`?waitlist=<entry>`, from the offer
+  // message or their account) buys the tickets it holds.
+  const myWaitlist =
+    api && tickets
+      ? ((await api.GET("/v1/me/event-waitlist", { params: { query: { eventId: e.id } } })).data
+          ?.items ?? [])
+      : [];
+  const myReminder =
+    api && tickets
+      ? ((
+          await api.GET("/v1/me/event-reminders", { params: { query: { eventId: e.id } } })
+        ).data?.items.find((r) => r.status === "ACTIVE") ?? null)
+      : null;
+  const offered = myWaitlist.find(
+    (w) =>
+      w.status === "OFFERED" &&
+      w.offer?.status === "OPEN" &&
+      w.event.occurrenceId === tickets?.occurrenceId &&
+      (typeof rawWaitlist !== "string" || rawWaitlist === w.id),
+  );
+  const offer =
+    offered?.offer && typeof rawWaitlist === "string"
+      ? {
+          id: offered.offer.id,
+          ticketTypeId: offered.ticketTypeId,
+          quantity: offered.offer.quantity,
+          expiresAt: offered.offer.expiresAt,
+        }
+      : null;
+  const waitable =
+    tickets && tickets.waitlist && e.status === "PUBLISHED" && !offer
+      ? tickets.items
+          .filter((x) => x.state === "SOLD_OUT" && x.validity !== "ALL_OCCURRENCES")
+          .map((x) => ({
+            id: x.id,
+            label: eventText(x.name, language, e.sourceLanguage) ?? "",
+            min: Math.max(1, x.minPerOrder),
+            max: Math.min(x.maxPerOrder, e.settings.maxTicketsPerOrder),
+          }))
+      : [];
+  const waitlistBlock = !tickets ? null : waitable.length > 0 ? (
+    <EventWaitlistJoin
+      language={language}
+      organizer={organizer}
+      event={event}
+      occurrenceId={tickets.occurrenceId}
+      types={waitable}
+      entry={
+        myWaitlist.find(
+          (w) =>
+            (w.status === "WAITING" || w.status === "OFFERED") &&
+            w.event.occurrenceId === tickets.occurrenceId,
+        ) ?? null
+      }
+      signedIn={api !== null}
+      allSoldOut={tickets.items.every((x) => x.state === "SOLD_OUT")}
+    />
+  ) : e.status === "PUBLISHED" &&
+    tickets.items.length > 0 &&
+    tickets.items.every((x) => x.state === "NOT_YET") ? (
+    <EventRemindMe
+      language={language}
+      organizer={organizer}
+      event={event}
+      reminder={myReminder}
+      signedIn={api !== null}
+    />
+  ) : null;
   const guestOrders = await guestOrderIds();
   const reviews = await loadEventReviews(language, organizer, event);
   const text = eventText(e.translations, language, e.sourceLanguage);
@@ -366,6 +436,8 @@ export default async function EventPage({ params, searchParams }: Props) {
             refundText={refund ?? ""}
             signedInAs={signedInAs}
             guestOrderCount={guestOrders.length}
+            offer={offer}
+            waitlist={waitlistBlock}
           />
         ) : null}
 

@@ -6,7 +6,7 @@ import { createTranslator, type Language } from "@beavent/i18n";
 import { money, parse, toPlainAmount } from "@beavent/money";
 import { eventStartText, price } from "@beavent/venue";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PhoneSignIn } from "@/components/customer/PhoneSignIn";
 import { ClaimGuestOrders } from "@/components/events/ClaimGuestOrders";
 import {
@@ -19,6 +19,8 @@ import {
   secondaryClass,
   useOnline,
 } from "@/components/events/ui";
+import { useCountdown } from "@/components/events/use-countdown";
+import { heldUntilText } from "@/components/events/waitlist-time";
 import { eventText } from "@/lib/event-text";
 import {
   placeGuestOrder,
@@ -101,6 +103,8 @@ export function TicketPicker({
   signedInAs,
   guestOrderCount,
   embed,
+  offer,
+  waitlist,
 }: {
   language: Language;
   organizer: string;
@@ -135,6 +139,13 @@ export function TicketPicker({
   guestOrderCount: number;
   /** Set by the embeddable widget (see `PickerEmbed`); the site leaves it out. */
   embed?: PickerEmbed;
+  /**
+   * The signed-in person's open waitlist offer for this date: only its ticket type can be chosen, up to the tickets it
+   * holds (they show as sold out to everyone else), and the order buys them.
+   */
+  offer?: { id: string; ticketTypeId: string; quantity: number; expiresAt: string } | null;
+  /** The waitlist or "Remind me" block, shown under the sold-out or not-on-sale notice. */
+  waitlist?: ReactNode;
 }) {
   const t = useMemo(() => createTranslator(language), [language]);
   const router = useRouter();
@@ -175,12 +186,24 @@ export function TicketPicker({
     }
   };
 
-  // While the cap on online sales is reached, only free tickets can be taken.
+  const offerLeft = useCountdown(offer?.expiresAt);
+  const offerOpen = offer != null && offerLeft > 0;
+  // While the cap on online sales is reached, only free tickets can be taken. With a waitlist offer, only its type,
+  // which shows as sold out because its tickets are held for this person.
   const sellable = (o: Option) =>
-    open && o.state === "ON_SALE" && !(salesPaused && o.pricing !== "FREE");
+    offer
+      ? offerOpen &&
+        open &&
+        o.id === offer.ticketTypeId &&
+        (o.state === "ON_SALE" || o.state === "SOLD_OUT")
+      : open && o.state === "ON_SALE" && !(salesPaused && o.pricing !== "FREE");
   const lone = items.length === 1 && items[0]!.pricing === "FREE" && sellable(items[0]!);
   const [qty, setQty] = useState<Record<string, number>>(() =>
-    lone ? { [items[0]!.id]: Math.max(1, items[0]!.minPerOrder) } : {},
+    offer
+      ? { [offer.ticketTypeId]: offer.quantity }
+      : lone
+        ? { [items[0]!.id]: Math.max(1, items[0]!.minPerOrder) }
+        : {},
   );
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [extraQty, setExtraQty] = useState<Record<string, number>>({});
@@ -188,7 +211,10 @@ export function TicketPicker({
   const [retry, setRetry] = useState(0);
 
   const orderMax = Math.max(1, maxPerOrder);
-  const capOf = (o: Option) => Math.min(o.maxPerOrder, o.left ?? Infinity, orderMax);
+  const capOf = (o: Option) =>
+    offer && o.id === offer.ticketTypeId
+      ? Math.min(offer.quantity, orderMax)
+      : Math.min(o.maxPerOrder, o.left ?? Infinity, orderMax);
   /** What is chosen, held within what can be bought (the list may have shrunk since it was chosen). */
   const chosen = items
     .filter(sellable)
@@ -244,6 +270,7 @@ export function TicketPicker({
         promoCode: promo,
         accessCode: asked.accessCode,
         extras: asked.extraChoices,
+        waitlistOfferId: offer?.id,
       })
         .then((r) => {
           if (cancelled) return;
@@ -252,13 +279,15 @@ export function TicketPicker({
             setLoaded({
               key,
               error:
-                r.code === "CONFLICT" && r.reason === "PRE_EVENT_SALES_CAP"
-                  ? t("events.checkout.paused")
-                  : r.code === "SOLD_OUT"
-                    ? t("events.checkout.quoteSoldOut")
-                    : r.code === "VALIDATION_FAILED" || r.code === "CONFLICT"
-                      ? t("events.checkout.quoteLimit")
-                      : t("events.checkout.quoteError"),
+                r.code === "HOLD_EXPIRED"
+                  ? t("event-waitlist.checkout.expired")
+                  : r.code === "CONFLICT" && r.reason === "PRE_EVENT_SALES_CAP"
+                    ? t("events.checkout.paused")
+                    : r.code === "SOLD_OUT"
+                      ? t("events.checkout.quoteSoldOut")
+                      : r.code === "VALIDATION_FAILED" || r.code === "CONFLICT"
+                        ? t("events.checkout.quoteLimit")
+                        : t("events.checkout.quoteError"),
             });
             // Someone else took tickets: show the list as it is now.
             if (r.code === "SOLD_OUT") router.refresh();
@@ -272,7 +301,7 @@ export function TicketPicker({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [askable, key, language, organizer, event, occurrenceId, promo, router, t]);
+  }, [askable, key, language, organizer, event, occurrenceId, promo, router, t, offer?.id]);
   const answer = loaded?.key === key ? loaded : null;
   const quote = answer && "quote" in answer ? answer.quote : null;
   const quoteError = answer && "error" in answer ? answer.error : null;
@@ -315,21 +344,23 @@ export function TicketPicker({
   }, [error]);
 
   const problem = (code?: string, reason?: string) =>
-    code === "CONFLICT" && reason === "PRE_EVENT_SALES_CAP"
-      ? t("events.checkout.paused")
-      : code === "SOLD_OUT"
-        ? t("events.checkout.error.soldOut")
-        : code === "PAYMENT_UNAVAILABLE"
-          ? t("events.checkout.error.payment")
-          : code === "RATE_LIMITED"
-            ? t("events.checkout.error.rate")
-            : code === "UNAUTHENTICATED"
-              ? t("events.checkout.error.code")
-              : code === "PHONE_INVALID"
-                ? t("phone.invalid")
-                : code === "VALIDATION_FAILED"
-                  ? t("events.checkout.error.form")
-                  : t("events.checkout.error.generic");
+    code === "HOLD_EXPIRED"
+      ? t("event-waitlist.checkout.expired")
+      : code === "CONFLICT" && reason === "PRE_EVENT_SALES_CAP"
+        ? t("events.checkout.paused")
+        : code === "SOLD_OUT"
+          ? t("events.checkout.error.soldOut")
+          : code === "PAYMENT_UNAVAILABLE"
+            ? t("events.checkout.error.payment")
+            : code === "RATE_LIMITED"
+              ? t("events.checkout.error.rate")
+              : code === "UNAUTHENTICATED"
+                ? t("events.checkout.error.code")
+                : code === "PHONE_INVALID"
+                  ? t("phone.invalid")
+                  : code === "VALIDATION_FAILED"
+                    ? t("events.checkout.error.form")
+                    : t("events.checkout.error.generic");
 
   const sendCode = async () => {
     setBusy("code");
@@ -354,6 +385,7 @@ export function TicketPicker({
       holders,
       answers,
       marketingWording: news ? t("events.checkout.news", { business: organizerName }) : undefined,
+      waitlistOfferId: offer?.id,
     };
     if (embed) {
       const placed = await embed
@@ -488,20 +520,22 @@ export function TicketPicker({
   const total = quote?.totalMinor ?? 0;
   const free = quote !== null && quote.totalMinor === 0;
   const money_ = (minor: number) => price(minor, quote?.currency ?? currency, language);
-  const unavailable = items.length > 0 && !items.some(sellable);
+  const unavailable = !offer && items.length > 0 && !items.some(sellable);
   const unavailableText = !open
     ? t("events.checkout.closed")
-    : t(
-        `events.checkout.unavailable.${
-          items.some((o) => o.state === "NOT_YET")
-            ? "NOT_YET"
-            : items.every((o) => o.state === "SOLD_OUT")
-              ? "SOLD_OUT"
-              : items.some((o) => o.state === "ENDED")
-                ? "ENDED"
-                : "PAUSED"
-        }` as "events.checkout.unavailable.PAUSED",
-      );
+    : waitlist && items.every((o) => o.state === "SOLD_OUT")
+      ? t("event-waitlist.soldOut.body")
+      : t(
+          `events.checkout.unavailable.${
+            items.some((o) => o.state === "NOT_YET")
+              ? "NOT_YET"
+              : items.every((o) => o.state === "SOLD_OUT")
+                ? "SOLD_OUT"
+                : items.some((o) => o.state === "ENDED")
+                  ? "ENDED"
+                  : "PAUSED"
+          }` as "events.checkout.unavailable.PAUSED",
+        );
 
   const guestReady =
     name.trim().length >= 2 && challenge !== null && code.trim().length >= 4 && phone.trim() !== "";
@@ -633,6 +667,19 @@ export function TicketPicker({
         <ClaimGuestOrders language={language} intro={t("events.claim.banner")} />
       ) : null}
       {unavailable ? <Notice tone="info">{unavailableText}</Notice> : null}
+      {offer ? (
+        offerOpen ? (
+          <Notice tone="success">
+            {t("event-waitlist.checkout.fromOffer", {
+              count: offer.quantity,
+              time: heldUntilText(offer.expiresAt, zone, language),
+            })}
+          </Notice>
+        ) : (
+          <Notice tone="warning">{t("event-waitlist.checkout.expired")}</Notice>
+        )
+      ) : null}
+      {waitlist}
       {salesPaused && open ? <Notice tone="warning">{t("events.checkout.paused")}</Notice> : null}
 
       {step === "pick" ? (

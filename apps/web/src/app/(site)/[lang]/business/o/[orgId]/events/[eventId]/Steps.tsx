@@ -754,7 +754,12 @@ export function SettingsForm({
           />
         </Field>
       </div>
-      {check("waitlist", t("portal.events.settings.waitlist"), initial.waitlist)}
+      <div className="flex flex-col gap-1">
+        {check("waitlist", t("portal.events.settings.waitlist"), initial.waitlist)}
+        <p className="bv-type-caption max-w-prose ps-8 text-fg-muted">
+          {t("event-waitlist.console.offRule")}
+        </p>
+      </div>
       {check("transfers", t("portal.events.settings.transfers"), initial.transfers)}
       {check(
         "askMarketingConsent",
