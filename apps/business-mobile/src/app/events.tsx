@@ -167,9 +167,8 @@ export default function EventsScreen() {
                   titleRole="bodyStrong"
                   subtitle={[
                     when?.line,
-                    [when?.secondLine, t(`portal.events.status.${r.status}` as MessageKey)]
-                      .filter(Boolean)
-                      .join(" · "),
+                    when?.secondLine,
+                    t(`portal.events.status.${r.status}` as MessageKey),
                   ]
                     .filter(Boolean)
                     .join("\n")}

@@ -116,9 +116,8 @@ export default async function ClientsPage({
             </div>
             <ul className="divide-y divide-border border-t border-border">
               {page.items.map((c) => {
-                const last = c.lastVisitAt
-                  ? dualInline(dayOf(c.lastVisitAt, zone, language))
-                  : t("portal.clients.never");
+                const lastDay = c.lastVisitAt ? dayOf(c.lastVisitAt, zone, language) : null;
+                const last = lastDay ? dualInline(lastDay) : t("portal.clients.never");
                 return (
                   <li key={c.id}>
                     <Link
@@ -142,8 +141,15 @@ export default async function ClientsPage({
                       <span className="bv-type-body hidden truncate text-fg-muted md:block">
                         {c.phone ?? ""}
                       </span>
-                      <span className="bv-type-body hidden truncate text-fg-muted md:block">
-                        {last}
+                      <span className="hidden min-w-0 flex-col md:flex">
+                        <span className="bv-type-body truncate text-fg-muted">
+                          {lastDay ? lastDay.primary : last}
+                        </span>
+                        {lastDay ? (
+                          <span className="bv-type-caption truncate text-fg-muted">
+                            {lastDay.secondary}
+                          </span>
+                        ) : null}
                       </span>
                       <span className="bv-type-body text-end text-fg tabular-nums">{c.visits}</span>
                       <span className="bv-type-caption hidden truncate text-fg-muted md:block">

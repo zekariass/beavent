@@ -2,6 +2,7 @@ import type { Schemas } from "@beavent/api-client";
 import {
   ETHIOPIAN_MONTHS,
   WEEKDAYS,
+  formatDualDate,
   formatMonthDay,
   gregorianToEthiopian,
   gregorianToJdn,
@@ -190,6 +191,8 @@ export function WaitlistOfferSheet({
   const columns = fontScale > 1.3 ? 2 : 3;
   const prefs = { ...display, timeZone: zone };
   const picked = chosen ? whenOf(chosen.start, display, zone) : null;
+  // The bar has one line: the day without weekday and year, in both calendars.
+  const shortDay = chosen ? formatDualDate(chosen.start, prefs, { year: false }) : null;
 
   return (
     <BottomSheet
@@ -203,7 +206,7 @@ export function WaitlistOfferSheet({
             price={picked ? picked.time.primary : undefined}
             summary={
               picked
-                ? [`${picked.day.primary} (${picked.secondLine})`, chosen?.staffName]
+                ? [`${shortDay?.primary} · ${shortDay?.secondary}`, chosen?.staffName]
                     .filter(Boolean)
                     .join(" · ")
                 : undefined

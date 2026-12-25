@@ -73,7 +73,9 @@ export default async function ClientPage({
         <h1 className="bv-type-display text-balance">{client.name}</h1>
         <p className="bv-type-caption text-fg-muted">
           {[
-            t("portal.clients.since", { date: dualInline(dayOf(client.firstSeenAt, zone, language)) }),
+            t("portal.clients.since", {
+              date: dualInline(dayOf(client.firstSeenAt, zone, language)),
+            }),
             client.hasAccount ? t("portal.clients.account") : null,
           ]
             .filter(Boolean)

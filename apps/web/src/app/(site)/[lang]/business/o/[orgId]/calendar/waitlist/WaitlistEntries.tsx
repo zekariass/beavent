@@ -13,6 +13,7 @@ import { createTranslator, type Language } from "@beavent/i18n";
 import {
   addDays,
   calendarLanguage,
+  dualInline,
   localDateOf,
   partOfDay,
   pick,
@@ -341,8 +342,8 @@ function OfferForm({
       <p className="bv-type-body text-fg" aria-live="polite">
         {chosen
           ? t("waitlist-by-hand.chosen", {
-              day: dayOf(chosen.start, zone, language).primary,
-              time: clock(chosen.start, zone, language).primary,
+              day: dualInline(dayOf(chosen.start, zone, language)),
+              time: dualInline(clock(chosen.start, zone, language)),
               name: chosen.staffName ?? "",
             })
           : t("waitlist-by-hand.chooseFirst")}
