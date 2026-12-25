@@ -169,9 +169,17 @@ export function canSeeWaitlist(access: AccessView): boolean {
   );
 }
 
-/** The reviews of the business's places: read, answer, report (`reviews.respond`, held by owner, administrator and manager). */
+/** The businesses whose reviews the person may read, answer and report (`reviews.respond`: owner, administrator, manager). */
+export function reviewMemberships(access: AccessView): MembershipView[] {
+  return access.memberships.filter((m) => orgCan(m, "reviews.respond"));
+}
+
+/**
+ * The reviews of the business's places and events: read, answer, report. Offered in any business the person holds the
+ * right in, whatever it does (an organizer with no places has its events' reviews).
+ */
 export function canSeeReviews(access: AccessView): boolean {
-  return anyOrg(access, (m) => orgCan(m, "reviews.respond"));
+  return reviewMemberships(access).length > 0;
 }
 
 /** Balances and payouts, read only (`payouts.view`: finance, manager, viewer, administrator, owner). */

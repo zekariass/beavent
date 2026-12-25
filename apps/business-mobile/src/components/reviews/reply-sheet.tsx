@@ -1,22 +1,24 @@
-import type { Schemas } from "@beavent/api-client";
 import { problemMessage } from "@beavent/i18n";
 import { Banner, BottomSheet, Button, TextField, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
+import type { ReviewScope } from "@beavent/venue";
 import { useState } from "react";
 import { View } from "react-native";
+
+import type { Review } from "./review-row";
 
 /** The API's limit for a reply (`Reviews.MAX_RESPONSE`). */
 export const REPLY_MAX = 1000;
 
-type Review = Schemas["BusinessReview"];
-
 /**
- * Answer a review, change the answer or take it back (`PUT` and `DELETE /v1/orgs/{orgId}/reviews/{reviewId}/response`).
+ * Answer a review of a place or of an event, change the answer or take it back (`PUT` and `DELETE` on
+ * `/v1/orgs/{orgId}/reviews/{reviewId}/response`, or `/event-reviews/` for the events).
  * The sheet opens with the current answer in the field; an empty answer is not sent; an error is shown in the sheet with
  * the text kept so it can be sent again. `onChanged` gets the review as the API now has it.
  */
 export function ReplySheet(props: {
   orgId: string;
+  scope: ReviewScope;
   /** The review being answered; `null` while the sheet is closed. */
   review: Review | null;
   onClose: () => void;
@@ -28,11 +30,13 @@ export function ReplySheet(props: {
 
 function OpenSheet({
   orgId,
+  scope,
   review,
   onClose,
   onChanged,
 }: {
   orgId: string;
+  scope: ReviewScope;
   review: Review;
   onClose: () => void;
   onChanged: (review: Review, what: "posted" | "removed") => void;
@@ -51,10 +55,12 @@ function OpenSheet({
     setBusy("send");
     setError(null);
     try {
-      const { data, error: problem } = await api.PUT(
-        "/v1/orgs/{orgId}/reviews/{reviewId}/response",
-        { params: { path: { orgId, reviewId: review.id } }, body: { body: text.trim() } },
-      );
+      const params = { path: { orgId, reviewId: review.id } };
+      const body = { body: text.trim() };
+      const { data, error: problem } =
+        scope === "events"
+          ? await api.PUT("/v1/orgs/{orgId}/event-reviews/{reviewId}/response", { params, body })
+          : await api.PUT("/v1/orgs/{orgId}/reviews/{reviewId}/response", { params, body });
       if (data) onChanged(data, "posted");
       else fail(problem);
     } catch {
@@ -68,10 +74,11 @@ function OpenSheet({
     setBusy("remove");
     setError(null);
     try {
-      const { data, error: problem } = await api.DELETE(
-        "/v1/orgs/{orgId}/reviews/{reviewId}/response",
-        { params: { path: { orgId, reviewId: review.id } } },
-      );
+      const params = { path: { orgId, reviewId: review.id } };
+      const { data, error: problem } =
+        scope === "events"
+          ? await api.DELETE("/v1/orgs/{orgId}/event-reviews/{reviewId}/response", { params })
+          : await api.DELETE("/v1/orgs/{orgId}/reviews/{reviewId}/response", { params });
       if (data) onChanged(data, "removed");
       else fail(problem);
     } catch {
