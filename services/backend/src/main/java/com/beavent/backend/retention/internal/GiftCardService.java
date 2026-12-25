@@ -244,6 +244,107 @@ class GiftCardService implements GiftCards, PaymentFulfilment, StoredValue {
                         instant(r.get(GIFT_CARDS.EXPIRES_AT))));
     }
 
+    @Override
+    public List<Mine> mine(UUID userId) {
+        People.Person me = people.find(userId).orElse(null);
+        if (me == null) return List.of();
+        var recipient = CUSTOMERS.as("recipient");
+        var buyer = CUSTOMERS.as("buyer");
+        var theirs = DSL.falseCondition().or(buyer.USER_ID.eq(userId)).or(recipient.USER_ID.eq(userId));
+        if (me.phone() != null) theirs = theirs.or(GIFT_CARDS.RECIPIENT_PHONE_E164.eq(me.phone()));
+        if (me.email() != null) theirs = theirs.or(GIFT_CARDS.RECIPIENT_EMAIL.eq(me.email()));
+        var rows = system.select(
+                        GIFT_CARDS.ID,
+                        GIFT_CARDS.CODE_LAST4,
+                        GIFT_CARDS.INITIAL_MINOR,
+                        GIFT_CARDS.BALANCE_MINOR,
+                        GIFT_CARDS.CURRENCY_CODE,
+                        GIFT_CARDS.STATUS,
+                        GIFT_CARDS.RECIPIENT_NAME,
+                        GIFT_CARDS.RECIPIENT_PHONE_E164,
+                        GIFT_CARDS.RECIPIENT_EMAIL,
+                        GIFT_CARDS.MESSAGE,
+                        GIFT_CARDS.CREATED_AT,
+                        GIFT_CARDS.DELIVER_AT,
+                        GIFT_CARDS.DELIVERED_AT,
+                        GIFT_CARDS.EXPIRES_AT,
+                        buyer.USER_ID,
+                        buyer.DISPLAY_NAME,
+                        buyer.PHONE_E164,
+                        buyer.EMAIL,
+                        recipient.USER_ID,
+                        recipient.DISPLAY_NAME,
+                        ORGANIZATIONS.DISPLAY_NAME,
+                        ORGANIZATIONS.SLUG,
+                        LOCATIONS.ID,
+                        LOCATIONS.NAME,
+                        LOCATIONS.SLUG,
+                        LOCATIONS.TIMEZONE)
+                .from(GIFT_CARDS)
+                .join(ORDER_LINES)
+                .on(ORDER_LINES.ID.eq(GIFT_CARDS.ISSUED_ORDER_LINE_ID))
+                .join(ORDERS)
+                .on(ORDERS.ID.eq(ORDER_LINES.ORDER_ID))
+                .join(ORGANIZATIONS)
+                .on(ORGANIZATIONS.ID.eq(GIFT_CARDS.ORG_ID))
+                .leftJoin(LOCATIONS)
+                .on(LOCATIONS.ID.eq(ORDERS.LOCATION_ID))
+                .leftJoin(recipient)
+                .on(recipient.ID.eq(GIFT_CARDS.RECIPIENT_CUSTOMER_ID))
+                .leftJoin(buyer)
+                .on(buyer.ID.eq(GIFT_CARDS.PURCHASER_CUSTOMER_ID))
+                .where(ORDERS.STATUS.eq("CONFIRMED"))
+                .and(theirs)
+                .orderBy(GIFT_CARDS.ID.desc())
+                .limit(100)
+                .fetch();
+        List<Mine> out = new ArrayList<>();
+        for (var r : rows) {
+            boolean bought = userId.equals(r.get(buyer.USER_ID));
+            boolean forMe = userId.equals(r.get(recipient.USER_ID))
+                    || (me.phone() != null && me.phone().equals(r.get(GIFT_CARDS.RECIPIENT_PHONE_E164)))
+                    || (me.email() != null && me.email().equalsIgnoreCase(r.get(GIFT_CARDS.RECIPIENT_EMAIL)));
+            String relation = bought && forMe ? "OWN" : bought ? "SENT" : "RECEIVED";
+            String status = r.get(GIFT_CARDS.STATUS);
+            // A card the buyer scheduled for later is not shown to the person it is for: it would spoil the surprise.
+            if (relation.equals("RECEIVED") && status.equals("PENDING_DELIVERY")) continue;
+            boolean sent = relation.equals("SENT");
+            // A customer record without a name is called by its phone number or address: that is not given away.
+            String sender = r.get(buyer.DISPLAY_NAME);
+            String senderName = relation.equals("RECEIVED")
+                            && sender != null
+                            && !sender.equals(r.get(buyer.PHONE_E164))
+                            && !sender.equalsIgnoreCase(String.valueOf(r.get(buyer.EMAIL)))
+                    ? sender
+                    : null;
+            String recipientName = sent
+                    ? Objects.requireNonNullElse(r.get(GIFT_CARDS.RECIPIENT_NAME), r.get(recipient.DISPLAY_NAME))
+                    : null;
+            out.add(new Mine(
+                    r.get(GIFT_CARDS.ID),
+                    relation,
+                    sent ? null : r.get(GIFT_CARDS.CODE_LAST4),
+                    r.get(GIFT_CARDS.INITIAL_MINOR),
+                    sent ? null : r.get(GIFT_CARDS.BALANCE_MINOR),
+                    r.get(GIFT_CARDS.CURRENCY_CODE).trim(),
+                    status,
+                    r.get(ORGANIZATIONS.DISPLAY_NAME),
+                    r.get(ORGANIZATIONS.SLUG),
+                    r.get(LOCATIONS.ID),
+                    r.get(LOCATIONS.NAME),
+                    r.get(LOCATIONS.SLUG),
+                    r.get(LOCATIONS.TIMEZONE),
+                    senderName,
+                    recipientName,
+                    r.get(GIFT_CARDS.MESSAGE),
+                    r.get(GIFT_CARDS.CREATED_AT).toInstant(),
+                    instant(r.get(GIFT_CARDS.DELIVER_AT)),
+                    instant(r.get(GIFT_CARDS.DELIVERED_AT)),
+                    instant(r.get(GIFT_CARDS.EXPIRES_AT))));
+        }
+        return out;
+    }
+
     private static Instant instant(java.time.OffsetDateTime t) {
         return t == null ? null : t.toInstant();
     }

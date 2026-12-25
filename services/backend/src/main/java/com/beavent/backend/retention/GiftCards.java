@@ -65,6 +65,49 @@ public interface GiftCards {
     /** Paid cards, newest first. */
     List<CardRow> cards(UUID orgId, UUID beforeCardId, int limit);
 
+    /**
+     * One card as its holder or buyer sees it. There is no code in it: a code is never kept (only its hash), it is
+     * shown once, in the message that delivers it.
+     *
+     * @param relation {@code OWN} (bought for oneself), {@code SENT} (bought for someone else) or {@code RECEIVED}
+     * @param codeLast4 the last four characters of the code, to recognise the card; null for {@code SENT}
+     * @param balanceMinor what is left; null for {@code SENT}, because what the recipient spent is theirs to know
+     * @param status {@code PENDING_DELIVERY} (only for the buyer: a card due on a later date), {@code ACTIVE},
+     *     {@code DEPLETED}, {@code EXPIRED} or {@code VOID}
+     * @param timezone the place's IANA time zone, for the card's dates (null when the place is unknown)
+     * @param senderName who sent it, for {@code RECEIVED} only
+     * @param recipientName who it is for, for {@code SENT} only
+     * @param message the card's message
+     */
+    record Mine(
+            UUID id,
+            String relation,
+            String codeLast4,
+            long initialMinor,
+            Long balanceMinor,
+            String currency,
+            String status,
+            String businessName,
+            String businessSlug,
+            UUID locationId,
+            String locationName,
+            String locationSlug,
+            String timezone,
+            String senderName,
+            String recipientName,
+            String message,
+            Instant createdAt,
+            Instant deliverAt,
+            Instant deliveredAt,
+            Instant expiresAt) {}
+
+    /**
+     * The paid cards a person bought, and the delivered cards sent to them (to their account's customer record at the
+     * business, or to their verified phone number or address), newest first, up to 100. A card waiting for a later
+     * delivery date is shown only to its buyer, so a surprise stays one.
+     */
+    List<Mine> mine(UUID userId);
+
     /** Voids a card that was issued by mistake or lost: what is left on it is written off. Audited. */
     void voidCard(UUID orgId, UUID cardId, UUID actorUserId, String reason);
 

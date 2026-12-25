@@ -154,3 +154,23 @@ giftCardPurchase:
         $ref: ../common/responses.yaml#/NotFound
       '409':
         $ref: ../common/responses.yaml#/Conflict
+myGiftCards:
+  get:
+    tags: [GiftCards]
+    operationId: listMyGiftCards
+    summary: The gift cards I bought or was sent
+    description: |
+      Paid cards, newest first, up to 100, across businesses. Cards the person bought (for themselves, or `SENT` to
+      someone else) and delivered cards sent to them: to their customer record at the business, or to their verified
+      phone number or email address. A code is never returned (none is kept; it was shown once in the delivery message).
+      A card the buyer scheduled for a later date is not shown to its recipient before it is delivered. For `SENT` cards
+      there is no `balanceMinor` and no `codeLast4`.
+    responses:
+      '200':
+        description: The cards.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/MyGiftCardList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
