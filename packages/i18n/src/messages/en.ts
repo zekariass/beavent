@@ -20,6 +20,7 @@ import { privacyEn } from "./privacy.en.ts";
 import { webPublicEn } from "./web-public.en.ts";
 import { consumerAppEn } from "./consumer-app.en.ts";
 import { eventWaitlistEn } from "./event-waitlist.en.ts";
+import { waitlistByHandEn } from "./waitlist-by-hand.en.ts";
 
 export const en = {
   "app.name": "Beavent",
@@ -3950,6 +3951,7 @@ export const en = {
   ...webPublicEn,
   ...consumerAppEn,
   ...eventWaitlistEn,
+  ...waitlistByHandEn,
 } as const;
 
 export type MessageKey = keyof typeof en;

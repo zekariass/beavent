@@ -24,6 +24,8 @@ const REASON_KEYS: Readonly<Record<string, MessageKey>> = {
   DAILY_CEILING: "auth.problem.rateLimitedDaily",
   FOREIGN_PREFIX_CEILING: "auth.problem.rateLimitedDaily",
   STEP_UP_HOLD: "auth.problem.heldNoTime",
+  WAITLIST_OFFER_OPEN: "waitlist-by-hand.problem.offerOpen",
+  WAITLIST_NOT_WAITING: "waitlist-by-hand.problem.notWaiting",
 };
 
 const CODE_KEYS: Readonly<Record<string, MessageKey>> = {

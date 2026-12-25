@@ -19,6 +19,7 @@ import { privacyAm } from "./privacy.am.ts";
 import { webPublicAm } from "./web-public.am.ts";
 import { consumerAppAm } from "./consumer-app.am.ts";
 import { eventWaitlistAm } from "./event-waitlist.am.ts";
+import { waitlistByHandAm } from "./waitlist-by-hand.am.ts";
 
 // Amharic (complete for the shells). Copy to be reviewed by a native-speaking editor before launch.
 export const am: Catalogue = {
@@ -3765,4 +3766,5 @@ export const am: Catalogue = {
   ...webPublicAm,
   ...consumerAppAm,
   ...eventWaitlistAm,
+  ...waitlistByHandAm,
 };

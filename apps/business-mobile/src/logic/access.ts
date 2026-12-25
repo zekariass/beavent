@@ -169,6 +169,15 @@ export function canSeeWaitlist(access: AccessView): boolean {
   );
 }
 
+/**
+ * Offering a waiting person a time by hand, in one business: booking at the front desk (`appointments.manage`, or
+ * `appointments.manage_own` for the person's own time; the server checks whose time it is).
+ */
+export function canOfferFromWaitlist(access: AccessView, orgId: string): boolean {
+  const m = access.memberships.find((x) => x.orgId === orgId);
+  return !!m && (orgCan(m, "appointments.manage") || orgCan(m, "appointments.manage_own"));
+}
+
 /** The businesses whose reviews the person may read, answer and report (`reviews.respond`: owner, administrator, manager). */
 export function reviewMemberships(access: AccessView): MembershipView[] {
   return access.memberships.filter((m) => orgCan(m, "reviews.respond"));

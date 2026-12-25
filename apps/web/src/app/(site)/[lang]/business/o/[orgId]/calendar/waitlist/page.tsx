@@ -1,16 +1,12 @@
-import {
-  defaultDisplayPreferences,
-  formatDualDate,
-  formatStandardTime,
-  zoned,
-} from "@beavent/calendar";
-import { calendarLanguage, pick, waitlistWhen } from "@beavent/venue";
 import Link from "next/link";
-import { listClass } from "@/components/business/ui";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
+import { WaitlistEntries } from "./WaitlistEntries";
 
-/** Who is waiting for a time at a location, oldest first (S-15, the business's side). */
+/** Booking at the front desk: any calendar, or one's own (a time offered by hand is checked for the person too). */
+const OFFER_PERMISSIONS = ["appointments.manage", "appointments.manage_own"];
+
+/** Who is waiting for a time at a location, oldest first (S-15, the business's side); the team can offer a time. */
 export default async function WaitlistPage({
   params,
   searchParams,
@@ -20,9 +16,11 @@ export default async function WaitlistPage({
   const language = routeLanguage(lang);
   const t = translator(language);
   const api = await portalApi(language);
-  const locations = unwrap(
-    await api.GET("/v1/orgs/{orgId}/locations", { params: { path: { orgId } } }),
-  ).items.filter((l) => l.status === "ACTIVE");
+  const [locationList, me] = await Promise.all([
+    api.GET("/v1/orgs/{orgId}/locations", { params: { path: { orgId } } }).then(unwrap),
+    api.GET("/v1/me").then(unwrap),
+  ]);
+  const locations = locationList.items.filter((l) => l.status === "ACTIVE");
   const location = locations.find((l) => l.id === query.location) ?? locations[0];
   const entries = location
     ? unwrap(
@@ -31,6 +29,10 @@ export default async function WaitlistPage({
         }),
       ).items
     : [];
+  const membership = me.memberships.find((m) => m.orgId === orgId);
+  const canOffer =
+    !!membership &&
+    (membership.isOwner || OFFER_PERMISSIONS.some((p) => membership.permissions.includes(p)));
   const base = `/${language}/business/o/${orgId}`;
   return (
     <>
@@ -44,37 +46,7 @@ export default async function WaitlistPage({
       {entries.length === 0 ? (
         <p className="bv-type-body text-fg-muted">{t("portal.waitlist.empty")}</p>
       ) : (
-        <ul className={listClass}>
-          {entries.map((w) => {
-            const offer = w.offer;
-            const at = offer ? zoned(offer.start, w.timezone) : null;
-            return (
-              <li key={w.id} className="flex flex-col gap-1 px-3 py-3">
-                <span className="bv-type-body text-fg">
-                  {[w.customerName, pick(w.serviceName, language)].filter(Boolean).join(" · ")}
-                </span>
-                <span className="bv-type-caption text-fg-muted">
-                  {[waitlistWhen(w.days, w.parts, language, t), w.staffName]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-                {offer && at ? (
-                  <span className="bv-type-caption text-fg">
-                    {t("portal.waitlist.offered", {
-                      time: `${
-                        formatDualDate(
-                          offer.start,
-                          defaultDisplayPreferences(calendarLanguage(language), w.timezone),
-                          { weekday: true },
-                        ).primary
-                      } · ${formatStandardTime(at.hour, at.minute)}`,
-                    })}
-                  </span>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
+        <WaitlistEntries language={language} orgId={orgId} entries={entries} canOffer={canOffer} />
       )}
     </>
   );
