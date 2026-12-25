@@ -4,6 +4,8 @@ import { describe, test } from "node:test";
 import {
   canAtEvent,
   canSeeClients,
+  canSeePayouts,
+  canSeeReviews,
   canSeeWaitlist,
   dateToWork,
   doorDeviceMayOpen,
@@ -235,5 +237,20 @@ describe("what the owner's tools show (clients, waitlist)", () => {
     assert.equal(canSeeWaitlist(access([member({ permissions: ["calendar.view_all"] })])), true);
     assert.equal(canSeeWaitlist(access([member({ permissions: ["calendar.view_own"] })])), false);
     assert.equal(canSeeWaitlist(access([member({ isOwner: true })])), true);
+  });
+
+  test("reviews need reviews.respond; payouts need payouts.view; the owner has both", () => {
+    const manager = access([member({ permissions: ["reviews.respond", "payouts.view"] })]);
+    assert.equal(canSeeReviews(manager), true);
+    assert.equal(canSeePayouts(manager), true);
+    const cashier = access([member({ permissions: ["pos.sell", "calendar.view_all"] })]);
+    assert.equal(canSeeReviews(cashier), false);
+    assert.equal(canSeePayouts(cashier), false);
+    const finance = access([member({ permissions: ["payouts.view"] })]);
+    assert.equal(canSeeReviews(finance), false);
+    assert.equal(canSeePayouts(finance), true);
+    assert.equal(canSeeReviews(access([member({ isOwner: true })])), true);
+    assert.equal(canSeePayouts(access([member({ isOwner: true })])), true);
+    assert.equal(canSeeReviews(access([])), false);
   });
 });

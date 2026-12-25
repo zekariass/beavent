@@ -20,7 +20,7 @@ import { useAccess } from "@/access/provider";
 import { PushSection } from "@/components/push-section";
 import { useWorkspace } from "@/hooks/use-workspace";
 import { disablePush } from "@/lib/push";
-import { canSeeClients, canSeeWaitlist } from "@/logic/access";
+import { canSeeClients, canSeePayouts, canSeeReviews, canSeeWaitlist } from "@/logic/access";
 import { showsVendorEntry } from "@/logic/vendors";
 import { useUnread } from "@/hooks/use-unread";
 
@@ -43,6 +43,9 @@ export default function MoreScreen() {
   // Clients and the waitlist, for the roles that may see them; the number of unread messages on the inbox row.
   const clients = access.state === "ready" && canSeeClients(access.access);
   const waitlist = access.state === "ready" && canSeeWaitlist(access.access);
+  // Reviews of the business's places (answer, report) and its earnings (read only), for the roles that hold the right.
+  const reviews = access.state === "ready" && canSeeReviews(access.access);
+  const earnings = access.state === "ready" && canSeePayouts(access.access);
   const unread = useUnread();
   // How many refund requests wait for an answer (only those who may answer them are told).
   const [waiting, setWaiting] = useState<{ count: number } | null>(null);
@@ -125,6 +128,22 @@ export default function MoreScreen() {
               subtitle={t("business-app-gaps.waitlist.hint")}
               chevron
               onPress={() => router.push("/waitlist")}
+            />
+          ) : null}
+          {reviews ? (
+            <Row
+              title={t("portal.reviews.title")}
+              subtitle={t("business-app-gaps2.reviews.hint")}
+              chevron
+              onPress={() => router.push("/reviews")}
+            />
+          ) : null}
+          {earnings ? (
+            <Row
+              title={t("earnings.title")}
+              subtitle={t("business-app-gaps2.earnings.hint")}
+              chevron
+              onPress={() => router.push("/earnings")}
             />
           ) : null}
           {doorEvents ? (

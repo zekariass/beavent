@@ -6,6 +6,7 @@ import { vendorsConsoleAm } from "./vendors-console.am.ts";
 import { consoleAccessAm } from "./console-access.am.ts";
 import { problemsAm } from "./problems.am.ts";
 import { businessAppGapsAm } from "./business-app-gaps.am.ts";
+import { businessAppGaps2Am } from "./business-app-gaps-2.am.ts";
 import { consoleGapsAm } from "./console-gaps.am.ts";
 import { consolePolishAm } from "./console-polish.am.ts";
 import { adminConsoleAm } from "./admin-console.am.ts";
@@ -3755,6 +3756,7 @@ export const am: Catalogue = {
   ...consoleGapsAm,
   ...consolePolishAm,
   ...businessAppGapsAm,
+  ...businessAppGaps2Am,
   ...adminConsoleAm,
   ...vendorsAdminAm,
   ...consoleCatalogueAm,
