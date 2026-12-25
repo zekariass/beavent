@@ -1,6 +1,6 @@
 # Admin and verification console
 
-1099 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
+1150 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
 
 | key | area | english | amharic | new | flags |
 | --- | --- | --- | --- | --- | --- |
@@ -1103,3 +1103,54 @@
 | admin.reviews.subject.PLACE | admin | Places | ቦታዎች | new 2026-12-24 |  |
 | admin.reviews.subject.EVENT | admin | Events | ዝግጅቶች | new 2026-12-24 |  |
 | admin.reviews.subject.VENDOR | admin | Event vendors | የዝግጅት አቅራቢዎች | new 2026-12-24 |  |
+| admin.status.MERGED | admin | Merged | ተዋህዷል | new 2026-12-25 |  |
+| admin.venue.back | admin | All venues | ሁሉም ቦታዎች | new 2026-12-25 |  |
+| admin.venue.details | admin | Details | ዝርዝር | new 2026-12-25 |  |
+| admin.venue.heldHere | admin | Held here | እዚህ የሚካሄዱ | new 2026-12-25 |  |
+| admin.venue.events | admin | Events | ዝግጅቶች | new 2026-12-25 |  |
+| admin.venue.dates | admin | Dates | ቀኖች | new 2026-12-25 |  |
+| admin.venue.upcomingDates | admin | Dates to come | የሚመጡ ቀኖች | new 2026-12-25 |  |
+| admin.venue.tickets | admin | Tickets issued | የተሰጡ ትኬቶች | new 2026-12-25 |  |
+| admin.venue.next | admin | Next dates | ቀጣይ ቀኖች | new 2026-12-25 |  |
+| admin.venue.noUpcoming | admin | No dates to come. | የሚመጣ ቀን የለም። | new 2026-12-25 |  |
+| admin.venue.col.event | admin | Event | ዝግጅት | new 2026-12-25 |  |
+| admin.venue.col.date | admin | Date | ቀን | new 2026-12-25 |  |
+| admin.venue.untitled | admin | Untitled event | ርዕስ የሌለው ዝግጅት | new 2026-12-25 |  |
+| admin.venue.open | admin | Open | ክፈት | new 2026-12-25 |  |
+| admin.venueMerge.action | admin | Merge into another venue | ከሌላ ቦታ ጋር አዋህድ | new 2026-12-25 |  |
+| admin.venueMerge.actionHint | admin | For a venue that was entered twice: its events move to the venue you keep, and this one is closed for good. | ሁለት ጊዜ ለተመዘገበ ቦታ፦ ዝግጅቶቹ ወደሚያቆዩት ቦታ ይዛወራሉ፤ ይህኛው ደግሞ ለዘለቄታው ይዘጋል። | new 2026-12-25 |  |
+| admin.venueMerge.title | admin | Merge a duplicate venue | የተደጋገመ ቦታ ማዋሀድ | new 2026-12-25 |  |
+| admin.venueMerge.subtitle | admin | `{name}` is merged away. Its events move to the venue you keep; tickets already issued keep the address they were sold with. | `{name}` ይዋሀዳል። ዝግጅቶቹ ወደሚያቆዩት ቦታ ይዛወራሉ፤ አስቀድመው የተሰጡ ትኬቶች ግን የተሸጡበትን አድራሻ ይይዛሉ። | new 2026-12-25 |  |
+| admin.venueMerge.pickTitle | admin | Choose the venue to keep | የሚቆየውን ቦታ ይምረጡ | new 2026-12-25 |  |
+| admin.venueMerge.search | admin | Name, landmark, city or address of the venue to keep | የሚቆየው ቦታ ስም፣ ምልክት፣ ከተማ ወይም አድራሻ | new 2026-12-25 |  |
+| admin.venueMerge.noOther | admin | No other active venue in this market. | በዚህ ገበያ ሌላ ንቁ ቦታ የለም። | new 2026-12-25 |  |
+| admin.venueMerge.noMatch | admin | No other active venue in this market matches. | በዚህ ገበያ የሚመሳሰል ሌላ ንቁ ቦታ የለም። | new 2026-12-25 |  |
+| admin.venueMerge.choose | admin | Keep this one | ይህን አቆይ | new 2026-12-25 |  |
+| admin.venueMerge.chooseAnother | admin | Choose another venue | ሌላ ቦታ ይምረጡ | new 2026-12-25 |  |
+| admin.venueMerge.compareTitle | admin | Side by side | ጎን ለጎን | new 2026-12-25 |  |
+| admin.venueMerge.col.detail | admin | Detail | ዝርዝር | new 2026-12-25 |  |
+| admin.venueMerge.col.duplicate | admin | Merged away | የሚዋሀደው | new 2026-12-25 |  |
+| admin.venueMerge.col.kept | admin | Kept | የሚቆየው | new 2026-12-25 |  |
+| admin.venueMerge.row.name | admin | Name | ስም | new 2026-12-25 |  |
+| admin.venueMerge.row.where | admin | Landmark and address | ምልክትና አድራሻ | new 2026-12-25 |  |
+| admin.venueMerge.row.area | admin | City and area | ከተማና አካባቢ | new 2026-12-25 |  |
+| admin.venueMerge.row.capacity | admin | Capacity | አቅም | new 2026-12-25 |  |
+| admin.venueMerge.row.events | admin | Events and dates | ዝግጅቶችና ቀኖች | new 2026-12-25 |  |
+| admin.venueMerge.row.upcoming | admin | Next dates | ቀጣይ ቀኖች | new 2026-12-25 |  |
+| admin.venueMerge.row.tickets | admin | Tickets issued | የተሰጡ ትኬቶች | new 2026-12-25 |  |
+| admin.venueMerge.eventsValue | admin | `{events}` events · `{dates}` dates (`{upcoming}` to come) | `{events}` ዝግጅቶች · `{dates}` ቀኖች (`{upcoming}` የሚመጡ) | new 2026-12-25 |  |
+| admin.venueMerge.warningTitle | admin | This can't be undone | ይህ ሊቀለበስ አይችልም | new 2026-12-25 |  |
+| admin.venueMerge.warning1 | admin | Every date held at `{name}` moves to `{kept}`: event pages, search and organizers show `{kept}`. | `{name}` ላይ የሚካሄዱ ቀኖች በሙሉ ወደ `{kept}` ይዛወራሉ፤ የዝግጅት ገጾች፣ ፍለጋና አዘጋጆች የሚያሳዩት `{kept}` ይሆናል። | new 2026-12-25 |  |
+| admin.venueMerge.warning2 | admin | `{tickets}` tickets already issued keep the address they were sold with. Calendar links follow the date. | አስቀድመው የተሰጡ `{tickets}` ትኬቶች የተሸጡበትን አድራሻ ይይዛሉ። የቀን መቁጠሪያ ማገናኛዎች ቀኑን ይከተላሉ። | new 2026-12-25 |  |
+| admin.venueMerge.warning3 | admin | `{name}` is closed for good: it can't be picked, changed, restored or merged again. | `{name}` ለዘለቄታው ይዘጋል፦ ከዚህ በኋላ ሊመረጥ፣ ሊቀየር፣ ሊመለስ ወይም እንደገና ሊዋሀድ አይችልም። | new 2026-12-25 |  |
+| admin.venueMerge.stepUpWhat | admin | merge a venue | ቦታ ለማዋሀድ | new 2026-12-25 |  |
+| admin.venueMerge.reason | admin | Why (audited) | ለምን (በኦዲት ይመዘገባል) | new 2026-12-25 |  |
+| admin.venueMerge.submit | admin | Merge venue | ቦታውን አዋህድ | new 2026-12-25 |  |
+| admin.venueMerge.failed | admin | The venues were not merged. | ቦታዎቹ አልተዋሀዱም። | new 2026-12-25 |  |
+| admin.venueMerge.done | admin | `{name}` was merged into this venue: `{dates}` dates moved, `{tickets}` tickets keep their old address. | `{name}` ከዚህ ቦታ ጋር ተዋህዷል፦ `{dates}` ቀኖች ተዛውረዋል፤ `{tickets}` ትኬቶች የቀድሞ አድራሻቸውን ይይዛሉ። | new 2026-12-25 |  |
+| admin.venueMerge.redirected | admin | `{name}` was merged into this venue, so its link opens this one. | `{name}` ከዚህ ቦታ ጋር ስለተዋሀደ ማገናኛው ይህን ቦታ ይከፍታል። | new 2026-12-25 |  |
+| admin.venue.notFound | admin | There is no such venue in your markets. | በገበያዎችዎ ውስጥ እንዲህ ያለ ቦታ የለም። | new 2026-12-25 |  |
+| admin.venueMerge.alreadyMerged | admin | One of these venues was merged meanwhile. Open the venue again. | ከእነዚህ ቦታዎች አንዱ በመሀሉ ተዋህዷል። ቦታውን እንደገና ይክፈቱ። | new 2026-12-25 |  |
+| admin.venueMerge.notActive | admin | One of these venues was archived or merged meanwhile. Choose again. | ከእነዚህ ቦታዎች አንዱ በመሀሉ ወደ ማህደር ገብቷል ወይም ተዋህዷል። እንደገና ይምረጡ። | new 2026-12-25 |  |
+| admin.venueMerge.otherCountry | admin | Both venues must be in the same country. | ሁለቱም ቦታዎች በአንድ አገር ውስጥ መሆን አለባቸው። | new 2026-12-25 |  |
+| admin.venueMerge.archived | admin | This venue is archived. Restore it before merging it. | ይህ ቦታ በማህደር ውስጥ ነው። ከማዋሀድዎ በፊት ይመልሱት። | new 2026-12-25 |  |
