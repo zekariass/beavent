@@ -193,6 +193,7 @@ export const vendorsConsumerAm: Catalogue = {
   "eventServices.booking.restPaid": "ቀሪው በቢቨንት በኩል ተከፍሏል።",
   "eventServices.booking.restDirect": "ቀሪው ለአቅራቢው በቀጥታ ተከፍሏል።",
   "eventServices.booking.restPresumed": "ቀሪው ከአቅራቢው ጋር ተጠናቅቋል።",
+  "eventServices.booking.restCancelled": "ቦታ ማስያዣው ስለተሰረዘ ቀሪውን መክፈል አያስፈልግም።",
   "eventServices.booking.guests": "{count, plural, one {# እንግዳ} other {# እንግዶች}}",
   "eventServices.booking.status.HELD": "ቅድሚያ ክፍያ በመጠበቅ ላይ",
   "eventServices.booking.status.CONFIRMED": "ተይዟል",

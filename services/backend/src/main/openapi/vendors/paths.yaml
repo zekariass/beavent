@@ -548,7 +548,8 @@ orgVendorBookingBalance:
     operationId: recordVendorBalance
     summary: 'Record that the rest was paid directly (cash, transfer; audited)'
     description: |
-      Needs `vendor.quotes`. `CONFLICT` when the booking is not confirmed or the rest was already settled.
+      Needs `vendor.quotes`. `CONFLICT` when the booking is not confirmed or the rest was already settled; with `reason`
+      `BOOKING_CANCELLED` when the booking was cancelled (its rest is not due).
     parameters:
       - $ref: ../common/parameters.yaml#/OrgId
       - name: bookingId
@@ -578,7 +579,8 @@ orgVendorBookingCancel:
     summary: 'Cancel a booking as the vendor: everything paid goes back (audited)'
     description: |
       Needs `refunds.create`, and a fresh one-time code (step-up) when the refund is above the threshold. The
-      customer is told. Only before the event day ends.
+      customer is told. Only before the event day ends. The rest is then not due, and Beavent's fee is only the share of
+      what the vendor keeps (none when everything goes back, as the market's fee policy says).
     parameters:
       - $ref: ../common/parameters.yaml#/OrgId
       - name: bookingId
@@ -845,7 +847,7 @@ myVendorBookingCancel:
     summary: 'Cancel a booking'
     description: |
       On or before the free-cancellation day everything paid comes back; after it the vendor keeps the deposit and
-      only a rest paid through Beavent comes back. The vendor is told.
+      only a rest paid through Beavent comes back. The vendor is told. The rest is then not due (no link to pay it).
     parameters:
       - name: bookingId
         in: path
@@ -879,7 +881,8 @@ myVendorBookingBalanceLink:
     operationId: requestVendorBalanceLink
     summary: 'Pay the rest online: a payment link'
     description: |
-      `CONFLICT` when nothing is left to pay or the booking is not confirmed.
+      `CONFLICT` when nothing is left to pay or the booking is not confirmed; with `reason` `BOOKING_CANCELLED` when the
+      booking was cancelled (its rest is not due).
     parameters:
       - name: bookingId
         in: path

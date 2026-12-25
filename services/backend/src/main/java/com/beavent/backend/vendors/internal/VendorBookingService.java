@@ -457,6 +457,7 @@ public class VendorBookingService implements PaymentFulfilment, VendorSweeps {
         BookingsRecord b = mine(userId, bookingId);
         QuotesRecord q =
                 system.selectFrom(QUOTES).where(QUOTES.ID.eq(b.getQuoteId())).fetchSingle();
+        if (b.getStatus().equals("CANCELLED")) throw restNotDue();
         if (!b.getStatus().equals("CONFIRMED") || b.getBalanceSettled() != null || q.getBalanceMinor() == 0) {
             throw new ApiException(ProblemCode.CONFLICT, "Nothing is left to pay on this booking.");
         }
@@ -475,6 +476,7 @@ public class VendorBookingService implements PaymentFulfilment, VendorSweeps {
             QuotesRecord q = system.selectFrom(QUOTES)
                     .where(QUOTES.ID.eq(b.getQuoteId()))
                     .fetchSingle();
+            if (b.getStatus().equals("CANCELLED")) throw restNotDue();
             if (!b.getStatus().equals("CONFIRMED") || b.getBalanceSettled() != null || q.getBalanceMinor() == 0) {
                 throw new ApiException(ProblemCode.CONFLICT, "There is no open rest to record on this booking.");
             }
@@ -510,6 +512,16 @@ public class VendorBookingService implements PaymentFulfilment, VendorSweeps {
         });
         stopCollecting(orgId, ofVendor(orgId, bookingId).getOrderId());
         return view(ofVendor(orgId, bookingId), true, now);
+    }
+
+    /** The reason a cancelled booking's rest is refused: it is not due (docs/11 §4). */
+    static final String BOOKING_CANCELLED = "BOOKING_CANCELLED";
+
+    private static ApiException restNotDue() {
+        return new ApiException(
+                ProblemCode.CONFLICT,
+                "The booking was cancelled: the rest is not due.",
+                Map.of("reason", BOOKING_CANCELLED));
     }
 
     private void stopCollecting(UUID orgId, UUID orderId) {
@@ -614,6 +626,8 @@ public class VendorBookingService implements PaymentFulfilment, VendorSweeps {
                     .set(ORDER_STATUS_HISTORY.ACTOR_USER_ID, actor)
                     .set(ORDER_STATUS_HISTORY.REASON, said)
                     .execute();
+            // Before the refund, which then gives back the fee of what it refunds by the market's policy.
+            closeRest(b, "The rest of a cancelled booking is not due and carries no fee");
             // The request is over; the customer asks again for another vendor.
             system.update(QUOTE_REQUESTS)
                     .set(QUOTE_REQUESTS.STATUS, "WITHDRAWN")
@@ -670,6 +684,35 @@ public class VendorBookingService implements PaymentFulfilment, VendorSweeps {
             stopCollecting(found.getOrgId(), found.getOrderId());
             refunds.settleOrder(found.getOrgId(), found.getOrderId(), now);
         }
+    }
+
+    /**
+     * A cancelled booking's rest is not due any more, and Beavent's fee is only the share of what the vendor keeps
+     * (docs/11 §4): what is still due on the order is cancelled, and the fee assessed on the part never paid through
+     * Beavent is waived (audited). Nothing of that fee was taken, so nothing moves in the ledger. In the caller's
+     * transaction, with the booking locked.
+     */
+    private void closeRest(BookingsRecord b, String why) {
+        system.update(PAYMENT_SCHEDULE)
+                .set(PAYMENT_SCHEDULE.STATUS, "CANCELLED")
+                .where(PAYMENT_SCHEDULE.ORDER_ID.eq(b.getOrderId()), PAYMENT_SCHEDULE.STATUS.eq("DUE"))
+                .execute();
+        Refunds.Waived waived = refunds.waiveUnpaidFees(b.getOrgId(), b.getOrderId());
+        if (waived.totalMinor() <= 0) return;
+        Map<String, Object> fee = new LinkedHashMap<>();
+        fee.put("waivedFeeMinor", waived.feeMinor());
+        fee.put("waivedVatMinor", waived.vatMinor());
+        fee.put("currency", waived.currency());
+        audit.record(new Audit.Entry(
+                Audit.Actor.SYSTEM,
+                null,
+                b.getOrgId(),
+                "vendor_booking.fee_waived",
+                "vendors.booking",
+                b.getId().toString(),
+                null,
+                fee,
+                why));
     }
 
     // --- reviews ---------------------------------------------------------------------------------------------------
@@ -1112,6 +1155,46 @@ public class VendorBookingService implements PaymentFulfilment, VendorSweeps {
         // Beavent's fee on a rest settled directly is charged to the vendor now (docs/04 §10).
         payouts.chargeVenueFees(done.getOrgId(), done.getOrderId(), now);
         return true;
+    }
+
+    @Override
+    public int closeCancelledRests(Instant now) {
+        int n = 0;
+        for (var r : system.resultQuery("""
+                        SELECT b.id FROM vendors.bookings b JOIN commerce.orders o ON o.id = b.order_id
+                         WHERE b.status = 'CANCELLED'
+                           AND (EXISTS (SELECT 1 FROM commerce.payment_schedule s
+                                         WHERE s.order_id = b.order_id AND s.status = 'DUE')
+                                OR (EXISTS (SELECT 1 FROM billing.fee_assessments f
+                                             WHERE f.order_id = b.order_id AND f.status = 'ASSESSED')
+                                    AND NOT EXISTS (SELECT 1 FROM billing.fee_assessments f
+                                                     WHERE f.order_id = b.order_id AND f.status IN ('WAIVED', 'REVERSED'))
+                                    AND o.total_minor > (SELECT coalesce(sum(i.captured_minor), 0)
+                                                           FROM payments.payment_intents i
+                                                          WHERE i.order_id = b.order_id AND i.status = 'SUCCEEDED'
+                                                            AND NOT EXISTS (SELECT 1 FROM payments.refunds x
+                                                                             WHERE x.idempotency_key = 'unfulfilled:' || i.id))))
+                         ORDER BY b.cancelled_at LIMIT 100
+                        """).fetch()) {
+            UUID id = r.get(0, UUID.class);
+            try {
+                Boolean done = systemTx.execute(tx -> {
+                    BookingsRecord b = system.selectFrom(BOOKINGS)
+                            .where(BOOKINGS.ID.eq(id))
+                            .forUpdate()
+                            .fetchSingle();
+                    if (!b.getStatus().equals("CANCELLED")) return false;
+                    closeRest(
+                            b,
+                            "Correction: a booking cancelled before the rest stopped being due carries no fee on it");
+                    return true;
+                });
+                if (Boolean.TRUE.equals(done)) n++;
+            } catch (RuntimeException e) {
+                log.warn("Closing the rest of the cancelled vendor booking {} failed", id, e);
+            }
+        }
+        return n;
     }
 
     @Override

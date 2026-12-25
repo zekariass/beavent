@@ -24,4 +24,5 @@ export const problemsAm: Catalogue = {
   "problem.PAYMENT_UNAVAILABLE": "ክፍያ አሁን አይሰራም። ከጥቂት ደቂቃዎች በኋላ እንደገና ይሞክሩ።",
   "problem.INTERNAL": "በእኛ በኩል ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።",
   "problem.reason.PRE_EVENT_SALES_CAP": "የመጀመሪያ ዝግጅትዎን እስኪያካሂዱ ድረስ የሚከፈልባቸው ትኬቶች በመስመር ላይ መሸጥ ቆሟል።",
+  "problem.reason.BOOKING_CANCELLED": "ይህ ቦታ ማስያዣ ስለተሰረዘ ቀሪው አይከፈልም።",
 };

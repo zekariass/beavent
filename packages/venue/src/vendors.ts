@@ -355,6 +355,32 @@ export function stillToPayMinor(
   return Math.max(0, booking.total.amountMinor - booking.paid.amountMinor);
 }
 
+/**
+ * The line under the booking's money about the rest: how it was paid, or that it is not due because the booking was
+ * cancelled (docs/11 §4: a cancelled booking's rest is not due and carries no fee). A rest paid to the vendor directly
+ * stays said as paid, since Beavent did not handle it; one paid online went back with the refund. `null`: nothing to say.
+ */
+export function restStatusKey(
+  booking: Pick<VendorBooking, "status" | "balance" | "balanceSettled">,
+): MessageKey | null {
+  if (
+    booking.status === "CANCELLED" &&
+    booking.balance.amountMinor > 0 &&
+    booking.balanceSettled !== "DIRECT"
+  )
+    return "eventServices.booking.restCancelled";
+  switch (booking.balanceSettled) {
+    case "ONLINE":
+      return "eventServices.booking.restPaid";
+    case "DIRECT":
+      return "eventServices.booking.restDirect";
+    case "PRESUMED":
+      return "eventServices.booking.restPresumed";
+    default:
+      return null;
+  }
+}
+
 /** The rest can be paid online by a link: the booking is confirmed and something is left. */
 export const canPayRest = (booking: VendorBooking): boolean =>
   booking.status === "CONFIRMED" && stillToPayMinor(booking) > 0;

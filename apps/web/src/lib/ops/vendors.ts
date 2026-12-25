@@ -50,4 +50,5 @@ export const VENDOR_AUDIT_ACTIONS: Record<string, MessageKey> = {
   "vendor_listing.suspended": "admin.vendors.audit.suspended",
   "vendor_listing.restored": "admin.vendors.audit.restored",
   "vendor_booking.cancelled_by_staff": "admin.vendors.audit.cancelled",
+  "vendor_booking.fee_waived": "admin.vendors.audit.feeWaived",
 };

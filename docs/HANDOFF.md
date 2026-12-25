@@ -396,6 +396,11 @@ the ones that changed what a person can do are below.
   patterns).
 - **Admin sign-in** uses the console's warm colours in dark mode.
 - **Copy:** the marketplace requirement fits event vendors; every empty tab of the vendor request list has a hint.
+- **Vendor booking cancel fee (owner decision 25 Dec 2026):** Beavent's fee is the share of what the vendor keeps; a
+  cancelled booking's rest is not due and carries no fee. The fee on the unpaid rest is waived at the cancellation
+  (`REVERSED` + `ASSESSED` + `WAIVED` assessments, no ledger posting), the rest link answers `409 BOOKING_CANCELLED`,
+  the screens say the rest is not due, old cancelled bookings are corrected once by the vendor worker. No migration
+  (docs/11 §4).
 
 ### 12.3 What is left
 

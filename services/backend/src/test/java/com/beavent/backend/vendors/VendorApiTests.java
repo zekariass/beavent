@@ -13,6 +13,8 @@ import com.beavent.backend.ledger.Ledger;
 import com.beavent.backend.ledger.Ledger.Account;
 import com.beavent.backend.ledger.Ledger.Code;
 import com.beavent.backend.payments.FakeArifPay;
+import com.beavent.backend.payments.Payouts;
+import com.beavent.backend.payments.Refunds;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -49,6 +51,12 @@ class VendorApiTests extends ApiTestSupport {
 
     @Autowired
     VendorSweeps sweeps;
+
+    @Autowired
+    Payouts payouts;
+
+    @Autowired
+    Refunds refunds;
 
     record Vendor(Salon salon, String token) {
         UUID id() {
@@ -662,6 +670,262 @@ class VendorApiTests extends ApiTestSupport {
         assertThat(call(post("/v1/me/vendor-bookings/" + bookingId + "/balance-link"), null, customer.token())
                         .status())
                 .isEqualTo(409);
+    }
+
+    // --- Beavent's fee when a booking is cancelled (docs/11 §4, owner decision 25 Dec 2026) -----------------------
+
+    UUID orderOf(String bookingId) {
+        return (UUID) system.fetchValue(
+                "select order_id from vendors.bookings where id = ?::uuid", UUID.fromString(bookingId));
+    }
+
+    /** Beavent's fee on the booking as staff see it: what is still charged, less what refunds gave back. */
+    long feeCharged(String bookingId) {
+        UUID order = orderOf(bookingId);
+        return ((java.math.BigDecimal) system.fetchValue(
+                        "select coalesce((select sum(amount_minor + vat_minor) from billing.fee_assessments"
+                                + " where order_id = ?::uuid and status not in ('REVERSED','WAIVED')), 0)"
+                                + " - coalesce((select sum(fee_minor + vat_minor) from billing.fee_returns"
+                                + " where order_id = ?::uuid), 0)",
+                        order,
+                        order))
+                .longValue();
+    }
+
+    /** The fee and VAT the ledger holds for the order: what its payments took less what its refunds gave back. */
+    long ledgerFee(String bookingId) {
+        return -((java.math.BigDecimal) system.fetchValue(
+                        "select coalesce(sum(e.amount_minor), 0) from ledger.entries e"
+                                + " join ledger.transactions t on t.id = e.transaction_id"
+                                + " join ledger.accounts a on a.id = e.account_id"
+                                + " where t.order_id = ?::uuid and a.code in ('PLATFORM_FEE_REVENUE', 'TAX_PAYABLE')",
+                        orderOf(bookingId)))
+                .longValue();
+    }
+
+    long waived(String bookingId) {
+        return ((java.math.BigDecimal) system.fetchValue(
+                        "select coalesce(sum(amount_minor + vat_minor), 0) from billing.fee_assessments"
+                                + " where order_id = ?::uuid and status = 'WAIVED'",
+                        orderOf(bookingId)))
+                .longValue();
+    }
+
+    /** The start of the second day after the booking's event day (Addis Ababa): the day is over. */
+    Instant dayAfter(String bookingId) {
+        String on = (String) system.fetchValue(
+                "select (event_on + 2)::text from vendors.bookings where id = ?::uuid", UUID.fromString(bookingId));
+        return LocalDate.parse(on).atStartOfDay(TestTimes.ADDIS).toInstant();
+    }
+
+    long feesReceivable(Vendor v) {
+        return ledger.balance(Account.seller(Code.SELLER_FEES_RECEIVABLE, v.id()), "ETB");
+    }
+
+    String scheduleState(String bookingId, String kind) {
+        return (String) system.fetchValue(
+                "select status from commerce.payment_schedule where order_id = ?::uuid and kind = ?",
+                orderOf(bookingId),
+                kind);
+    }
+
+    /**
+     * Everything that must hold once a booking is cancelled: the fee is what the ledger holds for it, to the santim; the
+     * waiver and what stayed charged add up to the fee on the whole quote; the rest is not due (no link, nothing to
+     * record, the schedule cancelled); and neither the completion sweep nor the venue-fee sweep ever charges the vendor
+     * a fee on it.
+     */
+    void assertRestClosed(Vendor v, Person customer, String bookingId, long expectedFee) throws Exception {
+        assertThat(feeCharged(bookingId)).isEqualTo(expectedFee);
+        assertThat(ledgerFee(bookingId)).isEqualTo(expectedFee);
+        assertThat(((java.math.BigDecimal) system.fetchValue(
+                                "select sum(amount_minor + vat_minor) from billing.fee_assessments"
+                                        + " where order_id = ?::uuid and status in ('ASSESSED','WAIVED')",
+                                orderOf(bookingId)))
+                        .longValue())
+                .isEqualTo(560_625);
+        assertThat(scheduleState(bookingId, "BALANCE")).isEqualTo("CANCELLED");
+
+        Call link = call(post("/v1/me/vendor-bookings/" + bookingId + "/balance-link"), null, customer.token());
+        assertThat(link.status()).isEqualTo(409);
+        assertThat(link.text("reason")).isEqualTo("BOOKING_CANCELLED");
+        Call record = call(post(v.path("/vendor-bookings/" + bookingId + "/balance-received")), null, v.token());
+        assertThat(record.status()).isEqualTo(409);
+        assertThat(record.text("reason")).isEqualTo("BOOKING_CANCELLED");
+
+        long owed = feesReceivable(v);
+        long sum = ledgerSum();
+        Instant afterTheDay = dayAfter(bookingId);
+        sweeps.completeEnded(afterTheDay);
+        payouts.sweepVenueFees(afterTheDay);
+        payouts.chargeVenueFees(v.id(), orderOf(bookingId), afterTheDay);
+        assertThat(feesReceivable(v)).isEqualTo(owed).isZero();
+        assertThat(system.fetchValue(
+                        "select status from vendors.bookings where id = ?::uuid", UUID.fromString(bookingId)))
+                .isEqualTo("CANCELLED");
+        // The same again changes nothing.
+        sweeps.closeCancelledRests(Instant.now());
+        assertThat(feeCharged(bookingId)).isEqualTo(expectedFee);
+        assertThat(ledgerSum()).isEqualTo(sum).isZero();
+    }
+
+    @Test
+    void aCustomerWhoCancelsInTimeOwesNoFeeAndTheRestIsNotDue() throws Exception {
+        Vendor v = vendor("Fee Early Catering", 2);
+        Person customer = newPerson();
+        String bookingId =
+                acceptAndPay(customer, quote(v, ask(customer, day(30), v).requestId()));
+        long depositShare = ledgerFee(bookingId);
+        assertThat(depositShare).isBetween(168_187L, 168_189L);
+
+        Call cancelled = call(post("/v1/me/vendor-bookings/" + bookingId + "/cancel"), Map.of(), customer.token());
+        assertThat(cancelled.status()).as(cancelled.raw()).isEqualTo(200);
+        assertThat(amount(cancelled.body().get("refund").get("amount"))).isEqualTo(2_925_000);
+        // The fee on the rest is waived; the deposit's share went back with the deposit (CUSTOMER_CANCELLED, all of
+        // it).
+        assertThat(waived(bookingId)).isEqualTo(560_625 - depositShare);
+        assertRestClosed(v, customer, bookingId, 0);
+        assertThat((Long) system.fetchValue(
+                        "select count(*) from platform.audit_log where action = 'vendor_booking.fee_waived'"
+                                + " and target_id = ?",
+                        bookingId))
+                .isEqualTo(1L);
+    }
+
+    @Test
+    void aCustomerWhoCancelsLateLeavesTheDepositAndBeaventKeepsOnlyItsShareOfIt() throws Exception {
+        Vendor v = vendor("Fee Late Catering", 2);
+        Person customer = newPerson();
+        String bookingId =
+                acceptAndPay(customer, quote(v, ask(customer, day(5), v).requestId()));
+        long depositShare = ledgerFee(bookingId);
+
+        Call cancelled = call(post("/v1/me/vendor-bookings/" + bookingId + "/cancel"), Map.of(), customer.token());
+        assertThat(cancelled.status()).as(cancelled.raw()).isEqualTo(200);
+        assertThat(waived(bookingId)).isEqualTo(560_625 - depositShare);
+        assertRestClosed(v, customer, bookingId, depositShare);
+        // The vendor still gets the deposit less exactly that share.
+        assertThat(-ledger.balance(Account.seller(Code.SELLER_PENDING, v.id()), "ETB")
+                        - ledger.balance(Account.seller(Code.SELLER_AVAILABLE, v.id()), "ETB"))
+                .isEqualTo(2_925_000 - depositShare);
+
+        // A cancelled sale stands no more: the business cannot give the kept deposit back as a refund later.
+        Call given = call(
+                post(v.path("/orders/" + orderOf(bookingId) + "/refunds")),
+                Map.of("amountMinor", 2_925_000, "reason", "GOODWILL", "note", "We could not do it after all"),
+                stepUp(v.salon().owner()));
+        assertThat(given.status()).isEqualTo(409);
+        assertThat(feeCharged(bookingId)).isEqualTo(depositShare);
+    }
+
+    @Test
+    void aVendorWhoCancelsOwesNoFeeAndTheRestIsNotDue() throws Exception {
+        Vendor v = vendor("Fee Sorry Catering", 2);
+        Person customer = newPerson();
+        String bookingId =
+                acceptAndPay(customer, quote(v, ask(customer, day(20), v).requestId()));
+        long depositShare = ledgerFee(bookingId);
+
+        Call cancelled = call(
+                post(v.path("/vendor-bookings/" + bookingId + "/cancel")),
+                Map.of("reason", "Our kitchen flooded"),
+                stepUp(v.salon().owner()));
+        assertThat(cancelled.status()).as(cancelled.raw()).isEqualTo(200);
+        assertThat(waived(bookingId)).isEqualTo(560_625 - depositShare);
+        assertRestClosed(v, customer, bookingId, 0);
+    }
+
+    @Test
+    void aRestPaidOnlineGoesBackOnALateCancelAndBeaventKeepsTheDepositShare() throws Exception {
+        Vendor v = vendor("Fee Online Rest Catering", 2);
+        Person customer = newPerson();
+        String bookingId =
+                acceptAndPay(customer, quote(v, ask(customer, day(5), v).requestId()));
+        long depositShare = ledgerFee(bookingId);
+        Call link = call(post("/v1/me/vendor-bookings/" + bookingId + "/balance-link"), null, customer.token());
+        assertThat(link.status()).as(link.raw()).isEqualTo(200);
+        String token = link.text("url").substring(link.text("url").lastIndexOf('/') + 1);
+        String attempt = call(post("/v1/public/payment-links/" + token + "/start"), Map.of("language", "en"), null)
+                .text("attemptId");
+        arifpay.pay(attempt);
+        call(post("/v1/public/payment-links/" + token + "/check"), null, null);
+        assertThat(call(get("/v1/me/vendor-bookings/" + bookingId), null, customer.token())
+                        .text("balanceSettled"))
+                .isEqualTo("ONLINE");
+        assertThat(ledgerFee(bookingId)).isBetween(560_624L, 560_626L);
+
+        Call cancelled = call(post("/v1/me/vendor-bookings/" + bookingId + "/cancel"), Map.of(), customer.token());
+        assertThat(cancelled.status()).as(cancelled.raw()).isEqualTo(200);
+        assertThat(amount(cancelled.body().get("refund").get("amount"))).isEqualTo(6_825_000);
+        // Everything was paid through Beavent: nothing to waive; the rest's share went back with the rest.
+        assertThat(waived(bookingId)).isZero();
+        assertThat(feeCharged(bookingId)).isBetween(depositShare - 1, depositShare + 1);
+        assertThat(ledgerFee(bookingId)).isBetween(depositShare - 1, depositShare + 1);
+        assertThat(feesReceivable(v)).isZero();
+        assertThat(ledgerSum()).isZero();
+    }
+
+    @Test
+    void aRestPaidDirectlyCarriesNoFeeOnceTheBookingIsCancelled() throws Exception {
+        Vendor v = vendor("Fee Direct Rest Catering", 2);
+        Person customer = newPerson();
+        String bookingId =
+                acceptAndPay(customer, quote(v, ask(customer, day(5), v).requestId()));
+        long depositShare = ledgerFee(bookingId);
+        assertThat(call(post(v.path("/vendor-bookings/" + bookingId + "/balance-received")), null, v.token())
+                        .status())
+                .isEqualTo(200);
+
+        Call cancelled = call(post("/v1/me/vendor-bookings/" + bookingId + "/cancel"), Map.of(), customer.token());
+        assertThat(cancelled.status()).as(cancelled.raw()).isEqualTo(200);
+        assertThat(waived(bookingId)).isEqualTo(560_625 - depositShare);
+        assertThat(feeCharged(bookingId)).isEqualTo(depositShare);
+        assertThat(ledgerFee(bookingId)).isEqualTo(depositShare);
+        assertThat(scheduleState(bookingId, "BALANCE")).isEqualTo("PAID");
+        sweeps.completeEnded(dayAfter(bookingId));
+        payouts.sweepVenueFees(dayAfter(bookingId));
+        assertThat(feesReceivable(v)).isZero();
+    }
+
+    /** Cancels the way the code did before 25 Dec 2026: the booking and order cancelled, the refund settled, no more. */
+    void cancelTheOldWay(Vendor v, String bookingId) {
+        system.execute(
+                "update vendors.bookings set status = 'CANCELLED', cancelled_at = now(), cancelled_by = 'CUSTOMER'"
+                        + " where id = ?::uuid",
+                UUID.fromString(bookingId));
+        system.execute(
+                "update commerce.orders set status = 'CANCELLED', cancelled_at = now(),"
+                        + " cancel_reason = 'Cancelled by the customer' where id = ?::uuid",
+                orderOf(bookingId));
+        refunds.settleOrder(v.id(), orderOf(bookingId), Instant.now());
+    }
+
+    @Test
+    void bookingsCancelledBeforeTheChangeAreCorrectedOnceBySweep() throws Exception {
+        Vendor v = vendor("Fee Old Catering", 4);
+        Person early = newPerson();
+        String inTime = acceptAndPay(early, quote(v, ask(early, day(30), v).requestId()));
+        Person late = newPerson();
+        String tooLate = acceptAndPay(late, quote(v, ask(late, day(5), v).requestId()));
+        long lateShare = ledgerFee(tooLate);
+
+        cancelTheOldWay(v, inTime);
+        cancelTheOldWay(v, tooLate);
+        // The old state: the fee on the whole quote still assessed, the rest still due.
+        assertThat(waived(inTime)).isZero();
+        assertThat(scheduleState(tooLate, "BALANCE")).isEqualTo("DUE");
+        assertThat(feeCharged(tooLate)).isEqualTo(560_625);
+
+        long sum = ledgerSum();
+        assertThat(sweeps.closeCancelledRests(Instant.now())).isGreaterThanOrEqualTo(2);
+        assertThat(ledgerSum()).isEqualTo(sum);
+        assertRestClosed(v, early, inTime, 0);
+        assertRestClosed(v, late, tooLate, lateShare);
+        assertThat((Long) system.fetchValue(
+                        "select count(*) from platform.audit_log where action = 'vendor_booking.fee_waived'"
+                                + " and target_id in (?, ?) and reason like 'Correction:%'",
+                        inTime, tooLate))
+                .isEqualTo(2L);
     }
 
     // --- helpers ---------------------------------------------------------------------------------------------------

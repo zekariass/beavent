@@ -7,7 +7,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** Releases unpaid holds, completes bookings whose day ended and closes stale quotes and requests (every minute). */
+/**
+ * Releases unpaid holds, completes bookings whose day ended, closes stale quotes and requests and the rest of cancelled
+ * bookings (every minute).
+ */
 @Component
 class VendorWorker {
 
@@ -28,12 +31,15 @@ class VendorWorker {
             int released = sweeps.expireHolds(now);
             int completed = sweeps.completeEnded(now);
             int closed = sweeps.expireStale(now);
-            if (released + completed + closed > 0) {
+            int corrected = sweeps.closeCancelledRests(now);
+            if (released + completed + closed + corrected > 0) {
                 log.info(
-                        "Vendors: released {} holds, completed {} bookings, closed {} quotes and requests",
+                        "Vendors: released {} holds, completed {} bookings, closed {} quotes and requests, closed the"
+                                + " rest of {} cancelled bookings",
                         released,
                         completed,
-                        closed);
+                        closed,
+                        corrected);
             }
         } catch (RuntimeException e) {
             log.warn("Vendor worker failed; it runs again shortly", e);

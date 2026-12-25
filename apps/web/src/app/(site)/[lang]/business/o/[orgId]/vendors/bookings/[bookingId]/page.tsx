@@ -1,5 +1,10 @@
 import Link from "next/link";
-import { bookingActions, bookingStatus, todayIn } from "@beavent/venue/vendors-console";
+import {
+  bookingActions,
+  bookingStatus,
+  restLineKey,
+  todayIn,
+} from "@beavent/venue/vendors-console";
 import { BookingActions } from "@/components/vendors-console/BookingActions";
 import { Blocked } from "@/components/vendors-console/Blocked";
 import { Dual } from "@/components/vendors-console/Dual";
@@ -50,11 +55,8 @@ export default async function BookingPage({
   }
   const status = bookingStatus(booking);
   const actions = bookingActions(booking, access.rights, todayIn(booking.timezone));
-  const restLine = booking.balanceSettled
-    ? t(`vendorConsole.rest.settled.${booking.balanceSettled}`)
-    : booking.balance.amountMinor === 0
-      ? t("vendorConsole.rest.none")
-      : t("vendorConsole.rest.due", { date: f.day(booking.balanceDueOn).primary });
+  // Not due once the booking is cancelled (docs/11 §4), else how it was settled or the day it is due by.
+  const restLine = t(restLineKey(booking), { date: f.day(booking.balanceDueOn).primary });
   return (
     <>
       <PageHeader

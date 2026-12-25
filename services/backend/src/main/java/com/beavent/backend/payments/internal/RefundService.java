@@ -65,6 +65,7 @@ class RefundService implements Refunds {
     private final List<StoredValue> storedValues;
     private final RecoveryService recoveries;
     private final FeeReturns feeReturns;
+    private final FeeWaivers feeWaivers;
     private final RefundProperties properties;
 
     RefundService(
@@ -78,6 +79,7 @@ class RefundService implements Refunds {
             List<StoredValue> storedValues,
             RecoveryService recoveries,
             FeeReturns feeReturns,
+            FeeWaivers feeWaivers,
             RefundProperties properties) {
         this.system = system;
         this.transactions = transactions;
@@ -89,10 +91,16 @@ class RefundService implements Refunds {
         this.storedValues = storedValues;
         this.recoveries = recoveries;
         this.feeReturns = feeReturns;
+        this.feeWaivers = feeWaivers;
         this.properties = properties;
     }
 
     // --- settling an order -----------------------------------------------------------------------------------------
+
+    @Override
+    public Waived waiveUnpaidFees(UUID orgId, UUID orderId) {
+        return transactions.execute(status -> feeWaivers.waiveUnpaid(orgId, orderId));
+    }
 
     @Override
     public void settleOrder(UUID orgId, UUID orderId, Instant now) {

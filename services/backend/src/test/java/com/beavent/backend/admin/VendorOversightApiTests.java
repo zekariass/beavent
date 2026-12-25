@@ -37,6 +37,9 @@ class VendorOversightApiTests extends ApiTestSupport {
     @Autowired
     FakeArifPay arifpay;
 
+    @Autowired
+    com.beavent.backend.ledger.Ledger ledger;
+
     record Vendor(Salon salon, String token) {
         UUID id() {
             return salon.id();
@@ -190,6 +193,51 @@ class VendorOversightApiTests extends ApiTestSupport {
                 "select coalesce(sum(r.amount_minor), 0)::bigint from payments.refunds r"
                         + " join vendors.bookings b on b.order_id = r.order_id where b.id = ?::uuid",
                 UUID.fromString(bookingId));
+    }
+
+    UUID orderOf(String bookingId) {
+        return (UUID) system.fetchValue(
+                "select order_id from vendors.bookings where id = ?::uuid", UUID.fromString(bookingId));
+    }
+
+    /** The fee and VAT the ledger holds for the booking's order: what its payments took less what refunds gave back. */
+    long ledgerFee(String bookingId) {
+        return -((java.math.BigDecimal) system.fetchValue(
+                        "select coalesce(sum(e.amount_minor), 0) from ledger.entries e"
+                                + " join ledger.transactions t on t.id = e.transaction_id"
+                                + " join ledger.accounts a on a.id = e.account_id"
+                                + " where t.order_id = ?::uuid and a.code in ('PLATFORM_FEE_REVENUE', 'TAX_PAYABLE')",
+                        orderOf(bookingId)))
+                .longValue();
+    }
+
+    long waived(String bookingId) {
+        return ((java.math.BigDecimal) system.fetchValue(
+                        "select coalesce(sum(amount_minor + vat_minor), 0) from billing.fee_assessments"
+                                + " where order_id = ?::uuid and status = 'WAIVED'",
+                        orderOf(bookingId)))
+                .longValue();
+    }
+
+    /**
+     * After a staff cancel: the booking page's fee is what the ledger holds for it (the share of what the vendor
+     * keeps), the fee on the rest is waived, the rest is not due and the vendor owes no fee on it.
+     */
+    void assertFeeIsTheKeptShare(Vendor v, String bookingId, long depositShare, long expected, Person finance)
+            throws Exception {
+        assertThat(waived(bookingId)).isEqualTo(560_625 - depositShare);
+        assertThat(ledgerFee(bookingId)).isEqualTo(expected);
+        Call detail = call(get("/v1/admin/vendor-bookings/" + bookingId), null, finance.token());
+        assertThat(detail.body().get("fee").get("amountMinor").asLong()).isEqualTo(expected);
+        assertThat(system.fetchValue(
+                        "select status from commerce.payment_schedule where order_id = ?::uuid and kind = 'BALANCE'",
+                        orderOf(bookingId)))
+                .isEqualTo("CANCELLED");
+        assertThat(ledger.balance(
+                        com.beavent.backend.ledger.Ledger.Account.seller(
+                                com.beavent.backend.ledger.Ledger.Code.SELLER_FEES_RECEIVABLE, v.id()),
+                        "ETB"))
+                .isZero();
     }
 
     // --- the list and the 360 --------------------------------------------------------------------------------------
@@ -483,9 +531,12 @@ class VendorOversightApiTests extends ApiTestSupport {
                         .status())
                 .isEqualTo(400);
 
+        long depositShare = ledgerFee(bookingId);
         Call cancelled = call(post(path), body, fresh);
         assertThat(cancelled.status()).as(cancelled.raw()).isEqualTo(200);
         assertThat(cancelled.body().get("booking").get("status").asString()).isEqualTo("CANCELLED");
+        // Everything went back: no fee at all, nothing on the rest.
+        assertFeeIsTheKeptShare(v, bookingId, depositShare, 0, finance);
         assertThat(cancelled.body().get("cancellation").get("by").asString()).isEqualTo("VENDOR");
         assertThat(refunded(bookingId)).isEqualTo(2_925_000);
         assertThat(audits("vendor_booking.cancelled_by_staff", bookingId)).isEqualTo(1);
@@ -522,6 +573,7 @@ class VendorOversightApiTests extends ApiTestSupport {
                         .asLong())
                 .isZero();
 
+        long depositShare = ledgerFee(bookingId);
         Call cancelled = call(
                 post("/v1/admin/vendor-bookings/" + bookingId + "/cancellation"),
                 Map.of("onBehalfOf", "CUSTOMER", "reason", "The customer called support to cancel"),
@@ -529,6 +581,8 @@ class VendorOversightApiTests extends ApiTestSupport {
         assertThat(cancelled.status()).as(cancelled.raw()).isEqualTo(200);
         assertThat(cancelled.body().get("cancellation").get("by").asString()).isEqualTo("CUSTOMER");
         assertThat(refunded(bookingId)).isZero();
+        // The vendor keeps the deposit: Beavent keeps its share of the deposit and nothing on the rest.
+        assertFeeIsTheKeptShare(v, bookingId, depositShare, depositShare, finance);
         // A cancelled booking cannot be cancelled into a refund later.
         Call again = call(
                 post("/v1/admin/vendor-bookings/" + bookingId + "/cancellation"),

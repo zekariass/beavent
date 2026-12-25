@@ -16,6 +16,27 @@ public interface Refunds {
      */
     void settleOrder(UUID orgId, UUID orderId, Instant now);
 
+    /**
+     * The platform's fee and the VAT on it that {@link #waiveUnpaidFees} waived on an order ({@code currency} is null
+     * when nothing was).
+     */
+    record Waived(long feeMinor, long vatMinor, String currency) {
+        public static final Waived NONE = new Waived(0, 0, null);
+
+        public long totalMinor() {
+            return feeMinor + vatMinor;
+        }
+    }
+
+    /**
+     * An order that fell through with part of it never paid through Beavent (a cancelled vendor booking's rest, docs/11
+     * §4): that part is not due, so the fee assessed on it when the order was placed is waived and the order's fee is
+     * what its payments took. Call it before {@link #settleOrder}, whose refunds then give back the fee of what they
+     * refund by the market's policy. Nothing moves in the ledger (the waived part was never taken from the seller).
+     * Runs in the caller's transaction; a repeat waives nothing more and answers what was waived.
+     */
+    Waived waiveUnpaidFees(UUID orgId, UUID orderId);
+
     /** Settles the orders whose money was put on hold for a decision (the safety net behind the events). */
     int sweep(Instant now);
 

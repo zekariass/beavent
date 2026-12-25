@@ -100,7 +100,8 @@ Ethiopia is seeded at **5 %** plus the platform's VAT on its fee (owner decision
 assessed on the whole quote when the order is placed (`billing.fee_assessments`), and collected in step with the money:
 each online payment carries its proportional share (existing `PlatformShare`); the share of a rest settled directly is
 charged when the booking completes as `SELLER_FEES_RECEIVABLE` and netted from the next payout (existing venue-fee
-sweep, docs/04 §10). The quote screen's "Customer pays / Beavent fee / You get" comes from the same pricing code
+sweep, docs/04 §10). A cancelled booking never completes, so its rest is never charged; the fee assessed on it is
+waived at the cancellation (§4). The quote screen's "Customer pays / Beavent fee / You get" comes from the same pricing code
 (`Orders.quote`), so it matches what is charged.
 
 ## 4. Cancelling and the deposit
@@ -108,8 +109,23 @@ sweep, docs/04 §10). The quote screen's "Customer pays / Beavent fee / You get"
 | Who, when | What happens to money paid through Beavent | Fee (market policy, `billing.fee_refund_policies`) |
 |---|---|---|
 | Customer, on or before the free-cancellation day ("Cancel by Sat 2 Jan to get the deposit back") | Everything back | `CUSTOMER_CANCELLED` rule |
-| Customer, after it | The vendor keeps the deposit; any part of the rest paid through Beavent goes back | Beavent keeps the fee share of what the vendor keeps |
+| Customer, after it | The vendor keeps the deposit; any part of the rest paid through Beavent goes back | Beavent keeps the fee share of what the vendor keeps (the deposit's share); the share of a rest paid through Beavent follows the `CUSTOMER_CANCELLED` rule |
 | Vendor, any time before the event | Everything back; step-up code when the refund is above `beavent.refunds.step-up-threshold-minor`; audited | `BUSINESS_CANCELLED` rule |
+
+**Beavent's fee is the share of what the vendor keeps; a cancelled booking's rest is not due and carries no fee**
+(owner decision 25 Dec 2026). The fee is assessed on the whole quote when the order is placed (§3), so at the
+cancellation, in the same transaction, the part of it on what was never paid through Beavent is waived: each
+`billing.fee_assessments` row still charged becomes `REVERSED` and is replaced by an `ASSESSED` row with exactly the fee
+and VAT the order's payments took (read from the ledger) and a `WAIVED` row with the rest (`Refunds.waiveUnpaidFees`;
+the two add up to the original, so the share each payment carried reads the same). Nothing is posted: that part was never
+taken from the vendor. The refund that follows gives back the fee of what it refunds by the market's policy (in
+Ethiopia all of it for both rules), so the vendor pays nothing when everything goes back and exactly the deposit's share
+when it keeps the deposit. What was collected or refunded never changes. The rest is then not due anywhere: the payment
+schedule's open rows are cancelled, a link for it and "rest received" are refused (`409`, `reason`
+`BOOKING_CANCELLED`), the screens say "not due: the booking was cancelled", and the completion and venue-fee sweeps
+cannot reach it (they only take completed orders). A rest the vendor recorded as paid directly stays the vendor's
+business with the customer (§10) and carries no fee either. The waiver is audited (`vendor_booking.fee_waived`); bookings
+cancelled before this rule were corrected once by the vendor worker with the same code (`closeCancelledRests`).
 
 The free-cancellation day is `event date − free_cancel_days` (vendor setting, default 14, 0–90), frozen on the quote
 when it is sent, and free until the end of that local day. Refunds go through `Refunds.settleOrder` with the new reason
@@ -160,7 +176,8 @@ other side). Each notification has a dedupe key; a redelivered event adds nothin
 | Customer (`/v1/me`) | `POST`/`GET /quote-requests`, `GET /quote-requests/{id}`, `POST …/vendors`, `POST …/withdraw`; `POST /quotes/{quoteId}/accept`; `GET /vendor-bookings`, `GET /vendor-bookings/{id}`, `POST …/payment/check`, `POST …/cancel`, `POST …/balance-link`, `POST …/review` |
 
 The sweeps (`VendorSweeps`, every minute): release unpaid holds, complete bookings whose day ended (rest presumed
-settled, fee on it charged), close quotes past `valid_until` and requests whose day passed.
+settled, fee on it charged), close quotes past `valid_until` and requests whose day passed, and close the rest of a
+booking cancelled before 25 Dec 2026 (§4; a one-off correction that finds nothing afterwards).
 
 ## 9. Staff oversight (admin console)
 
@@ -203,6 +220,12 @@ reason (§10).
 
 ## 10. Out of scope (recorded gaps)
 
+**Settled rule, for reference:** Beavent's fee is the share of what the vendor keeps; a cancelled booking's rest is not
+due and carries no fee (§4). Left open around it: a rest paid to the vendor directly before a cancellation is not
+refunded or tracked by Beavent (a support case, below); and an order paid in several online payments (deposit and rest
+by link) can differ from the fee on the whole quote by one santim per extra payment, because each payment's share is
+rounded on its own (existing behaviour of every split payment, docs/04 §11).
+
 Messaging between customer and vendor ("Message the vendor" opens the vendor's phone for now), requests spanning
 several categories, instalments beyond deposit + rest, pre-event payouts beyond the existing risk rules, vendor replies
 to reviews, quote attachments (menus, PDFs), travel fees, featured placement, a dispute or support-case tool for vendor
@@ -222,3 +245,5 @@ The owner accepted the defaults as built. They are settings, not code: the fee i
 3. **Defaults:** up to 5 vendors per request, 30 minutes to pay the deposit, a deposit of at least 10 %, free
    cancellation until 14 days before, the rest due 1 day before, and "reply today" within 24 hours.
 4. **Late customer cancellation:** the vendor keeps the whole deposit.
+5. **Fee on a cancelled booking (25 Dec 2026):** Beavent's fee is only the share of what the vendor keeps; the rest of
+   a cancelled booking is not due and carries no fee (§4).

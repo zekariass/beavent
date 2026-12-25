@@ -22,6 +22,15 @@ public interface VendorSweeps {
     int completeEnded(Instant now);
 
     /**
+     * Closes the rest of bookings cancelled before a cancelled booking's rest stopped being due (docs/11 §4, 25 Dec
+     * 2026): what is still due on the order is cancelled and Beavent's fee on the part never paid through Beavent is
+     * waived, exactly as a cancellation does now. A one-off correction that finds nothing once the old bookings are done.
+     *
+     * @return how many bookings were corrected
+     */
+    int closeCancelledRests(Instant now);
+
+    /**
      * Closes quotes past their validity and requests whose event day has passed without a booking.
      *
      * @return how many quotes and requests were closed

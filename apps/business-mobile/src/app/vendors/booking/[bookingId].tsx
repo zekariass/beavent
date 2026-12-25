@@ -27,7 +27,13 @@ import { useGuarded, type Attempt } from "@/components/guarded";
 import { useVendorFormat } from "@/components/vendors/format";
 import { allowed, Blocked, RemoteGate } from "@/components/vendors/states";
 import { useRemote, useVendorWorkspace } from "@/hooks/use-vendor";
-import { bookingActions, bookingStatus, todayIn, type VendorRights } from "@/logic/vendors";
+import {
+  bookingActions,
+  bookingStatus,
+  restLineKey,
+  todayIn,
+  type VendorRights,
+} from "@/logic/vendors";
 
 type Booking = Schemas["VendorBooking"];
 
@@ -154,11 +160,8 @@ function Detail({
   );
 
   const day = f.shortDay(booking.eventOn);
-  const restLine = booking.balanceSettled
-    ? t(`vendorConsole.rest.settled.${booking.balanceSettled}`)
-    : booking.balance.amountMinor === 0
-      ? t("vendorConsole.rest.none")
-      : t("vendorConsole.rest.due", { date: f.shortDay(booking.balanceDueOn).primary });
+  // Not due once the booking is cancelled (docs/11 §4), else how it was settled or the day it is due by.
+  const restLine = t(restLineKey(booking), { date: f.shortDay(booking.balanceDueOn).primary });
 
   return (
     <>
