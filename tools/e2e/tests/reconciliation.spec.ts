@@ -83,7 +83,7 @@ test("finance uploads the provider's statement; it matches, and what does not wa
   );
   await admin.reload();
   const first = admin.getByRole("row").filter({ hasText: day }).first();
-  await expect(first).toContainText("Reconciled");
+  await expect(first).toContainText("Matched");
   await expect(first).toContainText("2 · 1 matched · 0 to explain");
 
   // 2. The next day's statement has a payment of Br 75 nobody here has a record of: held, and in the queue.
@@ -108,7 +108,7 @@ test("finance uploads the provider's statement; it matches, and what does not wa
   await queue.getByRole("button", { name: "Mark as explained" }).click();
   // Explained: it leaves the queue.
   await expect(admin.getByText(unknown)).toHaveCount(0);
-  await expect(admin.getByRole("row").filter({ hasText: nextDay })).toContainText("Reconciled");
+  await expect(admin.getByRole("row").filter({ hasText: nextDay })).toContainText("Matched");
 
   // 3. The provider page lists what stands between it and going live.
   await admin.goto(`${ADMIN}/provider`);

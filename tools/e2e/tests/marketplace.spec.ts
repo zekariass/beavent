@@ -80,7 +80,7 @@ test("a business asks to be listed, staff list it, people find it, staff take it
   const decision = admin.getByRole("dialog");
   await decision.getByLabel(/Reason/).fill("Menu and hours look right.");
   await decision.getByRole("button", { name: "Save decision" }).click();
-  await expect(row.getByText("Saved: LISTED")).toBeVisible();
+  await expect(row.getByText("Saved: Listed")).toBeVisible();
 
   // People find it at once, and can open it.
   await visitor.reload();
@@ -96,7 +96,7 @@ test("a business asks to be listed, staff list it, people find it, staff take it
   await listed.getByRole("button", { name: "Take it off" }).click();
   await decision.getByLabel(/Reason/).fill("Repeated no-shows reported.");
   await decision.getByRole("button", { name: "Save decision" }).click();
-  await expect(listed.getByText("Saved: DELISTED")).toBeVisible();
+  await expect(listed.getByText("Saved: Removed from the list")).toBeVisible();
   await visitor.goto(searchUrl);
   await expect(visitor.getByText("No places match")).toBeVisible();
   await owner.reload();

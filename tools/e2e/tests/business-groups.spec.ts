@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { api, firstFreeStart, seedSalon } from "./seed.ts";
-import { codeCount, codeFor } from "./support.ts";
+import { codeCount, codeFor, nextWeekday } from "./support.ts";
 
 /**
  * Plan step 2.6, slice 4: the front desk books a group (two people at once, with two stylists) and a weekly series,
@@ -35,12 +35,7 @@ test("the front desk books a group and a weekly series, then cancels the rest of
     salon.token,
   );
   // The group is booked at 13:00 for three and a half hours, which only a weekday allows (Saturday closes at 14:00).
-  let weekday = "";
-  for (let n = 1; n <= 7 && !weekday; n++) {
-    const local = new Date(Date.now() + (3 + n * 24) * 3600_000);
-    if (local.getUTCDay() >= 1 && local.getUTCDay() <= 5)
-      weekday = local.toISOString().slice(0, 10);
-  }
+  const weekday = nextWeekday();
   const start = await firstFreeStart(salon, weekday, weekday);
   const date = new Date(new Date(start).getTime() + 3 * 3600_000).toISOString().slice(0, 10);
 

@@ -1,15 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { bookAsCustomer, deskBook, firstFreeStart, seedSalon } from "./seed.ts";
-import { codeCount, codeFor } from "./support.ts";
+import { codeCount, codeFor, nextWeekday } from "./support.ts";
 
 /** Plan step 2.5: the front desk sees today's bookings on the calendar and moves a visit through the day. */
 test("the business sees a booking on its calendar and checks the customer in and out", async ({
   page,
 }) => {
   const salon = await seedSalon("Abeba Beauty");
-  const today = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
-  const in6 = new Date(Date.now() + (3 + 6 * 24) * 3600_000).toISOString().slice(0, 10);
-  const start = await firstFreeStart(salon, today, in6);
+  // A weekday: the walk-in below is booked at 13:00 for three and a half hours, and Saturday closes at 14:00.
+  const weekday = nextWeekday();
+  const start = await firstFreeStart(salon, weekday, weekday);
   const booked = await bookAsCustomer(salon, start, "Meron Tesfaye");
   const date = new Date(new Date(start).getTime() + 3 * 3600_000).toISOString().slice(0, 10);
 

@@ -24,6 +24,19 @@ export async function codeFor(destination: string, seen = 0): Promise<string> {
   throw new Error(`no new code for ${destination} in ${API_LOG}`);
 }
 
+/**
+ * The Addis Ababa date (YYYY-MM-DD) of the first Monday-to-Friday day that is `fromDays` or more days ahead. For a
+ * journey that books a long visit in the afternoon: the demo salon closes at 14:00 on Saturdays, so on a Saturday
+ * the desk asks "Book anyway" instead of booking.
+ */
+export function nextWeekday(fromDays = 1): string {
+  for (let n = fromDays; n < fromDays + 7; n += 1) {
+    const local = new Date(Date.now() + (3 + n * 24) * 3600_000);
+    if (local.getUTCDay() >= 1 && local.getUTCDay() <= 5) return local.toISOString().slice(0, 10);
+  }
+  throw new Error("no weekday within a week");
+}
+
 export const newPhone = () => `+2519${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
 
 /**
