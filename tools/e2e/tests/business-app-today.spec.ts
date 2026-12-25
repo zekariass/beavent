@@ -31,6 +31,9 @@ test("the business app shows today, moves a visit along and books a walk-in", as
   const visit = page.getByText("Meron Tesfaye").filter({ visible: true }).first();
   await expect(visit).toBeVisible();
   await visit.click();
+  // The row has its own "Arrived" shortcut: wait until the visit's screen is open, or the click is aimed at the
+  // row's button just as the list is hidden by the navigation (and then waits for it to come back, for a minute).
+  await expect(page).toHaveURL(/\/visit\//);
   await page.getByRole("button", { name: "Arrived" }).filter({ visible: true }).click();
   await expect(page.getByText("Checked in").filter({ visible: true }).first()).toBeVisible();
   await page.goBack();
