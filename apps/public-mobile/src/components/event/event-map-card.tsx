@@ -3,6 +3,14 @@ import { radius, space } from "@beavent/ui";
 import { AppleMaps, GoogleMaps } from "expo-maps";
 import { Linking, Platform, Pressable, View } from "react-native";
 
+export interface EventMapCardProps {
+  name: string;
+  where: string;
+  pin: { latitude: number; longitude: number } | null;
+  /** The address of the phone's maps app with the venue, or `null` when there is nothing to look for. */
+  directions: string | null;
+}
+
 /** The picture of where the event is: a small map with the pin, tapped to open the phone's maps app. */
 const MAP_HEIGHT = 168;
 
@@ -12,18 +20,7 @@ const MAP_HEIGHT = 168;
  * "Directions", opens the phone's maps app (`directions`). Without coordinates there is no map, only the address and the
  * action (a search of the name). `pin` is `null` then.
  */
-export function EventMapCard({
-  name,
-  where,
-  pin,
-  directions,
-}: {
-  name: string;
-  where: string;
-  pin: { latitude: number; longitude: number } | null;
-  /** The address of the phone's maps app with the venue, or `null` when there is nothing to look for. */
-  directions: string | null;
-}) {
+export function EventMapCard({ name, where, pin, directions }: EventMapCardProps) {
   const { t, colors } = useApp();
   const open = () => {
     if (directions) void Linking.openURL(directions).catch(() => undefined);

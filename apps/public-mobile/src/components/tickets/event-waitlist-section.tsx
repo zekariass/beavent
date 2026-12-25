@@ -6,7 +6,7 @@ import { useRouter, type Href } from "expo-router";
 import { View } from "react-native";
 
 import { clock, useCountdown } from "@/hooks/use-countdown";
-import { eventWhenLine } from "@/wallet/format.ts";
+import { eventWhenLines } from "@/wallet/format.ts";
 
 type Entry = Schemas["EventWaitlistEntry"];
 type Reminder = Schemas["EventReminder"];
@@ -53,19 +53,9 @@ export function EventWaitlistSection({
                 <ListRow
                   title={r.event.title}
                   subtitle={[
-                    r.event.startsAt
-                      ? eventWhenLine(
-                          {
-                            startsAt: r.event.startsAt,
-                            timezone: r.event.timezone ?? DEFAULT_ZONE,
-                          },
-                          display,
-                        )
-                      : null,
+                    ...whenLines(r.event, display),
                     t("event-waitlist.reminders.item"),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  ].join("\n")}
                   chevron
                   onPress={() =>
                     router.push(`/e/${r.event.organizerSlug}/${r.event.eventSlug}` as Href)
@@ -80,9 +70,19 @@ export function EventWaitlistSection({
   );
 }
 
+/** The date and time of an event in both calendars and clocks (DD7), one line each; nothing when the event has no date yet. */
+function whenLines(event: Entry["event"], display: ReturnType<typeof useApp>["display"]): string[] {
+  if (!event.startsAt) return [];
+  const lines = eventWhenLines(
+    { startsAt: event.startsAt, timezone: event.timezone ?? DEFAULT_ZONE },
+    display,
+  );
+  return [lines.primary, lines.secondary];
+}
+
 /** One place: the event, what is wanted, and the number in line, or the time left on the tickets held. */
 function EntryRow({ entry, onPress }: { entry: Entry; onPress: () => void }) {
-  const { t, language } = useApp();
+  const { t, language, display } = useApp();
   const open = entry.status === "OFFERED" && entry.offer?.status === "OPEN" ? entry.offer : null;
   const seconds = useCountdown(open?.expiresAt);
   const held = open !== null && seconds !== null && seconds > 0;
@@ -94,13 +94,16 @@ function EntryRow({ entry, onPress }: { entry: Entry; onPress: () => void }) {
     <ListRow
       title={entry.event.title}
       subtitle={[
-        wanted,
-        held
-          ? t("event-waitlist.offer.heldFor", { time: clock(seconds) })
-          : entry.position
-            ? t("event-waitlist.position", { position: entry.position })
-            : t("event-waitlist.status.WAITING"),
-      ].join(" · ")}
+        ...whenLines(entry.event, display),
+        [
+          wanted,
+          held
+            ? t("event-waitlist.offer.heldFor", { time: clock(seconds) })
+            : entry.position
+              ? t("event-waitlist.position", { position: entry.position })
+              : t("event-waitlist.status.WAITING"),
+        ].join(" · "),
+      ].join("\n")}
       trailing={held ? t("event-waitlist.offer.buy") : undefined}
       trailingTone="warning"
       chevron

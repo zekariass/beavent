@@ -34,6 +34,8 @@ export function StatusLabel({ tone = "neutral", label }: { tone?: StatusTone; la
         flexDirection: "row",
         alignItems: "center",
         alignSelf: "flex-start",
+        // A long label ("On sale from Wednesday, December 30, 2026 · 8:54 AM") wraps inside the pill instead of running past the screen edge.
+        maxWidth: "100%",
         gap: space[1.5],
         paddingVertical: space[1],
         paddingHorizontal: space[2],
@@ -49,7 +51,9 @@ export function StatusLabel({ tone = "neutral", label }: { tone?: StatusTone; la
           backgroundColor: colors[spec.dot],
         }}
       />
-      <Text role="caption">{label}</Text>
+      <Text role="caption" style={{ flexShrink: 1 }}>
+        {label}
+      </Text>
     </View>
   );
 }

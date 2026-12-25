@@ -169,6 +169,16 @@ export function canSeeWaitlist(access: AccessView): boolean {
   );
 }
 
+/** The reviews of the business's places: read, answer, report (`reviews.respond`, held by owner, administrator and manager). */
+export function canSeeReviews(access: AccessView): boolean {
+  return anyOrg(access, (m) => orgCan(m, "reviews.respond"));
+}
+
+/** Balances and payouts, read only (`payouts.view`: finance, manager, viewer, administrator, owner). */
+export function canSeePayouts(access: AccessView): boolean {
+  return anyOrg(access, (m) => orgCan(m, "payouts.view"));
+}
+
 /** What the organizer of the business may do with its events (organization-level rights only). */
 export function organizerRights(member: MembershipView | undefined) {
   const can = (permission: string) => !!member && orgCan(member, permission);
