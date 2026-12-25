@@ -787,6 +787,8 @@ class EventsService implements Events, EventPages {
         }
         transactions.executeWithoutResult(tx -> {
             editable(lock(orgId, eventId), false);
+            boolean hadWaitlist = system.resultQuery("SELECT waitlist_enabled FROM events.events WHERE id = ?", eventId)
+                    .fetchOne(0, Boolean.class);
             system.execute(
                     """
                     UPDATE events.events SET refund_policy = ?, refund_policy_text = ?, min_age = ?,
@@ -803,6 +805,12 @@ class EventsService implements Events, EventPages {
                     s.askMarketingConsent(),
                     eventId);
             changed(orgId, userId, eventId, "settings_saved", Map.of("refundPolicy", s.refundPolicy()));
+            // The waitlist turned off (B7): the people still waiting are told and their entries close; open offers stay
+            // until they are used or run out.
+            if (hadWaitlist && !s.waitlist()) {
+                int closed = EventWaitlistService.closeWaiting(system, outbox, orgId, eventId);
+                changed(orgId, userId, eventId, "waitlist_closed", Map.of("entriesClosed", closed));
+            }
         });
         return get(orgId, eventId).orElseThrow();
     }

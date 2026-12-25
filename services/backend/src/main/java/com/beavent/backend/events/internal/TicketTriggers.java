@@ -19,6 +19,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -26,7 +27,8 @@ import tools.jackson.databind.json.JsonMapper;
  * What makes and takes back tickets besides the transaction that confirms an order (plan 6.5): an order of tickets
  * confirmed ({@code event_order.confirmed}, from any way of selling) gets its tickets, and a refund
  * ({@code refund.approved}, {@code refund.credited}, {@code refund.succeeded}) takes back those of the units it gave
- * money back for. Both are idempotent, so a message delivered twice, or after the transaction already did the work,
+ * money back for, and puts their places back on sale (so the waitlist can offer them). Both are idempotent, so a message
+ * delivered twice, or after the transaction already did the work,
  * changes nothing. A sweep repeats the taking back for orders a refund touched lately, so a missed message is only late.
  */
 @Component
@@ -75,16 +77,19 @@ class TicketTriggers {
     }
 
     private final DSLContext system;
+    private final TransactionTemplate transactions;
     private final TicketIssuance issuance;
     private final ProcessedMessages processedMessages;
     private final JsonMapper json;
 
     TicketTriggers(
             @SystemDb DSLContext system,
+            @SystemDb TransactionTemplate transactions,
             TicketIssuance issuance,
             ProcessedMessages processedMessages,
             JsonMapper json) {
         this.system = system;
+        this.transactions = transactions;
         this.issuance = issuance;
         this.processedMessages = processedMessages;
         this.json = json;
@@ -105,6 +110,7 @@ class TicketTriggers {
                 issueIfConfirmed(orderId);
             } else {
                 issuance.voidDue(orderId, Instant.now());
+                returnPlaces(orderId);
             }
         });
     }
@@ -134,7 +140,13 @@ class TicketTriggers {
         int taken = 0;
         for (UUID orderId : issuance.candidates()) {
             taken += issuance.voidDue(orderId, now);
+            returnPlaces(orderId);
         }
         return taken;
+    }
+
+    /** The refunded units' places go back on sale (idempotent: only what has not gone back yet). */
+    void returnPlaces(UUID orderId) {
+        transactions.executeWithoutResult(s -> OrderInventory.returnRefunded(system, orderId, null));
     }
 }

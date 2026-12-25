@@ -48,6 +48,8 @@ public interface Checkout {
      * @param extras add-ons for pickup at the event
      * @param holders the name of each person the tickets are for, where the ticket type asks for it
      * @param answers answers to the organizer's questions
+     * @param waitlistOfferId the buyer's open waitlist offer: the order buys (some of) the tickets it holds, and nothing
+     *     else but add-ons
      */
     record Request(
             UUID occurrenceId,
@@ -56,11 +58,23 @@ public interface Checkout {
             String accessCode,
             List<ExtraItem> extras,
             List<Holder> holders,
-            List<Answer> answers) {
+            List<Answer> answers,
+            UUID waitlistOfferId) {
+
+        public Request(
+                UUID occurrenceId,
+                List<Item> items,
+                String promoCode,
+                String accessCode,
+                List<ExtraItem> extras,
+                List<Holder> holders,
+                List<Answer> answers) {
+            this(occurrenceId, items, promoCode, accessCode, extras, holders, answers, null);
+        }
 
         /** An order with nothing to say beyond the tickets and a discount code. */
         public Request(UUID occurrenceId, List<Item> items, String promoCode) {
-            this(occurrenceId, items, promoCode, null, List.of(), List.of(), List.of());
+            this(occurrenceId, items, promoCode, null, List.of(), List.of(), List.of(), null);
         }
     }
 

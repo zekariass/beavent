@@ -140,6 +140,51 @@ final class OrderInventory {
         write(db, orgId, orderId, actor, "RELEASE", open(db, orderId));
     }
 
+    /**
+     * Puts the places of refunded units back on sale (B7: a refund is one way tickets come back for the waitlist): for
+     * each ticket or add-on line of the order, as many units as were refunded (all of them when the order was refunded
+     * for its whole price) go back to every bucket the line took them from, less what went back already. The order row
+     * is locked first, so two refunds of one order (a message, the sweep, the box office) cannot both return the same
+     * units; safe to repeat. A series pass gives its places back through {@link SeriesPass}.
+     *
+     * @return how many movements were written
+     */
+    static int returnRefunded(DSLContext db, UUID orderId, UUID actor) {
+        Record o = db.resultQuery("""
+                        SELECT o.org_id, o.status, o.total_minor,
+                               (SELECT coalesce(sum(r.amount_minor), 0) FROM payments.refunds r WHERE r.order_id = o.id
+                                  AND r.status IN ('APPROVED','PROCESSING','SUCCEEDED')) AS refunded
+                          FROM commerce.orders o WHERE o.id = ? FOR UPDATE OF o
+                        """, orderId).fetchOne();
+        if (o == null
+                || List.of("DRAFT", "PENDING_PAYMENT", "CANCELLED", "EXPIRED")
+                        .contains(o.get("status", String.class))) {
+            return 0; // never taken, or let go through RELEASE
+        }
+        long total = o.get("total_minor", Long.class);
+        boolean whole = total > 0 && o.get("refunded", Long.class) >= total;
+        List<Move> moves = new ArrayList<>();
+        for (Record r : db.resultQuery("""
+                        SELECT l.id, l.refunded_quantity, m.bucket_id,
+                               sum(CASE WHEN m.kind IN ('CONFIRM','SELL','HOLD_SELL') THEN m.quantity ELSE 0 END)::int
+                                 AS taken,
+                               sum(CASE WHEN m.kind = 'RETURN' THEN m.quantity ELSE 0 END)::int AS returned
+                          FROM commerce.order_lines l
+                          JOIN events.inventory_movements m ON m.order_line_id = l.id
+                         WHERE l.order_id = ? AND l.line_type IN ('TICKET','EXTRA')
+                           AND NOT EXISTS (SELECT 1 FROM events.pass_dates d WHERE d.order_line_id = l.id)
+                         GROUP BY l.id, l.refunded_quantity, m.bucket_id
+                         ORDER BY m.bucket_id, l.id
+                        """, orderId).fetch()) {
+            int taken = r.get("taken", Integer.class);
+            int target = whole ? taken : Math.min(taken, r.get("refunded_quantity", Integer.class));
+            int due = target - r.get("returned", Integer.class);
+            if (due > 0) moves.add(new Move(r.get("bucket_id", UUID.class), r.get("id", UUID.class), due));
+        }
+        write(db, o.get("org_id", UUID.class), orderId, actor, "RETURN", moves);
+        return moves.size();
+    }
+
     /** Whether the tickets of an order were ever taken out of the buckets (confirmed, or sold directly). */
     static boolean taken(DSLContext db, UUID orderId) {
         return db.resultQuery(
