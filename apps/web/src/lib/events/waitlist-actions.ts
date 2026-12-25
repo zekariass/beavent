@@ -3,15 +3,15 @@
 import type { Schemas } from "@beavent/api-client";
 import { revalidatePath } from "next/cache";
 import type { Result } from "@/lib/customer/actions";
-import { customerApi, problemCode, problemText } from "@/lib/customer/session";
+import { customerApi, problemCode, problemMessage } from "@/lib/customer/session";
 
 export type EventWaitlistEntry = Schemas["EventWaitlistEntry"];
 export type EventReminder = Schemas["EventReminder"];
 
-const fail = (error: unknown): { ok: false; code?: string; message: string } => ({
+const fail = (language: string, error: unknown): { ok: false; code?: string; message: string } => ({
   ok: false,
   code: problemCode(error),
-  message: problemText(error, ""),
+  message: problemMessage(error, language),
 });
 const signedOut = { ok: false as const, code: "UNAUTHENTICATED", message: "" };
 
@@ -39,7 +39,7 @@ export async function joinEventWaitlist(
       consent: input.consent,
     },
   });
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   revalidatePath(`/${language}/e/${input.organizer}/${input.event}`);
   return { ok: true, value: data };
 }
@@ -51,7 +51,7 @@ export async function leaveEventWaitlist(language: string, entryId: string): Pro
   const { error, response } = await api.DELETE("/v1/me/event-waitlist/{entryId}", {
     params: { path: { entryId } },
   });
-  if (!response.ok) return fail(error);
+  if (!response.ok) return fail(language, error);
   revalidatePath(`/${language}/account/bookings`);
   return { ok: true, value: null };
 }
@@ -67,7 +67,7 @@ export async function remindMe(
   const { data, error } = await api.POST("/v1/me/event-reminders", {
     body: { organizerSlug: organizer, eventSlug: event },
   });
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   revalidatePath(`/${language}/e/${organizer}/${event}`);
   return { ok: true, value: data };
 }
@@ -78,6 +78,6 @@ export async function cancelReminder(language: string, reminderId: string): Prom
   const { error, response } = await api.DELETE("/v1/me/event-reminders/{reminderId}", {
     params: { path: { reminderId } },
   });
-  if (!response.ok) return fail(error);
+  if (!response.ok) return fail(language, error);
   return { ok: true, value: null };
 }
