@@ -158,7 +158,8 @@ class InboxService implements Inbox {
                 || code.equals(Notifier.REVIEW_RESTORED)) {
             return new Target("REVIEWS", null, null);
         }
-        // Reviews of an event have their own list in the business consoles (`id` is the event, when the message knows it).
+        // Reviews of an event have their own list in the business consoles (`id` is the event, when the message knows
+        // it).
         if (code.equals(Notifier.REVIEW_EVENT_RECEIVED)
                 || (code.equals(Notifier.REVIEW_REPORT_OUTCOME) && data.get("eventId") != null)) {
             return org == null ? null : new Target("BUSINESS_EVENT_REVIEWS", uuid(data.get("eventId")), org);
