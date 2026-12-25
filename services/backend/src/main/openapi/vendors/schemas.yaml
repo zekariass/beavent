@@ -283,6 +283,18 @@ VendorProfile:
     status:
       type: string
       enum: [ACTIVE, PAUSED]
+    suspension:
+      type: object
+      description: |
+        Present while platform staff have suspended the listing: customers cannot find or ask the vendor, it cannot
+        send quotes and takes no deposits until staff lift it. Confirmed bookings stand.
+      required: [at, reason]
+      properties:
+        at:
+          $ref: ../common/schemas.yaml#/Instant
+        reason:
+          type: string
+          description: Why, as staff wrote it.
 VendorProfileInput:
   type: object
   required: [locationId, categories, eventsPerDay, depositPercent, freeCancelDays, balanceDueDays]

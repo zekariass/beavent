@@ -55,7 +55,7 @@ profiles 1 ──< packages; profiles 1 ──< closed_days; profiles 1 ──< 
 | Quote request | `OPEN` → `ACCEPTING` (a quote accepted, deposit being paid; back to `OPEN` if it is not paid in time) → `BOOKED`; or `WITHDRAWN` by the customer; or `EXPIRED` (the event date passed) |
 | Lead (the request as one vendor sees it) | `NEW` → `QUOTED` → `WON` or `LOST` (`lost_reason`: `CHOSE_OTHER`, `WITHDRAWN`, `EXPIRED`); `DECLINED` by the vendor. The inbox tabs are New / Quoted / Won / Lost (declined is shown under Lost) |
 | Quote | `SENT` → `ACCEPTED` (deposit paid); `SUPERSEDED` (the vendor sent a new one), `WITHDRAWN` (the vendor declined), `CLOSED` (another vendor won, or the request was withdrawn), `EXPIRED` (past `valid_until`) |
-| Booking | `HELD` (deposit being paid, until `hold_expires_at`) → `CONFIRMED` → `COMPLETED` (the event day ended); `EXPIRED` (not paid in time); `CANCELLED` (by the customer or the vendor) |
+| Booking | `HELD` (deposit being paid, until `hold_expires_at`) → `CONFIRMED` → `COMPLETED` (the event day ended); `EXPIRED` (not paid in time); `CANCELLED` (by the customer or the vendor, or by staff on behalf of one of them, §9) |
 
 A request goes to **at most N vendors** (`beavent.vendors.max-vendors-per-request`, default 5), all offering the
 request's category; the customer can add vendors while it is open. A vendor may answer with a new quote while the
@@ -148,6 +148,7 @@ other side). Each notification has a dedupe key; a redelivered event adds nothin
 | Inbox, send a quote, decline, record the rest | `vendor.quotes` (new; owner, admin, manager, receptionist) | quote sent and rest recorded are audited |
 | Cancel a confirmed booking | `refunds.create` | step-up above the refund threshold; audited |
 | Customer actions | the signed-in customer who made the request | sign-in inline when needed (DD10) |
+| Staff oversight | see §9 | step-up and audit for every change |
 
 ## 8. Endpoints
 
@@ -155,20 +156,60 @@ other side). Each notification has a dedupe key; a redelivered event adds nothin
 |---|---|
 | Public | `GET /v1/public/vendor-categories`, `GET /v1/public/vendors?category&date&guests&area`, `GET /v1/public/vendors/{vendorId}?date` |
 | Vendor (`/v1/orgs/{orgId}`) | `GET`/`PUT /vendor-profile`; `GET`/`POST /vendor-packages`, `PUT`/`DELETE /vendor-packages/{id}`; `GET /vendor-availability?month`, `PUT`/`DELETE /vendor-availability/closed-days/{date}`; `GET /quote-requests?state`, `GET /quote-requests/{leadId}`, `POST …/quote-preview`, `POST …/quote`, `POST …/decline`; `GET /vendor-bookings?when`, `POST /vendor-bookings/{id}/balance-received`, `POST /vendor-bookings/{id}/cancel` |
+| Staff (`/v1/admin`) | `GET /vendors?q&category&area&state&minRating`, `GET /vendors/{orgId}`, `POST`/`DELETE /vendors/{orgId}/suspension`; `GET /vendor-bookings?orgId&status`, `GET /vendor-bookings/{bookingId}`, `POST /vendor-bookings/{bookingId}/cancellation`; `GET /reviews?status=ALL&subject=VENDOR&orgId` |
 | Customer (`/v1/me`) | `POST`/`GET /quote-requests`, `GET /quote-requests/{id}`, `POST …/vendors`, `POST …/withdraw`; `POST /quotes/{quoteId}/accept`; `GET /vendor-bookings`, `GET /vendor-bookings/{id}`, `POST …/payment/check`, `POST …/cancel`, `POST …/balance-link`, `POST …/review` |
 
 The sweeps (`VendorSweeps`, every minute): release unpaid holds, complete bookings whose day ended (rest presumed
 settled, fee on it charged), close quotes past `valid_until` and requests whose day passed.
 
-## 9. Out of scope (recorded gaps)
+## 9. Staff oversight (admin console)
+
+Platform staff see and act on event vendors from the admin console (`Event vendors` and its child `Vendor bookings`),
+through `/v1/admin/vendors…` and `/v1/admin/vendor-bookings…`. Staff tools use the 24-hour clock; event days are shown in
+both calendars.
+
+| Screen or action | Permission | Extra |
+|---|---|---|
+| Vendor list (search by name, category, city or area, state, rating at least) and the vendor 360 (settings, packages, requests and bookings counts, latest reviews, what staff did) | `admin.orgs.view` in the vendor's market | money totals only with `admin.payments.view`, reviews only with `admin.moderation`, the trail only with `admin.audit.view` |
+| Suspend a listing, lift a suspension | `admin.marketplace.review` | step-up code always; a reason (5–500 characters) the vendor reads; audited (`vendor_listing.suspended` / `vendor_listing.restored`); never on an organization the staff member belongs to; the vendor's managers are told (`VENDOR_LISTING_SUSPENDED` / `VENDOR_LISTING_RESTORED`, Amharic and English) |
+| Vendor bookings list and detail (quote, deposit, rest and how it was settled, Beavent's fee, payments, refunds, the payout release, history, cancellation) | `admin.payments.view` | customer shown as given name and initial |
+| Cancel a confirmed booking on behalf of the customer or the vendor | `admin.payments.refund` | step-up code always; reason; audited (`vendor_booking.cancelled_by_staff`); both sides are told |
+| Vendor reviews | `admin.moderation` | the review queue gains an "All" tab and an "About" filter (places, events, event vendors) and `orgId`; hide and restore work as for any review, with a reason, audited, the author told |
+
+**Listing states.** `LISTED` (customers find and ask it), `NOT_LISTED` (not on the marketplace, capability off, base
+location or organization not active), `PAUSED` (by the vendor), `SUSPENDED` (by staff; `vendors.profiles.suspended_at`,
+`suspended_by`, `suspension_reason`, all set or all empty).
+
+**What a suspension does.** The vendor disappears from search and its page is not found. New requests that name it are
+refused (`409`), and so is adding it to an open request. Requests it already has stay open, but it cannot send a quote
+(`409`) and the customer cannot accept one of its quotes (`409`); the customer can still withdraw or ask other vendors.
+Deposits being paid are let go at once (the holds are released as if they ran out); a payment that still arrives for
+one is refunded in full by the late-payment path (§4, `EXPIRED`). **Confirmed bookings stand**: the event still
+happens, the vendor or staff may cancel under the usual terms, and payouts follow the existing risk rules (docs/04).
+Lifting the suspension restores everything; nothing that was refused comes back on its own. The vendor's profile
+(`GET /vendor-profile`) carries the suspension and its reason. A request, a quote or an acceptance racing a suspension is serialised on the
+vendor's profile row (`FOR SHARE` against the suspension's `FOR UPDATE`), so none slips through after it commits.
+
+**A staff cancel adds no money rule.** Staff choose whose cancellation it is, and the booking is cancelled exactly as
+that side's own cancellation (§4): for the vendor everything paid through Beavent goes back (`BUSINESS_CANCELLED` fee
+rule); for the customer everything goes back until the end of the free-cancellation day and after it the vendor keeps
+the deposit (`CUSTOMER_CANCELLED` rule). The same `Refunds.settleOrder` path, idempotency key and ledger entries are
+used; repeating the cancel gives nothing more back. The booking records `cancelled_by_staff`, the order history shows
+Beavent staff as the actor, and the screen shows beforehand what each side's cancellation would give back.
+
+**Disputes** are not built. A disagreement (typically about the rest paid directly) is handled outside the console for
+now; the booking screen links the refunds desk and the audit log, and staff write what was agreed in the cancel
+reason (§10).
+
+## 10. Out of scope (recorded gaps)
 
 Messaging between customer and vendor ("Message the vendor" opens the vendor's phone for now), requests spanning
 several categories, instalments beyond deposit + rest, pre-event payouts beyond the existing risk rules, vendor replies
-to and moderation of vendor reviews in the console (the reviews are stored in `discovery.reviews` and can be moderated by
-SQL until the console lists them), quote attachments (menus, PDFs), travel fees, admin-console screens for vendors,
-featured placement, and disputes about the rest paid directly.
+to reviews, quote attachments (menus, PDFs), travel fees, featured placement, a dispute or support-case tool for vendor
+bookings (disputes about the rest paid directly), a partial or custom refund by staff on a vendor booking (only the two
+sides' terms exist), and an appeal flow for a suspended vendor (it writes to support).
 
-## 10. Owner decisions (24 Dec 2026)
+## 11. Owner decisions (24 Dec 2026)
 
 The owner accepted the defaults as built. They are settings, not code: the fee is a fee rule (`billing.fee_rules`, code
 `VENDOR_COMMISSION`, changeable in the admin console's fee policies) and the rest are `beavent.vendors.*` properties

@@ -50,6 +50,7 @@ class TextsTest {
         data.put("depositMinor", 2_925_000);
         data.put("balanceMinor", 6_825_000);
         data.put("currency", "ETB");
+        data.put("reason", "Several customers reported deposits taken for days the vendor never came. ".repeat(4));
         for (String code : new String[] {
             VendorTexts.LEAD_NEW,
             VendorTexts.QUOTE_RECEIVED,
@@ -59,7 +60,11 @@ class TextsTest {
             VendorTexts.LEAD_LOST,
             VendorTexts.LEAD_WITHDRAWN,
             VendorTexts.CANCELLED_BY_CUSTOMER,
-            VendorTexts.CANCELLED_BY_VENDOR
+            VendorTexts.CANCELLED_BY_VENDOR,
+            VendorTexts.CANCELLED_BY_BEAVENT,
+            VendorTexts.LEAD_CANCELLED_BY_BEAVENT,
+            VendorTexts.LISTING_SUSPENDED,
+            VendorTexts.LISTING_RESTORED
         }) {
             for (String language : new String[] {"am", "en", null}) {
                 Texts.Message m = Texts.render(code, language, data);
@@ -72,6 +77,10 @@ class TextsTest {
                 .contains("ብር 29,250")
                 .contains("ብር 68,250");
         assertThat(Texts.render(VendorTexts.LEAD_NEW, "am", data).text()).contains("የምግብ አቅርቦት");
+        assertThat(Texts.render(VendorTexts.LISTING_SUSPENDED, "en", data).text())
+                .contains("Habesha Catering")
+                .contains("Several customers reported")
+                .contains("…");
     }
 
     @Test

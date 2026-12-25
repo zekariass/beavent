@@ -113,7 +113,11 @@ public final class VendorBodies {
             Integer depositPercent,
             Integer freeCancelDays,
             Integer balanceDueDays,
-            String status) {}
+            String status,
+            ListingSuspension suspension) {}
+
+    /** Platform staff took the listing off: when, and the reason the vendor reads. */
+    public record ListingSuspension(Instant at, String reason) {}
 
     public record ProfileInput(
             @NotNull UUID locationId,
