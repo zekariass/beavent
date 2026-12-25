@@ -37,6 +37,14 @@ PORT=8836 PUBLIC_URL=http://localhost:8836 node tools/arifpay-stub/src/server.ts
 
 # the API. The worker settings are what the payout, vendor, gift card and marketing journeys wait for; the one-time
 # code settings let a number ask for a code again after a second. The log is where the sign-in codes appear (API_LOG).
+# The rate limits are per client address, and every browser, the web server and the specs come from the same address:
+# the guest-order and public-page limits are raised (RELAX below), or the checkout specs fail with 429 after a few runs.
+RELAX=(--beavent.events.guest-orders-per-ip-per-hour=2000)
+for k in pages.event-per-ip-per-minute pages.venue-per-ip-per-minute pages.brand-per-ip-per-minute \
+  pages.availability-per-ip-per-minute pages.searches-per-ip-per-minute pages.suggestions-per-ip-per-minute \
+  pages.calendar-per-ip-per-minute reviews.reads-per-ip-per-minute events.quotes-per-ip-per-minute \
+  events.guest-order-keys-per-ip-per-minute events.serial-lookups-per-ip-per-minute \
+  events.access-codes-per-ip-per-10-minutes; do RELAX+=("--beavent.limits.$k=100000"); done
 (cd services/backend && ./gradlew bootJar -x test)
 BEAVENT_AUTH_OTP_PER_PHONE_PER_HOUR=200 BEAVENT_AUTH_OTP_PER_PHONE_PER_DAY=2000 \
 BEAVENT_AUTH_OTP_PER_IP_PER_HOUR=2000 BEAVENT_AUTH_OTP_PER_IP_PER_DAY=20000 BEAVENT_AUTH_OTP_RESEND_AFTER=1s \
@@ -47,7 +55,7 @@ java -Xmx1g -jar services/backend/build/libs/beavent-api.jar --spring.profiles.a
   --spring.datasource.url=jdbc:postgresql://localhost:5433/beavent_e2e \
   --spring.rabbitmq.virtual-host=e2e --spring.data.redis.database=9 \
   --beavent.payments.notify-base-url=http://localhost:8835 --beavent.payments.arifpay.base-url=http://localhost:8836 \
-  --beavent.auth.access-token-ttl=8h \
+  --beavent.auth.access-token-ttl=8h "${RELAX[@]}" \
   --beavent.web.public-url=http://localhost:3835 --beavent.tenancy.partner-portal-url=http://localhost:3835/business \
   "--beavent.web.allowed-origins=http://localhost:3835,http://localhost:8837,http://localhost:8838" > /tmp/e2e-api.log 2>&1 &
 
