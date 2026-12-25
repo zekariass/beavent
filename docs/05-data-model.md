@@ -112,7 +112,7 @@ Migration order follows dependencies: `00 foundation · 01 ref · 02 iam · 03 t
 | `organizations` | The single tenant root: kind, home market, verification, marketplace status |
 | `organization_capabilities` | APPOINTMENTS, CLASSES, EVENTS, RESERVED_SEATING, RETAIL, AT_HOME_SERVICES, MEMBERSHIPS … |
 | `legal_entities` | Seller of record per country: TIN, VAT, tax regime, functional currency |
-| `places` | Physical/virtual places; public venues shared across organizers (`owner_org_id` NULL), mergeable |
+| `places` | Physical/virtual places; public venues shared across organizers (`owner_org_id` NULL), mergeable: a merged venue is `MERGED` with `merged_into_id`, its dates move to the kept venue and tickets already issued keep it in `events.tickets.sold_at_place_id` (docs/07 6.1, "Venue merge") |
 | `locations`, `location_hours`, `location_closures` | Where an org operates; hours and closures |
 | `service_areas` | At-home coverage (admin area or radius) with travel fee and time |
 | `custom_domains` | Mini-site domains |

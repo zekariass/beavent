@@ -204,7 +204,7 @@ on the missing web frames. The pull requests of 9 Dec list their own gaps agains
 ### 6.1 Not built
 - **Organization co-hosts** (the `events.event_cohosts` table exists but no code uses it; decision taken: display only,
   no ticket or revenue rights).
-- **Venue merge** (admins can archive a duplicate; merging needs a backend design with audit and step-up).
+- ~~**Venue merge**~~: built since (admin console, step-up, audited; design and decisions in docs/07 6.1, "Venue merge").
 - **Manager override** on a used ticket ("let in anyway"); deferred until a real door has been watched.
 - ~~Account download, delete and pause by the person~~ and ~~the pre-funding page~~: built since (section 12).
 - **WhatsApp and Telegram** channels (adapters and stubs only; no accounts).
@@ -417,7 +417,7 @@ the ones that changed what a person can do are below.
   `apps/web`), so it was left.
 - **An owner cannot change what their business does** (events, event services) without staff; add a screen on top of
   `PUT /v1/orgs/{orgId}/capabilities`. The sign-up page and the admin page both say the owner can.
-- **Open from section 6.1:** co-hosts, venue merge, manager override, WhatsApp and Telegram, native calendar add, store
+- **Open from section 6.1:** co-hosts, manager override, WhatsApp and Telegram, native calendar add, store
   releases, toolchain alignment. (Waitlist and "remind me" for events are in progress in another branch.)
 - **Only the owner can unblock:** unchanged (section 9), plus ZeptoMail and Expo push credentials and `eas init`.
 - **Amharic review.** Everything agents wrote in Amharic since 9 December still needs a native speaker, including the
