@@ -506,7 +506,7 @@ export const adminConsoleEn = {
   "admin.prefund.recorded": "Recorded: {amount}.",
   "admin.org.cap.title": "What this organization does",
   "admin.org.cap.hint":
-    "Appointments, events and event services are what people choose when they sign up. Change them if someone chose wrong or asks you to. The owner can also change them in their own settings.",
+    "Appointments, events and event services are what people choose when they register their business. Change them if someone chose wrong or asks you to. The owner can also change them in their own settings.",
   "admin.org.cap.legend": "Switched on for this organization",
   "admin.org.cap.stepUpWhat": "change what this organization does",
   "admin.org.cap.needOne": "Leave at least one part switched on.",

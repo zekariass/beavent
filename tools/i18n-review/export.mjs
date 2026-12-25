@@ -5,17 +5,17 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { addedIn, csvLine, parseCatalogue, parseCsv, toMap } from "./lib.mjs";
+import { addedInAll, csvLine, loadCatalogue, parseCsv, toMap } from "./lib.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "..", "..");
 const msgDir = "packages/i18n/src/messages";
 
 export function buildRows({ since, missingOnly, reviewedCsv } = {}) {
-  const en = parseCatalogue(readFileSync(join(repo, msgDir, "en.ts"), "utf8"));
-  const am = toMap(parseCatalogue(readFileSync(join(repo, msgDir, "am.ts"), "utf8")));
-  const amAdded = addedIn(`${msgDir}/am.ts`, repo);
-  const enAdded = addedIn(`${msgDir}/en.ts`, repo);
+  const en = loadCatalogue(repo, "en", msgDir);
+  const am = toMap(loadCatalogue(repo, "am", msgDir));
+  const amAdded = addedInAll(repo, "am", msgDir);
+  const enAdded = addedInAll(repo, "en", msgDir);
   const reviewed = new Map();
   if (reviewedCsv && existsSync(reviewedCsv)) {
     for (const [key, reviewer, date] of parseCsv(readFileSync(reviewedCsv, "utf8")).slice(1)) {

@@ -103,18 +103,18 @@ async function look(
   await shot(page, `${tag}-7-already-inside`);
   await dismiss(page);
   await checkIn(page, voided!.serial);
-  await expect(shown(page, am ? "ቲኬቱ ዋጋ የለውም" : "Ticket no longer valid")).toBeVisible();
+  await expect(shown(page, am ? "ትኬቱ ዋጋ የለውም" : "Ticket no longer valid")).toBeVisible();
   await shot(page, `${tag}-8-void`);
   await dismiss(page);
   await checkIn(page, "0000-0000");
-  await expect(shown(page, am ? "ቲኬቱ አልተገኘም" : "Ticket not found")).toBeVisible();
+  await expect(shown(page, am ? "ትኬቱ አልተገኘም" : "Ticket not found")).toBeVisible();
   await shot(page, `${tag}-9-not-found`);
   await dismiss(page);
 
   await page.goBack();
   // The scan screen (the headless browser has no camera permission).
   await page
-    .getByRole("button", { name: am ? "ቲኬቶችን ይቃኙ" : "Scan tickets" })
+    .getByRole("button", { name: am ? "ትኬቶችን ይቃኙ" : "Scan tickets" })
     .filter({ visible: true })
     .click();
   await expect(
@@ -222,7 +222,7 @@ test("the scan screen with a camera", async () => {
     await page.getByRole("button", { name: am ? "ይህን ስልክ ያጣምሩ" : "Pair this phone" }).click();
     await expect(shown(page, am ? /ከመስመር ውጭ ዝግጁ/ : /Ready offline/)).toBeVisible();
     await page
-      .getByRole("button", { name: am ? "ቲኬቶችን ይቃኙ" : "Scan tickets" })
+      .getByRole("button", { name: am ? "ትኬቶችን ይቃኙ" : "Scan tickets" })
       .filter({ visible: true })
       .click();
     await expect(

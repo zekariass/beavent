@@ -29,9 +29,11 @@ node tools/i18n-review/apply.mjs reviewed.csv --dry-run   # show which keys woul
 node tools/i18n-review/apply.mjs reviewed.csv
 ```
 
-Writes only the changed Amharic values into `packages/i18n/src/messages/am.ts` (exact key match, proper escaping,
-layout kept). It refuses, writing nothing, if any row has an unknown key, a key missing from `am.ts`, an `english`
-column that no longer equals `en.ts` (re-export first), an empty value, or different placeholders than English.
+Writes only the changed Amharic values into the file each key lives in: `packages/i18n/src/messages/am.ts` or one
+of its part files (`*.am.ts`, such as `event-waitlist.am.ts`) (exact key match, proper escaping, layout kept). The
+export and the review sheets read the same set of files. It refuses, writing nothing, if any row has an unknown key,
+a key missing from every Amharic file, an `english` column that no longer equals the English catalogue (re-export
+first), an empty value, or different placeholders than English. `--am <file> --en <file>` limits it to one pair.
 Then run `npm run typecheck -w @beavent/i18n` and `npm test -w @beavent/i18n`.
 
 ## Tests

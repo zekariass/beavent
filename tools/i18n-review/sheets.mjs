@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, mkdirSync, statSync, writeFileSync } from "n
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { formatFlags, placeholderNames, pluralForms, runChecks } from "./checks.mjs";
-import { addedIn, csvLine, parseCatalogue, toMap } from "./lib.mjs";
+import { addedInAll, csvLine, loadCatalogue, toMap } from "./lib.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "..", "..");
@@ -177,9 +177,9 @@ export function buildSheets({
   days = 14,
   root = repo,
 } = {}) {
-  const en = parseCatalogue(readFileSync(join(root, msgDir, "en.ts"), "utf8"));
-  const am = toMap(parseCatalogue(readFileSync(join(root, msgDir, "am.ts"), "utf8")));
-  const added = addedIn(`${msgDir}/am.ts`, root);
+  const en = loadCatalogue(root, "en", msgDir);
+  const am = toMap(loadCatalogue(root, "am", msgDir));
+  const added = addedInAll(root, "am", msgDir);
   const usage = scanUsage(
     en.map((e) => e.key),
     root,

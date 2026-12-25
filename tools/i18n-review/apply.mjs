@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-// Write corrected Amharic values from a reviewed CSV back into am.ts.
+// Write corrected Amharic values from a reviewed CSV back into am.ts and the part files (*.am.ts) the keys live in.
 // Usage: node tools/i18n-review/apply.mjs <csv> [--dry-run] [--en <en.ts>] [--am <am.ts>]
+// With --am (and --en) only that one pair is read and written, as before.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseCatalogue, parseCsv, placeholders, toMap } from "./lib.mjs";
+import { catalogueFiles, csvLine, parseCatalogue, parseCsv, placeholders, toMap } from "./lib.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const msgDir = join(here, "..", "..", "packages/i18n/src/messages");
+const repo = join(here, "..", "..");
+const msgDir = join(repo, "packages/i18n/src/messages");
 
 /** Returns {source, changed:[keys]}; throws Error listing every problem (nothing is written on error). */
 export function applyCorrections(csvText, amSource, enSource) {
@@ -59,6 +61,44 @@ export function applyCorrections(csvText, amSource, enSource) {
   return { source, changed: edits.map((e) => e.key) };
 }
 
+/**
+ * The same over the whole catalogue: every row goes to the Amharic file its key lives in. `amFiles` is
+ * [{file, source}]; `enSource` may be several English files joined. Returns {files: [{file, source}], changed};
+ * throws listing every problem across all files, and nothing is written then.
+ */
+export function applyAcross(csvText, amFiles, enSource) {
+  const rows = parseCsv(csvText);
+  const header = rows[0] ?? [];
+  const ik = header.indexOf("key");
+  const home = new Map();
+  for (const { file, source } of amFiles) {
+    for (const e of parseCatalogue(source)) if (!home.has(e.key)) home.set(e.key, file);
+  }
+  const byFile = new Map(amFiles.map(({ file }) => [file, []]));
+  const problems = [];
+  for (const row of rows.slice(1)) {
+    const file = ik < 0 ? undefined : home.get(row[ik]);
+    if (file) byFile.get(file).push(row);
+    else if (ik >= 0)
+      problems.push(`${row[ik]}: not in any Amharic file (adding keys is not supported here)`);
+  }
+  const files = [];
+  const changed = [];
+  for (const { file, source } of amFiles) {
+    const mine = byFile.get(file);
+    if (!mine.length) continue;
+    try {
+      const r = applyCorrections([header, ...mine].map(csvLine).join("\n"), source, enSource);
+      if (r.changed.length) files.push({ file, source: r.source });
+      changed.push(...r.changed);
+    } catch (e) {
+      problems.push(e.message);
+    }
+  }
+  if (problems.length) throw new Error(problems.join("\n"));
+  return { files, changed };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const opt = (name, d) => (args.includes(name) ? args[args.indexOf(name) + 1] : d);
@@ -67,14 +107,30 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error("usage: apply.mjs <csv> [--dry-run]");
     process.exit(2);
   }
-  const amPath = opt("--am", join(msgDir, "am.ts"));
   try {
-    const { source, changed } = applyCorrections(
-      readFileSync(csvPath, "utf8"),
-      readFileSync(amPath, "utf8"),
-      readFileSync(opt("--en", join(msgDir, "en.ts")), "utf8"),
-    );
-    if (!args.includes("--dry-run")) writeFileSync(amPath, source);
+    let files;
+    let changed;
+    if (opt("--am")) {
+      const amPath = opt("--am");
+      const r = applyCorrections(
+        readFileSync(csvPath, "utf8"),
+        readFileSync(amPath, "utf8"),
+        readFileSync(opt("--en", join(msgDir, "en.ts")), "utf8"),
+      );
+      files = r.changed.length ? [{ file: amPath, source: r.source }] : [];
+      changed = r.changed;
+    } else {
+      const read = (lang) =>
+        catalogueFiles(repo, lang).map((file) => ({
+          file: join(repo, file),
+          source: readFileSync(join(repo, file), "utf8"),
+        }));
+      const enSource = read("en")
+        .map((f) => f.source)
+        .join("\n");
+      ({ files, changed } = applyAcross(readFileSync(csvPath, "utf8"), read("am"), enSource));
+    }
+    if (!args.includes("--dry-run")) for (const f of files) writeFileSync(f.file, f.source);
     console.error(
       `${changed.length} value(s) ${args.includes("--dry-run") ? "would change" : "updated"}`,
     );
