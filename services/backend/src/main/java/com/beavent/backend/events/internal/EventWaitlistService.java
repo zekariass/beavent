@@ -27,6 +27,7 @@ import org.jooq.JSONB;
 import org.jooq.Record;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -323,12 +324,27 @@ public class EventWaitlistService {
 
     // --- reading -----------------------------------------------------------------------------------------------
 
-    private static final String ENTRY_COLUMNS = """
+    /** The reader's language (the request's Accept-Language), for the event title; two letters or English. */
+    private static String readerLanguage() {
+        String language = LocaleContextHolder.getLocale().getLanguage();
+        return language != null && language.matches("[a-z]{2,3}") ? language : "en";
+    }
+
+    private static String entryColumns() {
+        return ENTRY_COLUMNS_SQL.formatted(readerLanguage());
+    }
+
+    private static String reminderColumns() {
+        return REMINDER_COLUMNS_SQL.formatted(readerLanguage());
+    }
+
+    private static final String ENTRY_COLUMNS_SQL = """
             SELECT w.id, w.status, w.closed_reason, w.ticket_type_id, w.quantity, w.created_at, w.occurrence_id,
                    tt.name_i18n, e.id AS event_id, org.slug::text AS org_slug, e.slug::text AS event_slug,
                    org.display_name, occ.starts_at, occ.timezone,
                    (SELECT t.title FROM events.event_translations t WHERE t.event_id = e.id
-                     ORDER BY (t.language_code = e.source_language) DESC LIMIT 1) AS title,
+                     ORDER BY (t.language_code = '%1$s') DESC, (t.language_code = e.source_language) DESC
+                     LIMIT 1) AS title,
                    CASE WHEN w.status = 'WAITING' THEN (
                      SELECT count(*) FROM commerce.waitlist_entries b
                       WHERE b.occurrence_id = w.occurrence_id AND b.ticket_type_id = w.ticket_type_id
@@ -384,7 +400,7 @@ public class EventWaitlistService {
      */
     public Entries mine(UUID userId, UUID eventId, Instant now) {
         return new Entries(system.resultQuery(
-                        ENTRY_COLUMNS
+                        entryColumns()
                                 + " WHERE w.user_id = ? AND w.occurrence_id IS NOT NULL"
                                 + " AND (w.status IN ('WAITING','OFFERED') OR w.updated_at > ?::timestamptz)"
                                 + " AND (?::uuid IS NULL OR e.id = ?::uuid)"
@@ -399,7 +415,7 @@ public class EventWaitlistService {
 
     public Entry one(UUID userId, UUID entryId) {
         Record r = system.resultQuery(
-                        ENTRY_COLUMNS + " WHERE w.id = ? AND w.user_id = ? AND w.occurrence_id IS NOT NULL",
+                        entryColumns() + " WHERE w.id = ? AND w.user_id = ? AND w.occurrence_id IS NOT NULL",
                         entryId,
                         userId)
                 .fetchOne();
@@ -789,11 +805,12 @@ public class EventWaitlistService {
 
     // --- remind me ----------------------------------------------------------------------------------------------
 
-    private static final String REMINDER_COLUMNS = """
+    private static final String REMINDER_COLUMNS_SQL = """
             SELECT r.id, r.created_at, r.sent_at, r.cancelled_at, e.id AS event_id, org.slug::text AS org_slug,
                    e.slug::text AS event_slug, org.display_name,
                    (SELECT t.title FROM events.event_translations t WHERE t.event_id = e.id
-                     ORDER BY (t.language_code = e.source_language) DESC LIMIT 1) AS title,
+                     ORDER BY (t.language_code = '%1$s') DESC, (t.language_code = e.source_language) DESC
+                     LIMIT 1) AS title,
                    occ.id AS occ_id, occ.starts_at, occ.timezone, occ.sales_start_at
               FROM events.sale_reminders r
               JOIN events.events e ON e.id = r.event_id
@@ -867,7 +884,7 @@ public class EventWaitlistService {
     }
 
     private Reminder oneReminder(UUID userId, UUID id) {
-        Record r = system.resultQuery(REMINDER_COLUMNS + " WHERE r.id = ? AND r.user_id = ?", id, userId)
+        Record r = system.resultQuery(reminderColumns() + " WHERE r.id = ? AND r.user_id = ?", id, userId)
                 .fetchOne();
         if (r == null) throw new ApiException(ProblemCode.NOT_FOUND, "There is no such reminder.");
         return reminder(r);
@@ -876,7 +893,7 @@ public class EventWaitlistService {
     /** The person's reminders still to come (and, for one event, the last one sent). */
     public Reminders reminders(UUID userId, UUID eventId) {
         return new Reminders(system.resultQuery(
-                        REMINDER_COLUMNS + " WHERE r.user_id = ? AND r.cancelled_at IS NULL"
+                        reminderColumns() + " WHERE r.user_id = ? AND r.cancelled_at IS NULL"
                                 + " AND (r.sent_at IS NULL OR ?::uuid IS NOT NULL) AND (?::uuid IS NULL OR e.id = ?::uuid)"
                                 + " ORDER BY r.created_at DESC LIMIT 50",
                         userId,

@@ -12695,6 +12695,7 @@ export interface components {
             /** @description How many can still be bought on this date; no limit when absent. */
             left?: number;
             minPerOrder: number;
+            /** @description The most one order can take now (within what is left); for a `SOLD_OUT` type when the event keeps a waitlist (`TicketOptions.waitlist`), the most one person may wait for. */
             maxPerOrder: number;
             admissionsPerUnit: number;
             transferable: boolean;

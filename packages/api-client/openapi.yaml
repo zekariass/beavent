@@ -26356,6 +26356,7 @@ components:
           type: integer
         maxPerOrder:
           type: integer
+          description: The most one order can take now (within what is left); for a `SOLD_OUT` type when the event keeps a waitlist (`TicketOptions.waitlist`), the most one person may wait for.
         admissionsPerUnit:
           type: integer
         transferable:

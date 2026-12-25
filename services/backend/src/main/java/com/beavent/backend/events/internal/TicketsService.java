@@ -1354,7 +1354,10 @@ class TicketsService implements Tickets {
                     state == TicketRules.State.NOT_YET ? startsAt : null,
                     left,
                     t.min(),
-                    Math.min(t.max(), left == null ? t.max() : Math.max(left, 0)),
+                    // Sold out with a waitlist: the most one person may wait for (the type's own limit).
+                    state == TicketRules.State.SOLD_OUT && waitlist && !boxOffice
+                            ? t.max()
+                            : Math.min(t.max(), left == null ? t.max() : Math.max(left, 0)),
                     t.admissions(),
                     t.transferable(),
                     t.fees(),
