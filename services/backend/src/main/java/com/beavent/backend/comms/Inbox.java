@@ -17,9 +17,16 @@ public interface Inbox {
      * {@code BUSINESS_APPOINTMENT} (a booking in a business's calendar: {@code orgId} and {@code id}),
      * {@code BUSINESS_REVIEWS} ({@code orgId}), {@code BUSINESS_PAYOUTS} ({@code orgId}), {@code TICKET} (a ticket's
      * pass, {@code id}), {@code EVENT_ORDER} (an order of tickets, {@code id}) or {@code TICKET_OFFER} (a ticket
-     * offered to the person, {@code id} is the transfer); and the event-service types of the contract.
+     * offered to the person, {@code id} is the transfer), {@code EVENT_WAITLIST} (the person's place on an event's
+     * waitlist and its offer, {@code id} is the entry) or {@code EVENT} (an event's page: {@code id}, with
+     * {@code organizerSlug} and {@code eventSlug}); and the event-service types of the contract.
      */
-    record Target(String type, UUID id, UUID orgId) {}
+    record Target(String type, UUID id, UUID orgId, String organizerSlug, String eventSlug) {
+
+        public Target(String type, UUID id, UUID orgId) {
+            this(type, id, orgId, null, null);
+        }
+    }
 
     /**
      * @param code the message kind, e.g. {@code APPOINTMENT_CONFIRMED}

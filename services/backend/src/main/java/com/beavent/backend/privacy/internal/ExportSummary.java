@@ -36,6 +36,7 @@ final class ExportSummary {
             Map.entry("saved", new String[] {"የተቀመጡ", "Saved"}),
             Map.entry("inbox", new String[] {"የመልዕክት ሳጥን", "Inbox"}),
             Map.entry("waitlist", new String[] {"የመጠባበቂያ ዝርዝር", "Waitlist"}),
+            Map.entry("saleReminders", new String[] {"የሽያጭ ማስታወሻዎች", "Sale reminders"}),
             Map.entry("vendorQuoteRequests", new String[] {"የዋጋ ጥያቄዎች", "Quote requests"}),
             Map.entry("vendorQuotes", new String[] {"የተላኩልዎ ዋጋዎች", "Quotes you received"}),
             Map.entry("vendorBookings", new String[] {"የአገልግሎት ሰጪ ቦታ ማስያዣዎች", "Vendor bookings"}),

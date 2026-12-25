@@ -226,6 +226,12 @@ class PersonalDataExport {
                       FROM commerce.waitlist_entries w JOIN tenant.organizations org ON org.id = w.org_id
                      WHERE w.user_id = ? ORDER BY w.created_at
                     """),
+            new Section("saleReminders", false, """
+                    SELECT org.display_name AS "organizer", r.created_at AS "askedAt", r.sent_at AS "sentAt",
+                           r.cancelled_at AS "cancelledAt"
+                      FROM events.sale_reminders r JOIN tenant.organizations org ON org.id = r.org_id
+                     WHERE r.user_id = ? ORDER BY r.created_at
+                    """),
             new Section("vendorQuoteRequests", false, """
                     SELECT q.event_type AS "eventType", q.event_on::text AS "eventOn", q.guests AS "guests",
                            q.place AS "place", q.budget_minor AS "budgetMinor", q.currency_code AS "currency",

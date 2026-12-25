@@ -38,6 +38,11 @@ final class Texts {
         if (code.equals(Notifier.PAYOUT_CHANGED)) {
             return payoutChanged(lang, data);
         }
+        if (code.equals(EventWaitlistNotifier.OFFER)
+                || code.equals(EventWaitlistNotifier.CLOSED)
+                || code.equals(EventWaitlistNotifier.SALES_OPEN)) {
+            return EventWaitlistTexts.render(code, lang, data);
+        }
         if (code.equals(TicketNotifier.ISSUED) || code.equals(TicketNotifier.TRANSFER_OFFER)) {
             return TicketTexts.render(code, lang, data);
         }
