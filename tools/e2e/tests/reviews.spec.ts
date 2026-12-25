@@ -2,7 +2,7 @@ import { execSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { listOnMarketplace } from "./marketplace-support.ts";
 import { api, bookAsCustomer, firstFreeStart, seedSalon, type SeededSalon } from "./seed.ts";
-import { codeCount, codeFor, newPhone } from "./support.ts";
+import { codeCount, codeFor, newPhone, uniqueTag } from "./support.ts";
 
 const WEB = process.env.WEB_URL ?? "http://localhost:3000";
 const ADMIN = `${WEB}/${process.env.ADMIN_PATH ?? "ops"}`;
@@ -74,7 +74,7 @@ async function review(salon: SeededSalon, rating: number, body: string): Promise
  */
 test("a customer reviews a completed visit and the business replies", async ({ page }) => {
   test.setTimeout(300_000);
-  const name = `Rateme ${Date.now().toString(36)}`;
+  const name = `Rateme ${uniqueTag()}`;
   const salon = await seedSalon(name);
   // Any bookable time in the coming week (the salon may be closed on some days).
   const from = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
@@ -142,7 +142,7 @@ test("a customer reviews a completed visit and the business replies", async ({ p
  */
 test("a business answers and reports reviews and staff take one down", async ({ browser }) => {
   test.setTimeout(600_000);
-  const name = `Moderateme ${Date.now().toString(36)}`;
+  const name = `Moderateme ${uniqueTag()}`;
   const salon = await seedSalon(name);
   const kept = await review(salon, 5, "Wonderful stylists, very kind.");
   // Words of their own: the admin queue lists the reviews of every business on this stack.

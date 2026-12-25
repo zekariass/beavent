@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { query, seedFinanceStaff, seedPaidBooking, sql } from "./seed.ts";
-import { codeCount, codeFor } from "./support.ts";
+import { codeCount, codeFor, uniqueTag } from "./support.ts";
 
 const ADMIN = `${process.env.WEB_URL ?? "http://localhost:3000"}/${process.env.ADMIN_PATH ?? "ops"}`;
 const STUB = process.env.ARIFPAY_STUB_URL ?? "http://localhost:8091";
@@ -88,7 +88,7 @@ test("finance uploads the provider's statement; it matches, and what does not wa
 
   // 2. The next day's statement has a payment of Br 75 nobody here has a record of: held, and in the queue.
   // (A reference of its own: a stack that was used before still holds what earlier runs left in the queue.)
-  const unknown = `NOBODY-KNOWS-${Date.now().toString(36).toUpperCase()}`;
+  const unknown = `NOBODY-KNOWS-${uniqueTag().toUpperCase()}`;
   await upload(
     nextDay,
     nextDay,

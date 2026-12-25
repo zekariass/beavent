@@ -1,7 +1,7 @@
 import { execSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { api, seedSalon } from "./seed.ts";
-import { codeFor, newPhone } from "./support.ts";
+import { codeFor, newPhone, uniqueTag } from "./support.ts";
 
 const WEB = process.env.WEB_URL ?? "http://localhost:3000";
 
@@ -52,9 +52,9 @@ test("a published event has a public page, is found in search and shows on its o
   page,
 }) => {
   test.setTimeout(300_000);
-  const salon = await seedSalon(`Jazzhouse ${Date.now().toString(36)}`);
+  const salon = await seedSalon(`Jazzhouse ${uniqueTag()}`);
   const base = `/v1/orgs/${salon.orgId}/events`;
-  const title = `Courtyard Jazz ${Date.now().toString(36)}`;
+  const title = `Courtyard Jazz ${uniqueTag()}`;
   const event = await api(
     "POST",
     base,
@@ -159,7 +159,8 @@ test("a published event has a public page, is found in search and shows on its o
   await expect(
     page.getByRole("navigation", { name: "What to search" }).getByRole("link", { name: "Events" }),
   ).toHaveAttribute("aria-current", "page");
-  await page.getByRole("link", { name: title }).first().click();
+  // The row of this event: other events on the stack have similar titles, so it is picked by where it goes.
+  await page.locator(`a[href$="/e/${salon.orgSlug}/${event.slug}"]`).first().click();
   await expect(page).toHaveURL(new RegExp(`/en/e/${salon.orgSlug}/${event.slug}$`));
 
   // The organizer's page lists it.

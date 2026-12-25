@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { seedFinanceStaff, seedPaidSale } from "./seed.ts";
-import { codeCount, codeFor, followPages } from "./support.ts";
+import { codeCount, codeFor, followPages, uniqueTag } from "./support.ts";
 
 const ADMIN = `${process.env.WEB_URL ?? "http://localhost:3000"}/${process.env.ADMIN_PATH ?? "ops"}`;
 
@@ -16,7 +16,7 @@ test("a deposit becomes a payout that finance approves, exports and marks paid",
 }) => {
   test.setTimeout(420_000);
   // A name of its own: other journeys run at the same time and their payouts are in the same queues.
-  const name = `Payouts ${Date.now().toString(36)}`;
+  const name = `Payouts ${uniqueTag()}`;
   const salon = await seedPaidSale(name);
   const reviewer = await seedFinanceStaff();
 
@@ -89,7 +89,7 @@ test("a deposit becomes a payout that finance approves, exports and marks paid",
     await processing.getByText("Record what happened").click();
   }
   await processing.getByRole("radio", { name: "Paid" }).check();
-  const reference = `CBE-${Date.now().toString(36).toUpperCase()}`;
+  const reference = `CBE-${uniqueTag().toUpperCase()}`;
   await processing.getByLabel("Bank reference (when paid)").fill(reference);
   await processing.getByRole("button", { name: "Save" }).click();
   await admin.getByRole("link", { name: "Paid", exact: true }).click();

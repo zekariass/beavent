@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { seedSalon } from "./seed.ts";
-import { codeCount, codeFor } from "./support.ts";
+import { codeCount, codeFor, uniqueTag } from "./support.ts";
 
 const WEB = process.env.WEB_URL ?? "http://localhost:3000";
 
@@ -23,7 +23,7 @@ const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString(
  */
 test("an organizer writes an event step by step and sends it for review", async ({ browser }) => {
   test.setTimeout(300_000);
-  const salon = await seedSalon(`Gigs ${Date.now().toString(36)}`);
+  const salon = await seedSalon(`Gigs ${uniqueTag()}`);
   const page = await (await browser.newContext({ locale: "en-US" })).newPage();
   await page.waitForTimeout(31_000);
   await webSignIn(page, `${WEB}/en/business/sign-in`, salon.phone, `0${salon.phone.slice(4)}`);
@@ -101,7 +101,7 @@ test("an organizer writes an event step by step and sends it for review", async 
 /** Plan step 6.2: an organizer makes a repeating event; every date of the pattern is made when it is saved. */
 test("an organizer sets a weekly pattern and sees the dates it made", async ({ browser }) => {
   test.setTimeout(300_000);
-  const salon = await seedSalon(`Weekly ${Date.now().toString(36)}`);
+  const salon = await seedSalon(`Weekly ${uniqueTag()}`);
   const page = await (await browser.newContext({ locale: "en-US" })).newPage();
   await page.waitForTimeout(31_000);
   await webSignIn(page, `${WEB}/en/business/sign-in`, salon.phone, `0${salon.phone.slice(4)}`);

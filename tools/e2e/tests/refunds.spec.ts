@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { seedFinanceStaff, seedPaidBooking } from "./seed.ts";
-import { codeCount, codeFor, followPages } from "./support.ts";
+import { codeCount, codeFor, followPages, uniqueTag } from "./support.ts";
 
 const ADMIN = `${process.env.WEB_URL ?? "http://localhost:3000"}/${process.env.ADMIN_PATH ?? "ops"}`;
 
@@ -67,7 +67,7 @@ test("a customer cancels in time and the deposit goes back through the finance q
   await admin.getByLabel(/Code sent to|Code/).fill(await codeFor(reviewer, stepCodes));
   await admin.getByRole("button", { name: "Confirm" }).click();
   await decision.getByText("Record the payment").click();
-  const reference = `TELEBIRR-${Date.now().toString(36).toUpperCase()}`;
+  const reference = `TELEBIRR-${uniqueTag().toUpperCase()}`;
   await decision.getByLabel("Reference of the transfer").fill(reference);
   await decision.getByRole("button", { name: "Mark as paid" }).click();
   await admin.getByRole("link", { name: "Paid", exact: true }).click();

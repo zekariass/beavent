@@ -1,6 +1,6 @@
 import { execSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
-import { codeCount, codeFor, followPages, newPhone } from "./support.ts";
+import { codeCount, codeFor, followPages, newPhone, uniqueTag } from "./support.ts";
 import { api, seedSalon } from "./seed.ts";
 
 const WEB = process.env.WEB_URL ?? "http://localhost:3000";
@@ -49,7 +49,7 @@ test("a business asks to be listed, staff list it, people find it, staff take it
   browser,
 }) => {
   test.setTimeout(600_000);
-  const name = `Findme ${Date.now().toString(36)}`;
+  const name = `Findme ${uniqueTag()}`;
   const salon = await seedSalon(name);
   const staffPhone = await reviewer("OPS_ADMIN");
   const searchUrl = `${WEB}/en/search?q=${encodeURIComponent(name)}`;

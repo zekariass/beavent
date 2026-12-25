@@ -16,7 +16,8 @@ export const codeCount = (destination: string): number => codes(destination).len
  * `codeCount(...)` taken before requesting, so an older code is never returned).
  */
 export async function codeFor(destination: string, seen = 0): Promise<string> {
-  for (let attempt = 0; attempt < 50; attempt += 1) {
+  // A minute: the message is sent by a worker that polls, and an API under load (or a database that restarts) is slow.
+  for (let attempt = 0; attempt < 300; attempt += 1) {
     const all = codes(destination);
     if (all.length > seen) return all.at(-1)!;
     await new Promise((r) => setTimeout(r, 200));
@@ -36,6 +37,14 @@ export function nextWeekday(fromDays = 1): string {
   }
   throw new Error("no weekday within a week");
 }
+
+/**
+ * A short lowercase marker for names, titles and references that a journey searches for. The clock alone is not
+ * unique: specs that start in the same millisecond on different workers (or `--repeat-each` runs) got the same one and
+ * found each other's rows.
+ */
+export const uniqueTag = (): string =>
+  `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 export const newPhone = () => `+2519${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
 
