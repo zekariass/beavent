@@ -1,3 +1,4 @@
+import { problemMessage } from "@beavent/i18n";
 import type { Schemas } from "@beavent/api-client";
 import {
   Banner,
@@ -13,7 +14,7 @@ import { price } from "@beavent/venue";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { birrText, parseBirr, problemText } from "@/lib/money";
+import { birrText, minorOrZero } from "@/lib/money";
 
 /**
  * A request that waits (plan 5.2): who asked, what for and why, and the answer: approve all or less, or decline with a
@@ -37,7 +38,7 @@ export function RequestRow({
   const [busy, setBusy] = useState<"APPROVE" | "DECLINE" | null>(null);
   // Approving a large amount asks for a fresh code (docs/03 §2.6); the same answer is sent again after it.
   const [needsCode, setNeedsCode] = useState(false);
-  const give = Math.min(parseBirr(amount), most);
+  const give = Math.min(minorOrZero(amount), most);
 
   async function answer(decision: "APPROVE" | "DECLINE") {
     setError(null);
@@ -61,7 +62,7 @@ export function RequestRow({
     // The answer is 204 with no body: the status says whether it was saved.
     if (response.ok) onAnswered();
     else if (stepUpRequired(problem)) setNeedsCode(true);
-    else setError(problemText(problem, t("refundRequests.error")));
+    else setError(problemMessage(problem, t, { language, fallback: t("refundRequests.error") }));
   }
 
   return (

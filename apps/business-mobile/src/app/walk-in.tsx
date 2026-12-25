@@ -21,6 +21,7 @@ import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 
 import { useRange } from "@/components/visit";
+import { PlaceChips } from "@/components/place-chips";
 import { useWorkspace } from "@/hooks/use-workspace";
 
 interface Option {
@@ -159,6 +160,7 @@ export default function WalkInScreen() {
         }}
       />
       <ScreenScroll top>
+        <PlaceChips workspace={workspace} />
         {staff == null ? (
           <SkeletonRows count={4} />
         ) : (

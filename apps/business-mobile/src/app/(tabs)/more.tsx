@@ -20,7 +20,9 @@ import { useAccess } from "@/access/provider";
 import { PushSection } from "@/components/push-section";
 import { useWorkspace } from "@/hooks/use-workspace";
 import { disablePush } from "@/lib/push";
+import { canSeeClients, canSeeWaitlist } from "@/logic/access";
 import { showsVendorEntry } from "@/logic/vendors";
+import { useUnread } from "@/hooks/use-unread";
 
 /** More (B-5): who is signed in, "My schedule", display preferences, sign out. Customers and messages join later. */
 export default function MoreScreen() {
@@ -38,6 +40,10 @@ export default function MoreScreen() {
   // People who run a door (by role or assignment) find their events here, whichever tab they started on.
   const doorEvents =
     access.state === "ready" && (access.doorEvents.length > 0 || access.assignments.length > 0);
+  // Clients and the waitlist, for the roles that may see them; the number of unread messages on the inbox row.
+  const clients = access.state === "ready" && canSeeClients(access.access);
+  const waitlist = access.state === "ready" && canSeeWaitlist(access.access);
+  const unread = useUnread();
   // How many refund requests wait for an answer (only those who may answer them are told).
   const [waiting, setWaiting] = useState<{ count: number } | null>(null);
   // Who is signed in: name and phone or email from `/v1/me`.
@@ -96,6 +102,31 @@ export default function MoreScreen() {
             chevron
             onPress={() => router.push("/schedule")}
           />
+          <Row
+            title={t("inbox.title")}
+            subtitle={t("business-app-gaps.inbox.intro")}
+            trailing={unread > 0 ? String(unread) : undefined}
+            trailingTone="primary"
+            accessibilityLabel={unread > 0 ? t("inbox.navUnread", { count: unread }) : undefined}
+            chevron
+            onPress={() => router.push("/inbox")}
+          />
+          {clients ? (
+            <Row
+              title={t("portal.nav.clients")}
+              subtitle={t("business-app-gaps.clients.hint")}
+              chevron
+              onPress={() => router.push("/clients")}
+            />
+          ) : null}
+          {waitlist ? (
+            <Row
+              title={t("portal.waitlist.title")}
+              subtitle={t("business-app-gaps.waitlist.hint")}
+              chevron
+              onPress={() => router.push("/waitlist")}
+            />
+          ) : null}
           {doorEvents ? (
             <Row
               title={t("door.mine.title")}

@@ -168,13 +168,32 @@ final class PushPolicy {
         }
     }
 
+    /**
+     * The local date (in the place's time zone) of the visit a message is about, from {@code startsAt} and
+     * {@code timezone}, or {@code null} when the message does not carry them.
+     */
+    static String localDate(Map<String, Object> data) {
+        try {
+            return Instant.parse(String.valueOf(data.get("startsAt")))
+                    .atZone(java.time.ZoneId.of(String.valueOf(data.get("timezone"))))
+                    .toLocalDate()
+                    .toString();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     /** Where tapping the notification leads in the app, or nothing. */
     static Map<String, String> route(App app, String code, Map<String, Object> data) {
         if (app == App.BUSINESS) {
             if (code.startsWith("BOOKING_")) {
+                // The visit screen finds the visit in the calendar of its day, so the route names the day.
+                String on = localDate(data);
                 return Map.of(
                         "route",
-                        data.get("appointmentId") != null ? "/visit/" + data.get("appointmentId") : "/calendar");
+                        data.get("appointmentId") != null
+                                ? "/visit/" + data.get("appointmentId") + (on != null ? "?date=" + on : "")
+                                : "/calendar");
             }
             if (code.equals(VendorTexts.LEAD_NEW) && data.get("leadId") != null) {
                 return Map.of("route", "/vendors/request/" + data.get("leadId"));

@@ -1,3 +1,4 @@
+import { problemMessage } from "@beavent/i18n";
 import type { Schemas } from "@beavent/api-client";
 import {
   Banner,
@@ -28,7 +29,7 @@ import { View } from "react-native";
 import { Step } from "@/components/counter/product-picker";
 import { useLoaded } from "@/hooks/use-loaded";
 import { useWorkspace } from "@/hooks/use-workspace";
-import { parseBirr, problemText } from "@/lib/money";
+import { minorOrZero } from "@/lib/money";
 
 type Refundable = Schemas["Refundable"];
 const REASONS = ["CUSTOMER_REQUEST", "GOODWILL", "ORDER_ADJUSTMENT"] as const;
@@ -96,7 +97,7 @@ export default function RefundScreen() {
   const chosen = data.lines.filter((l) => (quantities[l.id] ?? 0) > 0);
   const total =
     mode === "amount"
-      ? Math.min(parseBirr(amount), data.refundableMinor)
+      ? Math.min(minorOrZero(amount), data.refundableMinor)
       : Math.min(
           chosen.reduce((sum, l) => {
             const q = quantities[l.id] ?? 0;
@@ -128,7 +129,7 @@ export default function RefundScreen() {
                   restock: !!restock[l.id],
                 })),
               }
-            : { amountMinor: parseBirr(amount) }),
+            : { amountMinor: minorOrZero(amount) }),
           reason,
           note: note.trim(),
           destination,
@@ -139,7 +140,7 @@ export default function RefundScreen() {
     setBusy(false);
     if (made) setResult(made);
     else if (stepUpRequired(problem)) setNeedsCode(true);
-    else setError(problemText(problem, t("refund.error")));
+    else setError(problemMessage(problem, t, { language, fallback: t("refund.error") }));
   }
 
   if (result)

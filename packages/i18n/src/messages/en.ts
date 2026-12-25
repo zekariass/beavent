@@ -8,6 +8,7 @@ import { consoleAccessEn } from "./console-access.en.ts";
 import { vendorsConsumerEn } from "./vendors-consumer.en.ts";
 import { vendorsWebEn } from "./vendors-web.en.ts";
 import { problemsEn } from "./problems.en.ts";
+import { businessAppGapsEn } from "./business-app-gaps.en.ts";
 import { consoleGapsEn } from "./console-gaps.en.ts";
 import { adminConsoleEn } from "./admin-console.en.ts";
 import { vendorsAdminEn } from "./vendors-admin.en.ts";
@@ -2001,7 +2002,7 @@ export const en = {
   "door.pair.error.limit": "Too many tries. Wait a few minutes and try again.",
   "door.pair.error.offline":
     "No connection. This phone needs the internet once to pair: check it and try again with the same code.",
-  "door.pair.error.server": "We couldn't reach Beavent. Please try again.",
+  "door.pair.error.server": "We couldn't reach Beavent. Please try again with the same code.",
   "door.ended.revoked": "This phone was removed from the door. Pair it again to keep scanning.",
   "door.ended.expired": "This phone's pairing has ended. Pair it again to keep scanning.",
   "door.ended.dismiss": "Got it",
@@ -3955,6 +3956,7 @@ export const en = {
   ...teamInvitationsEn,
   ...problemsEn,
   ...consoleGapsEn,
+  ...businessAppGapsEn,
   ...adminConsoleEn,
   ...vendorsAdminEn,
   ...consoleCatalogueEn,
