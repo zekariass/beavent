@@ -1,5 +1,5 @@
 import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
-import { calendarLanguage } from "@beavent/venue";
+import { calendarLanguage, dualInline } from "@beavent/venue";
 import Link from "next/link";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
@@ -100,7 +100,7 @@ export default async function MarketingPage({
                       <span className="md:hidden">{t("portal.marketing.stat.sent")}: </span>
                       {c.stats.recipients > 0 ? c.stats.sent : "–"}
                       {c.sentAt
-                        ? ` · ${formatDualDate(new Date(c.sentAt), prefs, { year: false }).primary}`
+                        ? ` · ${dualInline(formatDualDate(new Date(c.sentAt), prefs, { year: false }))}`
                         : ""}
                     </span>
                     <span className="bv-type-body text-fg-muted">

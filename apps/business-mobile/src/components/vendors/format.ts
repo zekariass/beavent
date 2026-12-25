@@ -2,7 +2,7 @@ import { formatDualDate, type DualText } from "@beavent/calendar";
 import type { Schemas } from "@beavent/api-client";
 import type { MessageKey } from "@beavent/i18n";
 import { useApp } from "@beavent/native";
-import { price } from "@beavent/venue";
+import { dualInline, price } from "@beavent/venue";
 
 import { staffDualTime } from "@/lib/clock";
 import { askedWhen, parseIsoDate, shortDualDate, todayIn, type Asked } from "@/logic/vendors";
@@ -47,7 +47,7 @@ export function useVendorFormat() {
           ? t("vendorConsole.asked.hours", { count: when.count })
           : when.kind === "yesterday"
             ? t("vendorConsole.asked.yesterday")
-            : t("vendorConsole.asked.date", { date: shortDualDate(when.iso, display).primary }),
+            : t("vendorConsole.asked.date", { date: dualInline(shortDualDate(when.iso, display)) }),
     askedAt: (createdAt: string, timeZone: string, now: number = Date.now()) =>
       askedWhen(createdAt, now, timeZone),
     /** A localized name from the API (`{ en, am }`), in the person's language. */

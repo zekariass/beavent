@@ -15,7 +15,7 @@ import {
   useApp,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
-import { calendarLanguage } from "@beavent/venue";
+import { calendarLanguage, dualInline } from "@beavent/venue";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
@@ -120,7 +120,7 @@ export default function ClientsScreen() {
   const lastVisit = (c: Summary) =>
     c.lastVisitAt
       ? t("business-app-gaps.clients.lastVisit", {
-          date: formatDualDate(c.lastVisitAt, prefs).primary,
+          date: dualInline(formatDualDate(c.lastVisitAt, prefs)),
         })
       : t("portal.clients.never");
 

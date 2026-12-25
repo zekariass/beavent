@@ -13,6 +13,7 @@ import { createTranslator, type Language } from "@beavent/i18n";
 import {
   addDays,
   calendarLanguage,
+  dualInline,
   localDateOf,
   partOfDay,
   pick,
@@ -56,7 +57,8 @@ const dayOf = (instant: string, zone: string, language: Language) =>
 /** "Mon, Dec 28 · 14:00 (ቀን 8:00)": the day in the reader's calendar and the time in both conventions. */
 function moment(instant: string, zone: string, language: Language) {
   const c = clock(instant, zone, language);
-  return `${dayOf(instant, zone, language).primary} · ${c.primary} (${c.secondary})`;
+  const d = dayOf(instant, zone, language);
+  return `${d.primary} · ${c.primary} (${d.secondary} · ${c.secondary})`;
 }
 
 /**
@@ -110,7 +112,10 @@ export function WaitlistEntries({
                 {done?.id === w.id ? (
                   <p role="status" className="bv-type-caption text-success">
                     {t("waitlist-by-hand.done", {
-                      until: clock(done.until, w.timezone, language).primary,
+                      until: (() => {
+                        const c = clock(done.until, w.timezone, language);
+                        return `${c.primary} (${c.secondary})`;
+                      })(),
                     })}
                   </p>
                 ) : null}
@@ -337,8 +342,8 @@ function OfferForm({
       <p className="bv-type-body text-fg" aria-live="polite">
         {chosen
           ? t("waitlist-by-hand.chosen", {
-              day: dayOf(chosen.start, zone, language).primary,
-              time: clock(chosen.start, zone, language).primary,
+              day: dualInline(dayOf(chosen.start, zone, language)),
+              time: dualInline(clock(chosen.start, zone, language)),
               name: chosen.staffName ?? "",
             })
           : t("waitlist-by-hand.chooseFirst")}

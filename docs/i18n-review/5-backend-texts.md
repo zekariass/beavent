@@ -206,4 +206,4 @@
 | services/backend/src/main/java/com/beavent/backend/privacy/internal/ExportSummary.java:77 | backend message | html.append("<p>").append(am ? "ምንም የለም።" : "Nothing.").append("</p>"); | ምንም የለም። |  |  |
 | services/backend/src/main/java/com/beavent/backend/scheduling/internal/AppointmentCalendar.java:66 | backend message | String description = (lang.equals("am") ? "የቀጠሮ ቁጥር፦ " : "Booking reference: ") + a.value2(); | የቀጠሮ ቁጥር፦  |  |  |
 | packages/venue/src/index.ts:212 | backend message | const sep = language === "am" ? "፣ " : ", "; | ፣  |  |  |
-| packages/venue/src/index.ts:221 | backend message | .join(language === "am" ? "፣ " : "; "); | ፣  |  |  |
+| packages/venue/src/index.ts:222 | backend message | .join(language === "am" ? "፣ " : "; "); | ፣  |  |  |

@@ -1,6 +1,6 @@
 # Web console (business and organizer, marketing)
 
-1411 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
+1410 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
 
 | key | area | english | amharic | new | flags |
 | --- | --- | --- | --- | --- | --- |
@@ -270,7 +270,6 @@
 | portal.waitlist.title | business console | Waitlist | ተጠባባቂ ዝርዝር |  |  |
 | portal.waitlist.intro | business console | People waiting for a time here, oldest first. When a matching time opens up, the first person gets it for 15 minutes. | እዚህ ሰዓት የሚጠብቁ ሰዎች፣ ቀድመው የተመዘገቡት መጀመሪያ። የሚስማማ ሰዓት ሲለቀቅ የመጀመሪያው ሰው ለ15 ደቂቃ ያገኘዋል። |  |  |
 | portal.waitlist.empty | business console | Nobody is waiting. | የሚጠብቅ የለም። |  |  |
-| portal.waitlist.offered | business console | Offered `{time}` | ተሰጥቷል፦ `{time}` |  |  |
 | portal.clients.tooLarge | business console | The file is larger than 2 MB. | ፋይሉ ከ2 ሜጋባይት ይበልጣል። |  |  |
 | portal.clients.problem.NAME | business console | No name, or a name longer than 120 characters | ስም የለም፣ ወይም ስሙ ከ120 ፊደላት ይረዝማል |  |  |
 | portal.clients.problem.PHONE | business console | Not a phone number | ትክክለኛ ስልክ ቁጥር አይደለም |  |  |

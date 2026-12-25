@@ -7,7 +7,5 @@ export const eventReviewsConsoleAm: Catalogue = {
   "evrev.untitled": "ዝግጅት",
   "evrev.filter.event": "ዝግጅት",
   "evrev.filter.allEvents": "ሁሉም ዝግጅቶች",
-  "evrev.filter.only": "የ«{event}» ግምገማዎች",
-  "evrev.filter.clear": "ሁሉንም ዝግጅቶች አሳይ",
   "evrev.link": "የዚህ ዝግጅት ግምገማዎች",
 } as const;

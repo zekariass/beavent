@@ -198,8 +198,8 @@ export function localToInstant(date: string, time: string, timeZone: string): st
 }
 
 /**
- * A waitlist entry's days and times of day in words ("Wednesday, November 25; Thursday, November 26 · Morning, Evening"), each day in the
- * reader's calendar.
+ * A waitlist entry's days and times of day in words ("Wednesday, November 25 (Wednesday, Hidar 16); Thursday, November 26 (Thursday, Hidar 17) ·
+ * Morning, Evening"), each day in the reader's calendar and the other beside it (DD7).
  */
 export function waitlistWhen(
   days: readonly string[],
@@ -214,8 +214,9 @@ export function waitlistWhen(
     .map((d) => {
       const [y, m, day] = d.split("-").map(Number) as [number, number, number];
       // Without the year: the days are all coming up, and the weekday carries the rest.
-      return formatDualDate({ year: y, month: m, day }, prefs, { weekday: true, year: false })
-        .primary;
+      return dualInline(
+        formatDualDate({ year: y, month: m, day }, prefs, { weekday: true, year: false }),
+      );
     })
     // "Friday, December 11; Saturday, December 12": each day has its own comma, so the days are told apart by a semicolon.
     .join(language === "am" ? "፣ " : "; ");

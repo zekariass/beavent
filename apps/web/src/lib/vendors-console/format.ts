@@ -8,7 +8,7 @@ import {
   type DualText,
 } from "@beavent/calendar";
 import { createTranslator, type Language, type MessageKey } from "@beavent/i18n";
-import { calendarLanguage, price } from "@beavent/venue";
+import { calendarLanguage, dualInline, price } from "@beavent/venue";
 import { askedWhen, shortDualDate, todayIn, type Asked } from "@beavent/venue/vendors-console";
 import { ZONE } from "../business/zone.ts";
 
@@ -64,7 +64,7 @@ export function vendorFormat(language: Language) {
           ? t("vendorConsole.asked.hours", { count: when.count })
           : when.kind === "yesterday"
             ? t("vendorConsole.asked.yesterday")
-            : t("vendorConsole.asked.date", { date: shortDualDate(when.iso, display).primary }),
+            : t("vendorConsole.asked.date", { date: dualInline(shortDualDate(when.iso, display)) }),
     askedAt: (createdAt: string, zone: string, now: number): Asked =>
       askedWhen(createdAt, now, zone),
     /** A localized name from the API (`{ en, am }`), in the reader's language. */
