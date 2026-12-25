@@ -22,7 +22,10 @@ export function LeadRow({ lead, now }: { lead: Schemas["Lead"]; now: number }) {
     : t("vendorConsole.noBudget");
   const asked = f.asked(f.askedAt(lead.createdAt, lead.timezone, now));
   const title = `${f.eventType(lead.eventType)} \u00B7 ${f.guests(lead.guests)}`;
-  const subtitle = [`${day.primary} \u00B7 ${lead.place}`, `${budget} \u00B7 ${asked}`].join("\n");
+  const subtitle = [
+    `${day.primary} (${day.secondary}) \u00B7 ${lead.place}`,
+    `${budget} \u00B7 ${asked}`,
+  ].join("\n");
   return (
     <Row
       title={title}

@@ -6,12 +6,8 @@ import {
   toEthiopianTime,
   zoned,
 } from "@beavent/calendar";
-import {
-  PageHeader,
-  tableHeadClass,
-  tableWrapClass,
-  textButtonClass,
-} from "@/components/business/ui";
+import { StackCell, StackTable } from "@/components/StackTable";
+import { PageHeader, textButtonClass } from "@/components/business/ui";
 import { todayIn } from "@beavent/venue";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
@@ -92,43 +88,35 @@ export default async function RotaPage({
           {t("portal.rota.next")} ›
         </Link>
       </div>
-      <div className={`${tableWrapClass} overflow-x-auto`}>
-        <table className="w-full min-w-176 text-start">
-          <thead className={tableHeadClass}>
-            <tr>
-              <th className="px-4 py-3 text-start font-normal">{t("portal.nav.team")}</th>
-              {dates.map((d, i) => (
-                <th key={i} className="px-2 py-3 text-start font-normal">
-                  {dayLabel(d, i)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {staff.items.map((s) => (
-              <tr key={s.id} className="align-top">
-                <td className="bv-type-label-strong px-4 py-3">{s.displayName}</td>
-                {dates.map((d) => {
-                  const day = schedule.days.find((x) => x.staffId === s.id && x.date === iso(d));
-                  return (
-                    <td key={iso(d)} className="bv-type-body bv-numeric px-2 py-3">
-                      {day && day.intervals.length > 0 ? (
-                        day.intervals.map((i) => (
-                          <div key={i.startsAt}>
-                            {clock(i.startsAt)}–{clock(i.endsAt)}
-                          </div>
-                        ))
-                      ) : (
-                        <span className="text-fg-muted">{t("portal.rota.off")}</span>
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <StackTable
+        dense
+        body="bv-numeric"
+        head={[t("portal.nav.team"), ...dates.map((d, i) => dayLabel(d, i))]}
+      >
+        {staff.items.map((s) => (
+          <tr key={s.id} className="align-top">
+            <StackCell>{s.displayName}</StackCell>
+            {dates.map((d, k) => {
+              const day = schedule.days.find((x) => x.staffId === s.id && x.date === iso(d));
+              return (
+                <StackCell key={iso(d)} label={dayLabel(d, k)}>
+                  {day && day.intervals.length > 0 ? (
+                    <span>
+                      {day.intervals.map((i) => (
+                        <span key={i.startsAt} className="block">
+                          {clock(i.startsAt)}–{clock(i.endsAt)}
+                        </span>
+                      ))}
+                    </span>
+                  ) : (
+                    <span className="text-fg-muted">{t("portal.rota.off")}</span>
+                  )}
+                </StackCell>
+              );
+            })}
+          </tr>
+        ))}
+      </StackTable>
     </>
   );
 }

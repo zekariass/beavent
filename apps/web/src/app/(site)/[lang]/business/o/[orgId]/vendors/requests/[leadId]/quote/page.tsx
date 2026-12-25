@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { canQuote } from "@beavent/venue/vendors-console";
+import { dualInline } from "@beavent/venue";
 import { Blocked } from "@/components/vendors-console/Blocked";
 import { QuoteForm } from "@/components/vendors-console/QuoteForm";
 import { Notice, PageHeader, textButtonClass } from "@/components/business/ui";
@@ -48,7 +49,7 @@ export default async function QuotePage({
   const summary = [
     found.customerName,
     f.eventType(found.eventType),
-    f.day(found.eventOn).primary,
+    dualInline(f.day(found.eventOn)),
     f.guests(found.guests),
     found.place,
   ].join(" \u00B7 ");

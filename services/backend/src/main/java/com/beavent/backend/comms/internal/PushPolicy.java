@@ -215,6 +215,20 @@ final class PushPolicy {
             }
             if (code.startsWith("VENDOR_")) return Map.of("route", "/vendors/requests");
             if (code.startsWith("PAYOUT_")) return Map.of("route", "/sales");
+            // Reviews of the places, or of the events (of one event when the message names it): the Reviews screen
+            // on the business; the same places the inbox opens.
+            boolean eventReview = code.equals(Notifier.REVIEW_EVENT_RECEIVED)
+                    || (code.equals(Notifier.REVIEW_REPORT_OUTCOME) && data.get("eventId") != null);
+            if ((eventReview || code.equals(Notifier.REVIEW_RECEIVED) || code.equals(Notifier.REVIEW_REPORT_OUTCOME))
+                    && data.get("orgId") != null) {
+                String reviews = "/reviews?orgId=" + data.get("orgId");
+                return Map.of(
+                        "route",
+                        eventReview
+                                ? reviews + "&scope=events"
+                                        + (data.get("eventId") != null ? "&eventId=" + data.get("eventId") : "")
+                                : reviews);
+            }
             return Map.of();
         }
         if (code.equals(Notifier.REVIEW_REQUEST)

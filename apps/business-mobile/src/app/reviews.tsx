@@ -28,10 +28,12 @@ import { View } from "react-native";
 
 import { useAccess } from "@/access/provider";
 import { ProblemState } from "@/components/problem-state";
+import { EventPickerSheet, type EventChoice } from "@/components/reviews/event-picker-sheet";
 import { ReplySheet } from "@/components/reviews/reply-sheet";
 import { ReportSheet } from "@/components/reviews/report-sheet";
 import { ReviewRow, type Review } from "@/components/reviews/review-row";
 import { reviewMemberships } from "@/logic/access";
+import { whenOf } from "@/lib/when";
 
 type Filter = "all" | "unanswered";
 type State =
@@ -51,7 +53,7 @@ const PAGE = 20;
  * is about, for an event review on that event (`?orgId`, `?scope=events`, `?eventId`). Needs `reviews.respond`.
  */
 export default function ReviewsScreen() {
-  const { api, t, language, signedIn } = useApp();
+  const { api, t, language, signedIn, display } = useApp();
   const toast = useToast();
   const { value: access } = useAccess();
   const params = useLocalSearchParams<{ orgId?: string; scope?: string; eventId?: string }>();
@@ -66,6 +68,10 @@ export default function ReviewsScreen() {
   const [more, setMore] = useState<"idle" | "busy" | "failed">("idle");
   const [replying, setReplying] = useState<Review | null>(null);
   const [reporting, setReporting] = useState<Review | null>(null);
+  // The business's events to choose from (upcoming, then past), for the Events scope; the list a role without the right to
+  // list events gets is empty, and then only the event a notice named can be shown.
+  const [picking, setPicking] = useState(false);
+  const [choices, setChoices] = useState<{ orgId: string; list: EventChoice[] } | null>(null);
 
   const members = useMemo(
     () => (access.state === "ready" ? reviewMemberships(access.access) : []),
@@ -113,6 +119,37 @@ export default function ReviewsScreen() {
       cancelled = true;
     };
   }, [api, orgId, events, eventId, filter, view, attempt]);
+
+  const wantsEvents = events && orgId !== undefined;
+  useEffect(() => {
+    if (!wantsEvents || !orgId) return;
+    let cancelled = false;
+    const load = (tab: "UPCOMING" | "PAST") =>
+      api
+        .GET("/v1/orgs/{orgId}/events", { params: { path: { orgId }, query: { tab, limit: 100 } } })
+        .then((r) => r.data?.items ?? [])
+        .catch(() => []);
+    void Promise.all([load("UPCOMING"), load("PAST")]).then(([upcoming, past]) => {
+      if (cancelled) return;
+      const seen = new Set<string>();
+      const list = [...upcoming, ...past]
+        .filter((e) => !seen.has(e.id) && seen.add(e.id))
+        .map((e) => ({
+          id: e.id,
+          title: e.title || t("evrev.untitled"),
+          when: e.nextStartsAt
+            ? (() => {
+                const w = whenOf(e.nextStartsAt, display, e.timezone);
+                return `${w.line}\n${w.secondLine}`;
+              })()
+            : undefined,
+        }));
+      setChoices({ orgId, list });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [api, t, display, wantsEvents, orgId]);
 
   const showMore = () => {
     if (!orgId || state.kind !== "ready" || !state.next) return;
@@ -200,8 +237,15 @@ export default function ReviewsScreen() {
       </Screen>
     );
 
+  // The events to choose from, and the one a notice named when it is not among them (its title is on its reviews).
   const named = events && eventId ? state.kind === "ready" && state.items[0] : undefined;
   const eventTitle = named && "eventTitle" in named ? named.eventTitle : undefined;
+  const list = choices && choices.orgId === orgId ? choices.list : [];
+  const options: EventChoice[] =
+    eventId && !list.some((c) => c.id === eventId)
+      ? [...list, { id: eventId, title: eventTitle ?? t("evrev.untitled") }]
+      : list;
+  const chosen = options.find((c) => c.id === eventId);
   return (
     <Screen edges={[]}>
       {title}
@@ -274,16 +318,15 @@ export default function ReviewsScreen() {
               onPress={() => setFilter("unanswered")}
             />
           </View>
-          {events && eventId ? (
-            <View style={{ gap: space[1], alignItems: "flex-start" }}>
-              <Text role="bodyStrong">
-                {t("evrev.filter.only", { event: eventTitle ?? t("evrev.untitled") })}
-              </Text>
-              <Button
-                flush
-                variant="tertiary"
-                label={t("evrev.filter.clear")}
-                onPress={() => setEventId(undefined)}
+          {events && options.length > 0 ? (
+            <View style={{ flexDirection: "row" }}>
+              <Chip
+                icon="chevronDown"
+                label={t("business-gaps-3.picker.chip", {
+                  event: chosen?.title ?? t("evrev.filter.allEvents"),
+                })}
+                selected={eventId !== undefined}
+                onPress={() => setPicking(true)}
               />
             </View>
           ) : null}
@@ -328,6 +371,16 @@ export default function ReviewsScreen() {
           ) : null}
         </View>
       )}
+      <EventPickerSheet
+        visible={picking}
+        choices={options}
+        value={eventId}
+        onChoose={(next) => {
+          setEventId(next);
+          setPicking(false);
+        }}
+        onClose={() => setPicking(false)}
+      />
       <ReplySheet
         orgId={orgId ?? ""}
         scope={scope}

@@ -1,6 +1,6 @@
 # Consumer app (tickets, booking, account, explore)
 
-2605 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
+2609 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
 
 | key | area | english | amharic | new | flags |
 | --- | --- | --- | --- | --- | --- |
@@ -1249,6 +1249,8 @@
 | business-app-gaps.clients.added | shared | Client added | ደንበኛው ተጨምሯል | new 2026-12-24 |  |
 | business-app-gaps.clients.nameNeeded | shared | Write the client's name. | የደንበኛውን ስም ይጻፉ። | new 2026-12-24 |  |
 | business-app-gaps.visit.gone | shared | This visit is no longer in the calendar. It may have been cancelled or moved. | ይህ ቀጠሮ ከቀን መቁጠሪያው ውስጥ የለም። ተሰርዞ ወይም ተዛውሮ ሊሆን ይችላል። | new 2026-12-24 |  |
+| business-gaps-3.picker.chip | shared | Event: `{event}` | ዝግጅት፡ `{event}` |  |  |
+| business-gaps-3.picker.none | shared | No events to choose from yet. | የሚመረጥ ዝግጅት ገና የለም። |  |  |
 | access.team.subtitle | shared | Who works here, what they can do in Beavent, and their regular hours. | እዚህ የሚሰራው ማን እንደሆነ፣ በቢቨንት ምን ማድረግ እንደሚችል እና የስራ ሰዓቱ። | new 2026-12-23 |  |
 | access.noAccess | shared | The team and its roles are for people who can manage the team. Ask the owner if you need to change something. | ቡድኑ እና ሚናዎቹ ቡድኑን ማስተዳደር ለሚችሉ ሰዎች ናቸው። የሆነ ነገር መቀየር ከፈለጉ ባለቤቱን ይጠይቁ። | new 2026-12-23 |  |
 | access.nobody | shared | Nobody else yet. Invite the first person. | እስካሁን ሌላ ሰው የለም። የመጀመሪያውን ይጋብዙ። | new 2026-12-23 |  |
@@ -1741,6 +1743,8 @@
 | evrev.untitled | shared | An event | ዝግጅት | new 2026-12-25 |  |
 | evrev.filter.event | shared | Event | ዝግጅት | new 2026-12-25 |  |
 | evrev.filter.allEvents | shared | All events | ሁሉም ዝግጅቶች | new 2026-12-25 |  |
+| evrev.filter.only | shared | Reviews of `{event}` | የ«`{event}`» ግምገማዎች | new 2026-12-25 |  |
+| evrev.filter.clear | shared | Show all events | ሁሉንም ዝግጅቶች አሳይ | new 2026-12-25 |  |
 | evrev.link | shared | Reviews of this event | የዚህ ዝግጅት ግምገማዎች | new 2026-12-25 |  |
 | event-waitlist.soldOut.body | shared | All tickets for this date are sold out. Join the waitlist: if tickets come back, we hold them for you and tell you. | የዚህ ቀን ትኬቶች በሙሉ ተሽጠዋል። በተጠባባቂ ዝርዝር ይመዝገቡ፤ ትኬት ከተመለሰ ይያዝልዎታል፣ እንነግርዎታለን። | new 2026-12-25 |  |
 | event-waitlist.join | shared | Join the waitlist | በተጠባባቂ ዝርዝር ይመዝገቡ | new 2026-12-25 |  |

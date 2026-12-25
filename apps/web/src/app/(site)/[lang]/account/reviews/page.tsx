@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { formatDualDate, defaultDisplayPreferences } from "@beavent/calendar";
-import { calendarLanguage, reviewedService, visitedText } from "@beavent/venue";
+import { calendarLanguage, dualInline, reviewedService, visitedText } from "@beavent/venue";
 import { PhoneSignIn } from "@/components/customer/PhoneSignIn";
 import { MyEventReviewRow } from "@/components/reviews/MyEventReviewRow";
 import { MyReviewRow } from "@/components/reviews/MyReviewRow";
@@ -69,8 +69,9 @@ export default async function ReviewsPage({ params }: PageProps<"/[lang]/account
                           visitedText(visit.visitedAt.slice(0, 10), language, t),
                           reviewedService(visit, language, t),
                           t("reviews.pending.until", {
-                            date: formatDualDate(visit.canReviewUntil, prefs, { year: false })
-                              .primary,
+                            date: dualInline(
+                              formatDualDate(visit.canReviewUntil, prefs, { year: false }),
+                            ),
                           }),
                         ]
                           .filter(Boolean)
@@ -111,11 +112,14 @@ export default async function ReviewsPage({ params }: PageProps<"/[lang]/account
                       <p className="bv-type-caption text-fg-muted">
                         {[
                           t("eventReviews.attended", {
-                            date: formatDualDate(event.attendedAt, prefs, { year: false }).primary,
+                            date: dualInline(
+                              formatDualDate(event.attendedAt, prefs, { year: false }),
+                            ),
                           }),
                           t("reviews.pending.until", {
-                            date: formatDualDate(event.canReviewUntil, prefs, { year: false })
-                              .primary,
+                            date: dualInline(
+                              formatDualDate(event.canReviewUntil, prefs, { year: false }),
+                            ),
                           }),
                         ].join(" · ")}
                       </p>

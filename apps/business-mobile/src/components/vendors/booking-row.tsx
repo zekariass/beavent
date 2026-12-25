@@ -19,7 +19,7 @@ export function BookingRow({ booking }: { booking: Schemas["VendorBooking"] }) {
     <Row
       title={title || booking.description}
       subtitle={[
-        `${day.primary}${booking.place ? ` \u00B7 ${booking.place}` : ""}`,
+        `${day.primary} (${day.secondary})${booking.place ? ` \u00B7 ${booking.place}` : ""}`,
         booking.description,
       ].join("\n")}
       trailing={<StatusLabel tone={status.tone} label={t(status.key)} />}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { dualInline } from "@beavent/venue";
 import {
   bookingActions,
   bookingStatus,
@@ -56,7 +57,7 @@ export default async function BookingPage({
   const status = bookingStatus(booking);
   const actions = bookingActions(booking, access.rights, todayIn(booking.timezone));
   // Not due once the booking is cancelled (docs/11 §4), else how it was settled or the day it is due by.
-  const restLine = t(restLineKey(booking), { date: f.day(booking.balanceDueOn).primary });
+  const restLine = t(restLineKey(booking), { date: dualInline(f.day(booking.balanceDueOn)) });
   return (
     <>
       <PageHeader
@@ -148,7 +149,7 @@ export default async function BookingPage({
               },
               {
                 label: t("vendorConsole.booking.freeCancel", {
-                  date: f.day(booking.freeCancelOn).primary,
+                  date: dualInline(f.day(booking.freeCancelOn)),
                 }),
                 value: "",
               },

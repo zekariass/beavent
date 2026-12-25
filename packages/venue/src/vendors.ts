@@ -122,6 +122,12 @@ export function dualDayShort(day: string, language: Language): string {
   return `${primary} · ${secondary}`;
 }
 
+/** "Fri, January 15 (ዓርብ, ጥር 7)": both calendars in a row's caption, the reader's first, weekday, no year. */
+export function dualDayInline(day: string, language: Language): string {
+  const { primary, secondary } = dualDay(day, language, { weekday: true, year: false });
+  return `${primary} (${secondary})`;
+}
+
 /** A short day for a chip or a count ("January 16", "ጥር 7"): the reader's calendar, no weekday, no year. */
 export const chipDay = (day: string, language: Language): string =>
   dualDay(day, language, { weekday: false, year: false }).primary;

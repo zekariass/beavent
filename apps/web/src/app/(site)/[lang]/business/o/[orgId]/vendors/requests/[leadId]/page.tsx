@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { canQuote, leadStatus, replyLabel } from "@beavent/venue/vendors-console";
+import { dualInline } from "@beavent/venue";
 import { DeclineDialog } from "@/components/vendors-console/DeclineDialog";
 import { Blocked } from "@/components/vendors-console/Blocked";
 import { Dual } from "@/components/vendors-console/Dual";
@@ -173,11 +174,11 @@ export default async function RequestPage({
                   : []),
                 {
                   label: t("vendorsConsole.quote.restDueRow"),
-                  value: `${f.money(quote.balance)} \u00B7 ${f.day(quote.balanceDueOn).primary}`,
+                  value: `${f.money(quote.balance)} \u00B7 ${dualInline(f.day(quote.balanceDueOn))}`,
                 },
                 {
                   label: t("vendorsConsole.quote.freeCancelRow"),
-                  value: f.day(quote.freeCancelOn).primary,
+                  value: dualInline(f.day(quote.freeCancelOn)),
                 },
               ]}
             />

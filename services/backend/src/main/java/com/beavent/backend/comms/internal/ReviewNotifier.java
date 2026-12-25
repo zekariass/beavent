@@ -105,7 +105,6 @@ class ReviewNotifier {
                 Map<String, Object> data = base(orgId, body);
                 data.put("rating", body.get("rating").asInt());
                 data.put("web", webUrl);
-                data.put("orgId", orgId.toString());
                 // A review of an event has its own wording ("of the event", not "for the place").
                 String code = body.has("eventId") ? Notifier.REVIEW_EVENT_RECEIVED : Notifier.REVIEW_RECEIVED;
                 for (UUID user : people.with(orgId, "reviews.respond")) {
@@ -195,6 +194,8 @@ class ReviewNotifier {
     private Map<String, Object> base(UUID orgId, JsonNode body) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("business", businessName(orgId));
+        // The business travels with every review message: the inbox and a push open the Reviews screen on it.
+        data.put("orgId", orgId.toString());
         if (body.has("eventId")) {
             // The event travels with the message so the inbox can open the reviews of that event.
             data.put("eventId", body.get("eventId").asString());
