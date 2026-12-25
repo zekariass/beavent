@@ -1,7 +1,8 @@
 import { localized } from "@beavent/i18n";
 import type { Language } from "@beavent/i18n";
 import type { Schemas } from "@beavent/api-client";
-import { formatPrice, tableHeadClass, tableWrapClass } from "@/components/business/ui";
+import { StackCell, StackTable } from "@/components/StackTable";
+import { formatPrice } from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
 import { whenText } from "../when";
 
@@ -140,57 +141,37 @@ export function SalesPanel({
                 {d.status === "CANCELLED" ? ` · ${t("portal.events.status.CANCELLED")}` : ""}
               </p>
             </div>
-            <div className={`${tableWrapClass} overflow-x-auto`}>
-              <table className="w-full min-w-136 text-start">
-                <thead className={tableHeadClass}>
-                  <tr>
-                    <th className="px-4 py-3 text-start font-normal">
-                      {t("events.ops.attendees.ticket")}
-                    </th>
-                    <th className="px-2 py-3 text-start font-normal">
-                      {t("events.ops.sales.sold")}
-                    </th>
-                    <th className="px-2 py-3 text-start font-normal">
-                      {t("events.ops.sales.left")}
-                    </th>
-                    <th className="px-2 py-3 text-start font-normal">
-                      {t("events.ops.sales.reserved")}
-                    </th>
-                    <th className="px-2 py-3 text-start font-normal">
-                      {t("events.ops.sales.held")}
-                    </th>
-                    <th className="px-2 py-3 text-start font-normal">
-                      {t("events.ops.sales.takenBack")}
-                    </th>
-                    <th className="px-4 py-3 text-end font-normal">
-                      {t("events.ops.sales.gross")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bv-type-body bv-numeric divide-y divide-border">
-                  {d.types.map((x) => (
-                    <tr key={x.ticketTypeId}>
-                      <td className="bv-type-label-strong px-4 py-3">
-                        {localized(x.name, language)}
-                      </td>
-                      <td className="px-2 py-3">
-                        {x.sold}
-                        {x.quantity === undefined ? "" : ` / ${x.quantity}`}
-                      </td>
-                      <td className="px-2 py-3">
-                        {x.remaining === undefined ? t("events.ops.sales.noLimit") : x.remaining}
-                      </td>
-                      <td className="px-2 py-3">{x.reserved}</td>
-                      <td className="px-2 py-3">{x.held}</td>
-                      <td className="px-2 py-3">{x.takenBack}</td>
-                      <td className="px-4 py-3 text-end">
-                        {formatPrice(x.grossMinor, sales.currency, language)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <StackTable
+              body="bv-numeric"
+              head={[
+                t("events.ops.attendees.ticket"),
+                t("events.ops.sales.sold"),
+                t("events.ops.sales.left"),
+                t("events.ops.sales.reserved"),
+                t("events.ops.sales.held"),
+                t("events.ops.sales.takenBack"),
+                { label: t("events.ops.sales.gross"), end: true },
+              ]}
+            >
+              {d.types.map((x) => (
+                <tr key={x.ticketTypeId}>
+                  <StackCell>{localized(x.name, language)}</StackCell>
+                  <StackCell label={t("events.ops.sales.sold")}>
+                    {x.sold}
+                    {x.quantity === undefined ? "" : ` / ${x.quantity}`}
+                  </StackCell>
+                  <StackCell label={t("events.ops.sales.left")}>
+                    {x.remaining === undefined ? t("events.ops.sales.noLimit") : x.remaining}
+                  </StackCell>
+                  <StackCell label={t("events.ops.sales.reserved")}>{x.reserved}</StackCell>
+                  <StackCell label={t("events.ops.sales.held")}>{x.held}</StackCell>
+                  <StackCell label={t("events.ops.sales.takenBack")}>{x.takenBack}</StackCell>
+                  <StackCell label={t("events.ops.sales.gross")} end>
+                    {formatPrice(x.grossMinor, sales.currency, language)}
+                  </StackCell>
+                </tr>
+              ))}
+            </StackTable>
           </div>
         ))}
       </section>
