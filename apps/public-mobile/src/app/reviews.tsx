@@ -12,7 +12,13 @@ import {
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { formatDualDate } from "@beavent/calendar";
-import { reviewedService, visitedText, type MyReview, type MyReviews } from "@beavent/venue";
+import {
+  dualInline,
+  reviewedService,
+  visitedText,
+  type MyReview,
+  type MyReviews,
+} from "@beavent/venue";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert, View } from "react-native";
@@ -103,8 +109,9 @@ export default function ReviewsScreen() {
                         visitedText(visit.visitedAt.slice(0, 10), language, t),
                         reviewedService(visit, language, t),
                         t("reviews.pending.until", {
-                          date: formatDualDate(visit.canReviewUntil, prefs, { year: false })
-                            .primary,
+                          date: dualInline(
+                            formatDualDate(visit.canReviewUntil, prefs, { year: false }),
+                          ),
                         }),
                       ]
                         .filter(Boolean)
@@ -191,7 +198,9 @@ export default function ReviewsScreen() {
                         <ListRow
                           title={p.title ?? t("eventReviews.page.title")}
                           subtitle={t("reviews.pending.until", {
-                            date: formatDualDate(p.canReviewUntil, prefs, { year: false }).primary,
+                            date: dualInline(
+                              formatDualDate(p.canReviewUntil, prefs, { year: false }),
+                            ),
                           })}
                           chevron
                           onPress={() => router.push(`/event-review/${p.eventId}`)}
