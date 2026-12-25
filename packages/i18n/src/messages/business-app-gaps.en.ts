@@ -7,7 +7,6 @@ export const businessAppGapsEn = {
     "New bookings, quote requests, reviews and payouts for your business appear here.",
   "business-app-gaps.inbox.web": "Opens in your browser",
   "business-app-gaps.waitlist.hint": "Who is waiting for a time",
-  "business-app-gaps.waitlist.heldUntil": "Held until {time}",
   "business-app-gaps.waitlist.forbidden": "Your role doesn't show the waitlist.",
   "business-app-gaps.clients.hint": "Search, add and open a client",
   "business-app-gaps.clients.lastVisit": "Last visit {date}",

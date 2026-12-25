@@ -349,7 +349,6 @@ export const am: Catalogue = {
   "portal.waitlist.intro":
     "እዚህ ሰዓት የሚጠብቁ ሰዎች፣ ቀድመው የተመዘገቡት መጀመሪያ። የሚስማማ ሰዓት ሲለቀቅ የመጀመሪያው ሰው ለ15 ደቂቃ ያገኘዋል።",
   "portal.waitlist.empty": "የሚጠብቅ የለም።",
-  "portal.waitlist.offered": "ተሰጥቷል፦ {time}",
   "portal.clients.tooLarge": "ፋይሉ ከ2 ሜጋባይት ይበልጣል።",
   "portal.clients.problem.NAME": "ስም የለም፣ ወይም ስሙ ከ120 ፊደላት ይረዝማል",
   "portal.clients.problem.PHONE": "ትክክለኛ ስልክ ቁጥር አይደለም",

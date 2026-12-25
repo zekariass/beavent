@@ -355,7 +355,6 @@ export const en = {
   "portal.waitlist.intro":
     "People waiting for a time here, oldest first. When a matching time opens up, the first person gets it for 15 minutes.",
   "portal.waitlist.empty": "Nobody is waiting.",
-  "portal.waitlist.offered": "Offered {time}",
   "portal.clients.tooLarge": "The file is larger than 2 MB.",
   "portal.clients.problem.NAME": "No name, or a name longer than 120 characters",
   "portal.clients.problem.PHONE": "Not a phone number",
