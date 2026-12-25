@@ -66,8 +66,8 @@ export function HoursForm({
         <table className="text-sm">
           <tbody>
             {days.map((d) => (
-              <tr key={d.day}>
-                <td className="py-1 pe-3">{d.label}</td>
+              <tr key={d.day} className="align-top">
+                <td className="py-1 pe-3 pt-4">{d.label}</td>
                 {[1, 2].map((n) => (
                   <td key={n} className="py-1 pe-2">
                     <div className="flex items-start">
@@ -93,7 +93,7 @@ export function HoursForm({
                     </div>
                   </td>
                 ))}
-                <td>
+                <td className="pt-4">
                   <label className="flex items-center gap-1">
                     <input
                       type="checkbox"

@@ -87,23 +87,25 @@ export function CampaignActions({
           </button>
         </div>
         {later ? (
-          <div className="flex flex-wrap items-end gap-3">
-            <Field label={t("portal.marketing.sendOn")}>
-              <DateInput
-                language={language}
-                value={day}
-                onChange={(e) => setDay(e.target.value)}
-                className={inputClass}
-              />
-            </Field>
-            <Field label={t("portal.marketing.sendAt")}>
-              <TimeInput
-                language={language}
-                value={clock}
-                onChange={(e) => setClock(e.target.value)}
-                className={inputClass}
-              />
-            </Field>
+          <div className="flex flex-col items-start gap-3">
+            <div className="flex flex-wrap items-start gap-3">
+              <Field label={t("portal.marketing.sendOn")}>
+                <DateInput
+                  language={language}
+                  value={day}
+                  onChange={(e) => setDay(e.target.value)}
+                  className={inputClass}
+                />
+              </Field>
+              <Field label={t("portal.marketing.sendAt")}>
+                <TimeInput
+                  language={language}
+                  value={clock}
+                  onChange={(e) => setClock(e.target.value)}
+                  className={inputClass}
+                />
+              </Field>
+            </div>
             <button
               disabled={pending || !at}
               className={buttonClass}
