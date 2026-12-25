@@ -24,6 +24,7 @@ import {
   quoteLines,
   refundSentence,
   requestBody,
+  restStatusKey,
   stillToPayMinor,
   type AskForm,
   askPath,
@@ -321,6 +322,30 @@ describe("the rest of the money", () => {
     assert.equal(stillToPayMinor(booking({ balanceSettled: "DIRECT" })), 0);
     assert.equal(stillToPayMinor(booking({ status: "CANCELLED" })), 0);
     assert.equal(stillToPayMinor(booking({ paid: etb(9750000) })), 0);
+  });
+  test("a cancelled booking's rest is said not due; one paid to the vendor stays said as paid", () => {
+    assert.equal(restStatusKey(booking()), null);
+    assert.equal(
+      restStatusKey(booking({ balanceSettled: "ONLINE" })),
+      "eventServices.booking.restPaid",
+    );
+    assert.equal(
+      restStatusKey(booking({ status: "CANCELLED" })),
+      "eventServices.booking.restCancelled",
+    );
+    assert.equal(
+      restStatusKey(booking({ status: "CANCELLED", balanceSettled: "ONLINE" })),
+      "eventServices.booking.restCancelled",
+    );
+    assert.equal(
+      restStatusKey(booking({ status: "CANCELLED", balanceSettled: "DIRECT" })),
+      "eventServices.booking.restDirect",
+    );
+    assert.equal(restStatusKey(booking({ status: "CANCELLED", balance: etb(0) })), null);
+    assert.equal(
+      en("eventServices.booking.restCancelled"),
+      "The rest is not due: the booking was cancelled.",
+    );
   });
   test("a link for the rest is offered on a confirmed booking with something left", () => {
     assert.equal(canPayRest(booking()), true);

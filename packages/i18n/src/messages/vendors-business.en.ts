@@ -182,6 +182,7 @@ export const vendorsBusinessEn = {
   "vendorConsole.rest.settled.ONLINE": "Paid online through Beavent",
   "vendorConsole.rest.settled.DIRECT": "Paid to you directly",
   "vendorConsole.rest.settled.PRESUMED": "Counted as paid directly after the event",
+  "vendorConsole.rest.cancelled": "Not due: the booking was cancelled",
   "vendorConsole.rest.action": "Record the rest as paid",
   "vendorConsole.rest.title": "Record the rest as paid",
   "vendorConsole.rest.body":

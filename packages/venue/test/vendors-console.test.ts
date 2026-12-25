@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { birrToMinor, dayKind, vendorRightsOf } from "../src/vendors-console.ts";
+import { birrToMinor, dayKind, restLineKey, vendorRightsOf } from "../src/vendors-console.ts";
 
 describe("the rights of an event-services member", () => {
   test("an owner holds every right; others only the permissions their role has", () => {
@@ -41,5 +41,34 @@ describe("a day of the availability month", () => {
     assert.equal(dayKind({ booked: 1, closed: false, full: false }), "booked");
     assert.equal(dayKind({ booked: 2, closed: false, full: true }), "full");
     assert.equal(dayKind({ booked: 0, closed: false, full: false }), "open");
+  });
+});
+
+describe("the line about the rest", () => {
+  const b = (over: Partial<Parameters<typeof restLineKey>[0]> = {}) => ({
+    status: "CONFIRMED",
+    balance: { amountMinor: 6825000 },
+    eventOn: "2027-01-16",
+    ...over,
+  });
+  test("due by a day while the booking stands, settled once paid, none when there is no rest", () => {
+    assert.equal(restLineKey(b()), "vendorConsole.rest.due");
+    assert.equal(restLineKey(b({ balanceSettled: "ONLINE" })), "vendorConsole.rest.settled.ONLINE");
+    assert.equal(restLineKey(b({ balance: { amountMinor: 0 } })), "vendorConsole.rest.none");
+  });
+  test("not due once the booking is cancelled, unless it was paid to the vendor directly", () => {
+    assert.equal(restLineKey(b({ status: "CANCELLED" })), "vendorConsole.rest.cancelled");
+    assert.equal(
+      restLineKey(b({ status: "CANCELLED", balanceSettled: "ONLINE" })),
+      "vendorConsole.rest.cancelled",
+    );
+    assert.equal(
+      restLineKey(b({ status: "CANCELLED", balanceSettled: "DIRECT" })),
+      "vendorConsole.rest.settled.DIRECT",
+    );
+    assert.equal(
+      restLineKey(b({ status: "CANCELLED", balance: { amountMinor: 0 } })),
+      "vendorConsole.rest.none",
+    );
   });
 });

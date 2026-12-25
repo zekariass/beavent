@@ -33,6 +33,7 @@ import {
   dualDayLine,
   money,
   refundSentence,
+  restStatusKey,
   shortDay,
   stillToPayMinor,
   type VendorBooking,
@@ -133,15 +134,8 @@ export default function VendorBookingScreen() {
   const now = state.at;
   const name = b.vendorName ?? "";
   const rest = stillToPayMinor(b);
-  const settled = b.balanceSettled
-    ? t(
-        b.balanceSettled === "ONLINE"
-          ? "eventServices.booking.restPaid"
-          : b.balanceSettled === "DIRECT"
-            ? "eventServices.booking.restDirect"
-            : "eventServices.booking.restPresumed",
-      )
-    : null;
+  const restKey = restStatusKey(b);
+  const settled = restKey ? t(restKey) : null;
   const outcome = cancelOutcome(b, now);
 
   /** Opens the provider's payment page again: accepting the same quote again resumes the same payment. */

@@ -19,6 +19,17 @@ describe("problemMessage", () => {
       am("problem.reason.PRE_EVENT_SALES_CAP"),
     );
   });
+  test("a cancelled vendor booking's rest is refused with its own sentence", () => {
+    const answer = { code: "CONFLICT", status: 409, reason: "BOOKING_CANCELLED", detail: "x" };
+    assert.equal(
+      problemMessage(answer, en, { language: "en" }),
+      en("problem.reason.BOOKING_CANCELLED"),
+    );
+    assert.equal(
+      problemMessage(answer, am, { language: "am" }),
+      am("problem.reason.BOOKING_CANCELLED"),
+    );
+  });
   test("detail is for English readers of the codes where it names what clashed, and for unknown codes", () => {
     const clash = {
       code: "CONFLICT",

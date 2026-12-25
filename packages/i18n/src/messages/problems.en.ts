@@ -28,4 +28,5 @@ export const problemsEn = {
   "problem.INTERNAL": "Something went wrong on our side. Please try again.",
   "problem.reason.PRE_EVENT_SALES_CAP":
     "Online sales of paid tickets are paused until you have held your first event.",
+  "problem.reason.BOOKING_CANCELLED": "This booking was cancelled, so the rest is not due.",
 } as const;

@@ -248,6 +248,18 @@ export function bookingStatus(b: BookingView): {
 }
 
 /**
+ * The line about the rest on the vendor's booking: not due once the booking is cancelled (docs/11 §4; a rest paid to
+ * the vendor directly stays said as paid), how it was settled, nothing left, or the day it is due by (`{date}`).
+ */
+export function restLineKey(b: BookingView): MessageKey {
+  if (b.status === "CANCELLED" && b.balance.amountMinor > 0 && b.balanceSettled !== "DIRECT")
+    return "vendorConsole.rest.cancelled";
+  if (b.balanceSettled) return `vendorConsole.rest.settled.${b.balanceSettled}` as MessageKey;
+  if (b.balance.amountMinor === 0) return "vendorConsole.rest.none";
+  return "vendorConsole.rest.due";
+}
+
+/**
  * What a member may do with a booking: record the rest paid directly (confirmed, a rest left, not yet settled; needs
  * `vendor.quotes`) and cancel (held or confirmed, before the event day ends; needs `refunds.create`).
  * `today` is the local date (ISO) in the booking's zone.

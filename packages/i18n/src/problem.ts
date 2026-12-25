@@ -17,6 +17,7 @@ const isProblemShape = (value: unknown): value is ProblemShape =>
 /** The `reason` values (an open set) that have their own sentence. */
 const REASON_KEYS: Readonly<Record<string, MessageKey>> = {
   PRE_EVENT_SALES_CAP: "problem.reason.PRE_EVENT_SALES_CAP",
+  BOOKING_CANCELLED: "problem.reason.BOOKING_CANCELLED",
   WRONG_CODE_LIMIT: "auth.problem.tooManyTries",
   TOO_MANY_REQUESTS_DESTINATION: "auth.problem.rateLimitedWait",
   TOO_MANY_REQUESTS_IP: "auth.problem.rateLimitedWait",

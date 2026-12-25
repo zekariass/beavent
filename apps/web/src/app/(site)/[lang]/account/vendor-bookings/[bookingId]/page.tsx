@@ -11,6 +11,7 @@ import {
   money,
   quoteRequestsPath,
   refundSentence,
+  restStatusKey,
   shortDay,
   stillToPayMinor,
   vendorPath,
@@ -75,15 +76,8 @@ export default async function VendorBookingPage({
   const category = vendor?.categories[0];
   const name = b.vendorName ?? "";
   const rest = stillToPayMinor(b);
-  const settled = b.balanceSettled
-    ? t(
-        b.balanceSettled === "ONLINE"
-          ? "eventServices.booking.restPaid"
-          : b.balanceSettled === "DIRECT"
-            ? "eventServices.booking.restDirect"
-            : "eventServices.booking.restPresumed",
-      )
-    : null;
+  const restKey = restStatusKey(b);
+  const settled = restKey ? t(restKey) : null;
   const refund = refundSentence(b.refund, language, t);
   const tone = BOOKING_TONE[b.status];
   const facts: [string, string][] = [

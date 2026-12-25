@@ -174,6 +174,7 @@ export const vendorsBusinessAm = {
   "vendorConsole.rest.settled.ONLINE": "በቢቨንት በኢንተርኔት ተከፍሏል",
   "vendorConsole.rest.settled.DIRECT": "በቀጥታ ለእርስዎ ተከፍሏል",
   "vendorConsole.rest.settled.PRESUMED": "ከዝግጅቱ በኋላ በቀጥታ እንደተከፈለ ተቆጥሯል",
+  "vendorConsole.rest.cancelled": "ቦታ ማስያዙ ስለተሰረዘ አይከፈልም",
   "vendorConsole.rest.action": "ቀሪው እንደተከፈለ መዝግብ",
   "vendorConsole.rest.title": "ቀሪው እንደተከፈለ መዝግብ",
   "vendorConsole.rest.body": "{name} {amount} በቀጥታ በጥሬ ገንዘብ ወይም በባንክ ዝውውር እንደከፈለዎት ያረጋግጡ።",

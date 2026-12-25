@@ -151,13 +151,23 @@ export default async function VendorBookingPage({
           <dd>{amount(d.paid, language)}</dd>
           <dt className="text-fg-muted">{t("admin.vendorBookings.refunded")}</dt>
           <dd>{amount(d.refunded, language)}</dd>
-          <dt className="text-fg-muted">{t("admin.vendorBookings.fee")}</dt>
+          {/* Exact once the booking is over (docs/11 §4): cancelled, the share of what the vendor keeps; completed,
+              all of it charged. While it stands, the fee on the whole quote, collected as it is paid. */}
+          <dt className="text-fg-muted">
+            {t(
+              b.status === "CANCELLED" || b.status === "COMPLETED"
+                ? "admin.vendorBookings.feeCharged"
+                : "admin.vendorBookings.fee",
+            )}
+          </dt>
           <dd>{d.fee ? amount(d.fee, language) : t("admin.vendorBookings.noFee")}</dd>
           <dt className="text-fg-muted">{t("admin.vendorBookings.restSettled")}</dt>
           <dd>
-            {d.balanceSettled
-              ? bookingCodeText(t, "settled", d.balanceSettled)
-              : t("admin.vendorBookings.settled.open")}
+            {b.status === "CANCELLED" && d.balanceSettled !== "DIRECT" && b.balance.amountMinor > 0
+              ? t("admin.vendorBookings.settled.cancelled")
+              : d.balanceSettled
+                ? bookingCodeText(t, "settled", d.balanceSettled)
+                : t("admin.vendorBookings.settled.open")}
           </dd>
           <dt className="text-fg-muted">{t("admin.vendorBookings.orderStatus")}</dt>
           <dd>
@@ -194,7 +204,7 @@ export default async function VendorBookingPage({
               <li key={i.kind} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <span className="flex flex-col">
                   <span className="font-semibold">{bookingCodeText(t, "kind", i.kind)}</span>
-                  {i.kind === "BALANCE" && (
+                  {i.kind === "BALANCE" && i.status === "DUE" && (
                     <span className="bv-type-caption text-fg-muted">
                       {t("admin.vendorBookings.dueBy", { day: day(d.balanceDueOn) })}
                     </span>

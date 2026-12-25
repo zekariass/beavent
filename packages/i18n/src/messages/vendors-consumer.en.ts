@@ -203,6 +203,7 @@ export const vendorsConsumerEn = {
   "eventServices.booking.restPaid": "The rest was paid through Beavent.",
   "eventServices.booking.restDirect": "The rest was paid to the vendor.",
   "eventServices.booking.restPresumed": "The rest was settled with the vendor.",
+  "eventServices.booking.restCancelled": "The rest is not due: the booking was cancelled.",
   "eventServices.booking.guests": "{count, plural, one {# guest} other {# guests}}",
   "eventServices.booking.status.HELD": "Waiting for the deposit",
   "eventServices.booking.status.CONFIRMED": "Booked",
