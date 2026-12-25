@@ -24,6 +24,8 @@ import { ProblemState } from "@/components/problem-state";
 import { useClockText, useRange, useServiceName, type Visit } from "@/components/visit";
 import { VisitRow, peopleOf, staffNames } from "@/components/visit-row";
 import { useCalendar } from "@/hooks/use-calendar";
+import { InboxBell } from "@/components/inbox-bell";
+import { PlaceChips } from "@/components/place-chips";
 import { useWorkspace } from "@/hooks/use-workspace";
 import { groupDay, minutesUntil, summarise } from "@/logic/today";
 
@@ -110,17 +112,21 @@ function TodayContent() {
               {[title.primary, title.secondary].filter(Boolean).join(" · ")}
             </Text>
           </View>
-          {workspace.state === "ready" && (data || calendar.problem === "forbidden") ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              label={t("mobile.today.walkIn")}
-              onPress={walkIn}
-            />
-          ) : null}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
+            {workspace.state === "ready" && (data || calendar.problem === "forbidden") ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                label={t("mobile.today.walkIn")}
+                onPress={walkIn}
+              />
+            ) : null}
+            {workspace.state === "ready" ? <InboxBell /> : null}
+          </View>
         </View>
         {!empty && data ? <DaySummary visits={data.appointments} now={now} /> : null}
       </View>
+      <PlaceChips workspace={workspace} />
 
       {workspace.state === "signed-out" ? (
         <View style={{ gap: space[4] }}>

@@ -31,7 +31,7 @@ import {
 } from "@/components/door/sell";
 import { ConnectionLine } from "@/components/door/status";
 import { useDoor } from "@/door/provider";
-import { parseBirr } from "@/lib/money";
+import { minorOrZero } from "@/lib/money";
 
 type Box =
   | { kind: "loading" }
@@ -137,7 +137,7 @@ export default function SellScreen() {
   const currency = menu?.currency ?? "ETB";
   const money = (minor: number) => price(minor, currency, language);
   const total = quote && quote !== "error" ? quote.totalMinor : 0;
-  const handed = cash.trim() ? parseBirr(cash) : total;
+  const handed = cash.trim() ? minorOrZero(cash) : total;
   const short = total > 0 && handed < total;
   const drawerOpen = menu?.drawer?.status === "OPEN";
   const needsDrawer = total > 0 && !drawerOpen;
@@ -165,7 +165,7 @@ export default function SellScreen() {
     const { data, response } = await api
       .POST("/v1/orgs/{orgId}/events/{eventId}/box-office/drawer/open", {
         params: { path: { orgId, eventId: menu.eventId } },
-        body: { occurrenceId: menu.occurrenceId, openingFloatMinor: parseBirr(float) },
+        body: { occurrenceId: menu.occurrenceId, openingFloatMinor: minorOrZero(float) },
       })
       .catch(() => ({ data: undefined, response: undefined }));
     setOpening(false);

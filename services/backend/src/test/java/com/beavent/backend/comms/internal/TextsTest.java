@@ -50,6 +50,7 @@ class TextsTest {
         data.put("depositMinor", 2_925_000);
         data.put("balanceMinor", 6_825_000);
         data.put("currency", "ETB");
+        data.put("reason", "Several customers reported deposits taken for days the vendor never came. ".repeat(4));
         for (String code : new String[] {
             VendorTexts.LEAD_NEW,
             VendorTexts.QUOTE_RECEIVED,
@@ -59,7 +60,11 @@ class TextsTest {
             VendorTexts.LEAD_LOST,
             VendorTexts.LEAD_WITHDRAWN,
             VendorTexts.CANCELLED_BY_CUSTOMER,
-            VendorTexts.CANCELLED_BY_VENDOR
+            VendorTexts.CANCELLED_BY_VENDOR,
+            VendorTexts.CANCELLED_BY_BEAVENT,
+            VendorTexts.LEAD_CANCELLED_BY_BEAVENT,
+            VendorTexts.LISTING_SUSPENDED,
+            VendorTexts.LISTING_RESTORED
         }) {
             for (String language : new String[] {"am", "en", null}) {
                 Texts.Message m = Texts.render(code, language, data);
@@ -72,6 +77,10 @@ class TextsTest {
                 .contains("ብር 29,250")
                 .contains("ብር 68,250");
         assertThat(Texts.render(VendorTexts.LEAD_NEW, "am", data).text()).contains("የምግብ አቅርቦት");
+        assertThat(Texts.render(VendorTexts.LISTING_SUSPENDED, "en", data).text())
+                .contains("Habesha Catering")
+                .contains("Several customers reported")
+                .contains("…");
     }
 
     @Test
@@ -340,6 +349,28 @@ class TextsTest {
         offer.remove("fromName");
         assertThat(Texts.render(TicketNotifier.TRANSFER_OFFER, "en", offer).text())
                 .contains("Someone sent you a ticket");
+    }
+
+    @Test
+    void aBookingMessageToTheBusinessLeadsToItsDayInTheCalendar() {
+        String appointment = "44444444-4444-4444-4444-444444444444";
+        String org = "55555555-5555-5555-5555-555555555555";
+        var data = Map.<String, Object>of(
+                "appointmentId",
+                appointment,
+                "orgId",
+                org,
+                "startsAt",
+                "2026-12-26T23:30:00Z",
+                "timezone",
+                "Africa/Addis_Ababa");
+        assertThat(InboxService.target(Notifier.BOOKING_NEW, data))
+                .isEqualTo(new Inbox.Target(
+                        "BUSINESS_APPOINTMENT", UUID.fromString(appointment), UUID.fromString(org), "2026-12-27"));
+        // Without the time or the zone the item still opens the calendar of the business, just not a day.
+        assertThat(InboxService.target(Notifier.BOOKING_NEW, Map.of("appointmentId", appointment, "orgId", org)))
+                .isEqualTo(new Inbox.Target(
+                        "BUSINESS_APPOINTMENT", UUID.fromString(appointment), UUID.fromString(org), null));
     }
 
     @Test

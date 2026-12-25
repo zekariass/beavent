@@ -1,3 +1,4 @@
+import { problemMessage } from "@beavent/i18n";
 import type { Schemas } from "@beavent/api-client";
 import {
   ActionBar,
@@ -24,7 +25,7 @@ import { View } from "react-native";
 import { useVendorFormat } from "@/components/vendors/format";
 import { allowed, Blocked, RemoteGate } from "@/components/vendors/states";
 import { useRemote, useVendorWorkspace } from "@/hooks/use-vendor";
-import { birrText, parseBirr, problemText } from "@/lib/money";
+import { birrText, minorOrZero } from "@/lib/money";
 
 type Pkg = Schemas["VendorPackage"];
 type Input = Schemas["VendorPackageInput"];
@@ -91,7 +92,7 @@ function PackageForm({
   categories: Schemas["VendorCategory"][];
   existing: Pkg | undefined;
 }) {
-  const { t, api } = useApp();
+  const { t, api, language } = useApp();
   const router = useRouter();
   const toast = useToast();
   const f = useVendorFormat();
@@ -127,7 +128,7 @@ function PackageForm({
   const valid =
     !!category &&
     (nameEn.trim() !== "" || nameAm.trim() !== "") &&
-    parseBirr(price) > 0 &&
+    minorOrZero(price) > 0 &&
     !rangeBad;
 
   async function save() {
@@ -138,7 +139,7 @@ function PackageForm({
       name: text(nameEn, nameAm),
       ...(descEn.trim() || descAm.trim() ? { description: text(descEn, descAm) } : {}),
       pricing,
-      priceMinor: parseBirr(price),
+      priceMinor: minorOrZero(price),
       ...(min ? { minGuests: min } : {}),
       ...(max ? { maxGuests: max } : {}),
       ...(hrs ? { hours: hrs } : {}),
@@ -153,7 +154,10 @@ function PackageForm({
       if (data) {
         toast.show(t("vendorConsole.packages.saved"));
         router.back();
-      } else setError(problemText(problem, t("vendorConsole.packages.error")));
+      } else
+        setError(
+          problemMessage(problem, t, { language, fallback: t("vendorConsole.packages.error") }),
+        );
     } catch {
       setError(t("error.offline"));
     }
@@ -175,7 +179,10 @@ function PackageForm({
         setArchiving(false);
         toast.show(t("vendorConsole.packages.archivedDone"));
         router.back();
-      } else setError(problemText(problem, t("vendorConsole.packages.error")));
+      } else
+        setError(
+          problemMessage(problem, t, { language, fallback: t("vendorConsole.packages.error") }),
+        );
     } catch {
       setError(t("error.offline"));
     }

@@ -643,8 +643,12 @@ class ReviewsService implements Reviews {
                         SELECT r.id, r.org_id, o.display_name AS business_name,
                                coalesce(l.name, (SELECT x.title FROM events.event_translations x WHERE x.event_id = r.event_id
                                                   ORDER BY (x.language_code = e.source_language) DESC, x.language_code
-                                                  LIMIT 1)) AS place_name,
-                               r.event_id, r.rating, r.body, r.status, r.created_at, r.response_body, r.responded_at,
+                                                  LIMIT 1),
+                                        (SELECT q.description FROM vendors.bookings vb JOIN vendors.quotes q ON q.id = vb.quote_id
+                                          WHERE vb.id = r.vendor_booking_id),
+                                        o.display_name) AS place_name,
+                               r.event_id, r.vendor_booking_id, r.rating, r.body, r.status, r.created_at, r.response_body,
+                               r.responded_at,
                                %s AS author_name
                           FROM discovery.reviews r
                           JOIN tenant.organizations o ON o.id = r.org_id
@@ -668,7 +672,9 @@ class ReviewsService implements Reviews {
                             instant(r, "created_at"),
                             response(r),
                             reports.getOrDefault(id, List.of()),
-                            r.get("event_id", UUID.class) == null ? "PLACE" : "EVENT",
+                            r.get("vendor_booking_id", UUID.class) != null
+                                    ? "VENDOR"
+                                    : r.get("event_id", UUID.class) == null ? "PLACE" : "EVENT",
                             r.get("event_id", UUID.class)));
         }
         List<ForStaff> out = new ArrayList<>();
@@ -724,15 +730,21 @@ class ReviewsService implements Reviews {
                 }
             }
             UUID eventId = r.get("event_id", UUID.class);
+            // A review of an event vendor has no place of its own: its messages name the vendor's base location (as
+            // when it was published), and the vendor's rating is read live from the published reviews.
+            UUID locationId = r.get("vendor_booking_id", UUID.class) != null
+                    ? system.resultQuery("SELECT location_id FROM vendors.profiles WHERE org_id = ?", orgId)
+                            .fetchOne(0, UUID.class)
+                    : r.get("location_id", UUID.class);
             if (eventId == null) {
-                refreshRating(r.get("location_id", UUID.class));
+                if (r.get("vendor_booking_id", UUID.class) == null) refreshRating(locationId);
             } else {
                 ReviewRatings.refreshEvent(system, eventId);
             }
             Map<String, Object> event = new java.util.HashMap<>();
             event.put("reviewId", reviewId);
             if (eventId == null) {
-                event.put("locationId", r.get("location_id", UUID.class));
+                event.put("locationId", locationId);
             } else {
                 event.put("eventId", eventId);
             }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BusinessBell } from "@/components/business/BusinessBell";
 import {
   ConsoleMain,
   LanguageLinks,
@@ -42,6 +43,36 @@ export default async function WorkspaceLayout({
   const hasEvents = unknown || caps.has("EVENTS");
   // No appointments: an organizer (events) or an event-services business; neither has a calendar, menu or till.
   const organizerOnly = !bookable;
+  // Event services (docs/11): its own group, for a business that offers them; the new requests are counted in the link.
+  const hasVendor = caps.has("VENDOR");
+  const newRequests = hasVendor
+    ? (
+        await (
+          await portalApi(language)
+        ).GET("/v1/orgs/{orgId}/quote-requests", {
+          params: { path: { orgId }, query: { state: "NEW", limit: 1 } },
+        })
+      ).data?.counts.new
+    : undefined;
+  const vendorGroup: NavGroup[] = hasVendor
+    ? [
+        {
+          heading: t("vendorConsole.title"),
+          links: [
+            [`${base}/vendors`, t("vendorsConsole.nav.overview"), true],
+            link(
+              "vendors/requests",
+              newRequests
+                ? `${t("vendorConsole.requests.title")} (${newRequests})`
+                : t("vendorConsole.requests.title"),
+            ),
+            link("vendors/bookings", t("vendorConsole.bookings.title")),
+            link("vendors/availability", t("vendorConsole.availability.title")),
+            link("vendors/profile", t("vendorConsole.profile.title")),
+          ],
+        },
+      ]
+    : [];
 
   const money = {
     heading: t("portal.nav.group.money"),
@@ -62,6 +93,7 @@ export default async function WorkspaceLayout({
               },
             ]
           : []),
+        ...vendorGroup,
         money,
         {
           heading: t("portal.nav.group.found"),
@@ -131,6 +163,7 @@ export default async function WorkspaceLayout({
               },
             ]
           : []),
+        ...vendorGroup,
         {
           heading: t("portal.nav.group.business"),
           links: [link("settings", t("portal.nav.settings"))],
@@ -140,22 +173,25 @@ export default async function WorkspaceLayout({
   return (
     <div className="bv-console flex flex-1 flex-col lg:flex-row">
       <aside className="flex shrink-0 flex-col gap-3 border-b border-border bg-surface px-4 py-3 lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:gap-6 lg:self-start lg:overflow-y-auto lg:border-e lg:border-b-0 lg:py-6 print:hidden">
-        <Link
-          href={`/${language}/business/orgs`}
-          className="group flex items-start justify-between gap-2 rounded-lg px-3 py-1 hover:bg-surface-pressed"
-        >
-          <span className="flex min-w-0 flex-col">
-            <span className="bv-type-title2 text-fg">{org.displayName}</span>
-            <span className="bv-type-caption text-fg-muted">{t("portal.nav.switch")}</span>
-          </span>
-          <svg
-            aria-hidden
-            viewBox="0 0 24 24"
-            className="mt-1 size-5 shrink-0 fill-none stroke-fg-muted stroke-[1.75]"
+        <div className="flex items-start gap-1">
+          <Link
+            href={`/${language}/business/orgs`}
+            className="group flex min-w-0 flex-1 items-start justify-between gap-2 rounded-lg px-3 py-1 hover:bg-surface-pressed"
           >
-            <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </Link>
+            <span className="flex min-w-0 flex-col">
+              <span className="bv-type-title2 text-fg">{org.displayName}</span>
+              <span className="bv-type-caption text-fg-muted">{t("portal.nav.switch")}</span>
+            </span>
+            <svg
+              aria-hidden
+              viewBox="0 0 24 24"
+              className="mt-1 size-5 shrink-0 fill-none stroke-fg-muted stroke-[1.75]"
+            >
+              <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </Link>
+          <BusinessBell language={language} orgId={orgId} />
+        </div>
         <WorkspaceNav groups={groups} label={org.displayName} />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 lg:mt-auto lg:flex-col lg:items-start">
           <LanguageLinks current={language} label={t("language.label")} />

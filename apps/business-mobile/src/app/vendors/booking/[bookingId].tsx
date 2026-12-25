@@ -1,3 +1,4 @@
+import { problemMessage } from "@beavent/i18n";
 import type { Schemas } from "@beavent/api-client";
 import {
   ActionBar,
@@ -26,7 +27,6 @@ import { useGuarded, type Attempt } from "@/components/guarded";
 import { useVendorFormat } from "@/components/vendors/format";
 import { allowed, Blocked, RemoteGate } from "@/components/vendors/states";
 import { useRemote, useVendorWorkspace } from "@/hooks/use-vendor";
-import { problemText } from "@/lib/money";
 import { bookingActions, bookingStatus, todayIn, type VendorRights } from "@/logic/vendors";
 
 type Booking = Schemas["VendorBooking"];
@@ -96,7 +96,7 @@ function Detail({
   booking: Booking;
   onChanged: (booking: Booking) => void;
 }) {
-  const { t, api } = useApp();
+  const { t, api, language } = useApp();
   const toast = useToast();
   const f = useVendorFormat();
   const status = bookingStatus(booking);
@@ -119,7 +119,8 @@ function Detail({
         setRecording(false);
         onChanged(data);
         toast.show(t("vendorConsole.rest.done"));
-      } else setError(problemText(problem, t("vendorConsole.rest.error")));
+      } else
+        setError(problemMessage(problem, t, { language, fallback: t("vendorConsole.rest.error") }));
     } catch {
       setError(t("error.offline"));
     }
@@ -140,8 +141,11 @@ function Detail({
         return { ok: true };
       }
       if (stepUpRequired(problem)) return { ok: false, stepUp: true };
-      return { ok: false, error: problemText(problem, t("vendorConsole.cancel.error")) };
-    }, [api, orgId, booking.id, reason, onChanged, t]),
+      return {
+        ok: false,
+        error: problemMessage(problem, t, { language, fallback: t("vendorConsole.cancel.error") }),
+      };
+    }, [api, orgId, booking.id, reason, onChanged, t, language]),
     () => {
       setCancelling(false);
       toast.show(t("vendorConsole.cancel.done"));

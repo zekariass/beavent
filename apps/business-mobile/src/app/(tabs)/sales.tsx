@@ -3,6 +3,7 @@ import { price } from "@beavent/venue";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 
+import { PlaceChips } from "@/components/place-chips";
 import { useWorkspace } from "@/hooks/use-workspace";
 
 /** Sales (DD13): selling goods at the counter and the cash drawer; visits are checked out from their own screen. */
@@ -54,6 +55,7 @@ export default function SalesScreen() {
   return (
     <Screen inTabs>
       <ScreenTitle>{t("nav.sales")}</ScreenTitle>
+      <PlaceChips workspace={workspace} />
       {signedIn === false ? <SignInPanel /> : null}
       {signedIn ? (
         <Rows>

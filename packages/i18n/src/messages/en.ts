@@ -3,12 +3,15 @@
 import { sitePagesEn } from "./site-pages.en.ts";
 import { teamInvitationsEn } from "./team-invitations.en.ts";
 import { vendorsBusinessEn } from "./vendors-business.en.ts";
+import { vendorsConsoleEn } from "./vendors-console.en.ts";
 import { consoleAccessEn } from "./console-access.en.ts";
 import { vendorsConsumerEn } from "./vendors-consumer.en.ts";
 import { vendorsWebEn } from "./vendors-web.en.ts";
 import { problemsEn } from "./problems.en.ts";
+import { businessAppGapsEn } from "./business-app-gaps.en.ts";
 import { consoleGapsEn } from "./console-gaps.en.ts";
 import { adminConsoleEn } from "./admin-console.en.ts";
+import { vendorsAdminEn } from "./vendors-admin.en.ts";
 import { consoleCatalogueEn } from "./console-catalogue.en.ts";
 import { privacyEn } from "./privacy.en.ts";
 import { webPublicEn } from "./web-public.en.ts";
@@ -2000,7 +2003,7 @@ export const en = {
   "door.pair.error.limit": "Too many tries. Wait a few minutes and try again.",
   "door.pair.error.offline":
     "No connection. This phone needs the internet once to pair: check it and try again with the same code.",
-  "door.pair.error.server": "We couldn't reach Beavent. Please try again.",
+  "door.pair.error.server": "We couldn't reach Beavent. Please try again with the same code.",
   "door.ended.revoked": "This phone was removed from the door. Pair it again to keep scanning.",
   "door.ended.expired": "This phone's pairing has ended. Pair it again to keep scanning.",
   "door.ended.dismiss": "Got it",
@@ -3944,6 +3947,8 @@ export const en = {
   "events.ticket.switchedOff": "The code was switched off on {when}.",
   // vendors (business): the vendor side of the event-vendor marketplace in the business app.
   ...vendorsBusinessEn,
+  // vendors (web console): the event-services pages of the business console.
+  ...vendorsConsoleEn,
   ...consoleAccessEn,
   ...vendorsConsumerEn,
   ...vendorsWebEn,
@@ -3952,7 +3957,9 @@ export const en = {
   ...teamInvitationsEn,
   ...problemsEn,
   ...consoleGapsEn,
+  ...businessAppGapsEn,
   ...adminConsoleEn,
+  ...vendorsAdminEn,
   ...consoleCatalogueEn,
   ...webPublicEn,
   ...consumerAppEn,

@@ -97,6 +97,18 @@ class PushPolicyTest {
         assertThat(Dispatcher.route(Notifier.BOOKING_NEW, Map.of("appointmentId", "a1")))
                 .isEqualTo(Map.of("route", "/visit/a1"));
         assertThat(Dispatcher.route(Notifier.BOOKING_NEW, Map.of())).isEqualTo(Map.of("route", "/calendar"));
+        // The visit screen asks the calendar by day, so a booking's route names its local day (23:30 UTC is already the
+        // next day in Addis).
+        assertThat(Dispatcher.route(
+                        Notifier.BOOKING_NEW,
+                        Map.of(
+                                "appointmentId",
+                                "a1",
+                                "startsAt",
+                                "2026-12-26T23:30:00Z",
+                                "timezone",
+                                "Africa/Addis_Ababa")))
+                .isEqualTo(Map.of("route", "/visit/a1?date=2026-12-27"));
         assertThat(Dispatcher.route(VendorTexts.LEAD_NEW, Map.of("leadId", "l1")))
                 .isEqualTo(Map.of("route", "/vendors/request/l1"));
         assertThat(Dispatcher.route(VendorTexts.LEAD_WON, Map.of("bookingId", "b1")))

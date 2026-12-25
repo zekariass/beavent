@@ -20,11 +20,17 @@ public interface Inbox {
      * offered to the person, {@code id} is the transfer), {@code EVENT_WAITLIST} (the person's place on an event's
      * waitlist and its offer, {@code id} is the entry) or {@code EVENT} (an event's page: {@code id}, with
      * {@code organizerSlug} and {@code eventSlug}); and the event-service types of the contract.
+     *
+     * @param on the local date of the booking, for {@code BUSINESS_APPOINTMENT} (the calendar is asked by date); {@code null}
+     *     for the rest
      */
-    record Target(String type, UUID id, UUID orgId, String organizerSlug, String eventSlug) {
-
+    record Target(String type, UUID id, UUID orgId, String on, String organizerSlug, String eventSlug) {
         public Target(String type, UUID id, UUID orgId) {
-            this(type, id, orgId, null, null);
+            this(type, id, orgId, null, null, null);
+        }
+
+        public Target(String type, UUID id, UUID orgId, String on) {
+            this(type, id, orgId, on, null, null);
         }
     }
 

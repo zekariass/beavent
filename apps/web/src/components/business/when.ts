@@ -33,3 +33,26 @@ export const dayOf = (instant: string, zone: string, language: Language) =>
   formatDualDate(instant, defaultDisplayPreferences(calendarLanguage(language), zone), {
     year: true,
   });
+
+/**
+ * When a message arrived, for the team: the date in both calendars and the 24-hour clock with Ethiopian time beside it,
+ * in the reader's order (Addis Ababa time, the market's zone).
+ */
+export function messageStamp(instant: string, language: Language, zone = "Africa/Addis_Ababa") {
+  const date = formatDualDate(
+    instant,
+    defaultDisplayPreferences(calendarLanguage(language), zone),
+    {
+      year: false,
+    },
+  );
+  const at = zoned(instant, zone);
+  const ethiopian = formatEthiopianTime(
+    toEthiopianTime(at.hour, at.minute),
+    calendarLanguage(language),
+  );
+  return {
+    primary: `${date.primary} · ${formatStandardTime(at.hour, at.minute)}`,
+    secondary: `${date.secondary} · ${ethiopian}`,
+  };
+}

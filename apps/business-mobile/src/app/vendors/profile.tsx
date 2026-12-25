@@ -1,3 +1,4 @@
+import { problemMessage } from "@beavent/i18n";
 import type { Schemas } from "@beavent/api-client";
 import {
   ActionBar,
@@ -26,7 +27,6 @@ import { View } from "react-native";
 import { useVendorFormat } from "@/components/vendors/format";
 import { allowed, Blocked, RemoteGate } from "@/components/vendors/states";
 import { useRemote, useVendorWorkspace } from "@/hooks/use-vendor";
-import { problemText } from "@/lib/money";
 
 type Profile = Schemas["VendorProfile"];
 type Category = Schemas["VendorCategory"];
@@ -100,7 +100,7 @@ function ProfileForm({
   loaded: Loaded;
   onSaved: () => void;
 }) {
-  const { t, api } = useApp();
+  const { t, api, language } = useApp();
   const router = useRouter();
   const toast = useToast();
   const f = useVendorFormat();
@@ -163,7 +163,10 @@ function ProfileForm({
       if (data) {
         toast.show(t("vendorConsole.profile.saved"));
         onSaved();
-      } else setError(problemText(problem, t("vendorConsole.profile.error")));
+      } else
+        setError(
+          problemMessage(problem, t, { language, fallback: t("vendorConsole.profile.error") }),
+        );
     } catch {
       setError(t("error.offline"));
     }

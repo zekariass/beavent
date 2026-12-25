@@ -600,7 +600,8 @@ class NotificationsApiTests extends SchedulingTestSupport {
 
         waitFor("the business notice", () -> !push.messagesTo(businessPhone).isEmpty());
         var notice = push.messagesTo(businessPhone).getFirst();
-        assertThat(notice.data()).containsEntry("route", "/visit/" + visit);
+        // The visit screen finds the visit in the calendar of its day, so the route names that day.
+        assertThat(notice.data().get("route")).asString().matches("/visit/" + visit + "\\?date=\\d{4}-\\d{2}-\\d{2}");
         assertThat(notice.channelId()).isEqualTo("bookings");
         assertThat(notice.priority()).isEqualTo(com.beavent.backend.platform.PushGateway.Priority.HIGH);
         assertThat(notice.ttlSeconds()).isPositive();

@@ -22,6 +22,14 @@ final class VendorTexts {
     static final String LEAD_WITHDRAWN = "VENDOR_LEAD_WITHDRAWN";
     static final String CANCELLED_BY_CUSTOMER = "VENDOR_BOOKING_CANCELLED_BY_CUSTOMER";
     static final String CANCELLED_BY_VENDOR = "VENDOR_BOOKING_CANCELLED_BY_VENDOR";
+    /** To the customer: platform staff cancelled the booking (on behalf of either side). */
+    static final String CANCELLED_BY_BEAVENT = "VENDOR_BOOKING_CANCELLED_BY_BEAVENT";
+    /** To the vendor's team: platform staff cancelled one of its bookings. */
+    static final String LEAD_CANCELLED_BY_BEAVENT = "VENDOR_LEAD_CANCELLED_BY_BEAVENT";
+    /** To the vendor's managers: staff suspended the listing (with the reason) or lifted the suspension. */
+    static final String LISTING_SUSPENDED = "VENDOR_LISTING_SUSPENDED";
+
+    static final String LISTING_RESTORED = "VENDOR_LISTING_RESTORED";
 
     private VendorTexts() {}
 
@@ -142,6 +150,50 @@ final class VendorTexts {
                                 vendor + " cancelled your booking for " + date
                                         + ". Everything you paid is coming back to you.");
             }
+            case CANCELLED_BY_BEAVENT -> {
+                String date = day(data, "eventOn", lang);
+                yield am
+                        ? new Texts.Message(
+                                "የ" + vendor + " ቦታ ማስያዣ ተሰርዟል",
+                                "Beavent ከ" + vendor + " ጋር የነበረዎትን የ" + date
+                                        + " ቦታ ማስያዣ ሰርዟል። የሚመለስልዎት ገንዘብ ካለ ይላክልዎታል።")
+                        : new Texts.Message(
+                                "Booking with " + vendor + " cancelled",
+                                "Beavent cancelled your booking with " + vendor + " for " + date
+                                        + ". Any money due back to you is on its way.");
+            }
+            case LEAD_CANCELLED_BY_BEAVENT -> {
+                String date = day(data, "eventOn", lang);
+                yield am
+                        ? new Texts.Message("ቦታ ማስያዣው በBeavent ተሰርዟል", "Beavent የ" + date + " ቦታ ማስያዣውን ሰርዟል።")
+                        : new Texts.Message(
+                                "Booking cancelled by Beavent", "Beavent cancelled the booking for " + date + ".");
+            }
+            case LISTING_SUSPENDED -> {
+                // The reason staff wrote, cut short enough for the message to fit two SMS.
+                String reason = String.valueOf(data.getOrDefault("reason", "")).strip();
+                if (reason.length() > 100) reason = reason.substring(0, 99).strip() + "…";
+                yield am
+                        ? new Texts.Message(
+                                "ዝርዝርዎ ታግዷል",
+                                "Beavent የ" + vendor + " ዝርዝርን አግዷል"
+                                        + (reason.isEmpty() ? "" : "፦ " + reason)
+                                        + "። እስኪነሳ ድረስ ደንበኞች ሊያገኙዎት ወይም ሊጠይቁዎት አይችሉም። የተረጋገጡ ቦታ ማስያዣዎችዎ ይቀጥላሉ።")
+                        : new Texts.Message(
+                                "Your listing is suspended",
+                                "Beavent suspended the listing of " + vendor
+                                        + (reason.isEmpty() ? "" : ": " + reason)
+                                        + ". Customers cannot find or ask you until it is lifted."
+                                        + " Your confirmed bookings stand.");
+            }
+            case LISTING_RESTORED ->
+                am
+                        ? new Texts.Message(
+                                "ዝርዝርዎ ተመልሷል", "Beavent የ" + vendor + " እገዳን አንስቷል። ደንበኞች እንደገና ሊያገኙዎት እና ሊጠይቁዎት ይችላሉ።")
+                        : new Texts.Message(
+                                "Your listing is back",
+                                "Beavent lifted the suspension of " + vendor
+                                        + ". Customers can find and ask you again.");
             default -> throw new IllegalArgumentException("No text for " + code);
         };
     }

@@ -770,6 +770,18 @@ paths:
     $ref: ./admin/paths.yaml#/adminEventDecision
   /v1/admin/reviews:
     $ref: ./admin/paths.yaml#/adminReviews
+  /v1/admin/vendors:
+    $ref: ./admin/vendor-paths.yaml#/adminVendors
+  /v1/admin/vendors/{orgId}:
+    $ref: ./admin/vendor-paths.yaml#/adminVendor
+  /v1/admin/vendors/{orgId}/suspension:
+    $ref: ./admin/vendor-paths.yaml#/adminVendorSuspension
+  /v1/admin/vendor-bookings:
+    $ref: ./admin/vendor-paths.yaml#/adminVendorBookings
+  /v1/admin/vendor-bookings/{bookingId}:
+    $ref: ./admin/vendor-paths.yaml#/adminVendorBooking
+  /v1/admin/vendor-bookings/{bookingId}/cancellation:
+    $ref: ./admin/vendor-paths.yaml#/adminVendorBookingCancellation
   /v1/admin/reviews/{reviewId}/decision:
     $ref: ./admin/paths.yaml#/adminReviewDecision
   /v1/admin/orgs/{orgId}/marketplace-decision:

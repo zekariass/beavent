@@ -3,6 +3,8 @@ import { describe, test } from "node:test";
 
 import {
   canAtEvent,
+  canSeeClients,
+  canSeeWaitlist,
   dateToWork,
   doorDeviceMayOpen,
   homeTab,
@@ -214,5 +216,24 @@ describe("which date to work", () => {
     assert.equal(dateToWork([d("a", -5, -2), d("c", 20, 22), d("e", 40, 42)], T)?.id, "c");
     assert.equal(dateToWork([d("a", -9, -7), d("b", -5, -2)], T)?.id, "b");
     assert.equal(dateToWork([], T), undefined);
+  });
+});
+
+describe("what the owner's tools show (clients, waitlist)", () => {
+  test("clients need customers.view and the appointments capability; the owner holds every right", () => {
+    assert.equal(canSeeClients(access([member({ permissions: ["customers.view"] })])), true);
+    assert.equal(canSeeClients(access([member({ isOwner: true })])), true);
+    assert.equal(canSeeClients(access([member({ permissions: ["calendar.view_all"] })])), false);
+    assert.equal(
+      canSeeClients(access([member({ isOwner: true, capabilities: ["EVENTS"] })])),
+      false,
+    );
+    assert.equal(canSeeClients(access([])), false);
+  });
+
+  test("the waitlist needs the whole calendar (calendar.view_all)", () => {
+    assert.equal(canSeeWaitlist(access([member({ permissions: ["calendar.view_all"] })])), true);
+    assert.equal(canSeeWaitlist(access([member({ permissions: ["calendar.view_own"] })])), false);
+    assert.equal(canSeeWaitlist(access([member({ isOwner: true })])), true);
   });
 });

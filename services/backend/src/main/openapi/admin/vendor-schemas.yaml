@@ -1,0 +1,410 @@
+AdminVendorCategory:
+  type: object
+  required: [code, name]
+  properties:
+    code:
+      type: string
+    name:
+      type: object
+      additionalProperties:
+        type: string
+      description: The category's name by language code.
+
+AdminVendorSummary:
+  type: object
+  required: [orgId, name, slug, marketCode, state, marketplaceStatus, categories, reviewCount, upcomingBookings]
+  properties:
+    orgId:
+      $ref: ../common/schemas.yaml#/Uuid
+    name:
+      type: string
+    slug:
+      type: string
+    marketCode:
+      type: string
+    state:
+      type: string
+      x-extensible-enum: [LISTED, NOT_LISTED, PAUSED, SUSPENDED]
+      description: |
+        `LISTED`: customers find and ask it. `NOT_LISTED`: not on the marketplace, capability off, base location or
+        organization not active. `PAUSED`: by the vendor. `SUSPENDED`: by staff.
+    marketplaceStatus:
+      type: string
+    categories:
+      type: array
+      items:
+        $ref: '#/AdminVendorCategory'
+    area:
+      type: string
+      description: The administrative area of the base location.
+    landmark:
+      type: string
+    rating:
+      type: number
+      description: Average of the published vendor reviews, one decimal; absent without reviews.
+    reviewCount:
+      type: integer
+    upcomingBookings:
+      type: integer
+      description: Confirmed bookings.
+    suspendedAt:
+      $ref: ../common/schemas.yaml#/Instant
+
+AdminVendorPage:
+  type: object
+  required: [items, page]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/AdminVendorSummary'
+    page:
+      $ref: ../common/schemas.yaml#/PageInfo
+
+AdminVendorPackage:
+  type: object
+  required: [id, categoryCode, name, pricing, price, status]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    categoryCode:
+      type: string
+    name:
+      type: object
+      additionalProperties:
+        type: string
+    pricing:
+      type: string
+      x-extensible-enum: [PER_GUEST, FIXED]
+    price:
+      $ref: ../common/schemas.yaml#/Money
+    status:
+      type: string
+      x-extensible-enum: [ACTIVE, ARCHIVED]
+
+AdminVendor360:
+  type: object
+  required:
+    - vendor
+    - organizationStatus
+    - capabilityEnabled
+    - profileStatus
+    - timezone
+    - currency
+    - eventsPerDay
+    - depositPercent
+    - freeCancelDays
+    - balanceDueDays
+    - packages
+    - counts
+    - reviews
+    - createdAt
+  properties:
+    vendor:
+      $ref: '#/AdminVendorSummary'
+    organizationStatus:
+      type: string
+    capabilityEnabled:
+      type: boolean
+    profileStatus:
+      type: string
+      x-extensible-enum: [ACTIVE, PAUSED]
+      description: The vendor's own setting.
+    timezone:
+      type: string
+    currency:
+      $ref: ../common/schemas.yaml#/CurrencyCode
+    eventsPerDay:
+      type: integer
+    minGuests:
+      type: integer
+    maxGuests:
+      type: integer
+    depositPercent:
+      type: integer
+    freeCancelDays:
+      type: integer
+    balanceDueDays:
+      type: integer
+    suspension:
+      type: object
+      required: [at, reason]
+      description: Present while staff have the listing suspended.
+      properties:
+        at:
+          $ref: ../common/schemas.yaml#/Instant
+        reason:
+          type: string
+        byName:
+          type: string
+    packages:
+      type: array
+      items:
+        $ref: '#/AdminVendorPackage'
+    counts:
+      type: object
+      required: [requests, openRequests, held, confirmed, completed, cancelled, expired]
+      properties:
+        requests:
+          type: integer
+        openRequests:
+          type: integer
+        held:
+          type: integer
+        confirmed:
+          type: integer
+        completed:
+          type: integer
+        cancelled:
+          type: integer
+        expired:
+          type: integer
+    totals:
+      type: object
+      description: Money through Beavent in the vendor's currency; only for staff with `admin.payments.view`.
+      required: [booked, paidOnline, refunded, fees]
+      properties:
+        booked:
+          $ref: ../common/schemas.yaml#/Money
+        paidOnline:
+          $ref: ../common/schemas.yaml#/Money
+        refunded:
+          $ref: ../common/schemas.yaml#/Money
+        fees:
+          $ref: ../common/schemas.yaml#/Money
+    reviews:
+      type: array
+      description: The latest vendor reviews (published or hidden); empty without `admin.moderation`.
+      items:
+        $ref: ./schemas.yaml#/StaffReview
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+
+AdminVendorListingSuspension:
+  type: object
+  required: [orgId, state, holdsReleased]
+  properties:
+    orgId:
+      $ref: ../common/schemas.yaml#/Uuid
+    state:
+      type: string
+      x-extensible-enum: [LISTED, NOT_LISTED, PAUSED, SUSPENDED]
+    suspendedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    reason:
+      type: string
+    holdsReleased:
+      type: integer
+      description: Deposits being paid that this suspension let go.
+
+AdminVendorBooking:
+  type: object
+  required: [id, orgId, vendorName, marketCode, eventOn, timezone, status, total, deposit, balance, orderNumber, createdAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    orgId:
+      $ref: ../common/schemas.yaml#/Uuid
+    vendorName:
+      type: string
+    marketCode:
+      type: string
+    customerName:
+      type: string
+      description: Given name and the initial of the father's name ("Hana T.").
+    eventOn:
+      type: string
+      format: date
+    timezone:
+      type: string
+    status:
+      type: string
+      x-extensible-enum: [HELD, CONFIRMED, COMPLETED, CANCELLED, EXPIRED]
+    total:
+      $ref: ../common/schemas.yaml#/Money
+    deposit:
+      $ref: ../common/schemas.yaml#/Money
+    balance:
+      $ref: ../common/schemas.yaml#/Money
+    orderNumber:
+      type: string
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+
+AdminVendorBookingPage:
+  type: object
+  required: [items, page]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/AdminVendorBooking'
+    page:
+      $ref: ../common/schemas.yaml#/PageInfo
+
+AdminVendorBookingDetail:
+  type: object
+  required:
+    - booking
+    - description
+    - pricing
+    - unitPrice
+    - quantity
+    - depositPercent
+    - balanceDueOn
+    - freeCancelOn
+    - eventType
+    - guests
+    - orderStatus
+    - paid
+    - refunded
+    - installments
+    - refunds
+    - releases
+    - history
+    - cancelTerms
+  properties:
+    booking:
+      $ref: '#/AdminVendorBooking'
+    description:
+      type: string
+    pricing:
+      type: string
+      x-extensible-enum: [PER_GUEST, FIXED]
+    unitPrice:
+      $ref: ../common/schemas.yaml#/Money
+    quantity:
+      type: integer
+    depositPercent:
+      type: integer
+    balanceDueOn:
+      type: string
+      format: date
+    freeCancelOn:
+      type: string
+      format: date
+    eventType:
+      type: string
+    guests:
+      type: integer
+    orderStatus:
+      type: string
+    paid:
+      $ref: ../common/schemas.yaml#/Money
+    refunded:
+      $ref: ../common/schemas.yaml#/Money
+    fee:
+      $ref: ../common/schemas.yaml#/Money
+    balanceSettled:
+      type: string
+      x-extensible-enum: [ONLINE, DIRECT, PRESUMED]
+    installments:
+      type: array
+      items:
+        type: object
+        required: [kind, amount, status]
+        properties:
+          kind:
+            type: string
+          amount:
+            $ref: ../common/schemas.yaml#/Money
+          status:
+            type: string
+          dueAt:
+            $ref: ../common/schemas.yaml#/Instant
+    refunds:
+      type: array
+      items:
+        type: object
+        required: [id, amount, status, method, reason, createdAt]
+        properties:
+          id:
+            $ref: ../common/schemas.yaml#/Uuid
+          amount:
+            $ref: ../common/schemas.yaml#/Money
+          status:
+            type: string
+          method:
+            type: string
+          reason:
+            type: string
+          createdAt:
+            $ref: ../common/schemas.yaml#/Instant
+    releases:
+      type: array
+      description: When the vendor's share is released for payout (none when the provider split it at source).
+      items:
+        type: object
+        required: [amount, status, releaseAt]
+        properties:
+          amount:
+            $ref: ../common/schemas.yaml#/Money
+          status:
+            type: string
+            x-extensible-enum: [SCHEDULED, ON_HOLD, RELEASED, CANCELLED]
+          releaseAt:
+            $ref: ../common/schemas.yaml#/Instant
+    cancellation:
+      type: object
+      required: [at, by]
+      properties:
+        at:
+          $ref: ../common/schemas.yaml#/Instant
+        by:
+          type: string
+          x-extensible-enum: [CUSTOMER, VENDOR, SYSTEM]
+          description: Whose cancellation (whose terms the refund followed).
+        staffName:
+          type: string
+          description: The staff member who cancelled on that side's behalf.
+        reason:
+          type: string
+    history:
+      type: array
+      items:
+        type: object
+        required: [toStatus, actorKind, at]
+        properties:
+          fromStatus:
+            type: string
+          toStatus:
+            type: string
+          actorKind:
+            type: string
+          reason:
+            type: string
+          at:
+            $ref: ../common/schemas.yaml#/Instant
+    cancelTerms:
+      type: object
+      description: What cancelling now would give back, under each side's terms.
+      required: [cancellable, paid, backForCustomer, backForVendor, freeCancelOn]
+      properties:
+        cancellable:
+          type: boolean
+        paid:
+          $ref: ../common/schemas.yaml#/Money
+        backForCustomer:
+          $ref: ../common/schemas.yaml#/Money
+        backForVendor:
+          $ref: ../common/schemas.yaml#/Money
+        freeCancelOn:
+          type: string
+          format: date
+    confirmedAt:
+      $ref: ../common/schemas.yaml#/Instant
+    completedAt:
+      $ref: ../common/schemas.yaml#/Instant
+
+AdminVendorBookingCancel:
+  type: object
+  required: [onBehalfOf, reason]
+  properties:
+    onBehalfOf:
+      type: string
+      enum: [CUSTOMER, VENDOR]
+      description: Whose cancellation this is; the refund follows that side's terms (docs/11 §4).
+    reason:
+      type: string
+      minLength: 5
+      maxLength: 500

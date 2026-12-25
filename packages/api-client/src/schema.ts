@@ -6869,11 +6869,143 @@ export interface paths {
         };
         /**
          * Reviews that businesses reported (default) or that staff took down, oldest first
-         * @description Needs `admin.moderation`, in the business's market.
+         * @description Needs `admin.moderation`, in the business's market. `ALL` lists every published or hidden review, newest first.
+         *     `subject` keeps reviews of places, events or event vendors; `orgId` one business.
          */
         get: operations["listReviewsForModeration"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/vendors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Event vendors in your markets, with their state, rating and upcoming bookings
+         * @description Needs `admin.orgs.view`. `q` matches the name or slug, `area` the base location's area or landmark.
+         */
+        get: operations["listVendorsForStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/vendors/{orgId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vendor 360: settings, packages, requests and bookings, money totals, latest reviews
+         * @description Needs `admin.orgs.view`; the money totals also `admin.payments.view`, the reviews `admin.moderation`.
+         */
+        get: operations["getVendorForStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/vendors/{orgId}/suspension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspend a vendor's listing (reason, step-up, audited, vendor told)
+         * @description Needs `admin.marketplace.review` in the vendor's market and a fresh code (step-up); staff cannot act on an
+         *     organization they belong to. Audited with the reason; the vendor's managers are told it. A suspended vendor is
+         *     not found, cannot be asked, cannot quote and takes no deposit; deposits being paid are let go (a payment that
+         *     still arrives is refunded). Confirmed bookings stand. Repeating it changes nothing.
+         */
+        post: operations["suspendVendorListing"];
+        /**
+         * Lift the suspension of a vendor's listing (reason, step-up, audited, vendor told)
+         * @description Same rules as suspending. The vendor is found and asked again when it is otherwise listed.
+         */
+        delete: operations["restoreVendorListing"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/vendor-bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vendor bookings in your markets, newest first
+         * @description Needs `admin.payments.view`.
+         */
+        get: operations["listVendorBookingsForStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/vendor-bookings/{bookingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A vendor booking: the quote, deposit, rest, fee, refunds, payout release and history
+         * @description Needs `admin.payments.view` in the vendor's market. `cancelTerms` says what cancelling now gives back on each side's terms.
+         */
+        get: operations["getVendorBookingForStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/vendor-bookings/{bookingId}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a confirmed vendor booking on behalf of the customer or the vendor (step-up, audited)
+         * @description Needs `admin.payments.refund` in the vendor's market and a fresh code (step-up), always; staff cannot act on an
+         *     organization they belong to. The booking is cancelled exactly as that side's own cancellation would be: the same
+         *     refund under the same terms (`VENDOR`: everything back; `CUSTOMER`: everything back until the end of the
+         *     free-cancellation day, after it the vendor keeps the deposit), the same ledger entries and fee rule. Recorded as
+         *     done by staff, audited with the reason, and both sides are told. Repeating it refunds nothing more.
+         */
+        post: operations["cancelVendorBookingByStaff"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13954,7 +14086,7 @@ export interface components {
         InboxTarget: {
             /**
              * @description `APPOINTMENT` a booking of the person's (`id`); `WAITLIST` a waitlist offer (`id` is the waitlist entry);
-             *     `REVIEWS` the person's reviews; `BUSINESS_APPOINTMENT` a booking in a business's calendar (`orgId`, `id`);
+             *     `REVIEWS` the person's reviews; `BUSINESS_APPOINTMENT` a booking in a business's calendar (`orgId`, `id`, `on`);
              *     `BUSINESS_REVIEWS` and `BUSINESS_PAYOUTS` the business's reviews and payouts (`orgId`); `VENDOR_REQUEST` the
              *     person's quote request (`id`); `VENDOR_BOOKING` the person's vendor booking (`id`); `BUSINESS_VENDOR_LEAD` a
              *     quote request in a vendor's inbox (`orgId`, `id` is the lead); `TICKET` one of the person's tickets (`id`, its
@@ -13967,6 +14099,11 @@ export interface components {
             type: string;
             id?: components["schemas"]["Uuid"];
             orgId?: components["schemas"]["Uuid"];
+            /**
+             * Format: date
+             * @description For `BUSINESS_APPOINTMENT`: the local date of the booking at its place (the business calendar is asked by date).
+             */
+            on?: string;
             /** @description `EVENT`: the organizer of the event. */
             organizerSlug?: string;
             /** @description `EVENT`: the event. */
@@ -14455,7 +14592,7 @@ export interface components {
             id: components["schemas"]["Uuid"];
             orgId: components["schemas"]["Uuid"];
             businessName: string;
-            /** @description The place, or for a review of an event the event's title. */
+            /** @description The place, for a review of an event the event's title, for a review of an event vendor what was booked. */
             placeName: string;
             /** @description What the review is about. */
             subject?: string;
@@ -14476,6 +14613,200 @@ export interface components {
         StaffReviewPage: {
             items: components["schemas"]["StaffReview"][];
             page: components["schemas"]["PageInfo"];
+        };
+        AdminVendorCategory: {
+            code: string;
+            /** @description The category's name by language code. */
+            name: {
+                [key: string]: string;
+            };
+        };
+        AdminVendorSummary: {
+            orgId: components["schemas"]["Uuid"];
+            name: string;
+            slug: string;
+            marketCode: string;
+            /**
+             * @description `LISTED`: customers find and ask it. `NOT_LISTED`: not on the marketplace, capability off, base location or
+             *     organization not active. `PAUSED`: by the vendor. `SUSPENDED`: by staff.
+             */
+            state: string;
+            marketplaceStatus: string;
+            categories: components["schemas"]["AdminVendorCategory"][];
+            /** @description The administrative area of the base location. */
+            area?: string;
+            landmark?: string;
+            /** @description Average of the published vendor reviews, one decimal; absent without reviews. */
+            rating?: number;
+            reviewCount: number;
+            /** @description Confirmed bookings. */
+            upcomingBookings: number;
+            suspendedAt?: components["schemas"]["Instant"];
+        };
+        AdminVendorPage: {
+            items: components["schemas"]["AdminVendorSummary"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        Money: {
+            /**
+             * Format: int64
+             * @description Integer amount in the currency's minor units (ETB 1,500.00 → 150000).
+             */
+            amountMinor: number;
+            currency: components["schemas"]["CurrencyCode"];
+        };
+        AdminVendorPackage: {
+            id: components["schemas"]["Uuid"];
+            categoryCode: string;
+            name: {
+                [key: string]: string;
+            };
+            pricing: string;
+            price: components["schemas"]["Money"];
+            status: string;
+        };
+        AdminVendor360: {
+            vendor: components["schemas"]["AdminVendorSummary"];
+            organizationStatus: string;
+            capabilityEnabled: boolean;
+            /** @description The vendor's own setting. */
+            profileStatus: string;
+            timezone: string;
+            currency: components["schemas"]["CurrencyCode"];
+            eventsPerDay: number;
+            minGuests?: number;
+            maxGuests?: number;
+            depositPercent: number;
+            freeCancelDays: number;
+            balanceDueDays: number;
+            /** @description Present while staff have the listing suspended. */
+            suspension?: {
+                at: components["schemas"]["Instant"];
+                reason: string;
+                byName?: string;
+            };
+            packages: components["schemas"]["AdminVendorPackage"][];
+            counts: {
+                requests: number;
+                openRequests: number;
+                held: number;
+                confirmed: number;
+                completed: number;
+                cancelled: number;
+                expired: number;
+            };
+            /** @description Money through Beavent in the vendor's currency; only for staff with `admin.payments.view`. */
+            totals?: {
+                booked: components["schemas"]["Money"];
+                paidOnline: components["schemas"]["Money"];
+                refunded: components["schemas"]["Money"];
+                fees: components["schemas"]["Money"];
+            };
+            /** @description The latest vendor reviews (published or hidden); empty without `admin.moderation`. */
+            reviews: components["schemas"]["StaffReview"][];
+            createdAt: components["schemas"]["Instant"];
+        };
+        AdminVendorListingSuspension: {
+            orgId: components["schemas"]["Uuid"];
+            state: string;
+            suspendedAt?: components["schemas"]["Instant"];
+            reason?: string;
+            /** @description Deposits being paid that this suspension let go. */
+            holdsReleased: number;
+        };
+        AdminVendorBooking: {
+            id: components["schemas"]["Uuid"];
+            orgId: components["schemas"]["Uuid"];
+            vendorName: string;
+            marketCode: string;
+            /** @description Given name and the initial of the father's name ("Hana T."). */
+            customerName?: string;
+            /** Format: date */
+            eventOn: string;
+            timezone: string;
+            status: string;
+            total: components["schemas"]["Money"];
+            deposit: components["schemas"]["Money"];
+            balance: components["schemas"]["Money"];
+            orderNumber: string;
+            createdAt: components["schemas"]["Instant"];
+        };
+        AdminVendorBookingPage: {
+            items: components["schemas"]["AdminVendorBooking"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        AdminVendorBookingDetail: {
+            booking: components["schemas"]["AdminVendorBooking"];
+            description: string;
+            pricing: string;
+            unitPrice: components["schemas"]["Money"];
+            quantity: number;
+            depositPercent: number;
+            /** Format: date */
+            balanceDueOn: string;
+            /** Format: date */
+            freeCancelOn: string;
+            eventType: string;
+            guests: number;
+            orderStatus: string;
+            paid: components["schemas"]["Money"];
+            refunded: components["schemas"]["Money"];
+            fee?: components["schemas"]["Money"];
+            balanceSettled?: string;
+            installments: {
+                kind: string;
+                amount: components["schemas"]["Money"];
+                status: string;
+                dueAt?: components["schemas"]["Instant"];
+            }[];
+            refunds: {
+                id: components["schemas"]["Uuid"];
+                amount: components["schemas"]["Money"];
+                status: string;
+                method: string;
+                reason: string;
+                createdAt: components["schemas"]["Instant"];
+            }[];
+            /** @description When the vendor's share is released for payout (none when the provider split it at source). */
+            releases: {
+                amount: components["schemas"]["Money"];
+                status: string;
+                releaseAt: components["schemas"]["Instant"];
+            }[];
+            cancellation?: {
+                at: components["schemas"]["Instant"];
+                /** @description Whose cancellation (whose terms the refund followed). */
+                by: string;
+                /** @description The staff member who cancelled on that side's behalf. */
+                staffName?: string;
+                reason?: string;
+            };
+            history: {
+                fromStatus?: string;
+                toStatus: string;
+                actorKind: string;
+                reason?: string;
+                at: components["schemas"]["Instant"];
+            }[];
+            /** @description What cancelling now would give back, under each side's terms. */
+            cancelTerms: {
+                cancellable: boolean;
+                paid: components["schemas"]["Money"];
+                backForCustomer: components["schemas"]["Money"];
+                backForVendor: components["schemas"]["Money"];
+                /** Format: date */
+                freeCancelOn: string;
+            };
+            confirmedAt?: components["schemas"]["Instant"];
+            completedAt?: components["schemas"]["Instant"];
+        };
+        AdminVendorBookingCancel: {
+            /**
+             * @description Whose cancellation this is; the refund follows that side's terms (docs/11 §4).
+             * @enum {string}
+             */
+            onBehalfOf: "CUSTOMER" | "VENDOR";
+            reason: string;
         };
         ReviewDecision: {
             /** @enum {string} */
@@ -15122,14 +15453,6 @@ export interface components {
         VendorCategoryList: {
             items: components["schemas"]["VendorCategory"][];
         };
-        Money: {
-            /**
-             * Format: int64
-             * @description Integer amount in the currency's minor units (ETB 1,500.00 → 150000).
-             */
-            amountMinor: number;
-            currency: components["schemas"]["CurrencyCode"];
-        };
         /**
          * @description `PER_GUEST` a price for each guest; `FIXED` one price for the event.
          * @enum {string}
@@ -15247,6 +15570,15 @@ export interface components {
             balanceDueDays?: number;
             /** @enum {string} */
             status?: "ACTIVE" | "PAUSED";
+            /**
+             * @description Present while platform staff have suspended the listing: customers cannot find or ask the vendor, it cannot
+             *     send quotes and takes no deposits until staff lift it. Confirmed bookings stand.
+             */
+            suspension?: {
+                at: components["schemas"]["Instant"];
+                /** @description Why, as staff wrote it. */
+                reason: string;
+            };
         };
         VendorProfileInput: {
             locationId: components["schemas"]["Uuid"];
@@ -27840,7 +28172,9 @@ export interface operations {
     listReviewsForModeration: {
         parameters: {
             query?: {
-                status?: "REPORTED" | "HIDDEN";
+                status?: "REPORTED" | "HIDDEN" | "ALL";
+                subject?: string;
+                orgId?: components["schemas"]["Uuid"];
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -27862,6 +28196,210 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    listVendorsForStaff: {
+        parameters: {
+            query?: {
+                q?: string;
+                category?: string;
+                area?: string;
+                state?: string;
+                minRating?: number;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVendorPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getVendorForStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVendor360"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    suspendVendorListing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVenueReason"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVendorListingSuspension"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    restoreVendorListing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orgId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVenueReason"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVendorListingSuspension"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listVendorBookingsForStaff: {
+        parameters: {
+            query?: {
+                orgId?: components["schemas"]["Uuid"];
+                status?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVendorBookingPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getVendorBookingForStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookingId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVendorBookingDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    cancelVendorBookingByStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookingId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVendorBookingCancel"];
+            };
+        };
+        responses: {
+            /** @description Cancelled. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVendorBookingDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     decideReview: {
