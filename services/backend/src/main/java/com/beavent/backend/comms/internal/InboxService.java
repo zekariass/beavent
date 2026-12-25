@@ -132,6 +132,22 @@ class InboxService implements Inbox {
             UUID entry = uuid(data.get("entryId"));
             return entry == null ? null : new Target("WAITLIST", entry, null);
         }
+        if (code.equals(EventWaitlistNotifier.OFFER) || code.equals(EventWaitlistNotifier.CLOSED)) {
+            UUID entry = uuid(data.get("entryId"));
+            return entry == null ? null : new Target("EVENT_WAITLIST", entry, null);
+        }
+        if (code.equals(EventWaitlistNotifier.SALES_OPEN)) {
+            UUID event = uuid(data.get("eventId"));
+            return event == null || data.get("organizerSlug") == null
+                    ? null
+                    : new Target(
+                            "EVENT",
+                            event,
+                            null,
+                            null,
+                            String.valueOf(data.get("organizerSlug")),
+                            String.valueOf(data.get("eventSlug")));
+        }
         if (code.startsWith("BOOKING_")) {
             return appointment == null
                     ? null

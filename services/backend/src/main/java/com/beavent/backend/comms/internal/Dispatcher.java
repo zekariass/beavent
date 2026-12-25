@@ -318,6 +318,16 @@ class Dispatcher {
                     .fetchOne(0, String.class);
             return "QUEUED".equals(status) ? null : "stopped or cancelled";
         }
+        if (code.equals(EventWaitlistNotifier.OFFER)) {
+            // Tickets held for someone on an event's waitlist: only while the offer is open.
+            String status = system.fetchValue(
+                                    "select status from commerce.waitlist_offers where id = ?::uuid",
+                                    data.get("offerId"))
+                            instanceof String s
+                    ? s
+                    : null;
+            return "OPEN".equals(status) ? null : "offer closed";
+        }
         if (code.startsWith("PAYOUT_")
                 || code.startsWith("GIFT_CARD_")
                 || code.startsWith("RECEIPT_")

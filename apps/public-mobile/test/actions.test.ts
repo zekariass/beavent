@@ -117,7 +117,7 @@ describe("the join link", () => {
 
 describe("links into the app", () => {
   const id = "0190a1b2-0000-7000-8000-000000000001";
-  test("the web pages of a ticket, the list and an offer open their screens", () => {
+  test("the web pages of a ticket, the list, an offer and a waitlist place open their screens", () => {
     assert.equal(appRouteForWebPath(`/en/account/tickets/${id}`), `/ticket/${id}`);
     assert.equal(
       appRouteForWebPath(`https://beavent.example/am/account/tickets/${id}/`),
@@ -127,6 +127,10 @@ describe("links into the app", () => {
     assert.equal(
       appRouteForWebPath(`https://beavent.example/en/tickets/transfer/${id}#c=abc`),
       `/ticket-offer/${id}`,
+    );
+    assert.equal(
+      appRouteForWebPath(`https://beavent.example/am/account/event-waitlist/${id}`),
+      `/event-waitlist/${id}`,
     );
   });
   test("anything else is left alone", () => {

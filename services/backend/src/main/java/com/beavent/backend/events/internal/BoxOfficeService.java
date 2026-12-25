@@ -938,7 +938,9 @@ class BoxOfficeService implements BoxOffice {
         if (created) {
             takenBack[0] = transactions.execute(s -> {
                 int voided = issuance.voidDue(orderId, now);
-                returnPlaces(orgId, userId, orderId, plan.parts());
+                // The same idempotent return as an online refund's, so a refund message handled at the same moment
+                // cannot give the places back twice.
+                OrderInventory.returnRefunded(dsl, orderId, userId);
                 audit.record(new Audit.Entry(
                         Audit.Actor.USER,
                         userId,
@@ -1084,30 +1086,5 @@ class BoxOfficeService implements BoxOffice {
                 session.id(),
                 tenders,
                 order.get("currency_code", String.class).trim());
-    }
-
-    /** The places of the tickets given back go on sale again (a return movement against every bucket they used). */
-    private void returnPlaces(UUID orgId, UUID userId, UUID orderId, List<Part> parts) {
-        for (Part part : parts) {
-            List<UUID> buckets = OrderInventory.bucketsOf(
-                    dsl,
-                    dsl.resultQuery("SELECT occurrence_id FROM commerce.order_lines WHERE id = ?", part.lineId())
-                            .fetchOne(0, UUID.class),
-                    dsl.resultQuery("SELECT ticket_type_id FROM commerce.order_lines WHERE id = ?", part.lineId())
-                            .fetchOne(0, UUID.class));
-            buckets.stream()
-                    .sorted()
-                    .forEach(bucket -> dsl.execute(
-                            "INSERT INTO events.inventory_movements (id, org_id, bucket_id, kind, quantity, order_id,"
-                                    + " order_line_id, reason, actor_user_id) VALUES (?, ?, ?, 'RETURN', ?, ?, ?, ?, ?)",
-                            Ids.newId(),
-                            orgId,
-                            bucket,
-                            part.quantity(),
-                            orderId,
-                            part.lineId(),
-                            "box office refund",
-                            userId));
-        }
     }
 }

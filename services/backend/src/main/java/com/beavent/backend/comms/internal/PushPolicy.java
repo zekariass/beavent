@@ -96,6 +96,15 @@ final class PushPolicy {
         if (code.startsWith("SECURITY_")) {
             return new Profile(app, "account", PushGateway.Priority.HIGH, Duration.ofDays(1), "time-sensitive", true);
         }
+        if (code.equals(EventWaitlistNotifier.OFFER)) {
+            return new Profile(
+                    app,
+                    "tickets",
+                    PushGateway.Priority.HIGH,
+                    until(data, "expiresAt", now, Duration.ofHours(1)),
+                    "time-sensitive",
+                    true);
+        }
         if (code.startsWith("EVENT_")) {
             boolean breaking = code.equals(EventNotifier.CANCELLED) || code.equals(EventNotifier.POSTPONED);
             return new Profile(
@@ -223,6 +232,13 @@ final class PushPolicy {
         }
         if (code.equals(TicketNotifier.TRANSFER_OFFER) && data.get("transferId") != null) {
             return Map.of("route", "/ticket-offer/" + data.get("transferId"));
+        }
+        if ((code.equals(EventWaitlistNotifier.OFFER) || code.equals(EventWaitlistNotifier.CLOSED))
+                && data.get("entryId") != null) {
+            return Map.of("route", "/event-waitlist/" + data.get("entryId"));
+        }
+        if (code.equals(EventWaitlistNotifier.SALES_OPEN) && data.get("organizerSlug") != null) {
+            return Map.of("route", "/e/" + data.get("organizerSlug") + "/" + data.get("eventSlug"));
         }
         if (code.startsWith("EVENT_")) return Map.of("route", "/bookings");
         return Map.of();

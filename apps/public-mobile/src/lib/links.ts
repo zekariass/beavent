@@ -20,5 +20,8 @@ export function appRouteForWebPath(path: string): string | null {
   if (new RegExp(`^/${LANGUAGE}/account/tickets/?$`).test(pathname)) return "/bookings";
   const offer = new RegExp(`^/${LANGUAGE}/tickets/transfer/${ID}/?$`).exec(pathname);
   if (offer) return `/ticket-offer/${offer[1]}`;
+  // A waitlist offer or the end of a place on an event's waitlist (the text message and email link here).
+  const waitlist = new RegExp(`^/${LANGUAGE}/account/event-waitlist/${ID}/?$`).exec(pathname);
+  if (waitlist) return `/event-waitlist/${waitlist[1]}`;
   return null;
 }

@@ -70,7 +70,8 @@ class EventCheckoutController {
             @Size(max = 40) String accessCode,
             @Size(max = 30) List<@Valid ExtraBody> extras,
             @Size(max = 500) List<@Valid HolderBody> holders,
-            @Size(max = 1000) List<@Valid AnswerBody> answers) {
+            @Size(max = 1000) List<@Valid AnswerBody> answers,
+            UUID waitlistOfferId) {
 
         Checkout.Request toRequest() {
             return new Checkout.Request(
@@ -95,7 +96,8 @@ class EventCheckoutController {
                             : answers.stream()
                                     .map(a -> new Checkout.Answer(
                                             a.questionId(), a.ticketTypeId(), a.unit(), a.text(), a.choiceKey()))
-                                    .toList());
+                                    .toList(),
+                    waitlistOfferId);
         }
     }
 
@@ -109,7 +111,8 @@ class EventCheckoutController {
             @Size(max = 30) List<@Valid ExtraBody> extras,
             @Size(max = 500) List<@Valid HolderBody> holders,
             @Size(max = 1000) List<@Valid AnswerBody> answers,
-            @Valid Marketing.Agreement marketingAgreement) {}
+            @Valid Marketing.Agreement marketingAgreement,
+            UUID waitlistOfferId) {}
 
     static final String ORDER_KEY_HEADER = "X-Order-Key";
 
@@ -206,7 +209,8 @@ class EventCheckoutController {
                                         body.accessCode(),
                                         body.extras(),
                                         body.holders(),
-                                        body.answers())
+                                        body.answers(),
+                                        body.waitlistOfferId())
                                 .toRequest(),
                         Instant.now()));
         checkout.recordNewsAgreement(order.id(), body.marketingAgreement());
@@ -283,7 +287,8 @@ class EventCheckoutController {
                                         body.accessCode(),
                                         body.extras(),
                                         body.holders(),
-                                        body.answers())
+                                        body.answers(),
+                                        null)
                                 .toRequest(),
                         new Checkout.Guest(body.name(), body.challengeId(), body.code()),
                         Instant.now()));

@@ -3629,3 +3629,196 @@ eventDateCalendarFile:
         $ref: ../common/responses.yaml#/NotFound
       '429':
         $ref: ../common/responses.yaml#/TooManyRequests
+myEventWaitlist:
+  get:
+    tags: [Events]
+    operationId: listMyEventWaitlist
+    summary: "The signed-in person's places on event waitlists"
+    description: >-
+      Active entries (waiting, or with an offer) and those that ended in the last week, offers first. Up to 50.
+    parameters:
+      - name: eventId
+        in: query
+        required: false
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+        description: Only this event's.
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventWaitlistEntryList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+  post:
+    tags: [Events]
+    operationId: joinEventWaitlist
+    summary: "Join the waitlist of a sold-out ticket type"
+    description: >-
+      Needs sign-in. The organizer keeps a waitlist (`TicketOptions.waitlist`) and the type is `SOLD_OUT` on that date.
+      When tickets come back the people waiting are offered them in the order they joined: as many as are free, up to
+      the number asked for, held for a while (`offer.expiresAt`), and told by text message, email or push. Joining again
+      while on it answers the entry there is. At most 10 active entries per person. `CONFLICT` when the tickets are on
+      sale, not on sale, or the event keeps no waitlist.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventWaitlistJoin
+    responses:
+      '201':
+        description: On the waitlist.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventWaitlistEntry
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+myEventWaitlistEntry:
+  get:
+    tags: [Events]
+    operationId: getMyEventWaitlistEntry
+    summary: "One of the person's event waitlist entries, with its offer"
+    parameters:
+      - name: entryId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventWaitlistEntry
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+  delete:
+    tags: [Events]
+    operationId: leaveEventWaitlist
+    summary: "Leave the waitlist (an open offer is let go and goes to the next person)"
+    parameters:
+      - name: entryId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '204':
+        description: Left (or had already ended).
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+myEventReminders:
+  get:
+    tags: [Events]
+    operationId: listMyEventReminders
+    summary: "The person's \"remind me when sales open\" requests still to come"
+    description: With `eventId`, that event's reminder also when it was sent.
+    parameters:
+      - name: eventId
+        in: query
+        required: false
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+        description: Only this event's.
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventReminderList
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+  post:
+    tags: [Events]
+    operationId: createEventReminder
+    summary: "Ask to be told once when tickets of an event go on sale"
+    description: >-
+      Needs sign-in. Only before sales open (`CONFLICT` once tickets are on sale). One message, by text message, email
+      or push, when they do. Asking again answers the reminder there is.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/EventReminderRequest
+    responses:
+      '201':
+        description: Asked.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventReminder
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '429':
+        $ref: ../common/responses.yaml#/TooManyRequests
+myEventReminder:
+  delete:
+    tags: [Events]
+    operationId: cancelEventReminder
+    summary: "Cancel a reminder"
+    parameters:
+      - name: reminderId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '204':
+        description: Cancelled (or already sent).
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+orgEventWaitlist:
+  get:
+    tags: [Events]
+    operationId: getEventWaitlist
+    summary: "What waits on the event's waitlist: per ticket type and date, the open offers and the reminders"
+    description: >-
+      Needs `events.manage`. Counts only, no names. Turning the waitlist off (`PUT …/settings`, `waitlist: false`)
+      closes the entries still waiting and tells those people; open offers stay until they are bought or run out.
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/EventWaitlistOverview
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound

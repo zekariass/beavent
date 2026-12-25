@@ -1,6 +1,7 @@
-import type { Schemas } from "@beavent/api-client";
+import { isProblem, type Schemas } from "@beavent/api-client";
 import { formatDualDate, formatDualTime } from "@beavent/calendar";
 import {
+  BottomSheet,
   Button,
   Chip,
   EmptyState,
@@ -8,11 +9,13 @@ import {
   Icon,
   IconButton,
   Section,
+  SignInPanel,
   Skeleton,
   SkeletonRows,
   StickyActionBar,
   Text,
   useApp,
+  useToast,
   webUrl,
 } from "@beavent/native";
 import { layout, space } from "@beavent/ui";
@@ -28,9 +31,11 @@ import { EventDetails } from "@/components/event/event-details";
 import { EventReviewsList } from "@/components/reviews/event-reviews-list";
 import { ChooseTicketsSheet } from "@/components/tickets/choose-tickets-sheet";
 import { EventStateBanner } from "@/components/tickets/event-state-banner";
+import { JoinWaitlistSheet } from "@/components/tickets/join-waitlist-sheet";
 import { PostponedChoice } from "@/components/tickets/postponed-choice";
 import { TicketSelector } from "@/components/tickets/ticket-selector";
 import { useEventHoldings } from "@/hooks/use-event-holdings";
+import { useEventWaitlist } from "@/hooks/use-event-waitlist";
 import { useFollowing } from "@/hooks/use-following";
 import { useSavedEvent } from "@/hooks/use-saved-event";
 import { useTicketOptions } from "@/hooks/use-ticket-options";
@@ -140,8 +145,9 @@ function EventView({
   slug: string;
   event: PublicEvent;
 }) {
-  const { t, language, display, colors } = useApp();
+  const { api, t, language, display, colors, signedIn } = useApp();
   const router = useRouter();
+  const toast = useToast();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const following = useFollowing();
@@ -197,6 +203,61 @@ function EventView({
   const askable = standing.refundOpen ? holdings.filter(canAskPostponementRefund) : [];
   const cancelled = sale === "cancelled";
 
+  // The waitlist of a sold-out ticket type (M-EV-03), when the organizer keeps one, and "Remind me" before sales open
+  // (M-EV-04). Both need the sign-in, asked in place (DD10).
+  const soldOutTypes = (items ?? []).filter((o) => o.state === "SOLD_OUT");
+  const canWait =
+    event.status === "PUBLISHED" &&
+    options?.waitlist === true &&
+    options.occurrenceId === date &&
+    soldOutTypes.length > 0;
+  const remindable = event.status === "PUBLISHED" && sale === "notYet";
+  const waitlist = useEventWaitlist(event.id, canWait || remindable);
+  const myEntry = waitlist.entries.find(
+    (e) => !e.event.occurrenceId || e.event.occurrenceId === options?.occurrenceId,
+  );
+  const [joining, setJoining] = useState(false);
+  const [askingReminder, setAskingReminder] = useState(false);
+  const [reminding, setReminding] = useState(false);
+  const refreshWaitlist = waitlist.refresh;
+
+  async function remind() {
+    setReminding(true);
+    try {
+      const { data, error } = await api.POST("/v1/me/event-reminders", {
+        body: { organizerSlug: organizer, eventSlug: slug },
+      });
+      if (data) {
+        setAskingReminder(false);
+        toast.show(t("event-waitlist.reminded"));
+      } else {
+        // On sale now, say: the page shows the tickets as they are.
+        if (isProblem(error) && error.code === "CONFLICT") refresh();
+        toast.show(t("error.generic"));
+      }
+      refreshWaitlist();
+    } catch {
+      toast.show(t("error.offline"));
+    } finally {
+      setReminding(false);
+    }
+  }
+
+  async function cancelReminder(id: string) {
+    setReminding(true);
+    try {
+      const { response } = await api.DELETE("/v1/me/event-reminders/{reminderId}", {
+        params: { path: { reminderId: id } },
+      });
+      toast.show(t(response.ok ? "event-waitlist.remind.cancelled" : "error.generic"));
+      refreshWaitlist();
+    } catch {
+      toast.show(t("error.offline"));
+    } finally {
+      setReminding(false);
+    }
+  }
+
   const when = startsAt ? eventWhen({ startsAt, timezone: zone }, display) : null;
   // The band and the bar say the day without the year ("Saturday, December 26 · Saturday, Tahsas 17").
   const shortDate = startsAt
@@ -232,10 +293,17 @@ function EventView({
       message: `${t("eventPage.share.message", { title })}\n${webUrl(`/e/${organizer}/${slug}`)}`,
     }).catch(() => undefined);
 
+  // The way forward is waiting for tickets (join, or see the place) or being reminded: that is the one primary action.
+  const waitsFirst =
+    (shown === "soldOut" && canWait) || (shown === "notYet" && remindable && !waitlist.reminder);
   const explore = (
     <Button
       block
-      variant={mine && (sale === "cancelled" || sale === "postponed") ? "secondary" : "primary"}
+      variant={
+        waitsFirst || (mine && (sale === "cancelled" || sale === "postponed"))
+          ? "secondary"
+          : "primary"
+      }
       label={t("tickets.state.cancelled.explore")}
       onPress={() => router.push("/")}
     />
@@ -266,6 +334,33 @@ function EventView({
       );
   } else if (sale === "postponed" && mine) {
     bar = null;
+  } else if (shown === "soldOut" && canWait) {
+    bar = (
+      <BarShell>
+        {myEntry ? (
+          <Button
+            block
+            label={t("event-waitlist.view")}
+            onPress={() => router.push(`/event-waitlist/${myEntry.id}` as Href)}
+          />
+        ) : (
+          <Button block label={t("event-waitlist.join")} onPress={() => setJoining(true)} />
+        )}
+        {explore}
+      </BarShell>
+    );
+  } else if (shown === "notYet" && remindable && !waitlist.reminder) {
+    bar = (
+      <BarShell>
+        <Button
+          block
+          label={t("event-waitlist.remind")}
+          loading={reminding}
+          onPress={() => (signedIn === true ? void remind() : setAskingReminder(true))}
+        />
+        {explore}
+      </BarShell>
+    );
   } else if (sale === "cancelled" && holdings[0]) {
     bar = (
       <BarShell>
@@ -444,7 +539,29 @@ function EventView({
               newStartsAt={startsAt}
               yours={mine}
               refundOpen={askable.length > 0}
+              body={
+                shown === "soldOut" && canWait && !myEntry
+                  ? t("event-waitlist.soldOut.body")
+                  : shown === "notYet" && remindable && !waitlist.reminder
+                    ? t("event-waitlist.remind.body")
+                    : undefined
+              }
             >
+              {shown === "soldOut" && canWait && myEntry ? (
+                <Text role="bodyStrong">{waitlistLine(myEntry)}</Text>
+              ) : null}
+              {shown === "notYet" && remindable && waitlist.reminder ? (
+                <View style={{ gap: space[2], alignItems: "flex-start" }}>
+                  <Text role="bodyStrong">{t("event-waitlist.reminded")}</Text>
+                  <Button
+                    flush
+                    variant="tertiary"
+                    label={t("event-waitlist.remind.cancel")}
+                    loading={reminding}
+                    onPress={() => void cancelReminder(waitlist.reminder!.id)}
+                  />
+                </View>
+              ) : null}
               {shown === "postponed" && mine
                 ? askable.map((o) => (
                     <View key={o.id} style={{ gap: space[2] }}>
@@ -528,6 +645,25 @@ function EventView({
                     disabled
                   />
                 )}
+                {sale === "open" && canWait ? (
+                  <View style={{ gap: space[1], alignItems: "flex-start" }}>
+                    {myEntry ? (
+                      <Text role="label" tone="muted">
+                        {waitlistLine(myEntry)}
+                      </Text>
+                    ) : null}
+                    <Button
+                      flush
+                      variant="tertiary"
+                      label={myEntry ? t("event-waitlist.view") : t("event-waitlist.join")}
+                      onPress={() =>
+                        myEntry
+                          ? router.push(`/event-waitlist/${myEntry.id}` as Href)
+                          : setJoining(true)
+                      }
+                    />
+                  </View>
+                ) : null}
               </Section>
             ) : null}
 
@@ -593,8 +729,66 @@ function EventView({
           }}
         />
       ) : null}
+      {options && canWait ? (
+        <JoinWaitlistSheet
+          visible={joining}
+          onClose={() => setJoining(false)}
+          organizer={organizer}
+          event={slug}
+          occurrenceId={options.occurrenceId}
+          options={items ?? []}
+          maxPerOrder={event.settings.maxTicketsPerOrder}
+          sourceLanguage={event.sourceLanguage}
+          onJoined={(entry) => {
+            setJoining(false);
+            toast.show(
+              t("event-waitlist.joined.body", {
+                position: entry.position ?? 1,
+                ticket: pick(entry.ticketTypeName, language),
+              }),
+            );
+            refreshWaitlist();
+          }}
+          onChanged={refresh}
+        />
+      ) : null}
+      {remindable ? (
+        <BottomSheet
+          visible={askingReminder}
+          onClose={() => setAskingReminder(false)}
+          title={t("event-waitlist.remind")}
+          closeLabel={t("booking.close")}
+          footer={
+            signedIn === true ? (
+              <Button
+                block
+                label={t("event-waitlist.remind")}
+                loading={reminding}
+                onPress={() => void remind()}
+              />
+            ) : undefined
+          }
+        >
+          {signedIn === true ? (
+            <Text role="body">{t("event-waitlist.remind.body")}</Text>
+          ) : (
+            <View style={{ gap: space[3] }}>
+              <Text role="body">{t("event-waitlist.remind.signIn")}</Text>
+              <SignInPanel askName />
+            </View>
+          )}
+        </BottomSheet>
+      ) : null}
     </View>
   );
+
+  /** "You're on the waitlist · number 3", or that tickets are held for the person. */
+  function waitlistLine(entry: NonNullable<typeof myEntry>): string {
+    if (entry.status === "OFFERED") return t("event-waitlist.status.OFFERED");
+    return entry.position
+      ? t("event-waitlist.onIt", { position: entry.position })
+      : t("event-waitlist.onItPlain");
+  }
 }
 
 /** A footer for the states where the way forward is not buying (sold out, cancelled): one or two full-width actions. */

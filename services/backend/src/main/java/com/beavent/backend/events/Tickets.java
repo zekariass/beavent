@@ -145,13 +145,16 @@ public interface Tickets {
      *     not whether the code exists, ran out or is not yet valid, so a guess learns nothing about hidden tickets)
      * @param salesPaused online sales for paid tickets are paused: the organizer's cap on what may be sold before their
      *     first event is over has been reached (plan 6.4). Free tickets can still be taken.
+     * @param waitlist the organizer keeps a waitlist: a person can join it for a sold-out ticket type. What people on it
+     *     wait for is not on sale to others ({@code left} counts only what is beyond them).
      */
     record TicketOptions(
             UUID occurrenceId,
             Instant startsAt,
             List<TicketOption> items,
             String accessCodeStatus,
-            boolean salesPaused) {}
+            boolean salesPaused,
+            boolean waitlist) {}
 
     // --- the organizer ----------------------------------------------------------------------------------------
 

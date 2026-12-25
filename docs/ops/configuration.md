@@ -74,6 +74,7 @@ The vendor fee itself is a fee rule (`billing.fee_rules`, code `VENDOR_COMMISSIO
 |---|---|---|---|
 | `beavent.booking.holds-per-ip-per-hour` | 30 | relaxed binding | Slot holds per address and hour |
 | `beavent.scheduling.sweep-interval-ms` | 30000 | relaxed binding | Expired holds and unanswered requests |
+| `beavent.events.waitlist-sweep-interval-ms` | 15000 | relaxed binding | Event waitlist: offers that ran out, new offers, "remind me" messages |
 | `beavent.comms.dispatch-interval-ms` | 5000 | relaxed binding | Delivery of due notifications |
 | `beavent.outbox.relay.enabled`, `interval-ms` | true, 500 | `OUTBOX_RELAY_ENABLED`, relaxed binding | Outbox relay |
 
@@ -83,6 +84,7 @@ The vendor fee itself is a fee rule (`billing.fee_rules`, code `VENDOR_COMMISSIO
 |---|---|---|---|
 | `beavent.scheduling.hold-time` | 10m | relaxed binding | How long a chosen time is held while the customer books it |
 | `beavent.scheduling.waitlist-offer-time` | 15m | relaxed binding | How long a time offered from the waitlist is held for the person |
+| `beavent.scheduling.event-waitlist-offer-time` | 30m | relaxed binding | How long tickets offered from an event's waitlist are held for the person |
 | `beavent.scheduling.gift-card-payment-window` | 30m | relaxed binding | How long an unpaid gift card order waits for its payment |
 | `beavent.scheduling.review-request-delay` | 2h | relaxed binding | How long after a completed visit the customer is asked for a review |
 | `beavent.scheduling.first-reminder`, `second-reminder` | 24h, 2h | relaxed binding | When the two visit reminders go, before the visit (the notifications keep the names `APPOINTMENT_REMINDER_24H` and `_2H`) |
@@ -112,6 +114,8 @@ Each limit counts in a fixed window, which is part of its name; over the limit t
 | `beavent.limits.events.access-codes-per-event-per-hour` | 600 | Trying access codes, per event |
 | `beavent.limits.events.quotes-per-ip-per-minute` | 120 | Ticket price quotes |
 | `beavent.limits.events.orders-per-user-per-hour` | 30 | Ticket orders per person |
+| `beavent.limits.events.waitlist-joins-per-user-per-hour` | 30 | Joining event waitlists, per person |
+| `beavent.limits.events.sale-reminders-per-user-per-hour` | 30 | "Remind me when sales open", per person |
 | `beavent.limits.events.guest-orders-per-phone-per-hour` | 10 | Guest ticket orders per phone number (per address: `beavent.events.guest-orders-per-ip-per-hour`, default 20) |
 | `beavent.limits.events.guest-order-keys-per-ip-per-minute` | 120 | Opening a guest order with its key |
 | `beavent.limits.events.claims-per-user-per-hour` | 10 | Moving a guest order into an account |

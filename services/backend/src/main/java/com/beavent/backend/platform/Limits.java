@@ -60,7 +60,9 @@ public record Limits(
             @DefaultValue("30") int ticketsOnlinePerUserPerMinute,
             @DefaultValue("30") int serialLookupsPerIpPerMinute,
             @DefaultValue("20") int postponementRefundsPerUserPerHour,
-            @DefaultValue("60") int doorSearchesPerUserPerMinute) {}
+            @DefaultValue("60") int doorSearchesPerUserPerMinute,
+            @DefaultValue("30") int waitlistJoinsPerUserPerHour,
+            @DefaultValue("30") int saleRemindersPerUserPerHour) {}
 
     /** Sending a ticket to someone else. */
     public record Transfers(

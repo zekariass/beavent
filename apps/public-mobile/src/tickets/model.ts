@@ -63,6 +63,29 @@ export function clampSelection(selection: Selection, options: TicketOption[]): S
   return out;
 }
 
+/** What a waitlist offer holds for the person: tickets of one type, so many, until a time. */
+export interface HeldOffer {
+  id: string;
+  ticketTypeId: string;
+  quantity: number;
+  expiresAt: string;
+}
+
+/**
+ * The selection when buying from a waitlist offer: only the offered type, at most what the offer holds (at least one).
+ * The type shows as sold out to everyone else, so the usual rules of `clampSelection` do not apply to it.
+ */
+export function clampOfferSelection(
+  selection: Selection,
+  options: TicketOption[],
+  offer: HeldOffer,
+): Selection {
+  if (!options.some((o) => o.id === offer.ticketTypeId)) return {};
+  const wanted = selection[offer.ticketTypeId] ?? offer.quantity;
+  const n = Math.min(Math.max(wanted, 1), offer.quantity);
+  return n > 0 ? { [offer.ticketTypeId]: n } : {};
+}
+
 /** The order's items. A donation or pay-what-you-want type sends what the person gives for each ticket. */
 export function itemsOf(
   selection: Selection,
@@ -113,6 +136,8 @@ export interface CheckoutLink {
   occurrenceId?: string | undefined;
   /** An access code the buyer typed; sent again at checkout so hidden types stay unlocked. */
   accessCode?: string | undefined;
+  /** The person's place on the waitlist whose offer holds the tickets: the checkout buys them from the offer. */
+  waitlistEntryId?: string | undefined;
 }
 
 /** The route of the ticket checkout for a selection (the event page links here from its sticky bar). */
@@ -121,6 +146,7 @@ export function checkoutHref(link: CheckoutLink): string {
     `items=${encodeURIComponent(encodeSelection(link.selection))}`,
     link.occurrenceId ? `occurrence=${encodeURIComponent(link.occurrenceId)}` : null,
     link.accessCode ? `access=${encodeURIComponent(link.accessCode)}` : null,
+    link.waitlistEntryId ? `entry=${encodeURIComponent(link.waitlistEntryId)}` : null,
   ]
     .filter(Boolean)
     .join("&");
@@ -319,6 +345,10 @@ export function refusalKey(problem: unknown): MessageKey {
 /** The tickets went to someone else while the person was choosing: the screen shows the "just taken" state (ST8). */
 export const isSoldOut = (problem: unknown): boolean =>
   isProblem(problem) && problem.code === "SOLD_OUT";
+
+/** The waitlist offer the order was to buy from ran out (its tickets went to the next person). */
+export const isOfferExpired = (problem: unknown): boolean =>
+  isProblem(problem) && problem.code === "HOLD_EXPIRED";
 
 // --- the order ----------------------------------------------------------------------------------------------------------------
 
