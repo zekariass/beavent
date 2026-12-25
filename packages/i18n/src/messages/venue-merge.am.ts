@@ -39,7 +39,8 @@ export const venueMergeAm: Record<keyof typeof venueMergeEn, string> = {
   "admin.venueMerge.row.events": "ዝግጅቶችና ቀኖች",
   "admin.venueMerge.row.upcoming": "ቀጣይ ቀኖች",
   "admin.venueMerge.row.tickets": "የተሰጡ ትኬቶች",
-  "admin.venueMerge.eventsValue": "{events} ዝግጅቶች · {dates} ቀኖች ({upcoming} የሚመጡ)",
+  "admin.venueMerge.eventsValue": "ዝግጅቶች {events} · ቀኖች {dates} · የሚመጡ {upcoming}",
+  "admin.venueMerge.backToVenue": "ወደ ቦታው ተመለስ",
   "admin.venueMerge.warningTitle": "ይህ ሊቀለበስ አይችልም",
   "admin.venueMerge.warning1":
     "{name} ላይ የሚካሄዱ ቀኖች በሙሉ ወደ {kept} ይዛወራሉ፤ የዝግጅት ገጾች፣ ፍለጋና አዘጋጆች የሚያሳዩት {kept} ይሆናል።",

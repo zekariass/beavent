@@ -119,6 +119,7 @@ export default async function VenuesPage({ searchParams }: PageProps<"/ops-conso
             t("admin.col.status"),
             "",
           ]}
+          stack
         >
           {venues.items.map((v) => (
             <tr key={v.id}>
@@ -132,16 +133,18 @@ export default async function VenuesPage({ searchParams }: PageProps<"/ops-conso
                   </p>
                 ) : null}
               </Cell>
-              <Cell>
-                <p>{v.landmark.en ?? v.landmark.am ?? v.addressLine}</p>
-                <p className="bv-type-caption font-normal text-fg-muted">
-                  {[v.areaName, v.city].filter(Boolean).join(" · ")}
-                </p>
+              <Cell label={t("admin.venues.col.where")}>
+                <div>
+                  <p>{v.landmark.en ?? v.landmark.am ?? v.addressLine}</p>
+                  <p className="bv-type-caption font-normal text-fg-muted">
+                    {[v.areaName, v.city].filter(Boolean).join(" · ")}
+                  </p>
+                </div>
               </Cell>
-              <Cell>{v.capacity ?? "—"}</Cell>
-              <Cell>{v.marketCode}</Cell>
-              <Cell>{v.liveEvents}</Cell>
-              <Cell>
+              <Cell label={t("admin.venues.col.capacity")}>{v.capacity ?? "—"}</Cell>
+              <Cell label={t("admin.col.market")}>{v.marketCode}</Cell>
+              <Cell label={t("admin.venues.col.live")}>{v.liveEvents}</Cell>
+              <Cell label={t("admin.col.status")}>
                 <Badge status={v.status} />
               </Cell>
               <Cell>

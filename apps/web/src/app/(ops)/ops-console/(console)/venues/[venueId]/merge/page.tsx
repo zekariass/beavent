@@ -28,7 +28,9 @@ function Dates({ usage, language, t }: { usage: VenueUsage; language: Language; 
         return (
           <li key={`${d.eventId}-${d.startsAt}`}>
             <span className="block">{d.title ?? t("admin.venue.untitled")}</span>
-            <span className="bv-type-caption block font-normal text-fg-muted">{when.line}</span>
+            <span className="bv-type-caption block font-normal text-fg-muted">
+              {when.line} · {when.other}
+            </span>
           </li>
         );
       })}
@@ -55,7 +57,7 @@ export default async function MergeVenuePage({
         href={adminPath(`/venues/${venueId}`)}
         className="inline-flex min-h-12 items-center text-primary hover:underline"
       >
-        {t("admin.venue.back")}
+        {t("admin.venueMerge.backToVenue")}
       </Link>
     </p>
   );
@@ -135,8 +137,10 @@ export default async function MergeVenuePage({
               <tr key={v.id}>
                 <Cell>{venueName(v, language)}</Cell>
                 <Cell label={t("admin.venues.col.where")}>
-                  <p>{venueWhere(v, language)}</p>
-                  <p className="bv-type-caption font-normal text-fg-muted">{venueArea(v)}</p>
+                  <div>
+                    <p>{venueWhere(v, language)}</p>
+                    <p className="bv-type-caption font-normal text-fg-muted">{venueArea(v)}</p>
+                  </div>
                 </Cell>
                 <Cell label={t("admin.venues.col.live")}>{v.liveEvents}</Cell>
                 <Cell>

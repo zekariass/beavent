@@ -1,6 +1,6 @@
 # Admin and verification console
 
-1150 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
+1151 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
 
 | key | area | english | amharic | new | flags |
 | --- | --- | --- | --- | --- | --- |
@@ -1138,7 +1138,8 @@
 | admin.venueMerge.row.events | admin | Events and dates | ዝግጅቶችና ቀኖች | new 2026-12-25 |  |
 | admin.venueMerge.row.upcoming | admin | Next dates | ቀጣይ ቀኖች | new 2026-12-25 |  |
 | admin.venueMerge.row.tickets | admin | Tickets issued | የተሰጡ ትኬቶች | new 2026-12-25 |  |
-| admin.venueMerge.eventsValue | admin | `{events}` events · `{dates}` dates (`{upcoming}` to come) | `{events}` ዝግጅቶች · `{dates}` ቀኖች (`{upcoming}` የሚመጡ) | new 2026-12-25 |  |
+| admin.venueMerge.eventsValue | admin | Events `{events}` · dates `{dates}` · to come `{upcoming}` | ዝግጅቶች `{events}` · ቀኖች `{dates}` · የሚመጡ `{upcoming}` | new 2026-12-25 |  |
+| admin.venueMerge.backToVenue | admin | Back to the venue | ወደ ቦታው ተመለስ |  |  |
 | admin.venueMerge.warningTitle | admin | This can't be undone | ይህ ሊቀለበስ አይችልም | new 2026-12-25 |  |
 | admin.venueMerge.warning1 | admin | Every date held at `{name}` moves to `{kept}`: event pages, search and organizers show `{kept}`. | `{name}` ላይ የሚካሄዱ ቀኖች በሙሉ ወደ `{kept}` ይዛወራሉ፤ የዝግጅት ገጾች፣ ፍለጋና አዘጋጆች የሚያሳዩት `{kept}` ይሆናል። | new 2026-12-25 |  |
 | admin.venueMerge.warning2 | admin | `{tickets}` tickets already issued keep the address they were sold with. Calendar links follow the date. | አስቀድመው የተሰጡ `{tickets}` ትኬቶች የተሸጡበትን አድራሻ ይይዛሉ። የቀን መቁጠሪያ ማገናኛዎች ቀኑን ይከተላሉ። | new 2026-12-25 |  |

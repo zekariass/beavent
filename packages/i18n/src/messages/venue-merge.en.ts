@@ -39,7 +39,8 @@ export const venueMergeEn = {
   "admin.venueMerge.row.events": "Events and dates",
   "admin.venueMerge.row.upcoming": "Next dates",
   "admin.venueMerge.row.tickets": "Tickets issued",
-  "admin.venueMerge.eventsValue": "{events} events · {dates} dates ({upcoming} to come)",
+  "admin.venueMerge.eventsValue": "Events {events} · dates {dates} · to come {upcoming}",
+  "admin.venueMerge.backToVenue": "Back to the venue",
   "admin.venueMerge.warningTitle": "This can't be undone",
   "admin.venueMerge.warning1":
     "Every date held at {name} moves to {kept}: event pages, search and organizers show {kept}.",
