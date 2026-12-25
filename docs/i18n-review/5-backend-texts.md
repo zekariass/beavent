@@ -81,53 +81,53 @@
 | services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:253 | backend message | String why = reason.isBlank() ? "" : (am ? " ምክንያት፦ " : " Reason: ") + reason + (am ? "።" : "."); |  ምክንያት፦  \| ። |  |  |
 | services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:260 | backend message | business + " · አዲስ ግምገማ", |  · አዲስ ግምገማ |  |  |
 | services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:261 | backend message | business + "፦ ለ" + place + " አዲስ የ" + rating + " ኮከብ ግምገማ ደርሷል። ያንብቡና ይመልሱ፦ " + link) | ፦ ለ \|  አዲስ የ \|  ኮከብ ግምገማ ደርሷል። ያንብቡና ይመልሱ፦  |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:272 | backend message | business + " · አዲስ የዝግጅት ግምገማ", |  · አዲስ የዝግጅት ግምገማ |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:273 | backend message | business + "፦ ለዝግጅቱ «" + place + "» አዲስ የ" + rating + " ኮከብ ግምገማ ደርሷል። ያንብቡና ይመልሱ፦ " | ፦ ለዝግጅቱ « \| » አዲስ የ \|  ኮከብ ግምገማ ደርሷል። ያንብቡና ይመልሱ፦  |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:283 | backend message | business + " · ግምገማ ወርዷል", |  · ግምገማ ወርዷል |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:284 | backend message | "ቢቨንት ለ" + business + " (" + place + ") የጻፉትን ግምገማ አውርዶታል። አይቆጠርም፤ መለወጥም አይቻልም።" + why) | ቢቨንት ለ \| ) የጻፉትን ግምገማ አውርዶታል። አይቆጠርም፤ መለወጥም አይቻልም። |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:292 | backend message | business + " · ግምገማ ተመልሷል", "ለ" + business + " (" + place + ") የጻፉት ግምገማ እንደገና ታይቷል።") |  · ግምገማ ተመልሷል \| ለ \| ) የጻፉት ግምገማ እንደገና ታይቷል። |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:300 | backend message | business + " · ግምገማ ወርዷል", business + "፦ ያሳወቁት የ" + place + " ግምገማ በቢቨንት ወርዷል።") |  · ግምገማ ወርዷል \| ፦ ያሳወቁት የ \|  ግምገማ በቢቨንት ወርዷል። |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:306 | backend message | business + " · ግምገማ ቀጥሏል", |  · ግምገማ ቀጥሏል |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:307 | backend message | business + "፦ ያሳወቁትን የ" + place + " ግምገማ ቢቨንት መርምሮ እንዲቆይ ወስኗል።") | ፦ ያሳወቁትን የ \|  ግምገማ ቢቨንት መርምሮ እንዲቆይ ወስኗል። |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:318 | backend message | business + " · በቢቨንት", |  · በቢቨንት |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:319 | backend message | business + "፦ አሁን በቢቨንት ላይ ተዘርዝረዋል። ሰዎች በፍለጋ ሊያገኟችሁ ይችላሉ።") | ፦ አሁን በቢቨንት ላይ ተዘርዝረዋል። ሰዎች በፍለጋ ሊያገኟችሁ ይችላሉ። |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:326 | backend message | business + " · ከቢቨንት ወርዷል", "ቢቨንት " + business + "ን ከገበያ ቦታው አውርዶታል።" + why) |  · ከቢቨንት ወርዷል \| ቢቨንት  \| ን ከገበያ ቦታው አውርዶታል። |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:333 | backend message | business + " · ጥያቄ ተመልሷል", |  · ጥያቄ ተመልሷል |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:334 | backend message | "ቢቨንት " + business + " ለመዘርዘር ያቀረቡትን ጥያቄ መልሶታል።" + why) | ቢቨንት  \|  ለመዘርዘር ያቀረቡትን ጥያቄ መልሶታል። |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:351 | backend message | String when = date(from, lang) + "፣ " + time(from.toLocalTime(), lang); | ፣  |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:354 | backend message | business + " · የክፍያ መቀበያ መለያ", |  · የክፍያ መቀበያ መለያ |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:355 | backend message | business + "፦ የክፍያ መቀበያ መለያው ወደ " + account + " ተቀይሯል። ክፍያ ወደዚህ መለያ መላክ የሚጀምረው ከ" + when | ፦ የክፍያ መቀበያ መለያው ወደ  \|  ተቀይሯል። ክፍያ ወደዚህ መለያ መላክ የሚጀምረው ከ |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:356 | backend message | + " በኋላ ነው። ይህን ያደረጉት እርስዎ ካልሆኑ ወዲያውኑ ያሳውቁን።") |  በኋላ ነው። ይህን ያደረጉት እርስዎ ካልሆኑ ወዲያውኑ ያሳውቁን። |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:375 | backend message | valid = am ? " እስከ " + date(z, lang) + " ድረስ ያገለግላል።" : " Valid until " + date(z, lang) + "."; |  እስከ  \|  ድረስ ያገለግላል። |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:382 | backend message | business + " · የስጦታ ካርድ", |  · የስጦታ ካርድ |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:384 | backend message | ? "የ" + business + " የስጦታ ካርድ ተሰጥቶዎታል፦ " | የ \|  የስጦታ ካርድ ተሰጥቶዎታል፦  |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:385 | backend message | : sender + " የ" + business + " የስጦታ ካርድ ልኮልዎታል፦ ") |  የ \|  የስጦታ ካርድ ልኮልዎታል፦  |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:386 | backend message | + amount + "። ኮድ፦ " + code + "።" + quote + valid | ። ኮድ፦  \| ። |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:387 | backend message | + " ቀጠሮ ሲይዙ በክፍያ ላይ ይጠቀሙት፦ " + url) |  ቀጠሮ ሲይዙ በክፍያ ላይ ይጠቀሙት፦  |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:409 | backend message | String when = date(start, lang) + (am ? "፣ " : ", ") + staffTime(start.toLocalTime(), lang); | ፣  |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:417 | backend message | business + " · ተሰርዟል", |  · ተሰርዟል |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:418 | backend message | business + "፦ «" + title + "» (" + when + ") ተሰርዟል። ትኬቶችዎ (ትዕዛዝ " + order | ፦ « \| ) ተሰርዟል። ትኬቶችዎ (ትዕዛዝ  |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:419 | backend message | + ") ከዚህ በኋላ አያገለግሉም።" + (paid ? " " + amount + " ወደ እርስዎ ይመለሳል።" : "")) | ) ከዚህ በኋላ አያገለግሉም። \|  ወደ እርስዎ ይመለሳል። |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:428 | backend message | String was = date(before, lang) + (am ? "፣ " : ", ") + time(before.toLocalTime(), lang); | ፣  |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:437 | backend message | business + " · ተዛውሯል", |  · ተዛውሯል |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:438 | backend message | business + "፦ «" + title + "» ከ" + was + " ወደ " + when + " ተዛውሯል። ትኬቶችዎ (ትዕዛዝ " + order | ፦ « \| » ከ \|  ወደ  \|  ተዛውሯል። ትኬቶችዎ (ትዕዛዝ  |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:439 | backend message | + ") አሁንም ያገለግላሉ።" | ) አሁንም ያገለግላሉ። |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:440 | backend message | + (until == null ? "" : " መገኘት ካልቻሉ እስከ " + until + " ድረስ ገንዘብዎን መመለስ ይችላሉ።") |  መገኘት ካልቻሉ እስከ  \|  ድረስ ገንዘብዎን መመለስ ይችላሉ። |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:464 | backend message | String when = date(start, lang) + (am ? "፣ " : ", ") + staffTime(start.toLocalTime(), lang); | ፣  |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:471 | backend message | ? "አስተማሪው " + instructor + "፣ ክፍሉ " + room + " ነው" | አስተማሪው  \| ፣ ክፍሉ  \|  ነው |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:474 | backend message | change = am ? "አስተማሪው " + instructor + " ነው" : "is taught by " + instructor; | አስተማሪው  \|  ነው |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:476 | backend message | change = am ? "ክፍሉ " + room + " ነው" : "is in " + room; | ክፍሉ  \|  ነው |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:480 | backend message | business + " · የክፍል ለውጥ", |  · የክፍል ለውጥ |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:481 | backend message | business + "፦ «" + title + "» (" + when + ") " + change + "። ትኬትዎ አሁንም ያገለግላል። " + link) | ፦ « \| ። ትኬትዎ አሁንም ያገለግላል።  |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:496 | backend message | business + " · ደረሰኝ " + number, |  · ደረሰኝ  |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:497 | backend message | business + "፦ ደረሰኝ " + number + "፣ " + amount + "። ለማየት ወይም ለማተም፦ " + link) | ፦ ደረሰኝ  \| ፣  \| ። ለማየት ወይም ለማተም፦  |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:512 | backend message | ? new Message(business + " · ክፍያ ተልኳል", business + "፦ " + amount + " ወደ " + account + " ተልኳል።") |  · ክፍያ ተልኳል \| ፦  \|  ወደ  \|  ተልኳል። |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:516 | backend message | String why = note.isBlank() ? "" : (am ? " ምክንያት፦ " : " Reason: ") + note + (am ? "።" : "."); |  ምክንያት፦  \| ። |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:519 | backend message | business + " · ክፍያ አልተላከም", |  · ክፍያ አልተላከም |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:520 | backend message | business + "፦ ወደ " + account + " የተዘጋጀው የ" + amount | ፦ ወደ  \|  የተዘጋጀው የ |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:521 | backend message | + " ክፍያ አልተላከም። ገንዘቡ በሒሳብዎ ውስጥ ነው፤ እንደገና ይሞከራል።" + why) |  ክፍያ አልተላከም። ገንዘቡ በሒሳብዎ ውስጥ ነው፤ እንደገና ይሞከራል። |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:533 | backend message | return (am ? "ብር " : "Br ") + number; | ብር  |  |  |
-| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:537 | backend message | return place.isBlank() ? "" : " " + place + (am ? "።" : "."); | ። |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:273 | backend message | business + " · አዲስ የዝግጅት ግምገማ", |  · አዲስ የዝግጅት ግምገማ |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:274 | backend message | business + "፦ ለዝግጅቱ «" + place + "» አዲስ የ" + rating + " ኮከብ ግምገማ ደርሷል። ያንብቡና ይመልሱ፦ " | ፦ ለዝግጅቱ « \| » አዲስ የ \|  ኮከብ ግምገማ ደርሷል። ያንብቡና ይመልሱ፦  |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:284 | backend message | business + " · ግምገማ ወርዷል", |  · ግምገማ ወርዷል |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:285 | backend message | "ቢቨንት ለ" + business + " (" + place + ") የጻፉትን ግምገማ አውርዶታል። አይቆጠርም፤ መለወጥም አይቻልም።" + why) | ቢቨንት ለ \| ) የጻፉትን ግምገማ አውርዶታል። አይቆጠርም፤ መለወጥም አይቻልም። |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:293 | backend message | business + " · ግምገማ ተመልሷል", "ለ" + business + " (" + place + ") የጻፉት ግምገማ እንደገና ታይቷል።") |  · ግምገማ ተመልሷል \| ለ \| ) የጻፉት ግምገማ እንደገና ታይቷል። |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:301 | backend message | business + " · ግምገማ ወርዷል", business + "፦ ያሳወቁት የ" + place + " ግምገማ በቢቨንት ወርዷል።") |  · ግምገማ ወርዷል \| ፦ ያሳወቁት የ \|  ግምገማ በቢቨንት ወርዷል። |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:307 | backend message | business + " · ግምገማ ቀጥሏል", |  · ግምገማ ቀጥሏል |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:308 | backend message | business + "፦ ያሳወቁትን የ" + place + " ግምገማ ቢቨንት መርምሮ እንዲቆይ ወስኗል።") | ፦ ያሳወቁትን የ \|  ግምገማ ቢቨንት መርምሮ እንዲቆይ ወስኗል። |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:319 | backend message | business + " · በቢቨንት", |  · በቢቨንት |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:320 | backend message | business + "፦ አሁን በቢቨንት ላይ ተዘርዝረዋል። ሰዎች በፍለጋ ሊያገኟችሁ ይችላሉ።") | ፦ አሁን በቢቨንት ላይ ተዘርዝረዋል። ሰዎች በፍለጋ ሊያገኟችሁ ይችላሉ። |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:327 | backend message | business + " · ከቢቨንት ወርዷል", "ቢቨንት " + business + "ን ከገበያ ቦታው አውርዶታል።" + why) |  · ከቢቨንት ወርዷል \| ቢቨንት  \| ን ከገበያ ቦታው አውርዶታል። |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:334 | backend message | business + " · ጥያቄ ተመልሷል", |  · ጥያቄ ተመልሷል |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:335 | backend message | "ቢቨንት " + business + " ለመዘርዘር ያቀረቡትን ጥያቄ መልሶታል።" + why) | ቢቨንት  \|  ለመዘርዘር ያቀረቡትን ጥያቄ መልሶታል። |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:352 | backend message | String when = date(from, lang) + "፣ " + time(from.toLocalTime(), lang); | ፣  |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:355 | backend message | business + " · የክፍያ መቀበያ መለያ", |  · የክፍያ መቀበያ መለያ |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:356 | backend message | business + "፦ የክፍያ መቀበያ መለያው ወደ " + account + " ተቀይሯል። ክፍያ ወደዚህ መለያ መላክ የሚጀምረው ከ" + when | ፦ የክፍያ መቀበያ መለያው ወደ  \|  ተቀይሯል። ክፍያ ወደዚህ መለያ መላክ የሚጀምረው ከ |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:357 | backend message | + " በኋላ ነው። ይህን ያደረጉት እርስዎ ካልሆኑ ወዲያውኑ ያሳውቁን።") |  በኋላ ነው። ይህን ያደረጉት እርስዎ ካልሆኑ ወዲያውኑ ያሳውቁን። |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:376 | backend message | valid = am ? " እስከ " + date(z, lang) + " ድረስ ያገለግላል።" : " Valid until " + date(z, lang) + "."; |  እስከ  \|  ድረስ ያገለግላል። |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:383 | backend message | business + " · የስጦታ ካርድ", |  · የስጦታ ካርድ |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:385 | backend message | ? "የ" + business + " የስጦታ ካርድ ተሰጥቶዎታል፦ " | የ \|  የስጦታ ካርድ ተሰጥቶዎታል፦  |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:386 | backend message | : sender + " የ" + business + " የስጦታ ካርድ ልኮልዎታል፦ ") |  የ \|  የስጦታ ካርድ ልኮልዎታል፦  |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:387 | backend message | + amount + "። ኮድ፦ " + code + "።" + quote + valid | ። ኮድ፦  \| ። |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:388 | backend message | + " ቀጠሮ ሲይዙ በክፍያ ላይ ይጠቀሙት፦ " + url) |  ቀጠሮ ሲይዙ በክፍያ ላይ ይጠቀሙት፦  |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:410 | backend message | String when = date(start, lang) + (am ? "፣ " : ", ") + staffTime(start.toLocalTime(), lang); | ፣  |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:418 | backend message | business + " · ተሰርዟል", |  · ተሰርዟል |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:419 | backend message | business + "፦ «" + title + "» (" + when + ") ተሰርዟል። ትኬቶችዎ (ትዕዛዝ " + order | ፦ « \| ) ተሰርዟል። ትኬቶችዎ (ትዕዛዝ  |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:420 | backend message | + ") ከዚህ በኋላ አያገለግሉም።" + (paid ? " " + amount + " ወደ እርስዎ ይመለሳል።" : "")) | ) ከዚህ በኋላ አያገለግሉም። \|  ወደ እርስዎ ይመለሳል። |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:429 | backend message | String was = date(before, lang) + (am ? "፣ " : ", ") + time(before.toLocalTime(), lang); | ፣  |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:438 | backend message | business + " · ተዛውሯል", |  · ተዛውሯል |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:439 | backend message | business + "፦ «" + title + "» ከ" + was + " ወደ " + when + " ተዛውሯል። ትኬቶችዎ (ትዕዛዝ " + order | ፦ « \| » ከ \|  ወደ  \|  ተዛውሯል። ትኬቶችዎ (ትዕዛዝ  |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:440 | backend message | + ") አሁንም ያገለግላሉ።" | ) አሁንም ያገለግላሉ። |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:441 | backend message | + (until == null ? "" : " መገኘት ካልቻሉ እስከ " + until + " ድረስ ገንዘብዎን መመለስ ይችላሉ።") |  መገኘት ካልቻሉ እስከ  \|  ድረስ ገንዘብዎን መመለስ ይችላሉ። |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:465 | backend message | String when = date(start, lang) + (am ? "፣ " : ", ") + staffTime(start.toLocalTime(), lang); | ፣  |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:472 | backend message | ? "አስተማሪው " + instructor + "፣ ክፍሉ " + room + " ነው" | አስተማሪው  \| ፣ ክፍሉ  \|  ነው |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:475 | backend message | change = am ? "አስተማሪው " + instructor + " ነው" : "is taught by " + instructor; | አስተማሪው  \|  ነው |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:477 | backend message | change = am ? "ክፍሉ " + room + " ነው" : "is in " + room; | ክፍሉ  \|  ነው |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:481 | backend message | business + " · የክፍል ለውጥ", |  · የክፍል ለውጥ |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:482 | backend message | business + "፦ «" + title + "» (" + when + ") " + change + "። ትኬትዎ አሁንም ያገለግላል። " + link) | ፦ « \| ። ትኬትዎ አሁንም ያገለግላል።  |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:497 | backend message | business + " · ደረሰኝ " + number, |  · ደረሰኝ  |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:498 | backend message | business + "፦ ደረሰኝ " + number + "፣ " + amount + "። ለማየት ወይም ለማተም፦ " + link) | ፦ ደረሰኝ  \| ፣  \| ። ለማየት ወይም ለማተም፦  |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:513 | backend message | ? new Message(business + " · ክፍያ ተልኳል", business + "፦ " + amount + " ወደ " + account + " ተልኳል።") |  · ክፍያ ተልኳል \| ፦  \|  ወደ  \|  ተልኳል። |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:517 | backend message | String why = note.isBlank() ? "" : (am ? " ምክንያት፦ " : " Reason: ") + note + (am ? "።" : "."); |  ምክንያት፦  \| ። |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:520 | backend message | business + " · ክፍያ አልተላከም", |  · ክፍያ አልተላከም |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:521 | backend message | business + "፦ ወደ " + account + " የተዘጋጀው የ" + amount | ፦ ወደ  \|  የተዘጋጀው የ |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:522 | backend message | + " ክፍያ አልተላከም። ገንዘቡ በሒሳብዎ ውስጥ ነው፤ እንደገና ይሞከራል።" + why) |  ክፍያ አልተላከም። ገንዘቡ በሒሳብዎ ውስጥ ነው፤ እንደገና ይሞከራል። |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:534 | backend message | return (am ? "ብር " : "Br ") + number; | ብር  |  |  |
+| services/backend/src/main/java/com/beavent/backend/comms/internal/Texts.java:538 | backend message | return place.isBlank() ? "" : " " + place + (am ? "።" : "."); | ። |  |  |
 | services/backend/src/main/java/com/beavent/backend/comms/internal/TicketTexts.java:31 | backend message | return Texts.date(at, lang) + (lang.equals("am") ? "፣ " : ", ") + Texts.time(at.toLocalTime(), lang); | ፣  |  |  |
 | services/backend/src/main/java/com/beavent/backend/comms/internal/TicketTexts.java:64 | backend message | if (more > 0) serials += am ? " እና ሌሎች " + more : " and " + more + " more"; |  እና ሌሎች  |  |  |
 | services/backend/src/main/java/com/beavent/backend/comms/internal/TicketTexts.java:68 | backend message | business + " · ትኬቶችዎ", |  · ትኬቶችዎ |  |  |
