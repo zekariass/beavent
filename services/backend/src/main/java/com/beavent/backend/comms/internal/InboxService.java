@@ -133,7 +133,9 @@ class InboxService implements Inbox {
             return entry == null ? null : new Target("WAITLIST", entry, null);
         }
         if (code.startsWith("BOOKING_")) {
-            return appointment == null ? null : new Target("BUSINESS_APPOINTMENT", appointment, org);
+            return appointment == null
+                    ? null
+                    : new Target("BUSINESS_APPOINTMENT", appointment, org, PushPolicy.localDate(data));
         }
         if (code.equals(Notifier.REVIEW_REQUEST)
                 || code.equals(Notifier.REVIEW_REMOVED)
@@ -153,7 +155,10 @@ class InboxService implements Inbox {
                     || code.equals(VendorTexts.LEAD_WON)
                     || code.equals(VendorTexts.LEAD_LOST)
                     || code.equals(VendorTexts.LEAD_WITHDRAWN)
-                    || code.equals(VendorTexts.CANCELLED_BY_CUSTOMER);
+                    || code.equals(VendorTexts.CANCELLED_BY_CUSTOMER)
+                    || code.equals(VendorTexts.LEAD_CANCELLED_BY_BEAVENT)
+                    || code.equals(VendorTexts.LISTING_SUSPENDED)
+                    || code.equals(VendorTexts.LISTING_RESTORED);
             if (toVendor) return lead == null || org == null ? null : new Target("BUSINESS_VENDOR_LEAD", lead, org);
             if (booking != null) return new Target("VENDOR_BOOKING", booking, null);
             return request == null ? null : new Target("VENDOR_REQUEST", request, null);

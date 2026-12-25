@@ -1,3 +1,4 @@
+import { problemMessage } from "@beavent/i18n";
 import type { Schemas } from "@beavent/api-client";
 import type { MessageKey } from "@beavent/i18n";
 import {
@@ -23,7 +24,6 @@ import { View } from "react-native";
 
 import { useEvent } from "@/access/use-event";
 import { whoTail } from "@/door/entered";
-import { problemText } from "@/lib/money";
 import { whenOf } from "@/lib/when";
 
 type Conflict = Schemas["DoorConflict"];
@@ -185,7 +185,7 @@ function DecideSheet({
   onClose: () => void;
   onDecided: () => void;
 }) {
-  const { api, t, display } = useApp();
+  const { api, t, display, language } = useApp();
   const [decision, setDecision] = useState<Decision | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -210,7 +210,7 @@ function DecideSheet({
       setError(
         response.status === 409
           ? t("door.conflicts.sheet.decidedOther")
-          : problemText(problem, t("door.conflicts.sheet.error")),
+          : problemMessage(problem, t, { language, fallback: t("door.conflicts.sheet.error") }),
       );
     } catch {
       setError(t("error.offline"));

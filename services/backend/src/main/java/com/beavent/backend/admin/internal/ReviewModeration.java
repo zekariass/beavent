@@ -33,8 +33,13 @@ public class ReviewModeration {
         this.reviews = reviews;
     }
 
-    /** Reported reviews by default (oldest report first); {@code HIDDEN} lists the ones taken down. */
-    public AdminBodies.Page<Reviews.ForStaff> queue(StaffAccess staff, String status, String cursor, int limit) {
+    /**
+     * Reported reviews by default (oldest first); {@code HIDDEN} lists the ones taken down, {@code ALL} every published
+     * or hidden review (newest first). {@code subject} keeps reviews of places, events or event vendors; {@code orgId}
+     * one business.
+     */
+    public AdminBodies.Page<Reviews.ForStaff> queue(
+            StaffAccess staff, String status, String subject, UUID orgId, String cursor, int limit) {
         staff.require(PERMISSION);
         String wanted = status == null ? "REPORTED" : status;
         Condition condition = staff.marketFilter(PERMISSION, MARKET);
@@ -43,15 +48,32 @@ public class ReviewModeration {
                 condition = condition.and("EXISTS (SELECT 1 FROM trust.content_reports cr"
                         + " WHERE cr.review_id = r.id AND cr.status IN ('OPEN','IN_REVIEW'))");
             case "HIDDEN" -> condition = condition.and(DSL.field("r.status").eq("HIDDEN"));
+            case "ALL" -> condition = condition.and(DSL.field("r.status").in("PUBLISHED", "HIDDEN"));
             default -> throw new ApiException(ProblemCode.VALIDATION_FAILED, "Unknown status: " + status);
         }
-        if (cursor != null) {
-            condition = condition.and(DSL.field("r.id", UUID.class).gt(Directory.cursorId(cursor)));
+        if (subject != null) {
+            condition = condition.and(
+                    switch (subject) {
+                        case "VENDOR" -> DSL.condition("r.vendor_booking_id IS NOT NULL");
+                        case "EVENT" -> DSL.condition("r.event_id IS NOT NULL");
+                        case "PLACE" -> DSL.condition("r.vendor_booking_id IS NULL AND r.event_id IS NULL");
+                        default -> throw new ApiException(ProblemCode.VALIDATION_FAILED, "Unknown subject: " + subject);
+                    });
         }
-        List<UUID> ids = system.select(DSL.field("r.id", UUID.class))
+        if (orgId != null) {
+            condition = condition.and(DSL.field("r.org_id", UUID.class).eq(orgId));
+        }
+        // The queues are worked oldest first; the full list is read newest first.
+        boolean newestFirst = wanted.equals("ALL");
+        Field<UUID> id = DSL.field("r.id", UUID.class);
+        if (cursor != null) {
+            UUID after = Directory.cursorId(cursor);
+            condition = condition.and(newestFirst ? id.lt(after) : id.gt(after));
+        }
+        List<UUID> ids = system.select(id)
                 .from("discovery.reviews r JOIN tenant.organizations o ON o.id = r.org_id")
                 .where(condition)
-                .orderBy(DSL.field("r.id"))
+                .orderBy(newestFirst ? id.desc() : id.asc())
                 .limit(limit + 1)
                 .fetch(0, UUID.class);
         List<Reviews.ForStaff> rows = reviews.forStaff(ids);

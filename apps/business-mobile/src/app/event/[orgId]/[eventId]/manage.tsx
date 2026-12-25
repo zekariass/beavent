@@ -1,3 +1,4 @@
+import { problemMessage } from "@beavent/i18n";
 import type { Schemas } from "@beavent/api-client";
 import type { MessageKey } from "@beavent/i18n";
 import {
@@ -25,7 +26,6 @@ import { useGuarded, type Attempt } from "@/components/guarded";
 import { Line } from "@/components/line";
 import { useNow } from "@/door/use-now";
 import { useLoaded } from "@/hooks/use-loaded";
-import { problemText } from "@/lib/money";
 import { DEFAULT_ZONE, whenOf } from "@/lib/when";
 import { cancelNumbers, datesToCome, parsePostpone, type PostponeFields } from "@/logic/ops";
 
@@ -240,7 +240,7 @@ function PauseResume({
   onDone: (message: string) => void;
   onStart: () => void;
 }) {
-  const { api, t } = useApp();
+  const { api, t, language } = useApp();
   const [reason, setReason] = useState("");
   const guarded = useGuarded(
     async (): Promise<Attempt> => {
@@ -252,7 +252,10 @@ function PauseResume({
             body: reason.trim() ? { reason: reason.trim() } : {},
           });
       if (response.ok) return { ok: true };
-      return { ok: false, error: problemText(error, t("events.ops.error")) };
+      return {
+        ok: false,
+        error: problemMessage(error, t, { language, fallback: t("events.ops.error") }),
+      };
     },
     () => onDone(t(paused ? "events.ops.resume.done" : "events.ops.pause.done")),
     t("events.ops.stepUp.why"),
@@ -313,7 +316,7 @@ function Postpone({
   onDone: (message: string) => void;
   onStart: () => void;
 }) {
-  const { api, t, display } = useApp();
+  const { api, t, display, language } = useApp();
   const now = useNow();
   const [date, setDate] = useState<string | undefined>(dates[0]?.id);
   const [form, setForm] = useState<PostponeFields>(EMPTY_POSTPONE);
@@ -332,7 +335,10 @@ function Postpone({
       });
       if (response.ok) return { ok: true };
       if (stepUpRequired(error)) return { ok: false, stepUp: true };
-      return { ok: false, error: problemText(error, t("events.ops.error")) };
+      return {
+        ok: false,
+        error: problemMessage(error, t, { language, fallback: t("events.ops.error") }),
+      };
     },
     () => {
       setAsking(false);
@@ -499,7 +505,10 @@ function Cancel({
       });
       if (response.ok) return { ok: true };
       if (stepUpRequired(error)) return { ok: false, stepUp: true };
-      return { ok: false, error: problemText(error, t("events.ops.error")) };
+      return {
+        ok: false,
+        error: problemMessage(error, t, { language, fallback: t("events.ops.error") }),
+      };
     },
     () => {
       setAsking(false);

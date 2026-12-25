@@ -1,3 +1,4 @@
+import { problemMessage } from "@beavent/i18n";
 import type { Schemas } from "@beavent/api-client";
 import type { MessageKey } from "@beavent/i18n";
 import { Banner, Button, Chip, Divider, Section, Text, TextField, useApp } from "@beavent/native";
@@ -6,7 +7,7 @@ import { price } from "@beavent/venue";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { parseBirr, problemText } from "@/lib/money";
+import { minorOrZero } from "@/lib/money";
 
 import { Line } from "./line";
 
@@ -147,7 +148,7 @@ export function DrawerView({
 }
 
 function useSubmit(onSaved: () => void | Promise<void>) {
-  const { t } = useApp();
+  const { t, language } = useApp();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return {
@@ -170,7 +171,7 @@ function useSubmit(onSaved: () => void | Promise<void>) {
             ? t("error.offline")
             : r.status === 422 && tooMuch
               ? tooMuch
-              : problemText(r.problem, t("counter.checkout.error")),
+              : problemMessage(r.problem, t, { language, fallback: t("counter.checkout.error") }),
         );
       return r.ok;
     },
@@ -203,7 +204,7 @@ function OpenForm({
         block
         loading={submit.busy}
         label={t("cash.open")}
-        onPress={() => submit.run(() => actions.open(parseBirr(float)))}
+        onPress={() => submit.run(() => actions.open(minorOrZero(float)))}
       />
     </Section>
   );
@@ -245,11 +246,11 @@ function MoveForm({
         block
         variant="secondary"
         loading={submit.busy}
-        disabled={parseBirr(amount) === 0}
+        disabled={minorOrZero(amount) === 0}
         label={t("cash.move.save")}
         onPress={async () => {
           const ok = await submit.run(
-            () => actions.move(kind, parseBirr(amount), note.trim() || undefined),
+            () => actions.move(kind, minorOrZero(amount), note.trim() || undefined),
             t("cash.move.tooMuch"),
           );
           if (ok) {
@@ -276,7 +277,7 @@ function CloseForm({
   const [counted, setCounted] = useState("");
   const submit = useSubmit(onSaved);
   const typed = counted.trim() !== "";
-  const difference = parseBirr(counted) - session.expectedMinor;
+  const difference = minorOrZero(counted) - session.expectedMinor;
   return (
     <Section title={t("cash.close.title")}>
       <TextField
@@ -298,7 +299,7 @@ function CloseForm({
         loading={submit.busy}
         disabled={!typed}
         label={t("cash.close")}
-        onPress={() => submit.run(() => actions.close(parseBirr(counted)))}
+        onPress={() => submit.run(() => actions.close(minorOrZero(counted)))}
       />
     </Section>
   );

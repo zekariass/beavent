@@ -1,3 +1,4 @@
+import { problemMessage } from "@beavent/i18n";
 import type { Schemas } from "@beavent/api-client";
 import {
   ActionBar,
@@ -24,8 +25,8 @@ import { View } from "react-native";
 import { useVendorFormat } from "@/components/vendors/format";
 import { allowed, Blocked, RemoteGate } from "@/components/vendors/states";
 import { useRemote, useVendorWorkspace } from "@/hooks/use-vendor";
-import { birrText, problemText } from "@/lib/money";
-import { canQuote, quoteBody, VALID_DAYS, type QuoteDraft } from "@/logic/vendors";
+import { birrText } from "@/lib/money";
+import { birrToMinor, canQuote, quoteBody, VALID_DAYS, type QuoteDraft } from "@/logic/vendors";
 
 type Lead = Schemas["Lead"];
 type Pkg = Schemas["VendorPackage"];
@@ -122,7 +123,7 @@ function Form({
   packages: Pkg[];
   defaultDeposit: number | null;
 }) {
-  const { t, api } = useApp();
+  const { t, api, language } = useApp();
   const router = useRouter();
   const toast = useToast();
   const f = useVendorFormat();
@@ -160,7 +161,10 @@ function Form({
               ? { key: bodyKey, data }
               : {
                   key: bodyKey,
-                  message: problemText(problem, t("vendorConsole.quote.previewError")),
+                  message: problemMessage(problem, t, {
+                    language,
+                    fallback: t("vendorConsole.quote.previewError"),
+                  }),
                 },
           );
         } catch {
@@ -187,7 +191,7 @@ function Form({
 
   const set = (patch: Partial<QuoteDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const package_ = packages.find((p) => p.id === draft.packageId);
-  const typed = Math.round(Number(draft.price.replace(/,/g, "")) * 100) || 0;
+  const typed = birrToMinor(draft.price);
   const discount = package_ && typed > 0 && typed < package_.price.amountMinor ? package_ : null;
   const day = f.shortDay(lead.eventOn);
   const ready = preview.state === "ready";
@@ -207,7 +211,10 @@ function Form({
       if (data) {
         toast.show(t("vendorConsole.quote.sent"));
         router.dismissTo("/vendors/requests");
-      } else setError(problemText(problem, t("vendorConsole.quote.sendError")));
+      } else
+        setError(
+          problemMessage(problem, t, { language, fallback: t("vendorConsole.quote.sendError") }),
+        );
     } catch {
       setError(t("error.offline"));
     }

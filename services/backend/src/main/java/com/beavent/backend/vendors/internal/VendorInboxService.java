@@ -312,6 +312,15 @@ public class VendorInboxService {
                     || !List.of("OPEN", "ACCEPTING").contains(r.getStatus())) {
                 throw new ApiException(ProblemCode.CONFLICT, "This request is no longer open.");
             }
+            // Shared hold on the profile: a quote and a suspension by staff happen one after the other.
+            boolean suspended = system.resultQuery(
+                            "SELECT suspended_at IS NOT NULL FROM vendors.profiles WHERE org_id = ? FOR SHARE", orgId)
+                    .fetchOne(0, Boolean.class);
+            if (suspended) {
+                throw new ApiException(
+                        ProblemCode.CONFLICT,
+                        "Beavent has suspended your listing; you can send quotes again once it is lifted.");
+            }
             if (system.fetchExists(BOOKINGS, BOOKINGS.LEAD_ID.eq(leadId), BOOKINGS.STATUS.eq("HELD"))) {
                 throw new ApiException(
                         ProblemCode.CONFLICT,

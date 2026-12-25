@@ -1,3 +1,4 @@
+import { problemMessage } from "@beavent/i18n";
 import type { Schemas } from "@beavent/api-client";
 import { Banner, Button, Chip, Divider, EmptyState, Screen, Text, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
@@ -10,7 +11,6 @@ import { LeadRow } from "@/components/vendors/lead-row";
 import { allowed, Blocked, RemoteGate } from "@/components/vendors/states";
 import { useRemote, useVendorWorkspace } from "@/hooks/use-vendor";
 import { LEAD_TABS, leadTabCount, type LeadTab } from "@/logic/vendors";
-import { problemText } from "@/lib/money";
 
 type LeadPage = Schemas["LeadPage"];
 
@@ -62,7 +62,7 @@ export default function RequestsScreen() {
 }
 
 function Inbox({ orgId, tab }: { orgId: string; tab: LeadTab }) {
-  const { t, api } = useApp();
+  const { t, api, language } = useApp();
   const [remote, reload] = useRemote<LeadPage>(
     useCallback(
       () =>
@@ -132,7 +132,10 @@ function Inbox({ orgId, tab }: { orgId: string; tab: LeadTab }) {
                         items: [...(extra?.items ?? []), ...data.items],
                         cursor: data.page.nextCursor ?? null,
                       });
-                    else setError(problemText(problem, t("error.generic")));
+                    else
+                      setError(
+                        problemMessage(problem, t, { language, fallback: t("error.generic") }),
+                      );
                   } catch {
                     setError(t("error.offline"));
                   }

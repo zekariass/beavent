@@ -29,13 +29,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class VendorDirectoryService {
 
-    /** A vendor customers can find and ask: listed, active, capability on, profile active. */
-    static final String VISIBLE = """
-            p.status = 'ACTIVE' AND o.status IN ('ACTIVE','ONBOARDING') AND o.marketplace_status = 'LISTED'
-            AND l.status = 'ACTIVE'
-            AND EXISTS (SELECT 1 FROM tenant.organization_capabilities c
-                         WHERE c.org_id = o.id AND c.capability = 'VENDOR' AND c.status = 'ENABLED')
-            """;
+    /** A vendor customers can find and ask: listed, active, capability on, profile active, not suspended by staff. */
+    static final String VISIBLE = com.beavent.backend.vendors.VendorOversight.VISIBLE_SQL;
 
     private static final String BASE = """
             SELECT o.id, o.slug::text AS slug, o.display_name, o.description_i18n, o.logo_file_id, o.cover_file_id,

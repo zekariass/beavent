@@ -1,3 +1,4 @@
+import { problemMessage } from "@beavent/i18n";
 import type { Schemas } from "@beavent/api-client";
 import {
   Banner,
@@ -23,7 +24,6 @@ import { DAY_FILL, MonthGrid } from "@/components/vendors/month-grid";
 import { allowed, Blocked, RemoteGate } from "@/components/vendors/states";
 import { useRemote, useVendorWorkspace } from "@/hooks/use-vendor";
 import { DEFAULT_ZONE } from "@/lib/when";
-import { problemText } from "@/lib/money";
 import {
   monthGrid,
   monthOf,
@@ -137,7 +137,7 @@ function Month({
   onChanged: () => void;
   onCapacity: (eventsPerDay: number) => void;
 }) {
-  const { t, api } = useApp();
+  const { t, api, language } = useApp();
   const router = useRouter();
   const toast = useToast();
   const f = useVendorFormat();
@@ -181,7 +181,13 @@ function Month({
           ),
         );
         onChanged();
-      } else setError(problemText(call.error, t("vendorConsole.availability.error")));
+      } else
+        setError(
+          problemMessage(call.error, t, {
+            language,
+            fallback: t("vendorConsole.availability.error"),
+          }),
+        );
     } catch {
       setError(t("error.offline"));
     }
@@ -217,7 +223,13 @@ function Month({
         if (saved) {
           onCapacity(saved.eventsPerDay ?? perDay);
           toast.show(t("vendorConsole.availability.capacitySaved"));
-        } else setCapacityError(problemText(problem, t("vendorConsole.availability.error")));
+        } else
+          setCapacityError(
+            problemMessage(problem, t, {
+              language,
+              fallback: t("vendorConsole.availability.error"),
+            }),
+          );
       }
     } catch {
       setCapacityError(t("error.offline"));

@@ -153,6 +153,22 @@ export function canAtEvent(
   );
 }
 
+/** The business's clients (list, search, add): `customers.view` in a business that takes appointments. */
+export function canSeeClients(access: AccessView): boolean {
+  return anyOrg(
+    access,
+    (m) => m.capabilities.includes("APPOINTMENTS") && orgCan(m, "customers.view"),
+  );
+}
+
+/** The waitlist of the business's places: everyone's calendar (`calendar.view_all`) in a business that takes appointments. */
+export function canSeeWaitlist(access: AccessView): boolean {
+  return anyOrg(
+    access,
+    (m) => m.capabilities.includes("APPOINTMENTS") && orgCan(m, "calendar.view_all"),
+  );
+}
+
 /** What the organizer of the business may do with its events (organization-level rights only). */
 export function organizerRights(member: MembershipView | undefined) {
   const can = (permission: string) => !!member && orgCan(member, permission);

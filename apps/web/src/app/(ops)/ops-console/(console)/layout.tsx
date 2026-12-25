@@ -29,6 +29,13 @@ const sections: {
     child: true,
   },
   { href: "/reviews", label: "admin.nav.reviews" },
+  { href: "/vendors", label: "admin.nav.vendors", any: ["admin.orgs.view"] },
+  {
+    href: "/vendor-bookings",
+    label: "admin.nav.vendorBookings",
+    any: ["admin.payments.view"],
+    child: true,
+  },
   { href: "/venues", label: "admin.nav.venues" },
   { href: "/payout-accounts", label: "admin.nav.payoutAccounts" },
   { href: "/payouts", label: "admin.nav.payouts" },

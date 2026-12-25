@@ -1,3 +1,4 @@
+import { problemMessage } from "@beavent/i18n";
 import type { Schemas } from "@beavent/api-client";
 import {
   Banner,
@@ -26,7 +27,7 @@ import { PaymentSection, usePayment } from "@/components/counter/payment";
 import { ProductPicker, sellables, type Sellable } from "@/components/counter/product-picker";
 import { useLoaded } from "@/hooks/use-loaded";
 import { useWorkspace } from "@/hooks/use-workspace";
-import { parseBirr, problemText } from "@/lib/money";
+import { minorOrZero } from "@/lib/money";
 
 const PRESETS = [5, 10, 15] as const;
 
@@ -141,14 +142,14 @@ function CheckoutForm({
   );
   const discountMinor = useMemo(() => {
     if (!discountOn || !bill.canDiscount) return 0;
-    const v = discountKind === "PERCENT" ? Number(discountValue) : parseBirr(discountValue);
+    const v = discountKind === "PERCENT" ? Number(discountValue) : minorOrZero(discountValue);
     if (!Number.isFinite(v) || v <= 0) return 0;
     const raw =
       discountKind === "PERCENT" ? Math.round((bill.totalMinor * Math.min(v, 100)) / 100) : v;
     return Math.min(raw, bill.totalMinor);
   }, [discountOn, discountKind, discountValue, bill.canDiscount, bill.totalMinor]);
   const tipBase = bill.totalMinor - discountMinor;
-  const tipTotal = bill.team.reduce((sum, p) => sum + parseBirr(tips[p.staffId] ?? ""), 0);
+  const tipTotal = bill.team.reduce((sum, p) => sum + minorOrZero(tips[p.staffId] ?? ""), 0);
   const owe = bill.dueMinor - discountMinor + tipTotal + goodsTotal;
   const { enough, tendered } = payment.figures(owe);
 
@@ -180,7 +181,7 @@ function CheckoutForm({
         params: { path: { orgId, appointmentId: bill.appointmentId } },
         body: {
           tips: bill.team
-            .map((p) => ({ staffId: p.staffId, amountMinor: parseBirr(tips[p.staffId] ?? "") }))
+            .map((p) => ({ staffId: p.staffId, amountMinor: minorOrZero(tips[p.staffId] ?? "") }))
             .filter((x) => x.amountMinor > 0),
           ...(goods.length > 0
             ? {
@@ -195,7 +196,7 @@ function CheckoutForm({
                 discount: {
                   kind: discountKind,
                   value:
-                    discountKind === "PERCENT" ? Number(discountValue) : parseBirr(discountValue),
+                    discountKind === "PERCENT" ? Number(discountValue) : minorOrZero(discountValue),
                   reason: discountReason.trim(),
                 },
               }
@@ -212,7 +213,7 @@ function CheckoutForm({
     setError(
       code === "NOT_FOUND" && payment.cards.length > 0
         ? t("counter.checkout.error.card")
-        : problemText(problem, t("counter.checkout.error")),
+        : problemMessage(problem, t, { language, fallback: t("counter.checkout.error") }),
     );
     reload(); // what was paid before it failed shows on the bill
   };

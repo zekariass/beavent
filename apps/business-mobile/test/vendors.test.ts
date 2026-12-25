@@ -203,6 +203,9 @@ describe("the quote form", () => {
   test("Birr and percent parsing", () => {
     assert.equal(birrToMinor("1,250.50"), 125050);
     assert.equal(birrToMinor("0"), 0);
+    assert.equal(birrToMinor("1e3"), 0);
+    assert.equal(birrToMinor("12.345"), 0);
+    assert.equal(birrToMinor("-5"), 0);
     assert.equal(percentOf("100"), 100);
     assert.equal(percentOf(" 25 "), 25);
     assert.equal(percentOf(""), null);

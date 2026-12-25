@@ -1,5 +1,5 @@
 import type { Schemas } from "@beavent/api-client";
-import { localized, type MessageKey } from "@beavent/i18n";
+import { localized, type MessageKey, problemMessage } from "@beavent/i18n";
 import {
   Banner,
   BottomSheet,
@@ -26,7 +26,6 @@ import { useEvent } from "@/access/use-event";
 import { useGuarded } from "@/components/guarded";
 import { enteredLine } from "@/door/entered";
 import { whenOf } from "@/lib/when";
-import { problemText } from "@/lib/money";
 
 type Attendee = Schemas["Attendee"];
 type Arrived = "ALL" | "IN" | "NOT";
@@ -263,7 +262,10 @@ function TicketSheet({
       );
       if (response.ok) return { ok: true };
       if (stepUpRequired(error)) return { ok: false, stepUp: true };
-      return { ok: false, error: problemText(error, t("events.ops.error")) };
+      return {
+        ok: false,
+        error: problemMessage(error, t, { language, fallback: t("events.ops.error") }),
+      };
     },
     onVoided,
     t("events.ops.stepUp.why"),

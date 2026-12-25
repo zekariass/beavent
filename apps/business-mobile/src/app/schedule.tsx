@@ -6,6 +6,7 @@ import {
   zoned,
 } from "@beavent/calendar";
 import { space } from "@beavent/ui";
+import { addDays, todayIn } from "@beavent/venue";
 import { Stack } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
@@ -23,7 +24,12 @@ import {
   useApp,
 } from "@beavent/native";
 
-const ZONE = "Africa/Addis_Ababa";
+import { chosenLocationId } from "@/hooks/use-workspace";
+import { mondayOf } from "@/logic/today";
+import { pickPlace } from "@/logic/workspace";
+
+/** The zone used until the business's place is known (the market's). */
+const DEFAULT_ZONE = "Africa/Addis_Ababa";
 
 interface Day {
   date: string;
@@ -35,14 +41,19 @@ type Load =
   | { state: "error" }
   | { state: "no-businesses" }
   | { state: "no-profile"; orgs: { id: string; name: string }[]; orgId: string }
-  | { state: "ready"; orgs: { id: string; name: string }[]; orgId: string; days: Day[] };
+  | {
+      state: "ready";
+      orgs: { id: string; name: string }[];
+      orgId: string;
+      /** The time zone of the place the schedule is read in. */
+      zone: string;
+      days: Day[];
+    };
 
-/** Monday of this week in Addis Ababa, plus 13 days: this week and next. */
-function fortnight(): { from: string; to: string } {
-  const now = new Date(Date.now() + 3 * 3600_000);
-  const monday = new Date(now.getTime() - ((now.getUTCDay() || 7) - 1) * 86_400_000);
-  const to = new Date(monday.getTime() + 13 * 86_400_000);
-  return { from: monday.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
+/** Monday of this week in the place's time zone, plus 13 days: this week and next. */
+function fortnight(zone: string): { from: string; to: string } {
+  const from = mondayOf(todayIn(zone), addDays);
+  return { from, to: addDays(from, 13) };
 }
 
 /**
@@ -75,12 +86,22 @@ export default function ScheduleScreen() {
           if (!cancelled) setLoad({ state: "no-profile", orgs, orgId: chosen });
           return;
         }
-        const { from, to } = fortnight();
+        // The days are the place's own: its zone decides which day is today (the chosen place, else the first active one).
+        const places = await api.GET("/v1/orgs/{orgId}/locations", {
+          params: { path: { orgId: chosen } },
+        });
+        const place = pickPlace(
+          (places.data?.items ?? []).filter((l) => l.status === "ACTIVE"),
+          chosenLocationId(),
+        );
+        const zone = place?.timezone ?? DEFAULT_ZONE;
+        const { from, to } = fortnight(zone);
         const schedule = await api.GET("/v1/orgs/{orgId}/schedule", {
           params: { path: { orgId: chosen }, query: { from, to, staffId: profile.data.id } },
         });
         if (!schedule.data) throw new Error("schedule unavailable");
-        if (!cancelled) setLoad({ state: "ready", orgs, orgId: chosen, days: schedule.data.days });
+        if (!cancelled)
+          setLoad({ state: "ready", orgs, orgId: chosen, zone, days: schedule.data.days });
       } catch {
         if (!cancelled) setLoad({ state: "error" });
       }
@@ -96,8 +117,9 @@ export default function ScheduleScreen() {
     change();
   };
 
+  const zone = load.state === "ready" ? load.zone : DEFAULT_ZONE;
   const clock = (instant: string) => {
-    const local = zoned(instant, ZONE);
+    const local = zoned(instant, zone);
     return {
       standard: formatStandardTime(local.hour, local.minute),
       ethiopian: formatEthiopianTime(toEthiopianTime(local.hour, local.minute), display.language),

@@ -1,3 +1,4 @@
+import { problemMessage } from "@beavent/i18n";
 import type { Schemas } from "@beavent/api-client";
 import {
   Banner,
@@ -22,7 +23,6 @@ import { DoneView, useMethodLabel } from "@/components/counter/done";
 import { PaymentSection, usePayment } from "@/components/counter/payment";
 import { useLoaded } from "@/hooks/use-loaded";
 import { useWorkspace } from "@/hooks/use-workspace";
-import { problemText } from "@/lib/money";
 
 type Sale = Schemas["SaleBill"];
 
@@ -149,7 +149,7 @@ function SaleForm({
     setError(
       code === "NOT_FOUND" && payment.cards.length > 0
         ? t("counter.checkout.error.card")
-        : problemText(problem, t("counter.checkout.error")),
+        : problemMessage(problem, t, { language, fallback: t("counter.checkout.error") }),
     );
     reload(); // what was paid before it failed shows on the bill
   };
@@ -162,7 +162,7 @@ function SaleForm({
     });
     setBusy(false);
     if (response.ok) setCancelled(true);
-    else setError(problemText(problem, t("counter.checkout.error")));
+    else setError(problemMessage(problem, t, { language, fallback: t("counter.checkout.error") }));
   };
 
   const rows: { label: string; amount: number; muted?: boolean }[] = [

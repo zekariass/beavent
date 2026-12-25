@@ -1,3 +1,4 @@
+import { problemMessage } from "@beavent/i18n";
 import {
   Banner,
   Button,
@@ -14,9 +15,9 @@ import { Stack, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 
 import { ProductPicker, sellables, type Sellable } from "@/components/counter/product-picker";
+import { PlaceChips } from "@/components/place-chips";
 import { useLoaded } from "@/hooks/use-loaded";
 import { useWorkspace } from "@/hooks/use-workspace";
-import { problemText } from "@/lib/money";
 
 /** Selling goods at the counter with no visit (plan 4.5): choose what is sold, then go on to take the payment. */
 export default function SellScreen() {
@@ -44,6 +45,7 @@ export default function SellScreen() {
     return (
       <Screen edges={[]}>
         {title}
+        <PlaceChips workspace={workspace} />
         <SkeletonRows count={4} />
       </Screen>
     );
@@ -59,6 +61,7 @@ export default function SellScreen() {
     return (
       <Screen edges={[]}>
         {title}
+        <PlaceChips workspace={workspace} />
         <EmptyState icon="tag" title={t("sell.none")} />
       </Screen>
     );
@@ -84,7 +87,9 @@ export default function SellScreen() {
     if (data) return router.replace(`/sell/${data.orderId}`);
     const code = (problem as { code?: string } | undefined)?.code;
     setError(
-      code === "CONFLICT" ? t("sell.error.stock") : problemText(problem, t("error.generic")),
+      code === "CONFLICT"
+        ? t("sell.error.stock")
+        : problemMessage(problem, t, { language, fallback: t("error.generic") }),
     );
     load();
   };
@@ -93,6 +98,7 @@ export default function SellScreen() {
     <Screen edges={[]} scroll={false}>
       {title}
       <ScreenScroll top>
+        <PlaceChips workspace={workspace} />
         <Text role="body" tone="muted">
           {t("sell.intro")}
         </Text>

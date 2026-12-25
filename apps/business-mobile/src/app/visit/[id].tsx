@@ -13,7 +13,7 @@ import {
   Rows,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
-import { price } from "@beavent/venue";
+import { price, todayIn } from "@beavent/venue";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, View } from "react-native";
@@ -24,42 +24,53 @@ import { useWorkspace } from "@/hooks/use-workspace";
 
 /** One visit for the team (B-1 detail): who, what, with whom, the note, and the next steps. */
 export default function VisitScreen() {
-  const { id, date } = useLocalSearchParams<{ id: string; date: string }>();
+  const { id, date } = useLocalSearchParams<{ id: string; date?: string }>();
   const { api, t } = useApp();
   const workspace = useWorkspace();
   const [attempt, setAttempt] = useState(0);
   const [found, setFound] = useState<
-    { visit: Visit; staff: Schemas["CalendarColumn"][] } | null | "missing"
+    { visit: Visit; staff: Schemas["CalendarColumn"][]; zone: string } | null | "missing" | "error"
   >(null);
-  const zone = workspace.state === "ready" ? workspace.location.timezone : "Africa/Addis_Ababa";
 
   useEffect(() => {
     if (workspace.state !== "ready") return;
     let cancelled = false;
-    api
-      .GET("/v1/orgs/{orgId}/calendar", {
-        params: {
-          path: { orgId: workspace.orgId },
-          query: { locationId: workspace.location.id, from: date! },
-        },
-      })
-      .then(({ data }) => {
+    // The visit is in the calendar of its day at its place: the chosen place first, then the business's other places
+    // (a message about a visit names the day, not the place). A link without a day opens today's.
+    const from = date ?? todayIn(workspace.location.timezone);
+    const places = [
+      workspace.location,
+      ...workspace.locations.filter((l) => l.id !== workspace.location.id),
+    ];
+    void (async () => {
+      let unreachable = false;
+      for (const place of places) {
+        const { data } = await api
+          .GET("/v1/orgs/{orgId}/calendar", {
+            params: { path: { orgId: workspace.orgId }, query: { locationId: place.id, from } },
+          })
+          .catch(() => ({ data: undefined }));
         if (cancelled) return;
+        if (!data) unreachable = true;
         const visit = data?.appointments.find((a) => a.id === id);
-        setFound(visit && data ? { visit, staff: data.staff } : "missing");
-      });
+        if (visit && data) return setFound({ visit, staff: data.staff, zone: place.timezone });
+      }
+      if (!cancelled) setFound(unreachable ? "error" : "missing");
+    })();
     return () => {
       cancelled = true;
     };
   }, [api, workspace, id, date, attempt]);
 
-  if (found === "missing")
+  if (found === "missing" || found === "error")
     return (
       <Screen edges={[]}>
         <Stack.Screen options={{ title: t("mobile.visit.title") }} />
         <ProblemState
           title={t("error.generic")}
-          body={t("mobile.today.errorBody")}
+          body={
+            found === "missing" ? t("business-app-gaps.visit.gone") : t("mobile.today.errorBody")
+          }
           retryLabel={t("action.retry")}
           onRetry={() => {
             setFound(null);
@@ -78,7 +89,7 @@ export default function VisitScreen() {
   return (
     <VisitDetail
       orgId={workspace.orgId}
-      zone={zone}
+      zone={found.zone}
       visit={found.visit}
       staff={found.staff}
       onChanged={() => setAttempt((n) => n + 1)}

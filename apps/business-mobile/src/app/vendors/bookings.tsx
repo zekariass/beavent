@@ -1,3 +1,4 @@
+import { problemMessage } from "@beavent/i18n";
 import type { Schemas } from "@beavent/api-client";
 import { Banner, Button, Chip, Divider, EmptyState, Screen, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
@@ -8,7 +9,6 @@ import { View } from "react-native";
 import { BookingRow } from "@/components/vendors/booking-row";
 import { allowed, Blocked, RemoteGate } from "@/components/vendors/states";
 import { useRemote, useVendorWorkspace } from "@/hooks/use-vendor";
-import { problemText } from "@/lib/money";
 
 type Page = Schemas["VendorBookingPage"];
 type When = "upcoming" | "past";
@@ -43,7 +43,7 @@ export default function BookingsScreen() {
 }
 
 function List({ orgId, when }: { orgId: string; when: When }) {
-  const { t, api } = useApp();
+  const { t, api, language } = useApp();
   const [remote, reload] = useRemote<Page>(
     useCallback(
       () =>
@@ -108,7 +108,10 @@ function List({ orgId, when }: { orgId: string; when: When }) {
                         items: [...(extra?.items ?? []), ...data.items],
                         cursor: data.page.nextCursor ?? null,
                       });
-                    else setError(problemText(problem, t("error.generic")));
+                    else
+                      setError(
+                        problemMessage(problem, t, { language, fallback: t("error.generic") }),
+                      );
                   } catch {
                     setError(t("error.offline"));
                   }

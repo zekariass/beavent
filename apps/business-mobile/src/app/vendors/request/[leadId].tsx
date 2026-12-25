@@ -1,3 +1,4 @@
+import { problemMessage } from "@beavent/i18n";
 import type { Schemas } from "@beavent/api-client";
 import {
   ActionBar,
@@ -25,7 +26,6 @@ import { useNow } from "@/door/use-now";
 import { useVendorFormat } from "@/components/vendors/format";
 import { allowed, Blocked, RemoteGate } from "@/components/vendors/states";
 import { useRemote, useVendorWorkspace } from "@/hooks/use-vendor";
-import { problemText } from "@/lib/money";
 import { canQuote, leadStatus, replyLabel } from "@/logic/vendors";
 
 /**
@@ -59,7 +59,7 @@ export default function RequestScreen() {
 }
 
 function Detail({ orgId, lead }: { orgId: string; lead: Schemas["Lead"] }) {
-  const { t, api } = useApp();
+  const { t, api, language } = useApp();
   const router = useRouter();
   const toast = useToast();
   const f = useVendorFormat();
@@ -87,7 +87,10 @@ function Detail({ orgId, lead }: { orgId: string; lead: Schemas["Lead"] }) {
         setDeclining(false);
         toast.show(t("vendorConsole.decline.done"));
         router.back();
-      } else setError(problemText(problem, t("vendorConsole.decline.error")));
+      } else
+        setError(
+          problemMessage(problem, t, { language, fallback: t("vendorConsole.decline.error") }),
+        );
     } catch {
       setError(t("error.offline"));
     }

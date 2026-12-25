@@ -1,3 +1,4 @@
+import { problemMessage } from "@beavent/i18n";
 import {
   Banner,
   Button,
@@ -14,7 +15,7 @@ import { price } from "@beavent/venue";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { birrText, parseBirr, problemText } from "@/lib/money";
+import { birrText, minorOrZero } from "@/lib/money";
 
 /** What the cashier has chosen to pay with: gift cards, the customer's credit, and the cash handed over. */
 export function usePayment() {
@@ -35,12 +36,12 @@ export function usePayment() {
     valueUsed,
     /** The figures for what is `owe` (minor units) at the counter. */
     figures(owe: number) {
-      const handed = cash === null || cash.trim() === "" ? owe : parseBirr(cash);
+      const handed = cash === null || cash.trim() === "" ? owe : minorOrZero(cash);
       return {
         handed,
         enough: valueUsed || handed >= owe,
         /** What to send as the cash handed over: null lets the cards and credit cover it. */
-        tendered: owe > 0 && !valueUsed ? handed : cash && cash.trim() ? parseBirr(cash) : null,
+        tendered: owe > 0 && !valueUsed ? handed : cash && cash.trim() ? minorOrZero(cash) : null,
       };
     },
   };
@@ -89,11 +90,12 @@ export function PaymentSection({
     setOpenError(null);
     const { data, error } = await api.POST("/v1/orgs/{orgId}/cash-drawer/open", {
       params: { path: { orgId } },
-      body: { locationId, openingFloatMinor: parseBirr(float) },
+      body: { locationId, openingFloatMinor: minorOrZero(float) },
     });
     setOpening(false);
     if (data) onDrawerOpened();
-    else setOpenError(problemText(error, t("counter.checkout.error")));
+    else
+      setOpenError(problemMessage(error, t, { language, fallback: t("counter.checkout.error") }));
   };
 
   return (

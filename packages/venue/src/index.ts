@@ -696,7 +696,10 @@ export function inboxWebPath(target: InboxTarget | undefined, language: Language
     case "REVIEWS":
       return `${base}/account/reviews`;
     case "BUSINESS_APPOINTMENT":
-      return target.orgId ? `${base}/business/o/${target.orgId}/calendar` : null;
+      // The console's calendar opens on the booking's day when the item names it.
+      return target.orgId
+        ? `${base}/business/o/${target.orgId}/calendar${target.on ? `?date=${target.on}` : ""}`
+        : null;
     case "BUSINESS_REVIEWS":
       return target.orgId ? `${base}/business/o/${target.orgId}/reviews` : null;
     case "BUSINESS_PAYOUTS":
@@ -748,6 +751,53 @@ export function inboxAppRoute(target: InboxTarget | undefined): string | null {
     default:
       return null;
   }
+}
+
+/** Where an inbox item leads in the business app: one of its screens, a page of the business console, or nowhere. */
+export type InboxBusinessLink =
+  { kind: "app"; route: string } | { kind: "web"; path: string } | null;
+
+/**
+ * Where an inbox item leads for the business app (the same screens a push opens): the visit (on its day), the quote
+ * request, and, for what the app has no screen for, the page of the business console (the path starts with the
+ * language). The person's own bookings and tickets, which belong to the consumer app, lead nowhere.
+ */
+export function inboxBusinessLink(
+  target: InboxTarget | undefined,
+  language: Language,
+): InboxBusinessLink {
+  if (!target) return null;
+  switch (target.type) {
+    case "BUSINESS_APPOINTMENT":
+      if (!target.id) return null;
+      return {
+        kind: "app",
+        route: target.on ? `/visit/${target.id}?date=${target.on}` : "/calendar",
+      };
+    case "BUSINESS_VENDOR_LEAD":
+      return target.id ? { kind: "app", route: `/vendors/request/${target.id}` } : null;
+    case "BUSINESS_REVIEWS":
+      return target.orgId
+        ? { kind: "web", path: `/${language}/business/o/${target.orgId}/reviews` }
+        : null;
+    case "BUSINESS_PAYOUTS":
+      return target.orgId
+        ? { kind: "web", path: `/${language}/business/o/${target.orgId}/get-paid` }
+        : null;
+    default:
+      return null;
+  }
+}
+
+/**
+ * A notice's text as the SMS reads it ends with the link to the console. In a list the row
+ * already opens that place, so the link is left out (and the text never shows a raw address).
+ */
+export function inboxBodyText(body: string): string {
+  return body
+    .replace(/\s*https?:\/\/\S+/g, "")
+    .replace(/\s+([.,;:])/g, "$1")
+    .trim();
 }
 
 /** When an item arrived, as "Nov 26 · 3:30 PM" in the reader's first convention and the same in the other (DD7). */

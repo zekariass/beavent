@@ -94,8 +94,9 @@ public interface Reviews {
     /**
      * What staff see: a review, who wrote it for whom, and the reports against it.
      *
-     * @param placeName the place, or for a review of an event the event's title
-     * @param subject {@code PLACE} or {@code EVENT} (an open list)
+     * @param placeName the place, for a review of an event the event's title, for a review of an event vendor what
+     *     was booked
+     * @param subject {@code PLACE}, {@code EVENT} or {@code VENDOR} (an open list)
      * @param eventId the event, for a review of an event
      */
     record ForStaff(
