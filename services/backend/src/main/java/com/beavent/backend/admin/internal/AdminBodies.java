@@ -351,7 +351,8 @@ public final class AdminBodies {
             String timezone,
             String status,
             int liveEvents,
-            Instant updatedAt) {}
+            Instant updatedAt,
+            UUID mergedIntoId) {}
 
     public record VenueInput(
             String marketCode,
@@ -368,6 +369,27 @@ public final class AdminBodies {
 
     public record VenueArchive(
             @NotBlank @Size(min = 5, max = 500) String reason) {}
+
+    /** Merge a duplicate venue into the one that is kept (step-up, audited). */
+    public record VenueMergeRequest(
+            @NotNull UUID intoVenueId,
+            @NotBlank @Size(min = 5, max = 500) String reason) {}
+
+    /** What a merge moved: dates and events now held at the kept venue, tickets that keep the duplicate's address. */
+    public record VenueMergeMoved(int events, int dates, int seatMaps, int locations, int ticketsKeepingAddress) {}
+
+    /**
+     * The merged venue ({@code MERGED}) and the venue that was kept. {@code replayed}: the duplicate had already been
+     * merged into this venue, so nothing changed ({@code moved} is all zero).
+     */
+    public record VenueMergeResult(Venue merged, Venue kept, VenueMergeMoved moved, boolean replayed) {}
+
+    /** One date held at a venue, for the side-by-side comparison before a merge. */
+    public record VenueDate(
+            UUID eventId, String title, String eventStatus, Instant startsAt, Instant endsAt, String timezone) {}
+
+    /** What is held at a venue: events and dates (all and to come), tickets issued, and the next few dates. */
+    public record VenueUsage(int events, int dates, int upcomingDates, int ticketsIssued, List<VenueDate> upcoming) {}
 
     /** What a market gives back of the platform's fee for one kind of refund (plan 5.4). */
     public record FeePolicy(String marketCode, String cause, int returnedBps, Instant updatedAt) {}

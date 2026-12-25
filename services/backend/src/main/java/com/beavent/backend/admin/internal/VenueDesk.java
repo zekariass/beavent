@@ -28,7 +28,8 @@ import tools.jackson.databind.json.JsonMapper;
  * shows on every event held there. To keep a change from quietly moving a published event, an edit of the name, address,
  * landmark, area or coordinates is refused while a live event (published, scheduled, paused or postponed, with a date
  * still to come) is held at the venue, unless the staff member confirms it ({@code confirmLiveEvents}). Archiving a
- * venue takes it off the picker; events already held there keep it.
+ * venue takes it off the picker; events already held there keep it. A duplicate is merged into the venue that is kept
+ * by {@link VenueMerge}; a merged venue is read here ({@code MERGED}, with the venue it went into) and never changed.
  *
  * <p>The place keeps one name and one landmark in its columns (English, else Amharic: what search and the public
  * readers show) and every language in {@code external_refs.i18n}.
@@ -43,14 +44,14 @@ public class VenueDesk {
     private static final String SELECT = """
             SELECT p.id, m.code AS market_code, p.name, p.landmark, p.address_line, p.city, p.admin_area_id,
                    aa.name AS area_name, ST_Y(p.geo::geometry) AS lat, ST_X(p.geo::geometry) AS lng, p.capacity,
-                   p.timezone, p.status, p.updated_at, p.external_refs -> 'i18n' AS i18n,
+                   p.timezone, p.status, p.merged_into_id, p.updated_at, p.external_refs -> 'i18n' AS i18n,
                    (SELECT count(DISTINCT e.id) FROM events.occurrences o JOIN events.events e ON e.id = o.event_id
                      WHERE o.place_id = p.id AND e.status IN ('SCHEDULED','PUBLISHED','SALES_PAUSED','POSTPONED')
                        AND o.ends_at > now()) AS live_events
               FROM tenant.places p
               JOIN ref.markets m ON m.country_code = p.country_code
               LEFT JOIN ref.administrative_areas aa ON aa.id = p.admin_area_id
-             WHERE p.is_public_venue AND p.owner_org_id IS NULL AND p.status IN ('ACTIVE','ARCHIVED')
+             WHERE p.is_public_venue AND p.owner_org_id IS NULL
             """;
 
     private final DSLContext system;
@@ -152,13 +153,16 @@ public class VenueDesk {
 
     public AdminBodies.Venue update(StaffAccess staff, UUID id, AdminBodies.VenueInput in) {
         staff.require(PERMISSION);
-        Record existing = row(staff, id);
-        if ("ARCHIVED".equals(existing.get("status", String.class))) {
-            throw new ApiException(ProblemCode.CONFLICT, "Restore the venue before changing it.");
-        }
-        AdminBodies.Venue before = venue(existing);
+        row(staff, id);
         Fields f = fields(in, countryOf(id));
         return transactions.execute(tx -> {
+            // Under the row lock a merge also takes, so a venue cannot be changed while it is being merged.
+            String status = lockStatus(id);
+            refuseMerged(status);
+            if ("ARCHIVED".equals(status)) {
+                throw new ApiException(ProblemCode.CONFLICT, "Restore the venue before changing it.");
+            }
+            AdminBodies.Venue before = venue(row(staff, id));
             system.execute(
                     """
                     UPDATE tenant.places SET name = ?, admin_area_id = ?, address_line = ?, landmark = ?, city = ?,
@@ -218,11 +222,13 @@ public class VenueDesk {
 
     private AdminBodies.Venue setStatus(StaffAccess staff, UUID id, String reason, String status, String action) {
         staff.require(PERMISSION);
-        Record existing = row(staff, id);
-        if (status.equals(existing.get("status", String.class))) {
-            return venue(existing);
-        }
+        row(staff, id);
         return transactions.execute(tx -> {
+            String was = lockStatus(id);
+            refuseMerged(was);
+            if (status.equals(was)) {
+                return venue(row(staff, id));
+            }
             system.execute("UPDATE tenant.places SET status = ?, updated_at = now() WHERE id = ?", status, id);
             AdminBodies.Venue after = venue(row(staff, id));
             audit.record(new Audit.Entry(
@@ -232,7 +238,7 @@ public class VenueDesk {
                     action,
                     "tenant.places",
                     id.toString(),
-                    Map.of("status", existing.get("status", String.class)),
+                    Map.of("status", was),
                     Map.of("status", status),
                     reason.strip()));
             return after;
@@ -241,13 +247,25 @@ public class VenueDesk {
 
     // --- helpers ---------------------------------------------------------------------------------------------
 
+    /** The venue's status under a row lock (the one a merge takes), inside the caller's transaction. */
+    private String lockStatus(UUID id) {
+        return system.resultQuery("SELECT status FROM tenant.places WHERE id = ? FOR UPDATE", id)
+                .fetchOne(0, String.class);
+    }
+
+    private static void refuseMerged(String status) {
+        if ("MERGED".equals(status)) {
+            throw new ApiException(ProblemCode.IMMUTABLE, "This venue was merged into another one; change that one.");
+        }
+    }
+
     private String countryOf(UUID id) {
         return system.resultQuery("SELECT country_code FROM tenant.places WHERE id = ?", id)
                 .fetchOne(0, String.class);
     }
 
     /** The venue, or 404 when it does not exist or is in a market the staff member does not manage. */
-    private Record row(StaffAccess staff, UUID id) {
+    Record row(StaffAccess staff, UUID id) {
         Record r = system.resultQuery(SELECT + " AND p.id = ?", id).fetchOne();
         if (r == null) {
             throw new ApiException(ProblemCode.NOT_FOUND, "There is no such venue.");
@@ -260,7 +278,7 @@ public class VenueDesk {
         return r;
     }
 
-    private AdminBodies.Venue venue(Record r) {
+    AdminBodies.Venue venue(Record r) {
         Map<String, Map<String, String>> i18n = Map.of();
         JSONB raw = r.get("i18n", JSONB.class);
         if (raw != null) {
@@ -282,7 +300,8 @@ public class VenueDesk {
                 r.get("timezone", String.class),
                 r.get("status", String.class),
                 ((Number) r.get("live_events")).intValue(),
-                r.get("updated_at", java.time.OffsetDateTime.class).toInstant());
+                r.get("updated_at", java.time.OffsetDateTime.class).toInstant(),
+                r.get("merged_into_id", UUID.class));
     }
 
     private static Map<String, String> orDefault(Map<String, String> texts, String column) {

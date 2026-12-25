@@ -7539,7 +7539,7 @@ export interface paths {
         put?: never;
         /**
          * Take a shared venue off the picker (audited)
-         * @description Events already held there keep it. Repeating it changes nothing.
+         * @description Events already held there keep it. Repeating it changes nothing. A merged venue is refused (`IMMUTABLE`).
          */
         post: operations["archiveSharedVenue"];
         delete?: never;
@@ -7559,6 +7559,55 @@ export interface paths {
         put?: never;
         /** Put an archived shared venue back on the picker (audited) */
         post: operations["restoreSharedVenue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/venues/{venueId}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What is held at a shared venue (for the comparison before a merge)
+         * @description Needs `admin.content.manage` in the venue's market. Events and dates held there (all, and still to come), tickets issued for them, and the next five dates.
+         */
+        get: operations["getSharedVenueUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/venues/{venueId}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge a duplicate shared venue into the one that is kept (step-up, audited, cannot be undone)
+         * @description Needs `admin.content.manage` in the venues' market and a fresh code (`STEP_UP_REQUIRED` otherwise). In one
+         *     transaction under row locks on both venues: every date held at the duplicate (`venueId`) moves to `intoVenueId`, with
+         *     its seat layouts and any business site there, so live event pages, the organizer's console and search show the kept
+         *     venue; tickets already issued keep the address they were sold with; venues merged into the duplicate earlier now
+         *     name the kept venue. The duplicate becomes `MERGED` (with `mergedIntoId`) and is never changed again. Audited as
+         *     `venue.merged` with both ids, what moved and the reason.
+         *
+         *     Refused: the same venue twice (`VALIDATION_FAILED`); a duplicate already merged into another venue (`IMMUTABLE`);
+         *     keeping a venue that was itself merged, or an archived venue on either side (`CONFLICT`); venues in different
+         *     countries (`CONSTRAINT_VIOLATION`). Sending the same merge again changes nothing and answers `replayed: true`.
+         */
+        post: operations["mergeSharedVenue"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15126,13 +15175,15 @@ export interface components {
             accessibility: components["schemas"]["LocalizedText"];
             timezone: string;
             /**
-             * @description `ACTIVE` or `ARCHIVED` (off the picker; events already held there keep it).
+             * @description `ACTIVE`, `ARCHIVED` (off the picker; events already held there keep it) or `MERGED` (merged into `mergedIntoId`; read only).
              * @example ACTIVE
              */
             status: string;
             /** @description Published, scheduled, paused or postponed events with a date still to come held at this venue. */
             liveEvents: number;
             updatedAt: components["schemas"]["Instant"];
+            /** @description The venue this one was merged into (`MERGED` only); links to this venue go there. */
+            mergedIntoId?: components["schemas"]["Uuid"];
         };
         AdminVenuePage: {
             items: components["schemas"]["AdminVenue"][];
@@ -15154,6 +15205,46 @@ export interface components {
             accessibility?: components["schemas"]["LocalizedText"];
             /** @description Needed to change the name, place or coordinates while `liveEvents` is above zero. */
             confirmLiveEvents?: boolean;
+        };
+        AdminVenueDate: {
+            eventId: components["schemas"]["Uuid"];
+            /** @description In the event's own language. */
+            title?: string;
+            eventStatus: string;
+            startsAt: components["schemas"]["Instant"];
+            endsAt: components["schemas"]["Instant"];
+            timezone: string;
+        };
+        AdminVenueUsage: {
+            events: number;
+            dates: number;
+            /** @description Dates not cancelled that have not ended. */
+            upcomingDates: number;
+            /** @description Tickets issued for dates here (a ticket sold before a merge counts at the venue it was sold with). */
+            ticketsIssued: number;
+            upcoming: components["schemas"]["AdminVenueDate"][];
+        };
+        AdminVenueMergeRequest: {
+            /** @description The venue that is kept. */
+            intoVenueId: components["schemas"]["Uuid"];
+            reason: string;
+        };
+        AdminVenueMergeMoved: {
+            /** @description Events whose dates moved to the kept venue. */
+            events: number;
+            dates: number;
+            seatMaps: number;
+            /** @description Business sites that were at the duplicate. */
+            locations: number;
+            /** @description Tickets already issued, which keep the duplicate's address. */
+            ticketsKeepingAddress: number;
+        };
+        AdminVenueMergeResult: {
+            merged: components["schemas"]["AdminVenue"];
+            kept: components["schemas"]["AdminVenue"];
+            moved: components["schemas"]["AdminVenueMergeMoved"];
+            /** @description The duplicate had already been merged into this venue; nothing changed. */
+            replayed: boolean;
         };
         ReconciliationAccount: {
             id: components["schemas"]["Uuid"];
@@ -29253,6 +29344,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     restoreSharedVenue: {
@@ -29283,6 +29375,65 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getSharedVenueUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                venueId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVenueUsage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    mergeSharedVenue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The duplicate, merged away. */
+                venueId: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVenueMergeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVenueMergeResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     listReconciliationAccounts: {

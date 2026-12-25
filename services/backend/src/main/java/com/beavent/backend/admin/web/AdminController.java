@@ -27,6 +27,7 @@ import com.beavent.backend.admin.internal.SupportContacts;
 import com.beavent.backend.admin.internal.SupportSettings;
 import com.beavent.backend.admin.internal.UserDesk;
 import com.beavent.backend.admin.internal.VenueDesk;
+import com.beavent.backend.admin.internal.VenueMerge;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.SystemDb;
@@ -60,6 +61,7 @@ class AdminController {
     private final ReceivablesDesk receivablesDesk;
     private final FeePolicyDesk feePolicyDesk;
     private final VenueDesk venueDesk;
+    private final VenueMerge venueMerge;
     private final ReconciliationDesk reconciliationDesk;
     private final AuditTrail auditTrail;
     private final Flags flags;
@@ -85,6 +87,7 @@ class AdminController {
             ReceivablesDesk receivablesDesk,
             FeePolicyDesk feePolicyDesk,
             VenueDesk venueDesk,
+            VenueMerge venueMerge,
             ReconciliationDesk reconciliationDesk,
             AuditTrail auditTrail,
             Flags flags,
@@ -108,6 +111,7 @@ class AdminController {
         this.receivablesDesk = receivablesDesk;
         this.feePolicyDesk = feePolicyDesk;
         this.venueDesk = venueDesk;
+        this.venueMerge = venueMerge;
         this.reconciliationDesk = reconciliationDesk;
         this.auditTrail = auditTrail;
         this.flags = flags;
@@ -489,6 +493,18 @@ class AdminController {
     @PostMapping("/v1/admin/venues/{venueId}/restore")
     AdminBodies.Venue restoreVenue(@PathVariable UUID venueId, @Valid @RequestBody AdminBodies.VenueArchive body) {
         return venueDesk.restore(StaffAccess.current(), venueId, body.reason());
+    }
+
+    @GetMapping("/v1/admin/venues/{venueId}/usage")
+    AdminBodies.VenueUsage venueUsage(@PathVariable UUID venueId) {
+        return venueMerge.usage(StaffAccess.current(), venueId, java.time.Instant.now());
+    }
+
+    @PostMapping("/v1/admin/venues/{venueId}/merge")
+    AdminBodies.VenueMergeResult mergeVenue(
+            @PathVariable UUID venueId, @Valid @RequestBody AdminBodies.VenueMergeRequest body) {
+        return venueMerge.merge(
+                StaffAccess.current(), venueId, body.intoVenueId(), body.reason(), java.time.Instant.now());
     }
 
     @GetMapping("/v1/admin/reconciliation/accounts")
