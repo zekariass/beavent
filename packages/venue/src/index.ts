@@ -745,10 +745,6 @@ export function inboxWebPath(target: InboxTarget | undefined, language: Language
       return target.orgId
         ? `${base}/business/o/${target.orgId}/reviews?scope=events${target.id ? `&eventId=${target.id}` : ""}`
         : null;
-    case "BUSINESS_EVENT_REVIEWS":
-      return target.orgId
-        ? `${base}/business/o/${target.orgId}/reviews?scope=events${target.id ? `&eventId=${target.id}` : ""}`
-        : null;
     case "BUSINESS_PAYOUTS":
       return target.orgId ? `${base}/business/o/${target.orgId}/get-paid` : null;
     // A quote request in an event-services business's inbox (`id` is the lead; its page links to the booking).
