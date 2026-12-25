@@ -1259,6 +1259,14 @@ export default async function EventPage({
         <p className="bv-type-label text-fg-muted">
           {t(`portal.events.status.${event.status}`)} · {t(eventKindKey(event.kind))}
         </p>
+        {event.status !== "DRAFT" && event.status !== "PENDING_REVIEW" ? (
+          <Link
+            href={`/${language}/business/o/${orgId}/reviews?scope=events&eventId=${eventId}`}
+            className="bv-type-label inline-flex min-h-10 items-center self-start font-semibold text-primary hover:underline"
+          >
+            {t("evrev.link")}
+          </Link>
+        ) : null}
       </div>
 
       <nav aria-label={title} className="flex gap-1 overflow-x-auto border-b border-border">
