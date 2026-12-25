@@ -87,9 +87,10 @@ test("a card to use shows what is left, who sent it, the end in both calendars a
   assert.equal(row.location, "bole");
 });
 
-test("a card nobody has spent from does not say it has some left", () => {
+test("a card nobody has spent from does not say it has some left or repeat its amount", () => {
   const row = giftCardRow(card({ balanceMinor: 50_000, senderName: null }), "en", en, prefsEn);
-  assert.deepEqual(row.lines.slice(0, 1), ["Br 500"]);
+  assert.equal(plain(row.trailing), "Br 500");
+  assert.ok(!row.lines.some((l) => /Br 500/.test(plain(l))));
 });
 
 test("a card without an end says so; Amharic readers get the Ethiopian date first", () => {

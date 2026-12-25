@@ -99,11 +99,8 @@ export function giftCardRow(
     isAmount = true;
     if (card.relation === "RECEIVED" && card.senderName)
       lines.push(t("myGiftCards.from", { name: card.senderName }));
-    lines.push(
-      card.balanceMinor != null && card.balanceMinor !== card.initialMinor
-        ? t("giftcards.list.left", { amount: trailing, initial: amount })
-        : amount,
-    );
+    if (card.balanceMinor != null && card.balanceMinor !== card.initialMinor)
+      lines.push(t("giftcards.list.left", { amount: trailing, initial: amount }));
     lines.push(
       card.expiresAt
         ? t("giftcards.list.endsOn", { date: dual(card.expiresAt, card, prefs) })
