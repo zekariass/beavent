@@ -14526,7 +14526,7 @@ paths:
         - Admin
       operationId: archiveSharedVenue
       summary: Take a shared venue off the picker (audited)
-      description: Events already held there keep it. Repeating it changes nothing.
+      description: Events already held there keep it. Repeating it changes nothing. A merged venue is refused (`IMMUTABLE`).
       parameters:
         - name: venueId
           in: path
@@ -14554,6 +14554,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /v1/admin/venues/{venueId}/restore:
     post:
       tags:
@@ -14587,6 +14589,83 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/admin/venues/{venueId}/usage:
+    get:
+      tags:
+        - Admin
+      operationId: getSharedVenueUsage
+      summary: What is held at a shared venue (for the comparison before a merge)
+      description: Needs `admin.content.manage` in the venue's market. Events and dates held there (all, and still to come), tickets issued for them, and the next five dates.
+      parameters:
+        - name: venueId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenueUsage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/venues/{venueId}/merge:
+    post:
+      tags:
+        - Admin
+      operationId: mergeSharedVenue
+      summary: Merge a duplicate shared venue into the one that is kept (step-up, audited, cannot be undone)
+      description: |
+        Needs `admin.content.manage` in the venues' market and a fresh code (`STEP_UP_REQUIRED` otherwise). In one
+        transaction under row locks on both venues: every date held at the duplicate (`venueId`) moves to `intoVenueId`, with
+        its seat layouts and any business site there, so live event pages, the organizer's console and search show the kept
+        venue; tickets already issued keep the address they were sold with; venues merged into the duplicate earlier now
+        name the kept venue. The duplicate becomes `MERGED` (with `mergedIntoId`) and is never changed again. Audited as
+        `venue.merged` with both ids, what moved and the reason.
+
+        Refused: the same venue twice (`VALIDATION_FAILED`); a duplicate already merged into another venue (`IMMUTABLE`);
+        keeping a venue that was itself merged, or an archived venue on either side (`CONFLICT`); venues in different
+        countries (`CONSTRAINT_VIOLATION`). Sending the same merge again changes nothing and answers `replayed: true`.
+      parameters:
+        - name: venueId
+          in: path
+          required: true
+          description: The duplicate, merged away.
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueMergeRequest'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenueMergeResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
   /v1/admin/reconciliation/accounts:
     get:
       tags:
@@ -32290,7 +32369,7 @@ components:
           type: string
         status:
           type: string
-          description: '`ACTIVE` or `ARCHIVED` (off the picker; events already held there keep it).'
+          description: '`ACTIVE`, `ARCHIVED` (off the picker; events already held there keep it) or `MERGED` (merged into `mergedIntoId`; read only).'
           examples:
             - ACTIVE
         liveEvents:
@@ -32298,6 +32377,9 @@ components:
           description: Published, scheduled, paused or postponed events with a date still to come held at this venue.
         updatedAt:
           $ref: '#/components/schemas/Instant'
+        mergedIntoId:
+          description: The venue this one was merged into (`MERGED` only); links to this venue go there.
+          $ref: '#/components/schemas/Uuid'
     AdminVenuePage:
       type: object
       required:
@@ -32349,6 +32431,104 @@ components:
         confirmLiveEvents:
           type: boolean
           description: Needed to change the name, place or coordinates while `liveEvents` is above zero.
+    AdminVenueDate:
+      type: object
+      required:
+        - eventId
+        - eventStatus
+        - startsAt
+        - endsAt
+        - timezone
+      properties:
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        title:
+          type: string
+          description: In the event's own language.
+        eventStatus:
+          type: string
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+    AdminVenueUsage:
+      type: object
+      required:
+        - events
+        - dates
+        - upcomingDates
+        - ticketsIssued
+        - upcoming
+      properties:
+        events:
+          type: integer
+        dates:
+          type: integer
+        upcomingDates:
+          type: integer
+          description: Dates not cancelled that have not ended.
+        ticketsIssued:
+          type: integer
+          description: Tickets issued for dates here (a ticket sold before a merge counts at the venue it was sold with).
+        upcoming:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/AdminVenueDate'
+    AdminVenueMergeRequest:
+      type: object
+      required:
+        - intoVenueId
+        - reason
+      properties:
+        intoVenueId:
+          description: The venue that is kept.
+          $ref: '#/components/schemas/Uuid'
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+    AdminVenueMergeMoved:
+      type: object
+      required:
+        - events
+        - dates
+        - seatMaps
+        - locations
+        - ticketsKeepingAddress
+      properties:
+        events:
+          type: integer
+          description: Events whose dates moved to the kept venue.
+        dates:
+          type: integer
+        seatMaps:
+          type: integer
+        locations:
+          type: integer
+          description: Business sites that were at the duplicate.
+        ticketsKeepingAddress:
+          type: integer
+          description: Tickets already issued, which keep the duplicate's address.
+    AdminVenueMergeResult:
+      type: object
+      required:
+        - merged
+        - kept
+        - moved
+        - replayed
+      properties:
+        merged:
+          $ref: '#/components/schemas/AdminVenue'
+        kept:
+          $ref: '#/components/schemas/AdminVenue'
+        moved:
+          $ref: '#/components/schemas/AdminVenueMergeMoved'
+        replayed:
+          type: boolean
+          description: The duplicate had already been merged into this venue; nothing changed.
     ReconciliationAccount:
       type: object
       required:

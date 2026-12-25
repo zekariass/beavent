@@ -21,6 +21,7 @@ import { privacyEn } from "./privacy.en.ts";
 import { webPublicEn } from "./web-public.en.ts";
 import { consumerAppEn } from "./consumer-app.en.ts";
 import { eventWaitlistEn } from "./event-waitlist.en.ts";
+import { venueMergeEn } from "./venue-merge.en.ts";
 import { waitlistByHandEn } from "./waitlist-by-hand.en.ts";
 
 export const en = {
@@ -3953,6 +3954,7 @@ export const en = {
   ...webPublicEn,
   ...consumerAppEn,
   ...eventWaitlistEn,
+  ...venueMergeEn,
   ...waitlistByHandEn,
 } as const;
 

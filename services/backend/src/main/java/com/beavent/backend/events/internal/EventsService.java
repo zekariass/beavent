@@ -1097,10 +1097,14 @@ class EventsService implements Events, EventPages {
                 locationId = venue.locationId();
                 placeId = l.get("place_id", UUID.class);
             } else if (venue.placeId() != null) {
+                // A share lock: a venue merge (which locks the venue for update) either sees this event's dates or
+                // makes this check fail once the venue is merged.
                 boolean shared = system.resultQuery(
-                                "SELECT EXISTS (SELECT 1 FROM tenant.places WHERE id = ? AND is_public_venue AND status = 'ACTIVE')",
+                                "SELECT 1 FROM tenant.places WHERE id = ? AND is_public_venue AND status = 'ACTIVE'"
+                                        + " FOR SHARE",
                                 venue.placeId())
-                        .fetchOne(0, Boolean.class);
+                        .fetchOptional()
+                        .isPresent();
                 if (!shared) {
                     throw new ApiException(ProblemCode.REFERENCE_NOT_FOUND, "That is not a shared venue.");
                 }

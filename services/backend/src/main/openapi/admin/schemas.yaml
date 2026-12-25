@@ -1256,13 +1256,18 @@ AdminVenue:
       type: string
     status:
       type: string
-      description: "`ACTIVE` or `ARCHIVED` (off the picker; events already held there keep it)."
+      description: >-
+        `ACTIVE`, `ARCHIVED` (off the picker; events already held there keep it) or `MERGED` (merged into
+        `mergedIntoId`; read only).
       examples: [ACTIVE]
     liveEvents:
       type: integer
       description: Published, scheduled, paused or postponed events with a date still to come held at this venue.
     updatedAt:
       $ref: ../common/schemas.yaml#/Instant
+    mergedIntoId:
+      description: The venue this one was merged into (`MERGED` only); links to this venue go there.
+      $ref: ../common/schemas.yaml#/Uuid
 AdminVenuePage:
   type: object
   required: [items, page]
@@ -1311,6 +1316,83 @@ AdminVenueInput:
     confirmLiveEvents:
       type: boolean
       description: Needed to change the name, place or coordinates while `liveEvents` is above zero.
+AdminVenueMergeRequest:
+  type: object
+  required: [intoVenueId, reason]
+  properties:
+    intoVenueId:
+      description: The venue that is kept.
+      $ref: ../common/schemas.yaml#/Uuid
+    reason:
+      type: string
+      minLength: 5
+      maxLength: 500
+AdminVenueMergeMoved:
+  type: object
+  required: [events, dates, seatMaps, locations, ticketsKeepingAddress]
+  properties:
+    events:
+      type: integer
+      description: Events whose dates moved to the kept venue.
+    dates:
+      type: integer
+    seatMaps:
+      type: integer
+    locations:
+      type: integer
+      description: Business sites that were at the duplicate.
+    ticketsKeepingAddress:
+      type: integer
+      description: Tickets already issued, which keep the duplicate's address.
+AdminVenueMergeResult:
+  type: object
+  required: [merged, kept, moved, replayed]
+  properties:
+    merged:
+      $ref: '#/AdminVenue'
+    kept:
+      $ref: '#/AdminVenue'
+    moved:
+      $ref: '#/AdminVenueMergeMoved'
+    replayed:
+      type: boolean
+      description: The duplicate had already been merged into this venue; nothing changed.
+AdminVenueDate:
+  type: object
+  required: [eventId, eventStatus, startsAt, endsAt, timezone]
+  properties:
+    eventId:
+      $ref: ../common/schemas.yaml#/Uuid
+    title:
+      type: string
+      description: In the event's own language.
+    eventStatus:
+      type: string
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    endsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+AdminVenueUsage:
+  type: object
+  required: [events, dates, upcomingDates, ticketsIssued, upcoming]
+  properties:
+    events:
+      type: integer
+    dates:
+      type: integer
+    upcomingDates:
+      type: integer
+      description: Dates not cancelled that have not ended.
+    ticketsIssued:
+      type: integer
+      description: Tickets issued for dates here (a ticket sold before a merge counts at the venue it was sold with).
+    upcoming:
+      type: array
+      maxItems: 5
+      items:
+        $ref: '#/AdminVenueDate'
 AdminVenueReason:
   type: object
   required: [reason]

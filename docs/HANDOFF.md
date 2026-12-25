@@ -5,7 +5,7 @@ This is the state of the platform at the end of a long build session, written fo
 partly built**, what is **not built**, and what has **never been looked at by a person**.
 
 **This text was written on 9 December 2026. Sections 1 to 11 describe that day, with the corrections marked "since"
-below. Section 12 is the state on 25 December 2026 (pull requests #111 to #160) and is the part to trust where the two
+below. Section 12 is the state on 25 December 2026 (pull requests #111 to #164) and is the part to trust where the two
 disagree.**
 
 Read this first, then [`README.md`](../README.md), [`AGENTS.md`](../AGENTS.md) and
@@ -36,7 +36,7 @@ hosting. Everything that touches those is built against stubs and marked as need
 | Path | What |
 |---|---|
 | `services/backend/` | Spring Boot 4 modular monolith (Java 21, jOOQ, Flyway; modules checked by `ModularityTests`) |
-| `db/migration/` | The only schema source. Latest is `V9_35` (25 Dec 2026). **Next free number: `V9_36`. Never use `V9_13` or `V9_34`**: they were skipped and Flyway does not run out of order |
+| `db/migration/` | The only schema source. Latest is `V9_36` (25 Dec 2026). **Next free number: `V9_37`. Never use `V9_13` or `V9_34`**: they were skipped and Flyway does not run out of order |
 | `apps/web/` | Next.js 16: public site `/[lang]`, business and organizer console `/[lang]/business`, admin console at `/$ADMIN_PATH` (`/ops` locally), embeddable widgets `/embed/...` |
 | `apps/public-mobile/` | Consumer app (Expo SDK 58, Expo Router) |
 | `apps/business-mobile/` | Business app: owners, staff, organizers, door scanner |
@@ -205,7 +205,7 @@ on the missing web frames. The pull requests of 9 Dec list their own gaps agains
 - ~~Organization co-hosts~~: covered by the event's "Hosted with …" list (a name and an optional link per co-host, in
   the event content), which is what the owner's decision asked for: display only, no ticket or revenue rights. The
   `events.event_cohosts` table (a co-host that is a Beavent organization) is still unused.
-- **Venue merge** (admins can archive a duplicate; merging needs a backend design with audit and step-up).
+- ~~**Venue merge**~~: built since (admin console, step-up, audited; design and decisions in docs/07 6.1, "Venue merge").
 - **Manager override** on a used ticket ("let in anyway"); deferred until a real door has been watched.
 - ~~Account download, delete and pause by the person~~ and ~~the pre-funding page~~: built since (section 12).
 - **WhatsApp and Telegram** channels (adapters and stubs only; no accounts).
@@ -346,7 +346,7 @@ preview and review reports, visual QA round 2, the pilot dry-run checklist.
 
 ## 12. State on 25 December 2026
 
-Pull requests #111 to #160, all merged into `main` with the 11 CI checks green. This section corrects sections 1 to 11
+Pull requests #111 to #164, all merged into `main` with the 11 CI checks green. This section corrects sections 1 to 11
 where they are out of date. `git log --merges` has the full list of pull requests; the ones that changed what a person
 can do are below.
 
@@ -421,20 +421,30 @@ can do are below.
   `BUSINESS_EVENT_REVIEWS`); in the business app, place-review notices now open the app's Reviews screen instead of the
   website. The demo seed has a past event with five reviews.
 
+- **Business app and calendar gaps (#162).** An event picker on the business app's Reviews screen; business push
+  notices for reviews open it; both calendars on review captions and vendor-booking lines; console tables (event
+  Sales, Waitlist, Rota) stack into labelled rows on phones (`components/StackTable.tsx`); the Reviews screens are in
+  the screenshot suite.
+- **Waitlist offer by hand (#163).** The front desk picks a waiting client and offers a free time (web console and
+  business app), held and sent like the automatic offer (`POST /v1/orgs/{orgId}/waitlist/{entryId}/offer`).
+- **Venue merge (admin console).** Staff merge a duplicate shared venue into the one kept, with a fresh code and a
+  reason (audited, can't be undone). Dates, seat maps and locations move; tickets already issued keep the place they
+  were sold with (`events.tickets.sold_at_place_id`, migration `V9_36`). Design in docs/07 6.1.
+
 ### 12.3 What is left
 
 - **Never looked at on a real device** (section 6.4 still holds): screens, scanning, payments, push, offline sync. All
   checks of this stretch were in a browser (the web, and the apps through React Native Web) or on a simulator.
-- **Not built (section 6.1):** a Beavent organization as co-host (the free-text list covers the decision), venue merge,
-  the manager override at the door (deferred until a real door has been watched), WhatsApp and Telegram, native
+- **Not built (section 6.1):** a Beavent organization as co-host (the free-text list covers the decision), the manager
+  override at the door (deferred until a real door has been watched), WhatsApp and Telegram, native
   calendar add (needs a dependency approval), store releases, toolchain alignment.
 - **Smaller gaps:**
-  - The business can't offer a waitlisted client a time by hand (appointments; the automatic offer works).
-  - The business app's event Reviews filter has no picker (it filters only when a notice names the event).
-  - Push notices for reviews have no route in the business app.
-  - Some review captions and vendor-booking rows show one calendar only.
-  - The event sales table scrolls sideways on phones with no cue.
-  - The new Reviews screens are not in the screenshot suite (`tools/e2e/visual/screens.spec.ts`).
+  - Most admin console tables scroll sideways on phones (Staff, Vendor bookings and Venues stack; the admin console is
+    a staff desktop tool).
+  - The business app's Events list and the vendor lead's "asked on" line show one calendar only.
+  - The waitlist offer confirmation ("They have until …") shows the 24-hour time only.
+  - Merging an archived duplicate venue is refused ("restore it first"); old tickets' calendar links follow the date
+    to the kept venue.
 - **Accepted behaviour, not a bug:** a vendor booking paid in several online payments can differ from the fee on the
   whole quote by one santim per extra payment (each payment's share is rounded on its own, as for every split payment,
   docs/04 §11). There is no dispute tool for vendor bookings (docs/11 §10).

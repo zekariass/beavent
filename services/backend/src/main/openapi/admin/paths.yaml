@@ -1673,7 +1673,7 @@ adminVenueArchive:
     tags: [Admin]
     operationId: archiveSharedVenue
     summary: Take a shared venue off the picker (audited)
-    description: Events already held there keep it. Repeating it changes nothing.
+    description: Events already held there keep it. Repeating it changes nothing. A merged venue is refused (`IMMUTABLE`).
     parameters:
       - name: venueId
         in: path
@@ -1701,6 +1701,8 @@ adminVenueArchive:
         $ref: ../common/responses.yaml#/Forbidden
       '404':
         $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
 adminVenueRestore:
   post:
     tags: [Admin]
@@ -1733,6 +1735,83 @@ adminVenueRestore:
         $ref: ../common/responses.yaml#/Forbidden
       '404':
         $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+adminVenueUsage:
+  get:
+    tags: [Admin]
+    operationId: getSharedVenueUsage
+    summary: What is held at a shared venue (for the comparison before a merge)
+    description: >-
+      Needs `admin.content.manage` in the venue's market. Events and dates held there (all, and still to come), tickets
+      issued for them, and the next five dates.
+    parameters:
+      - name: venueId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/AdminVenueUsage
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+adminVenueMerge:
+  post:
+    tags: [Admin]
+    operationId: mergeSharedVenue
+    summary: Merge a duplicate shared venue into the one that is kept (step-up, audited, cannot be undone)
+    description: |
+      Needs `admin.content.manage` in the venues' market and a fresh code (`STEP_UP_REQUIRED` otherwise). In one
+      transaction under row locks on both venues: every date held at the duplicate (`venueId`) moves to `intoVenueId`, with
+      its seat layouts and any business site there, so live event pages, the organizer's console and search show the kept
+      venue; tickets already issued keep the address they were sold with; venues merged into the duplicate earlier now
+      name the kept venue. The duplicate becomes `MERGED` (with `mergedIntoId`) and is never changed again. Audited as
+      `venue.merged` with both ids, what moved and the reason.
+
+      Refused: the same venue twice (`VALIDATION_FAILED`); a duplicate already merged into another venue (`IMMUTABLE`);
+      keeping a venue that was itself merged, or an archived venue on either side (`CONFLICT`); venues in different
+      countries (`CONSTRAINT_VIOLATION`). Sending the same merge again changes nothing and answers `replayed: true`.
+    parameters:
+      - name: venueId
+        in: path
+        required: true
+        description: The duplicate, merged away.
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/AdminVenueMergeRequest
+    responses:
+      '200':
+        description: OK.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/AdminVenueMergeResult
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
 adminMarketSupportContacts:
   get:
     tags: [Admin]
