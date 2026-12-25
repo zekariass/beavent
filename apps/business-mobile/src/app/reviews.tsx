@@ -317,7 +317,9 @@ export default function ReviewsScreen() {
               selected={filter === "unanswered"}
               onPress={() => setFilter("unanswered")}
             />
-            {events && options.length > 0 ? (
+          </View>
+          {events && options.length > 0 ? (
+            <View style={{ flexDirection: "row" }}>
               <Chip
                 icon="chevronDown"
                 label={t("business-gaps-3.picker.chip", {
@@ -326,8 +328,8 @@ export default function ReviewsScreen() {
                 selected={eventId !== undefined}
                 onPress={() => setPicking(true)}
               />
-            ) : null}
-          </View>
+            </View>
+          ) : null}
           {state.items.length === 0 ? (
             <EmptyState
               icon="star"
