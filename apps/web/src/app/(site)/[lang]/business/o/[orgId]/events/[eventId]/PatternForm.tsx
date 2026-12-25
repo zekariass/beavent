@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput, TimeInput } from "@/components/business/DateTimeInputs";
 import { useActionState, useState } from "react";
 import type { Language } from "@beavent/i18n";
 import { buttonClass, Field, FormMessage, inputClass } from "@/components/business/ui";
@@ -108,8 +109,8 @@ export function PatternForm({
         ) : null}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("portal.events.pattern.startsOn")}>
-            <input
-              type="date"
+            <DateInput
+              language={language}
               name="startsOn"
               required
               defaultValue={initial.startsOn}
@@ -119,8 +120,8 @@ export function PatternForm({
           <Field
             label={t(timed ? "portal.events.pattern.opens" : "portal.events.pattern.startTime")}
           >
-            <input
-              type="time"
+            <TimeInput
+              language={language}
               name="startTime"
               required
               defaultValue={initial.startTime}
@@ -131,8 +132,8 @@ export function PatternForm({
         {timed ? (
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t("portal.events.pattern.closes")}>
-              <input
-                type="time"
+              <TimeInput
+                language={language}
                 name="closesAt"
                 required
                 defaultValue={initial.closesAt}
@@ -190,8 +191,8 @@ export function PatternForm({
           </Field>
           {ends === "until" ? (
             <Field label={t("portal.events.pattern.until")}>
-              <input
-                type="date"
+              <DateInput
+                language={language}
                 name="until"
                 required
                 defaultValue={initial.until}

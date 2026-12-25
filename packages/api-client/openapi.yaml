@@ -1337,6 +1337,27 @@ paths:
                 $ref: '#/components/schemas/GiftCardOffer'
         '400':
           $ref: '#/components/responses/BadRequest'
+  /v1/me/gift-cards:
+    get:
+      tags:
+        - GiftCards
+      operationId: listMyGiftCards
+      summary: The gift cards I bought or was sent
+      description: |
+        Paid cards, newest first, up to 100, across businesses. Cards the person bought (for themselves, or `SENT` to
+        someone else) and delivered cards sent to them: to their customer record at the business, or to their verified
+        phone number or email address. A code is never returned (none is kept; it was shown once in the delivery message).
+        A card the buyer scheduled for a later date is not shown to its recipient before it is delivered. For `SENT` cards
+        there is no `balanceMinor` and no `codeLast4`.
+      responses:
+        '200':
+          description: The cards.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyGiftCardList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /v1/me/gift-cards/purchases:
     post:
       tags:
@@ -17838,6 +17859,114 @@ components:
           type:
             - integer
             - 'null'
+    MyGiftCard:
+      type: object
+      required:
+        - id
+        - relation
+        - initialMinor
+        - currency
+        - status
+        - businessName
+        - businessSlug
+        - createdAt
+      description: 'A card the person bought or was sent. There is never a code in it: a code is not kept, it is shown once in the message that delivers it (and typed at checkout by the holder).'
+      properties:
+        id:
+          $ref: '#/components/schemas/Uuid'
+        relation:
+          type: string
+          description: '`OWN` bought for oneself, `SENT` bought for someone else, `RECEIVED` sent to the person.'
+          x-extensible-enum:
+            - OWN
+            - SENT
+            - RECEIVED
+        codeLast4:
+          type:
+            - string
+            - 'null'
+          description: The last four characters of the code, to recognise the card; null for `SENT`.
+        initialMinor:
+          type: integer
+          format: int64
+        balanceMinor:
+          type:
+            - integer
+            - 'null'
+          format: int64
+          description: What is left; null for `SENT` (what the recipient spent is theirs to know).
+        currency:
+          type: string
+        status:
+          type: string
+          description: '`PENDING_DELIVERY` is shown to the buyer only (a card due on a later date), `ACTIVE`, `DEPLETED`, `EXPIRED`, `VOID`.'
+          x-extensible-enum:
+            - PENDING_DELIVERY
+            - ACTIVE
+            - DEPLETED
+            - EXPIRED
+            - VOID
+        businessName:
+          type: string
+        businessSlug:
+          type: string
+        locationId:
+          oneOf:
+            - $ref: '#/components/schemas/Uuid'
+            - type: 'null'
+        locationName:
+          type:
+            - string
+            - 'null'
+        locationSlug:
+          type:
+            - string
+            - 'null'
+        timezone:
+          type:
+            - string
+            - 'null'
+          description: The place's IANA time zone, for the card's dates.
+        senderName:
+          type:
+            - string
+            - 'null'
+          description: Who sent it; for `RECEIVED` only.
+        recipientName:
+          type:
+            - string
+            - 'null'
+          description: Who it is for; for `SENT` only.
+        message:
+          type:
+            - string
+            - 'null'
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        deliverAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        deliveredAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        expiresAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+    MyGiftCardList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyGiftCard'
     PhoneE164:
       type: string
       pattern: ^\+[1-9][0-9]{6,14}$

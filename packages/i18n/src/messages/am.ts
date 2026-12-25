@@ -1653,7 +1653,7 @@ export const am: Catalogue = {
   "portal.marketplace.note": "ምክንያት፦ {note}",
   "portal.marketplace.needs": "ከመጠየቅዎ በፊት ንግድዎ የሚያስፈልገው፦",
   "portal.marketplace.req.LOCATION": "ንቁ ቦታ",
-  "portal.marketplace.req.SERVICE": "ሰዎች በመስመር ላይ የሚያስይዙት አገልግሎት",
+  "portal.marketplace.req.SERVICE": "ሰዎች በመስመር ላይ የሚያስይዙት አገልግሎት ወይም የዝግጅት አገልግሎቶች ጥቅል",
   "portal.marketplace.met": "ተሟልቷል",
   "portal.marketplace.missing": "ይጎድላል",
   "portal.marketplace.ask": "እንዲዘረዘር ጠይቅ",

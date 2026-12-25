@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LANGUAGE_NAMES, LANGUAGES, type Language } from "@beavent/i18n";
+import { LANGUAGE_NAMES, type Language } from "@beavent/i18n";
 import type { ReactNode } from "react";
+import { SITE_LANGUAGES } from "@/lib/site-languages";
 
 export interface NavGroup {
   /** Group heading; the groups of one business are shown or hidden by what it does (its capabilities). */
@@ -57,7 +58,7 @@ export function LanguageLinks({ current, label }: { current: Language; label: st
   const rest = pathname.split("/").slice(2).join("/");
   return (
     <nav aria-label={label} className="bv-type-caption flex flex-wrap gap-x-3 gap-y-1">
-      {LANGUAGES.map((language) => (
+      {SITE_LANGUAGES.map((language) => (
         <Link
           key={language}
           href={`/${language}/${rest}`}

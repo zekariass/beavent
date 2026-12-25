@@ -137,6 +137,7 @@ export function BookingFlow({
     if (step !== "time") return;
     let cancelled = false;
     findTimes(
+      language,
       venue.locationId,
       JSON.parse(choiceKey) as ItemChoice[],
       weekStart,
@@ -151,7 +152,7 @@ export function BookingFlow({
     return () => {
       cancelled = true;
     };
-  }, [step, weekStart, choiceKey, question, venue.locationId, t]);
+  }, [step, weekStart, choiceKey, question, venue.locationId, language, t]);
 
   const daysWithTimes = new Set((slots ?? []).map((s) => localDateOf(s.start, venue.timezone)));
   const day = pickedDay ?? [...daysWithTimes].sort()[0] ?? weekStart;
@@ -201,7 +202,7 @@ export function BookingFlow({
   const holdChosen = () =>
     start(async () => {
       if (!chosen) return;
-      const r = await holdTime(venue.locationId, choices, chosen);
+      const r = await holdTime(language, venue.locationId, choices, chosen);
       if (r.ok) {
         setHold(r.hold);
         setFreeCancellationOpen(

@@ -126,9 +126,17 @@ export function TransferTicket({
         setValue("");
         router.refresh();
       } else if (r) {
-        // A refusal that names a rule (yourself, the date started …) arrives with its own sentence from the API.
+        // A refusal that names a rule (the date started …) arrives with the API's own sentence (English readers
+        // only); sending a ticket to oneself has a translated one.
         setError(
-          refusal(r.code, r.code === "CONSTRAINT_VIOLATION" ? selfOrRule(r.message, t) : undefined),
+          refusal(
+            r.code,
+            r.code !== "CONSTRAINT_VIOLATION"
+              ? undefined
+              : r.reason === "TRANSFER_TO_SELF"
+                ? t("events.transfer.error.self")
+                : r.message || t("events.transfer.error.generic"),
+          ),
         );
       } else setError(t("events.transfer.error.generic"));
     });
@@ -213,11 +221,4 @@ export function TransferTicket({
       </div>
     </form>
   );
-}
-
-/** The API's own sentence for a refusal about a rule; "yourself" has a translated one. */
-function selfOrRule(message: string, t: ReturnType<typeof createTranslator>): string {
-  return /yourself/i.test(message)
-    ? t("events.transfer.error.self")
-    : message || t("events.transfer.error.generic");
 }

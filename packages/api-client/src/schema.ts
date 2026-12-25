@@ -773,6 +773,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/gift-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The gift cards I bought or was sent
+         * @description Paid cards, newest first, up to 100, across businesses. Cards the person bought (for themselves, or `SENT` to
+         *     someone else) and delivered cards sent to them: to their customer record at the business, or to their verified
+         *     phone number or email address. A code is never returned (none is kept; it was shown once in the delivery message).
+         *     A card the buyer scheduled for a later date is not shown to its recipient before it is delivered. For `SENT` cards
+         *     there is no `balanceMinor` and no `codeLast4`.
+         */
+        get: operations["listMyGiftCards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/gift-cards/purchases": {
         parameters: {
             query?: never;
@@ -9234,6 +9258,46 @@ export interface components {
             maxMinor?: number | null;
             validityMonths?: number | null;
         };
+        /** @description A card the person bought or was sent. There is never a code in it: a code is not kept, it is shown once in the message that delivers it (and typed at checkout by the holder). */
+        MyGiftCard: {
+            id: components["schemas"]["Uuid"];
+            /** @description `OWN` bought for oneself, `SENT` bought for someone else, `RECEIVED` sent to the person. */
+            relation: string;
+            /** @description The last four characters of the code, to recognise the card; null for `SENT`. */
+            codeLast4?: string | null;
+            /** Format: int64 */
+            initialMinor: number;
+            /**
+             * Format: int64
+             * @description What is left; null for `SENT` (what the recipient spent is theirs to know).
+             */
+            balanceMinor?: number | null;
+            currency: string;
+            /** @description `PENDING_DELIVERY` is shown to the buyer only (a card due on a later date), `ACTIVE`, `DEPLETED`, `EXPIRED`, `VOID`. */
+            status: string;
+            businessName: string;
+            businessSlug: string;
+            locationId?: components["schemas"]["Uuid"] | null;
+            locationName?: string | null;
+            locationSlug?: string | null;
+            /** @description The place's IANA time zone, for the card's dates. */
+            timezone?: string | null;
+            /** @description Who sent it; for `RECEIVED` only. */
+            senderName?: string | null;
+            /** @description Who it is for; for `SENT` only. */
+            recipientName?: string | null;
+            message?: string | null;
+            createdAt: components["schemas"]["Instant"];
+            /** Format: date-time */
+            deliverAt?: string | null;
+            /** Format: date-time */
+            deliveredAt?: string | null;
+            /** Format: date-time */
+            expiresAt?: string | null;
+        };
+        MyGiftCardList: {
+            items: components["schemas"]["MyGiftCard"][];
+        };
         /** @example +251911234567 */
         PhoneE164: string;
         GiftCardPurchaseInput: {
@@ -17035,6 +17099,27 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+        };
+    };
+    listMyGiftCards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cards. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyGiftCardList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
         };
     };
     buyGiftCard: {

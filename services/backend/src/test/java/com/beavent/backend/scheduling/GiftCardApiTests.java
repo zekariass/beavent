@@ -260,6 +260,135 @@ class GiftCardApiTests extends PayoutTestSupport {
         assertThat(used.text("status")).isEqualTo("CONFIRMED");
     }
 
+    /** Buys a card, pays it and returns its id. */
+    private String boughtAndPaid(Shop shop, Person buyer, Map<String, Object> extra) throws Exception {
+        Map<String, Object> body = new HashMap<>(extra);
+        body.put("locationId", shop.salon().location1().toString());
+        body.putIfAbsent("amountMinor", 50_000);
+        Call bought = call(post("/v1/me/gift-cards/purchases"), body, buyer.token());
+        assertThat(bought.status()).as(String.valueOf(bought.body())).isEqualTo(201);
+        String token = bought.text("payUrl").substring(bought.text("payUrl").lastIndexOf('/') + 1);
+        String attempt = call(post("/v1/public/payment-links/" + token + "/start"), Map.of("language", "en"), null)
+                .text("attemptId");
+        arifpay.pay(attempt);
+        call(post("/v1/public/payment-links/" + token + "/check"), null, null);
+        return bought.text("cardId");
+    }
+
+    private JsonNode myCards(String token) throws Exception {
+        Call mine = call(get("/v1/me/gift-cards"), null, token);
+        assertThat(mine.status()).as(String.valueOf(mine.body())).isEqualTo(200);
+        return mine.body().get("items");
+    }
+
+    @Test
+    void aPersonSeesTheCardsTheyBoughtAndTheCardsSentToThemButNeverACode() throws Exception {
+        Shop shop = cardShop();
+        Person buyer = newPerson();
+        Person friend = newPerson();
+        Person stranger = newPerson();
+        assertThat(call(get("/v1/me/gift-cards"), null, null).status())
+                .as("signed in only")
+                .isEqualTo(401);
+        assertThat(myCards(buyer.token()).size()).as("nothing yet").isZero();
+
+        // Bought for a friend, to be delivered later: the buyer sees it waiting, the friend sees nothing yet.
+        Instant later = Instant.now().plus(5, ChronoUnit.DAYS);
+        String forFriend = boughtAndPaid(
+                shop,
+                buyer,
+                Map.of(
+                        "recipientName",
+                        "Selam",
+                        "recipientPhone",
+                        friend.phone(),
+                        "message",
+                        "Happy birthday",
+                        "deliverAt",
+                        later.toString()));
+        JsonNode waiting = myCards(buyer.token());
+        assertThat(waiting.size()).isEqualTo(1);
+        assertThat(waiting.get(0).get("status").asString()).isEqualTo("PENDING_DELIVERY");
+        assertThat(waiting.get(0).get("relation").asString()).isEqualTo("SENT");
+        assertThat(waiting.get(0).get("deliverAt").isString()).isTrue();
+        assertThat(myCards(friend.token()).size())
+                .as("a surprise stays one until it is delivered")
+                .isZero();
+
+        cards.deliverDue(later.plusSeconds(60));
+        BookingMessagesTests.waitFor(
+                "the friend's text",
+                () -> sms.messagesTo(friend.phone()).stream().anyMatch(t -> t.contains("Happy birthday")));
+        Matcher m = Pattern.compile("([A-Z2-9]{4}(?:-[A-Z2-9]{4}){3})").matcher(sms.lastMessageTo(friend.phone()));
+        assertThat(m.find()).isTrue();
+        String code = m.group(1);
+
+        // The buyer sees that it was sent, not what the friend has spent; the friend sees the card and what is left.
+        JsonNode sent = myCards(buyer.token()).get(0);
+        assertThat(sent.get("id").asString()).isEqualTo(forFriend);
+        assertThat(sent.get("relation").asString()).isEqualTo("SENT");
+        assertThat(sent.get("status").asString()).isEqualTo("ACTIVE");
+        assertThat(sent.get("initialMinor").asLong()).isEqualTo(50_000);
+        assertThat(sent.get("recipientName").asString()).isEqualTo("Selam");
+        assertThat(sent.path("balanceMinor").isNull()
+                        || sent.path("balanceMinor").isMissingNode())
+                .isTrue();
+        assertThat(sent.path("codeLast4").isNull() || sent.path("codeLast4").isMissingNode())
+                .isTrue();
+        assertThat(sent.get("businessName").asString()).isNotBlank();
+        assertThat(sent.get("businessSlug").asString()).isNotBlank();
+        JsonNode received = myCards(friend.token());
+        assertThat(received.size()).isEqualTo(1);
+        JsonNode card = received.get(0);
+        assertThat(card.get("id").asString()).isEqualTo(forFriend);
+        assertThat(card.get("relation").asString()).isEqualTo("RECEIVED");
+        assertThat(card.get("balanceMinor").asLong()).isEqualTo(50_000);
+        assertThat(card.get("codeLast4").asString())
+                .isEqualTo(code.replace("-", "").substring(12));
+        assertThat(card.get("message").asString()).isEqualTo("Happy birthday");
+        assertThat(card.get("expiresAt").isString()).isTrue();
+        assertThat(card.path("senderName").isNull() || card.path("senderName").isMissingNode())
+                .as("a sender known only by phone number is not named")
+                .isTrue();
+        assertThat(card.path("recipientName").isNull()
+                        || card.path("recipientName").isMissingNode())
+                .isTrue();
+        for (Person p : List.of(buyer, friend, stranger)) {
+            assertThat(call(get("/v1/me/gift-cards"), null, p.token()).body().toString())
+                    .as("the code is never returned")
+                    .doesNotContain(code)
+                    .doesNotContain(code.replace("-", ""));
+        }
+        assertThat(myCards(stranger.token()).size())
+                .as("someone else's card is not listed")
+                .isZero();
+
+        // What the friend spends shows on their card.
+        Paid booking = bookUnpaid(shop, 3);
+        assertThat(tender(booking, "GIFT_CARD", code).status()).isEqualTo(200);
+        assertThat(myCards(friend.token()).get(0).get("balanceMinor").asLong()).isLessThan(50_000);
+
+        // Bought for oneself: one card, the buyer's own.
+        String own = boughtAndPaid(shop, buyer, Map.of("amountMinor", 20_000));
+        cards.deliverDue(Instant.now());
+        assertThat(cardStatus(own)).isEqualTo("ACTIVE");
+        JsonNode mine = myCards(buyer.token());
+        assertThat(mine.size()).isEqualTo(2);
+        JsonNode ownCard = mine.get(0);
+        assertThat(ownCard.get("id").asString()).isEqualTo(own);
+        assertThat(ownCard.get("relation").asString()).isEqualTo("OWN");
+        assertThat(ownCard.get("status").asString()).isEqualTo("ACTIVE");
+        assertThat(ownCard.get("balanceMinor").asLong()).isEqualTo(20_000);
+        assertThat(ownCard.get("codeLast4").asString()).hasSize(4);
+
+        // A card nobody paid for is not listed.
+        call(
+                post("/v1/me/gift-cards/purchases"),
+                Map.of("locationId", shop.salon().location1().toString(), "amountMinor", 20_000),
+                stranger.token());
+        assertThat(myCards(stranger.token()).size()).as("unpaid").isZero();
+    }
+
     @Test
     void aCardChosenForALaterDateIsDeliveredThen() throws Exception {
         Shop shop = cardShop();

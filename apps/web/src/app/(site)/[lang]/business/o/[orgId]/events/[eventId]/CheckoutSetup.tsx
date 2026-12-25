@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput, TimeInput } from "@/components/business/DateTimeInputs";
 import { useActionState, useState } from "react";
 import type { Language } from "@beavent/i18n";
 import {
@@ -252,33 +253,33 @@ export function AccessCodeForm({
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("events.codes.from")}>
-          <input
+          <DateInput
+            language={language}
             name="fromDate"
-            type="date"
             defaultValue={initial.fromDate}
             className={inputClass}
           />
         </Field>
         <Field label={t("events.codes.fromTime")}>
-          <input
+          <TimeInput
+            language={language}
             name="fromTime"
-            type="time"
             defaultValue={initial.fromTime}
             className={inputClass}
           />
         </Field>
         <Field label={t("events.codes.until")}>
-          <input
+          <DateInput
+            language={language}
             name="untilDate"
-            type="date"
             defaultValue={initial.untilDate}
             className={inputClass}
           />
         </Field>
         <Field label={t("events.codes.untilTime")}>
-          <input
+          <TimeInput
+            language={language}
             name="untilTime"
-            type="time"
             defaultValue={initial.untilTime}
             className={inputClass}
           />

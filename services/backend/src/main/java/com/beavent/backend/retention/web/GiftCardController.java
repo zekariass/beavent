@@ -52,6 +52,8 @@ class GiftCardController {
 
     record CardPage(List<GiftCards.CardRow> items, PageInfo page) {}
 
+    record MineList(List<GiftCards.Mine> items) {}
+
     record VoidBody(@NotBlank @Size(min = 5, max = 500) String reason) {}
 
     /** What a place's page offers: nothing when the business does not sell cards online. */
@@ -147,6 +149,12 @@ class GiftCardController {
         if (p == null || !p.sellOnline()) return new Offer(false, null, null, List.of(), null, null, null);
         return new Offer(
                 true, p.name(), p.currency(), p.presetsMinor(), p.minMinor(), p.maxMinor(), p.validityMonths());
+    }
+
+    /** The cards the signed-in person bought or was sent; never a code (none is kept). */
+    @GetMapping("/v1/me/gift-cards")
+    MineList mine(@AuthenticationPrincipal Jwt jwt) {
+        return new MineList(cards.mine(UUID.fromString(jwt.getSubject())));
     }
 
     @PostMapping("/v1/me/gift-cards/purchases")

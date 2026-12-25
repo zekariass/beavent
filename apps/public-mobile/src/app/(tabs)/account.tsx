@@ -156,6 +156,11 @@ export default function AccountScreen() {
               chevron
               onPress={() => router.push("/reviews")}
             />
+            <ListRow
+              title={t("giftcards.title")}
+              chevron
+              onPress={() => router.push("/gift-cards")}
+            />
           </Group>
         </Section>
       )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput, TimeInput } from "@/components/business/DateTimeInputs";
 import { useActionState, useState, useTransition, type FormEvent } from "react";
 import type { Language } from "@beavent/i18n";
 import {
@@ -137,19 +138,19 @@ export function PostponeForm({
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("events.ops.postpone.startDate")}>
-          <input type="date" name="startDate" required className={inputClass} />
+          <DateInput language={language} name="startDate" required className={inputClass} />
         </Field>
         <Field label={t("events.ops.postpone.startTime")}>
-          <input type="time" name="startTime" required className={inputClass} />
+          <TimeInput language={language} name="startTime" required className={inputClass} />
         </Field>
         <Field label={t("events.ops.postpone.endDate")}>
-          <input type="date" name="endDate" className={inputClass} />
+          <DateInput language={language} name="endDate" className={inputClass} />
         </Field>
         <Field label={t("events.ops.postpone.endTime")}>
-          <input type="time" name="endTime" required className={inputClass} />
+          <TimeInput language={language} name="endTime" required className={inputClass} />
         </Field>
         <Field label={t("events.ops.postpone.doors")}>
-          <input type="time" name="doorsTime" className={inputClass} />
+          <TimeInput language={language} name="doorsTime" className={inputClass} />
         </Field>
         <Field label={t("events.ops.postpone.window")}>
           <input
