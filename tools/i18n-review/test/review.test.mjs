@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { applyCorrections } from "../apply.mjs";
-import { csvLine, parseCatalogue, parseCsv, placeholders } from "../lib.mjs";
+import { applyAcross, applyCorrections } from "../apply.mjs";
+import {
+  catalogueFiles,
+  csvLine,
+  loadCatalogue,
+  parseCatalogue,
+  parseCsv,
+  placeholders,
+} from "../lib.mjs";
 
 const en = `export const en = {
   "nav.explore": "Explore",
@@ -70,4 +77,39 @@ test("apply refuses a changed english column, a placeholder change and unknown k
     /placeholders/,
   );
   assert.throws(() => applyCorrections(`${head}nope,x,y\n`, am, en), /unknown key/);
+});
+
+test("the catalogue includes the part files (*.am.ts, *.en.ts), not only am.ts and en.ts", () => {
+  const root = new URL("../../..", import.meta.url).pathname;
+  const files = catalogueFiles(root, "am");
+  assert.equal(files[0], "packages/i18n/src/messages/am.ts");
+  assert.ok(files.includes("packages/i18n/src/messages/event-waitlist.am.ts"));
+  assert.ok(!files.some((f) => f.endsWith("/om.ts")));
+  const keys = new Set(loadCatalogue(root, "en").map((e) => e.key));
+  assert.ok(keys.has("event-waitlist.join"));
+  assert.ok(keys.size > 5000, `only ${keys.size} English keys read`);
+});
+
+test("apply across files writes each key into the Amharic file it lives in", () => {
+  const part = `export const partAm = {\n  "part.title": "ርዕስ",\n};`;
+  const enAll = `${en}\nexport const partEn = {\n  "part.title": "Title",\n};`;
+  const head = "key,english,amharic\n";
+  const { files, changed } = applyAcross(
+    `${head}part.title,Title,አዲስ ርዕስ\nnav.explore,Explore,ያስሱ\n`,
+    [
+      { file: "am.ts", source: am },
+      { file: "part.am.ts", source: part },
+    ],
+    enAll,
+  );
+  assert.deepEqual(changed, ["part.title"]);
+  assert.deepEqual(
+    files.map((f) => f.file),
+    ["part.am.ts"],
+  );
+  assert.equal(parseCatalogue(files[0].source)[0].value, "አዲስ ርዕስ");
+  assert.throws(
+    () => applyAcross(`${head}gone,x,y\n`, [{ file: "am.ts", source: am }], enAll),
+    /not in any Amharic file/,
+  );
 });

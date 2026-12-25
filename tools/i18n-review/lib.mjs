@@ -1,5 +1,7 @@
 // Shared helpers for the Amharic review export / apply scripts. Plain Node, no dependencies.
 import { execFileSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 // One catalogue entry: `"key": "value",` with the value possibly on the next line.
 const ENTRY = /^([ \t]*)"((?:[^"\\\n]|\\.)*)":\s*("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')\s*,/gm;
@@ -111,4 +113,31 @@ export function addedIn(repoFile, cwd) {
     }
   }
   return first;
+}
+
+/**
+ * The catalogue files of one language: the main `<lang>.ts` and every part file `*.<lang>.ts` that it spreads in
+ * (vendors-*, event-waitlist, console-* …). Paths are relative to `root`.
+ */
+export function catalogueFiles(root, lang, msgDir = "packages/i18n/src/messages") {
+  const parts = readdirSync(join(root, msgDir))
+    .filter((f) => f.endsWith(`.${lang}.ts`))
+    .sort();
+  return [`${msgDir}/${lang}.ts`, ...parts.map((f) => `${msgDir}/${f}`)];
+}
+
+/** Every entry of one language across its catalogue files, each tagged with the file it lives in. */
+export function loadCatalogue(root, lang, msgDir) {
+  return catalogueFiles(root, lang, msgDir).flatMap((file) =>
+    parseCatalogue(readFileSync(join(root, file), "utf8")).map((e) => ({ ...e, file })),
+  );
+}
+
+/** `addedIn` over every catalogue file of one language. */
+export function addedInAll(root, lang, msgDir) {
+  const all = new Map();
+  for (const file of catalogueFiles(root, lang, msgDir)) {
+    for (const [key, v] of addedIn(file, root)) if (!all.has(key)) all.set(key, v);
+  }
+  return all;
 }

@@ -1,6 +1,6 @@
 # Web console (business and organizer, marketing)
 
-1384 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
+1411 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
 
 | key | area | english | amharic | new | flags |
 | --- | --- | --- | --- | --- | --- |
@@ -1388,3 +1388,30 @@
 | events.sheet.upTo | organizer | up to `{count}` in one order | በአንድ ትዕዛዝ እስከ `{count}` | new 2026-12-23 |  |
 | events.featured | organizer | Featured this weekend | የዚህ ሳምንት ዋና ዝግጅት | new 2026-12-23 |  |
 | events.browseKind | organizer | Browse by kind | በአይነት ያስሱ | new 2026-12-23 |  |
+| portal.events.tickets.col.ticket | organizer | Ticket | ትኬት | new 2026-12-23 |  |
+| portal.events.tickets.col.price | organizer | Price | ዋጋ | new 2026-12-23 |  |
+| portal.events.tickets.col.perDate | organizer | Per date | በቀን | new 2026-12-23 |  |
+| portal.events.tickets.col.perOrder | organizer | Per order | በትዕዛዝ | new 2026-12-23 |  |
+| portal.events.tickets.col.sales | organizer | Sales | ሽያጭ | new 2026-12-23 |  |
+| portal.events.tickets.salesNow | organizer | Now | አሁን | new 2026-12-23 |  |
+| portal.events.tickets.salesFrom | organizer | From `{date}` | ከ`{date}` | new 2026-12-23 |  |
+| portal.events.tickets.salesUntil | organizer | Now – `{date}` | አሁን – `{date}` | new 2026-12-23 |  |
+| portal.events.tickets.salesBetween | organizer | `{from}` – `{to}` | `{from}` – `{to}` | new 2026-12-23 |  |
+| portal.events.tickets.salesEnded | organizer | Ended | አብቅቷል | new 2026-12-23 |  |
+| portal.events.tickets.editTitle | organizer | Edit: `{name}` | ማስተካከል፦ `{name}` | new 2026-12-23 |  |
+| portal.onboarding.does.title | business console | What will you do on Beavent? | በቢቨንት ምን ያደርጋሉ? | new 2026-12-24 | W:punctuation(ASCII ? (conventional ፧)) |
+| portal.onboarding.does.hint | business console | Choose one or more. You can change this later. | አንድ ወይም ከዚያ በላይ ይምረጡ። በኋላ መቀየር ይችላሉ። | new 2026-12-24 |  |
+| portal.onboarding.does.appointments | business console | Take appointments | ቀጠሮ መቀበል | new 2026-12-24 |  |
+| portal.onboarding.does.appointmentsHint | business console | A salon, barbershop, spa or other business that clients book by time. | ደንበኞች በሰዓት የሚይዙበት ሳሎን፣ ፀጉር ቤት፣ ስፓ ወይም ሌላ ንግድ። | new 2026-12-24 |  |
+| portal.onboarding.does.events | business console | Sell tickets to events | ለዝግጅቶች ትኬት መሸጥ | new 2026-12-24 |  |
+| portal.onboarding.does.eventsHint | business console | You organize concerts, workshops or other events. | ኮንሰርት፣ ወርክሾፕ ወይም ሌሎች ዝግጅቶችን ያዘጋጃሉ። | new 2026-12-24 |  |
+| portal.onboarding.does.vendor | business console | Offer event services | የዝግጅት አገልግሎቶችን ማቅረብ | new 2026-12-24 |  |
+| portal.onboarding.does.vendorHint | business console | Catering, flowers, photography and more for other people's events. | ለሌሎች ሰዎች ዝግጅት የምግብ አቅርቦት፣ አበባ፣ ፎቶ እና ሌሎችም። | new 2026-12-24 |  |
+| portal.onboarding.does.required | business console | Choose at least one. | ቢያንስ አንድ ይምረጡ። | new 2026-12-24 |  |
+| portal.onboarding.verifyNote | business console | Beavent checks your business before money is paid out to you. You can set up everything else while you wait. | ገንዘብ ወደ እርስዎ ከመላኩ በፊት ቢቨንት ንግድዎን ያረጋግጣል። እስከዚያ ድረስ ሌላውን ሁሉ ማዘጋጀት ይችላሉ። | new 2026-12-24 |  |
+| portal.onboarding.next.title | business console | Your business is created | ንግድዎ ተፈጥሯል | new 2026-12-24 |  |
+| portal.onboarding.next.vendor | business console | Set up your event services next: your settings, your packages and your free days. You can do it here or in the Beavent Business app. | ቀጥሎ የዝግጅት አገልግሎቶችዎን ያዘጋጁ፦ ቅንብርዎን፣ ፓኬጆችዎን እና ነጻ ቀናትዎን። እዚህ ወይም በቢቨንት ቢዝነስ መተግበሪያ ማድረግ ይችላሉ። | new 2026-12-24 |  |
+| portal.onboarding.next.open | business console | Open your console | ኮንሶልዎን ይክፈቱ | new 2026-12-24 |  |
+| portal.onboarding.locationVendor | business console | Where you work from. Event services use it as your base. | የሚሰሩበት ቦታ። የዝግጅት አገልግሎቶች እንደ መነሻዎ ይጠቀሙበታል። | new 2026-12-24 |  |
+| portal.nav.settings | business console | Settings | ቅንብር | new 2026-12-24 |  |
+| portal.marketing.sendOn | marketing | Send on | የሚላክበት ቀን | new 2026-12-25 |  |
