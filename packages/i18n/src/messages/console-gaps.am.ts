@@ -133,4 +133,6 @@ export const consoleGapsAm: Catalogue = {
   "settings.area.bad": "ስም፣ የመጓጓዣ ክፍያ በመጠን እና የመጓጓዣ ጊዜ በሙሉ ደቂቃ ይስጡ።",
   "settings.area.detail": "{fee} · {minutes} ደቂቃ",
   "portal.nav.settings": "ቅንብር",
+  "dateInput.hint": "በግሪጎሪያን አቆጣጠር፣ አሳሽዎ እንደሚያሳየው። ቀኑን ሲመርጡ በኢትዮጵያ አቆጣጠር እዚህ ይታያል።",
+  "timeInput.hint": "ሰዓትና ደቂቃ። ሲመርጡ በኢትዮጵያ የሰዓት አቆጣጠር እዚህ ይታያል።",
 };

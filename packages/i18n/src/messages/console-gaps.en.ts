@@ -141,4 +141,7 @@ export const consoleGapsEn = {
     "Give a name, a travel fee as an amount, and the travel time in whole minutes.",
   "settings.area.detail": "{fee} · {minutes} min",
   "portal.nav.settings": "Settings",
+  "dateInput.hint":
+    "Gregorian date, as your browser shows it. The Ethiopian date appears here once you choose.",
+  "timeInput.hint": "Hour and minute. The Ethiopian clock time appears here once you choose.",
 } as const;
