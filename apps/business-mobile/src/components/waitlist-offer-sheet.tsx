@@ -203,7 +203,9 @@ export function WaitlistOfferSheet({
             price={picked ? picked.time.primary : undefined}
             summary={
               picked
-                ? [picked.day.primary, chosen?.staffName].filter(Boolean).join(" · ")
+                ? [`${picked.day.primary} (${picked.secondLine})`, chosen?.staffName]
+                    .filter(Boolean)
+                    .join(" · ")
                 : undefined
             }
             label={t("waitlist-by-hand.confirm")}

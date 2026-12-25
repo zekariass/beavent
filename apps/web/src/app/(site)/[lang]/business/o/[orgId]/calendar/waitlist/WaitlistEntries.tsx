@@ -56,7 +56,8 @@ const dayOf = (instant: string, zone: string, language: Language) =>
 /** "Mon, Dec 28 · 14:00 (ቀን 8:00)": the day in the reader's calendar and the time in both conventions. */
 function moment(instant: string, zone: string, language: Language) {
   const c = clock(instant, zone, language);
-  return `${dayOf(instant, zone, language).primary} · ${c.primary} (${c.secondary})`;
+  const d = dayOf(instant, zone, language);
+  return `${d.primary} · ${c.primary} (${d.secondary} · ${c.secondary})`;
 }
 
 /**
@@ -110,7 +111,10 @@ export function WaitlistEntries({
                 {done?.id === w.id ? (
                   <p role="status" className="bv-type-caption text-success">
                     {t("waitlist-by-hand.done", {
-                      until: clock(done.until, w.timezone, language).primary,
+                      until: (() => {
+                        const c = clock(done.until, w.timezone, language);
+                        return `${c.primary} (${c.secondary})`;
+                      })(),
                     })}
                   </p>
                 ) : null}

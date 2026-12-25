@@ -165,9 +165,14 @@ export default function EventsScreen() {
                   key={r.id}
                   title={r.title || t("door.mine.untitled")}
                   titleRole="bodyStrong"
-                  subtitle={[when?.line, t(`portal.events.status.${r.status}` as MessageKey)]
+                  subtitle={[
+                    when?.line,
+                    [when?.secondLine, t(`portal.events.status.${r.status}` as MessageKey)]
+                      .filter(Boolean)
+                      .join(" · "),
+                  ]
                     .filter(Boolean)
-                    .join(" · ")}
+                    .join("\n")}
                   chevron
                   onPress={() => router.push(`/event/${org.orgId}/${r.id}`)}
                 />

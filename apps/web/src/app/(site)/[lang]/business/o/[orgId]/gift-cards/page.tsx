@@ -1,6 +1,6 @@
 import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
 import type { MessageKey } from "@beavent/i18n";
-import { calendarLanguage } from "@beavent/venue";
+import { calendarLanguage, dualInline } from "@beavent/venue";
 import Link from "next/link";
 import {
   PageHeader,
@@ -47,7 +47,7 @@ export default async function GiftCardsPage({
   const list = unwrap(cards);
   const base = `/${language}/business/o/${orgId}`;
   const prefs = defaultDisplayPreferences(calendarLanguage(language), "Africa/Addis_Ababa");
-  const date = (iso: string) => formatDualDate(new Date(iso), prefs, { year: true }).primary;
+  const date = (iso: string) => dualInline(formatDualDate(new Date(iso), prefs, { year: true }));
   const code = program?.currency ?? "ETB";
   const price = (minor: number, currency = code) => formatPrice(minor, currency, language);
 

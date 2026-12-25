@@ -1,6 +1,6 @@
 import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
 import type { MessageKey } from "@beavent/i18n";
-import { calendarLanguage } from "@beavent/venue";
+import { calendarLanguage, dualInline } from "@beavent/venue";
 import Link from "next/link";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
@@ -53,7 +53,7 @@ export default async function EarningsPage({
   const s = unwrap(statement);
   const base = `/${language}/business/o/${orgId}`;
   const prefs = defaultDisplayPreferences(calendarLanguage(language), "Africa/Addis_Ababa");
-  const date = (iso: string) => formatDualDate(new Date(iso), prefs, { year: true }).primary;
+  const date = (iso: string) => dualInline(formatDualDate(new Date(iso), prefs, { year: true }));
   const price = (minor: number) => formatPrice(minor, e.currency, language);
   const quiet =
     e.pendingMinor + e.availableMinor + e.onTheWayMinor + e.paidOutMinor === 0 &&

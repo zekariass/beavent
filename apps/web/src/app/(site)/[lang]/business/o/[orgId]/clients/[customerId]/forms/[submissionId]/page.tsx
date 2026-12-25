@@ -1,7 +1,7 @@
 import type { Schemas } from "@beavent/api-client";
 import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
 import { localized, type Language } from "@beavent/i18n";
-import { calendarLanguage } from "@beavent/venue";
+import { calendarLanguage, dualInline } from "@beavent/venue";
 import Link from "next/link";
 import { listClass } from "@/components/business/ui";
 import { dayOf } from "@/components/business/when";
@@ -40,7 +40,7 @@ export default async function SubmissionPage({
         <p className="bv-type-caption text-fg-muted">
           {[
             t(`portal.forms.purpose.${answers.purpose}`),
-            dayOf(answers.submittedAt, zone, language).primary,
+            dualInline(dayOf(answers.submittedAt, zone, language)),
           ].join(" · ")}
         </p>
       </div>
@@ -58,7 +58,7 @@ export default async function SubmissionPage({
         <p className="bv-type-body text-fg">
           {t("portal.forms.signedBy", {
             name: answers.signature.name,
-            date: dayOf(answers.signature.signedAt, zone, language).primary,
+            date: dualInline(dayOf(answers.signature.signedAt, zone, language)),
           })}
         </p>
       ) : null}

@@ -9,6 +9,7 @@ import {
   textButtonClass,
 } from "@/components/business/ui";
 import { dayOf } from "@/components/business/when";
+import { dualInline } from "@beavent/venue";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
 
@@ -116,7 +117,7 @@ export default async function ClientsPage({
             <ul className="divide-y divide-border border-t border-border">
               {page.items.map((c) => {
                 const last = c.lastVisitAt
-                  ? dayOf(c.lastVisitAt, zone, language).primary
+                  ? dualInline(dayOf(c.lastVisitAt, zone, language))
                   : t("portal.clients.never");
                 return (
                   <li key={c.id}>

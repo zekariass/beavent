@@ -1,6 +1,6 @@
 import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
 import type { MessageKey } from "@beavent/i18n";
-import { calendarLanguage, todayIn } from "@beavent/venue";
+import { calendarLanguage, dualInline, todayIn } from "@beavent/venue";
 import Link from "next/link";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { DateInput } from "@/components/business/DateTimeInputs";
@@ -61,7 +61,7 @@ export default async function FinancePage({
   const price = (minor: number) => formatPrice(minor, report.currency, language);
   const prefs = defaultDisplayPreferences(calendarLanguage(language), ZONE);
   const day = (iso: string) =>
-    formatDualDate(new Date(`${iso}T12:00:00+03:00`), prefs, { year: true }).primary;
+    dualInline(formatDualDate(new Date(`${iso}T12:00:00+03:00`), prefs, { year: true }));
   const takenAll = report.takenOnlineMinor + report.takenAtVenueMinor;
   const quiet =
     takenAll === 0 &&

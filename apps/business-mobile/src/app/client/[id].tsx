@@ -18,7 +18,7 @@ import {
   Rows,
 } from "@beavent/native";
 import { layout, radius, space } from "@beavent/ui";
-import { calendarLanguage, localDateOf } from "@beavent/venue";
+import { calendarLanguage, dualInline, localDateOf } from "@beavent/venue";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
@@ -110,7 +110,7 @@ export default function ClientScreen() {
             </Text>
             <Text role="bodySmall" tone="muted">
               {t("portal.clients.since", {
-                date: formatDualDate(client.firstSeenAt, prefs).primary,
+                date: dualInline(formatDualDate(client.firstSeenAt, prefs)),
               })}
             </Text>
           </View>
@@ -130,7 +130,7 @@ export default function ClientScreen() {
             t("mobile.client.visitsCount", { count: client.stats.visits }),
             client.lastVisitAt
               ? t("mobile.client.lastVisitOn", {
-                  date: formatDualDate(client.lastVisitAt, prefs, { weekday: true }).primary,
+                  date: dualInline(formatDualDate(client.lastVisitAt, prefs, { weekday: true })),
                 })
               : t("mobile.client.never"),
             stats,
@@ -183,7 +183,7 @@ export default function ClientScreen() {
                 title={n.body}
                 subtitle={[
                   n.kind === "GENERAL" ? null : t(`portal.clients.note.${n.kind}`),
-                  formatDualDate(n.createdAt, prefs).primary,
+                  dualInline(formatDualDate(n.createdAt, prefs)),
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -211,7 +211,7 @@ export default function ClientScreen() {
                 key={f.id}
                 title={f.title[language] ?? f.title.en ?? Object.values(f.title)[0] ?? ""}
                 subtitle={t("mobile.client.answered", {
-                  date: formatDualDate(f.submittedAt, prefs).primary,
+                  date: dualInline(formatDualDate(f.submittedAt, prefs)),
                 })}
               />
             ))}
@@ -234,12 +234,12 @@ export default function ClientScreen() {
                     ""
                   }
                   subtitle={[
-                    formatDualDate(p.performedAt, prefs).primary,
+                    dualInline(formatDualDate(p.performedAt, prefs)),
                     p.validUntil
                       ? expired
                         ? t("portal.clients.patch.expired")
                         : t("portal.clients.patch.validUntil", {
-                            date: formatDualDate(p.validUntil, prefs).primary,
+                            date: dualInline(formatDualDate(p.validUntil, prefs)),
                           })
                       : null,
                   ]

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { defaultDisplayPreferences, formatDualDate, formatDualTime } from "@beavent/calendar";
+import { dualInline } from "@beavent/venue";
 import {
   Notice,
   PageHeader,
@@ -60,7 +61,7 @@ export default async function DoorPage({
   const timezone = event.timezone ?? "Africa/Addis_Ababa";
   const prefs = defaultDisplayPreferences(language, timezone);
   const dateText = (iso: string) =>
-    formatDualDate(iso, prefs, { weekday: true, year: false }).primary;
+    dualInline(formatDualDate(iso, prefs, { weekday: true, year: false }));
   const dates = event.dates;
   const many = dates.length > 1;
   // Several dates: one at a time (the next one first), or every date together.
@@ -97,7 +98,7 @@ export default async function DoorPage({
     const minutes = Math.round((now - new Date(iso).getTime()) / 60000);
     if (minutes < 2) return t("doorStaff.lastSeen.now");
     if (minutes < 60) return t("doorStaff.lastSeen.minutes", { minutes });
-    return `${dateText(iso)} · ${formatDualTime(iso, prefs).primary}`;
+    return `${dateText(iso)} · ${dualInline(formatDualTime(iso, prefs))}`;
   };
   const devices: DeviceRow[] = unwrap(devicesResult)
     .items.filter((d) => !occurrenceId || !d.occurrenceId || d.occurrenceId === occurrenceId)

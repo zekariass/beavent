@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { inputBaseClass, listClass, secondaryButtonLargeClass } from "@/components/business/ui";
 import { dayOf } from "@/components/business/when";
+import { dualInline } from "@beavent/venue";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
 import { MergeForm } from "./MergeForm";
@@ -152,7 +153,7 @@ function Card({
     [
       t("portal.clients.colLastVisit"),
       client.lastVisitAt
-        ? dayOf(client.lastVisitAt, zone, language).primary
+        ? dualInline(dayOf(client.lastVisitAt, zone, language))
         : t("portal.clients.never"),
     ],
     [t("portal.clients.upcoming"), String(client.upcoming.length)],

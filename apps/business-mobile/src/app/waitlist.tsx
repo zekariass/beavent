@@ -147,7 +147,7 @@ export default function WaitlistScreen() {
                   .join(" · "),
                 offered && held
                   ? t("waitlist-by-hand.offeredUntil", {
-                      time: `${offered.line} (${offered.time.secondary})`,
+                      time: `${offered.line} (${offered.secondLine})`,
                       until: `${held.time.primary} (${held.time.secondary})`,
                     })
                   : null,
@@ -189,9 +189,10 @@ export default function WaitlistScreen() {
                   entries: state.entries.map((e) => (e.id === entry.id ? entry : e)),
                 },
               });
-            const until = entry.offer
-              ? whenOf(entry.offer.expiresAt, display, entry.timezone).time.primary
-              : "";
+            const held = entry.offer
+              ? whenOf(entry.offer.expiresAt, display, entry.timezone).time
+              : null;
+            const until = held ? `${held.primary} (${held.secondary})` : "";
             toast.show(t("waitlist-by-hand.done", { until }));
           }}
         />

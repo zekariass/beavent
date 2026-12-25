@@ -3,7 +3,7 @@
 import type { Schemas } from "@beavent/api-client";
 import { defaultDisplayPreferences, formatDualDate, formatDualTime } from "@beavent/calendar";
 import { createTranslator, formatDuration, type Language } from "@beavent/i18n";
-import { calendarLanguage, pick, price, type Venue } from "@beavent/venue";
+import { calendarLanguage, dualInline, pick, price, type Venue } from "@beavent/venue";
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { DayStrip, TimeGrid, addDays, localDateOf, todayIn } from "@/components/booking/time";
 import {
@@ -650,7 +650,7 @@ export function EmbedBooking({
                     {itemName(i.variantId, i.serviceName, i.variantName)}
                   </span>
                   <span className="bv-type-caption text-fg-muted">
-                    {dateText(i.start).primary} · {timeText(i.start).primary} ·{" "}
+                    {dualInline(dateText(i.start))} · {dualInline(timeText(i.start))} ·{" "}
                     {t("booking.review.with", { name: i.staffName })}
                   </span>
                 </span>

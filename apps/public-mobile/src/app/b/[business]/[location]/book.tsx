@@ -24,6 +24,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import {
   addDays,
   directionsUrl,
+  dualInline,
   localDateOf,
   pick,
   price,
@@ -707,7 +708,7 @@ function Flow({ venue }: { venue: Venue }) {
                     <View style={{ flex: 1 }}>
                       <Text role="body">{itemName(i.variantId, i.serviceName)}</Text>
                       <Text role="bodySmall" tone="muted">
-                        {timeText(i.start).primary} ·{" "}
+                        {dualInline(timeText(i.start))} ·{" "}
                         {t("booking.review.with", { name: i.staffName })}
                       </Text>
                     </View>

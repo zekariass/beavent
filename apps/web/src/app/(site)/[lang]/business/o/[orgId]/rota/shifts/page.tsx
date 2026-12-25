@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { todayIn } from "@beavent/venue";
+import { dualInline, todayIn } from "@beavent/venue";
 import { PageHeader, listClass, textButtonClass } from "@/components/business/ui";
 import { dayOf, visitWhen } from "@/components/business/when";
 import { addDays, ZONE } from "@/lib/business/zone";
@@ -78,7 +78,7 @@ export default async function ShiftsPage({
                 <span className="flex min-w-0 flex-col">
                   <span className="bv-type-body">{names.get(s.staffId) ?? ""}</span>
                   <span className="bv-type-caption bv-numeric text-fg-muted">
-                    {when.day.primary} · {when.time}
+                    {dualInline(when.day)} · {when.time}
                     {locations.items.length > 1 ? ` · ${places.get(s.locationId) ?? ""}` : ""}
                   </span>
                   {s.note ? <span className="bv-type-caption text-fg-muted">{s.note}</span> : null}
