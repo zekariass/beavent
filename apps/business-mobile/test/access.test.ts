@@ -6,6 +6,7 @@ import {
   canSeeClients,
   canSeePayouts,
   canSeeReviews,
+  reviewMemberships,
   canSeeWaitlist,
   dateToWork,
   doorDeviceMayOpen,
@@ -252,5 +253,22 @@ describe("what the owner's tools show (clients, waitlist)", () => {
     assert.equal(canSeeReviews(access([member({ isOwner: true })])), true);
     assert.equal(canSeePayouts(access([member({ isOwner: true })])), true);
     assert.equal(canSeeReviews(access([])), false);
+  });
+
+  test("an events-only organizer with reviews.respond has the reviews of its events", () => {
+    const organizer = access([
+      member({ orgId: "o1", capabilities: ["EVENTS"], permissions: ["reviews.respond"] }),
+    ]);
+    assert.equal(canSeeReviews(organizer), true);
+    assert.deepEqual(
+      reviewMemberships(
+        access([
+          member({ orgId: "o1", permissions: ["reviews.respond"] }),
+          member({ orgId: "o2", permissions: ["pos.sell"] }),
+          member({ orgId: "o3", isOwner: true, capabilities: ["EVENTS"] }),
+        ]),
+      ).map((m) => m.orgId),
+      ["o1", "o3"],
+    );
   });
 });

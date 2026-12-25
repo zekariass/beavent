@@ -265,7 +265,8 @@ final class Texts {
                                         + link);
             }
             case Notifier.REVIEW_EVENT_RECEIVED -> {
-                String link = data.get("web") + "/" + lang + "/business/o/" + data.get("orgId") + "/reviews";
+                String link =
+                        data.get("web") + "/" + lang + "/business/o/" + data.get("orgId") + "/reviews?scope=events";
                 String rating = String.valueOf(data.get("rating"));
                 yield am
                         ? new Message(

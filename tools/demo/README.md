@@ -28,6 +28,14 @@ The photos are **demo only**: not for production, marketing or app-store materia
 domain, CC BY, CC BY-SA; the CC BY-SA ones are shared under the same licence) are in
 [`photos/CREDITS.md`](photos/CREDITS.md). Do not add a photo to the folder without adding its credit.
 
+## Event reviews
+
+`event-reviews.mjs` (called at the end of the seed) adds a past event, "Old City Photo Walk", for Habesha Braids with five
+reviews written by attendees who bought a free ticket and were admitted at a paired door device (the real API; psql moves
+the date into the past): two answered by the organizer, one reported (it attacks a person), one with no words that staff took
+down, and one in Amharic with a reply. To add them to a stack that is already seeded, run
+`API_URL=... API_LOG=... PGDATABASE=... node tools/demo/event-reviews.mjs`. The attendees use `+251911000211` to `+251911000215`.
+
 Sign-in codes are not sent: the local API logs them. `grep "<phone>" api.log | tail -1`. Wait 30 seconds between code
 requests for one number.
 

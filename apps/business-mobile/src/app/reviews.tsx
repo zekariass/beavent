@@ -1,7 +1,7 @@
-import type { Schemas } from "@beavent/api-client";
 import {
   Banner,
   Button,
+  Chip,
   Divider,
   EmptyState,
   RatingInline,
@@ -14,23 +14,29 @@ import {
   useToast,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
-import { ratingLabel, ratingNumber } from "@beavent/venue";
-import { Stack } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import {
+  ratingLabel,
+  ratingNumber,
+  reviewScopeOf,
+  reviewScopes,
+  type ReviewScope,
+  type ReviewSummary,
+} from "@beavent/venue";
+import { Stack, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 
+import { useAccess } from "@/access/provider";
 import { ProblemState } from "@/components/problem-state";
 import { ReplySheet } from "@/components/reviews/reply-sheet";
 import { ReportSheet } from "@/components/reviews/report-sheet";
-import { ReviewRow } from "@/components/reviews/review-row";
-import { useWorkspace } from "@/hooks/use-workspace";
+import { ReviewRow, type Review } from "@/components/reviews/review-row";
+import { reviewMemberships } from "@/logic/access";
 
-type Review = Schemas["BusinessReview"];
-type Summary = Schemas["ReviewSummary"];
 type Filter = "all" | "unanswered";
 type State =
   | { kind: "loading" }
-  | { kind: "ready"; summary: Summary; items: Review[]; next: string | null }
+  | { kind: "ready"; summary: ReviewSummary; items: Review[]; next: string | null }
   | { kind: "forbidden" }
   | { kind: "error" }
   | { kind: "offline" };
@@ -38,36 +44,56 @@ type State =
 const PAGE = 20;
 
 /**
- * Reviews (the business's side of the reviews of its places): the rating, every review newest first with the business's
- * own reply, "Not answered" to find the ones still waiting, a reply that can be written, changed or taken back, and a
- * report to staff for a review that breaks the rules. Needs `reviews.respond`. The reviews of events have no screen yet.
+ * Reviews (the business's side of what people wrote): of its places, and for an organizer of its events, one list each
+ * under a Places / Events switch that only has what the business does. The rating, every review newest first with the
+ * business's own reply, "Not answered" to find the ones still waiting, a reply that can be written, changed or taken
+ * back, and a report to staff for a review that breaks the rules. An inbox notice opens it on the business and scope it
+ * is about, for an event review on that event (`?orgId`, `?scope=events`, `?eventId`). Needs `reviews.respond`.
  */
 export default function ReviewsScreen() {
   const { api, t, language, signedIn } = useApp();
   const toast = useToast();
+  const { value: access } = useAccess();
+  const params = useLocalSearchParams<{ orgId?: string; scope?: string; eventId?: string }>();
   const [attempt, setAttempt] = useState(0);
-  const workspace = useWorkspace(attempt);
   const [filter, setFilter] = useState<Filter>("all");
-  // The answer belongs to the filter it was asked for: another filter shows the skeleton, never the last list.
-  const [loaded, setLoaded] = useState<{ filter: Filter; state: State } | null>(null);
-  const state: State = loaded && loaded.filter === filter ? loaded.state : { kind: "loading" };
+  const [chosenOrg, setChosenOrg] = useState<string | undefined>();
+  const [chosenScope, setChosenScope] = useState<ReviewScope | undefined>();
+  // The event a notice named, until the person asks for all events.
+  const [eventId, setEventId] = useState<string | undefined>(params.eventId);
+  // The answer belongs to the view it was asked for: another view shows the skeleton, never the last list.
+  const [loaded, setLoaded] = useState<{ view: string; state: State } | null>(null);
   const [more, setMore] = useState<"idle" | "busy" | "failed">("idle");
   const [replying, setReplying] = useState<Review | null>(null);
   const [reporting, setReporting] = useState<Review | null>(null);
 
-  const orgId = workspace.state === "ready" ? workspace.orgId : null;
+  const members = useMemo(
+    () => (access.state === "ready" ? reviewMemberships(access.access) : []),
+    [access],
+  );
+  const org = members.find((m) => m.orgId === (chosenOrg ?? params.orgId)) ?? members[0];
+  const orgId = org?.orgId;
+  const scopes = reviewScopes(org?.capabilities ?? []);
+  const scope = reviewScopeOf(chosenScope ?? params.scope, scopes);
+  const events = scope === "events";
+  const view = `${orgId}|${scope}|${filter}|${events ? (eventId ?? "") : ""}`;
+  const state: State = loaded && loaded.view === view ? loaded.state : { kind: "loading" };
+
   useEffect(() => {
     if (!orgId) return;
     let cancelled = false;
     const done = (next: State) => {
       if (cancelled) return;
       setMore("idle");
-      setLoaded({ filter, state: next });
+      setLoaded({ view, state: next });
     };
-    api
-      .GET("/v1/orgs/{orgId}/reviews", {
-        params: { path: { orgId }, query: { unanswered: filter === "unanswered", limit: PAGE } },
-      })
+    const paging = { unanswered: filter === "unanswered", limit: PAGE };
+    const request = events
+      ? api.GET("/v1/orgs/{orgId}/event-reviews", {
+          params: { path: { orgId }, query: { ...paging, eventId } },
+        })
+      : api.GET("/v1/orgs/{orgId}/reviews", { params: { path: { orgId }, query: paging } });
+    void request
       .then(({ data, response }) =>
         done(
           data
@@ -86,26 +112,26 @@ export default function ReviewsScreen() {
     return () => {
       cancelled = true;
     };
-  }, [api, orgId, filter, attempt]);
+  }, [api, orgId, events, eventId, filter, view, attempt]);
 
   const showMore = () => {
     if (!orgId || state.kind !== "ready" || !state.next) return;
     setMore("busy");
-    api
-      .GET("/v1/orgs/{orgId}/reviews", {
-        params: {
-          path: { orgId },
-          query: { unanswered: filter === "unanswered", cursor: state.next, limit: PAGE },
-        },
-      })
+    const paging = { unanswered: filter === "unanswered", cursor: state.next, limit: PAGE };
+    const request = events
+      ? api.GET("/v1/orgs/{orgId}/event-reviews", {
+          params: { path: { orgId }, query: { ...paging, eventId } },
+        })
+      : api.GET("/v1/orgs/{orgId}/reviews", { params: { path: { orgId }, query: paging } });
+    void request
       .then(({ data }) => {
         if (!data) return setMore("failed");
         setMore("idle");
         setLoaded((l) => {
-          if (!l || l.filter !== filter || l.state.kind !== "ready") return l;
+          if (!l || l.view !== view || l.state.kind !== "ready") return l;
           const have = new Set(l.state.items.map((i) => i.id));
           return {
-            filter,
+            view,
             state: {
               ...l.state,
               items: [...l.state.items, ...data.items.filter((n) => !have.has(n.id))],
@@ -123,8 +149,9 @@ export default function ReviewsScreen() {
     (review: Review) =>
       setLoaded((l) => {
         if (!l || l.state.kind !== "ready") return l;
+        const unanswered = l.view.split("|")[2] === "unanswered";
         const items = l.state.items.flatMap((i) =>
-          i.id !== review.id ? [i] : l.filter === "unanswered" && review.response ? [] : [review],
+          i.id !== review.id ? [i] : unanswered && review.response ? [] : [review],
         );
         return { ...l, state: { ...l.state, items } };
       }),
@@ -132,14 +159,14 @@ export default function ReviewsScreen() {
   );
 
   const title = <Stack.Screen options={{ title: t("portal.reviews.title") }} />;
-  if (signedIn === false || workspace.state === "signed-out")
+  if (signedIn === false || access.state === "signed-out")
     return (
       <Screen edges={[]}>
         {title}
         <SignInPanel />
       </Screen>
     );
-  if (workspace.state === "error")
+  if (access.state === "error")
     return (
       <Screen edges={[]}>
         {title}
@@ -151,21 +178,67 @@ export default function ReviewsScreen() {
         />
       </Screen>
     );
-  if (workspace.state === "no-businesses")
+  if (access.state === "loading")
+    return (
+      <Screen edges={[]}>
+        {title}
+        <SkeletonRows count={4} />
+      </Screen>
+    );
+  if (access.access.memberships.length === 0)
     return (
       <Screen edges={[]}>
         {title}
         <EmptyState title={t("mobile.schedule.noBusinesses")} />
       </Screen>
     );
+  if (!org)
+    return (
+      <Screen edges={[]}>
+        {title}
+        <Banner tone="info">{t("business-app-gaps2.reviews.forbidden")}</Banner>
+      </Screen>
+    );
 
+  const named = events && eventId ? state.kind === "ready" && state.items[0] : undefined;
+  const eventTitle = named && "eventTitle" in named ? named.eventTitle : undefined;
   return (
     <Screen edges={[]}>
       {title}
       <Text role="body" tone="muted">
-        {t("portal.reviews.intro")}
+        {t(events ? "evrev.intro" : "portal.reviews.intro")}
       </Text>
-      {workspace.state === "loading" || state.kind === "loading" ? (
+      {members.length > 1 ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+          {members.map((m) => (
+            <Chip
+              key={m.orgId}
+              label={m.orgName}
+              selected={m.orgId === org.orgId}
+              onPress={() => {
+                setChosenOrg(m.orgId);
+                setChosenScope(undefined);
+                setEventId(undefined);
+              }}
+            />
+          ))}
+        </View>
+      ) : null}
+      {scopes.length > 1 ? (
+        <ScopeTabs
+          label={t("portal.reviews.title")}
+          value={scope}
+          onChange={(next) => {
+            setChosenScope(next);
+            setEventId(undefined);
+          }}
+          tabs={scopes.map((s) => ({
+            value: s,
+            label: t(s === "events" ? "search.scope.events" : "search.scope.places"),
+          }))}
+        />
+      ) : null}
+      {state.kind === "loading" ? (
         <SkeletonRows count={4} />
       ) : state.kind === "forbidden" ? (
         <Banner tone="info">{t("business-app-gaps2.reviews.forbidden")}</Banner>
@@ -189,23 +262,40 @@ export default function ReviewsScreen() {
               label={`${ratingLabel(state.summary.average, language, t)}, ${t("reviews.count", { count: state.summary.count })}`}
             />
           ) : null}
-          <ScopeTabs
-            label={t("portal.reviews.title")}
-            value={filter}
-            onChange={setFilter}
-            tabs={[
-              { value: "all", label: t("portal.reviews.all") },
-              { value: "unanswered", label: t("portal.reviews.unanswered") },
-            ]}
-          />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+            <Chip
+              label={t("portal.reviews.all")}
+              selected={filter === "all"}
+              onPress={() => setFilter("all")}
+            />
+            <Chip
+              label={t("portal.reviews.unanswered")}
+              selected={filter === "unanswered"}
+              onPress={() => setFilter("unanswered")}
+            />
+          </View>
+          {events && eventId ? (
+            <View style={{ gap: space[1], alignItems: "flex-start" }}>
+              <Text role="bodyStrong">
+                {t("evrev.filter.only", { event: eventTitle ?? t("evrev.untitled") })}
+              </Text>
+              <Button
+                flush
+                variant="tertiary"
+                label={t("evrev.filter.clear")}
+                onPress={() => setEventId(undefined)}
+              />
+            </View>
+          ) : null}
           {state.items.length === 0 ? (
             <EmptyState
               icon="star"
               title={
                 filter === "unanswered"
                   ? t("business-app-gaps2.reviews.unansweredEmpty")
-                  : t("portal.reviews.empty")
+                  : t(events ? "evrev.empty" : "portal.reviews.empty")
               }
+              body={events && filter === "all" ? t("eventReviews.list.noneHint") : undefined}
             />
           ) : (
             <View>
@@ -240,6 +330,7 @@ export default function ReviewsScreen() {
       )}
       <ReplySheet
         orgId={orgId ?? ""}
+        scope={scope}
         review={replying}
         onClose={() => setReplying(null)}
         onChanged={(review, what) => {
@@ -256,6 +347,7 @@ export default function ReviewsScreen() {
       />
       <ReportSheet
         orgId={orgId ?? ""}
+        scope={scope}
         review={reporting}
         onClose={() => setReporting(null)}
         onReported={(review) => {

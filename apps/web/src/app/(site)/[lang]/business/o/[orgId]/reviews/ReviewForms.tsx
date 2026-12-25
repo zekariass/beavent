@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import type { ReviewScope } from "@beavent/venue";
 import {
   buttonClass,
   Field,
@@ -28,22 +29,24 @@ export interface Labels {
 export function ReplyForm({
   language,
   orgId,
+  scope,
   reviewId,
   current,
   labels,
 }: {
   language: string;
   orgId: string;
+  scope: ReviewScope;
   reviewId: string;
   current?: string;
   labels: Labels;
 }) {
   const [state, action, pending] = useActionState(
-    reply.bind(null, language, orgId, reviewId),
+    reply.bind(null, language, orgId, scope, reviewId),
     {} as ReviewState,
   );
   const [removed, remove, removing] = useActionState(
-    () => removeReply(language, orgId, reviewId),
+    () => removeReply(language, orgId, scope, reviewId),
     {} as ReviewState,
   );
   return (
@@ -85,16 +88,18 @@ export function ReplyForm({
 export function ReportForm({
   language,
   orgId,
+  scope,
   reviewId,
   labels,
 }: {
   language: string;
   orgId: string;
+  scope: ReviewScope;
   reviewId: string;
   labels: Labels;
 }) {
   const [state, action, pending] = useActionState(
-    report.bind(null, language, orgId, reviewId),
+    report.bind(null, language, orgId, scope, reviewId),
     {} as ReviewState,
   );
   return (

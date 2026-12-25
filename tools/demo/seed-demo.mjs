@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { assertSafeTarget, config } from "../loadtest/lib/env.mjs";
 import { api, signIn, stepUp } from "../loadtest/lib/api.mjs";
 import { addGallery, setOrgCover } from "../loadtest/lib/photos.mjs";
+import { seedEventReviews } from "./event-reviews.mjs";
 import {
   DEFAULT_PLACE,
   listOnMarketplace,
@@ -248,6 +249,16 @@ for (const [name, phone, place] of OWNERS) {
 
 const [habesha, meskel] = businesses;
 
+// The two businesses that hold events also say so: the console and the app show their event screens (Events, Reviews of events)
+// for what a business does.
+for (const organizer of [habesha, meskel])
+  await api(
+    "PUT",
+    `/v1/orgs/${organizer.orgId}/capabilities`,
+    { capabilities: ["APPOINTMENTS", "EVENTS"] },
+    organizer.token,
+  );
+
 // The shared helper gives every event the same Amharic title ("የሙዚቃ ምሽት"). Each demo event gets its own text in both languages,
 // so lists and detail pages can be checked in Amharic: the title of a result row is the Amharic one, not the English source.
 const EVENT_TEXT = {
@@ -473,3 +484,6 @@ await api(
   confirmed,
 );
 console.log("support contacts of ET set (fake demo values): GET /v1/public/support?market=ET");
+
+// A past event with reviews, for the organizer's Reviews screens: two answered, one reported, one taken down by staff.
+await seedEventReviews(habesha, admin);

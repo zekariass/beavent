@@ -2,13 +2,15 @@ import type { Schemas } from "@beavent/api-client";
 import { problemMessage } from "@beavent/i18n";
 import { Banner, BottomSheet, Button, OptionRow, Text, TextField, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
+import type { ReviewScope } from "@beavent/venue";
 import { useState } from "react";
 import { View } from "react-native";
 
-type Review = Schemas["BusinessReview"];
+import type { Review } from "./review-row";
+
 type Reason = Schemas["ReviewReportInput"]["reason"];
 
-/** The reasons the API takes for a review of a place, in the order the web console shows them. */
+/** The reasons the API takes for a review of a place or of an event, in the order the web console shows them. */
 export const REPORT_REASONS: readonly Reason[] = [
   "INAPPROPRIATE",
   "HARASSMENT",
@@ -21,12 +23,14 @@ export const REPORT_REASONS: readonly Reason[] = [
 export const DETAILS_MAX = 500;
 
 /**
- * Ask platform staff to look at a review that breaks the rules (`POST /v1/orgs/{orgId}/reviews/{reviewId}/report`): pick
+ * Ask platform staff to look at a review that breaks the rules (`POST /v1/orgs/{orgId}/reviews/{reviewId}/report`, or
+ * `/event-reviews/` for an event's): pick
  * why, add details if wanted, send. The answer is the review with `reported` set; an error stays in the sheet with the
  * form kept.
  */
 export function ReportSheet(props: {
   orgId: string;
+  scope: ReviewScope;
   /** The review being reported; `null` while the sheet is closed. */
   review: Review | null;
   onClose: () => void;
@@ -38,11 +42,13 @@ export function ReportSheet(props: {
 
 function OpenSheet({
   orgId,
+  scope,
   review,
   onClose,
   onReported,
 }: {
   orgId: string;
+  scope: ReviewScope;
   review: Review;
   onClose: () => void;
   onReported: (review: Review) => void;
@@ -57,13 +63,12 @@ function OpenSheet({
     setBusy(true);
     setError(null);
     try {
-      const { data, error: problem } = await api.POST(
-        "/v1/orgs/{orgId}/reviews/{reviewId}/report",
-        {
-          params: { path: { orgId, reviewId: review.id } },
-          body: { reason, details: details.trim() || undefined },
-        },
-      );
+      const params = { path: { orgId, reviewId: review.id } };
+      const body = { reason, details: details.trim() || undefined };
+      const { data, error: problem } =
+        scope === "events"
+          ? await api.POST("/v1/orgs/{orgId}/event-reviews/{reviewId}/report", { params, body })
+          : await api.POST("/v1/orgs/{orgId}/reviews/{reviewId}/report", { params, body });
       if (data) onReported(data);
       else setError(problemMessage(problem, t, { language, fallback: t("portal.reviews.error") }));
     } catch {

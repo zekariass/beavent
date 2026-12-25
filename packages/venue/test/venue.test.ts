@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { createTranslator } from "@beavent/i18n";
 import {
   addDays,
+  attendedDates,
   dualClock,
   localDateOf,
   localToInstant,
@@ -26,6 +27,8 @@ import {
   ratingLine,
   ratingShares,
   reviewedService,
+  reviewScopeOf,
+  reviewScopes,
   visitedText,
   weekHours,
   type Venue,
@@ -582,6 +585,15 @@ test("an inbox item leads to the page of what it is about", () => {
     `/en/business/o/${orgId}/reviews`,
   );
   assert.equal(
+    inboxWebPath({ type: "BUSINESS_EVENT_REVIEWS", orgId }, "en"),
+    `/en/business/o/${orgId}/reviews?scope=events`,
+  );
+  assert.equal(
+    inboxWebPath({ type: "BUSINESS_EVENT_REVIEWS", id, orgId }, "am"),
+    `/am/business/o/${orgId}/reviews?scope=events&eventId=${id}`,
+  );
+  assert.equal(inboxWebPath({ type: "BUSINESS_EVENT_REVIEWS", id }, "en"), null);
+  assert.equal(
     inboxWebPath({ type: "BUSINESS_VENDOR_LEAD", id, orgId }, "am"),
     `/am/business/o/${orgId}/vendors/requests/${id}`,
   );
@@ -652,11 +664,21 @@ test("an inbox item leads to the page of what it is about", () => {
     kind: "web",
     path: `/am/business/o/${orgId}/get-paid`,
   });
+  // Reviews: the app's Reviews screen, on the business the notice is about; the events scope for an event review.
   assert.deepEqual(inboxBusinessLink({ type: "BUSINESS_REVIEWS", orgId }, "en"), {
-    kind: "web",
-    path: `/en/business/o/${orgId}/reviews`,
+    kind: "app",
+    route: `/reviews?orgId=${orgId}`,
+  });
+  assert.deepEqual(inboxBusinessLink({ type: "BUSINESS_EVENT_REVIEWS", orgId }, "en"), {
+    kind: "app",
+    route: `/reviews?orgId=${orgId}&scope=events`,
+  });
+  assert.deepEqual(inboxBusinessLink({ type: "BUSINESS_EVENT_REVIEWS", id, orgId }, "am"), {
+    kind: "app",
+    route: `/reviews?orgId=${orgId}&scope=events&eventId=${id}`,
   });
   assert.equal(inboxBusinessLink({ type: "BUSINESS_REVIEWS" }, "en"), null);
+  assert.equal(inboxBusinessLink({ type: "BUSINESS_EVENT_REVIEWS", id }, "en"), null);
   // The person's own booking is for the consumer app.
   assert.equal(inboxBusinessLink({ type: "APPOINTMENT", id }, "en"), null);
   assert.equal(inboxBusinessLink(undefined, "en"), null);
@@ -704,4 +726,25 @@ test("inboxBodyText leaves out the link a notice ends with", () => {
   );
   assert.equal(inboxBodyText("No link here."), "No link here.");
   assert.equal(inboxBodyText("See https://beavent.app/x now"), "See now");
+});
+
+test("review scopes follow what the business does", () => {
+  assert.deepEqual(reviewScopes([]), ["places", "events"]);
+  assert.deepEqual(reviewScopes(["APPOINTMENTS"]), ["places"]);
+  assert.deepEqual(reviewScopes(["CLASSES", "VENDOR"]), ["places"]);
+  assert.deepEqual(reviewScopes(["EVENTS"]), ["events"]);
+  assert.deepEqual(reviewScopes(["APPOINTMENTS", "EVENTS"]), ["places", "events"]);
+  // Nothing the console knows: the places, as before.
+  assert.deepEqual(reviewScopes(["SOMETHING_NEW"]), ["places"]);
+  assert.equal(reviewScopeOf("events", ["places", "events"]), "events");
+  assert.equal(reviewScopeOf("events", ["places"]), "places");
+  assert.equal(reviewScopeOf(undefined, ["events"]), "events");
+  assert.equal(reviewScopeOf("junk", ["places", "events"]), "places");
+});
+
+test("the day an event review's author went reads in both calendars", () => {
+  const day = attendedDates("2026-12-24", "en");
+  assert.equal(day.primary, "December 24, 2026");
+  assert.match(day.secondary, /2019/);
+  assert.match(attendedDates("2026-12-24", "am").primary, /2019/);
 });

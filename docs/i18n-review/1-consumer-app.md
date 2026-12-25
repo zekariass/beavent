@@ -1,6 +1,6 @@
 # Consumer app (tickets, booking, account, explore)
 
-2579 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
+2585 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
 
 | key | area | english | amharic | new | flags |
 | --- | --- | --- | --- | --- | --- |
@@ -1736,6 +1736,12 @@
 | event.map.open | tickets | Open `{name}` in your maps app | `{name}`ን በካርታ መተግበሪያዎ ውስጥ ክፈት | new 2026-12-24 |  |
 | bookings.offline.cached | booking | You're offline. These are your upcoming appointments as of `{time}`. Tickets still open here. | ከመስመር ውጭ ነዎት። እነዚህ እስከ `{time}` ድረስ የነበሩ መጪ ቀጠሮዎችዎ ናቸው። ትኬቶች አሁንም እዚህ ይከፈታሉ። | new 2026-12-24 |  |
 | saved.lastUpdated | booking | Last updated `{time}`. | የመጨረሻ ማሻሻያ፦ `{time}`። | new 2026-12-24 |  |
+| evrev.intro | shared | What people who went to your events say. Answer in a few words; your reply shows under the review for everyone. | ወደ ዝግጅቶችዎ የመጡ ሰዎች የሚሉትን እዚህ ያያሉ። በጥቂት ቃላት ይመልሱ፤ መልስዎ ከግምገማው በታች ለሁሉም ይታያል። | new 2026-12-25 |  |
+| evrev.empty | shared | No event reviews yet. | ለዝግጅቶች ገና ምንም ግምገማ የለም። | new 2026-12-25 |  |
+| evrev.untitled | shared | An event | ዝግጅት | new 2026-12-25 |  |
+| evrev.filter.event | shared | Event | ዝግጅት | new 2026-12-25 |  |
+| evrev.filter.allEvents | shared | All events | ሁሉም ዝግጅቶች | new 2026-12-25 |  |
+| evrev.link | shared | Reviews of this event | የዚህ ዝግጅት ግምገማዎች | new 2026-12-25 |  |
 | event-waitlist.soldOut.body | shared | All tickets for this date are sold out. Join the waitlist: if tickets come back, we hold them for you and tell you. | የዚህ ቀን ትኬቶች በሙሉ ተሽጠዋል። በተጠባባቂ ዝርዝር ይመዝገቡ፤ ትኬት ከተመለሰ ይያዝልዎታል፣ እንነግርዎታለን። | new 2026-12-25 |  |
 | event-waitlist.join | shared | Join the waitlist | በተጠባባቂ ዝርዝር ይመዝገቡ | new 2026-12-25 |  |
 | event-waitlist.onIt | shared | You're on the waitlist · number `{position}` | በተጠባባቂ ዝርዝር ላይ ነዎት · ተራ `{position}` | new 2026-12-25 |  |

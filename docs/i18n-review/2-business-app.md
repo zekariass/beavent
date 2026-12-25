@@ -1,6 +1,6 @@
 # Business app (door, box office, counter, calendar)
 
-598 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
+600 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
 
 | key | area | english | amharic | new | flags |
 | --- | --- | --- | --- | --- | --- |
@@ -596,6 +596,8 @@
 | door.who.byName | door and box office | by `{name}` | ያስገባው `{name}` |  |  |
 | door.pair.staff | door and box office | Your name (optional) | ስምዎ (አማራጭ) |  |  |
 | door.pair.staffHelp | door and box office | Shown to your team when you let someone in. For example Abel T. | ሰው ሲያስገቡ ለቡድንዎ ይታያል። ለምሳሌ አበበ ከ። |  |  |
+| evrev.filter.only | shared (business app) | Reviews of `{event}` | የ«`{event}`» ግምገማዎች | new 2026-12-25 |  |
+| evrev.filter.clear | shared (business app) | Show all events | ሁሉንም ዝግጅቶች አሳይ | new 2026-12-25 |  |
 | vendorConsole.moreHint | shared (business app) | Quote requests, bookings, availability | የዋጋ ጥያቄዎች፣ ቦታ ማስያዞች፣ ክፍት ቀናት | new 2026-12-23 |  |
 | vendorConsole.close | shared (business app) | Close | ዝጋ | new 2026-12-23 |  |
 | vendorConsole.showMore | shared (business app) | Show more | ተጨማሪ አሳይ | new 2026-12-23 |  |
