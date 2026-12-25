@@ -138,12 +138,15 @@ Problem:
         (the 24-hour hold after a phone or email change; see `holdUntil`); with `UNAUTHENTICATED`, `WRONG_CODE_LIMIT`
         (the code has no tries left: ask for a new one); with `CONFLICT`, `OPEN_OBLIGATIONS` (an account cannot be
         deleted while something is still open: see `blockers`) and `BOOKING_CANCELLED` (a vendor booking was cancelled,
-        so its rest is not due: no link to pay it and nothing to record). The set is open: show the generic sentence for a value
-        you do not know.
+        so its rest is not due: no link to pay it and nothing to record), `WAITLIST_OFFER_OPEN` (the waitlist entry has an
+        open offer: wait for the answer or for it to run out) and `WAITLIST_NOT_WAITING` (the entry was booked, left or
+        ran out). The set is open: show the generic sentence for a value you do not know.
       x-extensible-enum:
         - OPEN_OBLIGATIONS
         - PRE_EVENT_SALES_CAP
         - BOOKING_CANCELLED
+        - WAITLIST_OFFER_OPEN
+        - WAITLIST_NOT_WAITING
         - TOO_MANY_REQUESTS_DESTINATION
         - TOO_MANY_REQUESTS_IP
         - DAILY_CEILING

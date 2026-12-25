@@ -1064,6 +1064,44 @@ WaitlistList:
       type: array
       items:
         $ref: '#/WaitlistEntry'
+WaitlistDeskTime:
+  type: object
+  required: [start, end, staffId]
+  properties:
+    start:
+      $ref: ../common/schemas.yaml#/Instant
+    end:
+      $ref: ../common/schemas.yaml#/Instant
+      description: When the customer is done.
+    staffId:
+      $ref: ../common/schemas.yaml#/Uuid
+    staffName:
+      type: [string, 'null']
+WaitlistDeskTimes:
+  type: object
+  required: [timezone, from, to, items]
+  properties:
+    timezone:
+      type: string
+    from:
+      type: string
+      format: date
+    to:
+      type: string
+      format: date
+    items:
+      type: array
+      items:
+        $ref: '#/WaitlistDeskTime'
+WaitlistOfferInput:
+  type: object
+  required: [start, staffId]
+  properties:
+    start:
+      $ref: ../common/schemas.yaml#/Instant
+    staffId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: Who would do it (a time from the list carries one).
 PaymentLinkSent:
   type: object
   required: [url, expiresAt, amountMinor, currency, kind, sentTo]
