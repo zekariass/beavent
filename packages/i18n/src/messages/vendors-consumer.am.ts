@@ -168,7 +168,7 @@ export const vendorsConsumerAm: Catalogue = {
 
   // V-07 (deposit paid) and the booking page.
   "eventServices.booked.title": "{name} ተይዟል",
-  "eventServices.booked.body": "ደረሰኙን በSMS ልከናል። {name} ዝርዝሮቹን ለማረጋገጥ ያገኝዎታል።",
+  "eventServices.booked.body": "ደረሰኙን በአጭር መልዕክት ልከናል። {name} ዝርዝሮቹን ለማረጋገጥ ያገኝዎታል።",
   "eventServices.booked.when": "መቼ",
   "eventServices.booked.where": "የት",
   "eventServices.booked.paid": "የተከፈለ",
