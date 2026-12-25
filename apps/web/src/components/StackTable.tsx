@@ -13,24 +13,31 @@ export type StackHead = string | { label: string; end?: boolean };
  * Below 768 px (`stack`, the default) each row becomes a block instead of a wide table that has to be scrolled sideways:
  * the name, then one "label  value" line per cell, the labels being the `label` of each `StackCell` (the header row is
  * hidden). Pass `stack={false}` for a table that is allowed to scroll (a grid whose columns are the point, like a rota).
- * `body` adds classes to the body (numbers, for example `bv-numeric`).
+ * `body` adds classes to the body (numbers, for example `bv-numeric`); `dense` narrows the columns after the first.
  */
 export function StackTable({
   head,
   children,
   stack = true,
+  dense = false,
   body = "",
 }: {
   head: StackHead[];
   children: ReactNode;
   stack?: boolean;
+  /** Narrower columns after the first, for a grid with many (a week of days). */
+  dense?: boolean;
   body?: string;
 }) {
   return (
     <div
       className={`rounded-lg border border-border ${stack ? "md:overflow-x-auto" : "overflow-x-auto"}`}
     >
-      <table className={`w-full text-start ${stack ? "max-md:block" : ""}`}>
+      <table
+        className={`w-full text-start ${stack ? "max-md:block" : ""} ${
+          dense ? "[&_td:not(:first-child)]:md:px-2 [&_th:not(:first-child)]:md:px-2" : ""
+        }`}
+      >
         <thead
           className={`bv-type-caption bg-surface text-fg-muted ${stack ? "max-md:hidden" : ""}`}
         >
