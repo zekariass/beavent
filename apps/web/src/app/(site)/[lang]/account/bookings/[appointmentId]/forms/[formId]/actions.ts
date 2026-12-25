@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { customerApi, problemText } from "@/lib/customer/session";
+import { customerApi, problemMessage } from "@/lib/customer/session";
 
 export type AnswerResult = { ok: true } | { ok: false; message: string };
 
@@ -19,7 +19,7 @@ export async function answerForm(
     params: { path: { appointmentId, formId } },
     body: { answers, signature },
   });
-  if (!data) return { ok: false, message: problemText(error, "") };
+  if (!data) return { ok: false, message: problemMessage(error, language) };
   revalidatePath(`/${language}/account/bookings/${appointmentId}`);
   return { ok: true };
 }

@@ -1,7 +1,7 @@
 "use server";
 
 import type { OrderBody } from "@/components/events/TicketPicker";
-import { problemCode, problemText, publicApi } from "@/lib/customer/session";
+import { problemCode, problemMessage, publicApi } from "@/lib/customer/session";
 import type { EventOrder } from "@/lib/events/actions";
 
 // The ticket widget works where third-party cookies are blocked, so nothing here reads or writes a cookie. The price,
@@ -14,10 +14,10 @@ const ORDER_KEY = /^[A-Za-z0-9_-]{20,100}$/;
 
 type Failure = { ok: false; code?: string; reason?: string; message: string };
 
-const fail = (error: unknown): Failure => ({
+const fail = (language: string, error: unknown): Failure => ({
   ok: false,
   code: problemCode(error),
-  message: problemText(error, ""),
+  message: problemMessage(error, language),
   reason: (error as { reason?: string } | null | undefined)?.reason,
 });
 
@@ -71,7 +71,7 @@ export async function placeEmbeddedOrder(
       },
     },
   );
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   const payUrl =
     data.order.status === "PENDING_PAYMENT"
       ? await startPayment(language, data.order.id, data.accessKey).catch(() => null)
@@ -90,7 +90,7 @@ export async function checkEmbeddedPayment(
     "/v1/public/event-orders/{orderId}/payment/check",
     { params: { path: { orderId }, header: { "X-Order-Key": key } } },
   );
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   return { ok: true, order: data };
 }
 
@@ -104,6 +104,6 @@ export async function restartEmbeddedPayment(
   try {
     return { ok: true, payUrl: await startPayment(language, orderId, key) };
   } catch (error) {
-    return fail(error);
+    return fail(language, error);
   }
 }

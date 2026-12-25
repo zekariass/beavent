@@ -6,7 +6,7 @@ import {
   customerApi,
   needsName,
   problemCode,
-  problemText,
+  problemMessage,
   publicApi,
   saveName,
   storeCustomerTokens,
@@ -33,6 +33,7 @@ const items = (choices: ItemChoice[]) =>
  * today (`bookableUntil`): a calendar offers no later date.
  */
 export async function findTimes(
+  language: string,
   locationId: string,
   choices: ItemChoice[],
   from: string,
@@ -42,12 +43,14 @@ export async function findTimes(
     params: { path: { locationId } },
     body: { items: items(choices), from, to },
   });
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   return { ok: true, slots: data.slots, bookableUntil: data.bookableUntil };
 }
 
 /** Holds the chosen start for a few minutes while the person reviews and signs in. */
 export async function holdTime(
+  language: string,
   locationId: string,
   choices: ItemChoice[],
   start: string,
@@ -56,7 +59,8 @@ export async function holdTime(
     params: { path: { locationId } },
     body: { items: items(choices), start },
   });
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   return { ok: true, hold: data };
 }
 
@@ -86,7 +90,8 @@ export async function sendCode(
   const { data, error } = await publicApi(language).POST("/v1/auth/otp/request", {
     body: { phone, purpose: "SIGN_IN", channel: "SMS", clientApp: "WEB_MARKETPLACE", language },
   });
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   return { ok: true, challengeId: data.challengeId, phone };
 }
 
@@ -115,7 +120,8 @@ export async function book(
     const { data, error } = await publicApi(language).POST("/v1/auth/otp/verify", {
       body: { challengeId: input.challengeId, code: input.code.trim() },
     });
-    if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+    if (!data)
+      return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
     await storeCustomerTokens(data.accessToken, data.refreshToken);
     api = apiWithToken(data.accessToken, language);
   }
@@ -123,7 +129,7 @@ export async function book(
   if (input.givenName?.trim()) {
     const problem = await saveName(api, input.givenName, input.fatherName ?? "");
     if (problem)
-      return { ok: false, code: problemCode(problem), message: problemText(problem, "") };
+      return { ok: false, code: problemCode(problem), message: problemMessage(problem, language) };
   } else if (await needsName(api)) {
     return { ok: false, code: "NAME_NEEDED", message: "" };
   }
@@ -138,6 +144,7 @@ export async function book(
         : {}),
     },
   });
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   return { ok: true, appointment: data };
 }

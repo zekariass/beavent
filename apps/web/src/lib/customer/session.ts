@@ -1,7 +1,9 @@
 // Server-only: the customer's web session lives in httpOnly cookies (client app WEB_MARKETPLACE); the browser never
 // sees a token. Separate from the business-console session: one person can be signed in to both.
 import { createApiClient, isProblem, type ApiClient } from "@beavent/api-client";
+import { createTranslator, problemMessage as problemMessageOf } from "@beavent/i18n";
 import { cookies } from "next/headers";
+import { routeLanguage } from "@/lib/i18n";
 
 export const CUSTOMER_ACCESS = "bv_web_access";
 export const CUSTOMER_REFRESH = "bv_web_refresh";
@@ -90,8 +92,18 @@ export function problemCode(error: unknown): string | undefined {
   return isProblem(error) ? error.code : undefined;
 }
 
-export function problemText(error: unknown, fallback: string): string {
-  return isProblem(error) ? (error.detail ?? error.title ?? fallback) : fallback;
+/**
+ * What a refused request means, in the page's language: a translated sentence for the API's problem code (the API's
+ * English detail only when there is nothing else, see `problemMessage` of @beavent/i18n). `fallback` is for an answer
+ * that is not a problem at all, such as a lost connection; the empty default lets the caller show its own sentence.
+ */
+export function problemMessage(
+  error: unknown,
+  language: string | undefined,
+  fallback = "",
+): string {
+  const lang = routeLanguage(language ?? "am");
+  return problemMessageOf(error, createTranslator(lang), { language: lang, fallback });
 }
 
 /**

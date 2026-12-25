@@ -128,6 +128,7 @@ export function EmbedBooking({
     if (step !== "time") return;
     let cancelled = false;
     findTimes(
+      language,
       venue.locationId,
       JSON.parse(choiceKey) as ItemChoice[],
       weekStart,
@@ -144,7 +145,7 @@ export function EmbedBooking({
     return () => {
       cancelled = true;
     };
-  }, [step, weekStart, choiceKey, question, venue.locationId]);
+  }, [step, weekStart, choiceKey, question, venue.locationId, language]);
 
   const daysWithTimes = new Set((slots ?? []).map((s) => localDateOf(s.start, venue.timezone)));
   const day = pickedDay ?? [...daysWithTimes].sort()[0] ?? weekStart;
@@ -191,7 +192,7 @@ export function EmbedBooking({
   const holdChosen = () =>
     start(async () => {
       if (!chosen) return;
-      const r = await holdTime(venue.locationId, choices, chosen).catch(() => null);
+      const r = await holdTime(language, venue.locationId, choices, chosen).catch(() => null);
       if (r?.ok) {
         setHold(r.hold);
         setFreeCancellationOpen(
@@ -222,7 +223,7 @@ export function EmbedBooking({
       let access = token;
       if (!access) {
         if (!challenge) return;
-        const verified = await verifyCode(challenge.id, code).catch(() => null);
+        const verified = await verifyCode(language, challenge.id, code).catch(() => null);
         if (!verified?.ok) {
           setError(verified?.message || t("booking.error"));
           return;
