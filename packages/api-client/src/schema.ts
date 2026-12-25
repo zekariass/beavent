@@ -8317,7 +8317,8 @@ export interface paths {
         put?: never;
         /**
          * Record that the rest was paid directly (cash, transfer; audited)
-         * @description Needs `vendor.quotes`. `CONFLICT` when the booking is not confirmed or the rest was already settled.
+         * @description Needs `vendor.quotes`. `CONFLICT` when the booking is not confirmed or the rest was already settled; with `reason`
+         *     `BOOKING_CANCELLED` when the booking was cancelled (its rest is not due).
          */
         post: operations["recordVendorBalance"];
         delete?: never;
@@ -8338,7 +8339,8 @@ export interface paths {
         /**
          * Cancel a booking as the vendor: everything paid goes back (audited)
          * @description Needs `refunds.create`, and a fresh one-time code (step-up) when the refund is above the threshold. The
-         *     customer is told. Only before the event day ends.
+         *     customer is told. Only before the event day ends. The rest is then not due, and Beavent's fee is only the share of
+         *     what the vendor keeps (none when everything goes back, as the market's fee policy says).
          */
         post: operations["cancelVendorBookingAsVendor"];
         delete?: never;
@@ -8509,7 +8511,7 @@ export interface paths {
         /**
          * Cancel a booking
          * @description On or before the free-cancellation day everything paid comes back; after it the vendor keeps the deposit and
-         *     only a rest paid through Beavent comes back. The vendor is told.
+         *     only a rest paid through Beavent comes back. The vendor is told. The rest is then not due (no link to pay it).
          */
         post: operations["cancelMyVendorBooking"];
         delete?: never;
@@ -8529,7 +8531,8 @@ export interface paths {
         put?: never;
         /**
          * Pay the rest online: a payment link
-         * @description `CONFLICT` when nothing is left to pay or the booking is not confirmed.
+         * @description `CONFLICT` when nothing is left to pay or the booking is not confirmed; with `reason` `BOOKING_CANCELLED` when the
+         *     booking was cancelled (its rest is not due).
          */
         post: operations["requestVendorBalanceLink"];
         delete?: never;
@@ -8610,7 +8613,7 @@ export interface components {
             /** @enum {string} */
             code: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "FORBIDDEN" | "STEP_UP_REQUIRED" | "NOT_FOUND" | "CONFLICT" | "SLOT_TAKEN" | "HOLD_EXPIRED" | "SOLD_OUT" | "IMMUTABLE" | "CONCURRENT_UPDATE" | "IDEMPOTENCY_IN_PROGRESS" | "PRECONDITION_FAILED" | "IDEMPOTENCY_KEY_REUSED" | "REFERENCE_NOT_FOUND" | "CONSTRAINT_VIOLATION" | "PATCH_TEST_REQUIRED" | "PRECONDITION_REQUIRED" | "RATE_LIMITED" | "PAYMENT_UNAVAILABLE" | "INTERNAL";
             requestId?: string;
-            /** @description Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then. Sign-in codes: with `RATE_LIMITED`, which limit was reached: `TOO_MANY_REQUESTS_DESTINATION` (one number or address asked too often, or a code was asked again before the resend time), `TOO_MANY_REQUESTS_IP` (one client address), `DAILY_CEILING` (a per-day limit of the number, the address or all codes together) or `FOREIGN_PREFIX_CEILING` (the per-day limit of one foreign country prefix); with `FORBIDDEN`, `STEP_UP_HOLD` (the 24-hour hold after a phone or email change; see `holdUntil`); with `UNAUTHENTICATED`, `WRONG_CODE_LIMIT` (the code has no tries left: ask for a new one); with `CONFLICT`, `OPEN_OBLIGATIONS` (an account cannot be deleted while something is still open: see `blockers`). The set is open: show the generic sentence for a value you do not know. */
+            /** @description Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then. Sign-in codes: with `RATE_LIMITED`, which limit was reached: `TOO_MANY_REQUESTS_DESTINATION` (one number or address asked too often, or a code was asked again before the resend time), `TOO_MANY_REQUESTS_IP` (one client address), `DAILY_CEILING` (a per-day limit of the number, the address or all codes together) or `FOREIGN_PREFIX_CEILING` (the per-day limit of one foreign country prefix); with `FORBIDDEN`, `STEP_UP_HOLD` (the 24-hour hold after a phone or email change; see `holdUntil`); with `UNAUTHENTICATED`, `WRONG_CODE_LIMIT` (the code has no tries left: ask for a new one); with `CONFLICT`, `OPEN_OBLIGATIONS` (an account cannot be deleted while something is still open: see `blockers`) and `BOOKING_CANCELLED` (a vendor booking was cancelled, so its rest is not due: no link to pay it and nothing to record). The set is open: show the generic sentence for a value you do not know. */
             reason?: string;
             /** @description With `RATE_LIMITED` (also sent as the `Retry-After` header) and with the `STEP_UP_HOLD` reason: seconds until the request can be tried again, when known. */
             retryAfterSeconds?: number;

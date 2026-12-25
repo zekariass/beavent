@@ -11,7 +11,9 @@ import org.jooq.impl.DSL;
 /**
  * The platform's share of one payment of an order: the fees assessed on the order, with their VAT, in proportion to
  * the part of the order this payment covers. Used to split a Chapa payment at source and to take the fees out of a
- * seller's balance when Beavent collects (docs/04 §10).
+ * seller's balance when Beavent collects (docs/04 §10). A fee waived on the part of a cancelled order that was never
+ * paid ({@link FeeWaivers}) still counts: the waiver and what stayed charged add up to the fee the payments were taken
+ * at, so the share of a payment reads the same before and after it.
  */
 record PlatformShare(long feeMinor, long vatMinor) {
 
@@ -26,7 +28,7 @@ record PlatformShare(long feeMinor, long vatMinor) {
                         DSL.coalesce(DSL.sum(FEE_ASSESSMENTS.AMOUNT_MINOR), java.math.BigDecimal.ZERO),
                         DSL.coalesce(DSL.sum(FEE_ASSESSMENTS.VAT_MINOR), java.math.BigDecimal.ZERO))
                 .from(FEE_ASSESSMENTS)
-                .where(FEE_ASSESSMENTS.ORDER_ID.eq(orderId), FEE_ASSESSMENTS.STATUS.eq("ASSESSED"))
+                .where(FEE_ASSESSMENTS.ORDER_ID.eq(orderId), FEE_ASSESSMENTS.STATUS.in("ASSESSED", "WAIVED"))
                 .fetchOne();
         Long orderTotal = system.select(ORDERS.TOTAL_MINOR)
                 .from(ORDERS)

@@ -149,7 +149,11 @@ class FeeReturns {
         return out;
     }
 
-    /** What was left of the sale (not tips) to give back before this refund. */
+    /**
+     * What was left of the sale (not tips) to give back before this refund. A part whose fee was waived because it will
+     * never be paid (the rest of a cancelled vendor booking, {@link FeeWaivers}) cannot be given back either: it is not
+     * counted, so a refund still maps onto the part paid one to one.
+     */
     private long leftToRefund(UUID orderId, UUID refundId) {
         long sale = system.select(DSL.coalesce(DSL.sum(ORDER_LINES.TOTAL_MINOR), BigDecimal.ZERO))
                 .from(ORDER_LINES)
@@ -164,6 +168,15 @@ class FeeReturns {
                 .and(REFUNDS.STATUS.in("APPROVED", "PROCESSING", "SUCCEEDED"))
                 .fetchSingle(0, BigDecimal.class)
                 .longValueExact();
-        return sale - before;
+        // One waiver per line, whatever the number of fees on it.
+        long waived = system.resultQuery("""
+                        SELECT coalesce(sum(m), 0) FROM (
+                          SELECT max(base_minor) AS m FROM billing.fee_assessments
+                           WHERE order_id = ? AND status = 'WAIVED' AND base_line_id IS NOT NULL
+                           GROUP BY base_line_id) w
+                        """, orderId)
+                .fetchSingle(0, BigDecimal.class)
+                .longValueExact();
+        return sale - before - waived;
     }
 }
