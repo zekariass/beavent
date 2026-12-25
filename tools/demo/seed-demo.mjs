@@ -305,9 +305,17 @@ const events = [
   await seedEvent(
     "Addis Jazz Night",
     [
-      { name: "General", pricing: "PAID", priceMinor: 50_000, quantity: 200, maxPerOrder: 6 },
+      {
+        name: "General",
+        nameAm: "መደበኛ",
+        pricing: "PAID",
+        priceMinor: 50_000,
+        quantity: 200,
+        maxPerOrder: 6,
+      },
       {
         name: "Table for four",
+        nameAm: "ለአራት ሰው ጠረጴዛ",
         pricing: "PAID",
         priceMinor: 240_000,
         quantity: 20,
@@ -318,12 +326,21 @@ const events = [
   ),
   await seedEvent(
     "Free Community Meetup",
-    [{ name: "Entry", pricing: "FREE", quantity: 100, maxPerOrder: 4 }],
+    [{ name: "Entry", nameAm: "መግቢያ", pricing: "FREE", quantity: 100, maxPerOrder: 4 }],
     { organizer: habesha, cover: eventCover("event-conference-hall") },
   ),
   await seedEvent(
     "Last Seats Comedy Show",
-    [{ name: "General", pricing: "PAID", priceMinor: 30_000, quantity: 3, maxPerOrder: 2 }],
+    [
+      {
+        name: "General",
+        nameAm: "መደበኛ",
+        pricing: "PAID",
+        priceMinor: 30_000,
+        quantity: 3,
+        maxPerOrder: 2,
+      },
+    ],
     { organizer: meskel, cover: eventCover("event-stage-lights") },
   ),
 ];
