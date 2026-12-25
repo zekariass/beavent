@@ -1,4 +1,5 @@
 import type { Schemas } from "@beavent/api-client";
+import { formatDualTime } from "@beavent/calendar";
 import { localized } from "@beavent/i18n";
 import {
   Banner,
@@ -23,12 +24,14 @@ import { Image } from "expo-image";
 import { Linking, View } from "react-native";
 
 import { QuantityStepper } from "@/components/tickets/quantity-stepper";
+import { useCountdown } from "@/hooks/use-countdown";
 import { StickyBar } from "@/components/tickets/sticky-bar";
 import { useTicketOptions } from "@/hooks/use-ticket-options";
 import {
   amountToMinor,
   answerKey,
   answersOf,
+  clampOfferSelection,
   clampSelection,
   decodeSelection,
   emptyForms,
@@ -37,6 +40,7 @@ import {
   holderKey,
   holderSlots,
   holdersOf,
+  isOfferExpired,
   isSoldOut,
   itemsOf,
   needsDetails,
@@ -47,6 +51,7 @@ import {
   type EventQuote,
   type ExtraOffer,
   type Forms,
+  type HeldOffer,
   type Selection,
   type TicketOption,
 } from "@/tickets/model.ts";
@@ -69,8 +74,10 @@ export default function CheckoutScreen() {
     items?: string;
     occurrence?: string;
     access?: string;
+    /** A place on the waitlist whose offer holds the tickets (from its screen's "Buy tickets"). */
+    entry?: string;
   }>();
-  const { api, t } = useApp();
+  const { api, t, signedIn } = useApp();
   const router = useRouter();
   const organizer = params.organizer!;
   const eventSlug = params.event!;
@@ -82,6 +89,35 @@ export default function CheckoutScreen() {
   } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const initial = useMemo(() => decodeSelection(params.items), [params.items]);
+  // Buying from a waitlist offer: what it holds, and until when. `null` while asked; "gone" once it is no longer open.
+  const entryId = params.entry;
+  const [held, setHeld] = useState<HeldOffer | "gone" | "error" | null>(null);
+  useEffect(() => {
+    if (!entryId || signedIn !== true) return;
+    let cancelled = false;
+    api
+      .GET("/v1/me/event-waitlist/{entryId}", { params: { path: { entryId } } })
+      .then(({ data }) => {
+        if (cancelled) return;
+        const offer = data?.offer;
+        setHeld(
+          data && data.status === "OFFERED" && offer?.status === "OPEN"
+            ? {
+                id: offer.id,
+                ticketTypeId: data.ticketTypeId,
+                quantity: offer.quantity,
+                expiresAt: offer.expiresAt,
+              }
+            : data
+              ? "gone"
+              : "error",
+        );
+      })
+      .catch(() => !cancelled && setHeld("error"));
+    return () => {
+      cancelled = true;
+    };
+  }, [api, entryId, signedIn, attempt]);
 
   useEffect(() => {
     let cancelled = false;
@@ -137,11 +173,37 @@ export default function CheckoutScreen() {
   );
   const retry = () => {
     setEvent(null);
+    setHeld(null);
     setAttempt((n) => n + 1);
     tickets.refresh();
   };
 
-  if (event === "error" || tickets.status === "error" || tickets.status === "offline")
+  // A waitlist offer is the person's own: it needs the sign-in first, then whether it still holds the tickets.
+  if (entryId && signedIn === false)
+    return (
+      <Screen edges={[]}>
+        {header}
+        <Text role="body">{t("event-waitlist.signedOut")}</Text>
+        <SignInPanel askName />
+      </Screen>
+    );
+  if (entryId && held === "gone")
+    return (
+      <Screen edges={[]}>
+        {header}
+        <EmptyState
+          title={t("event-waitlist.checkout.expired")}
+          action={{ label: t("event-waitlist.seeEvent"), onPress: () => router.back() }}
+        />
+      </Screen>
+    );
+
+  if (
+    event === "error" ||
+    tickets.status === "error" ||
+    tickets.status === "offline" ||
+    (entryId && held === "error")
+  )
     return (
       <Screen edges={[]}>
         {header}
@@ -156,7 +218,7 @@ export default function CheckoutScreen() {
         />
       </Screen>
     );
-  if (!event || !tickets.options || !asked)
+  if (!event || !tickets.options || !asked || (entryId && !held))
     return (
       <Screen edges={[]}>
         {header}
@@ -174,6 +236,7 @@ export default function CheckoutScreen() {
       questions={asked.questions}
       extras={asked.extras}
       initial={initial}
+      offer={held && typeof held === "object" ? held : null}
       onChooseAgain={() => {
         tickets.refresh();
         if (router.canGoBack()) router.back();
@@ -191,6 +254,7 @@ function Flow({
   questions,
   extras,
   initial,
+  offer,
   onChooseAgain,
 }: {
   organizer: string;
@@ -201,12 +265,21 @@ function Flow({
   questions: AskedQuestion[];
   extras: ExtraOffer[];
   initial: Selection;
+  /** The waitlist offer the order buys from (its type, up to what it holds), or `null`. */
+  offer: HeldOffer | null;
   onChooseAgain: () => void;
 }) {
   const { api, t, language, display, signedIn } = useApp();
   const router = useRouter();
   const types = options.items;
-  const selection = useMemo(() => clampSelection(initial, types), [initial, types]);
+  const selection = useMemo(
+    () => (offer ? clampOfferSelection(initial, types, offer) : clampSelection(initial, types)),
+    [initial, types, offer],
+  );
+  // The offer's tickets are held until a time; past it (or once the server says so) they went to the next person.
+  const offerSeconds = useCountdown(offer?.expiresAt);
+  const [offerRefused, setOfferRefused] = useState(false);
+  const offerGone = offer !== null && (offerRefused || offerSeconds === 0);
   const count = selectedCount(selection);
   const slots = useMemo(() => holderSlots(selection, types), [selection, types]);
   const sellingExtras = extras.filter((x) => x.state === "ON_SALE");
@@ -271,13 +344,15 @@ function Flow({
             ...(extraItems.length > 0 ? { extras: extraItems } : {}),
             ...(promo.trim() ? { promoCode: promo.trim() } : {}),
             ...(accessCode ? { accessCode } : {}),
+            ...(offer ? { waitlistOfferId: offer.id } : {}),
           },
         })
         .then(({ data, error }) => {
           if (cancelled) return;
           if (data) setQuote({ key: quoteKey, value: data });
           else {
-            if (isSoldOut(error)) setConflict(true);
+            if (isOfferExpired(error)) setOfferRefused(true);
+            else if (isSoldOut(error)) setConflict(true);
             setQuote({ key: quoteKey, error: t(refusalKey(error)) });
           }
         })
@@ -301,6 +376,7 @@ function Flow({
     step,
     quoteKey,
     amountProblem,
+    offer,
     t,
   ]);
   const current = quote?.key === quoteKey ? quote : null;
@@ -324,10 +400,12 @@ function Flow({
           ...(answers.length > 0 ? { answers } : {}),
           ...(promo.trim() ? { promoCode: promo.trim() } : {}),
           ...(accessCode ? { accessCode } : {}),
+          ...(offer ? { waitlistOfferId: offer.id } : {}),
         },
       });
       if (!data) {
-        if (isSoldOut(error)) setConflict(true);
+        if (isOfferExpired(error)) setOfferRefused(true);
+        else if (isSoldOut(error)) setConflict(true);
         else
           setProblem(
             t(response.status === 401 ? "events.checkout.error.generic" : refusalKey(error)),
@@ -416,6 +494,20 @@ function Flow({
     t,
   );
 
+  // From a waitlist offer: what it holds and until when, or that it ran out (then nothing can be bought from it).
+  const offerNote = offer ? (
+    offerGone ? (
+      <Banner tone="warning">{t("event-waitlist.checkout.expired")}</Banner>
+    ) : (
+      <Banner tone="info" icon="clock">
+        {t("event-waitlist.checkout.fromOffer", {
+          count: offer.quantity,
+          time: formatDualTime(offer.expiresAt, { ...display, timeZone: timezone }).primary,
+        })}
+      </Banner>
+    )
+  ) : null;
+
   // --- step 1: what the organizer asks ---------------------------------------------------------------------------------------------
   if (step === "details")
     return (
@@ -427,6 +519,7 @@ function Flow({
             when={when}
             cover={event.coverVariants.w320 ?? event.coverUrl}
           />
+          {offerNote}
           {types.some((o) => asksAmount(o) && (selection[o.id] ?? 0) > 0) ? (
             <View style={{ gap: space[3] }}>
               {types
@@ -625,6 +718,7 @@ function Flow({
           when={when}
           cover={event.coverVariants.w320 ?? event.coverUrl}
         />
+        {offerNote}
         {detailsNeeded ? (
           <View style={{ alignItems: "flex-start", marginTop: -space[4] }}>
             <Button
@@ -797,7 +891,7 @@ function Flow({
                   : t("events.checkout.pay", { amount: total === null ? "" : money(total) })
               }
               loading={busy}
-              disabled={priced === null || signedIn === null}
+              disabled={priced === null || signedIn === null || offerGone}
               onPress={() => void place()}
             />
           </View>

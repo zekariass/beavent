@@ -6,6 +6,7 @@ import {
   answersOf,
   capOf,
   checkoutHref,
+  clampOfferSelection,
   clampSelection,
   decodeSelection,
   emptyForms,
@@ -15,6 +16,7 @@ import {
   holdClock,
   holderSlots,
   holdersOf,
+  isOfferExpired,
   itemsOf,
   needsDetails,
   orderPhase,
@@ -89,6 +91,33 @@ describe("the selection", () => {
       href,
       `/checkout/habesha/jazz%20night?items=${encodeURIComponent(`${A}:2`)}&occurrence=${B}&access=VIP%201`,
     );
+  });
+
+  test("from a waitlist offer carries the place on the waitlist", () => {
+    const href = checkoutHref({
+      organizer: "habesha",
+      event: "jazz",
+      selection: { [A]: 2 },
+      occurrenceId: B,
+      waitlistEntryId: B,
+    });
+    assert.equal(
+      href,
+      `/checkout/habesha/jazz?items=${encodeURIComponent(`${A}:2`)}&occurrence=${B}&entry=${B}`,
+    );
+  });
+
+  test("from a waitlist offer is the offered type only, sold out or not, up to what it holds", () => {
+    const options = [option({ state: "SOLD_OUT", left: 0 }), option({ id: B })];
+    const offer = { id: "o", ticketTypeId: A, quantity: 2, expiresAt: "2026-12-25T10:00:00Z" };
+    assert.deepEqual(clampOfferSelection({ [A]: 5, [B]: 1 }, options, offer), { [A]: 2 });
+    assert.deepEqual(clampOfferSelection({ [A]: 1 }, options, offer), { [A]: 1 });
+    // Nothing chosen: what the offer holds.
+    assert.deepEqual(clampOfferSelection({}, options, offer), { [A]: 2 });
+    // The type is not on the list (withdrawn): nothing.
+    assert.deepEqual(clampOfferSelection({}, [option({ id: B })], offer), {});
+    assert.equal(isOfferExpired({ code: "HOLD_EXPIRED", status: 409, message: "x" }), true);
+    assert.equal(isOfferExpired({ code: "SOLD_OUT", status: 409, message: "x" }), false);
   });
 
   test("is clamped to what can be bought now", () => {
