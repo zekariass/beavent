@@ -3,6 +3,7 @@ package com.beavent.backend.scheduling.web;
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.ProblemCode;
 import com.beavent.backend.platform.RequestContext;
+import com.beavent.backend.scheduling.internal.Calendar;
 import com.beavent.backend.scheduling.internal.Waitlist;
 import com.beavent.backend.tenancy.OrgAccess;
 import com.beavent.backend.tenancy.PublicLocations;
@@ -39,12 +40,17 @@ class WaitlistController {
 
     record Created(UUID id) {}
 
+    /** A time the front desk offers by hand, and the person who would do it. */
+    record OfferInput(@NotNull Instant start, @NotNull UUID staffId) {}
+
     private final Waitlist waitlist;
     private final PublicLocations locations;
+    private final Calendar calendar;
 
-    WaitlistController(Waitlist waitlist, PublicLocations locations) {
+    WaitlistController(Waitlist waitlist, PublicLocations locations, Calendar calendar) {
         this.waitlist = waitlist;
         this.locations = locations;
+        this.calendar = calendar;
     }
 
     private static UUID user(Jwt jwt) {
@@ -93,5 +99,26 @@ class WaitlistController {
     @GetMapping("/v1/orgs/{orgId}/waitlist")
     Waitlist.Entries desk(@PathVariable UUID orgId, @RequestParam UUID locationId) {
         return waitlist.forDesk(OrgAccess.current(), locationId);
+    }
+
+    /** The times the front desk can offer a waiting entry (its service; the person it asked for unless another). */
+    @GetMapping("/v1/orgs/{orgId}/waitlist/{entryId}/times")
+    Waitlist.DeskTimes times(
+            @PathVariable UUID orgId,
+            @PathVariable UUID entryId,
+            @RequestParam(required = false) LocalDate from,
+            @RequestParam(required = false) LocalDate to,
+            @RequestParam(required = false) UUID staffId) {
+        return waitlist.deskTimes(OrgAccess.current(), entryId, from, to, staffId, Instant.now());
+    }
+
+    /** The front desk offers a waiting entry a time by hand: held and sent like the waitlist's own offers. */
+    @PostMapping("/v1/orgs/{orgId}/waitlist/{entryId}/offer")
+    ResponseEntity<Waitlist.EntryBody> offer(
+            @PathVariable UUID orgId, @PathVariable UUID entryId, @Valid @RequestBody OfferInput body) {
+        OrgAccess access = OrgAccess.current();
+        calendar.requireDesk(access, List.of(body.staffId()));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(waitlist.offerByHand(access, entryId, body.staffId(), body.start(), Instant.now()));
     }
 }

@@ -1016,6 +1016,103 @@ deskWaitlist:
         $ref: ../common/responses.yaml#/Unauthorized
       '403':
         $ref: ../common/responses.yaml#/Forbidden
+deskWaitlistTimes:
+  get:
+    tags: [Calendar]
+    operationId: listWaitlistOfferTimes
+    summary: The times the front desk can offer a waiting entry (calendar.view_all)
+    description: >-
+      Free times for the entry's service with the person it asked for (or `staffId`, or anyone who does the service),
+      under the front desk's rules: no notice or booking horizon, people not bookable online included, on the service's
+      time grid. Times outside the entry's wishes are listed too (the business decides); every time is inside opening
+      hours and the person's working time and clear of the calendar. Up to seven days from `from` (default today in
+      the location's zone).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: entryId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: staffId
+        in: query
+        required: false
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    responses:
+      '200':
+        description: Free times, earliest first.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/WaitlistDeskTimes
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
+deskWaitlistOffer:
+  post:
+    tags: [Calendar]
+    operationId: offerWaitlistTime
+    summary: The front desk offers a waiting entry a time by hand (appointments.manage, or appointments.manage_own for the person's own time)
+    description: >-
+      Works like the waitlist's own offers: the time is held for the waitlist offer time (15 minutes by default), the
+      person gets the same text message and push with the link, and answers with `POST /v1/me/waitlist/{entryId}/accept`
+      or `…/decline`. The time may lie outside the entry's wishes but must be free for the person: `SLOT_TAKEN` when it
+      is booked, held or blocked, or outside opening hours or their working time (and when another booking or offer
+      took it at the same moment). `CONFLICT` with reason `WAITLIST_OFFER_OPEN` while the entry has an open offer, and
+      with `WAITLIST_NOT_WAITING` when the entry was booked, left or ran out; `VALIDATION_FAILED` for a time that has
+      started. Audited (`waitlist.offered_by_hand`).
+    parameters:
+      - $ref: ../common/parameters.yaml#/OrgId
+      - name: entryId
+        in: path
+        required: true
+        schema:
+          $ref: ../common/schemas.yaml#/Uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas.yaml#/WaitlistOfferInput
+    responses:
+      '201':
+        description: Offered. The entry with its open offer.
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas.yaml#/WaitlistEntry
+      '400':
+        $ref: ../common/responses.yaml#/BadRequest
+      '401':
+        $ref: ../common/responses.yaml#/Unauthorized
+      '403':
+        $ref: ../common/responses.yaml#/Forbidden
+      '404':
+        $ref: ../common/responses.yaml#/NotFound
+      '409':
+        $ref: ../common/responses.yaml#/Conflict
+      '422':
+        $ref: ../common/responses.yaml#/Unprocessable
 appointmentCalendarFile:
   get:
     tags: [Booking]
