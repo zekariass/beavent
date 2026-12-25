@@ -944,6 +944,12 @@ TicketOptions:
       description: >-
         Online sales of paid tickets are paused for now: the organizer has not held an event yet and has reached the cap
         on what may be sold online before then. Free tickets can still be taken.
+    waitlist:
+      type: boolean
+      description: >-
+        The organizer keeps a waitlist: a signed-in person can join it for a `SOLD_OUT` ticket type
+        (`POST /v1/me/event-waitlist`). What people on it wait for is not on sale to others (`left` counts only what is
+        beyond them).
 CheckoutItem:
   type: object
   required: [ticketTypeId, quantity]
@@ -1048,6 +1054,12 @@ EventQuoteRequest:
       description: Answers to the organizer's questions (`GET …/questions`).
       items:
         $ref: '#/CheckoutAnswer'
+    waitlistOfferId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: >-
+        The buyer's open waitlist offer (`EventWaitlistEntry.offer`): the order buys up to `offer.quantity` of the
+        offered ticket type on its date (one item), and nothing else but add-ons. The held tickets become the order's.
+        `HOLD_EXPIRED` when the offer ran out; `NOT_FOUND` when it is not the buyer's.
 EventOrderRequest:
   type: object
   required: [organizerSlug, eventSlug, items]
@@ -1093,6 +1105,12 @@ EventOrderRequest:
         $ref: '#/CheckoutAnswer'
     marketingAgreement:
       $ref: ../marketing/schemas.yaml#/MarketingAgreement
+    waitlistOfferId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: >-
+        The buyer's open waitlist offer (`EventWaitlistEntry.offer`): the order buys up to `offer.quantity` of the
+        offered ticket type on its date (one item), and nothing else but add-ons. The held tickets become the order's.
+        `HOLD_EXPIRED` when the offer ran out; `NOT_FOUND` when it is not the buyer's.
 EventGuestOrderRequest:
   type: object
   required: [name, challengeId, code, items]
@@ -3234,3 +3252,197 @@ ExtraOffers:
       type: array
       items:
         $ref: '#/ExtraOffer'
+# --- the waitlist of a sold-out ticket type, and "remind me" (B7) --------------------------------------------------
+EventWaitlistJoin:
+  type: object
+  required: [organizerSlug, eventSlug, ticketTypeId, quantity, consent]
+  properties:
+    organizerSlug:
+      type: string
+    eventSlug:
+      type: string
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+      description: The date; the next one when absent.
+    ticketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    quantity:
+      type: integer
+      minimum: 1
+      maximum: 500
+      description: How many tickets the person wants, within the type's and the event's per-order limits.
+    consent:
+      type: boolean
+      description: The person agrees to be told by text message, email or push when tickets come back. Must be true.
+EventWaitlistEvent:
+  type: object
+  required: [eventId, organizerSlug, eventSlug, organizerName, title]
+  properties:
+    eventId:
+      $ref: ../common/schemas.yaml#/Uuid
+    organizerSlug:
+      type: string
+    eventSlug:
+      type: string
+    organizerName:
+      type: string
+    title:
+      type: string
+      description: In the event's own language.
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+EventWaitlistOffer:
+  type: object
+  required: [id, quantity, offeredAt, expiresAt, status]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    quantity:
+      type: integer
+      description: How many tickets are held for the person; they may buy up to this many.
+    offeredAt:
+      $ref: ../common/schemas.yaml#/Instant
+    expiresAt:
+      $ref: ../common/schemas.yaml#/Instant
+    status:
+      type: string
+      x-extensible-enum: [OPEN, ACCEPTED, DECLINED, EXPIRED]
+      description: '`OPEN` until bought (`ACCEPTED`, with `orderId`), let go (`DECLINED`) or run out (`EXPIRED`).'
+    orderId:
+      $ref: ../common/schemas.yaml#/Uuid
+EventWaitlistEntry:
+  type: object
+  required: [id, status, ticketTypeId, ticketTypeName, quantity, event, createdAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    status:
+      type: string
+      x-extensible-enum: [WAITING, OFFERED, CONVERTED, EXPIRED, CANCELLED]
+    closedReason:
+      type: string
+      x-extensible-enum: [LEFT, BOUGHT, OFFER_EXPIRED, WAITLIST_CLOSED, SALES_ENDED, ACCOUNT_CLOSED]
+      description: Why an entry that no longer waits ended.
+    ticketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    ticketTypeName:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    quantity:
+      type: integer
+      description: How many tickets the person asked for.
+    position:
+      type: integer
+      description: A waiting entry's place in the line for this ticket type and date (1 is next).
+    event:
+      $ref: '#/EventWaitlistEvent'
+    offer:
+      $ref: '#/EventWaitlistOffer'
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+EventWaitlistEntryList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/EventWaitlistEntry'
+EventReminderRequest:
+  type: object
+  required: [organizerSlug, eventSlug]
+  properties:
+    organizerSlug:
+      type: string
+    eventSlug:
+      type: string
+EventReminder:
+  type: object
+  required: [id, status, event, createdAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    status:
+      type: string
+      x-extensible-enum: [ACTIVE, SENT, CANCELLED]
+    event:
+      $ref: '#/EventWaitlistEvent'
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+    sentAt:
+      $ref: ../common/schemas.yaml#/Instant
+EventReminderList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/EventReminder'
+EventWaitlistTypeLine:
+  type: object
+  required: [occurrenceId, startsAt, timezone, ticketTypeId, ticketTypeName, waitingPeople, waitingTickets,
+    offeredPeople, offeredTickets]
+  properties:
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    startsAt:
+      $ref: ../common/schemas.yaml#/Instant
+    timezone:
+      type: string
+    ticketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    ticketTypeName:
+      $ref: ../common/schemas.yaml#/LocalizedText
+    waitingPeople:
+      type: integer
+    waitingTickets:
+      type: integer
+    offeredPeople:
+      type: integer
+    offeredTickets:
+      type: integer
+EventWaitlistOpenOffer:
+  type: object
+  required: [id, occurrenceId, ticketTypeId, quantity, offeredAt, expiresAt]
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    occurrenceId:
+      $ref: ../common/schemas.yaml#/Uuid
+    ticketTypeId:
+      $ref: ../common/schemas.yaml#/Uuid
+    quantity:
+      type: integer
+    offeredAt:
+      $ref: ../common/schemas.yaml#/Instant
+    expiresAt:
+      $ref: ../common/schemas.yaml#/Instant
+EventWaitlistOverview:
+  type: object
+  required: [enabled, offerMinutes, types, offers, reminders, converted]
+  properties:
+    enabled:
+      type: boolean
+    offerMinutes:
+      type: integer
+      description: How long an offer holds its tickets.
+    types:
+      type: array
+      description: What waits for each ticket type on each date (counts only, no names).
+      items:
+        $ref: '#/EventWaitlistTypeLine'
+    offers:
+      type: array
+      description: Open offers, the soonest to run out first (up to 200).
+      items:
+        $ref: '#/EventWaitlistOpenOffer'
+    reminders:
+      type: integer
+      description: People who asked to be told when sales open and were not told yet.
+    converted:
+      type: integer
+      description: Entries that ended in an order.

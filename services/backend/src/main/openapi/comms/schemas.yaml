@@ -35,7 +35,8 @@ InboxTarget:
     type:
       type: string
       x-extensible-enum: [APPOINTMENT, WAITLIST, REVIEWS, BUSINESS_APPOINTMENT, BUSINESS_REVIEWS, BUSINESS_PAYOUTS,
-        VENDOR_REQUEST, VENDOR_BOOKING, BUSINESS_VENDOR_LEAD, TICKET, EVENT_ORDER, TICKET_OFFER]
+        VENDOR_REQUEST, VENDOR_BOOKING, BUSINESS_VENDOR_LEAD, TICKET, EVENT_ORDER, TICKET_OFFER, EVENT_WAITLIST,
+        EVENT]
       description: |
         `APPOINTMENT` a booking of the person's (`id`); `WAITLIST` a waitlist offer (`id` is the waitlist entry);
         `REVIEWS` the person's reviews; `BUSINESS_APPOINTMENT` a booking in a business's calendar (`orgId`, `id`);
@@ -43,12 +44,20 @@ InboxTarget:
         person's quote request (`id`); `VENDOR_BOOKING` the person's vendor booking (`id`); `BUSINESS_VENDOR_LEAD` a
         quote request in a vendor's inbox (`orgId`, `id` is the lead); `TICKET` one of the person's tickets (`id`, its
         pass); `EVENT_ORDER` an order of tickets (`id`: tickets issued, a date cancelled or postponed); `TICKET_OFFER` a
-        ticket someone offered the person (`id` is the transfer). More types may be added: a client shows an item whose
-        type it does not know without a link.
+        ticket someone offered the person (`id` is the transfer); `EVENT_WAITLIST` the person's place on an event's
+        waitlist (`id` is the entry: an offer, or the organizer closed it); `EVENT` an event's page (`id`, with
+        `organizerSlug` and `eventSlug`: its tickets went on sale). More types may be added: a client shows an item
+        whose type it does not know without a link.
     id:
       $ref: ../common/schemas.yaml#/Uuid
     orgId:
       $ref: ../common/schemas.yaml#/Uuid
+    organizerSlug:
+      type: string
+      description: '`EVENT`: the organizer of the event.'
+    eventSlug:
+      type: string
+      description: '`EVENT`: the event.'
 InboxItem:
   type: object
   required: [id, code, title, body, receivedAt, read]
