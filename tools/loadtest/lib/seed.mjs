@@ -258,7 +258,7 @@ export function readyForPayments(orgId) {
 
 /**
  * A published event of a new organizer, seven weeks ahead, in Addis Ababa. `tickets`: [{ name, pricing, priceMinor,
- * quantity, maxPerOrder }]. Returns ids by ticket name. The first event of an organizer waits for staff review.
+ * quantity, maxPerOrder, nameAm }] (`nameAm`: the Amharic name; without it the type has an English name only). Returns ids by ticket name. The first event of an organizer waits for staff review.
  * `cover`: { path, alt: { en, am } } puts a cover picture on the event before it is submitted.
  */
 export async function seedEvent(name, tickets, { organizer, cover } = {}) {
@@ -302,7 +302,7 @@ export async function seedEvent(name, tickets, { organizer, cover } = {}) {
       "POST",
       `${base}/${event.id}/ticket-types`,
       {
-        name: { en: t.name },
+        name: { en: t.name, ...(t.nameAm ? { am: t.nameAm } : {}) },
         pricing: t.pricing ?? "FREE",
         priceMinor: t.pricing === "PAID" ? (t.priceMinor ?? 50_000) : 0,
         quantity: t.quantity,
