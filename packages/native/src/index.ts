@@ -5,6 +5,7 @@
 // patterns in a screen.
 export * from "./ui";
 export { AppProvider, useApp, type Appearance, type ClientApp } from "./app-context";
+export { SERVED_LANGUAGES, languageChoices } from "./served-languages";
 export { SignInPanel } from "./sign-in-panel";
 export { StepUpSheet, stepUpRequired } from "./step-up-sheet";
 export { selectionFeedback } from "./haptics";

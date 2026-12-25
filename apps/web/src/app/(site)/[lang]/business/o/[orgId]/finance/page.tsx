@@ -3,6 +3,7 @@ import type { MessageKey } from "@beavent/i18n";
 import { calendarLanguage, todayIn } from "@beavent/venue";
 import Link from "next/link";
 import { routeLanguage, translator } from "@/lib/i18n";
+import { DateInput } from "@/components/business/DateTimeInputs";
 import { portalApi, unwrap } from "@/lib/business/session";
 import {
   Section,
@@ -110,14 +111,24 @@ export default async function FinancePage({
           );
         })}
       </nav>
-      <form action={base} className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1">
+      <form action={base} className="flex flex-wrap items-start gap-3">
+        <label className="flex max-w-60 flex-col gap-1">
           <span className="bv-type-label">{t("finance.from")}</span>
-          <input type="date" name="from" defaultValue={chosen.from} className={inputBaseClass} />
+          <DateInput
+            language={language}
+            name="from"
+            defaultValue={chosen.from}
+            className={inputBaseClass}
+          />
         </label>
-        <label className="flex flex-col gap-1">
+        <label className="flex max-w-60 flex-col gap-1">
           <span className="bv-type-label">{t("finance.to")}</span>
-          <input type="date" name="to" defaultValue={chosen.to} className={inputBaseClass} />
+          <DateInput
+            language={language}
+            name="to"
+            defaultValue={chosen.to}
+            className={inputBaseClass}
+          />
         </label>
         <button className={buttonClass}>{t("finance.show")}</button>
       </form>

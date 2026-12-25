@@ -11,6 +11,7 @@ import {
   secondaryButtonClass,
 } from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
+import { DateInput } from "@/components/business/DateTimeInputs";
 import { addTimeOff, cancelTimeOff, decideTimeOff, type TimeOffState } from "./actions";
 
 const KINDS = ["ANNUAL", "SICK", "UNPAID", "TRAINING", "PUBLIC_HOLIDAY", "OTHER"] as const;
@@ -54,10 +55,22 @@ export function AddTimeOffForm({
           </select>
         </Field>
         <Field label={t("catalogue.timeOff.from")}>
-          <input name="from" type="date" required defaultValue={today} className={inputClass} />
+          <DateInput
+            language={language}
+            name="from"
+            required
+            defaultValue={today}
+            className={inputClass}
+          />
         </Field>
         <Field label={t("catalogue.timeOff.to")}>
-          <input name="to" type="date" required defaultValue={today} className={inputClass} />
+          <DateInput
+            language={language}
+            name="to"
+            required
+            defaultValue={today}
+            className={inputClass}
+          />
         </Field>
       </div>
       <Field label={t("catalogue.timeOff.reason")}>

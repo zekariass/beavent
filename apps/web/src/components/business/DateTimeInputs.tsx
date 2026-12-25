@@ -11,7 +11,11 @@ import { calendarLanguage } from "@beavent/venue";
 import { useEffect, useId, useRef, useState, type ComponentProps } from "react";
 import { translator } from "@/lib/i18n";
 
-type InputProps = Omit<ComponentProps<"input">, "type" | "ref"> & { language: Language };
+type InputProps = Omit<ComponentProps<"input">, "type" | "ref"> & {
+  language: Language;
+  /** Dense tables: say nothing under an empty field (a chosen value is still read back). */
+  quiet?: boolean;
+};
 
 /**
  * The text under a native date or time field: the browser draws these fields in its own language and format (an
@@ -64,50 +68,50 @@ export function chosenTime(value: string, language: Language): string | null {
 const note = "bv-type-caption text-fg-muted";
 
 /** A date field (native picker) that says which calendar it is and reads the chosen day back in both. */
-export function DateInput({ language, onChange, ...props }: InputProps) {
+export function DateInput({ language, quiet, onChange, ...props }: InputProps) {
   const t = translator(language);
   const id = useId();
   const { ref, value, setOwn } = useChosen(props);
-  const read = chosenDate(value, language);
+  const read = chosenDate(value, language) ?? (quiet ? null : t("dateInput.hint"));
   return (
     <>
       <input
         {...props}
         ref={ref}
         type="date"
-        aria-describedby={id}
+        aria-describedby={read ? id : undefined}
         onChange={(e) => {
           setOwn(e.target.value);
           onChange?.(e);
         }}
       />
       <span id={id} className={note} aria-live="polite">
-        {read ?? t("dateInput.hint")}
+        {read}
       </span>
     </>
   );
 }
 
 /** A time field (native picker) that says what it is and reads the chosen time back on the Ethiopian clock too. */
-export function TimeInput({ language, onChange, ...props }: InputProps) {
+export function TimeInput({ language, quiet, onChange, ...props }: InputProps) {
   const t = translator(language);
   const id = useId();
   const { ref, value, setOwn } = useChosen(props);
-  const read = chosenTime(value, language);
+  const read = chosenTime(value, language) ?? (quiet ? null : t("timeInput.hint"));
   return (
     <>
       <input
         {...props}
         ref={ref}
         type="time"
-        aria-describedby={id}
+        aria-describedby={read ? id : undefined}
         onChange={(e) => {
           setOwn(e.target.value);
           onChange?.(e);
         }}
       />
       <span id={id} className={note} aria-live="polite">
-        {read ?? t("timeInput.hint")}
+        {read}
       </span>
     </>
   );

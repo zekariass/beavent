@@ -11,6 +11,7 @@ import {
   inputClass,
   secondaryButtonClass,
 } from "@/components/business/ui";
+import { DateInput } from "@/components/business/DateTimeInputs";
 import { translator } from "@/lib/i18n";
 import {
   deleteSegment,
@@ -232,16 +233,16 @@ export function SegmentForm({
           t("portal.marketing.segments.group.record"),
           <>
             <Field label={t("portal.marketing.segments.rule.createdAfter")}>
-              <input
-                type="date"
+              <DateInput
+                language={language}
                 value={draft.createdAfter}
                 onChange={(e) => set("createdAfter", e.target.value)}
                 className={`${inputClass} max-w-48`}
               />
             </Field>
             <Field label={t("portal.marketing.segments.rule.createdBefore")}>
-              <input
-                type="date"
+              <DateInput
+                language={language}
                 value={draft.createdBefore}
                 onChange={(e) => set("createdBefore", e.target.value)}
                 className={`${inputClass} max-w-48`}

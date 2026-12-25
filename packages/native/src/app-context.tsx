@@ -1,18 +1,13 @@
 import { createApiClient, type ApiClient } from "@beavent/api-client";
 import { defaultDisplayPreferences, type DisplayPreferences } from "@beavent/calendar";
-import {
-  createTranslator,
-  isLanguage,
-  negotiateLanguage,
-  type Language,
-  type Translate,
-} from "@beavent/i18n";
+import { createTranslator, isLanguage, type Language, type Translate } from "@beavent/i18n";
 import { color, type ColorScheme, type Palette } from "@beavent/ui";
 import * as SecureStore from "expo-secure-store";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Platform } from "react-native";
 
 import { useColorScheme } from "./hooks/use-color-scheme";
+import { deviceServedLanguage, withServedLanguage } from "./served-languages";
 
 /** Default API address (an app can pass `apiUrl` to <AppProvider>); `EXPO_PUBLIC_API_URL` is set per build. */
 const DEFAULT_API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8080";
@@ -132,7 +127,9 @@ const preferenceStore = {
           ? (globalThis.localStorage?.getItem(PREFERENCES) ?? null)
           : await SecureStore.getItemAsync(PREFERENCES);
       const value = raw ? (JSON.parse(raw) as StoredPreferences) : {};
-      return isLanguage(value.language) || value.language === undefined ? value : {};
+      if (!(isLanguage(value.language) || value.language === undefined)) return {};
+      // A choice made when Oromo was listed: the language is dropped, the rest kept.
+      return withServedLanguage(value);
     } catch {
       return {};
     }
@@ -176,7 +173,7 @@ const AppContext = createContext<AppState | null>(null);
 
 function deviceLanguage(): Language {
   try {
-    return negotiateLanguage([Intl.DateTimeFormat().resolvedOptions().locale]);
+    return deviceServedLanguage([Intl.DateTimeFormat().resolvedOptions().locale]);
   } catch {
     return "am";
   }

@@ -1,5 +1,5 @@
-import { LANGUAGES, LANGUAGE_NAMES } from "@beavent/i18n";
-import { BottomSheet, Button, Chip, Text, useApp } from "@beavent/native";
+import { LANGUAGE_NAMES } from "@beavent/i18n";
+import { BottomSheet, Button, Chip, Text, languageChoices, useApp } from "@beavent/native";
 import { space } from "@beavent/ui";
 import {
   addDays,
@@ -207,7 +207,7 @@ export function FilterSheet({
           selected: draft.language === undefined,
           onPress: () => set({ language: undefined }),
         },
-        ...LANGUAGES.map((l) => ({
+        ...languageChoices(draft.language).map((l) => ({
           label: LANGUAGE_NAMES[l],
           selected: draft.language === l,
           onPress: () => set({ language: l }),

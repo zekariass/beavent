@@ -1,9 +1,10 @@
-import { LANGUAGE_NAMES, LANGUAGES } from "@beavent/i18n";
+import { LANGUAGE_NAMES } from "@beavent/i18n";
 import { space } from "@beavent/ui";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { useApp, type Appearance } from "./app-context";
+import { SERVED_LANGUAGES } from "./served-languages";
 import { Skeleton } from "./ui/feedback";
 import { Group, OptionRow } from "./ui/list-row";
 import { Section } from "./ui/screen";
@@ -25,7 +26,7 @@ export function PreferencesSections() {
     <>
       <Section title={t("language.label")}>
         <Group>
-          {LANGUAGES.map((language) => (
+          {SERVED_LANGUAGES.map((language) => (
             <OptionRow
               key={language}
               title={LANGUAGE_NAMES[language]}

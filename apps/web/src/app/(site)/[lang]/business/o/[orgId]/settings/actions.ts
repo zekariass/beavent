@@ -171,3 +171,36 @@ export async function removeCover(language: string, orgId: string): Promise<Sett
   alsoVendors(language, orgId);
   return { done: t("settings.cover.removed") };
 }
+
+/** The parts a person chooses between when they sign up and later here; staff may have switched on others (kept as they are). */
+const CHOOSABLE = ["APPOINTMENTS", "EVENTS", "VENDOR"] as const;
+
+/**
+ * What the business does on Beavent: the chosen parts replace the three choices, any other capability staff switched on
+ * stays. The API takes the full set and applies it at once (no review); a part the market has not opened is refused.
+ */
+export async function saveWhatYouDo(
+  language: string,
+  orgId: string,
+  _: SettingsState,
+  form: FormData,
+): Promise<SettingsState> {
+  const t = translator(routeLanguage(language));
+  const chosen = form
+    .getAll("does")
+    .map(String)
+    .filter((c) => (CHOOSABLE as readonly string[]).includes(c));
+  const { api, got } = await current(language, orgId);
+  if (!got.data) return { error: problemMessage(got.error, language) };
+  const kept = got.data.capabilities.filter((c) => !(CHOOSABLE as readonly string[]).includes(c));
+  const capabilities = [...kept, ...chosen];
+  if (capabilities.length === 0) return { error: t("portal.onboarding.does.required") };
+  const { response, error } = await api.PUT("/v1/orgs/{orgId}/capabilities", {
+    params: { path: { orgId } },
+    body: { capabilities },
+  });
+  if (!response.ok) return { error: problemMessage(error, language, t("settings.error")) };
+  // The sidebar groups follow the capabilities: refresh the whole console.
+  revalidatePath(`/${language}/business/o/${orgId}`, "layout");
+  return { done: t("settings.does.saved") };
+}

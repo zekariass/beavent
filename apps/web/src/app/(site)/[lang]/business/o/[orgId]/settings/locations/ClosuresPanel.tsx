@@ -12,6 +12,7 @@ import {
   listClass,
 } from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
+import { DateInput } from "@/components/business/DateTimeInputs";
 import { addClosure, removeClosure, type LocationState } from "./actions";
 
 export interface ClosureRow {
@@ -71,10 +72,16 @@ export function ClosuresPanel({
       <form action={action} className="flex max-w-xl flex-col gap-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("settings.closure.from")}>
-            <input type="date" name="from" required min={today} className={inputClass} />
+            <DateInput
+              language={language}
+              name="from"
+              required
+              min={today}
+              className={inputClass}
+            />
           </Field>
           <Field label={t("settings.closure.to")} hint={t("settings.closure.toHint")}>
-            <input type="date" name="to" min={today} className={inputClass} />
+            <DateInput language={language} name="to" min={today} className={inputClass} />
           </Field>
         </div>
         <Field label={t("settings.closure.reason")}>

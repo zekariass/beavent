@@ -1,7 +1,8 @@
-import { LANGUAGE_NAMES, LANGUAGES } from "@beavent/i18n";
+import { LANGUAGE_NAMES } from "@beavent/i18n";
 import { useState } from "react";
 
 import { useApp, type Appearance } from "./app-context";
+import { SERVED_LANGUAGES } from "./served-languages";
 import { BottomSheet } from "./ui/sheet";
 import { OptionRow } from "./ui/list-row";
 import { Section } from "./ui/screen";
@@ -28,7 +29,7 @@ export function PreferencesRows() {
     <>
       <Section title={t("language.label")}>
         <Rows>
-          {LANGUAGES.map((language) => (
+          {SERVED_LANGUAGES.map((language) => (
             <Bleed key={language}>
               <OptionRow
                 title={LANGUAGE_NAMES[language]}

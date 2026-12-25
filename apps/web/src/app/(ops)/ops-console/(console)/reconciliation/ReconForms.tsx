@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { useAdminT } from "@/components/ops/AdminLanguage";
+import { DateInput } from "@/components/business/DateTimeInputs";
 import { resolveException, uploadStatement, type ReconState } from "./actions";
 
 const field =
@@ -32,7 +33,7 @@ export function UploadForm({
 }: {
   accounts: { id: string; provider: string; name: string; environment: string }[];
 }) {
-  const { t } = useAdminT();
+  const { t, language } = useAdminT();
   const [state, action, pending] = useActionState(uploadStatement, {} as ReconState);
   return (
     <form action={action} className="bv-type-body flex max-w-xl flex-col gap-3">
@@ -49,11 +50,11 @@ export function UploadForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1">
           {t("admin.recon.firstDay")}
-          <input type="date" name="from" required className={field} />
+          <DateInput language={language} name="from" required className={field} />
         </label>
         <label className="flex flex-col gap-1">
           {t("admin.recon.lastDay")}
-          <input type="date" name="to" required className={field} />
+          <DateInput language={language} name="to" required className={field} />
         </label>
         <label className="flex flex-col gap-1">
           {t("admin.recon.opening")}

@@ -12,6 +12,7 @@ import { createTranslator, formatDuration, parsePhone, type Language } from "@be
 import { calendarLanguage, localDateOf, localToInstant, price } from "@beavent/venue";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import { DateInput, TimeInput } from "@/components/business/DateTimeInputs";
 import {
   blockTime,
   bookAtDesk,
@@ -607,22 +608,26 @@ export function MoveForm({
     <div className="flex w-full flex-col gap-3 border-t border-border pt-3">
       <fieldset className="flex flex-col gap-1">
         <legend className="bv-type-label mb-1 text-fg">{t("portal.calendar.moveTo")}</legend>
-        <div className="flex gap-2">
-          <input
-            type="date"
-            aria-label={t("portal.calendar.moveTo")}
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className={field}
-          />
-          <input
-            type="time"
-            aria-label={t("portal.calendar.moveTo")}
-            step={300}
-            value={time}
-            onChange={(e) => setTime(e.target.value)}
-            className={field}
-          />
+        <div className="flex flex-wrap items-start gap-2">
+          <div className="flex min-w-0 flex-col gap-1">
+            <DateInput
+              language={language}
+              aria-label={t("portal.calendar.moveTo")}
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className={field}
+            />
+          </div>
+          <div className="flex min-w-0 flex-col gap-1">
+            <TimeInput
+              language={language}
+              aria-label={t("portal.calendar.moveTo")}
+              step={300}
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+              className={field}
+            />
+          </div>
         </div>
       </fieldset>
       {appointment.items.length === 1 ? (

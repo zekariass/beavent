@@ -12,6 +12,7 @@ import {
   inputClass,
   secondaryButtonClass,
 } from "@/components/business/ui";
+import { TimeInput } from "@/components/business/DateTimeInputs";
 import { translator } from "@/lib/i18n";
 import { createLocation, saveLocation, type LocationState } from "./actions";
 
@@ -61,7 +62,7 @@ function HoursEditor({
       ) : null}
       <ul className="flex flex-col gap-2">
         {rows.map((r, i) => (
-          <li key={i} className="flex flex-wrap items-end gap-2">
+          <li key={i} className="flex flex-wrap items-start gap-2">
             <label className="flex basis-full flex-col gap-1 sm:basis-auto">
               <span className="bv-type-caption text-fg-muted">{t("settings.loc.day")}</span>
               <select
@@ -78,8 +79,8 @@ function HoursEditor({
             </label>
             <label className="flex flex-col gap-1">
               <span className="bv-type-caption text-fg-muted">{t("settings.loc.opens")}</span>
-              <input
-                type="time"
+              <TimeInput
+                language={language}
                 value={r.opensAt}
                 onChange={(e) => set(i, { opensAt: e.target.value })}
                 className={`${inputClass} w-28 sm:w-32`}
@@ -87,20 +88,25 @@ function HoursEditor({
             </label>
             <label className="flex flex-col gap-1">
               <span className="bv-type-caption text-fg-muted">{t("settings.loc.closes")}</span>
-              <input
-                type="time"
+              <TimeInput
+                language={language}
                 value={r.closesAt}
                 onChange={(e) => set(i, { closesAt: e.target.value })}
                 className={`${inputClass} w-28 sm:w-32`}
               />
             </label>
-            <button
-              type="button"
-              onClick={() => onChange(rows.filter((_, j) => j !== i))}
-              className={secondaryButtonClass}
-            >
-              {t("settings.loc.removeRow")}
-            </button>
+            <div className="flex flex-col gap-1">
+              <span aria-hidden className="bv-type-caption">
+                &nbsp;
+              </span>
+              <button
+                type="button"
+                onClick={() => onChange(rows.filter((_, j) => j !== i))}
+                className={secondaryButtonClass}
+              >
+                {t("settings.loc.removeRow")}
+              </button>
+            </div>
           </li>
         ))}
       </ul>
