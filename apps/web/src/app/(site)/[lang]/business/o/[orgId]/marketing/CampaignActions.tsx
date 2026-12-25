@@ -9,6 +9,8 @@ import {
   inputClass,
   secondaryButtonClass,
 } from "@/components/business/ui";
+import { DateInput, TimeInput } from "@/components/business/DateTimeInputs";
+import { addisInstant } from "@/lib/business/zone";
 import { translator } from "@/lib/i18n";
 import {
   cancelCampaign,
@@ -35,7 +37,9 @@ export function CampaignActions({
   const t = translator(language);
   const [message, setMessage] = useState<MarketingState>({});
   const [later, setLater] = useState(false);
-  const [at, setAt] = useState("");
+  const [day, setDay] = useState("");
+  const [clock, setClock] = useState("");
+  const at = day && clock ? addisInstant(day, clock) : "";
   const [pending, start] = useTransition();
   const run = (job: () => Promise<MarketingState>) => start(async () => setMessage(await job()));
 
@@ -84,20 +88,26 @@ export function CampaignActions({
         </div>
         {later ? (
           <div className="flex flex-wrap items-end gap-3">
+            <Field label={t("portal.marketing.sendOn")}>
+              <DateInput
+                language={language}
+                value={day}
+                onChange={(e) => setDay(e.target.value)}
+                className={inputClass}
+              />
+            </Field>
             <Field label={t("portal.marketing.sendAt")}>
-              <input
-                type="datetime-local"
-                value={at}
-                onChange={(e) => setAt(e.target.value)}
+              <TimeInput
+                language={language}
+                value={clock}
+                onChange={(e) => setClock(e.target.value)}
                 className={inputClass}
               />
             </Field>
             <button
               disabled={pending || !at}
               className={buttonClass}
-              onClick={() =>
-                run(() => scheduleCampaign(language, orgId, campaignId, new Date(at).toISOString()))
-              }
+              onClick={() => run(() => scheduleCampaign(language, orgId, campaignId, at))}
             >
               {t("portal.marketing.sendLater")}
             </button>

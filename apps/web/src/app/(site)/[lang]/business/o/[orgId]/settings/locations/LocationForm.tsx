@@ -12,6 +12,7 @@ import {
   inputClass,
   secondaryButtonClass,
 } from "@/components/business/ui";
+import { TimeInput } from "@/components/business/DateTimeInputs";
 import { translator } from "@/lib/i18n";
 import { createLocation, saveLocation, type LocationState } from "./actions";
 
@@ -78,8 +79,8 @@ function HoursEditor({
             </label>
             <label className="flex flex-col gap-1">
               <span className="bv-type-caption text-fg-muted">{t("settings.loc.opens")}</span>
-              <input
-                type="time"
+              <TimeInput
+                language={language}
                 value={r.opensAt}
                 onChange={(e) => set(i, { opensAt: e.target.value })}
                 className={`${inputClass} w-28 sm:w-32`}
@@ -87,8 +88,8 @@ function HoursEditor({
             </label>
             <label className="flex flex-col gap-1">
               <span className="bv-type-caption text-fg-muted">{t("settings.loc.closes")}</span>
-              <input
-                type="time"
+              <TimeInput
+                language={language}
                 value={r.closesAt}
                 onChange={(e) => set(i, { closesAt: e.target.value })}
                 className={`${inputClass} w-28 sm:w-32`}

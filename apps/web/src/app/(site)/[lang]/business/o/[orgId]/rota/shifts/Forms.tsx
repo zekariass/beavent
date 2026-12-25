@@ -10,6 +10,7 @@ import {
   inputClass,
 } from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
+import { DateInput, TimeInput } from "@/components/business/DateTimeInputs";
 import { addShift, cancelShift, type ShiftState } from "./actions";
 
 export function AddShiftForm({
@@ -57,14 +58,32 @@ export function AddShiftForm({
           <input type="hidden" name="locationId" value={locations[0]?.id ?? ""} />
         )}
         <Field label={t("catalogue.shifts.date")}>
-          <input name="date" type="date" required defaultValue={day} className={inputClass} />
+          <DateInput
+            language={language}
+            name="date"
+            required
+            defaultValue={day}
+            className={inputClass}
+          />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label={t("catalogue.shifts.start")}>
-            <input name="start" type="time" required defaultValue="09:00" className={inputClass} />
+            <TimeInput
+              language={language}
+              name="start"
+              required
+              defaultValue="09:00"
+              className={inputClass}
+            />
           </Field>
           <Field label={t("catalogue.shifts.end")}>
-            <input name="end" type="time" required defaultValue="17:00" className={inputClass} />
+            <TimeInput
+              language={language}
+              name="end"
+              required
+              defaultValue="17:00"
+              className={inputClass}
+            />
           </Field>
         </div>
       </div>

@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
+import type { Language } from "@beavent/i18n";
+import { DateInput, TimeInput } from "@/components/business/DateTimeInputs";
 import {
   Field,
   FormMessage,
@@ -25,7 +27,7 @@ export function HoursForm({
   days,
   labels,
 }: {
-  language: string;
+  language: Language;
   orgId: string;
   staffId: string;
   effectiveFrom: string;
@@ -42,8 +44,8 @@ export function HoursForm({
     <form action={action} className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={labels.from}>
-          <input
-            type="date"
+          <DateInput
+            language={language}
             name="effectiveFrom"
             required
             defaultValue={effectiveFrom}
@@ -68,19 +70,27 @@ export function HoursForm({
                 <td className="py-1 pe-3">{d.label}</td>
                 {[1, 2].map((n) => (
                   <td key={n} className="py-1 pe-2">
-                    <input
-                      type="time"
-                      name={`start-${d.day}-${n}`}
-                      defaultValue={d.intervals[n - 1]?.startsAt ?? ""}
-                      className={time}
-                    />
-                    <span className="px-1">–</span>
-                    <input
-                      type="time"
-                      name={`end-${d.day}-${n}`}
-                      defaultValue={d.intervals[n - 1]?.endsAt ?? ""}
-                      className={time}
-                    />
+                    <div className="flex items-start">
+                      <div className="flex flex-col gap-1">
+                        <TimeInput
+                          quiet
+                          language={language}
+                          name={`start-${d.day}-${n}`}
+                          defaultValue={d.intervals[n - 1]?.startsAt ?? ""}
+                          className={time}
+                        />
+                      </div>
+                      <span className="px-1 pt-3">–</span>
+                      <div className="flex flex-col gap-1">
+                        <TimeInput
+                          quiet
+                          language={language}
+                          name={`end-${d.day}-${n}`}
+                          defaultValue={d.intervals[n - 1]?.endsAt ?? ""}
+                          className={time}
+                        />
+                      </div>
+                    </div>
                   </td>
                 ))}
                 <td>

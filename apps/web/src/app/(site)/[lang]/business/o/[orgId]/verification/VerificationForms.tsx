@@ -11,6 +11,7 @@ import {
   secondaryButtonClass,
 } from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
+import { DateInput } from "@/components/business/DateTimeInputs";
 import { saveBusinessDetails, submitDocuments, type VerificationState } from "./actions";
 
 const idle: VerificationState = {};
@@ -202,7 +203,7 @@ export function DocumentsForm({
                 label={t("verification.docs.expires")}
                 hint={t("verification.docs.expiresHint")}
               >
-                <input type="date" name="expiresOn" className={inputClass} />
+                <DateInput language={language} name="expiresOn" className={inputClass} />
               </Field>
             </div>
             <Field label={t("verification.docs.file")} hint={t("verification.docs.fileHint")}>
