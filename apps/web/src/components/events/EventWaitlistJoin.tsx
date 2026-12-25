@@ -54,6 +54,8 @@ export function EventWaitlistJoin({
   const [tried, setTried] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [joined, setJoined] = useState<EventWaitlistEntry | null>(null);
+  // The session ran out since the page was drawn: sign in again, inline.
+  const [expired, setExpired] = useState(false);
   const [pending, start] = useTransition();
   const chosen = types.find((x) => x.id === typeId) ?? types[0];
   const min = Math.max(1, chosen?.min ?? 1);
@@ -64,7 +66,7 @@ export function EventWaitlistJoin({
     const name =
       types.find((x) => x.id === place.ticketTypeId)?.label ?? pick(place.ticketTypeName, language);
     return (
-      <div className="flex flex-col gap-2 border-t border-border pt-3">
+      <div className="flex flex-col gap-2">
         {joined ? (
           <Notice tone="success">
             <span className="bv-type-body-strong">{t("event-waitlist.joined.title")}</span>
@@ -105,7 +107,7 @@ export function EventWaitlistJoin({
         setJoined(r.value);
         router.refresh();
       } else if (r.code === "UNAUTHENTICATED") {
-        router.refresh();
+        setExpired(true);
       } else {
         setError(r.message || t("booking.error"));
         if (r.code === "CONFLICT") router.refresh();
@@ -114,7 +116,7 @@ export function EventWaitlistJoin({
   };
 
   return (
-    <div className="flex flex-col gap-3 border-t border-border pt-3">
+    <div className="flex flex-col gap-3">
       {!allSoldOut ? (
         <p className="bv-type-body text-fg-muted">{t("event-waitlist.someSoldOut")}</p>
       ) : null}
@@ -136,10 +138,10 @@ export function EventWaitlistJoin({
               {t("event-waitlist.join.intro")}
             </p>
           </div>
-          {!signedIn ? (
+          {!signedIn || expired ? (
             <div className="flex flex-col gap-3">
               <p className="bv-type-body text-fg">{t("event-waitlist.join.signIn")}</p>
-              <PhoneSignIn language={language} />
+              <PhoneSignIn language={language} onSignedIn={() => setExpired(false)} />
             </div>
           ) : (
             <>

@@ -113,7 +113,11 @@ export default async function EventWaitlistEntryPage({
         <section className="flex flex-col gap-1 border-y border-border py-3">
           <span className="bv-type-body text-fg">
             {t("event-waitlist.wanted", {
-              count: offer ? offer.quantity : entry.quantity,
+              // What is held, or what was bought from the offer; otherwise what was asked for.
+              count:
+                offer || (entry.status === "CONVERTED" && entry.offer)
+                  ? (offer ?? entry.offer)!.quantity
+                  : entry.quantity,
               ticket,
             })}
           </span>

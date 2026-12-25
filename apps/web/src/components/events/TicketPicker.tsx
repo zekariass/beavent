@@ -679,7 +679,6 @@ export function TicketPicker({
           <Notice tone="warning">{t("event-waitlist.checkout.expired")}</Notice>
         )
       ) : null}
-      {waitlist}
       {salesPaused && open ? <Notice tone="warning">{t("events.checkout.paused")}</Notice> : null}
 
       {step === "pick" ? (
@@ -698,25 +697,28 @@ export function TicketPicker({
                       price: price(x.minPriceMinor ?? 0, x.currency, language),
                     });
             // What the ticket's state is, as a chip beside its name (the words carry it: colour is only a help).
+            // The offered type's tickets are held for this person: it is not sold out for them.
             const chip: { text: string; tone: "warning" | "danger" | "neutral" } | null =
-              x.state === "SOLD_OUT"
-                ? { text: t("event.ticket.soldOut"), tone: "danger" }
-                : x.state === "ENDED"
-                  ? { text: t("event.ticket.ended"), tone: "neutral" }
-                  : x.state === "PAUSED"
-                    ? { text: t("event.ticket.paused"), tone: "neutral" }
-                    : x.state === "NOT_YET"
-                      ? {
-                          text: x.salesStartAt
-                            ? t("event.ticket.notYet", {
-                                time: eventStartText(x.salesStartAt, zone, language),
-                              })
-                            : t("event.ticket.notYetPlain"),
-                          tone: "neutral",
-                        }
-                      : x.left !== undefined && x.left <= 10
-                        ? { text: t("event.ticket.left", { count: x.left }), tone: "warning" }
-                        : null;
+              offer && x.id === offer.ticketTypeId
+                ? null
+                : x.state === "SOLD_OUT"
+                  ? { text: t("event.ticket.soldOut"), tone: "danger" }
+                  : x.state === "ENDED"
+                    ? { text: t("event.ticket.ended"), tone: "neutral" }
+                    : x.state === "PAUSED"
+                      ? { text: t("event.ticket.paused"), tone: "neutral" }
+                      : x.state === "NOT_YET"
+                        ? {
+                            text: x.salesStartAt
+                              ? t("event.ticket.notYet", {
+                                  time: eventStartText(x.salesStartAt, zone, language),
+                                })
+                              : t("event.ticket.notYetPlain"),
+                            tone: "neutral",
+                          }
+                        : x.left !== undefined && x.left <= 10
+                          ? { text: t("event.ticket.left", { count: x.left }), tone: "warning" }
+                          : null;
             const can = sellable(x);
             const dim = !can;
             const q = Math.min(qty[x.id] ?? 0, capOf(x));
@@ -761,7 +763,7 @@ export function TicketPicker({
                         x.admissionsPerUnit > 1
                           ? t("event.ticket.admits", { count: x.admissionsPerUnit })
                           : null,
-                        can && x.maxPerOrder > 1
+                        can && !offer && x.maxPerOrder > 1
                           ? t("event.ticket.upTo", { count: x.maxPerOrder })
                           : null,
                         can && x.minPerOrder > 1
@@ -840,6 +842,7 @@ export function TicketPicker({
           })}
         </ul>
       ) : null}
+      {step === "pick" ? waitlist : null}
 
       {step === "pick" && open ? (
         codeOpen ? (

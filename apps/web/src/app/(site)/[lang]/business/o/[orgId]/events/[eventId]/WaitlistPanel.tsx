@@ -38,7 +38,7 @@ export function WaitlistPanel({
       {overview.types.length === 0 ? (
         <p className="bv-type-body text-fg-muted">{t("event-waitlist.console.empty")}</p>
       ) : (
-        <div className={tableWrapClass}>
+        <div className={`${tableWrapClass} overflow-x-auto`}>
           <table className="w-full min-w-136 text-start">
             <thead className={tableHeadClass}>
               <tr>

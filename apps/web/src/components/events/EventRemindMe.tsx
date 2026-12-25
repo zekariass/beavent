@@ -54,7 +54,7 @@ export function EventRemindMe({
     });
 
   return (
-    <div className="flex flex-col gap-3 border-t border-border pt-3">
+    <div className="flex flex-col gap-3">
       {error ? (
         <Notice tone="danger" alert>
           {error}
@@ -74,7 +74,7 @@ export function EventRemindMe({
             {t("event-waitlist.remind.cancel")}
           </button>
         </>
-      ) : asking && !signedIn ? (
+      ) : asking ? (
         <div className="flex flex-col gap-3">
           <p className="bv-type-body text-fg">{t("event-waitlist.remind.signIn")}</p>
           <PhoneSignIn language={language} onSignedIn={set} />
