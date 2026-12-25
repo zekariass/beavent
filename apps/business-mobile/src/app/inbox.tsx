@@ -11,7 +11,7 @@ import {
   useToast,
 } from "@beavent/native";
 import { size, space } from "@beavent/ui";
-import { inboxBusinessLink, type InboxItem, type InboxPage } from "@beavent/venue";
+import { inboxBodyText, inboxBusinessLink, type InboxItem, type InboxPage } from "@beavent/venue";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -203,7 +203,7 @@ export default function InboxScreen() {
                       <Text role={item.read ? "body" : "bodyStrong"}>{item.title}</Text>
                       {item.body ? (
                         <Text role="body" tone="muted" numberOfLines={4}>
-                          {item.body}
+                          {inboxBodyText(item.body)}
                         </Text>
                       ) : null}
                       <Text role="caption" tone="muted" numeric>

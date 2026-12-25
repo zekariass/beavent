@@ -18,6 +18,7 @@ import {
   smsSegments,
   quietChoice,
   inboxAppRoute,
+  inboxBodyText,
   inboxBusinessLink,
   inboxTime,
   inboxWebPath,
@@ -677,4 +678,15 @@ test("the refund line says the money can be asked back while a postponement's ti
     eventRefundLine(none, { refundWindowEndsAt: "2026-12-01T00:00:00Z" }, zone, "en", t, now),
     "Tickets are not refunded.",
   );
+});
+
+test("inboxBodyText leaves out the link a notice ends with", () => {
+  assert.equal(
+    inboxBodyText(
+      "Habesha Braids: new booking KTXRGB (Hana). http://localhost:3000/am/business/o/1/calendar",
+    ),
+    "Habesha Braids: new booking KTXRGB (Hana).",
+  );
+  assert.equal(inboxBodyText("No link here."), "No link here.");
+  assert.equal(inboxBodyText("See https://beavent.app/x now"), "See now");
 });

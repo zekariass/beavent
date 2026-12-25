@@ -789,6 +789,17 @@ export function inboxBusinessLink(
   }
 }
 
+/**
+ * A notice's text as the SMS reads it ends with the link to the console. In a list the row
+ * already opens that place, so the link is left out (and the text never shows a raw address).
+ */
+export function inboxBodyText(body: string): string {
+  return body
+    .replace(/\s*https?:\/\/\S+/g, "")
+    .replace(/\s+([.,;:])/g, "$1")
+    .trim();
+}
+
 /** When an item arrived, as "Nov 26 · 3:30 PM" in the reader's first convention and the same in the other (DD7). */
 export function inboxTime(
   receivedAt: string,

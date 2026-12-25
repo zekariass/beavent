@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import type { Language } from "@beavent/i18n";
-import { inboxWebPath, type InboxItem, type InboxPage } from "@beavent/venue";
+import { inboxBodyText, inboxWebPath, type InboxItem, type InboxPage } from "@beavent/venue";
 import { BUSINESS_INBOX_EVENT } from "@/components/business/BusinessBell";
 import { listClass, secondaryButtonClass, textButtonClass } from "@/components/business/ui";
 import { messageStamp } from "@/components/business/when";
@@ -142,7 +142,9 @@ export function BusinessInboxList({
                   </p>
                 </div>
                 {item.body ? (
-                  <p className="bv-type-body max-w-prose break-words text-fg-muted">{item.body}</p>
+                  <p className="bv-type-body max-w-prose break-words text-fg-muted">
+                    {inboxBodyText(item.body)}
+                  </p>
                 ) : null}
                 <p className="bv-type-caption text-fg-subtle">{time.secondary}</p>
                 <div className="flex flex-wrap gap-x-5">
