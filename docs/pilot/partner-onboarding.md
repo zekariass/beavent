@@ -9,7 +9,8 @@ For the Beavent person who sets up a pilot partner by hand (D10: 10 to 20 busine
 | Real SMS (sign-in codes, step-up codes, reminders) | D4: only the `log` provider exists. Nothing reaches a phone. The "Send me a code" step on **Get paid** and every step-up code need a real SMS, so do not run a real onboarding before D4 |
 | Real money | D1, D2, D3: no live provider account, no written terms, no legal confirmation. Payments run on stubs or the provider's sandbox |
 | The partner uploading KYB documents | No business-console or app screen submits a verification case. The API accepts it (`verificationCases` in the tenancy API) and the admin **Verification queue** reviews it. Not verified whether staff can submit on the partner's behalf without an engineer |
-| Recording an organizer's advance payment (pre-funding) | No console page; API only (`POST /v1/admin/orgs/{orgId}/prefunds`) |
+| Recording an organizer's advance payment (pre-funding) when the money has not arrived | The admin page only records money that has reached Beavent's account; it does not collect it. Needs the finance permission and a fresh code, which is an SMS (D4) |
+| An owner changing what their business does (appointments, events, event services) after sign-up | Only staff can, in the admin console (section 2, step 2). The API has a call for the owner (`PUT /v1/orgs/{orgId}/capabilities`) but no web or app screen uses it yet, although the sign-up page says "You can change this later" |
 | The app on the partner's phone from a store | D11: no store accounts, no builds |
 
 ## 1. Collect before the call
@@ -25,6 +26,7 @@ For the Beavent person who sets up a pilot partner by hand (D10: 10 to 20 busine
 | Booking rules: deposit mode and amount, cancellation window, late-cancel and no-show percentages | Yes | No | **Booking rules** |
 | First location: name, sub-city, landmark | Yes | Optional | Landmark is how people find the place |
 | Photos | Yes | Cover picture | Cover is optional for an event but advised |
+| For an event-services business (catering, flowers, photography and the like): what it offers, a base location, the packages with all-in prices, its free days | Event services only | No | Same registration and payout details as a business. Packages and days are set in **Profile and packages** and **Availability** of the event-services pages |
 | Event details: title and summary in Amharic and English, date and time, venue, ticket types, prices and counts | No | Yes | In **Events** |
 | Who works the door and the box office | No | Yes | Needs the Box office role |
 
@@ -32,14 +34,15 @@ For the Beavent person who sets up a pilot partner by hand (D10: 10 to 20 busine
 
 Web business console: sign in, then the left menu (top bar on a phone).
 
-1. **Set up your business** (`/business/onboarding`): business name, type, registered name, TIN, tax regime, first location. Button "Create my business". Works only when the market is `PILOT` or `LIVE` (it is, in the seed).
-2. Staff: open the **Verification queue** in the admin console and make sure a business verification case exists. Until it is `VERIFIED`, **Get paid** shows "Online payments are off until your business is verified. Customers pay at the venue."
+1. **Set up your business** (`/business/onboarding`, self-service: nobody at Beavent has to create the account). The first question is "What will you do on Beavent?", with three choices and at least one required: "Take appointments" (a salon, barbershop, spa), "Sell tickets to events" (an organizer) and "Offer event services" (catering, flowers, photography for other people's events). A person can choose more than one. The form then asks for business name, type, registered name, TIN, tax regime and first location (for an organizer who takes no appointments and offers no event services the location is optional; event services use it as their base). Button "Create my business". Works only when the market is `PILOT` or `LIVE` (it is, in the seed). The next screen says "Your business is created", that Beavent checks the business before money is paid out, and "Open your console". An event-services business is pointed to its settings, packages and free days.
+2. Staff: open the **Verification queue** in the admin console and make sure a business verification case exists. If the partner chose wrongly at sign-up, or asks to add events or event services later, staff change it on the organization's page in the admin console (**Organizations**, then the organization, "What this organization does"): switch the parts on or off, say why in a few words (kept in the audit log), and confirm with a fresh code. At least one part must stay on. Until it is `VERIFIED`, **Get paid** shows "Online payments are off until your business is verified. Customers pay at the venue."
 3. **Get paid**: "Add your payout account": bank or wallet, holder, number, "Send me a code", then "Confirm and send for review". Shows "Waiting for review".
 4. Staff: admin **Payout accounts**: compare the masked account with the registered name and the KYB status, then approve. Showing the full number and deciding need a fresh code and a reason (audited). The partner sees "Ready".
 5. Tell the partner: payouts to a new or changed account start only after the cooling-off period (72 hours, doc 04 §9); **Get paid** shows the date.
 6. Business: **Menu**: sections and services with prices and durations. **Team**: add staff. **Rota**: working hours. **Booking rules**: deposits and cancellation. **Booking link**: the public link to share. **On Beavent**: list on the marketplace when ready.
-7. Organizer: **Events**, "New event". The page lists what must be done: Title and summary, Date and time, Place (required to publish); Tickets, Cover picture, "Both Amharic and English" (optional). Give team members the Box office role in **Team**.
-8. Payment settings are on by default: `PAYMENT_REQUIRE_SELLER_READINESS=true` means online payment stays off until both checks pass (business verified, payout account ready). Only local development turns that off.
+7. Event services: in the console, open the event-services pages: **Profile and packages** (what customers see, settings and packages), **Availability** (free and closed days), then **Quote requests** (new, quoted, won, lost) and **Bookings**. To be found in search a business needs an active location and either a service people can book online or a package of event services; **On Beavent** shows what is still missing. Staff can suspend a listing from the admin console (**Event vendors**), which takes it out of search.
+8. Organizer: **Events**, "New event". The page lists what must be done: Title and summary, Date and time, Place (required to publish); Tickets, Cover picture, "Both Amharic and English" (optional). Give team members the Box office role in **Team**.
+9. Payment settings are on by default: `PAYMENT_REQUIRE_SELLER_READINESS=true` means online payment stays off until both checks pass (business verified, payout account ready). Only local development turns that off.
 
 ## 3. Test booking and test payment
 
@@ -65,7 +68,7 @@ Delete or void test data before the partner goes live. How to remove test bookin
 **Organizers**
 - Box office: the business app, event, "Sell tickets" (door), cash at the door, refund of a cash sale at the door (code above the threshold).
 - Door scanner: "Scan tickets" and "Find a ticket" in the business app. Download the list before doors open. If the phone goes offline, scans queue and send later. Runbook: [scanner-offline-at-the-door.md](../ops/runbooks/scanner-offline-at-the-door.md). Give the door manager's phone to support.
-- Cancelling an event refunds every ticket holder. If Beavent would front too much money the cancellation waits in `AWAITING_PREFUND` until the organizer pays the shortfall. Explain this before the first event, not after ([refund-float-low.md](../ops/runbooks/refund-float-low.md)).
+- Cancelling an event refunds every ticket holder. If Beavent would front too much money the cancellation waits in `AWAITING_PREFUND` until the organizer pays the shortfall. Explain this before the first event, not after ([refund-float-low.md](../ops/runbooks/refund-float-low.md)). When the transfer has reached Beavent, finance records it on the admin page **Record a pre-funding**: find the organization, confirm with a fresh code, enter the amount and the reference of the transfer (a repeated reference records nothing more), then "Record the pre-funding". Only people who can approve refunds see it.
 - Caps apply to a new organizer's first events (plan risks table: caps before the first completed event). Exact caps: not verified; ask finance.
 
 ## 5. Fees and payout timing: only what the docs state

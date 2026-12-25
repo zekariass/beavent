@@ -4,6 +4,10 @@ This is the state of the platform at the end of a long build session, written fo
 (a person, a new Claude session, another tool). It is deliberately plain about what is **built**, what is **only
 partly built**, what is **not built**, and what has **never been looked at by a person**.
 
+**This text was written on 9 December 2026. Sections 1 to 11 describe that day, with the corrections marked "since"
+below. Section 12 is the state on 25 December 2026 (pull requests #111 to #152 and the polish branch) and is the part to
+trust where the two disagree.**
+
 Read this first, then [`README.md`](../README.md), [`AGENTS.md`](../AGENTS.md) and
 [`docs/07-implementation-plan.md`](07-implementation-plan.md) (the status paragraph in section 0.5 and the stage tables).
 
@@ -32,7 +36,7 @@ hosting. Everything that touches those is built against stubs and marked as need
 | Path | What |
 |---|---|
 | `services/backend/` | Spring Boot 4 modular monolith (Java 21, jOOQ, Flyway; modules checked by `ModularityTests`) |
-| `db/migration/` | The only schema source. Latest is `V9_19`. **Next free number: `V9_20`. Never use `V9_13`**: it was skipped and Flyway does not run out of order |
+| `db/migration/` | The only schema source. Latest is `V9_33` (25 Dec 2026). **Next free number: `V9_34`. Never use `V9_13`**: it was skipped and Flyway does not run out of order |
 | `apps/web/` | Next.js 16: public site `/[lang]`, business and organizer console `/[lang]/business`, admin console at `/$ADMIN_PATH` (`/ops` locally), embeddable widgets `/embed/...` |
 | `apps/public-mobile/` | Consumer app (Expo SDK 58, Expo Router) |
 | `apps/business-mobile/` | Business app: owners, staff, organizers, door scanner |
@@ -41,7 +45,7 @@ hosting. Everything that touches those is built against stubs and marked as need
 | `tools/` | `e2e`, `loadtest`, `arifpay-stub`, `chapa-stub`, `i18n-review`, `demo` (seed script, section 4) |
 | `ops/` | Prometheus rules, Grafana dashboards, Alertmanager routing |
 
-State of the repository: `main` is the only long-lived branch, all work arrived through pull requests #1 to #110, and
+State of the repository: `main` is the only long-lived branch, all work arrived through pull requests (#1 to #110 by 9 Dec, #111 to #152 by 25 Dec), and
 CI on `main` was green at the last check. The Figma frame exports are in `docs/design/figma-export/` (section 5).
 
 ---
@@ -113,6 +117,7 @@ has tried it on a screen. The per-feature detail (and dates) are in the stage ta
   verification, get paid, website booking and ticket widgets), admin console (markets and readiness, support settings,
   people actions, venues, approvals, moderation, event vendors: list, 360, listing suspension, vendor bookings and a
   staff cancel for one side, docs/11 §9), widgets.
+- **Since 9 December** more screens exist: see section 12.2.
 - **Consumer app:** Explore (Beauty and Events), search, venue and event pages, ticket checkout and order, wallet and
   ticket pass, booking flow, bookings, reschedule, cancel, waitlist, intake forms, reviews (venues and events), Saved
   (places and events), account, devices, change phone and email.
@@ -149,6 +154,10 @@ A pilot dry run on real phones is written out step by step in [`docs/pilot/dry-r
 ---
 
 ## 5. The Figma design is NOT implemented
+
+> **Since 9 December:** the owner chose the Jacaranda gradient direction and a redesign landed (see section 12.1). The rest
+> of this section is the history of why the first screens looked flat. `AGENTS.md` and `docs/design/beavent/` are being
+> brought in line by the owner's decision of 25 December; read those, not the quotes of the old rules here.
 
 **State this plainly: the screens in the apps and on the web were not built to look like the Figma design.** They were
 built to the repository's written design standard, using the Figma frames only as a reference for structure.
@@ -197,8 +206,7 @@ on the missing web frames. The pull requests of 9 Dec list their own gaps agains
   no ticket or revenue rights).
 - **Venue merge** (admins can archive a duplicate; merging needs a backend design with audit and step-up).
 - **Manager override** on a used ticket ("let in anyway"); deferred until a real door has been watched.
-- **Account download, delete and pause by the person** (the privacy-request workflow is still open).
-- **Pre-funding page for organizers** (only a staff-only API exists).
+- ~~Account download, delete and pause by the person~~ and ~~the pre-funding page~~: built since (section 12).
 - **WhatsApp and Telegram** channels (adapters and stubs only; no accounts).
 - **Waitlist and "remind me" for events** (the waitlist API covers appointments only; there is no event reminder API).
 - **Guest checkout inside the mobile apps** (decided: not for the pilot; the web has it).
@@ -332,3 +340,81 @@ admin readiness and people, verification page, reschedule and waitlist, event re
 sheets, booking widget, plan status. #100 to #110: widget step-up and cover alt text, net-of-refund conversions, who
 entered, the event page sold in the app, API gaps (class state, 429 reason), Saved events, ticket widget, live segment
 preview and review reports, visual QA round 2, the pilot dry-run checklist.
+
+---
+
+## 12. State on 25 December 2026
+
+Pull requests #111 to #152 and the branch `fix/polish-leftovers` (the polish pass; its commits are listed in 12.3). This
+section corrects sections 1 to 11 where they are out of date. `git log --merges` has the full list of pull requests;
+the ones that changed what a person can do are below.
+
+### 12.1 What changed since 9 December
+
+- **Look.** The owner chose the Jacaranda gradient brand; the redesign, new app icons and several visual QA passes
+  landed in #111 to #141 (#130, #131, #135, #137, #140, #141). Demo data has free-licence photos (#142,
+  `tools/demo/photos/`, credits in `CREDITS.md`, demo only).
+- **Email and push.** ZeptoMail for transactional email and Expo push are built (#138); both still need the owner's
+  accounts, credentials and DNS (section 9).
+- **Self-service onboarding (#146).** Organizers and event-services businesses sign themselves up. The first question
+  is what the person will do (appointments, events, event services). Staff can change it afterwards in the admin
+  console (`PUT /v1/admin/orgs/{orgId}/capabilities`, fresh code and a reason, audited). The owner has an API call for
+  it but no screen yet. See [`pilot/partner-onboarding.md`](pilot/partner-onboarding.md).
+- **Admin pre-funding page (#146).** Finance records an organizer's advance payment in the admin console ("Record a
+  pre-funding"); it no longer needs the API.
+- **Backend gaps closed (#143):** team invitations end to end (the web page `/{lang}/invitations/accept`), door
+  re-pairing when the answer was lost, configurable limits, `.ics` calendar links, inbox ticket targets, cover alt text.
+- **Account privacy (#144):** download your data (ZIP, fresh code), pause, and delete with a 14-day grace period;
+  financial records are kept (`RetentionPolicy`, settings `beavent.privacy.*`).
+- **Public web and account (#145):** event reviews, postponed and cancelled events for ticket holders (the public event
+  has an optional `postponement`), account security (devices, change phone and email), map card, sitemap, Amharic and
+  English only.
+- **Event vendors, full parity (#147, #150, #151):** the public directory, vendor pages, quote requests and account
+  quotes and bookings on the web (#147); the web business console for vendors, with requests, quotes, bookings,
+  availability, profile and packages (#150); admin oversight, listing suspension, vendor bookings with a staff cancel
+  and vendor reviews, migration `V9_33` (#151, docs/11 §9).
+- **Consumer app (#148):** postponed events with keep or refund, gift cards, map card, offline lists, both calendars,
+  short time chips, exact money input.
+- **Business app (#152):** inbox (and a bell in the web console), clients, waitlist, choosing the place, translated
+  refusals, exact money input.
+- **Tests (#149):** the end-to-end and screenshot suites pass again; three product bugs fixed (claim notice, step-up
+  crash on a Node server, refund result).
+
+### 12.2 The polish pass (this branch)
+
+- **My gift cards.** New `GET /v1/me/gift-cards` lists the cards a person bought and the cards sent to them, with
+  the business, balance, expiry, state and the last four characters of the code, never the code itself. A card sent to
+  someone is hidden from them until it is delivered; the sender sees the amount but not the balance. Additive, no
+  migration, tested in `GiftCardApiTests`. A "Gift cards" list is in the consumer app (Account) and on the web account
+  pages (`/{lang}/account/gift-cards`), with every state. Shared rules in `@beavent/venue/gift-cards`.
+- **Refusals in the page's language.** The web's `problemText` (English sentence from the server) is gone; every
+  action uses `problemMessage` from `@beavent/i18n`, which picks the translated sentence for the problem code.
+- **Oromo** is no longer offered in the web console language switch or the content-language filter (stored Oromo
+  content is untouched, and an old filter value still works).
+- **Console date and time fields** show which calendar they use and read the choice back in both calendars (Ethiopian
+  date, Ethiopian clock). Done for the event pages of the console (steps, operations, tickets, checkout setup,
+  patterns).
+- **Admin sign-in** uses the console's warm colours in dark mode.
+- **Copy:** the marketplace requirement fits event vendors; every empty tab of the vendor request list has a hint.
+
+### 12.3 What is left
+
+- **Never looked at on a real device** (section 6.4 still holds): screens, scanning, payments, push, offline sync. The
+  polish pass looked at the web in a browser and the consumer app's new screen in a browser (React Native Web), not on
+  a phone.
+- **Native date and time inputs** are still used in the other console forms (rota, hours, closures, finance, calendar,
+  marketing, segments, verification, the place form, reconciliation). They show the browser's `dd/mm/yyyy` and `--:--`
+  in Amharic too. Move them to `DateInput` and `TimeInput` (`components/business/DateTimeInputs.tsx`) form by form,
+  or build one Ethiopian-calendar picker.
+- **Oromo** is still listed in the mobile language lists (`packages/native` preferences and the public app's filter
+  sheet). Remove it there when the owner confirms.
+- **The consumer app in a browser** shows a plain serif wordmark; the app is not shipped as a website (the site is
+  `apps/web`), so it was left.
+- **An owner cannot change what their business does** (events, event services) without staff; add a screen on top of
+  `PUT /v1/orgs/{orgId}/capabilities`. The sign-up page and the admin page both say the owner can.
+- **Open from section 6.1:** co-hosts, venue merge, manager override, WhatsApp and Telegram, native calendar add, store
+  releases, toolchain alignment. (Waitlist and "remind me" for events are in progress in another branch.)
+- **Only the owner can unblock:** unchanged (section 9), plus ZeptoMail and Expo push credentials and `eas init`.
+- **Amharic review.** Everything agents wrote in Amharic since 9 December still needs a native speaker, including the
+  strings of this pass (listed in its pull request).
+
