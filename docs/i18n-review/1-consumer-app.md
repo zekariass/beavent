@@ -1,6 +1,6 @@
 # Consumer app (tickets, booking, account, explore)
 
-2567 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
+2579 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
 
 | key | area | english | amharic | new | flags |
 | --- | --- | --- | --- | --- | --- |
@@ -1228,6 +1228,15 @@
 | waitlist.declined | booking | Passed on. You are still on the waitlist. | ተላልፏል። አሁንም በተጠባባቂ ዝርዝር ላይ ነዎት። | new 2026-12-23 |  |
 | events.ticket.noEntry | tickets | This ticket no longer gets you in. | ይህ ትኬት ከእንግዲህ ወደ ውስጥ አያስገባዎትም። | new 2026-12-23 |  |
 | events.ticket.switchedOff | tickets | The code was switched off on `{when}`. | ኮዱ በ`{when}` ተዘግቷል። | new 2026-12-23 |  |
+| business-app-gaps2.reviews.hint | shared | What customers wrote, and your replies | ደንበኞች የጻፉትና የእርስዎ መልሶች | new 2026-12-25 |  |
+| business-app-gaps2.reviews.forbidden | shared | Your role doesn't show reviews. | የእርስዎ ሚና ግምገማዎችን አያሳይም። | new 2026-12-25 |  |
+| business-app-gaps2.reviews.unansweredEmpty | shared | Every review has an answer. | ሁሉም ግምገማዎች ተመልሰዋል። | new 2026-12-25 |  |
+| business-app-gaps2.reviews.replyNeeded | shared | Write your reply. | መልስዎን ይጻፉ። | new 2026-12-25 |  |
+| business-app-gaps2.reviews.replyPosted | shared | Reply posted | መልሱ ተቀምጧል | new 2026-12-25 |  |
+| business-app-gaps2.reviews.replyRemoved | shared | Reply removed | መልሱ ተወግዷል | new 2026-12-25 |  |
+| business-app-gaps2.earnings.hint | shared | Balance and payouts | ቀሪ ሒሳብና ክፍያዎች | new 2026-12-25 |  |
+| business-app-gaps2.earnings.forbidden | shared | Your role doesn't show earnings. | የእርስዎ ሚና ገቢን አያሳይም። | new 2026-12-25 |  |
+| business-app-gaps2.earnings.account | shared | Payout account and statement | የክፍያ ሒሳብና የሒሳብ መግለጫ | new 2026-12-25 |  |
 | business-app-gaps.inbox.intro | shared | What your business heard: bookings, requests, reviews and payouts. | ንግድዎ የሰማው፦ ቀጠሮዎች፣ ጥያቄዎች፣ ግምገማዎችና ክፍያዎች። | new 2026-12-24 |  |
 | business-app-gaps.inbox.empty.body | shared | New bookings, quote requests, reviews and payouts for your business appear here. | የንግድዎ አዲስ ቀጠሮዎች፣ የዋጋ ጥያቄዎች፣ ግምገማዎችና ክፍያዎች እዚህ ይታያሉ። | new 2026-12-24 |  |
 | business-app-gaps.inbox.web | shared | Opens in your browser | በአሳሽዎ ይከፈታል | new 2026-12-24 |  |
@@ -1884,6 +1893,7 @@
 | problem.PAYMENT_UNAVAILABLE | shared | Payments are not available right now. Try again in a few minutes. | ክፍያ አሁን አይሰራም። ከጥቂት ደቂቃዎች በኋላ እንደገና ይሞክሩ። | new 2026-12-24 |  |
 | problem.INTERNAL | shared | Something went wrong on our side. Please try again. | በእኛ በኩል ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ። | new 2026-12-24 |  |
 | problem.reason.PRE_EVENT_SALES_CAP | shared | Online sales of paid tickets are paused until you have held your first event. | የመጀመሪያ ዝግጅትዎን እስኪያካሂዱ ድረስ የሚከፈልባቸው ትኬቶች በመስመር ላይ መሸጥ ቆሟል። | new 2026-12-24 |  |
+| problem.reason.BOOKING_CANCELLED | shared | This booking was cancelled, so the rest is not due. | ይህ ቦታ ማስያዣ ስለተሰረዘ ቀሪው አይከፈልም። | new 2026-12-25 |  |
 | page.updated | shared | Last updated 23 December 2026 | መጨረሻ የተሻሻለው ታህሳስ 14 ቀን 2019 ዓ.ም. | new 2026-12-23 |  |
 | page.draft | shared | Draft — to be reviewed by a lawyer | ረቂቅ — በህግ ባለሙያ ሊታይ ይገባል | new 2026-12-23 |  |
 | page.draft.note | shared | This text describes how Beavent works today. It is not final legal text and has not been reviewed by a lawyer yet. | ይህ ጽሑፍ ቢቨንት ዛሬ እንዴት እንደሚሰራ ይገልጻል። የመጨረሻ የህግ ጽሑፍ አይደለም፤ በህግ ባለሙያም ገና አልታየም። | new 2026-12-23 |  |
@@ -2151,6 +2161,7 @@
 | vendorConsole.rest.settled.ONLINE | shared | Paid online through Beavent | በቢቨንት በኢንተርኔት ተከፍሏል | new 2026-12-23 |  |
 | vendorConsole.rest.settled.DIRECT | shared | Paid to you directly | በቀጥታ ለእርስዎ ተከፍሏል | new 2026-12-23 |  |
 | vendorConsole.rest.settled.PRESUMED | shared | Counted as paid directly after the event | ከዝግጅቱ በኋላ በቀጥታ እንደተከፈለ ተቆጥሯል | new 2026-12-23 |  |
+| vendorConsole.rest.cancelled | shared | Not due: the booking was cancelled | ቦታ ማስያዙ ስለተሰረዘ አይከፈልም | new 2026-12-25 |  |
 | vendorConsole.rest.action | shared | Record the rest as paid | ቀሪው እንደተከፈለ መዝግብ | new 2026-12-23 |  |
 | vendorConsole.rest.title | shared | Record the rest as paid | ቀሪው እንደተከፈለ መዝግብ | new 2026-12-23 |  |
 | vendorConsole.rest.body | shared | Confirm that `{name}` paid you `{amount}` directly, in cash or by bank transfer. | `{name}` `{amount}` በቀጥታ በጥሬ ገንዘብ ወይም በባንክ ዝውውር እንደከፈለዎት ያረጋግጡ። | new 2026-12-23 |  |
@@ -2454,6 +2465,7 @@
 | eventServices.booking.restPaid | shared | The rest was paid through Beavent. | ቀሪው በቢቨንት በኩል ተከፍሏል። | new 2026-12-23 |  |
 | eventServices.booking.restDirect | shared | The rest was paid to the vendor. | ቀሪው ለአቅራቢው በቀጥታ ተከፍሏል። | new 2026-12-23 |  |
 | eventServices.booking.restPresumed | shared | The rest was settled with the vendor. | ቀሪው ከአቅራቢው ጋር ተጠናቅቋል። | new 2026-12-23 |  |
+| eventServices.booking.restCancelled | shared | The rest is not due: the booking was cancelled. | ቦታ ማስያዣው ስለተሰረዘ ቀሪውን መክፈል አያስፈልግም። | new 2026-12-25 |  |
 | eventServices.booking.guests | shared | `{count, plural,` one {# guest} other {# guests}} | `{count, plural,` one {# እንግዳ} other {# እንግዶች}} | new 2026-12-23 |  |
 | eventServices.booking.status.HELD | shared | Waiting for the deposit | ቅድሚያ ክፍያ በመጠበቅ ላይ | new 2026-12-23 |  |
 | eventServices.booking.status.CONFIRMED | shared | Booked | ተይዟል | new 2026-12-23 |  |

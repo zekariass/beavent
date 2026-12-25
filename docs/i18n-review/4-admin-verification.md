@@ -1,6 +1,6 @@
 # Admin and verification console
 
-1096 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
+1099 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
 
 | key | area | english | amharic | new | flags |
 | --- | --- | --- | --- | --- | --- |
@@ -1017,6 +1017,7 @@
 | admin.vendors.audit.suspended | admin | Listing suspended | ዝርዝሩ ታግዷል | new 2026-12-24 |  |
 | admin.vendors.audit.restored | admin | Suspension lifted | እገዳው ተነስቷል | new 2026-12-24 |  |
 | admin.vendors.audit.cancelled | admin | Booking cancelled by staff | ቦታ ማስያዣው በሠራተኛ ተሰርዟል | new 2026-12-24 |  |
+| admin.vendors.audit.feeWaived | admin | Fee on the unpaid rest waived | ባልተከፈለው ቀሪ ላይ ያለው ክፍያ ቀርቷል | new 2026-12-25 |  |
 | admin.vendorBookings.subtitle | admin | Bookings of event vendors: what was paid, what is left and what came back. | የዝግጅት አቅራቢዎች ቦታ ማስያዣዎች፦ የተከፈለው፣ የቀረው እና የተመለሰው። | new 2026-12-24 |  |
 | admin.vendorBookings.forVendor | admin | Bookings of `{name}` | የ`{name}` ቦታ ማስያዣዎች | new 2026-12-24 |  |
 | admin.vendorBookings.allVendors | admin | All vendors | ሁሉም አቅራቢዎች | new 2026-12-24 |  |
@@ -1046,11 +1047,13 @@
 | admin.vendorBookings.refunded | admin | Given back | የተመለሰ | new 2026-12-24 |  |
 | admin.vendorBookings.fee | admin | Beavent's fee, as assessed | የተወሰነው የBeavent ክፍያ | new 2026-12-24 |  |
 | admin.vendorBookings.noFee | admin | None assessed | አልተወሰነም | new 2026-12-24 |  |
+| admin.vendorBookings.feeCharged | admin | Beavent's fee, charged | Beavent የወሰደው ክፍያ | new 2026-12-25 |  |
 | admin.vendorBookings.restSettled | admin | How the rest was paid | ቀሪው የተከፈለበት መንገድ | new 2026-12-24 |  |
 | admin.vendorBookings.settled.ONLINE | admin | Paid online | በመስመር ላይ ተከፍሏል | new 2026-12-24 |  |
 | admin.vendorBookings.settled.DIRECT | admin | Paid to the vendor directly | በቀጥታ ለአቅራቢው ተከፍሏል | new 2026-12-24 |  |
 | admin.vendorBookings.settled.PRESUMED | admin | Taken as paid directly when the day ended | ቀኑ ሲያልቅ በቀጥታ እንደተከፈለ ተቆጥሯል | new 2026-12-24 |  |
 | admin.vendorBookings.settled.open | admin | Not paid yet | ገና አልተከፈለም | new 2026-12-24 |  |
+| admin.vendorBookings.settled.cancelled | admin | Not due: the booking was cancelled | ቦታ ማስያዙ ስለተሰረዘ አይከፈልም | new 2026-12-25 |  |
 | admin.vendorBookings.orderStatus | admin | Order state | የትዕዛዝ ሁኔታ | new 2026-12-24 |  |
 | admin.vendorBookings.confirmedAt | admin | Confirmed | የተረጋገጠበት | new 2026-12-24 |  |
 | admin.vendorBookings.completedAt | admin | Completed | የተጠናቀቀበት | new 2026-12-24 |  |
