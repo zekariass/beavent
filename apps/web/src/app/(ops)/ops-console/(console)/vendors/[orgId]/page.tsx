@@ -5,6 +5,7 @@ import { ConfirmPanel } from "@/components/ops/ConfirmPanel";
 import { Stamp } from "@/components/ops/Stamp";
 import { Badge, Empty, PageTitle, Pill, withParams } from "@/components/ops/ui";
 import { adminPath } from "@/lib/admin-path";
+import { codeText } from "@/lib/ops/format";
 import { adminT, confirmText } from "@/lib/ops/language";
 import { hasStepUp, staffApi, unwrap } from "@/lib/ops/session";
 import { amount, VENDOR_AUDIT_ACTIONS, vendorStateText, vendorStateTone } from "@/lib/ops/vendors";
@@ -71,7 +72,9 @@ export default async function VendorPage({
   const [doneCode, doneCount] = (done ?? "").split(".");
   const doneText =
     doneCode === "suspended"
-      ? t("admin.vendors.done.suspended", { count: Number(doneCount ?? 0) })
+      ? Number(doneCount ?? 0) > 0
+        ? t("admin.vendors.done.suspendedHolds", { count: Number(doneCount) })
+        : t("admin.vendors.done.suspended")
       : doneCode === "restored"
         ? t("admin.vendors.done.restored")
         : null;
@@ -362,6 +365,7 @@ export default async function VendorPage({
                 <p className="font-semibold">
                   {VENDOR_AUDIT_ACTIONS[a.action] ? t(VENDOR_AUDIT_ACTIONS[a.action]!) : a.action}
                 </p>
+                <p className="text-fg-muted">{codeText(t, "actor", a.actorKind)}</p>
                 <p className="text-fg-muted">
                   <Stamp value={a.occurredAt} language={language} />
                 </p>

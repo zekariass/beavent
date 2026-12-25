@@ -6,6 +6,7 @@ import { ConfirmPanel } from "@/components/ops/ConfirmPanel";
 import { Stamp } from "@/components/ops/Stamp";
 import { Badge, Empty, PageTitle, withParams } from "@/components/ops/ui";
 import { adminPath } from "@/lib/admin-path";
+import { codeText } from "@/lib/ops/format";
 import { adminT, confirmText } from "@/lib/ops/language";
 import { hasStepUp, staffApi, unwrap } from "@/lib/ops/session";
 import { amount, bookingCodeText, VENDOR_AUDIT_ACTIONS } from "@/lib/ops/vendors";
@@ -73,18 +74,22 @@ export default async function VendorBookingPage({
   const eventType = t(eventKey) === eventKey ? d.eventType : t(eventKey);
   const unit = amount(d.unitPrice, language);
   const terms = d.cancelTerms;
+  const refundReason = (code: string) => {
+    const key = `admin.refunds.reason.${code}` as MessageKey;
+    return t(key) === key ? code : t(key);
+  };
   const reasonLabel = t("admin.vendorBookings.cancelReason");
   const reasonHint = t("admin.vendors.reasonHint");
   return (
     <>
       {back}
       <PageTitle
-        title={`${b.vendorName} · ${day(b.eventOn)}`}
+        title={b.vendorName}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
             <Badge status={b.status} />
             <span>
-              {t("admin.vendorBookings.order")} {b.orderNumber} · {b.marketCode}
+              {day(b.eventOn)} · {t("admin.vendorBookings.order")} {b.orderNumber} · {b.marketCode}
             </span>
           </span>
         }
@@ -114,7 +119,7 @@ export default async function VendorBookingPage({
           </dd>
           <dt className="text-fg-muted">{t("admin.vendorBookings.guests")}</dt>
           <dd>{d.guests}</dd>
-          <dt className="text-fg-muted">{t("admin.vendorBookings.what")}</dt>
+          <dt className="text-fg-muted">{t("admin.vendorBookings.quote")}</dt>
           <dd className="whitespace-pre-line">{d.description}</dd>
           <dt className="text-fg-muted">{t("admin.vendorBookings.price")}</dt>
           <dd>
@@ -189,9 +194,9 @@ export default async function VendorBookingPage({
               <li key={i.kind} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <span className="flex flex-col">
                   <span className="font-semibold">{bookingCodeText(t, "kind", i.kind)}</span>
-                  {i.dueAt && (
+                  {i.kind === "BALANCE" && (
                     <span className="bv-type-caption text-fg-muted">
-                      <Stamp value={i.dueAt} language={language} />
+                      {t("admin.vendorBookings.dueBy", { day: day(d.balanceDueOn) })}
                     </span>
                   )}
                 </span>
@@ -218,7 +223,7 @@ export default async function VendorBookingPage({
                 <span className="flex flex-col gap-1">
                   <span className="font-semibold">{amount(r.amount, language)}</span>
                   <span className="bv-type-caption text-fg-muted">
-                    {bookingCodeText(t, "method", r.method)} · {r.reason}
+                    {bookingCodeText(t, "method", r.method)} · {refundReason(r.reason)}
                   </span>
                   <span className="bv-type-caption text-fg-muted">
                     <Stamp value={r.createdAt} language={language} />
@@ -394,6 +399,7 @@ export default async function VendorBookingPage({
                 <p className="font-semibold">
                   {VENDOR_AUDIT_ACTIONS[a.action] ? t(VENDOR_AUDIT_ACTIONS[a.action]!) : a.action}
                 </p>
+                <p className="text-fg-muted">{codeText(t, "actor", a.actorKind)}</p>
                 <p className="text-fg-muted">
                   <Stamp value={a.occurredAt} language={language} />
                 </p>
