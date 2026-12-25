@@ -13,6 +13,7 @@ import { consoleCatalogueEn } from "./console-catalogue.en.ts";
 import { privacyEn } from "./privacy.en.ts";
 import { webPublicEn } from "./web-public.en.ts";
 import { consumerAppEn } from "./consumer-app.en.ts";
+import { eventWaitlistEn } from "./event-waitlist.en.ts";
 
 export const en = {
   "app.name": "Beavent",
@@ -3955,6 +3956,7 @@ export const en = {
   ...consoleCatalogueEn,
   ...webPublicEn,
   ...consumerAppEn,
+  ...eventWaitlistEn,
 } as const;
 
 export type MessageKey = keyof typeof en;
