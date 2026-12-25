@@ -18,6 +18,20 @@ export const consumerAppAm: Catalogue = {
   "giftcards.buy.opened.again": "የክፍያ ገጹን እንደገና ክፈት",
   "giftcards.buy.opened.done": "ጨርሻለሁ",
 
+  "myGiftCards.signedOut": "የገዙትን ወይም የተላከልዎትን የስጦታ ካርዶች ለማየት ይግቡ።",
+  "myGiftCards.empty.title": "እስካሁን የስጦታ ካርድ የለም",
+  "myGiftCards.empty.body": "የገዙት ወይም የተላከልዎት የስጦታ ካርድ ከቀረው ሂሳብ ጋር እዚህ ይታያል።",
+  "myGiftCards.error": "የስጦታ ካርዶቹ አልተጫኑም።",
+  "myGiftCards.usable": "ለመጠቀም",
+  "myGiftCards.useHint": "ሲከፍሉ በደረሰዎት መልእክት ያለውን ኮድ ያስገቡ። ካርዱ የሚሠራው በሸጠው ድርጅት ነው።",
+  "myGiftCards.waiting": "በመንገድ ላይ",
+  "myGiftCards.ended": "ያለቁ ወይም ያበቁ",
+  "myGiftCards.sent": "የላኳቸው ስጦታዎች",
+  "myGiftCards.from": "ከ{name}",
+  "myGiftCards.noExpiry": "የሚያበቃበት ቀን የለም",
+  "myGiftCards.expiredOn": "በ{date} ጊዜው አልፏል",
+  "myGiftCards.codeEnds": "ኮዱ በ{last4} ያበቃል",
+
   "event.map.open": "{name}ን በካርታ መተግበሪያዎ ውስጥ ክፈት",
 
   "bookings.offline.cached":
