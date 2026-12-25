@@ -148,6 +148,8 @@ paths:
     $ref: ./retention/paths.yaml#/giftCardVoid
   /v1/public/locations/{locationId}/gift-cards:
     $ref: ./retention/paths.yaml#/giftCardOffer
+  /v1/me/gift-cards:
+    $ref: ./retention/paths.yaml#/myGiftCards
   /v1/me/gift-cards/purchases:
     $ref: ./retention/paths.yaml#/giftCardPurchase
   /v1/public/payment-links/{token}/tender:

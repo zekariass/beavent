@@ -56,6 +56,12 @@ export const vendorsBusinessEn = {
   "vendorConsole.requests.empty.QUOTED": "No quotes waiting for an answer",
   "vendorConsole.requests.empty.WON": "No won requests yet",
   "vendorConsole.requests.empty.LOST": "Nothing lost or declined",
+  "vendorConsole.requests.emptyBody.QUOTED":
+    "A quote you sent shows here until the customer answers.",
+  "vendorConsole.requests.emptyBody.WON":
+    "Requests where the customer accepted your quote are listed here.",
+  "vendorConsole.requests.emptyBody.LOST":
+    "Requests the customer did not take up, or that you declined, are listed here.",
   "vendorConsole.requests.emptyNewBody":
     "When a customer asks for a quote, it shows here and you get a notification.",
   "vendorConsole.requests.caption":

@@ -5,7 +5,7 @@ import {
   apiWithToken,
   needsName,
   problemCode,
-  problemText,
+  problemMessage,
   publicApi,
   saveName,
 } from "@/lib/customer/session";
@@ -51,19 +51,22 @@ export async function requestCode(
   const { data, error } = await publicApi(language).POST("/v1/auth/otp/request", {
     body: { phone, purpose: "SIGN_IN", channel: "SMS", clientApp: "WEB_MARKETPLACE", language },
   });
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   return { ok: true, challengeId: data.challengeId, phone };
 }
 
 /** Checks the code; the access token goes to the widget (memory only), the refresh token goes nowhere. */
 export async function verifyCode(
+  language: string,
   challengeId: string,
   code: string,
 ): Promise<{ ok: true; accessToken: string } | Failure> {
   const { data, error } = await publicApi().POST("/v1/auth/otp/verify", {
     body: { challengeId, code: code.trim() },
   });
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   return { ok: true, accessToken: data.accessToken };
 }
 
@@ -94,7 +97,7 @@ export async function bookEmbedded(
   if (input.givenName?.trim()) {
     const problem = await saveName(api, input.givenName, input.fatherName ?? "");
     if (problem)
-      return { ok: false, code: problemCode(problem), message: problemText(problem, "") };
+      return { ok: false, code: problemCode(problem), message: problemMessage(problem, language) };
   } else if (await needsName(api)) {
     return { ok: false, code: "NAME_NEEDED", message: "" };
   }
@@ -109,7 +112,8 @@ export async function bookEmbedded(
         : {}),
     },
   });
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   let payUrl: string | null = null;
   if (data.status === "PENDING_PAYMENT") {
     const payment = await api.POST("/v1/me/appointments/{appointmentId}/payment", {

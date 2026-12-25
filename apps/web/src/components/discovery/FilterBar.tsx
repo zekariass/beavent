@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
-import { LANGUAGES, LANGUAGE_NAMES, type Language } from "@beavent/i18n";
+import { LANGUAGE_NAMES, isLanguage, type Language } from "@beavent/i18n";
 import { pick, price } from "@beavent/venue";
 import {
   activeFilterCount,
@@ -19,11 +19,22 @@ import {
   type Sort,
 } from "@/lib/search-filters";
 import { translator } from "@/lib/i18n";
+import { SITE_LANGUAGES } from "@/lib/site-languages";
 
 export interface AreaOption {
   code: string;
   nameI18n: Record<string, string>;
   name: string;
+}
+
+/**
+ * The languages to choose from: the ones the site serves. A language that is no longer offered (an old link with
+ * `language=om`) stays in the list while it is the chosen one, so the chip still shows what narrows the results.
+ */
+function languageChoices(chosen: string | undefined) {
+  const codes: Language[] = [...SITE_LANGUAGES];
+  if (chosen && isLanguage(chosen) && !codes.includes(chosen)) codes.push(chosen);
+  return codes.map((l) => ({ value: l, label: LANGUAGE_NAMES[l] }));
 }
 
 const chip =
@@ -198,10 +209,7 @@ export function FilterBar({
             t("filter.language"),
             filters.language ?? "",
             (v) => apply({ language: text(v) }),
-            [
-              { value: "", label: t("filter.language") },
-              ...LANGUAGES.map((l) => ({ value: l, label: LANGUAGE_NAMES[l] })),
-            ],
+            [{ value: "", label: t("filter.language") }, ...languageChoices(filters.language)],
             filters.language !== undefined,
           )}
         </>

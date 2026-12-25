@@ -163,3 +163,76 @@ GiftCardPurchase:
       description: The payment link to open to pay.
     expiresAt:
       $ref: ../common/schemas.yaml#/Instant
+MyGiftCard:
+  type: object
+  required: [id, relation, initialMinor, currency, status, businessName, businessSlug, createdAt]
+  description: >-
+    A card the person bought or was sent. There is never a code in it: a code is not kept, it is shown once in the
+    message that delivers it (and typed at checkout by the holder).
+  properties:
+    id:
+      $ref: ../common/schemas.yaml#/Uuid
+    relation:
+      type: string
+      description: '`OWN` bought for oneself, `SENT` bought for someone else, `RECEIVED` sent to the person.'
+      x-extensible-enum: [OWN, SENT, RECEIVED]
+    codeLast4:
+      type: [string, 'null']
+      description: The last four characters of the code, to recognise the card; null for `SENT`.
+    initialMinor:
+      type: integer
+      format: int64
+    balanceMinor:
+      type: [integer, 'null']
+      format: int64
+      description: What is left; null for `SENT` (what the recipient spent is theirs to know).
+    currency:
+      type: string
+    status:
+      type: string
+      description: >-
+        `PENDING_DELIVERY` is shown to the buyer only (a card due on a later date), `ACTIVE`, `DEPLETED`, `EXPIRED`,
+        `VOID`.
+      x-extensible-enum: [PENDING_DELIVERY, ACTIVE, DEPLETED, EXPIRED, VOID]
+    businessName:
+      type: string
+    businessSlug:
+      type: string
+    locationId:
+      oneOf:
+        - $ref: ../common/schemas.yaml#/Uuid
+        - type: 'null'
+    locationName:
+      type: [string, 'null']
+    locationSlug:
+      type: [string, 'null']
+    timezone:
+      type: [string, 'null']
+      description: The place's IANA time zone, for the card's dates.
+    senderName:
+      type: [string, 'null']
+      description: Who sent it; for `RECEIVED` only.
+    recipientName:
+      type: [string, 'null']
+      description: Who it is for; for `SENT` only.
+    message:
+      type: [string, 'null']
+    createdAt:
+      $ref: ../common/schemas.yaml#/Instant
+    deliverAt:
+      type: [string, 'null']
+      format: date-time
+    deliveredAt:
+      type: [string, 'null']
+      format: date-time
+    expiresAt:
+      type: [string, 'null']
+      format: date-time
+MyGiftCardList:
+  type: object
+  required: [items]
+  properties:
+    items:
+      type: array
+      items:
+        $ref: '#/MyGiftCard'

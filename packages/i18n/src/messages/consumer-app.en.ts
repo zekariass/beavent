@@ -22,6 +22,22 @@ export const consumerAppEn = {
   "giftcards.buy.opened.again": "Open the payment page again",
   "giftcards.buy.opened.done": "Done",
 
+  // My gift cards (Account): the cards the person bought or was sent
+  "myGiftCards.signedOut": "Sign in to see the gift cards you bought or were sent.",
+  "myGiftCards.empty.title": "No gift cards yet",
+  "myGiftCards.empty.body": "A gift card you buy or are sent shows here, with what is left on it.",
+  "myGiftCards.error": "The gift cards did not load.",
+  "myGiftCards.usable": "To use",
+  "myGiftCards.useHint":
+    "At checkout, enter the code from the message you got. A card works at the business that sold it.",
+  "myGiftCards.waiting": "On their way",
+  "myGiftCards.ended": "Used or ended",
+  "myGiftCards.sent": "Gifts you sent",
+  "myGiftCards.from": "From {name}",
+  "myGiftCards.noExpiry": "No end date",
+  "myGiftCards.expiredOn": "Expired on {date}",
+  "myGiftCards.codeEnds": "Code ending {last4}",
+
   // Event page: the map card
   "event.map.open": "Open {name} in your maps app",
 

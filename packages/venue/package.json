@@ -9,6 +9,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./filters": "./src/filters.ts",
+    "./gift-cards": "./src/my-gift-cards.ts",
     "./vendors": "./src/vendors.ts",
     "./vendors-api": "./src/vendors-api.ts",
     "./vendors-console": "./src/vendors-console.ts"

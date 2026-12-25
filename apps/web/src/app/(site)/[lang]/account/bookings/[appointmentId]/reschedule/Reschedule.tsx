@@ -54,6 +54,7 @@ export function Reschedule({
   useEffect(() => {
     let cancelled = false;
     findTimes(
+      language,
       appointment.booking.locationId,
       JSON.parse(key) as ItemChoice[],
       weekStart,
@@ -67,7 +68,7 @@ export function Reschedule({
     return () => {
       cancelled = true;
     };
-  }, [appointment.booking.locationId, key, weekStart, question]);
+  }, [appointment.booking.locationId, key, weekStart, question, language]);
 
   // The current time is never offered as a "new" time.
   const offered = (slots ?? []).filter((s) => s.start !== appointment.start);

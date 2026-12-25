@@ -91,7 +91,11 @@ function Inbox({ orgId, tab }: { orgId: string; tab: LeadTab }) {
             <EmptyState
               icon="list"
               title={t(`vendorConsole.requests.empty.${tab}`)}
-              body={tab === "NEW" ? t("vendorConsole.requests.emptyNewBody") : undefined}
+              body={t(
+                tab === "NEW"
+                  ? "vendorConsole.requests.emptyNewBody"
+                  : `vendorConsole.requests.emptyBody.${tab}`,
+              )}
             />
           );
         return (

@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput, TimeInput } from "@/components/business/DateTimeInputs";
 import { useActionState, useState, type ReactNode } from "react";
 import type { Language } from "@beavent/i18n";
 import {
@@ -157,8 +158,8 @@ export function ScheduleForm({
       <fieldset disabled={locked} className="flex flex-col gap-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("portal.events.schedule.starts")}>
-            <input
-              type="date"
+            <DateInput
+              language={language}
               name="startDate"
               required
               defaultValue={initial.startDate}
@@ -166,8 +167,8 @@ export function ScheduleForm({
             />
           </Field>
           <Field label={t("portal.events.schedule.startTime")}>
-            <input
-              type="time"
+            <TimeInput
+              language={language}
               name="startTime"
               required
               defaultValue={initial.startTime}
@@ -176,8 +177,8 @@ export function ScheduleForm({
           </Field>
           {multiDay ? (
             <Field label={t("portal.events.schedule.ends")}>
-              <input
-                type="date"
+              <DateInput
+                language={language}
                 name="endDate"
                 required
                 defaultValue={initial.endDate}
@@ -186,8 +187,8 @@ export function ScheduleForm({
             </Field>
           ) : null}
           <Field label={t("portal.events.schedule.endTime")}>
-            <input
-              type="time"
+            <TimeInput
+              language={language}
               name="endTime"
               required
               defaultValue={initial.endTime}
@@ -196,8 +197,8 @@ export function ScheduleForm({
           </Field>
         </div>
         <Field label={t("portal.events.schedule.doors")}>
-          <input
-            type="time"
+          <TimeInput
+            language={language}
             name="doorsTime"
             defaultValue={initial.doorsTime}
             className={inputClass}
@@ -368,16 +369,16 @@ export function VenueForm({
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("portal.events.venue.reveal")}>
-                <input
-                  type="date"
+                <DateInput
+                  language={language}
                   name="revealDate"
                   defaultValue={initial.revealDate}
                   className={inputClass}
                 />
               </Field>
               <Field label={t("portal.events.venue.revealTime")}>
-                <input
-                  type="time"
+                <TimeInput
+                  language={language}
                   name="revealTime"
                   defaultValue={initial.revealTime}
                   className={inputClass}
@@ -797,10 +798,10 @@ export function SubmitForm({
         {later ? (
           <div className="grid w-full max-w-2xl gap-4 sm:grid-cols-2">
             <Field label={t("portal.events.review.publishAt")}>
-              <input type="date" name="publishDate" required className={inputClass} />
+              <DateInput language={language} name="publishDate" required className={inputClass} />
             </Field>
             <Field label={t("portal.events.review.publishTime")}>
-              <input type="time" name="publishTime" required className={inputClass} />
+              <TimeInput language={language} name="publishTime" required className={inputClass} />
             </Field>
           </div>
         ) : null}

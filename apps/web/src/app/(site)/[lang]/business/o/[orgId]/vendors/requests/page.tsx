@@ -54,9 +54,13 @@ export default async function RequestsPage({
       {data.items.length === 0 && !cursor ? (
         <div role="status" className="flex max-w-160 flex-col gap-2 py-6">
           <p className="bv-type-title2">{t(`vendorConsole.requests.empty.${state}`)}</p>
-          {state === "NEW" ? (
-            <p className="bv-type-body text-fg-muted">{t("vendorConsole.requests.emptyNewBody")}</p>
-          ) : null}
+          <p className="bv-type-body text-fg-muted">
+            {t(
+              state === "NEW"
+                ? "vendorConsole.requests.emptyNewBody"
+                : `vendorConsole.requests.emptyBody.${state}`,
+            )}
+          </p>
         </div>
       ) : (
         <>

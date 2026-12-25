@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput, TimeInput } from "@/components/business/DateTimeInputs";
 import { useActionState, useState } from "react";
 import type { Language } from "@beavent/i18n";
 import {
@@ -211,33 +212,33 @@ export function TicketTypeForm({
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("portal.events.tickets.salesStart")}>
-          <input
+          <DateInput
+            language={language}
             name="salesStartDate"
-            type="date"
             defaultValue={initial.salesStartDate}
             className={inputClass}
           />
         </Field>
         <Field label={t("portal.events.tickets.salesStartTime")}>
-          <input
+          <TimeInput
+            language={language}
             name="salesStartTime"
-            type="time"
             defaultValue={initial.salesStartTime}
             className={inputClass}
           />
         </Field>
         <Field label={t("portal.events.tickets.salesEnd")}>
-          <input
+          <DateInput
+            language={language}
             name="salesEndDate"
-            type="date"
             defaultValue={initial.salesEndDate}
             className={inputClass}
           />
         </Field>
         <Field label={t("portal.events.tickets.salesEndTime")}>
-          <input
+          <TimeInput
+            language={language}
             name="salesEndTime"
-            type="time"
             defaultValue={initial.salesEndTime}
             className={inputClass}
           />

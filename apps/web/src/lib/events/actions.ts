@@ -3,7 +3,7 @@
 import type { Schemas } from "@beavent/api-client";
 import { revalidatePath } from "next/cache";
 import type { Result } from "@/lib/customer/actions";
-import { customerApi, problemCode, problemText, publicApi } from "@/lib/customer/session";
+import { customerApi, problemCode, problemMessage, publicApi } from "@/lib/customer/session";
 import { phoneFrom } from "@/lib/phone";
 import { forgetGuestKeys, guestKeyOf, guestOrderIds, rememberGuestKey } from "@/lib/events/orders";
 
@@ -20,10 +20,13 @@ export interface TicketChoice {
   amountMinor?: number;
 }
 
-const fail = (error: unknown): { ok: false; code?: string; message: string; reason?: string } => ({
+const fail = (
+  language: string,
+  error: unknown,
+): { ok: false; code?: string; message: string; reason?: string } => ({
   ok: false,
   code: problemCode(error),
-  message: problemText(error, ""),
+  message: problemMessage(error, language),
   reason: (error as { reason?: string } | null | undefined)?.reason,
 });
 
@@ -56,7 +59,7 @@ export async function quoteTickets(
       },
     },
   );
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   return { ok: true, value: data };
 }
 
@@ -98,7 +101,7 @@ export async function placeMemberOrder(
       ...(input.waitlistOfferId ? { waitlistOfferId: input.waitlistOfferId } : {}),
     },
   });
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   return { ok: true, value: data };
 }
 
@@ -119,7 +122,7 @@ export async function sendGuestCode(
       language,
     },
   });
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   return { ok: true, value: { challengeId: data.challengeId, phone } };
 }
 
@@ -163,7 +166,7 @@ export async function placeGuestOrder(
       },
     },
   );
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   await rememberGuestKey(data.order.id, data.accessKey);
   return { ok: true, value: data.order };
 }
@@ -192,7 +195,7 @@ export async function loadOrder(
       : await who.api.GET("/v1/public/event-orders/{orderId}", {
           params: { path: { orderId }, header: { "X-Order-Key": who.key } },
         });
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   return { ok: true, value: data };
 }
 
@@ -214,7 +217,7 @@ export async function startOrderPayment(
           params: { path: { orderId }, header: { "X-Order-Key": who.key } },
           body: { language },
         });
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   return { ok: true, value: data };
 }
 
@@ -234,7 +237,7 @@ export async function checkOrderPayment(
       : await who.api.POST("/v1/public/event-orders/{orderId}/payment/check", {
           params: { path: { orderId }, header: { "X-Order-Key": who.key } },
         });
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   return { ok: true, value: data };
 }
 
@@ -254,7 +257,7 @@ export async function cancelOrder(
       : await who.api.POST("/v1/public/event-orders/{orderId}/cancel", {
           params: { path: { orderId }, header: { "X-Order-Key": who.key } },
         });
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   return { ok: true, value: data };
 }
 
@@ -278,7 +281,7 @@ export async function askPostponementRefund(
       : await who.api.POST("/v1/public/event-orders/{orderId}/postponement-refund", {
           params: { path: { orderId }, header: { "X-Order-Key": who.key } },
         });
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   revalidatePath(`/${language}/tickets/order/${orderId}`);
   return { ok: true, value: data };
 }
@@ -302,7 +305,7 @@ export async function sendClaimCode(
       language,
     },
   });
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   return { ok: true, value: { challengeId: data.challengeId, phone } };
 }
 
@@ -317,7 +320,7 @@ export async function claimGuestOrders(
   const { data, error } = await api.POST("/v1/me/event-orders/claim", {
     body: { challengeId, code: code.trim() },
   });
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   const orderIds = data.orders.map((o) => o.id);
   // The keys of every order this browser holds stop working once claimed: forget the ones that were.
   const held = new Set(await guestOrderIds());
@@ -348,6 +351,6 @@ export async function unlockTickets(
       cache: "no-store",
     },
   );
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   return { ok: true, value: data };
 }

@@ -9,7 +9,7 @@ import {
   holdPendingTokens,
   needsName,
   problemCode,
-  problemText,
+  problemMessage,
   publicApi,
   saveName,
   storeCustomerTokens,
@@ -31,7 +31,8 @@ export async function sendSignInCode(
   const { data, error } = await publicApi(language).POST("/v1/auth/otp/request", {
     body: { phone, purpose: "SIGN_IN", channel: "SMS", clientApp: "WEB_MARKETPLACE", language },
   });
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   return { ok: true, value: { challengeId: data.challengeId, phone } };
 }
 
@@ -44,7 +45,8 @@ export async function verifySignIn(
   const { data, error } = await publicApi(language).POST("/v1/auth/otp/verify", {
     body: { challengeId, code: code.trim() },
   });
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   if (await needsName(apiWithToken(data.accessToken, language))) {
     await holdPendingTokens(data.accessToken, data.refreshToken);
     return { ok: true, value: { needsName: true } };
@@ -66,7 +68,7 @@ export async function saveCustomerName(
   const error = await saveName(apiWithToken(pending.accessToken, language), given, father);
   if (error) {
     await holdPendingTokens(pending.accessToken, pending.refreshToken);
-    return { ok: false, code: problemCode(error), message: problemText(error, "") };
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   }
   await storeCustomerTokens(pending.accessToken, pending.refreshToken);
   revalidatePath(`/${language}/account`, "layout");
@@ -91,7 +93,8 @@ export async function cancelAppointment(
     params: { path: { appointmentId } },
     body: refundTo ? { refundTo } : {},
   });
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   revalidatePath(`/${language}/account/bookings`, "layout");
   return { ok: true, value: data };
 }
@@ -110,7 +113,8 @@ export async function startPayment(
     params: { path: { appointmentId } },
     body: { language },
   });
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   return { ok: true, value: data };
 }
 
@@ -124,7 +128,8 @@ export async function checkPayment(
   const { data, error } = await api.POST("/v1/me/appointments/{appointmentId}/payment/check", {
     params: { path: { appointmentId } },
   });
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   if (data.status !== "PENDING_PAYMENT") revalidatePath(`/${language}/account/bookings`, "layout");
   return { ok: true, value: data };
 }
@@ -140,7 +145,8 @@ export async function rescheduleAppointment(
     params: { path: { appointmentId } },
     body: { start },
   });
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   revalidatePath(`/${language}/account/bookings`, "layout");
   return { ok: true, value: data };
 }
@@ -153,7 +159,8 @@ export async function joinWaitlist(
   const api = await customerApi(language);
   if (!api) return { ok: false, code: "UNAUTHENTICATED", message: "" };
   const { data, error } = await api.POST("/v1/me/waitlist", { body });
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   revalidatePath(`/${language}/account/bookings`);
   return { ok: true, value: null };
 }
@@ -168,7 +175,8 @@ export async function acceptWaitlistOffer(
   const { data, error } = await api.POST("/v1/me/waitlist/{entryId}/accept", {
     params: { path: { entryId } },
   });
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   revalidatePath(`/${language}/account/bookings`, "layout");
   return { ok: true, value: { appointmentId: data.appointmentId } };
 }
@@ -185,7 +193,7 @@ export async function answerWaitlist(
     ? await api.DELETE("/v1/me/waitlist/{entryId}", { params: { path: { entryId } } })
     : await api.POST("/v1/me/waitlist/{entryId}/decline", { params: { path: { entryId } } });
   if (response.status !== 204)
-    return { ok: false, code: problemCode(error), message: problemText(error, "") };
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   revalidatePath(`/${language}/account/bookings`, "layout");
   return { ok: true, value: null };
 }
@@ -202,7 +210,8 @@ export async function startLinkPayment(
     params: { path: { token } },
     body: { language: language as "am" | "en" | "om" },
   });
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   return { ok: true, value: data };
 }
 
@@ -214,7 +223,8 @@ export async function checkLinkPayment(
   const { data, error } = await publicApi(language).POST("/v1/public/payment-links/{token}/check", {
     params: { path: { token } },
   });
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   return { ok: true, value: data };
 }
 
@@ -231,7 +241,8 @@ export async function tenderAppointment(
     params: { path: { appointmentId } },
     body: { kind, ...(code ? { code } : {}) },
   });
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   revalidatePath(`/${language}/account/bookings`, "layout");
   return { ok: true, value: data };
 }
@@ -249,7 +260,8 @@ export async function tenderLink(
       body: { code },
     },
   );
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   return { ok: true, value: data };
 }
 
@@ -284,7 +296,8 @@ export async function buyGiftCard(
         : {}),
     },
   });
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   return { ok: true, value: data };
 }
 
@@ -308,7 +321,8 @@ export async function askForRefund(
       message: input.message,
     },
   });
-  if (!data) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!data)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   revalidatePath(`/${language}/account/bookings/${appointmentId}`);
   return { ok: true, value: data };
 }
@@ -326,7 +340,8 @@ export async function withdrawRefundRequest(
       params: { path: { appointmentId } },
     },
   );
-  if (!response.ok) return { ok: false, code: problemCode(error), message: problemText(error, "") };
+  if (!response.ok)
+    return { ok: false, code: problemCode(error), message: problemMessage(error, language) };
   revalidatePath(`/${language}/account/bookings/${appointmentId}`);
   return { ok: true, value: null };
 }

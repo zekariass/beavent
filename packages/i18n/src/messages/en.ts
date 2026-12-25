@@ -1714,7 +1714,8 @@ export const en = {
   "portal.marketplace.note": "Reason: {note}",
   "portal.marketplace.needs": "Before you ask, your business needs:",
   "portal.marketplace.req.LOCATION": "An active location",
-  "portal.marketplace.req.SERVICE": "A service people can book online",
+  "portal.marketplace.req.SERVICE":
+    "A service people can book online, or a package of event services",
   "portal.marketplace.met": "Done",
   "portal.marketplace.missing": "Missing",
   "portal.marketplace.ask": "Ask to be listed",

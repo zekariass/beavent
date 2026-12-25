@@ -3,7 +3,7 @@
 import type { Schemas } from "@beavent/api-client";
 import { revalidatePath } from "next/cache";
 import type { Result } from "@/lib/customer/actions";
-import { customerApi, problemCode, problemText, publicApi } from "@/lib/customer/session";
+import { customerApi, problemCode, problemMessage, publicApi } from "@/lib/customer/session";
 import { phoneFrom } from "@/lib/phone";
 import { guestKeyOf, rememberGuestKey } from "@/lib/events/orders";
 
@@ -12,11 +12,23 @@ export type TicketTransfer = Schemas["TicketTransfer"];
 /** Whose ticket it is: the signed-in person's, or a guest's (opened with the key kept on this browser). */
 export type TicketMode = "me" | "guest";
 
-const fail = (error: unknown): { ok: false; code?: string; message: string } => ({
+const fail = (language: string, error: unknown): { ok: false; code?: string; message: string } => ({
   ok: false,
   code: problemCode(error),
-  message: problemText(error, ""),
+  message: problemMessage(error, language),
 });
+
+/**
+ * The refusal of an offer. Sending a ticket to oneself is told apart here, where the API's own sentence is at hand, so
+ * the page can show its translated sentence for it (`reason` TRANSFER_TO_SELF).
+ */
+const failOffer = (language: string, error: unknown) => {
+  const refused = fail(language, error);
+  const detail = (error as { detail?: string } | null | undefined)?.detail ?? "";
+  return refused.code === "CONSTRAINT_VIOLATION" && /yourself/i.test(detail)
+    ? { ...refused, message: "", reason: "TRANSFER_TO_SELF" }
+    : refused;
+};
 
 const NOT_SIGNED_IN = { ok: false, code: "UNAUTHENTICATED", message: "" } as const;
 
@@ -46,7 +58,7 @@ export async function offerTicket(
       params: { path: { ticketId: ticket.id } },
       body,
     });
-    if (!data) return fail(error);
+    if (!data) return failOffer(language, error);
     return { ok: true, value: data };
   }
   const key = await guestKeyOf(ticket.orderId);
@@ -61,7 +73,7 @@ export async function offerTicket(
       body,
     },
   );
-  if (!data) return fail(error);
+  if (!data) return failOffer(language, error);
   return { ok: true, value: data };
 }
 
@@ -78,7 +90,7 @@ export async function cancelTransfer(
     const { data, error } = await api.POST("/v1/me/ticket-transfers/{transferId}/cancel", {
       params: { path: { transferId } },
     });
-    if (!data) return fail(error);
+    if (!data) return fail(language, error);
     return { ok: true, value: data };
   }
   const key = await guestKeyOf(orderId);
@@ -87,7 +99,7 @@ export async function cancelTransfer(
     "/v1/public/event-orders/{orderId}/ticket-transfers/{transferId}/cancel",
     { params: { path: { orderId, transferId }, header: { "X-Order-Key": key } } },
   );
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   return { ok: true, value: data };
 }
 
@@ -102,7 +114,7 @@ export async function loadTransfer(
   const { data, error } = await api.GET("/v1/me/ticket-transfers/{transferId}", {
     params: { path: { transferId }, header: code ? { "X-Transfer-Code": code } : {} },
   });
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   return { ok: true, value: data };
 }
 
@@ -118,7 +130,7 @@ export async function acceptTransfer(
     params: { path: { transferId } },
     body: code ? { code } : {},
   });
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   revalidatePath(`/${language}/account/tickets`, "layout");
   return { ok: true, value: data };
 }
@@ -134,7 +146,7 @@ export async function declineTransfer(
     params: { path: { transferId } },
     body: code ? { code } : {},
   });
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   return { ok: true, value: data };
 }
 
@@ -154,7 +166,7 @@ export async function openTicketLink(
   const { data, error } = await publicApi(language).GET("/v1/public/event-orders/{orderId}", {
     params: { path: { orderId }, header: { "X-Order-Key": key } },
   });
-  if (!data) return fail(error);
+  if (!data) return fail(language, error);
   await rememberGuestKey(orderId, key);
   return { ok: true, value: { orderId } };
 }
