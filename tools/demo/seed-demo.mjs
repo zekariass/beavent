@@ -11,6 +11,7 @@ import { assertSafeTarget, config } from "../loadtest/lib/env.mjs";
 import { api, signIn, stepUp } from "../loadtest/lib/api.mjs";
 import { addGallery, setOrgCover } from "../loadtest/lib/photos.mjs";
 import { seedEventReviews } from "./event-reviews.mjs";
+import { seedWaitlist } from "./waitlist.mjs";
 import {
   DEFAULT_PLACE,
   listOnMarketplace,
@@ -364,6 +365,10 @@ await api("PATCH", "/v1/me", { firstName: "Selam", fatherName: "Tesfaye" }, cust
   (error) => console.log("customer profile not set:", String(error).slice(0, 120)),
 );
 console.log("customer", CUSTOMER);
+
+// People waiting for a time at Habesha Braids (on Sundays, when nobody works there): the waitlist screens have entries
+// and the front desk can offer them a time by hand.
+await seedWaitlist(habesha, customer);
 
 // An event vendor (docs/11) with packages and the whole life of a request: one waiting for its quote, one quoted, and one
 // accepted with the deposit paid on the payment stub (a confirmed booking). The customer is Selam, signed in above.
