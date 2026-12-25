@@ -13,8 +13,10 @@ test("a customer finds the booking confirmation in the inbox, opens it and remov
 }) => {
   test.setTimeout(240_000);
   const salon = await seedSalon("Abeba Beauty");
-  const day = new Date(Date.now() + (3 + 7 * 24) * 3600_000).toISOString().slice(0, 10);
-  const booked = await bookAsCustomer(salon, await firstFreeStart(salon, day, day), "Meron");
+  const day = (n: number) =>
+    new Date(Date.now() + (3 + n * 24) * 3600_000).toISOString().slice(0, 10);
+  // A range: the salon is closed on Sundays, so one day can have no times.
+  const booked = await bookAsCustomer(salon, await firstFreeStart(salon, day(7), day(9)), "Meron");
 
   const context = await browser.newContext({ locale: "en-US", timezoneId: "Africa/Addis_Ababa" });
   const web = await context.newPage();

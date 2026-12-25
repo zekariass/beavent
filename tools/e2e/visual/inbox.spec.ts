@@ -28,8 +28,13 @@ test("inbox · web and consumer app, both languages, both themes", async ({ brow
   const salon = await seedSalon("Abeba Beauty");
   const day = (n: number) =>
     new Date(Date.now() + (3 + n * 24) * 3600_000).toISOString().slice(0, 10);
-  const first = await bookAsCustomer(salon, await firstFreeStart(salon, day(7), day(7)), "Meron");
-  const second = await bookAsCustomer(salon, await firstFreeStart(salon, day(8), day(8)), "Meron");
+  // Ranges: the salon is closed on Sundays, so one day can have no times.
+  const first = await bookAsCustomer(salon, await firstFreeStart(salon, day(7), day(9)), "Meron");
+  const second = await bookAsCustomer(
+    salon,
+    await firstFreeStart(salon, day(10), day(13)),
+    "Meron",
+  );
   // One person with two bookings: the second customer's confirmation is moved to the first's account, and the first
   // booking's message is already read.
   const user = query(`select id from iam.users where phone_e164 = '${first.phone}'`)[0]!;

@@ -69,7 +69,7 @@ test("a customer buys a gift card, the friend gets its code and pays a deposit w
   // The friend books and uses the code on the deposit (Br 360).
   const day = (n: number) =>
     new Date(Date.now() + (3 + n * 24) * 3600_000).toISOString().slice(0, 10);
-  const start = await firstFreeStart(salon, day(7), day(7));
+  const start = await firstFreeStart(salon, day(7), day(9)); // a range: Sunday has no times
   const booked = await bookAsCustomer(salon, start, "Selam");
   const friend = await browser.newContext({ locale: "en-US", timezoneId: "Africa/Addis_Ababa" });
   const page = await friend.newPage();

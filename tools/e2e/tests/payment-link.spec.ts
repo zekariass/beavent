@@ -15,7 +15,7 @@ test("a phone booking asks for its deposit by link, and the customer pays withou
   readyForPayments(salon);
   const day = (n: number) =>
     new Date(Date.now() + (3 + n * 24) * 3600_000).toISOString().slice(0, 10);
-  const start = await firstFreeStart(salon, day(7), day(7));
+  const start = await firstFreeStart(salon, day(7), day(9)); // a range: Sunday has no times
   const customerPhone = newPhone();
   const booked = await api(
     "POST",
