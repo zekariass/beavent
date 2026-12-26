@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { useAdminT } from "@/components/ops/AdminLanguage";
 import { decidePayout, settlePayout, type PayoutState } from "./actions";
+import { secondaryButtonLargeClass } from "@/components/business/ui";
 
 const field =
   "min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary";
@@ -44,10 +45,7 @@ export function DecisionForm({ payoutId }: { payoutId: string }) {
         <textarea name="reason" required minLength={5} maxLength={500} rows={2} className={field} />
       </label>
       <Result state={state} />
-      <button
-        disabled={pending}
-        className="self-start inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90 disabled:opacity-50"
-      >
+      <button disabled={pending} className={`${secondaryButtonLargeClass} self-start`}>
         {t("admin.decision.save")}
       </button>
     </form>
@@ -86,10 +84,7 @@ export function SettleForm({
         <input name="reason" maxLength={500} className={field} />
       </label>
       <Result state={state} />
-      <button
-        disabled={pending}
-        className="self-start inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90 disabled:opacity-50"
-      >
+      <button disabled={pending} className={`${secondaryButtonLargeClass} self-start`}>
         {t("admin.payouts.save")}
       </button>
     </form>

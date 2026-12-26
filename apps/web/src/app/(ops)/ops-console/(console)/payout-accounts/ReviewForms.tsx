@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { radioClass } from "@/components/business/ui";
+import { radioClass, secondaryButtonLargeClass } from "@/components/business/ui";
 import { useAdminT } from "@/components/ops/AdminLanguage";
 import { decide, reveal, type ReviewState } from "./actions";
 
@@ -86,10 +86,7 @@ export function DecisionForm({ accountId }: { accountId: string }) {
         </p>
       )}
       {state.done && <p className="text-success">{state.done}</p>}
-      <button
-        disabled={pending || !choice}
-        className="self-start inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90 disabled:opacity-50"
-      >
+      <button disabled={pending || !choice} className={`${secondaryButtonLargeClass} self-start`}>
         {t("admin.decision.save")}
       </button>
     </form>
