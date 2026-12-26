@@ -138,7 +138,8 @@ test("step-up codes · large refund, cancel, postpone and take back, both langua
   const confirmCancel = other.getByRole("button", { name: "Yes, cancel and refund" });
   await confirmCancel.click();
   // This account signed in a moment ago, and a number may be sent a new code only after the resend delay: when the first
-  // ask is refused the sheet says so and offers "Try sending again", which is what a person would press.
+  // ask is refused the sheet counts the wait down and sends the code by itself (about 30 s). "Try sending again" stays as
+  // the fallback for any other failure, which is what a person would press.
   const sentToOther = other.getByText(/We sent a code to/);
   const tryAgain = other.getByRole("button", { name: "Try sending again" });
   await expect(async () => {
