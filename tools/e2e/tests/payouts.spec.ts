@@ -92,7 +92,10 @@ test("a deposit becomes a payout that finance approves, exports and marks paid",
   const reference = `CBE-${uniqueTag().toUpperCase()}`;
   await processing.getByLabel("Bank reference (when paid)").fill(reference);
   await processing.getByRole("button", { name: "Save" }).click();
+  // The decision is saved by a request: open the Paid tab only after it is done, and wait for the tab.
+  await admin.waitForLoadState("networkidle");
   await admin.getByRole("link", { name: "Paid", exact: true }).click();
+  await admin.waitForURL(/queue=PAID/);
   await expect(await followPages(admin, admin.getByText(reference))).toBeVisible();
 
   // The business sees it paid.

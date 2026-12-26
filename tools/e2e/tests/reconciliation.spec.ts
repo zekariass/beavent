@@ -40,7 +40,8 @@ test("finance uploads the provider's statement; it matches, and what does not wa
   const account = query(
     `select id from payments.provider_accounts where display_name = '${name}'`,
   )[0]!;
-  const day = `2043-${String(1 + Math.floor(Math.random() * 11)).padStart(2, "0")}-${String(1 + Math.floor(Math.random() * 27)).padStart(2, "0")}`;
+  // A day far in the future and from a wide range: the statements of every run on the stack are in one list.
+  const day = `${2100 + Math.floor(Math.random() * 900)}-${String(1 + Math.floor(Math.random() * 11)).padStart(2, "0")}-${String(1 + Math.floor(Math.random() * 27)).padStart(2, "0")}`;
   const nextDay = new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
   sql(
     `update payments.payment_attempts set provider_account_id = '${account}', completed_at = '${day} 11:00+03' where id = '${attemptId}'`,

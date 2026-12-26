@@ -70,7 +70,10 @@ test("a customer cancels in time and the deposit goes back through the finance q
   const reference = `TELEBIRR-${uniqueTag().toUpperCase()}`;
   await decision.getByLabel("Reference of the transfer").fill(reference);
   await decision.getByRole("button", { name: "Mark as paid" }).click();
+  // The decision is saved by a request: open the Paid tab only after it is done, and wait for the tab.
+  await admin.waitForLoadState("networkidle");
   await admin.getByRole("link", { name: "Paid", exact: true }).click();
+  await admin.waitForURL(/queue=PAID/);
   await expect(await followPages(admin, admin.getByText(reference))).toBeVisible();
 
   await web.reload();

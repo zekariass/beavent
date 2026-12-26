@@ -107,23 +107,20 @@ export async function receiptLinkFor(destination: string): Promise<string> {
 
 /**
  * The admin queues are paged, oldest first, and a stack that was used before keeps many entries: follow "Next page"
- * until the wanted entry is on the page, then return it. Other runs on the same stack change the queue while it is
- * read (an entry leaves it, the later ones move up a page), so when the end is reached without it, start again once.
+ * until the wanted entry is on the page, then return it. The page is drawn after the load event, so wait for the
+ * network to settle before looking: counting the rows of a page that is not drawn yet stops at its first page.
  */
 export async function followPages(page: Page, wanted: Locator): Promise<Locator> {
-  const start = page.url();
-  for (let round = 0; round < 2 && (await wanted.count()) === 0; round++) {
-    if (round > 0) await page.goto(start);
-    for (let pages = 0; pages < 40 && (await wanted.count()) === 0; pages++) {
-      const next = page.getByRole("link", { name: "Next page" });
-      if ((await next.count()) === 0) break;
-      const from = page.url();
-      const before = await page.locator("main").innerText();
-      await next.click();
-      await page.waitForURL((url) => url.toString() !== from);
-      // The address changes before the next page is drawn: looking at the old page again would skip the new one.
-      await expect.poll(() => page.locator("main").innerText()).not.toBe(before);
-    }
+  await page.waitForLoadState("networkidle");
+  for (let pages = 0; pages < 40 && (await wanted.count()) === 0; pages++) {
+    const next = page.getByRole("link", { name: "Next page" });
+    if ((await next.count()) === 0) break;
+    const from = page.url();
+    const before = await page.locator("main").innerText();
+    await next.click();
+    await page.waitForURL((url) => url.toString() !== from);
+    // The address changes before the next page is drawn: looking at the old page again would skip the new one.
+    await expect.poll(() => page.locator("main").innerText()).not.toBe(before);
   }
   return wanted;
 }
