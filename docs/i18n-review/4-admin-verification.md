@@ -1,6 +1,6 @@
 # Admin and verification console
 
-1151 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
+1156 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
 
 | key | area | english | amharic | new | flags |
 | --- | --- | --- | --- | --- | --- |
@@ -810,6 +810,11 @@
 | admin.auditLog.actionPlaceholder | admin | Action, e.g. verification_case.approve | እርምጃ፣ ለምሳሌ verification_case.approve | new 2026-12-24 | W:latin(verification case approve) |
 | admin.auditLog.filter | admin | Filter | አጣራ | new 2026-12-24 |  |
 | admin.auditLog.none | admin | No entries. | ምንም ግቤት የለም። | new 2026-12-24 |  |
+| admin.auditLog.scope | admin | Whose entries | የማን ግቤቶች | new 2026-12-26 |  |
+| admin.auditLog.organizations | admin | Organizations | ድርጅቶች | new 2026-12-26 |  |
+| admin.auditLog.platform | admin | Platform | መድረክ | new 2026-12-26 |  |
+| admin.auditLog.platformHint | admin | Entries that belong to no organization, such as venue merges, staff roles and market settings. | የማንም ድርጅት ያልሆኑ ግቤቶች፤ ለምሳሌ የቦታዎች ውህደት፣ የሰራተኛ ሚናዎችና የገበያ ቅንብሮች። | new 2026-12-26 |  |
+| admin.auditLog.chooseOrg | admin | Enter the id of an organization in your markets, or open Platform. | በገበያዎችዎ ውስጥ ያለ ድርጅት መታወቂያ ያስገቡ፣ ወይም መድረክን ይክፈቱ። | new 2026-12-26 |  |
 | admin.nav.prefunds | admin | Record a pre-funding | ቅድመ ክፍያ መመዝገብ | new 2026-12-24 |  |
 | admin.prefund.title | admin | Record a pre-funding | ቅድመ ክፍያ መመዝገብ | new 2026-12-24 |  |
 | admin.prefund.subtitle | admin | An organizer that cancels an event pays the refunds in advance. When the money has reached Beavent, record it here so the refunds can be paid from it. | ዝግጅት የሚሰርዝ አዘጋጅ ተመላሾቹን አስቀድሞ ይከፍላል። ገንዘቡ ቢቨንት ሲደርስ ተመላሾቹ ከእሱ እንዲከፈሉ እዚህ ይመዝግቡት። | new 2026-12-24 |  |
