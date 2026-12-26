@@ -21,7 +21,6 @@ import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -29,10 +28,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * that does not exist, retries for a provider that is down, and the provider's signed bounce webhook stopping mail to
  * an address.
  */
-@TestPropertySource(properties = "beavent.email.zeptomail.webhook-secret=" + EmailDeliveryApiTests.SECRET)
 class EmailDeliveryApiTests extends ApiTestSupport {
 
-    static final String SECRET = "test-authentication-key";
+    static final String SECRET = com.beavent.backend.IntegrationTest.ZEPTOMAIL_WEBHOOK_SECRET;
 
     @Autowired
     LoggingEmailGateway email;
