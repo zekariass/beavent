@@ -100,11 +100,11 @@ export function scanUsage(keys, root = repo) {
       const rel = relative(root, file).split("/");
       const unit = `${rel[0]}/${rel[1]}`;
       const text = readFileSync(file, "utf8");
-      for (const m of text.matchAll(/["'`]([A-Za-z][\w]*(?:\.[\w]+)+)["'`]/g)) {
+      for (const m of text.matchAll(/["'`]([A-Za-z][\w-]*(?:\.[\w-]+)+)["'`]/g)) {
         if (!literal.has(m[1])) literal.set(m[1], new Set());
         literal.get(m[1]).add(unit);
       }
-      for (const m of text.matchAll(/`([A-Za-z][\w]*(?:\.[\w]+)*\.)\$\{/g))
+      for (const m of text.matchAll(/`([A-Za-z][\w-]*(?:\.[\w-]+)*\.)\$\{/g))
         prefixes.push([m[1], unit]);
     }
   }
