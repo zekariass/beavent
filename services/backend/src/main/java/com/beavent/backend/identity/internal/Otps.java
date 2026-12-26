@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.jooq.DSLContext;
 import org.jooq.JSONB;
+import org.jooq.impl.DSL;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
@@ -108,14 +109,16 @@ public class Otps {
         Map<String, Object> context = new java.util.HashMap<>(extraContext == null ? Map.of() : extraContext);
         context.put(phone != null ? "phone" : "email", target);
         transactions.executeWithoutResult(status -> {
-            boolean tooSoon = dsl.fetchExists(
-                    AUTH_CHALLENGES,
-                    AUTH_CHALLENGES
+            // The newest code for this destination, if it went out inside the resend delay.
+            OffsetDateTime lastSent = dsl.select(DSL.max(AUTH_CHALLENGES.CREATED_AT))
+                    .from(AUTH_CHALLENGES)
+                    .where(AUTH_CHALLENGES
                             .DESTINATION_HASH
                             .eq(destination)
                             .and(AUTH_CHALLENGES.CREATED_AT.gt(
-                                    OffsetDateTime.ofInstant(now.minus(config.resendAfter()), ZoneOffset.UTC))));
-            if (tooSoon) {
+                                    OffsetDateTime.ofInstant(now.minus(config.resendAfter()), ZoneOffset.UTC))))
+                    .fetchOne(0, OffsetDateTime.class);
+            if (lastSent != null) {
                 throw new ApiException(
                         ProblemCode.RATE_LIMITED,
                         "Please wait a moment before requesting another code.",
@@ -123,7 +126,7 @@ public class Otps {
                                 "reason",
                                 "TOO_MANY_REQUESTS_DESTINATION",
                                 "retryAfterSeconds",
-                                Math.max(1, config.resendAfter().toSeconds())));
+                                secondsLeft(lastSent.toInstant(), now, config.resendAfter())));
             }
             dsl.insertInto(AUTH_CHALLENGES)
                     .set(AUTH_CHALLENGES.ID, id)
@@ -154,6 +157,12 @@ public class Otps {
             caps.sent(channel, false);
         }
         return new Challenge(id, expires, now.plus(config.resendAfter()), channel, config.codeLength());
+    }
+
+    /** What is left of the resend delay, rounded up to whole seconds and at least one. */
+    static long secondsLeft(Instant lastSent, Instant now, java.time.Duration resendAfter) {
+        long millis = lastSent.plus(resendAfter).toEpochMilli() - now.toEpochMilli();
+        return Math.max(1, (millis + 999) / 1000);
     }
 
     /** Verifies and consumes the challenge; a wrong code still uses up an attempt (committed before failing). */
