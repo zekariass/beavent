@@ -1,6 +1,7 @@
 package com.beavent.backend.admin.internal;
 
 import static com.beavent.db.platform.Tables.AUDIT_LOG;
+import static com.beavent.db.ref.Tables.MARKETS;
 import static com.beavent.db.tenant.Tables.ORGANIZATIONS;
 
 import com.beavent.backend.platform.ApiException;
@@ -18,7 +19,10 @@ import org.springframework.stereotype.Component;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Read access to the audit log, newest first. Staff limited to some markets must name an organization. */
+/**
+ * Read access to the audit log, newest first. Staff limited to some markets must name an organization in their markets
+ * or ask for the platform's own rows (no organization), which they see only where the row names one of their markets.
+ */
 @Component
 public class AuditTrail {
 
@@ -34,10 +38,25 @@ public class AuditTrail {
     }
 
     public AdminBodies.Page<AdminBodies.AuditEntry> search(
-            StaffAccess staff, UUID orgId, UUID actorUserId, String action, String targetId, String cursor, int limit) {
+            StaffAccess staff,
+            UUID orgId,
+            boolean platform,
+            UUID actorUserId,
+            String action,
+            String targetId,
+            String cursor,
+            int limit) {
         staff.require(VIEW);
         Condition condition = DSL.noCondition();
-        if (orgId != null) {
+        if (platform && orgId != null) {
+            throw new ApiException(ProblemCode.VALIDATION_FAILED, "Choose an organization or the platform, not both.");
+        }
+        if (platform) {
+            condition = condition.and(AUDIT_LOG.ORG_ID.isNull());
+            if (!staff.global(VIEW)) {
+                condition = condition.and(inMyMarkets(staff));
+            }
+        } else if (orgId != null) {
             UUID market = system.select(ORGANIZATIONS.HOME_MARKET_ID)
                     .from(ORGANIZATIONS)
                     .where(ORGANIZATIONS.ID.eq(orgId))
@@ -48,7 +67,8 @@ public class AuditTrail {
             staff.requireInMarket(VIEW, market);
             condition = condition.and(AUDIT_LOG.ORG_ID.eq(orgId));
         } else if (!staff.global(VIEW)) {
-            throw new ApiException(ProblemCode.VALIDATION_FAILED, "Choose an organization in your markets.");
+            throw new ApiException(
+                    ProblemCode.VALIDATION_FAILED, "Choose an organization in your markets, or the platform.");
         }
         if (actorUserId != null) {
             condition = condition.and(AUDIT_LOG.ACTOR_USER_ID.eq(actorUserId));
@@ -68,6 +88,24 @@ public class AuditTrail {
                 .limit(limit + 1)
                 .fetch(this::entry);
         return Directory.page(rows, limit, AdminBodies.AuditEntry::id);
+    }
+
+    /**
+     * Platform rows that name a market: the market itself (by code or id), a readiness confirmation or a fee policy
+     * ("KE:cause"). Rows that name none (venues, staff roles, flags, people) are for staff in every market only.
+     */
+    private Condition inMyMarkets(StaffAccess staff) {
+        return AUDIT_LOG
+                .TARGET_TYPE
+                .in("ref.market", "ref.market_gate_check", "billing.fee_refund_policies")
+                .and(DSL.exists(DSL.selectOne()
+                        .from(MARKETS)
+                        .where(staff.marketFilter(VIEW, MARKETS.ID))
+                        .and(AUDIT_LOG
+                                .TARGET_ID
+                                .eq(MARKETS.CODE)
+                                .or(AUDIT_LOG.TARGET_ID.eq(MARKETS.ID.cast(String.class)))
+                                .or(AUDIT_LOG.TARGET_ID.like(MARKETS.CODE.concat(":%"))))));
     }
 
     List<AdminBodies.AuditEntry> recent(UUID orgId, int count) {

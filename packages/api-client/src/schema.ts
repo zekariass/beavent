@@ -7808,7 +7808,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Audit log, newest first */
+        /**
+         * Audit log, newest first
+         * @description Needs `admin.audit.view`. Staff with the permission in every market see all rows; staff limited to some markets name an organization in their markets (`orgId`) or ask for the platform's own rows (`platform=true`). `platform=true` lists the rows that belong to no organization (venue merges, staff roles, market status and readiness, fee policy, feature flags, people's own account actions). Staff limited to some markets then see only the rows that name one of their markets (market status, support contacts, readiness confirmations, fee policy). `platform` and `orgId` cannot be combined (400).
+         */
         get: operations["searchAuditLog"];
         put?: never;
         post?: never;
@@ -29758,6 +29761,8 @@ export interface operations {
         parameters: {
             query?: {
                 orgId?: components["schemas"]["Uuid"];
+                /** @description Only rows that belong to no organization. */
+                platform?: boolean;
                 actorUserId?: components["schemas"]["Uuid"];
                 action?: string;
                 targetId?: string;

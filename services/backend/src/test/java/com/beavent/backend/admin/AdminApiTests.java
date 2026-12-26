@@ -353,4 +353,46 @@ class AdminApiTests extends ApiTestSupport {
                                 .and(AUDIT_LOG.REASON.eq("Owner asked by phone"))))
                 .isEqualTo(1);
     }
+
+    @Test
+    void platformAuditRowsCanBeListedAndAreMarketScoped() throws Exception {
+        Org org = orgAwaitingVerification("Platform Rows Spa");
+        String action = "test.platform_" + UUID.randomUUID().toString().replace("-", "");
+        UUID marketId = system.select(MARKETS.ID)
+                .from(MARKETS)
+                .where(MARKETS.CODE.eq("KE"))
+                .fetchSingle(MARKETS.ID);
+        auditRow(action, null, "ref.market", "KE");
+        auditRow(action, null, "ref.market", marketId.toString());
+        auditRow(action, null, "ref.market_gate_check", "KE:legal");
+        auditRow(action, null, "billing.fee_refund_policies", "ET:ORGANIZER");
+        auditRow(action, null, "tenant.places", UUID.randomUUID().toString());
+        auditRow(action, org.id(), "ref.market", "KE");
+        String path = "/v1/admin/audit-log?platform=true&action=" + action;
+
+        Call everywhere = call(get(path), null, staffToken("RISK_ANALYST", null));
+        assertThat(everywhere.status()).isEqualTo(200);
+        assertThat(everywhere.body().get("items")).hasSize(5);
+        assertThat(everywhere.body().get("items").toString())
+                .doesNotContain(org.id().toString());
+
+        String kenya = staffToken("RISK_ANALYST", "KE");
+        JsonNode mine = call(get(path), null, kenya).body().get("items");
+        assertThat(mine).hasSize(3);
+        assertThat(mine.toString()).doesNotContain("ET:ORGANIZER").doesNotContain("tenant.places");
+
+        assertThat(call(get(path + "&orgId=" + org.id()), null, kenya).status()).isEqualTo(400);
+        assertThat(call(get(path), null, staffToken("MODERATOR", null)).status())
+                .isEqualTo(403);
+    }
+
+    private void auditRow(String action, UUID orgId, String targetType, String targetId) {
+        system.insertInto(AUDIT_LOG)
+                .set(AUDIT_LOG.ACTOR_KIND, "SYSTEM")
+                .set(AUDIT_LOG.ORG_ID, orgId)
+                .set(AUDIT_LOG.ACTION, action)
+                .set(AUDIT_LOG.TARGET_TYPE, targetType)
+                .set(AUDIT_LOG.TARGET_ID, targetId)
+                .execute();
+    }
 }
