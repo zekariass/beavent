@@ -211,7 +211,7 @@ on the missing web frames. The pull requests of 9 Dec list their own gaps agains
 - **WhatsApp and Telegram** channels (adapters and stubs only; no accounts).
 - ~~Waitlist and "remind me" for events~~: built since (#154, section 12).
 - **Guest checkout inside the mobile apps** (decided: not for the pilot; the web has it).
-- **Native calendar add** (`expo-calendar` or an `.ics` file; needs a dependency approval). A Google Calendar link is used.
+- ~~Native calendar add~~: built (`expo-calendar`, approved 26 Dec 2026): the phone's own add-event screen on iOS and Android, with the Google Calendar link and the `.ics` file as the fallback.
 - **Store releases**: EAS and signing files are written; real builds need the Apple and Google accounts.
 - **Toolchain alignment** of the ten packages Expo flags (React, TypeScript 7 vs 6 and others).
 - **All desktop console screens that depend on the missing Figma frames**, built only from the written standard.
@@ -436,8 +436,7 @@ can do are below.
 - **Never looked at on a real device** (section 6.4 still holds): screens, scanning, payments, push, offline sync. All
   checks of this stretch were in a browser (the web, and the apps through React Native Web) or on a simulator.
 - **Not built (section 6.1):** a Beavent organization as co-host (the free-text list covers the decision), the manager
-  override at the door (deferred until a real door has been watched), WhatsApp and Telegram, native
-  calendar add (needs a dependency approval), store releases, toolchain alignment.
+  override at the door (deferred until a real door has been watched), WhatsApp and Telegram, store releases.
 - **Smaller gaps:**
   - Most admin console tables scroll sideways on phones (Staff, Vendor bookings and Venues stack; the admin console is
     a staff desktop tool).

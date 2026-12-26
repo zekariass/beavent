@@ -1,14 +1,10 @@
+import { eventNotes, type CalendarEvent } from "./calendar-event.ts";
+
 /**
  * "Add to calendar" without a native calendar module: a link that opens the person's calendar with the event filled in
  * (the phone hands it to its calendar app or the browser). Times are UTC instants, so the zone never matters.
  */
-export function calendarUrl(event: {
-  title: string;
-  start: string;
-  end: string;
-  location?: string;
-  details?: string;
-}): string {
+export function calendarUrl(event: CalendarEvent): string {
   const stamp = (iso: string) =>
     new Date(iso)
       .toISOString()
@@ -19,7 +15,7 @@ export function calendarUrl(event: {
     ["text", event.title],
     ["dates", `${stamp(event.start)}/${stamp(event.end)}`],
     ...(event.location ? [["location", event.location]] : []),
-    ...(event.details ? [["details", event.details]] : []),
+    ...(eventNotes(event) ? [["details", eventNotes(event)]] : []),
   ]
     .map(([k, v]) => `${k}=${encodeURIComponent(v!)}`)
     .join("&");
