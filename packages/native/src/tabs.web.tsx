@@ -1,7 +1,7 @@
 import { breakpoints, gradient, layout, radius, size, space } from "@beavent/ui";
 import { TabList, TabSlot, TabTrigger, Tabs, type TabTriggerSlotProps } from "expo-router/ui";
 import { LinearGradient } from "expo-linear-gradient";
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, View, useWindowDimensions, type ViewStyle } from "react-native";
 
 import { useApp } from "./app-context";
 import type { BeaventTabsProps } from "./tabs-types";
@@ -9,60 +9,84 @@ import { Text } from "./ui/text";
 
 /**
  * Web build of the apps: a token-styled top bar with the same tabs as the native apps (active tab = gradient pill).
- * On a phone width the title sits above the tabs and the tabs share the row equally; when the labels do not fit (long
- * words, large text) the row scrolls sideways instead of wrapping a tab onto a second line or cutting a label.
+ * Expo Router finds the tabs only among the direct children of the `TabList` element (or of the single element it
+ * wraps with `asChild`), and `TabList` must be a direct child of `Tabs`: so the bar cannot be wrapped in layout views.
+ * Wide screens: one flat row, the title and the tabs side by side. Phone width: the title above, then a row of tabs
+ * that share the width equally and, when the labels do not fit (the business app has five), scrolls sideways; a tab is
+ * never wrapped onto a line of its own and a label is never cut.
  */
 export function BeaventTabs({ tabs, title }: BeaventTabsProps) {
   const { t, colors } = useApp();
-  const compact = useWindowDimensions().width < breakpoints.medium;
+  const { width } = useWindowDimensions();
+  const compact = width < breakpoints.medium;
+  // The bar spans the window; its content keeps to the content column.
+  const inset = Math.max(layout.gutter, (width - layout.maxContentWidth) / 2 + layout.gutter);
+  const buttons = tabs
+    .filter((tab) => !tab.hidden)
+    .map((tab) => (
+      <TabTrigger key={tab.name} name={tab.name} href={tab.href as never} asChild>
+        <TabButton>{t(tab.label)}</TabButton>
+      </TabTrigger>
+    ));
+  const bar = {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+    backgroundColor: colors.surfaceRaised,
+  } as const;
+  const column = {
+    alignSelf: "center",
+    width: "100%",
+    maxWidth: layout.maxContentWidth,
+    paddingHorizontal: layout.gutter,
+  } as const;
+  // A row that scrolls sideways when its tabs do not fit. `TabList asChild` hands its own layout styles to the single
+  // child, which a ScrollView refuses, so the child is a View with the web's own overflow (this file is web-only).
+  const scrolling = {
+    overflowX: "auto",
+    overflowY: "hidden",
+    scrollbarWidth: "none",
+  } as ViewStyle;
+  const heading = title ?? t("app.name");
   return (
     <Tabs>
+      {compact ? (
+        <View style={{ backgroundColor: colors.surfaceRaised }}>
+          <View style={[column, { paddingTop: space[2], paddingBottom: space[1] }]}>
+            <Text role="headline">{heading}</Text>
+          </View>
+        </View>
+      ) : null}
       <TabList asChild>
-        <View
-          style={{
-            borderBottomWidth: StyleSheet.hairlineWidth,
-            borderBottomColor: colors.border,
-            backgroundColor: colors.surfaceRaised,
-          }}
-        >
+        {compact ? (
           <View
             style={{
-              flexDirection: compact ? "column" : "row",
-              alignItems: compact ? "stretch" : "center",
-              gap: compact ? 0 : space[2],
-              alignSelf: "center",
-              width: "100%",
-              maxWidth: layout.maxContentWidth,
+              ...bar,
+              ...scrolling,
+              flexDirection: "row",
+              columnGap: space[1],
               paddingHorizontal: layout.gutter,
+              paddingBottom: space[2],
+            }}
+          >
+            {buttons}
+          </View>
+        ) : (
+          <View
+            style={{
+              ...bar,
+              paddingHorizontal: inset,
+              flexDirection: "row",
+              alignItems: "center",
+              columnGap: space[2],
               paddingVertical: space[2],
             }}
           >
-            <Text
-              role="headline"
-              style={{
-                marginEnd: compact ? 0 : "auto",
-                flexShrink: 0,
-                paddingVertical: compact ? space[1] : 0,
-              }}
-            >
-              {title ?? t("app.name")}
+            <Text role="headline" style={{ marginEnd: "auto", flexShrink: 0 }}>
+              {heading}
             </Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={{ flexGrow: 0, flexShrink: 1 }}
-              contentContainerStyle={{ flexGrow: compact ? 1 : 0, gap: space[2] }}
-            >
-              {tabs
-                .filter((tab) => !tab.hidden)
-                .map((tab) => (
-                  <TabTrigger key={tab.name} name={tab.name} href={tab.href as never} asChild>
-                    <TabButton>{t(tab.label)}</TabButton>
-                  </TabTrigger>
-                ))}
-            </ScrollView>
+            {buttons}
           </View>
-        </View>
+        )}
       </TabList>
       <TabSlot style={{ flex: 1 }} />
     </Tabs>
