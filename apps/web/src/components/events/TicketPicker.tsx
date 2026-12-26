@@ -926,7 +926,7 @@ export function TicketPicker({
 
       {step === "pick" && count > 0 && open ? (
         <>
-          <div className="bv-pick-bar sticky bottom-0 z-10 -mx-5 flex items-center justify-between gap-4 bg-surface-raised px-5 py-3 shadow-sticky sm:-mx-6 sm:px-6">
+          <div className="bv-pick-bar sticky bottom-0 z-10 -mx-5 flex items-center justify-between gap-4 bg-surface-raised px-5 py-3 shadow-sticky sm:static sm:mx-0 sm:px-0 sm:py-0 sm:shadow-none">
             <span className="bv-type-body-strong bv-numeric min-w-0 text-fg">
               {t("events.checkout.count", { count })}
               {quote ? ` · ${total === 0 ? t("event.ticket.free") : money_(total)}` : ""}
