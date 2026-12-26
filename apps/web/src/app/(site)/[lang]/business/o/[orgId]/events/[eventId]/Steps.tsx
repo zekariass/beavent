@@ -9,6 +9,7 @@ import {
   FormMessage,
   inputClass,
   secondaryButtonClass,
+  secondaryButtonLargeClass,
 } from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
 import {
@@ -640,7 +641,7 @@ export function CoverForm({
         <FormMessage error={state.error} done={state.done} />
         <button
           disabled={pending || !preview || Boolean(problem)}
-          className={`self-start ${buttonClass}`}
+          className={`self-start ${secondaryButtonLargeClass}`}
         >
           {pending ? t("portal.events.cover.uploading") : t("portal.events.cover.upload")}
         </button>

@@ -7,6 +7,8 @@ import { saveCustomerName, sendSignInCode, verifySignIn } from "@/lib/customer/a
 
 const input =
   "bv-type-body min-h-12 w-full rounded-md border border-border-strong bg-surface-raised px-3 text-fg focus-visible:outline-2 focus-visible:outline-focus";
+const secondary =
+  "bv-type-label inline-flex min-h-13 w-full items-center justify-center rounded-md border border-border-strong bg-surface-raised px-5 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:text-fg-subtle";
 const primary =
   "bv-type-label inline-flex min-h-13 w-full items-center justify-center rounded-md bg-brand-gradient px-5 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-none disabled:bg-surface disabled:text-fg-subtle";
 
@@ -17,10 +19,13 @@ const primary =
 export function PhoneSignIn({
   language,
   onSignedIn,
+  quiet = false,
 }: {
   language: Language;
   /** Called once signed in, before the page refreshes: to continue what the person was doing (DD10). */
   onSignedIn?: () => void;
+  /** Secondary buttons, for a screen whose main action is something else. */
+  quiet?: boolean;
 }) {
   const t = createTranslator(language);
   const router = useRouter();
@@ -69,7 +74,7 @@ export function PhoneSignIn({
           </label>
           <button
             type="button"
-            className={primary}
+            className={quiet ? secondary : primary}
             disabled={pending || !given.trim()}
             onClick={() =>
               start(async () => {
@@ -110,7 +115,7 @@ export function PhoneSignIn({
           </label>
           <button
             type="button"
-            className={primary}
+            className={quiet ? secondary : primary}
             disabled={pending || code.trim().length < 4}
             onClick={() =>
               start(async () => {
@@ -150,7 +155,7 @@ export function PhoneSignIn({
           </label>
           <button
             type="button"
-            className={primary}
+            className={quiet ? secondary : primary}
             disabled={pending || phone.trim().length < 9}
             onClick={() =>
               start(async () => {

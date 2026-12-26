@@ -10,8 +10,6 @@ import { askForRefund, withdrawRefundRequest } from "@/lib/customer/actions";
 
 const field =
   "min-h-12 w-full rounded-md border border-border-strong bg-surface-raised px-3 py-2 text-base text-fg outline-none focus:border-primary focus:ring-1 focus:ring-primary";
-const primary =
-  "bv-type-label inline-flex min-h-12 items-center justify-center rounded-md bg-brand-gradient px-5 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-focus disabled:bg-none disabled:bg-surface disabled:text-fg-subtle";
 const secondary =
   "bv-type-label inline-flex min-h-12 items-center justify-center rounded-md border border-border-strong bg-surface-raised px-5 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus";
 
@@ -157,7 +155,7 @@ export function AskForRefund({
             type="button"
             disabled={pending || message.trim().length < 3}
             onClick={send}
-            className={primary}
+            className={`${secondary} self-start`}
           >
             {t("refundRequest.send")}
           </button>

@@ -11,6 +11,7 @@ import {
   inputClass,
   secondaryButtonClass,
   switchClass,
+  secondaryButtonLargeClass,
 } from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
 import { createHold, saveCapacity, saveTicketType, type EventState } from "../actions";
@@ -456,7 +457,7 @@ export function CapacityForm({
         </button>
       </fieldset>
       <FormMessage error={state.error} done={state.done} />
-      <button disabled={pending} className={`self-start ${buttonClass}`}>
+      <button disabled={pending} className={`self-start ${secondaryButtonLargeClass}`}>
         {t("portal.events.tickets.saveCapacity")}
       </button>
     </form>
@@ -515,7 +516,7 @@ export function HoldForm({
         </Field>
       ) : null}
       <FormMessage error={state.error} done={state.done} />
-      <button disabled={pending} className={`self-start ${buttonClass}`}>
+      <button disabled={pending} className={`self-start ${secondaryButtonLargeClass}`}>
         {t("portal.events.tickets.holdAdd")}
       </button>
     </form>

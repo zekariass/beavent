@@ -8,6 +8,7 @@ import {
   inputClass,
   switchClass,
   textButtonClass,
+  dangerButtonClass,
 } from "@/components/business/ui";
 import { saveProgram, voidCard, type FormState } from "./actions";
 
@@ -138,7 +139,7 @@ export function VoidCard({
         <input name="reason" required minLength={3} maxLength={300} className={inputClass} />
       </Field>
       <div className="flex items-center gap-4">
-        <button type="submit" className={buttonClass} disabled={pending}>
+        <button type="submit" className={dangerButtonClass} disabled={pending}>
           {labels.confirm}
         </button>
         <FormMessage error={state.error} done={state.done} />

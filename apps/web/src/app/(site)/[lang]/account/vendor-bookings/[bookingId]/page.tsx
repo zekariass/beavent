@@ -198,7 +198,7 @@ export default async function VendorBookingPage({
             <h2 className="bv-type-title1 text-fg">
               {t("eventServices.booking.review.title", { name })}
             </h2>
-            <ReviewForm language={language} vendorBookingId={b.id} />
+            <ReviewForm language={language} vendorBookingId={b.id} primary={!canPayRest(b)} />
           </section>
         ) : null}
       </div>

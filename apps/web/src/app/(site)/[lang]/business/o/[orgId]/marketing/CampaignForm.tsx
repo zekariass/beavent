@@ -10,7 +10,13 @@ import {
   smsSegments,
   type MarketingAudience,
 } from "@beavent/venue";
-import { buttonClass, Field, FormMessage, inputClass } from "@/components/business/ui";
+import {
+  buttonClass,
+  Field,
+  FormMessage,
+  inputClass,
+  secondaryButtonLargeClass,
+} from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
 import { audienceCount, saveCampaign, type MarketingState } from "./actions";
 
@@ -264,7 +270,10 @@ export function CampaignForm({
         {t("portal.marketing.textHint", { token: "{name}" })}
       </p>
       <FormMessage error={state.error} />
-      <button disabled={pending} className={`self-start ${buttonClass}`}>
+      <button
+        disabled={pending}
+        className={`self-start ${campaignId ? secondaryButtonLargeClass : buttonClass}`}
+      >
         {t("portal.marketing.save")}
       </button>
     </form>

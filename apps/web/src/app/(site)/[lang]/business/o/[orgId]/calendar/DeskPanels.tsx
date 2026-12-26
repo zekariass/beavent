@@ -669,7 +669,7 @@ export function MoveForm({
         onAnyway={() => move(true)}
       />
       {!busy ? (
-        <button type="button" className={primary} disabled={pending} onClick={() => move(false)}>
+        <button type="button" className={secondary} disabled={pending} onClick={() => move(false)}>
           {t("portal.calendar.move")}
         </button>
       ) : null}

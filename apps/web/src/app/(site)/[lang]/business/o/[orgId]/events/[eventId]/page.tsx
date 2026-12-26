@@ -17,6 +17,7 @@ import {
   tableHeadClass,
   textButtonClass,
   tableWrapClass,
+  secondaryButtonLargeClass,
 } from "@/components/business/ui";
 import { pick } from "@beavent/venue";
 import { ConfirmButton } from "./DeleteDraft";
@@ -807,7 +808,10 @@ export default async function EventPage({
               <p className="bv-type-body max-w-prose text-fg-muted">
                 {t("events.codes.noHidden.body")}
               </p>
-              <Link href={`${base}?step=tickets`} className={`self-start ${buttonClass}`}>
+              <Link
+                href={`${base}?step=tickets`}
+                className={`self-start ${editing ? secondaryButtonLargeClass : buttonClass}`}
+              >
                 {t("events.codes.noHidden.action")}
               </Link>
             </div>

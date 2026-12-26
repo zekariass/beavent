@@ -4,7 +4,7 @@ import { createTranslator, type Language } from "@beavent/i18n";
 import { price } from "@beavent/venue";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Notice, primaryClass, secondaryClass } from "@/components/events/ui";
+import { Notice, secondaryClass } from "@/components/events/ui";
 import { askPostponementRefund, type OrderMode } from "@/lib/events/actions";
 
 /**
@@ -70,7 +70,7 @@ export function PostponedChoice({
         <div className="flex flex-col gap-3">
           <p className="bv-type-body text-fg">{t("tickets.state.postponed.ask")}</p>
           <div className="flex flex-wrap gap-3">
-            <button type="button" disabled={pending} onClick={refund} className={primaryClass}>
+            <button type="button" disabled={pending} onClick={refund} className={secondaryClass}>
               {t("tickets.state.postponed.confirm")}
             </button>
             <button
@@ -85,7 +85,7 @@ export function PostponedChoice({
         </div>
       ) : (
         <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={() => setKept(true)} className={primaryClass}>
+          <button type="button" onClick={() => setKept(true)} className={secondaryClass}>
             {t("tickets.state.postponed.keep")}
           </button>
           <button type="button" onClick={() => setAsking(true)} className={secondaryClass}>

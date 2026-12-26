@@ -99,7 +99,7 @@ export default async function ClientsPage({
             {filtered ? t("portal.clients.noMatch", { q }) : t("portal.clients.empty")}
           </p>
           {!filtered ? (
-            <Link href={`${base}/new`} className={buttonClass}>
+            <Link href={`${base}/new`} className={secondaryButtonLargeClass}>
               {t("portal.clients.add")}
             </Link>
           ) : null}

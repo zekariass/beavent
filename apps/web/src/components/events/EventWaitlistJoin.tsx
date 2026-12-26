@@ -141,7 +141,11 @@ export function EventWaitlistJoin({
           {!signedIn || expired ? (
             <div className="flex flex-col gap-3">
               <p className="bv-type-body text-fg">{t("event-waitlist.join.signIn")}</p>
-              <PhoneSignIn language={language} onSignedIn={() => setExpired(false)} />
+              <PhoneSignIn
+                language={language}
+                onSignedIn={() => setExpired(false)}
+                quiet={!allSoldOut}
+              />
             </div>
           ) : (
             <>
@@ -205,7 +209,7 @@ export function EventWaitlistJoin({
               ) : null}
               <button
                 type="button"
-                className={`${primaryClass} self-start`}
+                className={`${allSoldOut ? primaryClass : secondaryClass} self-start`}
                 disabled={pending}
                 onClick={submit}
               >

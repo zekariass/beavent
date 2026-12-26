@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { buttonClass } from "@/components/business/ui";
+import { secondaryButtonClass } from "@/components/business/ui";
 
 /** Copies a link to the clipboard and says so; falls back to selecting the text where the clipboard is blocked. */
 export function CopyLink({ url, copy, copied }: { url: string; copy: string; copied: string }) {
@@ -9,7 +9,7 @@ export function CopyLink({ url, copy, copied }: { url: string; copy: string; cop
   return (
     <button
       type="button"
-      className={`${buttonClass} min-h-10 px-4`}
+      className={secondaryButtonClass}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(url);
