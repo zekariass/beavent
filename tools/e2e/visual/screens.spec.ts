@@ -1,7 +1,14 @@
 import { execSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { seedReviewedBusiness } from "../tests/reviews-support.ts";
-import { codeCount, codeFor, giftCardCodeFor, newPhone, receiptLinkFor } from "../tests/support.ts";
+import {
+  codeCount,
+  codeFor,
+  giftCardCodeFor,
+  newPhone,
+  receiptLinkFor,
+  sendCode,
+} from "../tests/support.ts";
 import {
   bookAsCustomer,
   deskBook,
@@ -246,7 +253,7 @@ test("business app schedule and preferences", async ({ page }) => {
   await page.goto(BUSINESS_APP);
   await shot(page, "business-app-sign-in-en-light");
   await page.getByLabel("Phone number or email").fill(`0${phone.slice(4)}`);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByText("Walk-in", { exact: true }).filter({ visible: true }).first().waitFor();
@@ -371,7 +378,7 @@ test("bookings · list, detail, reschedule", async ({ browser }) => {
   const phone = newPhone();
   await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(phone);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Confirm and book" }).click();
   await page.getByLabel("Given name").fill("Meron");
@@ -504,7 +511,7 @@ test("business console · calendar and booking link", async ({ browser }) => {
   await page.goto(`${WEB}/en/business/sign-in`);
   await page.getByLabel("Phone number or email").fill(salon.phone);
   const seen = codeCount(salon.phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), salon.phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("heading", { name: "Your businesses" }).waitFor();
@@ -625,7 +632,7 @@ test("business console · clients", async ({ browser }) => {
   await page.goto(`${WEB}/en/business/sign-in`);
   await page.getByLabel("Phone number or email").fill(salon.phone);
   const seen = codeCount(salon.phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), salon.phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("heading", { name: "Your businesses" }).waitFor();
@@ -843,7 +850,7 @@ test("forms and patch tests · console, web, consumer app, business app", async 
   await page.goto(`${WEB}/en/business/sign-in`);
   await page.getByLabel("Phone number or email").fill(salon.phone);
   let seen = codeCount(salon.phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), salon.phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("heading", { name: "Your businesses" }).waitFor();
@@ -885,7 +892,7 @@ test("forms and patch tests · console, web, consumer app, business app", async 
   await wp.goto(`${WEB}/en/account/bookings`);
   await wp.getByRole("textbox", { name: "Phone number", exact: true }).fill(booked.phone);
   seen = codeCount(booked.phone);
-  await wp.getByRole("button", { name: "Send code" }).click();
+  await sendCode(wp.getByRole("button", { name: "Send code" }), booked.phone);
   await wp.getByLabel(/Code sent to/).fill(await codeFor(booked.phone, seen));
   await wp.getByRole("button", { name: "Sign in" }).click();
   await wp.getByRole("button", { name: "Sign out" }).waitFor();
@@ -1077,7 +1084,7 @@ test("waitlist · web, console, consumer app", async ({ browser }) => {
   await wp.goto(`${WEB}/en/account/bookings`);
   await wp.getByRole("textbox", { name: "Phone number", exact: true }).fill(waiting.phone);
   let seen = codeCount(waiting.phone);
-  await wp.getByRole("button", { name: "Send code" }).click();
+  await sendCode(wp.getByRole("button", { name: "Send code" }), waiting.phone);
   await wp.getByLabel(/Code sent to/).fill(await codeFor(waiting.phone, seen));
   await wp.getByRole("button", { name: "Sign in" }).click();
   await wp.getByRole("button", { name: "Sign out" }).waitFor();
@@ -1107,7 +1114,7 @@ test("waitlist · web, console, consumer app", async ({ browser }) => {
   await dp.goto(`${WEB}/en/business/sign-in`);
   await dp.getByLabel("Phone number or email").fill(salon.phone);
   seen = codeCount(salon.phone);
-  await dp.getByRole("button", { name: "Send code" }).click();
+  await sendCode(dp.getByRole("button", { name: "Send code" }), salon.phone);
   await dp.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, seen));
   await dp.getByRole("button", { name: "Sign in" }).click();
   await dp.getByRole("heading", { name: "Your businesses" }).waitFor();
@@ -1228,7 +1235,7 @@ test("front desk · group, series, cancelling", async ({ browser }) => {
   await page.goto(`${WEB}/en/business/sign-in`);
   await page.getByLabel("Phone number or email").fill(salon.phone);
   const seen = codeCount(salon.phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), salon.phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("heading", { name: "Your businesses" }).waitFor();
@@ -1391,7 +1398,7 @@ test("deposits · review, payment pages, booking, console, apps", async ({ brows
   await desk.goto(`${WEB}/en/business/sign-in`);
   await desk.getByLabel("Phone number or email").fill(salon.phone);
   const seen = codeCount(salon.phone);
-  await desk.getByRole("button", { name: "Send code" }).click();
+  await sendCode(desk.getByRole("button", { name: "Send code" }), salon.phone);
   await desk.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, seen));
   await desk.getByRole("button", { name: "Sign in" }).click();
   await desk.getByRole("heading", { name: "Your businesses" }).waitFor();
@@ -1601,7 +1608,7 @@ async function webSignIn(page: Page, signInUrl: string, phone: string, local: st
   await page.goto(signInUrl);
   await page.getByLabel(/Phone number or/).fill(local);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((url) => !url.pathname.endsWith("/sign-in"));
@@ -1690,7 +1697,7 @@ test("get paid · console page and the platform's review queue", async ({ browse
   await admin.emulateMedia({ colorScheme: "light" });
   await admin.waitForTimeout(31_000); // a new code can be sent 30 seconds after the last one
   const reviewCodes = codeCount(reviewerPhone);
-  await admin.getByRole("button", { name: "Send code" }).click();
+  await sendCode(admin.getByRole("button", { name: "Send code" }), reviewerPhone);
   await admin.getByLabel(/Code sent to|Code/).fill(await codeFor(reviewerPhone, reviewCodes));
   await admin.getByRole("button", { name: "Confirm" }).click();
   // Earlier runs may have left waiting accounts: ours is the newest, at the end of the oldest-first queue.
@@ -1773,7 +1780,7 @@ test("earnings · the business's page and the finance desk", async ({ browser })
   await admin.emulateMedia({ colorScheme: "light" });
   await admin.waitForTimeout(31_000);
   const codes = codeCount(reviewer);
-  await admin.getByRole("button", { name: "Send code" }).click();
+  await sendCode(admin.getByRole("button", { name: "Send code" }), reviewer);
   await admin.getByLabel(/Code sent to|Code/).fill(await codeFor(reviewer, codes));
   await admin.getByRole("button", { name: "Confirm" }).click();
   await row.getByText("Review").click();
@@ -1968,7 +1975,7 @@ test("refunds · cancelling with a deposit, the refund's progress, the desk and 
   await admin.emulateMedia({ colorScheme: "light" });
   await admin.waitForTimeout(31_000);
   const codes = codeCount(reviewer);
-  await admin.getByRole("button", { name: "Send code" }).click();
+  await sendCode(admin.getByRole("button", { name: "Send code" }), reviewer);
   await admin.getByLabel(/Code sent to|Code/).fill(await codeFor(reviewer, codes));
   await admin.getByRole("button", { name: "Confirm" }).click();
   await row.getByText("Record the payment").click();
@@ -2519,7 +2526,7 @@ test("reconciliation · statements, what is left to explain, and the provider's 
   await page.goto(`${ADMIN}/sign-in`);
   await page.getByLabel(/Phone number or/).fill(reviewer);
   const signIn = codeCount(reviewer);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), reviewer);
   await page.getByLabel(/Code sent to/).fill(await codeFor(reviewer, signIn));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((url) => !url.pathname.endsWith("/sign-in"));
@@ -3293,7 +3300,7 @@ test("reviews · the console's Reviews page (places and events) and the event's 
   await page.goto(`${WEB}/en/business/sign-in`);
   await page.getByLabel("Phone number or email").fill(business.phone);
   const seen = codeCount(business.phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), business.phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(business.phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("heading", { name: "Your businesses" }).waitFor();

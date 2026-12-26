@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { seedFinanceStaff, seedPaidSale } from "./seed.ts";
-import { codeCount, codeFor, followPages, uniqueTag } from "./support.ts";
+import { codeCount, codeFor, followPages, sendCode, uniqueTag } from "./support.ts";
 
 const ADMIN = `${process.env.WEB_URL ?? "http://localhost:3000"}/${process.env.ADMIN_PATH ?? "ops"}`;
 
@@ -27,7 +27,7 @@ test("a deposit becomes a payout that finance approves, exports and marks paid",
   await desk.goto("/en/business/sign-in");
   await desk.getByLabel("Phone number or email").fill(`0${salon.phone.slice(4)}`);
   const signIn = codeCount(salon.phone);
-  await desk.getByRole("button", { name: "Send code" }).click();
+  await sendCode(desk.getByRole("button", { name: "Send code" }), salon.phone);
   await desk.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, signIn));
   await desk.getByRole("button", { name: "Sign in" }).click();
   await desk.waitForURL((url) => !url.pathname.endsWith("/sign-in"));
@@ -46,7 +46,7 @@ test("a deposit becomes a payout that finance approves, exports and marks paid",
   await admin.goto(`${ADMIN}/sign-in`);
   await admin.getByLabel(/Phone number or/).fill(reviewer);
   const adminCodes = codeCount(reviewer);
-  await admin.getByRole("button", { name: "Send code" }).click();
+  await sendCode(admin.getByRole("button", { name: "Send code" }), reviewer);
   await admin.getByLabel(/Code sent to/).fill(await codeFor(reviewer, adminCodes));
   await admin.getByRole("button", { name: "Sign in" }).click();
   await admin.waitForURL((url) => !url.pathname.endsWith("/sign-in"));
@@ -59,7 +59,7 @@ test("a deposit becomes a payout that finance approves, exports and marks paid",
 
   await admin.waitForTimeout(31_000); // the reviewer's sign-in code was sent a moment ago
   const stepCodes = codeCount(reviewer);
-  await admin.getByRole("button", { name: "Send code" }).click();
+  await sendCode(admin.getByRole("button", { name: "Send code" }), reviewer);
   await admin.getByLabel(/Code sent to|Code/).fill(await codeFor(reviewer, stepCodes));
   await admin.getByRole("button", { name: "Confirm" }).click();
   await decision.getByText("Review").click();

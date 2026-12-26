@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { query, seedFinanceStaff, seedPaidBooking, sql } from "./seed.ts";
-import { codeCount, codeFor, uniqueTag } from "./support.ts";
+import { codeCount, codeFor, sendCode, uniqueTag } from "./support.ts";
 
 const ADMIN = `${process.env.WEB_URL ?? "http://localhost:3000"}/${process.env.ADMIN_PATH ?? "ops"}`;
 const STUB = process.env.ARIFPAY_STUB_URL ?? "http://localhost:8091";
@@ -54,7 +54,7 @@ test("finance uploads the provider's statement; it matches, and what does not wa
   await admin.goto(`${ADMIN}/sign-in`);
   await admin.getByLabel(/Phone number or/).fill(reviewer);
   const signIn = codeCount(reviewer);
-  await admin.getByRole("button", { name: "Send code" }).click();
+  await sendCode(admin.getByRole("button", { name: "Send code" }), reviewer);
   await admin.getByLabel(/Code sent to/).fill(await codeFor(reviewer, signIn));
   await admin.getByRole("button", { name: "Sign in" }).click();
   await admin.waitForURL((url) => !url.pathname.endsWith("/sign-in"));

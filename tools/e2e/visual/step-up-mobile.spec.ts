@@ -1,6 +1,6 @@
 import { expect as baseExpect, test, type Page } from "@playwright/test";
 import { api, seedSalon } from "../tests/seed.ts";
-import { codeCount, codeFor } from "../tests/support.ts";
+import { codeCount, codeFor, sendCode } from "../tests/support.ts";
 
 const BUSINESS_APP = process.env.BUSINESS_MOBILE_URL ?? "http://localhost:19007";
 const expect = baseExpect.configure({ timeout: 60_000 });
@@ -71,7 +71,10 @@ test("business app · a large refund asks for a code in a sheet", async ({ brows
     .first()
     .fill(salon.phone);
   let seen = codeCount(salon.phone);
-  await page.getByRole("button", { name: "Send code" }).filter({ visible: true }).first().click();
+  await sendCode(
+    page.getByRole("button", { name: "Send code" }).filter({ visible: true }).first(),
+    salon.phone,
+  );
   await page.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, seen));
   await page.getByRole("button", { name: "Sign in" }).filter({ visible: true }).first().click();
   await expect(

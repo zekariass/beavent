@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { chooseLaterTime } from "./mobile-support.ts";
 import { api, seedSalon, type SeededSalon } from "./seed.ts";
-import { codeCount, codeFor, phoneEnding } from "./support.ts";
+import { codeCount, codeFor, phoneEnding, sendCode } from "./support.ts";
 
 const MOBILE = process.env.MOBILE_URL ?? "http://localhost:19006";
 
@@ -28,7 +28,7 @@ async function reviewAs(page: Page, salon: SeededSalon, phone: string, name: str
 
   await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(phone);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Confirm and pay deposit" }).click();
   await page.getByLabel("Given name").fill(name);
@@ -136,7 +136,7 @@ test("the consumer app books with a deposit and waits for the payment made on th
   const phone = phoneEnding("0001");
   await page.getByLabel(/Phone number or email/).fill(phone);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByLabel("Given name").fill("Liya Tadesse");

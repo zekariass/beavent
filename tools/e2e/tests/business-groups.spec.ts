@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { api, firstFreeStart, seedSalon } from "./seed.ts";
-import { codeCount, codeFor, nextWeekday } from "./support.ts";
+import { codeCount, codeFor, nextWeekday, sendCode } from "./support.ts";
 
 /**
  * Plan step 2.6, slice 4: the front desk books a group (two people at once, with two stylists) and a weekly series,
@@ -43,7 +43,7 @@ test("the front desk books a group and a weekly series, then cancels the rest of
   await page.goto("/en/business/sign-in");
   await page.getByLabel("Phone number or email").fill(salon.phone);
   const seen = codeCount(salon.phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), salon.phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Your businesses" })).toBeVisible();

@@ -1,6 +1,6 @@
 import { expect as baseExpect, test, type Page } from "@playwright/test";
 import { api, bookAsCustomer, firstFreeStart, query, seedSalon } from "../tests/seed.ts";
-import { codeCount, codeFor } from "../tests/support.ts";
+import { codeCount, codeFor, sendCode } from "../tests/support.ts";
 
 const WEB = process.env.WEB_URL ?? "http://localhost:3000";
 const MOBILE = process.env.MOBILE_URL ?? "http://localhost:19006";
@@ -53,7 +53,7 @@ test("inbox · web and consumer app, both languages, both themes", async ({ brow
   await login.goto(`${WEB}/en/account/inbox`);
   await login.getByRole("textbox", { name: "Phone number", exact: true }).fill(first.phone);
   const seenWeb = codeCount(first.phone);
-  await login.getByRole("button", { name: "Send code" }).click();
+  await sendCode(login.getByRole("button", { name: "Send code" }), first.phone);
   await login.getByLabel(/Code sent to/).fill(await codeFor(first.phone, seenWeb));
   await login.getByRole("button", { name: "Sign in" }).click();
   await expect(login.getByRole("link", { name: "Choose how you are reminded" })).toBeVisible();
@@ -109,7 +109,10 @@ test("inbox · web and consumer app, both languages, both themes", async ({ brow
     .first()
     .fill(first.phone);
   const seen = codeCount(first.phone);
-  await app.getByRole("button", { name: "Send code" }).filter({ visible: true }).first().click();
+  await sendCode(
+    app.getByRole("button", { name: "Send code" }).filter({ visible: true }).first(),
+    first.phone,
+  );
   await app.getByRole("textbox", { name: "Six-digit code" }).fill(await codeFor(first.phone, seen));
   await app.getByRole("button", { name: "Sign in" }).filter({ visible: true }).first().click();
   await app.waitForTimeout(3000);

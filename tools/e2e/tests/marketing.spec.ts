@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { api, seedSalon } from "./seed.ts";
-import { campaignTokenFor, codeCount, codeFor, newPhone, uniqueTag } from "./support.ts";
+import { campaignTokenFor, codeCount, codeFor, newPhone, sendCode, uniqueTag } from "./support.ts";
 
 const WEB = process.env.WEB_URL ?? "http://localhost:3000";
 
@@ -9,7 +9,7 @@ async function webSignIn(page: Page, signInUrl: string, phone: string, typed: st
   await page.goto(signInUrl);
   await page.getByLabel(/Phone number or/).fill(typed);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((url) => !url.pathname.endsWith("/sign-in"));

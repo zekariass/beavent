@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { chooseLaterTime } from "./mobile-support.ts";
 import { seedSalon } from "./seed.ts";
-import { codeCount, codeFor, newPhone } from "./support.ts";
+import { codeCount, codeFor, newPhone, sendCode } from "./support.ts";
 
 const MOBILE = process.env.MOBILE_URL ?? "http://localhost:19006";
 
@@ -30,7 +30,7 @@ test("the consumer app books, shows, moves and cancels an appointment", async ({
   const phone = newPhone();
   await page.getByLabel(/Phone number or email/).fill(phone);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("What should we call you?")).toBeVisible();

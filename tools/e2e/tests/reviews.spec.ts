@@ -2,7 +2,7 @@ import { execSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { listOnMarketplace } from "./marketplace-support.ts";
 import { api, bookAsCustomer, firstFreeStart, seedSalon, type SeededSalon } from "./seed.ts";
-import { codeCount, codeFor, newPhone, uniqueTag } from "./support.ts";
+import { codeCount, codeFor, newPhone, sendCode, uniqueTag } from "./support.ts";
 
 const WEB = process.env.WEB_URL ?? "http://localhost:3000";
 const ADMIN = `${WEB}/${process.env.ADMIN_PATH ?? "ops"}`;
@@ -12,7 +12,7 @@ async function webSignIn(page: Page, signInUrl: string, phone: string, typed: st
   await page.goto(signInUrl);
   await page.getByLabel(/Phone number or/).fill(typed);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((url) => !url.pathname.endsWith("/sign-in"));
@@ -99,7 +99,7 @@ test("a customer reviews a completed visit and the business replies", async ({ p
   await page.goto("/en/account/reviews");
   await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(booked.phone);
   const seen = codeCount(booked.phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), booked.phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(booked.phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
 

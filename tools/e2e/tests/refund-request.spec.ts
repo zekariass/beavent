@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { seedPaidBooking } from "./seed.ts";
-import { codeCount, codeFor } from "./support.ts";
+import { codeCount, codeFor, sendCode } from "./support.ts";
 
 test.use({ actionTimeout: 20_000 });
 
@@ -21,7 +21,7 @@ test("a customer asks for part of a deposit back and the business approves it", 
   await web.goto("/en/account/bookings");
   await web.getByRole("textbox", { name: "Phone number", exact: true }).fill(booked.phone);
   const seen = codeCount(booked.phone);
-  await web.getByRole("button", { name: "Send code" }).click();
+  await sendCode(web.getByRole("button", { name: "Send code" }), booked.phone);
   await web.getByLabel(/Code sent to/).fill(await codeFor(booked.phone, seen));
   await web.getByRole("button", { name: "Sign in" }).click();
   await expect(web.getByRole("button", { name: "Sign out" })).toBeVisible({ timeout: 30_000 });
@@ -42,7 +42,7 @@ test("a customer asks for part of a deposit back and the business approves it", 
   await desk.goto("/en/business/sign-in");
   await desk.getByLabel("Phone number or email").fill(`0${salon.phone.slice(4)}`);
   const signIn = codeCount(salon.phone);
-  await desk.getByRole("button", { name: "Send code" }).click();
+  await sendCode(desk.getByRole("button", { name: "Send code" }), salon.phone);
   await desk.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, signIn));
   await desk.getByRole("button", { name: "Sign in" }).click();
   await desk.waitForURL((url) => !url.pathname.endsWith("/sign-in"));

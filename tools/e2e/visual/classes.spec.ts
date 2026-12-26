@@ -1,7 +1,7 @@
 import { expect as baseExpect, test, type Page } from "@playwright/test";
 import { api, deskBook, seedSalon, stepUpToken, type SeededSalon } from "../tests/seed.ts";
 import { moderatorToken } from "../tests/events-support.ts";
-import { codeCount, codeFor, uniqueTag } from "../tests/support.ts";
+import { codeCount, codeFor, sendCode, uniqueTag } from "../tests/support.ts";
 
 const expect = baseExpect.configure({ timeout: 60_000 });
 test.use({ actionTimeout: 30_000 });
@@ -21,7 +21,7 @@ async function signIn(page: Page, phone: string) {
   await page.goto(`${WEB}/en/business/sign-in`);
   await page.getByLabel(/Phone number or/).fill(`0${phone.slice(4)}`);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((url) => !url.pathname.endsWith("/sign-in"));

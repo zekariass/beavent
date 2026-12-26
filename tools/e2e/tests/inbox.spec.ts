@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { bookAsCustomer, firstFreeStart, seedSalon } from "./seed.ts";
-import { codeCount, codeFor } from "./support.ts";
+import { codeCount, codeFor, sendCode } from "./support.ts";
 
 test.use({ actionTimeout: 20_000 });
 
@@ -25,7 +25,7 @@ test("a customer finds the booking confirmation in the inbox, opens it and remov
   await expect(web.getByText("Sign in to read your messages.")).toBeVisible();
   await web.getByRole("textbox", { name: "Phone number", exact: true }).fill(booked.phone);
   const seen = codeCount(booked.phone);
-  await web.getByRole("button", { name: "Send code" }).click();
+  await sendCode(web.getByRole("button", { name: "Send code" }), booked.phone);
   await web.getByLabel(/Code sent to/).fill(await codeFor(booked.phone, seen));
   await web.getByRole("button", { name: "Sign in" }).click();
   await expect(web.getByRole("link", { name: "Choose how you are reminded" })).toBeVisible({

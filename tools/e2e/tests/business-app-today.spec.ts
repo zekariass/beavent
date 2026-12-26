@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { deskBook, laterToday, seedSalon } from "./seed.ts";
-import { codeCount, codeFor } from "./support.ts";
+import { codeCount, codeFor, sendCode } from "./support.ts";
 
 const BUSINESS_APP = process.env.BUSINESS_MOBILE_URL ?? "http://localhost:19007";
 
@@ -23,7 +23,7 @@ test("the business app shows today, moves a visit along and books a walk-in", as
   await page.goto(BUSINESS_APP);
   await page.getByLabel(/Phone number or email/).fill(salon.phone);
   const seen = codeCount(salon.phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), salon.phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
 

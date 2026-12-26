@@ -56,6 +56,22 @@ export const phoneEnding = (ending: string) =>
   `+2519${String(Math.floor(Math.random() * 1e4)).padStart(4, "0")}${ending}`;
 
 /**
+ * Taps "Send code" and makes sure the request reached the API (a new line in its log). A page that was opened a moment
+ * ago may not be interactive yet, and a tap on its button is then lost: it is tried again, a few times.
+ */
+export async function sendCode(button: Locator, destination: string): Promise<void> {
+  const seen = codeCount(destination);
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (attempt === 0) await button.click();
+    else await button.click({ timeout: 5_000 }).catch(() => undefined);
+    for (let waited = 0; waited < 20_000; waited += 250) {
+      if (codeCount(destination) > seen) return;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
+}
+
+/**
  * The gift card code the `log` SMS provider wrote for this phone number (plan 3.8), waiting for it to arrive. The API
  * must run with `BEAVENT_RETENTION_WORKER_INTERVAL_MS=2000` so cards are delivered within seconds.
  */

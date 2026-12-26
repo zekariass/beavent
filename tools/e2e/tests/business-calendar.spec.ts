@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { bookAsCustomer, deskBook, firstFreeStart, seedSalon } from "./seed.ts";
-import { codeCount, codeFor, nextWeekday } from "./support.ts";
+import { codeCount, codeFor, nextWeekday, sendCode } from "./support.ts";
 
 /** Plan step 2.5: the front desk sees today's bookings on the calendar and moves a visit through the day. */
 test("the business sees a booking on its calendar and checks the customer in and out", async ({
@@ -18,7 +18,7 @@ test("the business sees a booking on its calendar and checks the customer in and
   await page.goto("/en/business/sign-in");
   await page.getByLabel("Phone number or email").fill(salon.phone);
   const seen = codeCount(salon.phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), salon.phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Your businesses" })).toBeVisible();

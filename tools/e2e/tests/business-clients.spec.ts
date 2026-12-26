@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { api, deskBook, firstFreeStart, laterToday, seedSalon, type SeededSalon } from "./seed.ts";
-import { codeCount, codeFor } from "./support.ts";
+import { codeCount, codeFor, sendCode } from "./support.ts";
 
 const BUSINESS_APP = process.env.BUSINESS_MOBILE_URL ?? "http://localhost:19007";
 
@@ -9,7 +9,7 @@ async function signInToConsole(page: Page, salon: SeededSalon) {
   await page.goto("/en/business/sign-in");
   await page.getByLabel("Phone number or email").fill(salon.phone);
   const seen = codeCount(salon.phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), salon.phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Your businesses" })).toBeVisible();
@@ -119,7 +119,7 @@ test("the business app opens the client from a visit and adds a note", async ({ 
   await page.goto(BUSINESS_APP);
   await page.getByLabel(/Phone number or email/).fill(salon.phone);
   const seen = codeCount(salon.phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), salon.phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
 

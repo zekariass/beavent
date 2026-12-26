@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { api, bookAsCustomer, firstFreeStart, readyForPayments, seedSalon } from "./seed.ts";
-import { codeCount, codeFor, giftCardCodeFor, newPhone, phoneEnding } from "./support.ts";
+import { codeCount, codeFor, giftCardCodeFor, newPhone, phoneEnding, sendCode } from "./support.ts";
 
 /**
  * Plan 3.8: a business sells gift cards online. A customer buys one for a friend and pays on the provider's page (ArifPay;
@@ -46,7 +46,7 @@ test("a customer buys a gift card, the friend gets its code and pays a deposit w
   await shop.getByLabel("A message to go with it").fill("Happy birthday");
   await shop.getByRole("textbox", { name: "Phone number", exact: true }).fill(buyerPhone);
   const seen = codeCount(buyerPhone);
-  await shop.getByRole("button", { name: "Send code" }).click();
+  await sendCode(shop.getByRole("button", { name: "Send code" }), buyerPhone);
   await shop.getByLabel(/Code sent to/).fill(await codeFor(buyerPhone, seen));
   await shop.getByRole("button", { name: "Sign in", exact: true }).click();
   await shop.getByLabel("Given name", { exact: true }).fill("Hana Bekele");
@@ -77,7 +77,7 @@ test("a customer buys a gift card, the friend gets its code and pays a deposit w
   await page.goto("/en/account/bookings");
   await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(booked.phone);
   const signIn = codeCount(booked.phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), booked.phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(booked.phone, signIn));
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByLabel(/Code sent to/)).toBeHidden();

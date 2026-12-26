@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { api, seedSalon } from "./seed.ts";
-import { codeCount, codeFor } from "./support.ts";
+import { codeCount, codeFor, sendCode } from "./support.ts";
 
 test.use({ actionTimeout: 20_000 });
 
@@ -56,7 +56,7 @@ test("a jar from a cash sale is given back, the cash leaves the drawer and the j
   await desk.goto("/en/business/sign-in");
   await desk.getByLabel("Phone number or email").fill(`0${salon.phone.slice(4)}`);
   const signIn = codeCount(salon.phone);
-  await desk.getByRole("button", { name: "Send code" }).click();
+  await sendCode(desk.getByRole("button", { name: "Send code" }), salon.phone);
   await desk.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, signIn));
   await desk.getByRole("button", { name: "Sign in" }).click();
   await desk.waitForURL((url) => !url.pathname.endsWith("/sign-in"));

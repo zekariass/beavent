@@ -1,6 +1,6 @@
 import { expect as baseExpect, test, type Page } from "@playwright/test";
 import { api, seedPaidBooking, seedSalon } from "./seed.ts";
-import { codeCount, codeFor } from "./support.ts";
+import { codeCount, codeFor, sendCode } from "./support.ts";
 
 const MOBILE = process.env.MOBILE_URL ?? "http://localhost:19006";
 const BUSINESS_APP = process.env.BUSINESS_MOBILE_URL ?? "http://localhost:19007";
@@ -25,7 +25,10 @@ async function signIn(page: Page, url: string, phone: string, field: RegExp) {
   if (offered) await open.click();
   await page.getByLabel(field).filter({ visible: true }).first().fill(phone);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).filter({ visible: true }).first().click();
+  await sendCode(
+    page.getByRole("button", { name: "Send code" }).filter({ visible: true }).first(),
+    phone,
+  );
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Sign in" }).filter({ visible: true }).first().click();
 }

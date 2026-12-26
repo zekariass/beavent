@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { bookAsCustomer, deskBook, firstFreeStart, seedSalon, type SeededSalon } from "./seed.ts";
-import { codeCount, codeFor } from "./support.ts";
+import { codeCount, codeFor, sendCode } from "./support.ts";
 
 async function signInToConsole(page: Page, salon: SeededSalon) {
   await page.waitForTimeout(31_000); // the seed signed this phone in moments ago (codes are 30 s apart)
   await page.goto("/en/business/sign-in");
   await page.getByLabel("Phone number or email").fill(salon.phone);
   const seen = codeCount(salon.phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), salon.phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Your businesses" })).toBeVisible();
@@ -46,7 +46,7 @@ test("a consultation form travels from the console to the client and back", asyn
   await web.goto("/en/account/bookings");
   await web.getByRole("textbox", { name: "Phone number", exact: true }).fill(booked.phone);
   const seen = codeCount(booked.phone);
-  await web.getByRole("button", { name: "Send code" }).click();
+  await sendCode(web.getByRole("button", { name: "Send code" }), booked.phone);
   await web.getByLabel(/Code sent to/).fill(await codeFor(booked.phone, seen));
   await web.getByRole("button", { name: "Sign in" }).click();
   await expect(web.getByRole("button", { name: "Sign out" })).toBeVisible();
