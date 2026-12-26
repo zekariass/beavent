@@ -152,7 +152,7 @@ export default async function VenuePage({
           </Table>
         )}
       </section>
-      {venue.status === "ACTIVE" ? (
+      {venue.status !== "MERGED" && (
         <section className="mb-8 max-w-3xl">
           <h2 className="bv-type-title2 mb-3">{t("admin.venueMerge.action")}</h2>
           <p className="bv-type-body mb-4 text-fg-muted">{t("admin.venueMerge.actionHint")}</p>
@@ -163,9 +163,7 @@ export default async function VenuePage({
             {t("admin.venueMerge.action")}
           </Link>
         </section>
-      ) : venue.status === "ARCHIVED" ? (
-        <p className="bv-type-body max-w-3xl text-fg-muted">{t("admin.venueMerge.archived")}</p>
-      ) : null}
+      )}
     </>
   );
 }

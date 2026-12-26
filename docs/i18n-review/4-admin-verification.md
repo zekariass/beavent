@@ -1,6 +1,6 @@
 # Admin and verification console
 
-1156 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
+1155 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
 
 | key | area | english | amharic | new | flags |
 | --- | --- | --- | --- | --- | --- |
@@ -1157,6 +1157,5 @@
 | admin.venueMerge.redirected | admin | `{name}` was merged into this venue, so its link opens this one. | `{name}` ከዚህ ቦታ ጋር ስለተዋሀደ ማገናኛው ይህን ቦታ ይከፍታል። | new 2026-12-25 |  |
 | admin.venue.notFound | admin | There is no such venue in your markets. | በገበያዎችዎ ውስጥ እንዲህ ያለ ቦታ የለም። | new 2026-12-25 |  |
 | admin.venueMerge.alreadyMerged | admin | One of these venues was merged meanwhile. Open the venue again. | ከእነዚህ ቦታዎች አንዱ በመሀሉ ተዋህዷል። ቦታውን እንደገና ይክፈቱ። | new 2026-12-25 |  |
-| admin.venueMerge.notActive | admin | One of these venues was archived or merged meanwhile. Choose again. | ከእነዚህ ቦታዎች አንዱ በመሀሉ ወደ ማህደር ገብቷል ወይም ተዋህዷል። እንደገና ይምረጡ። | new 2026-12-25 |  |
+| admin.venueMerge.notActive | admin | The venue to keep was archived or merged meanwhile. Choose again. | የሚቆየው ቦታ በመሀሉ ወደ ማህደር ገብቷል ወይም ተዋህዷል። እንደገና ይምረጡ። | new 2026-12-25 |  |
 | admin.venueMerge.otherCountry | admin | Both venues must be in the same country. | ሁለቱም ቦታዎች በአንድ አገር ውስጥ መሆን አለባቸው። | new 2026-12-25 |  |
-| admin.venueMerge.archived | admin | This venue is archived. Restore it before merging it. | ይህ ቦታ በማህደር ውስጥ ነው። ከማዋሀድዎ በፊት ይመልሱት። | new 2026-12-25 |  |
