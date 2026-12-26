@@ -18,6 +18,7 @@ import {
   TextField,
   selectionFeedback,
   useApp,
+  webUrl,
 } from "@beavent/native";
 import { gradient, radius, space } from "@beavent/ui";
 import { LinearGradient } from "expo-linear-gradient";
@@ -43,7 +44,6 @@ import { TakenSheet } from "@/components/booking/taken-sheet";
 import { DatePickerSheet } from "@/components/vendors/date-picker";
 import { DayStrip, MonthHeading, TimeGrid } from "@/components/time-picker";
 import { AddToCalendar } from "@/components/calendar/add-to-calendar";
-import { calendarUrl } from "@/lib/calendar-link";
 import {
   itemChoices,
   prosFor,
@@ -391,7 +391,7 @@ function Flow({ venue }: { venue: Venue }) {
             <View style={{ flex: 1 }}>
               <AddToCalendar
                 calendarPath={undefined}
-                google={calendarUrl({
+                event={{
                   title: `${venue.businessName}: ${done.booking.items.map((i) => itemName(i.variantId, i.serviceName)).join(", ")}`,
                   start: done.booking.start,
                   end: done.booking.end,
@@ -399,7 +399,9 @@ function Flow({ venue }: { venue: Venue }) {
                     .filter(Boolean)
                     .join(", "),
                   details: t("booking.done.reference", { reference: done.reference }),
-                })}
+                  url: webUrl(`/${language}/account/bookings/${done.id}`),
+                  timeZone: venue.timezone,
+                }}
               >
                 {(open) => (
                   <Button

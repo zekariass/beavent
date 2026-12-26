@@ -7,6 +7,8 @@
   "include": [
     "./**/*.ts",
     "../src/wallet/**/*.ts",
+    "../src/lib/calendar-event.ts",
+    "../src/lib/calendar-link.ts",
     "../src/tickets/**/*.ts",
     "../src/saved/**/*.ts",
     "../src/qrcode.d.ts",

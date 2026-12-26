@@ -1,14 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import {
-  calendarUrl,
-  compactUtc,
-  directionsUrl,
-  entryEnd,
-  placeLine,
-  safeJoinUrl,
-} from "../src/wallet/actions.ts";
+import { directionsUrl, entryEnd, placeLine, safeJoinUrl } from "../src/wallet/actions.ts";
 import { appRouteForWebPath } from "../src/lib/links.ts";
 import { ticket } from "./helpers.ts";
 
@@ -22,44 +15,7 @@ const venue = {
   longitude: 38.7612,
 };
 
-describe("add to calendar", () => {
-  test("times are compact UTC", () => {
-    assert.equal(compactUtc("2026-12-05T10:00:00Z"), "20261205T100000Z");
-    assert.equal(compactUtc("2026-12-05T13:00:00.250+03:00"), "20261205T100000Z");
-  });
-
-  test("the address carries the title, the dates, the place and the details, all encoded", () => {
-    const url = new URL(
-      calendarUrl({
-        title: "Jazz & Soul Night",
-        startsAt: "2026-12-05T10:00:00Z",
-        endsAt: "2026-12-05T13:00:00Z",
-        place: venue,
-        details: "General. Ticket code 7KQ2-9FXD, order EV-1042.",
-      }),
-    );
-    assert.equal(url.origin + url.pathname, "https://calendar.google.com/calendar/render");
-    assert.equal(url.searchParams.get("action"), "TEMPLATE");
-    assert.equal(url.searchParams.get("text"), "Jazz & Soul Night");
-    assert.equal(url.searchParams.get("dates"), "20261205T100000Z/20261205T130000Z");
-    assert.equal(
-      url.searchParams.get("location"),
-      "Fendika Cultural Center, Behind the old post office, Bole Road, Addis Ababa",
-    );
-    assert.match(url.searchParams.get("details") ?? "", /7KQ2-9FXD/);
-  });
-
-  test("an online event has no location, and the QR text is never part of it", () => {
-    const text = calendarUrl({
-      title: "Talk",
-      startsAt: "2026-12-05T10:00:00Z",
-      endsAt: "2026-12-05T11:00:00Z",
-      place: null,
-    });
-    assert.ok(!new URL(text).searchParams.has("location"));
-    assert.ok(!text.includes("BV1."));
-  });
-
+describe("the calendar entry of a ticket", () => {
   test("the end is the ticket's, or three hours after the start for an older saved copy", () => {
     const t = ticket({ endsAt: "2026-12-05T13:30:00Z" });
     assert.equal(entryEnd(t), "2026-12-05T13:30:00Z");

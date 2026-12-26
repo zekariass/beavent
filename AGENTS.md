@@ -63,7 +63,7 @@ optional styling advice. **Do not invent a visual style.**
     run the stack and `npm run visual -w @beavent/e2e` (screenshots in `tools/e2e/test-results/visual/`), look at
     them, fix what's wrong. A UI is not done because it compiles.
 13. **Dependencies:** approved and installed — `expo-haptics`, Noto Sans Ethiopic, `@expo-google-fonts/fraunces`, `@expo-google-fonts/instrument-sans`,
-    `lucide-react-native` + `react-native-svg`, `lucide-react`, `expo-linear-gradient`; chosen, to install with `npx expo install` in the task that
+    `lucide-react-native` + `react-native-svg`, `lucide-react`, `expo-linear-gradient`, `expo-calendar` (consumer app only: the phone's own add-event screen, no calendar read access); chosen, to install with `npx expo install` in the task that
     builds their screen — `expo-maps` (mobile) and MapLibre GL JS (web) for maps, `expo-brightness` (ticket pass), `expo-camera` (check-in).
     Anything else needs approval first. Owner decisions (placeholder logo, English "Bookings" label in Amharic, 12-hour time,
     the 23 Dec 2026 Jacaranda identity): `DESIGN_PHILOSOPHY.md` §8.

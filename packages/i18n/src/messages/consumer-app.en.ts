@@ -9,6 +9,9 @@ export const consumerAppEn = {
   "calendar.add.file": "Calendar file",
   "calendar.add.file.hint": "Opens in the calendar app on your phone",
   "calendar.add.google": "Google Calendar",
+  "calendar.add.declined":
+    "Beavent is not allowed to open your calendar. You can allow it in Settings, or add the date with a file or a link instead.",
+  "calendar.add.openSettings": "Open Settings",
 
   // Refund request: the amount typed is not an amount
   "refundRequest.amountInvalid": "Check the amount: use numbers only, for example 250 or 250.50.",
