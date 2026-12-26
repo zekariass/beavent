@@ -5,7 +5,7 @@ This is the state of the platform at the end of a long build session, written fo
 partly built**, what is **not built**, and what has **never been looked at by a person**.
 
 **This text was written on 9 December 2026. Sections 1 to 11 describe that day, with the corrections marked "since"
-below. Section 12 is the state on 25 December 2026 (pull requests #111 to #164) and is the part to trust where the two
+below. Section 12 is the state on 26 December 2026 (pull requests #111 to #171) and is the part to trust where the two
 disagree.**
 
 Read this first, then [`README.md`](../README.md), [`AGENTS.md`](../AGENTS.md) and
@@ -213,7 +213,8 @@ on the missing web frames. The pull requests of 9 Dec list their own gaps agains
 - **Guest checkout inside the mobile apps** (decided: not for the pilot; the web has it).
 - ~~Native calendar add~~: built (`expo-calendar`, approved 26 Dec 2026): the phone's own add-event screen on iOS and Android, with the Google Calendar link and the `.ics` file as the fallback.
 - **Store releases**: EAS and signing files are written; real builds need the Apple and Google accounts.
-- **Toolchain alignment** of the ten packages Expo flags (React, TypeScript 7 vs 6 and others).
+- ~~Toolchain alignment~~: done since (#168): the Expo SDK 58 versions, one React (19.3.0) and one TypeScript (6.0.3)
+  for the whole repo.
 - **All desktop console screens that depend on the missing Figma frames**, built only from the written standard.
 
 ### 6.2 Built but incomplete
@@ -267,6 +268,13 @@ on the missing web frames. The pull requests of 9 Dec list their own gaps agains
 4. Changing widget origins needs a **step-up code**.
 5. No guest checkout in the mobile apps for the pilot.
 6. Add cover alt text; defer the venue merge.
+
+**23 to 26 Dec 2026.**
+1. Jacaranda identity (ivory canvas, violet gradient, champagne accent; AGENTS.md rule 2).
+2. Full web vendor parity, self-service onboarding, admin console translated, privacy built with safe defaults.
+3. A cancelled vendor booking's Beavent fee is only its share of what the vendor keeps (#158).
+4. Toolchain alignment with Expo SDK 58 (#168) and the `expo-calendar` dependency (#170) approved.
+5. Platform audit rows: staff limited to some markets see only rows tied to their markets (the safe default, #171).
 
 **Earlier standing decisions:** 12-hour dual (Ethiopian and international) time, the English "Bookings" label in Amharic,
 placeholder logo, the tab sets (DD2, DD13). See `docs/design/beavent/DESIGN_PHILOSOPHY.md` section 8.
@@ -344,9 +352,9 @@ preview and review reports, visual QA round 2, the pilot dry-run checklist.
 
 ---
 
-## 12. State on 25 December 2026
+## 12. State on 26 December 2026
 
-Pull requests #111 to #164, all merged into `main` with the 11 CI checks green. This section corrects sections 1 to 11
+Pull requests #111 to #171, all merged into `main` with the 11 CI checks green. This section corrects sections 1 to 11
 where they are out of date. `git log --merges` has the full list of pull requests; the ones that changed what a person
 can do are below.
 
@@ -430,6 +438,26 @@ can do are below.
 - **Venue merge (admin console).** Staff merge a duplicate shared venue into the one kept, with a fresh code and a
   reason (audited, can't be undone). Dates, seat maps and locations move; tickets already issued keep the place they
   were sold with (`events.tickets.sold_at_place_id`, migration `V9_36`). Design in docs/07 6.1.
+- **Both calendars everywhere (#165).** The business app's Events list, the vendor lead's "asked on" line, the waitlist
+  offer confirmation and "held until", client and finance lines and the booking review times show both calendars and
+  both clocks.
+- **End-to-end suite repaired (#166).** All 64 journeys pass in one run (13 min, 3 workers); the three flaky specs
+  were fixed (shared names across workers, a database crash, the test stack's own per-address rate limits) and pass
+  10 times in a row. `tools/e2e/README.md` has the warm-up, the rules for writing specs and the durations. The
+  console calendar's visit panel has one gradient button.
+- **Findings of that run (#167).** The web event page keeps its tickets card with an error and "Try again" when the
+  tickets fail to load; "List your business" on the landing page is a secondary button; the ticket picker's bar is
+  sticky on phones only; the apps' web tab bar works again (tabs were not pressable) and no longer wraps in Amharic;
+  step-up right after sign-in shows a countdown and sends by itself.
+- **Small gaps (#169).** The resend wait (`retryAfterSeconds`) is the time left, not the whole delay; the countdown is
+  on every step-up screen; long times wrap inside the time chips; a desk booking, move or by-hand offer outside opening
+  or working hours says so (`SLOT_TAKEN` with reason `OUTSIDE_WORKING_HOURS`); a journey spec covers the venue merge.
+- **Toolchain (#168)** and **native calendar add (#170)**: see section 6.1. The calendar change needs a new
+  development build.
+- **Admin console (#171).** The Audit log page has a Platform tab for rows that belong to no organization (venue
+  merges, staff roles, market settings, fee policies; `GET /v1/admin/audit-log?platform=true`). Staff limited to some
+  markets see only the rows tied to their markets; rows with no market stay hidden from them (owner: keep the safe
+  default, 26 Dec 2026). Every admin table stacks into rows on phones.
 
 ### 12.3 What is left
 
@@ -437,18 +465,24 @@ can do are below.
   checks of this stretch were in a browser (the web, and the apps through React Native Web) or on a simulator.
 - **Not built (section 6.1):** a Beavent organization as co-host (the free-text list covers the decision), the manager
   override at the door (deferred until a real door has been watched), WhatsApp and Telegram, store releases.
+- **Needs an owner decision:** with the per-address rate limits, every visitor of the web reaches the API from the web
+  server's one address until the edge forwards the client address (SEC-07, hosting D5/D6); #167 shows an error with a
+  retry instead of hiding the tickets, but the limit is still shared.
 - **Smaller gaps:**
-  - Most admin console tables scroll sideways on phones (Staff, Vendor bookings and Venues stack; the admin console is
-    a staff desktop tool).
-  - The business app's Events list and the vendor lead's "asked on" line show one calendar only.
-  - The waitlist offer confirmation ("They have until …") shows the 24-hour time only.
   - Merging an archived duplicate venue is refused ("restore it first"); old tickets' calendar links follow the date
     to the kept venue.
+  - The native tab labels stop growing at 1.3x font size (so "Bookings" is not cut at 200 %).
+  - iOS calendar permission text is English only (no Amharic InfoPlist localisation); Android and the iOS 16
+    permission prompt of the calendar add were never run.
+  - On the admin Audit log in Amharic at desktop width the date column is narrow and wraps.
+  - The web search error page uses the gradient button for "Try again".
 - **Accepted behaviour, not a bug:** a vendor booking paid in several online payments can differ from the fee on the
   whole quote by one santim per extra payment (each payment's share is rounded on its own, as for every split payment,
   docs/04 §11). There is no dispute tool for vendor bookings (docs/11 §10).
-- **Tests:** three end-to-end specs fail now and then for a reason not yet found; 65 unused message keys were kept
-  because it was unclear whether anything reads them.
+- **Tests:** the journeys pass in one run (#166); the screenshot suite never had one uninterrupted 51/51 run (its two
+  failures passed when re-run on their own). Backend tests still fail now and then under load (Redis timeouts, a 500
+  on the code request); run the class alone, CI decides. 65 unused message keys were kept because it was unclear
+  whether anything reads them.
 - **Only the owner can unblock:** unchanged (section 9), plus ZeptoMail (sending domain, SPF and DKIM), Expo push
   credentials and `eas init`.
 - **Amharic review.** Everything agents wrote in Amharic since 9 December still needs a native speaker
