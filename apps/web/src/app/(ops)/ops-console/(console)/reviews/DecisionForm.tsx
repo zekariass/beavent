@@ -27,6 +27,7 @@ export function DecisionForm({
       action={decide.bind(null, reviewId)}
       title={t("admin.reviews.decisionTitle")}
       reasonLabel={t("admin.reviews.reasonLabel")}
+      quiet
     />
   );
 }
