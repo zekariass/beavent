@@ -102,7 +102,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/ops-consol
                 </div>
               </Cell>
               <Cell label={t("admin.col.action")}>
-                <span className="min-w-0 font-mono break-all">{a.action}</span>
+                <span className="min-w-0 font-mono max-md:break-all">{a.action}</span>
               </Cell>
               <Cell label={t("admin.col.target")}>
                 <div className="min-w-0">
@@ -111,12 +111,12 @@ export default async function AuditPage({ searchParams }: PageProps<"/ops-consol
                 </div>
               </Cell>
               <Cell label={t("admin.col.change")}>
-                <code className="bv-type-caption min-w-0 break-all">
+                <code className="bv-type-caption min-w-0 break-all md:inline-block md:min-w-48">
                   {a.before ? JSON.stringify(a.before) : ""}{" "}
                   {a.after ? `→ ${JSON.stringify(a.after)}` : ""}
                 </code>
               </Cell>
-              <Cell label={t("admin.col.reason")}>{a.reason ?? ""}</Cell>
+              <Cell label={t("admin.col.reason")}>{a.reason ?? "—"}</Cell>
             </tr>
           ))}
         </Table>

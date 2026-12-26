@@ -180,7 +180,7 @@ export default async function OrganizationPage({
               </Cell>
               <Cell label={t("admin.col.who")}>{codeText(t, "actor", a.actorKind)}</Cell>
               <Cell label={t("admin.col.action")}>{a.action}</Cell>
-              <Cell label={t("admin.col.reason")}>{a.reason ?? ""}</Cell>
+              <Cell label={t("admin.col.reason")}>{a.reason ?? "—"}</Cell>
             </tr>
           ))}
         </Table>
