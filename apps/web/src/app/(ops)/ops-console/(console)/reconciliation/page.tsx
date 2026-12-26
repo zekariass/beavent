@@ -45,6 +45,7 @@ export default async function ReconciliationPage() {
               t("admin.recon.col.reference"),
               t("admin.recon.col.when"),
             ]}
+            stack
           >
             {open.map((e) => (
               <Fragment key={`${e.statementId}-${e.lineId ?? e.attemptId ?? e.kind}`}>
@@ -59,15 +60,15 @@ export default async function ReconciliationPage() {
                       </span>
                     )}
                   </Cell>
-                  <Cell>
+                  <Cell label={t("admin.col.amount")}>
                     <span className="text-fg-muted">{amount(e.amountMinor, e.currency)}</span>
                   </Cell>
-                  <Cell>
+                  <Cell label={t("admin.recon.col.reference")}>
                     <span className="text-fg-muted">
                       {e.lineType} · {e.reference ?? t("admin.recon.noReference")}
                     </span>
                   </Cell>
-                  <Cell>
+                  <Cell label={t("admin.recon.col.when")}>
                     <span className="text-fg-muted">
                       <Stamp value={e.occurredAt} language={language} />
                     </span>
@@ -108,6 +109,7 @@ export default async function ReconciliationPage() {
               t("admin.recon.col.balance"),
               t("admin.col.status"),
             ]}
+            stack
           >
             {rows.map((s) => (
               <tr key={s.id}>
@@ -117,12 +119,12 @@ export default async function ReconciliationPage() {
                     {t("admin.recon.imported", { when: stampText(s.importedAt, language) })}
                   </span>
                 </Cell>
-                <Cell>
+                <Cell label={t("admin.recon.col.days")}>
                   <span className="text-fg-muted">
                     {s.from === s.to ? s.from : t("admin.recon.range", { from: s.from, to: s.to })}
                   </span>
                 </Cell>
-                <Cell>
+                <Cell label={t("admin.recon.col.lines")}>
                   <span className="text-fg-muted">
                     {t("admin.recon.lineCounts", {
                       lines: s.lines,
@@ -131,7 +133,7 @@ export default async function ReconciliationPage() {
                     })}
                   </span>
                 </Cell>
-                <Cell>
+                <Cell label={t("admin.recon.col.balance")}>
                   {s.differenceMinor != null ? (
                     <span className="text-fg-muted">
                       {t("admin.recon.balances", {
@@ -144,7 +146,7 @@ export default async function ReconciliationPage() {
                     "—"
                   )}
                 </Cell>
-                <Cell>
+                <Cell label={t("admin.col.status")}>
                   <Badge status={s.status} />
                 </Cell>
               </tr>

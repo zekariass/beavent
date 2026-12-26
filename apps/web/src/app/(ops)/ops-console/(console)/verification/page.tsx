@@ -56,6 +56,7 @@ export default async function VerificationQueuePage({
             t("admin.col.documents"),
             t("admin.col.submitted"),
           ]}
+          stack
         >
           {queue.items.map((c) => (
             <tr key={c.id}>
@@ -67,13 +68,13 @@ export default async function VerificationQueuePage({
                   {c.orgName}
                 </Link>
               </Cell>
-              <Cell>{c.subject}</Cell>
-              <Cell>
+              <Cell label={t("admin.col.subject")}>{c.subject}</Cell>
+              <Cell label={t("admin.col.status")}>
                 <Badge status={c.status} />
               </Cell>
-              <Cell>{c.marketCode}</Cell>
-              <Cell>{c.documentCount}</Cell>
-              <Cell>
+              <Cell label={t("admin.col.market")}>{c.marketCode}</Cell>
+              <Cell label={t("admin.col.documents")}>{c.documentCount}</Cell>
+              <Cell label={t("admin.col.submitted")}>
                 <Stamp value={c.createdAt} language={language} />
               </Cell>
             </tr>

@@ -68,6 +68,7 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/ops-cons
             current === "APPROVAL" ? t("admin.payouts.why") : t("admin.col.status"),
             t("admin.col.created"),
           ]}
+          stack
         >
           {payouts.items.map((p) => (
             <Fragment key={p.id}>
@@ -80,42 +81,48 @@ export default async function PayoutsPage({ searchParams }: PageProps<"/ops-cons
                     {p.marketCode}
                   </span>
                 </Cell>
-                <Cell>
+                <Cell label={t("admin.col.amount")}>
                   <span className="text-fg-muted">
                     {formatDisplay(money(p.amountMinor, p.currency), language)}
                   </span>
                 </Cell>
-                <Cell>
-                  <span className="text-fg-muted">
-                    {p.institutionName} · {p.accountNumberMasked}
-                  </span>
-                  <span className="bv-type-caption block text-fg-muted">{p.accountName}</span>
-                </Cell>
-                <Cell>
-                  {current === "APPROVAL" && p.approvalReasons.length > 0 ? (
+                <Cell label={t("admin.col.to")}>
+                  <div className="min-w-0">
                     <span className="text-fg-muted">
-                      {p.approvalReasons
-                        .map((r) => {
-                          const key = `admin.payouts.reason.${r}` as MessageKey;
-                          return t(key) === key ? r : t(key);
-                        })
-                        .join(", ")}
+                      {p.institutionName} · {p.accountNumberMasked}
                     </span>
-                  ) : (
-                    <Badge status={p.status} />
-                  )}
-                  {p.reference && (
-                    <span className="bv-type-caption block text-fg-muted">
-                      {t("admin.payouts.bankRef", { reference: p.reference })}
-                    </span>
-                  )}
-                  {p.note && (
-                    <span className="bv-type-caption block text-fg-muted">
-                      {t("admin.payouts.note", { note: p.note })}
-                    </span>
-                  )}
+                    <span className="bv-type-caption block text-fg-muted">{p.accountName}</span>
+                  </div>
                 </Cell>
-                <Cell>
+                <Cell
+                  label={current === "APPROVAL" ? t("admin.payouts.why") : t("admin.col.status")}
+                >
+                  <div className="min-w-0">
+                    {current === "APPROVAL" && p.approvalReasons.length > 0 ? (
+                      <span className="text-fg-muted">
+                        {p.approvalReasons
+                          .map((r) => {
+                            const key = `admin.payouts.reason.${r}` as MessageKey;
+                            return t(key) === key ? r : t(key);
+                          })
+                          .join(", ")}
+                      </span>
+                    ) : (
+                      <Badge status={p.status} />
+                    )}
+                    {p.reference && (
+                      <span className="bv-type-caption block text-fg-muted">
+                        {t("admin.payouts.bankRef", { reference: p.reference })}
+                      </span>
+                    )}
+                    {p.note && (
+                      <span className="bv-type-caption block text-fg-muted">
+                        {t("admin.payouts.note", { note: p.note })}
+                      </span>
+                    )}
+                  </div>
+                </Cell>
+                <Cell label={t("admin.col.created")}>
                   <span className="text-fg-muted">
                     <Stamp value={p.createdAt} language={language} />
                   </span>
