@@ -22,7 +22,7 @@ export const secondaryButtonLargeClass =
   "inline-flex min-h-12 items-center justify-center rounded-lg border border-border-strong bg-surface-raised px-5 font-semibold text-fg hover:bg-surface disabled:text-fg-subtle";
 /** Text action (Tertiary): primary-coloured, no fill. */
 export const textButtonClass =
-  "inline-flex min-h-10 items-center font-semibold text-primary hover:underline";
+  "inline-flex min-h-10 items-center font-semibold text-primary hover:underline disabled:text-fg-subtle disabled:hover:no-underline";
 export const dangerTextButtonClass =
   "inline-flex min-h-10 items-center font-semibold text-danger hover:underline";
 /** Rows of a list: hairline dividers, no outer card (DD9). */
