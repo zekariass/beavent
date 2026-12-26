@@ -65,6 +65,9 @@ function TabButton({ tab, isFocused, ref, ...props }: TabTriggerSlotProps & { ta
         role="caption"
         tone={isFocused ? "primary" : "muted"}
         lines={1}
+        // A tab bar does not grow with the system font size (as on the system bars): at 200 % the label would not fit
+        // its column and would be cut. The icon and the 48 dp column stay, and the label is readable at 1.3x.
+        maxFontSizeMultiplier={1.3}
         style={{ textAlign: "center" }}
       >
         {t(tab.label)}
