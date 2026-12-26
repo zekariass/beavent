@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { api, seedSalon } from "./seed.ts";
-import { codeCount, codeFor } from "./support.ts";
+import { codeCount, codeFor, sendCode } from "./support.ts";
 
 /**
  * Plan 3.4: a business adds its payout account in the console. The account is sent for review behind a fresh code, in the
@@ -16,7 +16,7 @@ test("a business adds its payout account behind a code and withdraws it", async 
   await page.goto("/en/business/sign-in");
   await page.getByLabel("Phone number or email").fill(local);
   const signInCodes = codeCount(salon.phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), salon.phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, signInCodes));
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Your businesses" })).toBeVisible();

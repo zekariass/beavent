@@ -1,6 +1,6 @@
 import { execSync } from "node:child_process";
 import { api, readyForPayments, seedSalon, sql, type SeededSalon } from "./seed.ts";
-import { codeCount, codeFor, newPhone } from "./support.ts";
+import { codeCount, codeFor, newPhone, uniqueTag } from "./support.ts";
 
 export const WEB = process.env.WEB_URL ?? "http://localhost:3000";
 
@@ -86,7 +86,7 @@ export async function seedPublishedEvent(
   /** A service fee on tickets, paid by the buyer, in basis points (the price then shows "includes … fee"). */
   options: { buyerFeeBps?: number } = {},
 ): Promise<SeededEvent> {
-  const salon = await seedSalon(`${name} ${Date.now().toString(36)}`);
+  const salon = await seedSalon(`${name} ${uniqueTag()}`);
   if (tickets.some((x) => (x.pricing ?? "PAID") !== "FREE")) readyForPayments(salon);
   if (options.buyerFeeBps) {
     sql(
@@ -95,7 +95,7 @@ export async function seedPublishedEvent(
     );
   }
   const base = `/v1/orgs/${salon.orgId}/events`;
-  const title = `${name} ${Date.now().toString(36)}`;
+  const title = `${name} ${uniqueTag()}`;
   const event = await api(
     "POST",
     base,

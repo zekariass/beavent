@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { api, firstFreeStart, readyForPayments, seedSalon } from "./seed.ts";
-import { codeCount, codeFor, newPhone } from "./support.ts";
+import { codeCount, codeFor, newPhone, sendCode } from "./support.ts";
 
 /**
  * Plan 3.7: the front desk books a customer by phone and asks for the deposit by text message; the customer opens the link
@@ -15,7 +15,7 @@ test("a phone booking asks for its deposit by link, and the customer pays withou
   readyForPayments(salon);
   const day = (n: number) =>
     new Date(Date.now() + (3 + n * 24) * 3600_000).toISOString().slice(0, 10);
-  const start = await firstFreeStart(salon, day(7), day(7));
+  const start = await firstFreeStart(salon, day(7), day(9)); // a range: Sunday has no times
   const customerPhone = newPhone();
   const booked = await api(
     "POST",
@@ -39,7 +39,7 @@ test("a phone booking asks for its deposit by link, and the customer pays withou
   await desk.goto("/en/business/sign-in");
   await desk.getByLabel("Phone number or email").fill(`0${salon.phone.slice(4)}`);
   const signIn = codeCount(salon.phone);
-  await desk.getByRole("button", { name: "Send code" }).click();
+  await sendCode(desk.getByRole("button", { name: "Send code" }), salon.phone);
   await desk.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, signIn));
   await desk.getByRole("button", { name: "Sign in" }).click();
   await desk.waitForURL((url) => !url.pathname.endsWith("/sign-in"));

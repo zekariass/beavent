@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { api, seedSalon } from "./seed.ts";
-import { campaignTokenFor, codeCount, codeFor, newPhone } from "./support.ts";
+import { campaignTokenFor, codeCount, codeFor, newPhone, sendCode, uniqueTag } from "./support.ts";
 
 const WEB = process.env.WEB_URL ?? "http://localhost:3000";
 
@@ -9,7 +9,7 @@ async function webSignIn(page: Page, signInUrl: string, phone: string, typed: st
   await page.goto(signInUrl);
   await page.getByLabel(/Phone number or/).fill(typed);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((url) => !url.pathname.endsWith("/sign-in"));
@@ -22,7 +22,7 @@ async function webSignIn(page: Page, signInUrl: string, phone: string, typed: st
  */
 test("a business texts its followers and a follower stops the messages", async ({ browser }) => {
   test.setTimeout(300_000);
-  const salon = await seedSalon(`Textme ${Date.now().toString(36)}`);
+  const salon = await seedSalon(`Textme ${uniqueTag()}`);
 
   // A follower with a confirmed phone.
   const phone = newPhone();

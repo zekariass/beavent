@@ -1,7 +1,7 @@
 import { expect as baseExpect, test, type Page } from "@playwright/test";
 import { api, query, sql } from "./seed.ts";
 import { seedPublishedEvent, signUp, WEB, type SeededEvent } from "./events-support.ts";
-import { codeCount, codeFor, phoneEnding } from "./support.ts";
+import { codeCount, codeFor, phoneEnding, sendCode } from "./support.ts";
 
 // The web app answers each price check through the server: give a busy dev machine time.
 const expect = baseExpect.configure({ timeout: 30_000 });
@@ -10,7 +10,7 @@ async function webSignIn(page: Page, signInUrl: string, phone: string, typed: st
   await page.goto(signInUrl);
   await page.getByLabel(/Phone number or/).fill(typed);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((url) => !url.pathname.endsWith("/sign-in"));
@@ -121,7 +121,7 @@ test("questions, an access code and an add-on: set in the console, used at check
   const seen = codeCount(phone);
   await page.getByLabel("Your name").fill("Meron Tesfaye");
   await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   const next = page.getByRole("button", { name: "Continue" });
   await expect(next).toBeDisabled();

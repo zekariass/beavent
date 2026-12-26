@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { query, seedFinanceStaff, seedPaidBooking, sql } from "./seed.ts";
-import { codeCount, codeFor } from "./support.ts";
+import { codeCount, codeFor, sendCode, uniqueTag } from "./support.ts";
 
 const ADMIN = `${process.env.WEB_URL ?? "http://localhost:3000"}/${process.env.ADMIN_PATH ?? "ops"}`;
 const STUB = process.env.ARIFPAY_STUB_URL ?? "http://localhost:8091";
@@ -40,7 +40,8 @@ test("finance uploads the provider's statement; it matches, and what does not wa
   const account = query(
     `select id from payments.provider_accounts where display_name = '${name}'`,
   )[0]!;
-  const day = `2043-${String(1 + Math.floor(Math.random() * 11)).padStart(2, "0")}-${String(1 + Math.floor(Math.random() * 27)).padStart(2, "0")}`;
+  // A day far in the future and from a wide range: the statements of every run on the stack are in one list.
+  const day = `${2100 + Math.floor(Math.random() * 900)}-${String(1 + Math.floor(Math.random() * 11)).padStart(2, "0")}-${String(1 + Math.floor(Math.random() * 27)).padStart(2, "0")}`;
   const nextDay = new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
   sql(
     `update payments.payment_attempts set provider_account_id = '${account}', completed_at = '${day} 11:00+03' where id = '${attemptId}'`,
@@ -53,7 +54,7 @@ test("finance uploads the provider's statement; it matches, and what does not wa
   await admin.goto(`${ADMIN}/sign-in`);
   await admin.getByLabel(/Phone number or/).fill(reviewer);
   const signIn = codeCount(reviewer);
-  await admin.getByRole("button", { name: "Send code" }).click();
+  await sendCode(admin.getByRole("button", { name: "Send code" }), reviewer);
   await admin.getByLabel(/Code sent to/).fill(await codeFor(reviewer, signIn));
   await admin.getByRole("button", { name: "Sign in" }).click();
   await admin.waitForURL((url) => !url.pathname.endsWith("/sign-in"));
@@ -83,12 +84,12 @@ test("finance uploads the provider's statement; it matches, and what does not wa
   );
   await admin.reload();
   const first = admin.getByRole("row").filter({ hasText: day }).first();
-  await expect(first).toContainText("Reconciled");
+  await expect(first).toContainText("Matched");
   await expect(first).toContainText("2 · 1 matched · 0 to explain");
 
   // 2. The next day's statement has a payment of Br 75 nobody here has a record of: held, and in the queue.
   // (A reference of its own: a stack that was used before still holds what earlier runs left in the queue.)
-  const unknown = `NOBODY-KNOWS-${Date.now().toString(36).toUpperCase()}`;
+  const unknown = `NOBODY-KNOWS-${uniqueTag().toUpperCase()}`;
   await upload(
     nextDay,
     nextDay,
@@ -108,7 +109,7 @@ test("finance uploads the provider's statement; it matches, and what does not wa
   await queue.getByRole("button", { name: "Mark as explained" }).click();
   // Explained: it leaves the queue.
   await expect(admin.getByText(unknown)).toHaveCount(0);
-  await expect(admin.getByRole("row").filter({ hasText: nextDay })).toContainText("Reconciled");
+  await expect(admin.getByRole("row").filter({ hasText: nextDay })).toContainText("Matched");
 
   // 3. The provider page lists what stands between it and going live.
   await admin.goto(`${ADMIN}/provider`);

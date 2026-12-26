@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { api, bookAsCustomer, firstFreeStart, seedSalon } from "./seed.ts";
-import { codeCount, codeFor, newPhone } from "./support.ts";
+import { codeCount, codeFor, newPhone, sendCode } from "./support.ts";
 
 /**
  * Plan step 2.6, slice 3 (S-15): a full day; someone joins the waitlist on the web; a cancellation frees the time;
@@ -38,7 +38,7 @@ test("a cancelled time goes to the person on the waitlist, who books it", async 
   );
   await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(phone);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByLabel("Given name").fill("Selam");

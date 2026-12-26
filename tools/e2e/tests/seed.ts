@@ -386,7 +386,7 @@ export async function seedPaidBooking(name = "Abeba Beauty") {
     new Date(Date.now() + (3 + n * 24) * 3600_000).toISOString().slice(0, 10);
   const booked = await bookAsCustomer(
     salon,
-    await firstFreeStart(salon, day(7), day(7)),
+    await firstFreeStart(salon, day(7), day(9)),
     "Meron Tesfaye",
   );
   const started = await api(

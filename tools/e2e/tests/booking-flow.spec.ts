@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { seedSalon } from "./seed.ts";
-import { codeCount, codeFor, newPhone } from "./support.ts";
+import { codeCount, codeFor, newPhone, sendCode } from "./support.ts";
 
 /**
  * Plan step 2.4: a person who has never used Beavent opens a shared link and books, signing in inline with a phone
@@ -34,7 +34,7 @@ test("a newcomer books from a shared link and signs in inline", async ({ page })
   const phone = newPhone();
   await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(phone);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Confirm and book" }).click();
   // New to Beavent: what to call them (C-6 step 3), then the booking goes through.

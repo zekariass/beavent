@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { api, deskBook, firstFreeStart, seedPaidBooking, seedSalon, sql } from "./seed.ts";
-import { codeCount, codeFor, receiptLinkFor } from "./support.ts";
+import { codeCount, codeFor, receiptLinkFor, sendCode } from "./support.ts";
 
 test.use({ actionTimeout: 20_000 });
 
@@ -33,7 +33,7 @@ test("a visit with a deposit paid online is checked out in cash with a tip, and 
   await desk.goto("/en/business/sign-in");
   await desk.getByLabel("Phone number or email").fill(`0${salon.phone.slice(4)}`);
   const signIn = codeCount(salon.phone);
-  await desk.getByRole("button", { name: "Send code" }).click();
+  await sendCode(desk.getByRole("button", { name: "Send code" }), salon.phone);
   await desk.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, signIn));
   await desk.getByRole("button", { name: "Sign in" }).click();
   await desk.waitForURL((url) => !url.pathname.endsWith("/sign-in"));
@@ -152,7 +152,7 @@ test("a visit is checked out with a discount, a gift card and cash together", as
   await desk.goto("/en/business/sign-in");
   await desk.getByLabel("Phone number or email").fill(`0${salon.phone.slice(4)}`);
   const signIn = codeCount(salon.phone);
-  await desk.getByRole("button", { name: "Send code" }).click();
+  await sendCode(desk.getByRole("button", { name: "Send code" }), salon.phone);
   await desk.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, signIn));
   await desk.getByRole("button", { name: "Sign in" }).click();
   await desk.waitForURL((url) => !url.pathname.endsWith("/sign-in"));

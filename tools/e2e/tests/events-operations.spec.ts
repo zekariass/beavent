@@ -1,7 +1,7 @@
 import { expect as baseExpect, test, type Page } from "@playwright/test";
 import { seedPublishedEvent } from "./events-support.ts";
 import { namedBuyer, payOrder, placeOrder } from "./ops-support.ts";
-import { codeCount, codeFor } from "./support.ts";
+import { codeCount, codeFor, sendCode } from "./support.ts";
 
 const expect = baseExpect.configure({ timeout: 60_000 });
 const WEB = process.env.WEB_URL ?? "http://localhost:3000";
@@ -10,7 +10,7 @@ async function webSignIn(page: Page, signInUrl: string, phone: string, typed: st
   await page.goto(signInUrl);
   await page.getByLabel(/Phone number or/).fill(typed);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((url) => !url.pathname.endsWith("/sign-in"));

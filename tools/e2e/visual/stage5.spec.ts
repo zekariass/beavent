@@ -1,6 +1,6 @@
 import { execSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
-import { codeCount, codeFor } from "../tests/support.ts";
+import { codeCount, codeFor, sendCode } from "../tests/support.ts";
 import { query, seedFinanceStaff, seedPaidBooking } from "../tests/seed.ts";
 
 const WEB = process.env.WEB_URL ?? "http://localhost:3000";
@@ -19,7 +19,7 @@ async function signIn(page: Page, url: string, phone: string, local: string) {
   await page.goto(url);
   await page.getByLabel(/Phone number/).fill(local);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((u) => !u.pathname.endsWith("/sign-in"), { timeout: 60_000 });

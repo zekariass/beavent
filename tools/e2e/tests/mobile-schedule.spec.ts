@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { codeCount, codeFor, newPhone } from "./support.ts";
+import { codeCount, codeFor, newPhone, sendCode } from "./support.ts";
 
 const API = process.env.API_URL ?? "http://localhost:8080";
 const BUSINESS_APP = process.env.BUSINESS_MOBILE_URL ?? "http://localhost:19007";
@@ -103,7 +103,7 @@ test("a team member sees their own schedule in the business app", async ({ page 
   await page.goto(BUSINESS_APP);
   await page.getByLabel("Phone number or email").fill(`0${phone.slice(4)}`);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   // "My schedule" is in More (Today and Calendar are the first tabs).

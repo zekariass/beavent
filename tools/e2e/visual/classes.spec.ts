@@ -1,7 +1,7 @@
 import { expect as baseExpect, test, type Page } from "@playwright/test";
 import { api, deskBook, seedSalon, stepUpToken, type SeededSalon } from "../tests/seed.ts";
 import { moderatorToken } from "../tests/events-support.ts";
-import { codeCount, codeFor } from "../tests/support.ts";
+import { codeCount, codeFor, sendCode, uniqueTag } from "../tests/support.ts";
 
 const expect = baseExpect.configure({ timeout: 60_000 });
 test.use({ actionTimeout: 30_000 });
@@ -21,7 +21,7 @@ async function signIn(page: Page, phone: string) {
   await page.goto(`${WEB}/en/business/sign-in`);
   await page.getByLabel(/Phone number or/).fill(`0${phone.slice(4)}`);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((url) => !url.pathname.endsWith("/sign-in"));
@@ -97,7 +97,7 @@ test("classes · the class step, a clash, a substitute and the public page, both
   browser,
 }) => {
   test.setTimeout(1_800_000);
-  const salon = await seedSalon(`Classes ${Date.now().toString(36)}`);
+  const salon = await seedSalon(`Classes ${uniqueTag()}`);
   const base = `/v1/orgs/${salon.orgId}/events`;
   const studio = await api(
     "POST",
@@ -124,7 +124,7 @@ test("classes · the class step, a clash, a substitute and the public page, both
   );
 
   // The class on sale: weekly dates, the instructor and room held, one date taught by a substitute.
-  const live = await seedClass(salon, `Morning yoga ${Date.now().toString(36)}`, day(20), true);
+  const live = await seedClass(salon, `Morning yoga ${uniqueTag()}`, day(20), true);
   await api(
     "PUT",
     `${base}/${live.id}/class`,
@@ -165,15 +165,10 @@ test("classes · the class step, a clash, a substitute and the public page, both
   const organizer = salon.orgSlug;
 
   // A draft class whose instructor has an appointment at its first date: saving it is refused with what clashes.
-  const draft = await seedClass(
-    salon,
-    `Evening stretch ${Date.now().toString(36)}`,
-    day(27),
-    false,
-  );
+  const draft = await seedClass(salon, `Evening stretch ${uniqueTag()}`, day(27), false);
   await deskBook(salon, `${day(27)}T07:00:00Z`, "Meron");
   // A draft with nothing set yet.
-  const empty = await seedClass(salon, `Pilates ${Date.now().toString(36)}`, day(34), false);
+  const empty = await seedClass(salon, `Pilates ${uniqueTag()}`, day(34), false);
 
   const context = await browser.newContext({ locale: "en-US", timezoneId: "Africa/Addis_Ababa" });
   const page = await context.newPage();

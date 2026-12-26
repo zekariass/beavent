@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { api, bookAsCustomer, firstFreeStart, seedSalon } from "./seed.ts";
-import { codeCount, codeFor, newPhone } from "./support.ts";
+import { codeCount, codeFor, newPhone, sendCode } from "./support.ts";
 
 const API_LOG = process.env.API_LOG ?? "";
 const day = (offsetDays: number) =>
@@ -20,7 +20,7 @@ const textsTo = (phone: string) =>
 async function signInOnWeb(page: Page, phone: string) {
   await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(phone);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
 }
 
@@ -48,7 +48,7 @@ test("Stage 2 journey: book, see it live, complete, waitlist offer accepted, ale
   await desk.goto("/en/business/sign-in");
   await desk.getByLabel("Phone number or email").fill(salon.phone);
   const seen = codeCount(salon.phone);
-  await desk.getByRole("button", { name: "Send code" }).click();
+  await sendCode(desk.getByRole("button", { name: "Send code" }), salon.phone);
   await desk.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, seen));
   await desk.getByRole("button", { name: "Sign in" }).click();
   await expect(desk.getByRole("heading", { name: "Your businesses" })).toBeVisible();

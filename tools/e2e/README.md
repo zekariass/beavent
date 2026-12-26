@@ -37,6 +37,14 @@ PORT=8836 PUBLIC_URL=http://localhost:8836 node tools/arifpay-stub/src/server.ts
 
 # the API. The worker settings are what the payout, vendor, gift card and marketing journeys wait for; the one-time
 # code settings let a number ask for a code again after a second. The log is where the sign-in codes appear (API_LOG).
+# The rate limits are per client address, and every browser, the web server and the specs come from the same address:
+# the guest-order and public-page limits are raised (RELAX below), or the checkout specs fail with 429 after a few runs.
+RELAX=(--beavent.events.guest-orders-per-ip-per-hour=2000)
+for k in pages.event-per-ip-per-minute pages.venue-per-ip-per-minute pages.brand-per-ip-per-minute \
+  pages.availability-per-ip-per-minute pages.searches-per-ip-per-minute pages.suggestions-per-ip-per-minute \
+  pages.calendar-per-ip-per-minute reviews.reads-per-ip-per-minute events.quotes-per-ip-per-minute \
+  events.guest-order-keys-per-ip-per-minute events.serial-lookups-per-ip-per-minute \
+  events.access-codes-per-ip-per-10-minutes; do RELAX+=("--beavent.limits.$k=100000"); done
 (cd services/backend && ./gradlew bootJar -x test)
 BEAVENT_AUTH_OTP_PER_PHONE_PER_HOUR=200 BEAVENT_AUTH_OTP_PER_PHONE_PER_DAY=2000 \
 BEAVENT_AUTH_OTP_PER_IP_PER_HOUR=2000 BEAVENT_AUTH_OTP_PER_IP_PER_DAY=20000 BEAVENT_AUTH_OTP_RESEND_AFTER=1s \
@@ -47,7 +55,7 @@ java -Xmx1g -jar services/backend/build/libs/beavent-api.jar --spring.profiles.a
   --spring.datasource.url=jdbc:postgresql://localhost:5433/beavent_e2e \
   --spring.rabbitmq.virtual-host=e2e --spring.data.redis.database=9 \
   --beavent.payments.notify-base-url=http://localhost:8835 --beavent.payments.arifpay.base-url=http://localhost:8836 \
-  --beavent.auth.access-token-ttl=8h \
+  --beavent.auth.access-token-ttl=8h "${RELAX[@]}" \
   --beavent.web.public-url=http://localhost:3835 --beavent.tenancy.partner-portal-url=http://localhost:3835/business \
   "--beavent.web.allowed-origins=http://localhost:3835,http://localhost:8837,http://localhost:8838" > /tmp/e2e-api.log 2>&1 &
 
@@ -79,18 +87,36 @@ npm run visual -w @beavent/e2e                           # screenshots in tools/
 ```
 
 Both configs run a short warm-up first (`global-setup.ts`): it asks each Expo dev server for its app bundle, which
-Metro builds on first request and which takes minutes on a cold machine. Without it the first test of each app times out.
-A second run on the same dev servers is much faster.
+Metro builds on first request, and then opens each app once in a browser so the router and its first screens are bundled
+too. That takes minutes on a cold machine; without it the first test of each app times out. A second run on the same
+dev servers is much faster.
 
 Notes:
 
 - Run with `--workers=3` or fewer on a laptop: every journey also drives a browser and the API, and the journeys that
   wait 31 seconds between sign-in codes (`BEAVENT_AUTH_OTP_RESEND_AFTER` is 30 s by default) are slow, not stuck.
+  The 64 journeys take about 14 minutes with 3 workers on a quiet machine; the screenshots take about 2 hours (one worker).
 - The ticket wallet journey reads QR codes only if `QR_DECODER` names a program (`qr-decode.swift`, macOS); otherwise it
   skips that check and says so.
 - The step-up journeys (`visual/step-up*.spec.ts`) ask one phone for dozens of codes (the default is 10 a day per phone):
   keep the `BEAVENT_AUTH_OTP_*` settings above. `DOOR_LOOK=<language>-<scheme>` limits the door screenshots to one look.
 - A failing test keeps a trace: `npx playwright show-trace test-results/<test>/trace.zip`.
+
+Writing and repairing specs:
+
+- Names, titles and search words come from `uniqueTag()` (`tests/support.ts`), never from `Date.now()` alone: specs that
+  start in the same millisecond (parallel workers, `--repeat-each`) would otherwise share a title and click each other's data.
+- The demo salon is closed on Sundays and closes at 14:00 on Saturdays. Bookings "a week ahead" search a range of days
+  (`firstFreeStart(day(7), day(9))`), and a 13:00 booking uses `nextWeekday()`.
+- Sign-in: `sendCode(button, phone)` taps "Send code" again when the first tap did not reach the API (a page opened a moment
+  ago is not always interactive); `codeFor` waits one minute for the code in the log.
+- The admin queues are paged (25 rows): `followPages(page, locator)` follows "Next page" until the row is there.
+- Do not click an element that navigation will hide (a Today-row shortcut, a checkbox on the screen you are leaving):
+  wait for the new URL or heading first. A click on a hidden element waits for the whole action timeout.
+- `--repeat-each` with several workers shares global state: the bank statement batch (payouts) is taken by one copy at a
+  time, so repeat those specs with `--workers=1`.
+- The database is the stack's Postgres: if it restarts while a suite runs (Docker pressure, a crash and recovery), the
+  journeys in flight fail with "no new code" or timeouts. Look at `docker logs` before blaming a spec.
 
 ## Clean up
 

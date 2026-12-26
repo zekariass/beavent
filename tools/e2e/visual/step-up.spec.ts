@@ -1,7 +1,7 @@
 import { expect as baseExpect, test, type Page } from "@playwright/test";
 import { seedPublishedEvent } from "../tests/events-support.ts";
 import { namedBuyer, payOrder, placeOrder } from "../tests/ops-support.ts";
-import { codeCount, codeFor } from "../tests/support.ts";
+import { codeCount, codeFor, sendCode } from "../tests/support.ts";
 
 const expect = baseExpect.configure({ timeout: 60_000 });
 test.use({ actionTimeout: 30_000 });
@@ -25,7 +25,7 @@ async function signIn(page: Page, phone: string) {
   await page.goto(`${WEB}/en/business/sign-in`);
   await page.getByLabel(/Phone number or/).fill(`0${phone.slice(4)}`);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((url) => !url.pathname.endsWith("/sign-in"));
@@ -137,7 +137,14 @@ test("step-up codes · large refund, cancel, postpone and take back, both langua
   seen = codeCount(doomed.salon.phone);
   const confirmCancel = other.getByRole("button", { name: "Yes, cancel and refund" });
   await confirmCancel.click();
-  await expect(other.getByText(/We sent a code to/)).toBeVisible();
+  // This account signed in a moment ago, and a number may be sent a new code only after the resend delay: when the first
+  // ask is refused the sheet says so and offers "Try sending again", which is what a person would press.
+  const sentToOther = other.getByText(/We sent a code to/);
+  const tryAgain = other.getByRole("button", { name: "Try sending again" });
+  await expect(async () => {
+    if (await tryAgain.isVisible()) await tryAgain.click();
+    await expect(sentToOther).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 60_000 });
   await other.locator("input[name=code]").fill(await codeFor(doomed.salon.phone, seen));
   await confirmCancel.click();
   await expect(other.getByText("This event is cancelled.")).toBeVisible();

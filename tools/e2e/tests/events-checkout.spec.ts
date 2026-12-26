@@ -1,7 +1,7 @@
 import { expect as baseExpect, test, type Page } from "@playwright/test";
 import { api, query } from "./seed.ts";
 import { seedPublishedEvent, signUp, WEB } from "./events-support.ts";
-import { codeCount, codeFor, newPhone, phoneEnding } from "./support.ts";
+import { codeCount, codeFor, newPhone, phoneEnding, sendCode } from "./support.ts";
 
 // The web app answers each price check through the server: give a busy dev machine time.
 const expect = baseExpect.configure({ timeout: 30_000 });
@@ -11,7 +11,7 @@ async function guestDetails(page: Page, name: string, phone: string) {
   await page.getByLabel("Your name").fill(name);
   await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(phone);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
 }
 
@@ -119,7 +119,7 @@ test("a free order confirms at once, and guest orders are claimed after signing 
   await page.getByRole("button", { name: "Sign in to keep your orders in your account" }).click();
   await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(phone);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByLabel("Given name").fill("Abel");
@@ -133,7 +133,7 @@ test("a free order confirms at once, and guest orders are claimed after signing 
   await page.waitForTimeout(31_000);
   await page.getByLabel("Phone number you bought with").fill(phone);
   const seenClaim = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seenClaim));
   await page.getByRole("button", { name: "Add to my account" }).click();
   await expect(page.getByText("1 order was added to your account.")).toBeVisible();

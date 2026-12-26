@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { deskBook, laterToday, seedSalon } from "./seed.ts";
-import { codeCount, codeFor } from "./support.ts";
+import { codeCount, codeFor, sendCode } from "./support.ts";
 
 const BUSINESS_APP = process.env.BUSINESS_MOBILE_URL ?? "http://localhost:19007";
 
@@ -23,7 +23,7 @@ test("the business app shows today, moves a visit along and books a walk-in", as
   await page.goto(BUSINESS_APP);
   await page.getByLabel(/Phone number or email/).fill(salon.phone);
   const seen = codeCount(salon.phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), salon.phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(salon.phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
 
@@ -31,6 +31,9 @@ test("the business app shows today, moves a visit along and books a walk-in", as
   const visit = page.getByText("Meron Tesfaye").filter({ visible: true }).first();
   await expect(visit).toBeVisible();
   await visit.click();
+  // The row has its own "Arrived" shortcut: wait until the visit's screen is open, or the click is aimed at the
+  // row's button just as the list is hidden by the navigation (and then waits for it to come back, for a minute).
+  await expect(page).toHaveURL(/\/visit\//);
   await page.getByRole("button", { name: "Arrived" }).filter({ visible: true }).click();
   await expect(page.getByText("Checked in").filter({ visible: true }).first()).toBeVisible();
   await page.goBack();

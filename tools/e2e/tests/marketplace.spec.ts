@@ -1,6 +1,6 @@
 import { execSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
-import { codeCount, codeFor, followPages, newPhone } from "./support.ts";
+import { codeCount, codeFor, followPages, newPhone, sendCode, uniqueTag } from "./support.ts";
 import { api, seedSalon } from "./seed.ts";
 
 const WEB = process.env.WEB_URL ?? "http://localhost:3000";
@@ -11,7 +11,7 @@ async function webSignIn(page: Page, signInUrl: string, phone: string, typed: st
   await page.goto(signInUrl);
   await page.getByLabel(/Phone number or/).fill(typed);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((url) => !url.pathname.endsWith("/sign-in"));
@@ -49,10 +49,12 @@ test("a business asks to be listed, staff list it, people find it, staff take it
   browser,
 }) => {
   test.setTimeout(600_000);
-  const name = `Findme ${Date.now().toString(36)}`;
+  const tag = uniqueTag();
+  const name = `Findme ${tag}`;
   const salon = await seedSalon(name);
   const staffPhone = await reviewer("OPS_ADMIN");
-  const searchUrl = `${WEB}/en/search?q=${encodeURIComponent(name)}`;
+  // Searched by the unique part only: the word "Findme" matches every other run's business on a shared stack.
+  const searchUrl = `${WEB}/en/search?q=${encodeURIComponent(tag)}`;
 
   // The business asks, from its console.
   const owner = await (await browser.newContext({ locale: "en-US" })).newPage();
@@ -80,13 +82,13 @@ test("a business asks to be listed, staff list it, people find it, staff take it
   const decision = admin.getByRole("dialog");
   await decision.getByLabel(/Reason/).fill("Menu and hours look right.");
   await decision.getByRole("button", { name: "Save decision" }).click();
-  await expect(row.getByText("Saved: LISTED")).toBeVisible();
+  await expect(row.getByText("Saved: Listed")).toBeVisible();
 
   // People find it at once, and can open it.
   await visitor.reload();
   await expect(visitor.getByRole("link", { name })).toBeVisible();
   await visitor.getByRole("link", { name }).first().click();
-  await expect(visitor.getByRole("heading", { name })).toBeVisible();
+  await expect(visitor.getByRole("heading", { name, level: 1 })).toBeVisible();
   await owner.reload();
   await expect(owner.getByText("Listed. People can find you in search.")).toBeVisible();
 
@@ -96,7 +98,7 @@ test("a business asks to be listed, staff list it, people find it, staff take it
   await listed.getByRole("button", { name: "Take it off" }).click();
   await decision.getByLabel(/Reason/).fill("Repeated no-shows reported.");
   await decision.getByRole("button", { name: "Save decision" }).click();
-  await expect(listed.getByText("Saved: DELISTED")).toBeVisible();
+  await expect(listed.getByText("Saved: Removed from the list")).toBeVisible();
   await visitor.goto(searchUrl);
   await expect(visitor.getByText("No places match")).toBeVisible();
   await owner.reload();

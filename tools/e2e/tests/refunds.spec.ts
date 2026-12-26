@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { seedFinanceStaff, seedPaidBooking } from "./seed.ts";
-import { codeCount, codeFor, followPages } from "./support.ts";
+import { codeCount, codeFor, followPages, sendCode, uniqueTag } from "./support.ts";
 
 const ADMIN = `${process.env.WEB_URL ?? "http://localhost:3000"}/${process.env.ADMIN_PATH ?? "ops"}`;
 
@@ -22,7 +22,7 @@ test("a customer cancels in time and the deposit goes back through the finance q
   await web.goto("/en/account/bookings");
   await web.getByRole("textbox", { name: "Phone number", exact: true }).fill(booked.phone);
   const seen = codeCount(booked.phone);
-  await web.getByRole("button", { name: "Send code" }).click();
+  await sendCode(web.getByRole("button", { name: "Send code" }), booked.phone);
   await web.getByLabel(/Code sent to/).fill(await codeFor(booked.phone, seen));
   await web.getByRole("button", { name: "Sign in" }).click();
   await expect(web.getByRole("button", { name: "Sign out" })).toBeVisible({ timeout: 30_000 });
@@ -48,7 +48,7 @@ test("a customer cancels in time and the deposit goes back through the finance q
   await admin.goto(`${ADMIN}/sign-in`);
   await admin.getByLabel(/Phone number or/).fill(reviewer);
   const signIn = codeCount(reviewer);
-  await admin.getByRole("button", { name: "Send code" }).click();
+  await sendCode(admin.getByRole("button", { name: "Send code" }), reviewer);
   await admin.getByLabel(/Code sent to/).fill(await codeFor(reviewer, signIn));
   await admin.getByRole("button", { name: "Sign in" }).click();
   await admin.waitForURL((url) => !url.pathname.endsWith("/sign-in"));
@@ -63,14 +63,17 @@ test("a customer cancels in time and the deposit goes back through the finance q
 
   await admin.waitForTimeout(31_000);
   const stepCodes = codeCount(reviewer);
-  await admin.getByRole("button", { name: "Send code" }).click();
+  await sendCode(admin.getByRole("button", { name: "Send code" }), reviewer);
   await admin.getByLabel(/Code sent to|Code/).fill(await codeFor(reviewer, stepCodes));
   await admin.getByRole("button", { name: "Confirm" }).click();
   await decision.getByText("Record the payment").click();
-  const reference = `TELEBIRR-${Date.now().toString(36).toUpperCase()}`;
+  const reference = `TELEBIRR-${uniqueTag().toUpperCase()}`;
   await decision.getByLabel("Reference of the transfer").fill(reference);
   await decision.getByRole("button", { name: "Mark as paid" }).click();
+  // The decision is saved by a request: open the Paid tab only after it is done, and wait for the tab.
+  await admin.waitForLoadState("networkidle");
   await admin.getByRole("link", { name: "Paid", exact: true }).click();
+  await admin.waitForURL(/queue=PAID/);
   await expect(await followPages(admin, admin.getByText(reference))).toBeVisible();
 
   await web.reload();

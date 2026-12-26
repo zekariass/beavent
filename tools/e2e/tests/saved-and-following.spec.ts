@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { listOnMarketplace } from "./marketplace-support.ts";
 import { seedSalon } from "./seed.ts";
-import { codeCount, codeFor, newPhone } from "./support.ts";
+import { codeCount, codeFor, newPhone, sendCode, uniqueTag } from "./support.ts";
 
 /**
  * Plan step 8.2: a person saves a place with the heart (signing in right there, DD10), finds it under Saved, takes it
@@ -9,7 +9,7 @@ import { codeCount, codeFor, newPhone } from "./support.ts";
  */
 test("a visitor saves a place and follows its business", async ({ page }) => {
   test.setTimeout(300_000);
-  const name = `Keepme ${Date.now().toString(36)}`;
+  const name = `Keepme ${uniqueTag()}`;
   const salon = await seedSalon(name);
   await listOnMarketplace(salon);
 
@@ -19,7 +19,7 @@ test("a visitor saves a place and follows its business", async ({ page }) => {
   const phone = newPhone();
   await page.getByRole("textbox", { name: "Phone number", exact: true }).fill(phone);
   const seen = codeCount(phone);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await sendCode(page.getByRole("button", { name: "Send code" }), phone);
   await page.getByLabel(/Code sent to/).fill(await codeFor(phone, seen));
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByLabel("Given name").fill("Meron");
