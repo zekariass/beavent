@@ -39,6 +39,7 @@ export default async function OrganizationsPage({
             t("admin.col.market"),
             t("admin.col.created"),
           ]}
+          stack
         >
           {result.items.map((o) => (
             <tr key={o.id}>
@@ -51,15 +52,15 @@ export default async function OrganizationsPage({
                 </Link>
                 <p className="bv-type-caption text-fg-muted">{o.slug}</p>
               </Cell>
-              <Cell>{codeText(t, "orgKind", o.kind)}</Cell>
-              <Cell>
+              <Cell label={t("admin.col.kind")}>{codeText(t, "orgKind", o.kind)}</Cell>
+              <Cell label={t("admin.col.status")}>
                 <Badge status={o.status} />
               </Cell>
-              <Cell>
+              <Cell label={t("admin.col.verification")}>
                 <Badge status={o.verificationStatus} />
               </Cell>
-              <Cell>{o.marketCode}</Cell>
-              <Cell>
+              <Cell label={t("admin.col.market")}>{o.marketCode}</Cell>
+              <Cell label={t("admin.col.created")}>
                 <Stamp value={o.createdAt} language={language} />
               </Cell>
             </tr>

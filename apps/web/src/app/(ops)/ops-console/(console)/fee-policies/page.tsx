@@ -25,7 +25,10 @@ export default async function FeePoliciesPage() {
       {markets.length === 0 ? (
         <Empty>{t("admin.fee.noPolicy")}</Empty>
       ) : (
-        <Table head={[t("admin.col.market"), t("admin.fee.col.when"), t("admin.fee.col.back")]}>
+        <Table
+          head={[t("admin.col.market"), t("admin.fee.col.when"), t("admin.fee.col.back")]}
+          stack
+        >
           {markets.flatMap((market) =>
             policies
               .filter((p) => p.marketCode === market)
@@ -33,7 +36,7 @@ export default async function FeePoliciesPage() {
                 <Fragment key={`${market}-${p.cause}`}>
                   <tr>
                     <Cell>{market}</Cell>
-                    <Cell>
+                    <Cell label={t("admin.fee.col.when")}>
                       <span className="text-fg-muted">
                         {t(`admin.fee.cause.${p.cause}` as MessageKey) ===
                         `admin.fee.cause.${p.cause}`
@@ -41,7 +44,7 @@ export default async function FeePoliciesPage() {
                           : t(`admin.fee.cause.${p.cause}` as MessageKey)}
                       </span>
                     </Cell>
-                    <Cell>
+                    <Cell label={t("admin.fee.col.back")}>
                       <span className="text-fg-muted">
                         {p.returnedBps === 10_000
                           ? t("admin.fee.all")

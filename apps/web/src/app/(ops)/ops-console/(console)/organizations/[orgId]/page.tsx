@@ -101,14 +101,15 @@ export default async function OrganizationPage({
             t("admin.org.taxRegime"),
             t("admin.col.verification"),
           ]}
+          stack
         >
           {view.legalEntities.map((e) => (
             <tr key={e.id}>
               <Cell>{e.registeredName}</Cell>
-              <Cell>{e.countryCode}</Cell>
-              <Cell>{e.tin ?? "—"}</Cell>
-              <Cell>{e.taxRegime}</Cell>
-              <Cell>
+              <Cell label={t("admin.org.country")}>{e.countryCode}</Cell>
+              <Cell label="TIN">{e.tin ?? "—"}</Cell>
+              <Cell label={t("admin.org.taxRegime")}>{e.taxRegime}</Cell>
+              <Cell label={t("admin.col.verification")}>
                 <Badge status={e.verificationStatus} />
               </Cell>
             </tr>
@@ -126,6 +127,7 @@ export default async function OrganizationPage({
             t("admin.col.submitted"),
             t("admin.org.decided"),
           ]}
+          stack
         >
           {view.verificationCases.map((c) => (
             <tr key={c.id}>
@@ -137,13 +139,13 @@ export default async function OrganizationPage({
                   {c.subject}
                 </Link>
               </Cell>
-              <Cell>
+              <Cell label={t("admin.col.status")}>
                 <Badge status={c.status} />
               </Cell>
-              <Cell>
+              <Cell label={t("admin.col.submitted")}>
                 <Stamp value={c.createdAt} language={language} />
               </Cell>
-              <Cell>
+              <Cell label={t("admin.org.decided")}>
                 <Stamp value={c.decidedAt} language={language} />
               </Cell>
             </tr>
@@ -169,15 +171,16 @@ export default async function OrganizationPage({
             t("admin.col.action"),
             t("admin.col.reason"),
           ]}
+          stack
         >
           {view.recentAudit.map((a) => (
             <tr key={a.id}>
               <Cell>
                 <Stamp value={a.occurredAt} language={language} />
               </Cell>
-              <Cell>{codeText(t, "actor", a.actorKind)}</Cell>
-              <Cell>{a.action}</Cell>
-              <Cell>{a.reason ?? ""}</Cell>
+              <Cell label={t("admin.col.who")}>{codeText(t, "actor", a.actorKind)}</Cell>
+              <Cell label={t("admin.col.action")}>{a.action}</Cell>
+              <Cell label={t("admin.col.reason")}>{a.reason ?? ""}</Cell>
             </tr>
           ))}
         </Table>

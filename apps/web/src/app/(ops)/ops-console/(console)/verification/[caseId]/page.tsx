@@ -61,14 +61,17 @@ export default async function VerificationCasePage({
       {!confirmed && <ConfirmPanel what={t("admin.verification.stepUpWhat")} />}
       <section className="mb-8 flex flex-col gap-3">
         <h2 className="bv-type-title2">{t("admin.col.documents")}</h2>
-        <Table head={[t("admin.col.type"), t("admin.col.status"), t("admin.col.expires"), ""]}>
+        <Table
+          head={[t("admin.col.type"), t("admin.col.status"), t("admin.col.expires"), ""]}
+          stack
+        >
           {detail.documents.map((d) => (
             <tr key={d.id}>
               <Cell>{d.docType}</Cell>
-              <Cell>
+              <Cell label={t("admin.col.status")}>
                 <Badge status={d.status} />
               </Cell>
-              <Cell>{d.expiresOn ?? "—"}</Cell>
+              <Cell label={t("admin.col.expires")}>{d.expiresOn ?? "—"}</Cell>
               <Cell>
                 {/* A plain link (no prefetch): every opening is audited. */}
                 {confirmed && (

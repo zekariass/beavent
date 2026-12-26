@@ -37,6 +37,7 @@ export default async function MarketsPage() {
           t("admin.markets.col.calendar"),
           t("admin.markets.col.status"),
         ]}
+        stack
       >
         {list.items.map((m) => {
           const id = idOf.get(m.code);
@@ -55,11 +56,15 @@ export default async function MarketsPage() {
                   m.name
                 )}
               </Cell>
-              <Cell>{m.currencies.map((c) => c.code).join(", ")}</Cell>
-              <Cell>{m.defaultTimezone}</Cell>
-              <Cell>{m.languages.map((l) => l.code).join(", ")}</Cell>
-              <Cell>{m.displayCalendar}</Cell>
-              <Cell>
+              <Cell label={t("admin.markets.col.currency")}>
+                {m.currencies.map((c) => c.code).join(", ")}
+              </Cell>
+              <Cell label={t("admin.markets.col.timezone")}>{m.defaultTimezone}</Cell>
+              <Cell label={t("admin.markets.col.languages")}>
+                {m.languages.map((l) => l.code).join(", ")}
+              </Cell>
+              <Cell label={t("admin.markets.col.calendar")}>{m.displayCalendar}</Cell>
+              <Cell label={t("admin.markets.col.status")}>
                 <Badge status={m.status} />
               </Cell>
             </tr>

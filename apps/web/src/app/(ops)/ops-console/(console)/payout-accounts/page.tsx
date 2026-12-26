@@ -66,6 +66,7 @@ export default async function PayoutAccountsPage({
               t("admin.col.status"),
               t("admin.pa.col.added"),
             ]}
+            stack
           >
             {accounts.items.map((a) => (
               <tr key={a.id}>
@@ -74,22 +75,22 @@ export default async function PayoutAccountsPage({
                     {a.organization}
                   </Link>
                 </Cell>
-                <Cell>
+                <Cell label={t("admin.pa.col.account")}>
                   <span className="text-fg-muted">
                     {a.institutionName} · {a.accountNumberMasked}
                   </span>
                 </Cell>
-                <Cell>
+                <Cell label={t("admin.pa.col.holder")}>
                   <span className="text-fg-muted">{a.accountName}</span>
                 </Cell>
-                <Cell>
+                <Cell label={t("admin.col.status")}>
                   {mismatch(a) ? (
                     <Pill tone="red">{t("admin.pa.mismatch")}</Pill>
                   ) : (
                     <Badge status={a.status} />
                   )}
                 </Cell>
-                <Cell>
+                <Cell label={t("admin.pa.col.added")}>
                   <span className="text-fg-muted">
                     <Stamp value={a.createdAt} language={language} />
                   </span>
