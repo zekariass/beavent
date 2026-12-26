@@ -2,10 +2,12 @@ package com.beavent.backend.platform.web;
 
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.ProblemCode;
+import io.lettuce.core.RedisCommandTimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.dao.DataAccessException;
+import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -40,6 +42,18 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(DataAccessException.class)
     ResponseEntity<ProblemDetail> handleDatabase(DataAccessException exception) {
+        if (redisUnreachable(exception)) {
+            // Not a fault of the request: a rate limit that cannot be counted refuses it (no code is sent unlimited),
+            // and the caller is told to come back.
+            log.warn("Redis did not answer: {}", exception.toString());
+            ProblemDetail busy =
+                    problem(ProblemCode.INTERNAL, "The service is busy right now. Please try again in a moment.");
+            busy.setStatus(HttpStatus.SERVICE_UNAVAILABLE);
+            busy.setTitle(HttpStatus.SERVICE_UNAVAILABLE.getReasonPhrase());
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .header(HttpHeaders.RETRY_AFTER, "5")
+                    .body(busy);
+        }
         ProblemCode code = SqlStateProblems.from(exception);
         if (code == ProblemCode.INTERNAL) {
             log.error("Unmapped database error", exception);
@@ -50,6 +64,12 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
                     exception.getMostSpecificCause().getMessage());
         }
         return respond(problem(code, code.defaultDetail()));
+    }
+
+    /** A Redis command that timed out, or a Redis that cannot be connected to. */
+    private static boolean redisUnreachable(DataAccessException exception) {
+        return exception instanceof RedisConnectionFailureException
+                || exception.getCause() instanceof RedisCommandTimeoutException;
     }
 
     @ExceptionHandler(Exception.class)
