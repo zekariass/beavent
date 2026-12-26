@@ -10,7 +10,7 @@ export const consumerAppAm: Catalogue = {
   "calendar.add.google": "ጉግል ካሌንደር",
   "calendar.add.declined":
     "Beavent የቀን መቁጠሪያዎን እንዲከፍት አልተፈቀደለትም። በቅንብሮች ውስጥ መፍቀድ ይችላሉ፤ ወይም ቀኑን በፋይል ወይም በአገናኝ ያክሉ።",
-  "calendar.add.openSettings": "ቅንብሮችን ክፈት",
+  "calendar.add.openSettings": "ቅንብሮችን ይክፈቱ",
 
   "refundRequest.amountInvalid": "መጠኑን ያረጋግጡ፤ ቁጥሮችን ብቻ ይጻፉ፣ ለምሳሌ 250 ወይም 250.50።",
 

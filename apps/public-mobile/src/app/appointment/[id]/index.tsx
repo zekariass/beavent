@@ -410,7 +410,7 @@ export default function AppointmentScreen() {
           <AddToCalendar
             calendarPath={a.calendarPath}
             event={{
-              title: `${business}: ${a.booking.items.map((i) => i.serviceName).join(", ")}`,
+              title: `${business}: ${a.booking.items.map((i) => names.get(i.variantId)?.service ?? i.serviceName).join(", ")}`,
               start: a.start,
               end: a.end,
               location: [business, a.place?.landmark].filter(Boolean).join(", "),

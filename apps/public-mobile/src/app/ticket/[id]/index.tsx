@@ -198,6 +198,7 @@ export default function TicketPassScreen() {
       order: ticket.orderNumber,
     }),
     url: webUrl(`/${language}/e/${event.organizerSlug}/${event.eventSlug}`),
+    timeZone: event.timezone,
   };
 
   // The join link is asked for only when the person taps: it is never saved on the phone, never in a list, never logged.

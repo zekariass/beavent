@@ -24,6 +24,7 @@ import { ACTION_BAR_SPACE, ActionBar } from "@/components/booking/action-bar";
 import { TakenSheet } from "@/components/booking/taken-sheet";
 import { DayStrip, TimeGrid } from "@/components/time-picker";
 import { AddToCalendar } from "@/components/calendar/add-to-calendar";
+import { useMenuNames } from "@/hooks/use-menu-names";
 
 type Appointment = Schemas["AppointmentDetail"];
 type Load = Appointment | "error" | "offline" | "gone" | null;
@@ -199,8 +200,17 @@ function Picker({ appointment }: { appointment: Appointment }) {
   const day = pickedDay ?? [...withTimes].sort()[0] ?? weekStart;
   const daySlots = offered.filter((s) => localDateOf(s.start, zone) === day);
   const who = [...new Set(appointment.booking.items.map((i) => i.staffName))].join(", ");
+  // Booked items keep the business's language; the menu gives the reader's (the summary and the calendar entry).
+  const menu = useMenuNames(appointment.place ? [appointment.place] : []);
   const names = appointment.booking.items
-    .map((i) => [i.serviceName, i.variantName].filter(Boolean).join(" · "))
+    .map((i) =>
+      [
+        menu.get(i.variantId)?.service ?? i.serviceName,
+        menu.get(i.variantId)?.variant ?? i.variantName,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    )
     .join(", ");
   const business = appointment.place?.businessName ?? "";
   const terms = termsSentences(appointment.booking.policy, zone, language, t);
