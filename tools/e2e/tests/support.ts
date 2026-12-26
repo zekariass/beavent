@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 const API_LOG = process.env.API_LOG ?? "";
 
@@ -114,8 +114,11 @@ export async function followPages(page: Page, wanted: Locator): Promise<Locator>
     const next = page.getByRole("link", { name: "Next page" });
     if ((await next.count()) === 0) break;
     const from = page.url();
+    const before = await page.locator("main").innerText();
     await next.click();
     await page.waitForURL((url) => url.toString() !== from);
+    // The address changes before the next page is drawn: looking at the old page again would skip the new one.
+    await expect.poll(() => page.locator("main").innerText()).not.toBe(before);
   }
   return wanted;
 }

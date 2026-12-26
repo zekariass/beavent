@@ -49,10 +49,12 @@ test("a business asks to be listed, staff list it, people find it, staff take it
   browser,
 }) => {
   test.setTimeout(600_000);
-  const name = `Findme ${uniqueTag()}`;
+  const tag = uniqueTag();
+  const name = `Findme ${tag}`;
   const salon = await seedSalon(name);
   const staffPhone = await reviewer("OPS_ADMIN");
-  const searchUrl = `${WEB}/en/search?q=${encodeURIComponent(name)}`;
+  // Searched by the unique part only: the word "Findme" matches every other run's business on a shared stack.
+  const searchUrl = `${WEB}/en/search?q=${encodeURIComponent(tag)}`;
 
   // The business asks, from its console.
   const owner = await (await browser.newContext({ locale: "en-US" })).newPage();
@@ -86,7 +88,7 @@ test("a business asks to be listed, staff list it, people find it, staff take it
   await visitor.reload();
   await expect(visitor.getByRole("link", { name })).toBeVisible();
   await visitor.getByRole("link", { name }).first().click();
-  await expect(visitor.getByRole("heading", { name })).toBeVisible();
+  await expect(visitor.getByRole("heading", { name, level: 1 })).toBeVisible();
   await owner.reload();
   await expect(owner.getByText("Listed. People can find you in search.")).toBeVisible();
 

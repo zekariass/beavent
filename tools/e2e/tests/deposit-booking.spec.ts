@@ -124,6 +124,8 @@ test("the consumer app books with a deposit and waits for the payment made on th
   const page = await context.newPage();
   await page.goto(`${MOBILE}/b/${salon.orgSlug}/${salon.locationSlug}`);
   await page.getByRole("button", { name: "Book now" }).click();
+  // The place's screen lists the same services: act on the booking screen, not on the one the navigation hides.
+  await expect(page.getByText("Choose services")).toBeVisible();
   await page.getByRole("checkbox", { name: "Add Box braids" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await chooseLaterTime(page);
