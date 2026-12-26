@@ -267,7 +267,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             <div className="flex flex-wrap gap-3">
               <Link
                 href={`/${language}/business`}
-                className="bv-type-label inline-flex min-h-13 items-center justify-center rounded-md bg-brand-gradient px-6 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="bv-type-label inline-flex min-h-13 items-center justify-center rounded-md border border-border-strong bg-surface-raised px-6 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 {t("nav.listBusiness")}
               </Link>
