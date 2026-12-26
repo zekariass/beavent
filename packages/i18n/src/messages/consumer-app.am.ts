@@ -8,6 +8,9 @@ export const consumerAppAm: Catalogue = {
   "calendar.add.file": "የቀን መቁጠሪያ ፋይል",
   "calendar.add.file.hint": "በስልክዎ ባለው የቀን መቁጠሪያ መተግበሪያ ውስጥ ይከፈታል",
   "calendar.add.google": "ጉግል ካሌንደር",
+  "calendar.add.declined":
+    "Beavent የቀን መቁጠሪያዎን እንዲከፍት አልተፈቀደለትም። በቅንብሮች ውስጥ መፍቀድ ይችላሉ፤ ወይም ቀኑን በፋይል ወይም በአገናኝ ያክሉ።",
+  "calendar.add.openSettings": "ቅንብሮችን ክፈት",
 
   "refundRequest.amountInvalid": "መጠኑን ያረጋግጡ፤ ቁጥሮችን ብቻ ይጻፉ፣ ለምሳሌ 250 ወይም 250.50።",
 

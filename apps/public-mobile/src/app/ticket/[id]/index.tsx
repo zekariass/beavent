@@ -22,9 +22,10 @@ import { useState } from "react";
 import { Linking, Platform, Share, StyleSheet, View } from "react-native";
 
 import { AddToCalendar } from "@/components/calendar/add-to-calendar";
+import type { CalendarEvent } from "@/lib/calendar-event";
 import { ReviewPrompt } from "@/components/reviews/review-prompt";
 import { QrCode } from "@/components/wallet/qr-code";
-import { calendarUrl, directionsUrl, entryEnd, safeJoinUrl } from "@/wallet/actions.ts";
+import { directionsUrl, entryEnd, placeLine, safeJoinUrl } from "@/wallet/actions.ts";
 import { outcome } from "@/wallet/api.ts";
 import { eventWhen, momentText, placeText, shareMessage } from "@/wallet/format.ts";
 import { canJoin, hasCode, passKind, placeOf, staleNotice } from "@/wallet/model.ts";
@@ -186,17 +187,18 @@ export default function TicketPassScreen() {
     }
   }
 
-  const googleCalendar = calendarUrl({
+  const calendarEvent: CalendarEvent = {
     title: event.title,
-    startsAt: event.startsAt,
-    endsAt: entryEnd(ticket),
-    place: venue,
+    start: event.startsAt,
+    end: entryEnd(ticket),
+    location: placeLine(venue),
     details: t("wallet.pass.calendar.details", {
       type: localized(ticket.ticketType.name, language),
       serial: ticket.serial,
       order: ticket.orderNumber,
     }),
-  });
+    url: webUrl(`/${language}/e/${event.organizerSlug}/${event.eventSlug}`),
+  };
 
   // The join link is asked for only when the person taps: it is never saved on the phone, never in a list, never logged.
   async function join() {
@@ -466,7 +468,7 @@ export default function TicketPassScreen() {
         {upcoming ? (
           <>
             <Divider />
-            <AddToCalendar google={googleCalendar} calendarPath={ticket.calendarPath}>
+            <AddToCalendar event={calendarEvent} calendarPath={ticket.calendarPath}>
               {(open) => <ListRow title={t("wallet.pass.calendar")} chevron onPress={open} />}
             </AddToCalendar>
           </>

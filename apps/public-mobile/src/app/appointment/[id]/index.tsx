@@ -14,6 +14,7 @@ import {
   SkeletonRows,
   Text,
   useApp,
+  webUrl,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { cancelNotice, price, refundNotice, termsSentences } from "@beavent/venue";
@@ -29,7 +30,6 @@ import { PushPrompt } from "@/components/notifications/push-prompt";
 import { StarRow } from "@/components/reviews/star-row";
 import { useMenuNames } from "@/hooks/use-menu-names";
 import { AddToCalendar } from "@/components/calendar/add-to-calendar";
-import { calendarUrl } from "@/lib/calendar-link";
 
 /** Appointment detail (S-11): status, when and where, what and with whom, the terms, and what can be done now. */
 export default function AppointmentScreen() {
@@ -409,13 +409,15 @@ export default function AppointmentScreen() {
         {a.status === "CONFIRMED" || a.status === "REQUESTED" ? (
           <AddToCalendar
             calendarPath={a.calendarPath}
-            google={calendarUrl({
+            event={{
               title: `${business}: ${a.booking.items.map((i) => i.serviceName).join(", ")}`,
               start: a.start,
               end: a.end,
               location: [business, a.place?.landmark].filter(Boolean).join(", "),
               details: t("appointment.reference", { reference: a.reference }),
-            })}
+              url: webUrl(`/${language}/account/bookings/${a.id}`),
+              timeZone: a.timezone,
+            }}
           >
             {(open) => (
               <Button

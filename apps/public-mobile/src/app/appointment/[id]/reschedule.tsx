@@ -12,6 +12,7 @@ import {
   SkeletonRows,
   Text,
   useApp,
+  webUrl,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { addDays, localDateOf, price, termsSentences, todayIn } from "@beavent/venue";
@@ -23,7 +24,6 @@ import { ACTION_BAR_SPACE, ActionBar } from "@/components/booking/action-bar";
 import { TakenSheet } from "@/components/booking/taken-sheet";
 import { DayStrip, TimeGrid } from "@/components/time-picker";
 import { AddToCalendar } from "@/components/calendar/add-to-calendar";
-import { calendarUrl } from "@/lib/calendar-link";
 
 type Appointment = Schemas["AppointmentDetail"];
 type Load = Appointment | "error" | "offline" | "gone" | null;
@@ -257,13 +257,15 @@ function Picker({ appointment }: { appointment: Appointment }) {
         </Text>
         <AddToCalendar
           calendarPath={moved.calendarPath}
-          google={calendarUrl({
+          event={{
             title: `${business}: ${names}`,
             start: moved.start,
             end: moved.end,
             location: [business, moved.place?.landmark].filter(Boolean).join(", "),
             details: t("booking.done.reference", { reference: moved.reference }),
-          })}
+            url: webUrl(`/${language}/account/bookings/${moved.id}`),
+            timeZone: zone,
+          }}
         >
           {(open) => (
             <Button

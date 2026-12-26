@@ -1,43 +1,13 @@
-// What the pass offers besides the code: a calendar entry, directions and the link of an online event. Pure functions that
-// build the addresses the phone opens (no React, no `Linking`), so they run in unit tests. No dependency is needed: the
-// calendar is the web template of Google Calendar (which also opens its app), the maps are the platform's own address
-// formats, and the join link is checked here before the app opens it.
+// What the pass offers besides the code: the end and place of a calendar entry, directions and the link of an online event.
+// Pure functions that build the addresses the phone opens (no React, no `Linking`), so they run in unit tests. The maps are
+// the platform's own address formats, and the join link is checked here before the app opens it. (The calendar entry itself
+// is in lib/calendar-event.ts.)
 import type { Place, Ticket } from "./model.ts";
-
-/** `20261205T100000Z`: the compact UTC form calendar addresses use. */
-export function compactUtc(instant: string | number): string {
-  return new Date(instant)
-    .toISOString()
-    .replace(/[-:]/g, "")
-    .replace(/\.\d{3}/, "");
-}
 
 /** The place as one line for a calendar entry or a map search: the name, the landmark first, then address and city. */
 export function placeLine(place: Place | null | undefined): string {
   if (!place) return "";
   return [place.name, place.landmark, place.addressLine, place.city].filter(Boolean).join(", ");
-}
-
-export interface CalendarEntry {
-  title: string;
-  startsAt: string;
-  endsAt: string;
-  place?: Place | null;
-  /** A line or two for the entry (the kind of ticket and its code; never the QR text). */
-  details?: string;
-}
-
-/** A Google Calendar "new event" address, filled in. Times are UTC, so the entry lands right in any calendar zone. */
-export function calendarUrl(entry: CalendarEntry): string {
-  const query = new URLSearchParams({
-    action: "TEMPLATE",
-    text: entry.title,
-    dates: `${compactUtc(entry.startsAt)}/${compactUtc(entry.endsAt)}`,
-  });
-  const where = placeLine(entry.place);
-  if (where) query.set("location", where);
-  if (entry.details) query.set("details", entry.details);
-  return `https://calendar.google.com/calendar/render?${query.toString()}`;
 }
 
 /** Where the date ends for a calendar entry: the ticket's end, or (a saved copy without it) three hours after the start. */
