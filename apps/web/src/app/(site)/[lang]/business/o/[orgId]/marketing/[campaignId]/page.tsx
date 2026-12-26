@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { formatDualDate, defaultDisplayPreferences, formatDualTime } from "@beavent/calendar";
-import { calendarLanguage } from "@beavent/venue";
+import { calendarLanguage, dualInline } from "@beavent/venue";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, unwrap } from "@/lib/business/session";
 import { Section, formatPrice } from "@/components/business/ui";
@@ -37,7 +37,7 @@ export default async function CampaignPage({
   const prefs = defaultDisplayPreferences(calendarLanguage(language));
   const when = (instant?: string) =>
     instant
-      ? `${formatDualDate(instant, prefs, { year: false }).primary}, ${formatDualTime(instant, prefs).primary}`
+      ? `${dualInline(formatDualDate(instant, prefs, { year: false }))}, ${dualInline(formatDualTime(instant, prefs))}`
       : "";
   const money = (minor: number) => formatPrice(minor, c.stats.costCurrency, language);
   const channelName = (channel: string) =>

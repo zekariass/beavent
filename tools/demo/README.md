@@ -28,6 +28,14 @@ The photos are **demo only**: not for production, marketing or app-store materia
 domain, CC BY, CC BY-SA; the CC BY-SA ones are shared under the same licence) are in
 [`photos/CREDITS.md`](photos/CREDITS.md). Do not add a photo to the folder without adding its credit.
 
+## Waitlist
+
+`waitlist.mjs` (called after the customer signs in) puts two people on Habesha Braids' waitlist for box braids: Selam
+(`+251911000201`) with Hana on the next two Sunday mornings, and Meron (`+251911000221`) with anyone on the next Sunday
+afternoon and evening. Hana does not work on Sundays, so the waitlist's own sweep never finds them a time: they stay
+waiting, and the front desk can offer them a time by hand (console Calendar → Waitlist, business app More → Waitlist).
+To add them to a stack that is already seeded: `API_URL=... API_LOG=... PGDATABASE=... node tools/demo/waitlist.mjs`.
+
 ## Event reviews
 
 `event-reviews.mjs` (called at the end of the seed) adds a past event, "Old City Photo Walk", for Habesha Braids with five

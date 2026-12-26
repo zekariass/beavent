@@ -9,6 +9,7 @@ import {
   SkeletonRows,
   Text,
   useApp,
+  useToast,
 } from "@beavent/native";
 import { space } from "@beavent/ui";
 import { pick, waitlistWhen } from "@beavent/venue";
@@ -16,10 +17,13 @@ import { Stack, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
+import { useAccess } from "@/access/provider";
 import { PlaceChips } from "@/components/place-chips";
 import { ProblemState } from "@/components/problem-state";
+import { WaitlistOfferSheet } from "@/components/waitlist-offer-sheet";
 import { useWorkspace } from "@/hooks/use-workspace";
 import { whenOf } from "@/lib/when";
+import { canOfferFromWaitlist } from "@/logic/access";
 
 type Entry = Schemas["WaitlistEntry"];
 type State =
@@ -31,13 +35,20 @@ type State =
 
 /**
  * The waitlist of a place (S-15, the business's side): who is waiting for a time, oldest first, and who has a time held
- * for them. Read-only, like the console: the system offers a time to the first matching person when one opens up, so the
- * team has nothing to offer or remove by hand. Needs `calendar.view_all`.
+ * for them. The system offers a time to the first matching person when one opens up; the team (booking at the desk) can
+ * also offer a waiting person a time by hand, from a sheet of free times. Needs `calendar.view_all`.
  */
 export default function WaitlistScreen() {
   const { api, t, language, display, signedIn } = useApp();
+  const toast = useToast();
+  const { value: access } = useAccess();
   const [attempt, setAttempt] = useState(0);
   const workspace = useWorkspace(attempt);
+  const [offering, setOffering] = useState<Entry | null>(null);
+  const canOffer =
+    workspace.state === "ready" &&
+    access.state === "ready" &&
+    canOfferFromWaitlist(access.access, workspace.orgId);
   // The answer belongs to the place it was asked for: another place shows the skeleton, never the last place's list.
   const place = workspace.state === "ready" ? workspace.location.id : null;
   const [loaded, setLoaded] = useState<{ place: string; state: State } | null>(null);
@@ -134,9 +145,14 @@ export default function WaitlistScreen() {
                 [waitlistWhen(w.days, w.parts, language, t), w.staffName]
                   .filter(Boolean)
                   .join(" · "),
-                offered ? t("portal.waitlist.offered", { time: offered.line }) : null,
-                held ? t("business-app-gaps.waitlist.heldUntil", { time: held.line }) : null,
+                offered && held
+                  ? t("waitlist-by-hand.offeredUntil", {
+                      time: `${offered.line} (${offered.secondLine})`,
+                      until: `${held.time.primary} (${held.time.secondary})`,
+                    })
+                  : null,
               ].filter(Boolean);
+              const offerable = canOffer && w.status === "WAITING";
               return (
                 <Row
                   key={w.id}
@@ -145,12 +161,42 @@ export default function WaitlistScreen() {
                     .filter(Boolean)
                     .join(" · ")}
                   subtitle={lines.join("\n")}
+                  {...(offerable
+                    ? {
+                        trailing: t("waitlist-by-hand.offer"),
+                        trailingTone: "primary" as const,
+                        onPress: () => setOffering(w),
+                      }
+                    : {})}
                 />
               );
             })}
           </Rows>
         </View>
       )}
+      {workspace.state === "ready" ? (
+        <WaitlistOfferSheet
+          orgId={workspace.orgId}
+          entry={offering}
+          onClose={() => setOffering(null)}
+          onOffered={(entry) => {
+            setOffering(null);
+            if (state.kind === "ready")
+              setLoaded({
+                place: workspace.location.id,
+                state: {
+                  kind: "ready",
+                  entries: state.entries.map((e) => (e.id === entry.id ? entry : e)),
+                },
+              });
+            const held = entry.offer
+              ? whenOf(entry.offer.expiresAt, display, entry.timezone).time
+              : null;
+            const until = held ? `${held.primary} (${held.secondary})` : "";
+            toast.show(t("waitlist-by-hand.done", { until }));
+          }}
+        />
+      ) : null}
     </Screen>
   );
 }

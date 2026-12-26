@@ -1,6 +1,6 @@
 # Consumer app (tickets, booking, account, explore)
 
-2589 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
+2606 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
 
 | key | area | english | amharic | new | flags |
 | --- | --- | --- | --- | --- | --- |
@@ -1241,7 +1241,6 @@
 | business-app-gaps.inbox.empty.body | shared | New bookings, quote requests, reviews and payouts for your business appear here. | የንግድዎ አዲስ ቀጠሮዎች፣ የዋጋ ጥያቄዎች፣ ግምገማዎችና ክፍያዎች እዚህ ይታያሉ። | new 2026-12-24 |  |
 | business-app-gaps.inbox.web | shared | Opens in your browser | በአሳሽዎ ይከፈታል | new 2026-12-24 |  |
 | business-app-gaps.waitlist.hint | shared | Who is waiting for a time | ጊዜ የሚጠብቁ ሰዎች | new 2026-12-24 |  |
-| business-app-gaps.waitlist.heldUntil | shared | Held until `{time}` | እስከ `{time}` ድረስ ተይዟል | new 2026-12-24 |  |
 | business-app-gaps.waitlist.forbidden | shared | Your role doesn't show the waitlist. | የእርስዎ ሚና ተጠባባቂ ዝርዝሩን አያሳይም። | new 2026-12-24 |  |
 | business-app-gaps.clients.hint | shared | Search, add and open a client | ደንበኛ ይፈልጉ፣ ይጨምሩ ወይም ይክፈቱ | new 2026-12-24 |  |
 | business-app-gaps.clients.lastVisit | shared | Last visit `{date}` | የመጨረሻ ጉብኝት `{date}` | new 2026-12-24 |  |
@@ -1743,8 +1742,6 @@
 | evrev.untitled | shared | An event | ዝግጅት | new 2026-12-25 |  |
 | evrev.filter.event | shared | Event | ዝግጅት | new 2026-12-25 |  |
 | evrev.filter.allEvents | shared | All events | ሁሉም ዝግጅቶች | new 2026-12-25 |  |
-| evrev.filter.only | shared | Reviews of `{event}` | የ«`{event}`» ግምገማዎች | new 2026-12-25 |  |
-| evrev.filter.clear | shared | Show all events | ሁሉንም ዝግጅቶች አሳይ | new 2026-12-25 |  |
 | evrev.link | shared | Reviews of this event | የዚህ ዝግጅት ግምገማዎች | new 2026-12-25 |  |
 | event-waitlist.soldOut.body | shared | All tickets for this date are sold out. Join the waitlist: if tickets come back, we hold them for you and tell you. | የዚህ ቀን ትኬቶች በሙሉ ተሽጠዋል። በተጠባባቂ ዝርዝር ይመዝገቡ፤ ትኬት ከተመለሰ ይያዝልዎታል፣ እንነግርዎታለን። | new 2026-12-25 |  |
 | event-waitlist.join | shared | Join the waitlist | በተጠባባቂ ዝርዝር ይመዝገቡ | new 2026-12-25 |  |
@@ -2569,6 +2566,26 @@
 | vendorsWeb.booking.copyLink | shared | Copy the link | ሊንኩን ቅዳ | new 2026-12-24 |  |
 | vendorsWeb.booking.copied | shared | Link copied | ሊንኩ ተቀድቷል | new 2026-12-24 |  |
 | vendorsWeb.booking.paying | shared | Open the payment page to pay the deposit. | ቅድሚያ ክፍያውን ለመክፈል የክፍያ ገጹን ይክፈቱ። | new 2026-12-24 |  |
+| waitlist-by-hand.offer | booking | Offer a time | ሰዓት ይስጡ | new 2026-12-25 |  |
+| waitlist-by-hand.title | booking | Offer a time | ሰዓት ይስጡ | new 2026-12-25 |  |
+| waitlist-by-hand.intro | booking | Choose a free time. It is held for them and they get the offer by text message, like the waitlist's own offers. Times outside what they asked for are shown too. | ነጻ ሰዓት ይምረጡ። ሰዓቱ ይያዝላቸዋል፣ እንደ ተጠባባቂ ዝርዝሩ ሌሎች ጥሪዎች በጽሑፍ መልዕክት ይነገራቸዋል። ከጠየቁት ውጭ ያሉ ሰዓቶችም ይታያሉ። | new 2026-12-25 |  |
+| waitlist-by-hand.for | booking | For `{name}` · `{service}` | ለ`{name}` · `{service}` | new 2026-12-25 |  |
+| waitlist-by-hand.asked | booking | Asked for: `{when}` | የጠየቁት፦ `{when}` | new 2026-12-25 |  |
+| waitlist-by-hand.slotWith | booking | `{time}` with `{name}` | `{time}` ከ`{name}` ጋር | new 2026-12-25 |  |
+| waitlist-by-hand.chosen | booking | `{day}` · `{time}` with `{name}` | `{day}` · `{time}` ከ`{name}` ጋር | new 2026-12-25 |  |
+| waitlist-by-hand.chooseFirst | booking | Choose a time first. | መጀመሪያ ሰዓት ይምረጡ። | new 2026-12-25 |  |
+| waitlist-by-hand.confirm | booking | Offer this time | ይህን ሰዓት ይስጡ | new 2026-12-25 |  |
+| waitlist-by-hand.cancel | booking | Cancel | ተው | new 2026-12-25 |  |
+| waitlist-by-hand.close | booking | Close | ዝጋ | new 2026-12-25 |  |
+| waitlist-by-hand.emptyDay | booking | No free times on this day. | በዚህ ቀን ነጻ ሰዓት የለም። | new 2026-12-25 |  |
+| waitlist-by-hand.emptyWeek | booking | No free times in these seven days. | በእነዚህ ሰባት ቀናት ነጻ ሰዓት የለም። | new 2026-12-25 |  |
+| waitlist-by-hand.later | booking | Next seven days | የሚቀጥሉት ሰባት ቀናት | new 2026-12-25 |  |
+| waitlist-by-hand.earlier | booking | Previous seven days | ያለፉት ሰባት ቀናት | new 2026-12-25 |  |
+| waitlist-by-hand.loadError | booking | We couldn't load the free times. | ነጻ ሰዓቶቹን መጫን አልቻልንም። | new 2026-12-25 |  |
+| waitlist-by-hand.offeredUntil | booking | Offered `{time}` · held until `{until}` | ተሰጥቷል፦ `{time}` · እስከ `{until}` ድረስ ተይዟል | new 2026-12-25 |  |
+| waitlist-by-hand.done | booking | Offered. They have until `{until}` to answer. | ተሰጥቷል። እስከ `{until}` ድረስ መልስ መስጠት ይችላሉ። | new 2026-12-25 |  |
+| waitlist-by-hand.problem.offerOpen | booking | This person already has an offer. Wait for their answer or for it to run out. | ይህ ሰው አስቀድሞ የተሰጠው ሰዓት አለ። መልሳቸውን ወይም ጊዜው እስኪያልፍ ይጠብቁ። | new 2026-12-25 |  |
+| waitlist-by-hand.problem.notWaiting | booking | This person is no longer waiting: they booked, left the waitlist or their days have passed. | ይህ ሰው ከእንግዲህ አይጠብቅም፤ ቀጠሮ ይዘዋል፣ ከዝርዝሩ ወጥተዋል ወይም የጠየቁት ቀናት አልፈዋል። | new 2026-12-25 |  |
 | site.error.title | shared | This page did not load | ገጹ አልተከፈተም | new 2026-12-24 |  |
 | site.error.body | shared | Check your connection and try again. Nothing was lost. | ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ። ምንም አልጠፋም። | new 2026-12-24 |  |
 | site.error.home | shared | Back to the home page | ወደ መነሻ ገጽ ተመለስ | new 2026-12-24 |  |

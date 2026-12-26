@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { formatDualDate, defaultDisplayPreferences } from "@beavent/calendar";
 import { formatDisplay, money } from "@beavent/money";
-import { calendarLanguage, todayIn } from "@beavent/venue";
+import { calendarLanguage, dualInline, todayIn } from "@beavent/venue";
 import { PageHeader, textButtonClass } from "@/components/business/ui";
 import { areaOptions } from "@/lib/business/areas";
 import { portalApi, unwrap } from "@/lib/business/session";
@@ -34,7 +34,7 @@ export default async function LocationPage({
       .then(unwrap),
   ]);
   const display = defaultDisplayPreferences(calendarLanguage(language), ZONE);
-  const day = (instant: string) => formatDualDate(instant, display, { year: true }).primary;
+  const day = (instant: string) => dualInline(formatDualDate(instant, display, { year: true }));
   const rows = closures.items
     .toSorted((a, b) => a.startsAt.localeCompare(b.startsAt))
     .map((c) => {

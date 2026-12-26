@@ -5,6 +5,7 @@ import { defaultDisplayPreferences, formatDualDate, formatDualTime } from "@beav
 import { createTranslator, formatDuration, type Language } from "@beavent/i18n";
 import {
   calendarLanguage,
+  dualInline,
   pick,
   price,
   priceText,
@@ -629,7 +630,7 @@ export function BookingFlow({
                         {itemName(i.variantId, i.serviceName, i.variantName)}
                       </span>
                       <span className="bv-type-caption text-fg-muted">
-                        {timeText(i.start).primary} ·{" "}
+                        {dualInline(timeText(i.start))} ·{" "}
                         {t("booking.review.with", { name: i.staffName })}
                       </span>
                     </span>

@@ -39,9 +39,10 @@ export default function ScanScreen() {
   const { width } = useWindowDimensions();
   const guide = Math.min(width - layout.gutter * 4, 280);
   // Under the title: the gate this phone works and when the date starts, in the zone of the date's place (BZ3).
-  const startsAt = door.occurrence
-    ? whenOf(door.occurrence.startsAt, display, door.occurrence.timezone).time.primary
+  const startTime = door.occurrence
+    ? whenOf(door.occurrence.startsAt, display, door.occurrence.timezone).time
     : null;
+  const startsAt = startTime ? `${startTime.primary} (${startTime.secondary})` : null;
   const where = [door.device?.gateName, startsAt].filter(Boolean).join(" · ");
 
   const onCode = useCallback(

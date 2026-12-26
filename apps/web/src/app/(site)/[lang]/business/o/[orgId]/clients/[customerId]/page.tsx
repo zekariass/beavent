@@ -1,6 +1,6 @@
 import type { Schemas } from "@beavent/api-client";
 import { localized, type Language, type MessageKey } from "@beavent/i18n";
-import { localDateOf } from "@beavent/venue";
+import { dualInline, localDateOf } from "@beavent/venue";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Section, listClass, secondaryButtonLargeClass } from "@/components/business/ui";
@@ -73,7 +73,9 @@ export default async function ClientPage({
         <h1 className="bv-type-display text-balance">{client.name}</h1>
         <p className="bv-type-caption text-fg-muted">
           {[
-            t("portal.clients.since", { date: dayOf(client.firstSeenAt, zone, language).primary }),
+            t("portal.clients.since", {
+              date: dualInline(dayOf(client.firstSeenAt, zone, language)),
+            }),
             client.hasAccount ? t("portal.clients.account") : null,
           ]
             .filter(Boolean)
@@ -141,7 +143,7 @@ export default async function ClientPage({
                   <span className="bv-type-caption text-fg-muted">
                     {[
                       n.kind === "GENERAL" ? null : t(`portal.clients.note.${n.kind}`),
-                      dayOf(n.createdAt, zone, language).primary,
+                      dualInline(dayOf(n.createdAt, zone, language)),
                       n.pinned ? t("portal.clients.pinned") : null,
                     ]
                       .filter(Boolean)
@@ -183,7 +185,7 @@ export default async function ClientPage({
                 >
                   <span className="bv-type-body text-fg">{localized(f.title, language)}</span>
                   <span className="bv-type-caption shrink-0 text-fg-muted">
-                    {dayOf(f.submittedAt, zone, language).primary}
+                    {dualInline(dayOf(f.submittedAt, zone, language))}
                   </span>
                 </Link>
               </li>
@@ -208,13 +210,13 @@ export default async function ClientPage({
                       </span>
                       <span className="bv-type-caption text-fg-muted">
                         {[
-                          dayOf(p.performedAt, zone, language).primary,
+                          dualInline(dayOf(p.performedAt, zone, language)),
                           t(`portal.clients.patch.${p.result}`),
                           p.validUntil
                             ? expired
                               ? t("portal.clients.patch.expired")
                               : t("portal.clients.patch.validUntil", {
-                                  date: dayOf(p.validUntil, zone, language).primary,
+                                  date: dualInline(dayOf(p.validUntil, zone, language)),
                                 })
                             : null,
                         ]
@@ -319,7 +321,7 @@ function Visits({
         const body = (
           <>
             <div className="flex w-full shrink-0 flex-col sm:w-60">
-              <span className="bv-type-body text-fg">{when.day.primary}</span>
+              <span className="bv-type-body text-fg">{dualInline(when.day)}</span>
               <span className="bv-type-caption text-fg-muted tabular-nums">{when.time}</span>
               {when.ethiopian ? (
                 <span className="bv-type-caption text-fg-muted">{when.ethiopian}</span>

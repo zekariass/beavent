@@ -6528,6 +6528,93 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/orgs/{orgId}/waitlist/{entryId}/times:
+    get:
+      tags:
+        - Calendar
+      operationId: listWaitlistOfferTimes
+      summary: The times the front desk can offer a waiting entry (calendar.view_all)
+      description: 'Free times for the entry''s service with the person it asked for (or `staffId`, or anyone who does the service), under the front desk''s rules: no notice or booking horizon, people not bookable online included, on the service''s time grid. Times outside the entry''s wishes are listed too (the business decides); every time is inside opening hours and the person''s working time and clear of the calendar. Up to seven days from `from` (default today in the location''s zone).'
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: entryId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: staffId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: Free times, earliest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitlistDeskTimes'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /v1/orgs/{orgId}/waitlist/{entryId}/offer:
+    post:
+      tags:
+        - Calendar
+      operationId: offerWaitlistTime
+      summary: The front desk offers a waiting entry a time by hand (appointments.manage, or appointments.manage_own for the person's own time)
+      description: 'Works like the waitlist''s own offers: the time is held for the waitlist offer time (15 minutes by default), the person gets the same text message and push with the link, and answers with `POST /v1/me/waitlist/{entryId}/accept` or `…/decline`. The time may lie outside the entry''s wishes but must be free for the person: `SLOT_TAKEN` when it is booked, held or blocked, or outside opening hours or their working time (and when another booking or offer took it at the same moment). `CONFLICT` with reason `WAITLIST_OFFER_OPEN` while the entry has an open offer, and with `WAITLIST_NOT_WAITING` when the entry was booked, left or ran out; `VALIDATION_FAILED` for a time that has started. Audited (`waitlist.offered_by_hand`).'
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: entryId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WaitlistOfferInput'
+      responses:
+        '201':
+          description: Offered. The entry with its open offer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitlistEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
   /v1/public/venues/{businessSlug}/locations:
     get:
       tags:
@@ -14439,7 +14526,7 @@ paths:
         - Admin
       operationId: archiveSharedVenue
       summary: Take a shared venue off the picker (audited)
-      description: Events already held there keep it. Repeating it changes nothing.
+      description: Events already held there keep it. Repeating it changes nothing. A merged venue is refused (`IMMUTABLE`).
       parameters:
         - name: venueId
           in: path
@@ -14467,6 +14554,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /v1/admin/venues/{venueId}/restore:
     post:
       tags:
@@ -14500,6 +14589,83 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /v1/admin/venues/{venueId}/usage:
+    get:
+      tags:
+        - Admin
+      operationId: getSharedVenueUsage
+      summary: What is held at a shared venue (for the comparison before a merge)
+      description: Needs `admin.content.manage` in the venue's market. Events and dates held there (all, and still to come), tickets issued for them, and the next five dates.
+      parameters:
+        - name: venueId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenueUsage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/venues/{venueId}/merge:
+    post:
+      tags:
+        - Admin
+      operationId: mergeSharedVenue
+      summary: Merge a duplicate shared venue into the one that is kept (step-up, audited, cannot be undone)
+      description: |
+        Needs `admin.content.manage` in the venues' market and a fresh code (`STEP_UP_REQUIRED` otherwise). In one
+        transaction under row locks on both venues: every date held at the duplicate (`venueId`) moves to `intoVenueId`, with
+        its seat layouts and any business site there, so live event pages, the organizer's console and search show the kept
+        venue; tickets already issued keep the address they were sold with; venues merged into the duplicate earlier now
+        name the kept venue. The duplicate becomes `MERGED` (with `mergedIntoId`) and is never changed again. Audited as
+        `venue.merged` with both ids, what moved and the reason.
+
+        Refused: the same venue twice (`VALIDATION_FAILED`); a duplicate already merged into another venue (`IMMUTABLE`);
+        keeping a venue that was itself merged, or an archived venue on either side (`CONFLICT`); venues in different
+        countries (`CONSTRAINT_VIOLATION`). Sending the same merge again changes nothing and answers `replayed: true`.
+      parameters:
+        - name: venueId
+          in: path
+          required: true
+          description: The duplicate, merged away.
+          schema:
+            $ref: '#/components/schemas/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminVenueMergeRequest'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminVenueMergeResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
   /v1/admin/reconciliation/accounts:
     get:
       tags:
@@ -16261,11 +16427,13 @@ components:
           type: string
         reason:
           type: string
-          description: 'Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then. Sign-in codes: with `RATE_LIMITED`, which limit was reached: `TOO_MANY_REQUESTS_DESTINATION` (one number or address asked too often, or a code was asked again before the resend time), `TOO_MANY_REQUESTS_IP` (one client address), `DAILY_CEILING` (a per-day limit of the number, the address or all codes together) or `FOREIGN_PREFIX_CEILING` (the per-day limit of one foreign country prefix); with `FORBIDDEN`, `STEP_UP_HOLD` (the 24-hour hold after a phone or email change; see `holdUntil`); with `UNAUTHENTICATED`, `WRONG_CODE_LIMIT` (the code has no tries left: ask for a new one); with `CONFLICT`, `OPEN_OBLIGATIONS` (an account cannot be deleted while something is still open: see `blockers`) and `BOOKING_CANCELLED` (a vendor booking was cancelled, so its rest is not due: no link to pay it and nothing to record). The set is open: show the generic sentence for a value you do not know.'
+          description: 'Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then. Sign-in codes: with `RATE_LIMITED`, which limit was reached: `TOO_MANY_REQUESTS_DESTINATION` (one number or address asked too often, or a code was asked again before the resend time), `TOO_MANY_REQUESTS_IP` (one client address), `DAILY_CEILING` (a per-day limit of the number, the address or all codes together) or `FOREIGN_PREFIX_CEILING` (the per-day limit of one foreign country prefix); with `FORBIDDEN`, `STEP_UP_HOLD` (the 24-hour hold after a phone or email change; see `holdUntil`); with `UNAUTHENTICATED`, `WRONG_CODE_LIMIT` (the code has no tries left: ask for a new one); with `CONFLICT`, `OPEN_OBLIGATIONS` (an account cannot be deleted while something is still open: see `blockers`) and `BOOKING_CANCELLED` (a vendor booking was cancelled, so its rest is not due: no link to pay it and nothing to record), `WAITLIST_OFFER_OPEN` (the waitlist entry has an open offer: wait for the answer or for it to run out) and `WAITLIST_NOT_WAITING` (the entry was booked, left or ran out). The set is open: show the generic sentence for a value you do not know.'
           x-extensible-enum:
             - OPEN_OBLIGATIONS
             - PRE_EVENT_SALES_CAP
             - BOOKING_CANCELLED
+            - WAITLIST_OFFER_OPEN
+            - WAITLIST_NOT_WAITING
             - TOO_MANY_REQUESTS_DESTINATION
             - TOO_MANY_REQUESTS_IP
             - DAILY_CEILING
@@ -23427,6 +23595,55 @@ components:
               - MORNING
               - AFTERNOON
               - EVENING
+    WaitlistDeskTime:
+      type: object
+      required:
+        - start
+        - end
+        - staffId
+      properties:
+        start:
+          $ref: '#/components/schemas/Instant'
+        end:
+          $ref: '#/components/schemas/Instant'
+          description: When the customer is done.
+        staffId:
+          $ref: '#/components/schemas/Uuid'
+        staffName:
+          type:
+            - string
+            - 'null'
+    WaitlistDeskTimes:
+      type: object
+      required:
+        - timezone
+        - from
+        - to
+        - items
+      properties:
+        timezone:
+          type: string
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WaitlistDeskTime'
+    WaitlistOfferInput:
+      type: object
+      required:
+        - start
+        - staffId
+      properties:
+        start:
+          $ref: '#/components/schemas/Instant'
+        staffId:
+          $ref: '#/components/schemas/Uuid'
+          description: Who would do it (a time from the list carries one).
     VenueImage:
       type: object
       required:
@@ -32152,7 +32369,7 @@ components:
           type: string
         status:
           type: string
-          description: '`ACTIVE` or `ARCHIVED` (off the picker; events already held there keep it).'
+          description: '`ACTIVE`, `ARCHIVED` (off the picker; events already held there keep it) or `MERGED` (merged into `mergedIntoId`; read only).'
           examples:
             - ACTIVE
         liveEvents:
@@ -32160,6 +32377,9 @@ components:
           description: Published, scheduled, paused or postponed events with a date still to come held at this venue.
         updatedAt:
           $ref: '#/components/schemas/Instant'
+        mergedIntoId:
+          description: The venue this one was merged into (`MERGED` only); links to this venue go there.
+          $ref: '#/components/schemas/Uuid'
     AdminVenuePage:
       type: object
       required:
@@ -32211,6 +32431,104 @@ components:
         confirmLiveEvents:
           type: boolean
           description: Needed to change the name, place or coordinates while `liveEvents` is above zero.
+    AdminVenueDate:
+      type: object
+      required:
+        - eventId
+        - eventStatus
+        - startsAt
+        - endsAt
+        - timezone
+      properties:
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        title:
+          type: string
+          description: In the event's own language.
+        eventStatus:
+          type: string
+        startsAt:
+          $ref: '#/components/schemas/Instant'
+        endsAt:
+          $ref: '#/components/schemas/Instant'
+        timezone:
+          type: string
+    AdminVenueUsage:
+      type: object
+      required:
+        - events
+        - dates
+        - upcomingDates
+        - ticketsIssued
+        - upcoming
+      properties:
+        events:
+          type: integer
+        dates:
+          type: integer
+        upcomingDates:
+          type: integer
+          description: Dates not cancelled that have not ended.
+        ticketsIssued:
+          type: integer
+          description: Tickets issued for dates here (a ticket sold before a merge counts at the venue it was sold with).
+        upcoming:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/AdminVenueDate'
+    AdminVenueMergeRequest:
+      type: object
+      required:
+        - intoVenueId
+        - reason
+      properties:
+        intoVenueId:
+          description: The venue that is kept.
+          $ref: '#/components/schemas/Uuid'
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+    AdminVenueMergeMoved:
+      type: object
+      required:
+        - events
+        - dates
+        - seatMaps
+        - locations
+        - ticketsKeepingAddress
+      properties:
+        events:
+          type: integer
+          description: Events whose dates moved to the kept venue.
+        dates:
+          type: integer
+        seatMaps:
+          type: integer
+        locations:
+          type: integer
+          description: Business sites that were at the duplicate.
+        ticketsKeepingAddress:
+          type: integer
+          description: Tickets already issued, which keep the duplicate's address.
+    AdminVenueMergeResult:
+      type: object
+      required:
+        - merged
+        - kept
+        - moved
+        - replayed
+      properties:
+        merged:
+          $ref: '#/components/schemas/AdminVenue'
+        kept:
+          $ref: '#/components/schemas/AdminVenue'
+        moved:
+          $ref: '#/components/schemas/AdminVenueMergeMoved'
+        replayed:
+          type: boolean
+          description: The duplicate had already been merged into this venue; nothing changed.
     ReconciliationAccount:
       type: object
       required:

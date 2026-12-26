@@ -237,10 +237,28 @@ class Bookings {
             Instant start,
             Instant now,
             java.time.Duration holdTime) {
+        return hold(orgId, locationId, items, serviceAreaId, start, now, holdTime, false);
+    }
+
+    /**
+     * Holds the exact time for {@code holdTime}. {@code staffSide} checks the time with the front desk's rules (any
+     * five-minute start, no notice or horizon; working time, opening hours and the calendar still apply): the business
+     * offering a time by hand from the waitlist. The hold and its reservations are the same either way, so the
+     * exclusion constraints decide a race with any other booking of that time.
+     */
+    Held hold(
+            UUID orgId,
+            UUID locationId,
+            List<Availability.Item> items,
+            UUID serviceAreaId,
+            Instant start,
+            Instant now,
+            java.time.Duration holdTime,
+            boolean staffSide) {
         return transactions.execute(status -> {
             releaseExpired(now);
             Availabilities.Chosen chosen = availabilities
-                    .at(locationId, items, serviceAreaId, start, now)
+                    .at(locationId, items, serviceAreaId, start, now, staffSide)
                     .orElseThrow(() -> new ApiException(ProblemCode.SLOT_TAKEN));
             Plan plan = plan(orgId, locationId, chosen, now);
 

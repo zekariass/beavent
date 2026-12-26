@@ -55,7 +55,8 @@ class TicketCredentialService implements TicketCredentials {
               JOIN events.occurrences occ ON occ.id = t.occurrence_id
               JOIN events.events e ON e.id = t.event_id
               JOIN tenant.organizations org ON org.id = t.org_id
-              LEFT JOIN tenant.places pl ON pl.id = occ.place_id
+              -- a ticket sold before a venue merge keeps the place it was sold with
+              LEFT JOIN tenant.places pl ON pl.id = COALESCE(t.sold_at_place_id, occ.place_id)
               LEFT JOIN ref.administrative_areas aa ON aa.id = pl.admin_area_id
             """;
 

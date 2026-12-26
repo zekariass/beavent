@@ -8,7 +8,5 @@ export const eventReviewsConsoleEn = {
   "evrev.untitled": "An event",
   "evrev.filter.event": "Event",
   "evrev.filter.allEvents": "All events",
-  "evrev.filter.only": "Reviews of {event}",
-  "evrev.filter.clear": "Show all events",
   "evrev.link": "Reviews of this event",
 } as const;

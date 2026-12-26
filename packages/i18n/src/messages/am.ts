@@ -20,6 +20,8 @@ import { privacyAm } from "./privacy.am.ts";
 import { webPublicAm } from "./web-public.am.ts";
 import { consumerAppAm } from "./consumer-app.am.ts";
 import { eventWaitlistAm } from "./event-waitlist.am.ts";
+import { venueMergeAm } from "./venue-merge.am.ts";
+import { waitlistByHandAm } from "./waitlist-by-hand.am.ts";
 
 // Amharic (complete for the shells). Copy to be reviewed by a native-speaking editor before launch.
 export const am: Catalogue = {
@@ -347,7 +349,6 @@ export const am: Catalogue = {
   "portal.waitlist.intro":
     "እዚህ ሰዓት የሚጠብቁ ሰዎች፣ ቀድመው የተመዘገቡት መጀመሪያ። የሚስማማ ሰዓት ሲለቀቅ የመጀመሪያው ሰው ለ15 ደቂቃ ያገኘዋል።",
   "portal.waitlist.empty": "የሚጠብቅ የለም።",
-  "portal.waitlist.offered": "ተሰጥቷል፦ {time}",
   "portal.clients.tooLarge": "ፋይሉ ከ2 ሜጋባይት ይበልጣል።",
   "portal.clients.problem.NAME": "ስም የለም፣ ወይም ስሙ ከ120 ፊደላት ይረዝማል",
   "portal.clients.problem.PHONE": "ትክክለኛ ስልክ ቁጥር አይደለም",
@@ -3767,4 +3768,6 @@ export const am: Catalogue = {
   ...webPublicAm,
   ...consumerAppAm,
   ...eventWaitlistAm,
+  ...venueMergeAm,
+  ...waitlistByHandAm,
 };

@@ -1,7 +1,7 @@
 import type { Schemas } from "@beavent/api-client";
 import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
 import type { MessageKey } from "@beavent/i18n";
-import { calendarLanguage } from "@beavent/venue";
+import { calendarLanguage, dualInline } from "@beavent/venue";
 import {
   Notice,
   PageHeader,
@@ -40,7 +40,7 @@ export default async function VerificationPage({
   ]);
   const entity = entities.items.find((e) => e.isDefault) ?? entities.items[0] ?? null;
   const prefs = defaultDisplayPreferences(calendarLanguage(language), "Africa/Addis_Ababa");
-  const date = (iso: string) => formatDualDate(new Date(iso), prefs, { year: true }).primary;
+  const date = (iso: string) => dualInline(formatDualDate(new Date(iso), prefs, { year: true }));
   const kyb = cases.items.filter((c) => c.subject === "ORGANIZATION_KYB");
   const owner = cases.items.filter((c) => c.subject === "OWNER_KYC");
   const kybOpen = kyb.some((c) => OPEN.includes(c.status));

@@ -1,5 +1,5 @@
 import { defaultDisplayPreferences, formatDualDate } from "@beavent/calendar";
-import { calendarLanguage } from "@beavent/venue";
+import { calendarLanguage, dualInline } from "@beavent/venue";
 import Link from "next/link";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { portalApi, publicApi, unwrap } from "@/lib/business/session";
@@ -81,7 +81,7 @@ export default async function GetPaidPage({
         ? "danger"
         : "neutral";
   const prefs = defaultDisplayPreferences(calendarLanguage(language), "Africa/Addis_Ababa");
-  const date = (iso: string) => formatDualDate(new Date(iso), prefs, { year: true }).primary;
+  const date = (iso: string) => dualInline(formatDualDate(new Date(iso), prefs, { year: true }));
 
   return (
     <>

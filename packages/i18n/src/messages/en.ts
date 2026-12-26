@@ -21,6 +21,8 @@ import { privacyEn } from "./privacy.en.ts";
 import { webPublicEn } from "./web-public.en.ts";
 import { consumerAppEn } from "./consumer-app.en.ts";
 import { eventWaitlistEn } from "./event-waitlist.en.ts";
+import { venueMergeEn } from "./venue-merge.en.ts";
+import { waitlistByHandEn } from "./waitlist-by-hand.en.ts";
 
 export const en = {
   "app.name": "Beavent",
@@ -353,7 +355,6 @@ export const en = {
   "portal.waitlist.intro":
     "People waiting for a time here, oldest first. When a matching time opens up, the first person gets it for 15 minutes.",
   "portal.waitlist.empty": "Nobody is waiting.",
-  "portal.waitlist.offered": "Offered {time}",
   "portal.clients.tooLarge": "The file is larger than 2 MB.",
   "portal.clients.problem.NAME": "No name, or a name longer than 120 characters",
   "portal.clients.problem.PHONE": "Not a phone number",
@@ -3952,6 +3953,8 @@ export const en = {
   ...webPublicEn,
   ...consumerAppEn,
   ...eventWaitlistEn,
+  ...venueMergeEn,
+  ...waitlistByHandEn,
 } as const;
 
 export type MessageKey = keyof typeof en;
