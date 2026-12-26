@@ -5,9 +5,9 @@ import { useActionState, useState, useTransition } from "react";
 import {
   Field,
   FormMessage,
-  buttonClass,
   inputClass,
   secondaryButtonClass,
+  secondaryButtonLargeClass,
 } from "@/components/business/ui";
 import { recordPatchTest, removePatchTest, type FormState } from "../actions";
 
@@ -57,7 +57,7 @@ export function PatchTestForm({
         <input name="notes" maxLength={1000} className={inputClass} />
       </Field>
       <div className="flex items-center gap-4">
-        <button disabled={pending} className={buttonClass}>
+        <button disabled={pending} className={secondaryButtonLargeClass}>
           {t("portal.clients.recordPatchTest")}
         </button>
         <FormMessage error={state.error} />

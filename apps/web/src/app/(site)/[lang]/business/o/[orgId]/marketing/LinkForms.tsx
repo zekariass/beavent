@@ -3,11 +3,11 @@
 import { useActionState, useTransition } from "react";
 import type { Language } from "@beavent/i18n";
 import {
-  buttonClass,
   Field,
   FormMessage,
   inputClass,
   secondaryButtonClass,
+  secondaryButtonLargeClass,
 } from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
 import type { Place } from "./CampaignForm";
@@ -45,7 +45,7 @@ export function NewLink({
           ))}
         </select>
       </Field>
-      <button disabled={pending} className={buttonClass}>
+      <button disabled={pending} className={secondaryButtonLargeClass}>
         {t("portal.marketing.links.create")}
       </button>
       <div className="basis-full">

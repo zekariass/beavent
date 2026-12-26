@@ -1,7 +1,13 @@
 "use client";
 
 import { useActionState } from "react";
-import { Field, FormMessage, buttonClass, inputClass } from "@/components/business/ui";
+import {
+  Field,
+  FormMessage,
+  buttonClass,
+  inputClass,
+  secondaryButtonLargeClass,
+} from "@/components/business/ui";
 import { closeDrawer, moveCash, openDrawer, type FormState } from "./actions";
 
 export function OpenForm({
@@ -75,7 +81,7 @@ export function MoveForm({
         </Field>
       </div>
       <div className="flex items-center gap-4">
-        <button type="submit" className={buttonClass} disabled={pending}>
+        <button type="submit" className={secondaryButtonLargeClass} disabled={pending}>
           {labels.save}
         </button>
         <FormMessage error={state.error} />

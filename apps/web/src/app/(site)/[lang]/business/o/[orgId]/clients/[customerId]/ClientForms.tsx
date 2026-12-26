@@ -9,6 +9,7 @@ import {
   buttonClass,
   inputClass,
   secondaryButtonClass,
+  secondaryButtonLargeClass,
 } from "@/components/business/ui";
 import {
   addNote,
@@ -123,7 +124,7 @@ export function TagsForm({
         </span>
       </div>
       <div className="flex items-center gap-4">
-        <button disabled={pending} className={buttonClass}>
+        <button disabled={pending} className={secondaryButtonLargeClass}>
           {t("portal.calendar.save")}
         </button>
         <FormMessage
@@ -217,7 +218,7 @@ export function DetailsForm({
         </Field>
       ) : null}
       <div className="flex items-center gap-4">
-        <button disabled={pending} className={buttonClass}>
+        <button disabled={pending} className={secondaryButtonLargeClass}>
           {t("portal.calendar.save")}
         </button>
         <FormMessage

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { FormMessage, buttonClass, inputBaseClass } from "@/components/business/ui";
+import { FormMessage, inputBaseClass, secondaryButtonLargeClass } from "@/components/business/ui";
 import { saveStaffPrices, type FormState } from "../actions";
 
 export function StaffPrices({
@@ -62,7 +62,7 @@ export function StaffPrices({
         </table>
       </div>
       <FormMessage error={state.error} done={state.done} />
-      <button disabled={pending || staff.length === 0} className={`${buttonClass} self-start`}>
+      <button disabled={pending || staff.length === 0} className={`${secondaryButtonLargeClass} self-start`}>
         {labels.save}
       </button>
     </form>

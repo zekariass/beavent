@@ -6,10 +6,10 @@ import {
   Field,
   FormMessage,
   Section,
-  buttonClass,
   dangerTextButtonClass,
   inputClass,
   listClass,
+  secondaryButtonLargeClass,
 } from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
 import { addServiceArea, removeServiceArea, type LocationState } from "./actions";
@@ -91,7 +91,7 @@ export function ServiceAreasPanel({
           </Field>
         </div>
         <FormMessage error={state.error} done={state.done} />
-        <button disabled={pending} className={`${buttonClass} self-start`}>
+        <button disabled={pending} className={`${secondaryButtonLargeClass} self-start`}>
           {t("settings.area.add")}
         </button>
       </form>

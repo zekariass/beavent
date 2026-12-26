@@ -6,9 +6,9 @@ import { DateInput, TimeInput } from "@/components/business/DateTimeInputs";
 import {
   Field,
   FormMessage,
-  buttonClass,
   inputBaseClass,
   inputClass,
+  secondaryButtonLargeClass,
 } from "@/components/business/ui";
 import { saveHours, type FormState } from "../actions";
 
@@ -109,7 +109,7 @@ export function HoursForm({
         </table>
       </div>
       <FormMessage error={state.error} done={state.done} />
-      <button disabled={pending} className={`${buttonClass} self-start`}>
+      <button disabled={pending} className={`${secondaryButtonLargeClass} self-start`}>
         {labels.save}
       </button>
     </form>
