@@ -367,19 +367,36 @@ class AdminApiTests extends ApiTestSupport {
         auditRow(action, null, "ref.market_gate_check", "KE:legal");
         auditRow(action, null, "billing.fee_refund_policies", "ET:ORGANIZER");
         auditRow(action, null, "tenant.places", UUID.randomUUID().toString());
+        UUID venue = system.fetchOne("INSERT INTO tenant.places (name, kind, is_public_venue, country_code, "
+                        + "landmark, timezone) VALUES ('Audit Hall', 'VENUE', true, 'KE', 'By the gate', "
+                        + "'Africa/Nairobi') RETURNING id")
+                .get(0, UUID.class);
+        auditRow(action, null, "tenant.places", venue.toString());
+        system.execute(
+                "INSERT INTO platform.audit_log (actor_kind, action, target_type, target_id, after_state) "
+                        + "VALUES ('SYSTEM', ?, 'iam.user', ?, '{\"marketCode\":\"KE\"}'::jsonb)",
+                "staff_role.granted",
+                action);
         auditRow(action, org.id(), "ref.market", "KE");
         String path = "/v1/admin/audit-log?platform=true&action=" + action;
 
         Call everywhere = call(get(path), null, staffToken("RISK_ANALYST", null));
         assertThat(everywhere.status()).isEqualTo(200);
-        assertThat(everywhere.body().get("items")).hasSize(5);
+        assertThat(everywhere.body().get("items")).hasSize(6);
         assertThat(everywhere.body().get("items").toString())
                 .doesNotContain(org.id().toString());
 
         String kenya = staffToken("RISK_ANALYST", "KE");
         JsonNode mine = call(get(path), null, kenya).body().get("items");
-        assertThat(mine).hasSize(3);
-        assertThat(mine.toString()).doesNotContain("ET:ORGANIZER").doesNotContain("tenant.places");
+        assertThat(mine).hasSize(4);
+        assertThat(mine.toString()).contains(venue.toString()).doesNotContain("ET:ORGANIZER");
+
+        String roles = "/v1/admin/audit-log?platform=true&action=staff_role.granted&targetId=" + action;
+        assertThat(call(get(roles), null, kenya).body().get("items")).hasSize(1);
+        assertThat(call(get(roles), null, staffToken("RISK_ANALYST", "ET"))
+                        .body()
+                        .get("items"))
+                .isEmpty();
 
         assertThat(call(get(path + "&orgId=" + org.id()), null, kenya).status()).isEqualTo(400);
         assertThat(call(get(path), null, staffToken("MODERATOR", null)).status())

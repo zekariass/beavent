@@ -172,6 +172,10 @@ test("an admin merges a duplicate venue into the one kept, with a fresh code, an
   // "Platform".
   await page.goto(`${ADMIN}/audit`);
   await page.getByRole("link", { name: "Platform", exact: true }).click();
+  await page.waitForURL(/scope=platform/);
+  await expect(
+    page.getByText("Entries that belong to no organization", { exact: false }),
+  ).toBeVisible();
   await page.getByPlaceholder(/^Action/).fill("venue.merged");
   await page.getByRole("button", { name: "Filter" }).click();
   const audited = page.getByRole("row").filter({ hasText: duplicateId });

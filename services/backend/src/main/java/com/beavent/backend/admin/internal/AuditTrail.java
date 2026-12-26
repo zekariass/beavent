@@ -3,6 +3,7 @@ package com.beavent.backend.admin.internal;
 import static com.beavent.db.platform.Tables.AUDIT_LOG;
 import static com.beavent.db.ref.Tables.MARKETS;
 import static com.beavent.db.tenant.Tables.ORGANIZATIONS;
+import static com.beavent.db.tenant.Tables.PLACES;
 
 import com.beavent.backend.platform.ApiException;
 import com.beavent.backend.platform.ProblemCode;
@@ -91,21 +92,38 @@ public class AuditTrail {
     }
 
     /**
-     * Platform rows that name a market: the market itself (by code or id), a readiness confirmation or a fee policy
-     * ("KE:cause"). Rows that name none (venues, staff roles, flags, people) are for staff in every market only.
+     * Platform rows that belong to one of the staff member's markets: the market itself (by code or id), a readiness
+     * confirmation or a fee policy ("KE:cause"), a shared venue (by its country) and a staff role held in that market.
+     * Rows with no market (flags, people's own account actions, roles for every market) are for staff in every market.
      */
     private Condition inMyMarkets(StaffAccess staff) {
-        return AUDIT_LOG
+        Condition marketRow = AUDIT_LOG
                 .TARGET_TYPE
                 .in("ref.market", "ref.market_gate_check", "billing.fee_refund_policies")
+                .and(AUDIT_LOG
+                        .TARGET_ID
+                        .eq(MARKETS.CODE)
+                        .or(AUDIT_LOG.TARGET_ID.eq(MARKETS.ID.cast(String.class)))
+                        .or(AUDIT_LOG.TARGET_ID.like(MARKETS.CODE.concat(":%"))));
+        Condition venueRow = AUDIT_LOG
+                .TARGET_TYPE
+                .eq("tenant.places")
                 .and(DSL.exists(DSL.selectOne()
-                        .from(MARKETS)
-                        .where(staff.marketFilter(VIEW, MARKETS.ID))
-                        .and(AUDIT_LOG
-                                .TARGET_ID
-                                .eq(MARKETS.CODE)
-                                .or(AUDIT_LOG.TARGET_ID.eq(MARKETS.ID.cast(String.class)))
-                                .or(AUDIT_LOG.TARGET_ID.like(MARKETS.CODE.concat(":%"))))));
+                        .from(PLACES)
+                        .where(PLACES.ID.cast(String.class).eq(AUDIT_LOG.TARGET_ID))
+                        .and(PLACES.COUNTRY_CODE.eq(MARKETS.COUNTRY_CODE))));
+        // A role's state names its market by code (the console) or by id (the operator script).
+        Condition roleRow = AUDIT_LOG
+                .ACTION
+                .like("staff_role.%")
+                .and(DSL.condition(
+                        "coalesce({0} ->> 'marketCode', {1} ->> 'marketCode') = {2} "
+                                + "or coalesce({0} ->> 'marketId', {1} ->> 'marketId') = {3}::text",
+                        AUDIT_LOG.AFTER_STATE, AUDIT_LOG.BEFORE_STATE, MARKETS.CODE, MARKETS.ID));
+        return DSL.exists(DSL.selectOne()
+                .from(MARKETS)
+                .where(staff.marketFilter(VIEW, MARKETS.ID))
+                .and(marketRow.or(venueRow).or(roleRow)));
     }
 
     List<AdminBodies.AuditEntry> recent(UUID orgId, int count) {

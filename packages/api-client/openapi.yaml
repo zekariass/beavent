@@ -14855,7 +14855,7 @@ paths:
         - Admin
       operationId: searchAuditLog
       summary: Audit log, newest first
-      description: Needs `admin.audit.view`. Staff with the permission in every market see all rows; staff limited to some markets name an organization in their markets (`orgId`) or ask for the platform's own rows (`platform=true`). `platform=true` lists the rows that belong to no organization (venue merges, staff roles, market status and readiness, fee policy, feature flags, people's own account actions). Staff limited to some markets then see only the rows that name one of their markets (market status, support contacts, readiness confirmations, fee policy). `platform` and `orgId` cannot be combined (400).
+      description: Needs `admin.audit.view`. Staff with the permission in every market see all rows; staff limited to some markets name an organization in their markets (`orgId`) or ask for the platform's own rows (`platform=true`). `platform=true` lists the rows that belong to no organization (venue merges, staff roles, market status and readiness, fee policy, feature flags, people's own account actions). Staff limited to some markets then see only the rows that belong to one of their markets (market status, support contacts, readiness confirmations, fee policy, shared venues, staff roles held in that market). `platform` and `orgId` cannot be combined (400).
       parameters:
         - name: orgId
           in: query
