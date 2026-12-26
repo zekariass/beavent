@@ -1,0 +1,10 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Beavent",
+    "NSCalendarsUsageDescription": "Beavent adds a booking or ticket to your calendar when you tap Add to calendar. It does not read your calendar.",
+    "NSCalendarsWriteOnlyAccessUsageDescription": "Beavent adds a booking or ticket to your calendar when you tap Add to calendar. It does not read your calendar."
+  },
+  "android": {
+    "app_name": "Beavent"
+  }
+}
