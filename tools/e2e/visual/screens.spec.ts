@@ -14,6 +14,7 @@ import {
   bookAsCustomer,
   deskBook,
   firstFreeStart,
+  laterToday,
   seedFinanceStaff,
   seedPaidBooking,
   seedPaidSale,
@@ -547,7 +548,8 @@ test("business app · today, calendar, visit", async ({ browser }) => {
   const salon = await seedSalon("Abeba Beauty");
   const soon = (minutes: number) =>
     new Date(Math.ceil((Date.now() + minutes * 60_000) / 300_000) * 300_000).toISOString();
-  await deskBook(salon, soon(30), "Meron Tesfaye");
+  // Today and the calendar show today only: late in the evening "half an hour from now" would be tomorrow's.
+  await deskBook(salon, laterToday(), "Meron Tesfaye");
   await deskBook(salon, soon(-120), "Abel Girma");
   for (const language of LANGUAGES) {
     const context = await browser.newContext({
@@ -676,8 +678,7 @@ test("business console · clients", async ({ browser }) => {
 
 test("business app · client", async ({ browser }) => {
   const salon = await seedSalon("Abeba Beauty");
-  const soon = new Date(Math.ceil((Date.now() + 30 * 60_000) / 300_000) * 300_000).toISOString();
-  await deskBook(salon, soon, "Meron Tesfaye");
+  await deskBook(salon, laterToday(), "Meron Tesfaye"); // the visit is clicked on Today
   const org = `/v1/orgs/${salon.orgId}`;
   const meron = (await api("GET", `${org}/customers?q=Meron`, undefined, salon.token)).items[0].id;
   await api(
