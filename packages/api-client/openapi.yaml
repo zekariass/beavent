@@ -4896,7 +4896,8 @@ paths:
       description: |
         Front-desk rules: any five-minute start, no notice or horizon, services hidden from online booking allowed.
         Working time, opening hours and the calendar apply: a busy time is `SLOT_TAKEN` unless `bookAnyway`, which
-        writes a deliberate overlap. `notifyCustomer` (default true) sends the confirmation; reminders follow anyway.
+        writes a deliberate overlap; a time outside opening hours or the person's working time is `SLOT_TAKEN` with reason
+        `OUTSIDE_WORKING_HOURS` (`bookAnyway` books it). `notifyCustomer` (default true) sends the confirmation; reminders follow anyway.
       parameters:
         - $ref: '#/components/parameters/OrgId'
       requestBody:
@@ -6582,7 +6583,7 @@ paths:
         - Calendar
       operationId: offerWaitlistTime
       summary: The front desk offers a waiting entry a time by hand (appointments.manage, or appointments.manage_own for the person's own time)
-      description: 'Works like the waitlist''s own offers: the time is held for the waitlist offer time (15 minutes by default), the person gets the same text message and push with the link, and answers with `POST /v1/me/waitlist/{entryId}/accept` or `…/decline`. The time may lie outside the entry''s wishes but must be free for the person: `SLOT_TAKEN` when it is booked, held or blocked, or outside opening hours or their working time (and when another booking or offer took it at the same moment). `CONFLICT` with reason `WAITLIST_OFFER_OPEN` while the entry has an open offer, and with `WAITLIST_NOT_WAITING` when the entry was booked, left or ran out; `VALIDATION_FAILED` for a time that has started. Audited (`waitlist.offered_by_hand`).'
+      description: 'Works like the waitlist''s own offers: the time is held for the waitlist offer time (15 minutes by default), the person gets the same text message and push with the link, and answers with `POST /v1/me/waitlist/{entryId}/accept` or `…/decline`. The time may lie outside the entry''s wishes but must be free for the person: `SLOT_TAKEN` when it is booked, held or blocked (and when another booking or offer took it at the same moment), with reason `OUTSIDE_WORKING_HOURS` when it is outside opening hours or their working time. `CONFLICT` with reason `WAITLIST_OFFER_OPEN` while the entry has an open offer, and with `WAITLIST_NOT_WAITING` when the entry was booked, left or ran out; `VALIDATION_FAILED` for a time that has started. Audited (`waitlist.offered_by_hand`).'
       parameters:
         - $ref: '#/components/parameters/OrgId'
         - name: entryId
@@ -16427,13 +16428,14 @@ components:
           type: string
         reason:
           type: string
-          description: 'Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then. Sign-in codes: with `RATE_LIMITED`, which limit was reached: `TOO_MANY_REQUESTS_DESTINATION` (one number or address asked too often, or a code was asked again before the resend time), `TOO_MANY_REQUESTS_IP` (one client address), `DAILY_CEILING` (a per-day limit of the number, the address or all codes together) or `FOREIGN_PREFIX_CEILING` (the per-day limit of one foreign country prefix); with `FORBIDDEN`, `STEP_UP_HOLD` (the 24-hour hold after a phone or email change; see `holdUntil`); with `UNAUTHENTICATED`, `WRONG_CODE_LIMIT` (the code has no tries left: ask for a new one); with `CONFLICT`, `OPEN_OBLIGATIONS` (an account cannot be deleted while something is still open: see `blockers`) and `BOOKING_CANCELLED` (a vendor booking was cancelled, so its rest is not due: no link to pay it and nothing to record), `WAITLIST_OFFER_OPEN` (the waitlist entry has an open offer: wait for the answer or for it to run out) and `WAITLIST_NOT_WAITING` (the entry was booked, left or ran out). The set is open: show the generic sentence for a value you do not know.'
+          description: 'Why, when the code alone does not say. `PRE_EVENT_SALES_CAP` with `CONFLICT`: online sales of paid tickets are paused because the organizer has not held an event yet and has reached the cap on what may be sold online before then. Sign-in codes: with `RATE_LIMITED`, which limit was reached: `TOO_MANY_REQUESTS_DESTINATION` (one number or address asked too often, or a code was asked again before the resend time), `TOO_MANY_REQUESTS_IP` (one client address), `DAILY_CEILING` (a per-day limit of the number, the address or all codes together) or `FOREIGN_PREFIX_CEILING` (the per-day limit of one foreign country prefix); with `FORBIDDEN`, `STEP_UP_HOLD` (the 24-hour hold after a phone or email change; see `holdUntil`); with `UNAUTHENTICATED`, `WRONG_CODE_LIMIT` (the code has no tries left: ask for a new one); with `CONFLICT`, `OPEN_OBLIGATIONS` (an account cannot be deleted while something is still open: see `blockers`) and `BOOKING_CANCELLED` (a vendor booking was cancelled, so its rest is not due: no link to pay it and nothing to record), `WAITLIST_OFFER_OPEN` (the waitlist entry has an open offer: wait for the answer or for it to run out) and `WAITLIST_NOT_WAITING` (the entry was booked, left or ran out); with `SLOT_TAKEN` from the front desk (booking, moving an appointment, offering a waitlist time by hand), `OUTSIDE_WORKING_HOURS` (the time is not busy: it lies outside opening hours, the calendar or the person''s working time; a busy time has no reason). The set is open: show the generic sentence for a value you do not know.'
           x-extensible-enum:
             - OPEN_OBLIGATIONS
             - PRE_EVENT_SALES_CAP
             - BOOKING_CANCELLED
             - WAITLIST_OFFER_OPEN
             - WAITLIST_NOT_WAITING
+            - OUTSIDE_WORKING_HOURS
             - TOO_MANY_REQUESTS_DESTINATION
             - TOO_MANY_REQUESTS_IP
             - DAILY_CEILING

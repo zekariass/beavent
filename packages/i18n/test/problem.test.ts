@@ -30,6 +30,29 @@ describe("problemMessage", () => {
       am("problem.reason.BOOKING_CANCELLED"),
     );
   });
+  test("a time outside working hours is told apart from a busy one (both are SLOT_TAKEN)", () => {
+    const outside = {
+      code: "SLOT_TAKEN",
+      status: 409,
+      reason: "OUTSIDE_WORKING_HOURS",
+      detail: "x",
+    };
+    const busy = { code: "SLOT_TAKEN", status: 409, detail: "x" };
+    for (const [language, t] of [
+      ["en", en],
+      ["am", am],
+    ] as const) {
+      assert.equal(
+        problemMessage(outside, t, { language }),
+        t("problem.reason.OUTSIDE_WORKING_HOURS"),
+      );
+      assert.equal(problemMessage(busy, t, { language }), t("problem.SLOT_TAKEN"));
+    }
+    assert.notEqual(
+      am("problem.reason.OUTSIDE_WORKING_HOURS"),
+      en("problem.reason.OUTSIDE_WORKING_HOURS"),
+    );
+  });
   test("an offer by hand from the waitlist is refused with the waitlist's own sentences", () => {
     for (const [reason, key] of [
       ["WAITLIST_OFFER_OPEN", "waitlist-by-hand.problem.offerOpen"],

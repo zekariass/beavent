@@ -95,6 +95,23 @@ class IdentityApiTests extends ApiTestSupport {
     }
 
     @Test
+    void theWaitBeforeAnotherCodeShrinksAsTheDelayRunsDown() throws Exception {
+        String phone = newPhone();
+        requestCode(phone, "SIGN_IN", null);
+        var body = java.util.Map.of("phone", phone, "purpose", "SIGN_IN", "clientApp", "WEB_MARKETPLACE");
+        Call early = call(post("/v1/auth/otp/request"), body, null);
+        Thread.sleep(2100);
+        Call later = call(post("/v1/auth/otp/request"), body, null);
+        assertThat(later.status()).isEqualTo(429);
+        assertThat(later.body().get("reason").asString()).isEqualTo("TOO_MANY_REQUESTS_DESTINATION");
+        int first = early.body().get("retryAfterSeconds").asInt();
+        int second = later.body().get("retryAfterSeconds").asInt();
+        // The resend delay is 30 s: never more than that, and about two seconds less a little later.
+        assertThat(first).isBetween(1, 30);
+        assertThat(second).isLessThan(first).isGreaterThanOrEqualTo(1);
+    }
+
+    @Test
     void aCodeIsNeverSentToSomethingThatIsNotAnInternationalPhoneNumber() throws Exception {
         // The apps refuse these before asking; the API refuses them too and never cleans one up into another number.
         for (String typed : java.util.List.of(

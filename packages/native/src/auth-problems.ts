@@ -25,7 +25,7 @@ export interface AuthProblem {
   daily?: boolean;
   /**
    * With `rateLimited` because a code was sent to this destination a moment ago (reason `TOO_MANY_REQUESTS_DESTINATION`):
-   * how many seconds the answer says to wait, at most (the API gives the whole resend delay, not what is left of it).
+   * how many seconds are left of the resend delay (older API versions answered with the whole delay: a ceiling, not an exact time).
    */
   retryAfterSeconds?: number;
   /** With `wrongCode`: the code has no tries left, when the answer says so. */

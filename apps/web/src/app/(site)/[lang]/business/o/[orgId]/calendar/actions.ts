@@ -43,11 +43,12 @@ export async function answerRequest(
   return { ok: true };
 }
 
-type Coded = { ok: true } | { ok: false; code?: string; message: string };
+type Coded = { ok: true } | { ok: false; code?: string; reason?: string; message: string };
 
 const failure = (language: string, error: unknown): Coded => ({
   ok: false,
   code: (error as { code?: string } | undefined)?.code,
+  reason: (error as { reason?: string } | undefined)?.reason,
   message: problemMessage(error, language),
 });
 

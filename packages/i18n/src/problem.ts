@@ -18,6 +18,7 @@ const isProblemShape = (value: unknown): value is ProblemShape =>
 const REASON_KEYS: Readonly<Record<string, MessageKey>> = {
   PRE_EVENT_SALES_CAP: "problem.reason.PRE_EVENT_SALES_CAP",
   BOOKING_CANCELLED: "problem.reason.BOOKING_CANCELLED",
+  OUTSIDE_WORKING_HOURS: "problem.reason.OUTSIDE_WORKING_HOURS",
   WRONG_CODE_LIMIT: "auth.problem.tooManyTries",
   TOO_MANY_REQUESTS_DESTINATION: "auth.problem.rateLimitedWait",
   TOO_MANY_REQUESTS_IP: "auth.problem.rateLimitedWait",

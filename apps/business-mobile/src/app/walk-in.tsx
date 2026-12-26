@@ -50,7 +50,7 @@ export default function WalkInScreen() {
   const [phone, setPhone] = useState("");
   const [notify, setNotify] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [taken, setTaken] = useState(false);
+  const [taken, setTaken] = useState<false | "busy" | "outside">(false);
   const [error, setError] = useState<string | null>(null);
   const [picking, setPicking] = useState<"person" | "service" | null>(null);
   const [start] = useState(() => nextStart(Date.now()));
@@ -133,7 +133,10 @@ export default function WalkInScreen() {
     });
     setBusy(false);
     if (data) router.back();
-    else if (problem && "code" in problem && problem.code === "SLOT_TAKEN") setTaken(true);
+    else if (problem && "code" in problem && problem.code === "SLOT_TAKEN")
+      setTaken(
+        "reason" in problem && problem.reason === "OUTSIDE_WORKING_HOURS" ? "outside" : "busy",
+      );
     else setError(t("booking.error"));
   }
 
@@ -209,7 +212,11 @@ export default function WalkInScreen() {
             {error ? <Banner tone="danger">{error}</Banner> : null}
             {taken ? (
               <Banner tone="warning" icon="timer">
-                {t("portal.calendar.busy")}
+                {t(
+                  taken === "outside"
+                    ? "problem.reason.OUTSIDE_WORKING_HOURS"
+                    : "portal.calendar.busy",
+                )}
               </Banner>
             ) : null}
           </>
