@@ -8,6 +8,7 @@ import {
   FormMessage,
   inputClass,
   secondaryButtonClass,
+  secondaryButtonLargeClass,
 } from "@/components/business/ui";
 import { DateInput, TimeInput } from "@/components/business/DateTimeInputs";
 import { addisInstant } from "@/lib/business/zone";
@@ -51,7 +52,7 @@ export function CampaignActions({
         <div className="flex flex-wrap gap-3">
           <button
             disabled={pending}
-            className={buttonClass}
+            className={later ? secondaryButtonLargeClass : buttonClass}
             onClick={() => run(() => scheduleCampaign(language, orgId, campaignId))}
           >
             {t("portal.marketing.sendNow")}

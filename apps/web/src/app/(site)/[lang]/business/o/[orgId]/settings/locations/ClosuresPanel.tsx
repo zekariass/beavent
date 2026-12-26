@@ -6,10 +6,10 @@ import {
   Field,
   FormMessage,
   Section,
-  buttonClass,
   dangerTextButtonClass,
   inputClass,
   listClass,
+  secondaryButtonLargeClass,
 } from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
 import { DateInput } from "@/components/business/DateTimeInputs";
@@ -88,7 +88,7 @@ export function ClosuresPanel({
           <input name="reason" maxLength={200} className={inputClass} />
         </Field>
         <FormMessage error={state.error} done={state.done} />
-        <button disabled={pending} className={`${buttonClass} self-start`}>
+        <button disabled={pending} className={`${secondaryButtonLargeClass} self-start`}>
           {t("settings.closure.add")}
         </button>
       </form>

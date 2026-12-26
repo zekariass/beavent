@@ -177,7 +177,7 @@ export function ResultsMap({
           </div>
           <a
             href={`/${language}${chosen.kind === "EVENT" ? "/e" : "/b"}${chosen.path}`}
-            className="bv-type-button inline-flex min-h-12 items-center rounded-md bg-brand-gradient px-4 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-focus"
+            className="bv-type-button inline-flex min-h-12 items-center rounded-md border border-border-strong bg-surface-raised px-4 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus"
           >
             {t("map.view")}
           </a>

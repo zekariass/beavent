@@ -3,11 +3,11 @@
 import { useActionState } from "react";
 import type { ReviewScope } from "@beavent/venue";
 import {
-  buttonClass,
   Field,
   FormMessage,
   inputClass,
   secondaryButtonClass,
+  secondaryButtonLargeClass,
 } from "@/components/business/ui";
 import { removeReply, reply, report, type ReviewState } from "./actions";
 
@@ -67,7 +67,7 @@ export function ReplyForm({
             />
           </Field>
           <FormMessage error={state.error} />
-          <button disabled={pending} className={`self-start ${buttonClass}`}>
+          <button disabled={pending} className={`self-start ${secondaryButtonLargeClass}`}>
             {labels.replySend}
           </button>
         </form>

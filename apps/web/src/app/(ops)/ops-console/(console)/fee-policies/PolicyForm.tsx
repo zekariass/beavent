@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { useAdminT } from "@/components/ops/AdminLanguage";
 import { changePolicy, type PolicyState } from "./actions";
+import { secondaryButtonLargeClass } from "@/components/business/ui";
 
 const field =
   "bv-type-body min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2 font-normal outline-none focus:border-primary focus:ring-1 focus:ring-primary";
@@ -43,10 +44,7 @@ export function PolicyForm({
         </p>
       )}
       {state.done && <p className="text-success">{state.done}</p>}
-      <button
-        disabled={pending}
-        className="self-start inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90 disabled:opacity-50"
-      >
+      <button disabled={pending} className={`${secondaryButtonLargeClass} self-start`}>
         {t("admin.fee.save")}
       </button>
     </form>

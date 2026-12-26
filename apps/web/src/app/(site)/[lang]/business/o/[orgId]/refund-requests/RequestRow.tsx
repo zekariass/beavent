@@ -121,7 +121,7 @@ export function RequestRow({
           type="button"
           disabled={pending || give === 0 || (needsCode && proof === null)}
           onClick={() => answer("APPROVE")}
-          className="bv-type-label inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-gradient px-5 text-on-gradient hover:opacity-90 focus-visible:outline-2 focus-visible:outline-focus disabled:bg-surface disabled:text-fg-subtle"
+          className="bv-type-label inline-flex min-h-11 items-center justify-center rounded-lg border border-border-strong px-5 text-fg hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus disabled:text-fg-subtle"
         >
           {needsCode
             ? t("refundRequests.stepUp.approve", { amount: money(give) })

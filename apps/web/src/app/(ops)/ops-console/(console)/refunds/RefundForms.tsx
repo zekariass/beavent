@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { useAdminT } from "@/components/ops/AdminLanguage";
 import { approveRefund, payRefund, type RefundState } from "./actions";
+import { secondaryButtonLargeClass } from "@/components/business/ui";
 
 const field =
   "min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary";
@@ -20,8 +21,8 @@ function Result({ state }: { state: RefundState }) {
   );
 }
 
-const button =
-  "self-start inline-flex min-h-12 items-center rounded-lg bg-brand-gradient px-5 font-semibold text-on-gradient hover:opacity-90 disabled:opacity-50";
+/** A row action: these repeat per row, so none takes the gradient. */
+const button = `${secondaryButtonLargeClass} self-start`;
 
 /** A duplicate payment is the customer's money: approving it puts it in the queue to pay. */
 export function ApproveForm({ refundId }: { refundId: string }) {
