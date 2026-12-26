@@ -1,6 +1,6 @@
 # Consumer app (tickets, booking, account, explore)
 
-2606 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
+2607 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
 
 | key | area | english | amharic | new | flags |
 | --- | --- | --- | --- | --- | --- |
@@ -2591,6 +2591,7 @@
 | site.error.home | shared | Back to the home page | ወደ መነሻ ገጽ ተመለስ | new 2026-12-24 |  |
 | appointment.callToReschedule | booking | Rescheduling this close to the visit needs a call. You can still cancel. | ለጉብኝቱ ይህን ያህል ቅርብ ሲሆን ቀጠሮውን ለማዛወር በስልክ መደወል ያስፈልጋል። መሰረዝ ግን ይችላሉ። | new 2026-12-24 |  |
 | event.organizer.pastEvents | tickets | `{count, plural,` =1 {# past event} other {# past events}} | `{count, plural,` =1 {# ያለፈ ዝግጅት} other {# ያለፉ ዝግጅቶች}} | new 2026-12-24 |  |
+| event.tickets.loadError | tickets | We couldn't load the tickets. Check your connection and try again. | ትኬቶችን መጫን አልቻልንም። ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ። | new 2026-12-26 |  |
 | event.readMore | tickets | Read more | ተጨማሪ አንብብ | new 2026-12-24 |  |
 | event.readLess | tickets | Show less | አሳንስ | new 2026-12-24 |  |
 | event.map.label | tickets | Map of `{place}` | የ`{place}` ካርታ | new 2026-12-24 |  |
