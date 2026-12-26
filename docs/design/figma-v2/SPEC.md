@@ -7,8 +7,8 @@ never call `use_figma` or change the Figma file. The old file ZwbRlsjOrrYoQtV6MG
 docs/design/figma-export/ are superseded.
 
 Status: Step 1 (identity, foundations, components) approved by the owner. Steps 2–10 are delivered "for review";
-the owner asked for implementation to start in parallel. Frames whose name says "proposed" have no backend yet:
-do not build them in this wave.
+the owner asked for implementation to start in parallel. Frames whose name says "proposed" had no backend then
+and were left out of that wave; they are built since (December 2026).
 
 ## Identity "Jacaranda" (replaces DD1 emerald + Adey gold)
 - Brand gradient (linear, left→right; also a diagonal variant): #4B2AAD 0% → #8A36B8 50% → #C2367F 100%.
