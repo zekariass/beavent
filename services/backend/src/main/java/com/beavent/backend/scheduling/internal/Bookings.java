@@ -259,7 +259,9 @@ class Bookings {
             releaseExpired(now);
             Availabilities.Chosen chosen = availabilities
                     .at(locationId, items, serviceAreaId, start, now, staffSide)
-                    .orElseThrow(() -> new ApiException(ProblemCode.SLOT_TAKEN));
+                    .orElseThrow(() -> staffSide
+                            ? notFree(locationId, items, serviceAreaId, start, now, null, null)
+                            : new ApiException(ProblemCode.SLOT_TAKEN));
             Plan plan = plan(orgId, locationId, chosen, now);
 
             UUID holdId = Ids.newId();
@@ -1452,14 +1454,25 @@ class Bookings {
                             String when = start.atZone(ZoneId.of(timezone))
                                     .toLocalDate()
                                     .toString();
-                            throw new ApiException(
-                                    ProblemCode.SLOT_TAKEN,
+                            throw notFree(
+                                    locationId,
+                                    party.items(),
+                                    null,
+                                    start,
+                                    now,
                                     seriesId != null
                                             ? "The time on " + when + " is not free. Skip it or book anyway."
                                             : parties.size() > 1
                                                     ? "The time is not free for person " + (k + 1)
                                                             + ". Book anyway to overlap."
-                                                    : "That time is not free for this person. Book anyway to overlap.");
+                                                    : "That time is not free for this person. Book anyway to overlap.",
+                                    seriesId != null
+                                            ? "The time on " + when
+                                                    + " is outside working hours. Skip it or book anyway."
+                                            : parties.size() > 1
+                                                    ? "The time is outside working hours for person " + (k + 1)
+                                                            + ". Book anyway to book it."
+                                                    : "That time is outside this person's working hours. Book anyway to book it.");
                         }
                     }
                     Plan plan = plan(orgId, locationId, chosen, now);
@@ -1483,6 +1496,33 @@ class Bookings {
             }
             return new DeskMany(groupId, seriesId, booked, skipped);
         });
+    }
+
+    /** {@code reason} of a refused time that is outside opening hours or the person's working time (not busy). */
+    public static final String OUTSIDE_WORKING_HOURS = "OUTSIDE_WORKING_HOURS";
+
+    /**
+     * The refusal of a time the front desk's rules found no slot for: {@code SLOT_TAKEN} with reason
+     * {@value #OUTSIDE_WORKING_HOURS} when the time would be free if nothing were booked (it lies outside opening hours,
+     * the calendar or the person's working time), else the plain {@code SLOT_TAKEN} of a busy time.
+     */
+    private ApiException notFree(
+            UUID locationId,
+            List<Availability.Item> items,
+            UUID serviceAreaId,
+            Instant start,
+            Instant now,
+            String busyMessage,
+            String outsideMessage) {
+        if (availabilities.withinWorkingTime(locationId, items, serviceAreaId, start, now)) {
+            return busyMessage == null
+                    ? new ApiException(ProblemCode.SLOT_TAKEN)
+                    : new ApiException(ProblemCode.SLOT_TAKEN, busyMessage);
+        }
+        return new ApiException(
+                ProblemCode.SLOT_TAKEN,
+                outsideMessage == null ? "That time is outside working hours." : outsideMessage,
+                Map.of("reason", OUTSIDE_WORKING_HOURS));
     }
 
     private DeskBooked insertDesk(
@@ -1732,8 +1772,14 @@ class Bookings {
             boolean forced = false;
             if (chosen == null) {
                 if (!allowOverlap) {
-                    throw new ApiException(
-                            ProblemCode.SLOT_TAKEN, "That time is not free for this person. Book anyway to overlap.");
+                    throw notFree(
+                            a.getLocationId(),
+                            items,
+                            null,
+                            start,
+                            now,
+                            "That time is not free for this person. Book anyway to overlap.",
+                            "That time is outside this person's working hours. Book anyway to book it.");
                 }
                 chosen = availabilities.forced(a.getLocationId(), items, start, now);
                 forced = true;

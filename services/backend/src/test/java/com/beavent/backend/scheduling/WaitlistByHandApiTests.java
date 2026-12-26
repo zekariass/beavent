@@ -196,13 +196,18 @@ class WaitlistByHandApiTests extends SchedulingTestSupport {
             Call refused = offer(shop, entryId, LocalDate.parse(t[0]), t[1], shop.abebe(), owner);
             assertThat(refused.status()).as(t[0] + " " + t[1]).isEqualTo(409);
             assertThat(refused.text("code")).isEqualTo("SLOT_TAKEN");
+            // Busy or blocked times have no reason; before opening and after closing say so.
+            boolean outside = t[1].equals("08:00") || t[1].equals("17:30");
+            assertThat(refused.body().has("reason")).as(t[0] + " " + t[1]).isEqualTo(outside);
+            if (outside) assertThat(refused.text("reason")).isEqualTo("OUTSIDE_WORKING_HOURS");
         }
         // Outside the person's working time while the place is open.
         system.execute(
                 "update team.working_patterns set ends_at = '12:00' where staff_id = ?::uuid",
                 UUID.fromString(shop.sara()));
-        assertThat(offer(shop, entryId, next, "14:00", shop.sara(), owner).text("code"))
-                .isEqualTo("SLOT_TAKEN");
+        Call afterHours = offer(shop, entryId, next, "14:00", shop.sara(), owner);
+        assertThat(afterHours.text("code")).isEqualTo("SLOT_TAKEN");
+        assertThat(afterHours.text("reason")).isEqualTo("OUTSIDE_WORKING_HOURS");
         // A time that has started.
         Call past = offer(shop, entryId, LocalDate.now(ADDIS).minusDays(1), "10:00", shop.abebe(), owner);
         assertThat(past.status()).isEqualTo(400);

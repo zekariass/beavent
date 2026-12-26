@@ -57,7 +57,7 @@ function Problem({
   pending,
 }: {
   language: Language;
-  busy: boolean;
+  busy: false | "busy" | "outside";
   error: string | null;
   onAnyway: () => void;
   pending: boolean;
@@ -66,7 +66,9 @@ function Problem({
   if (busy) {
     return (
       <div role="alert" className="flex flex-col gap-2 rounded-lg bg-warning-subtle px-3 py-2">
-        <p className="bv-type-body text-fg">{t("portal.calendar.busy")}</p>
+        <p className="bv-type-body text-fg">
+          {t(busy === "outside" ? "problem.reason.OUTSIDE_WORKING_HOURS" : "portal.calendar.busy")}
+        </p>
         <button type="button" className={secondary} disabled={pending} onClick={onAnyway}>
           {t("portal.calendar.bookAnyway")}
         </button>
@@ -128,7 +130,7 @@ export function NewPanel({
   );
   const [length, setLength] = useState(30);
   const [title, setTitle] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<false | "busy" | "outside">(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, run] = useTransition();
   const z = zoned(start, zone);
@@ -191,7 +193,8 @@ export function NewPanel({
             }),
           );
         } else onClose();
-      } else if (r.code === "SLOT_TAKEN") setBusy(true);
+      } else if (r.code === "SLOT_TAKEN")
+        setBusy(r.reason === "OUTSIDE_WORKING_HOURS" ? "outside" : "busy");
       else setError(r.message || t("booking.error"));
     });
 
@@ -580,7 +583,7 @@ export function MoveForm({
   const current = appointment.items[0]?.staffId ?? "";
   const [person, setPerson] = useState(current);
   const [notify, setNotify] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<false | "busy" | "outside">(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, run] = useTransition();
   const move = (anyway: boolean) =>
@@ -594,7 +597,8 @@ export function MoveForm({
       if (r.ok) {
         setOpen(false);
         router.refresh();
-      } else if (r.code === "SLOT_TAKEN") setBusy(true);
+      } else if (r.code === "SLOT_TAKEN")
+        setBusy(r.reason === "OUTSIDE_WORKING_HOURS" ? "outside" : "busy");
       else setError(r.message || t("booking.error"));
     });
   if (!open) {

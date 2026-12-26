@@ -207,6 +207,21 @@ class Availabilities implements Availability {
     }
 
     /**
+     * Whether {@code start} lies inside opening hours, the calendar and the people's working time under the front
+     * desk's rules, whatever is booked there: when {@link #at(UUID, List, UUID, Instant, Instant, boolean)} found no
+     * slot and this is true, the time is busy; when it is false, the time is outside working hours.
+     */
+    boolean withinWorkingTime(UUID locationId, List<Item> items, UUID serviceAreaId, Instant start, Instant now) {
+        LocalDate date = start.atZone(place(locationId).zone()).toLocalDate();
+        Question q = question(new Query(locationId, items, date, date, serviceAreaId), now, true);
+        AvailabilityEngine.Facts facts = q.facts();
+        AvailabilityEngine.Facts unbooked = new AvailabilityEngine.Facts(
+                facts.working(), Map.of(), facts.locationOpen(), facts.resources(), Map.of());
+        return AvailabilityEngine.slots(q.request(), unbooked).stream()
+                .anyMatch(slot -> slot.start().equals(start));
+    }
+
+    /**
      * The front desk's "book anyway": lays the items out at {@code start} with the chosen people without asking whether
      * the time is free (the reservations are written as deliberate overlaps). Resources are not held.
      */

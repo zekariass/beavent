@@ -25,4 +25,5 @@ export const problemsAm: Catalogue = {
   "problem.INTERNAL": "በእኛ በኩል ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።",
   "problem.reason.PRE_EVENT_SALES_CAP": "የመጀመሪያ ዝግጅትዎን እስኪያካሂዱ ድረስ የሚከፈልባቸው ትኬቶች በመስመር ላይ መሸጥ ቆሟል።",
   "problem.reason.BOOKING_CANCELLED": "ይህ ቦታ ማስያዣ ስለተሰረዘ ቀሪው አይከፈልም።",
+  "problem.reason.OUTSIDE_WORKING_HOURS": "ይህ ሰዓት ከመክፈቻ ሰዓት ወይም ከዚህ ሰው የሥራ ሰዓት ውጭ ነው።",
 };
