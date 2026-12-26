@@ -105,11 +105,12 @@ class EmailDeliveryApiTests extends ApiTestSupport {
     void aProviderThatIsDownIsRetriedLater() throws Exception {
         String to = address("down.test");
         notice(to, "en");
+        // The attempt is counted when the delivery is claimed, its error written after the send: wait for both.
         waitFor(
                 "a first attempt",
                 () -> system.fetchOne(
                                         "SELECT count(*) FROM comms.deliveries d JOIN comms.notifications n ON n.id = d.notification_id"
-                                                + " WHERE n.recipient_email = ?::citext AND d.attempts >= 1",
+                                                + " WHERE n.recipient_email = ?::citext AND d.attempts >= 1 AND d.error IS NOT NULL",
                                         to)
                                 .get(0, Number.class)
                                 .intValue()
