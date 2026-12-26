@@ -6,7 +6,7 @@ import Link from "next/link";
 import type { Language } from "@beavent/i18n";
 import { ReviewForm } from "@/components/reviews/ReviewForm";
 import { StarRow } from "@/components/reviews/Stars";
-import { primaryClass, secondaryClass } from "@/components/events/ui";
+import { quietDangerClass, secondaryClass } from "@/components/events/ui";
 import { removeEventReview, type MyEventReview } from "@/lib/event-reviews-actions";
 import { translator } from "@/lib/i18n";
 
@@ -78,7 +78,12 @@ export function MyEventReviewRow({
                 {t("eventReviews.delete.confirm", { days: 90 })}
               </p>
               <div className="flex flex-wrap gap-3">
-                <button type="button" disabled={pending} onClick={remove} className={primaryClass}>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={remove}
+                  className={quietDangerClass}
+                >
                   {t("reviews.rate.delete")}
                 </button>
                 <button

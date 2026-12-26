@@ -437,11 +437,11 @@ export function OrderStatus({
               onClaimed={setClaimedCount}
             />
           ) : openSignIn ? (
-            <PhoneSignIn language={language} />
+            <PhoneSignIn language={language} quiet />
           ) : (
             <button
               type="button"
-              className={`${primaryClass} self-start`}
+              className={`${secondaryClass} self-start`}
               onClick={() => setOpenSignIn(true)}
             >
               {t("events.order.signIn")}

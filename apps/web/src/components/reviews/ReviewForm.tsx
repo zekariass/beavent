@@ -25,6 +25,7 @@ export function ReviewForm({
   initialRating = 0,
   initialBody = "",
   onDone,
+  primary = false,
 }: {
   language: Language;
   appointmentId?: string;
@@ -36,6 +37,8 @@ export function ReviewForm({
   initialRating?: number;
   initialBody?: string;
   onDone?: () => void;
+  /** Takes the gradient: only where writing the review is the screen's one main action (never in a list). */
+  primary?: boolean;
 }) {
   const t = translator(language);
   const router = useRouter();
@@ -141,7 +144,11 @@ export function ReviewForm({
         <button
           type="submit"
           disabled={pending}
-          className="bv-type-button inline-flex min-h-12 items-center rounded-md bg-brand-gradient px-5 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-50"
+          className={`bv-type-button inline-flex min-h-12 items-center rounded-md px-5 focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-50 ${
+            primary
+              ? "bg-brand-gradient text-on-gradient hover:brightness-110"
+              : "border border-border-strong bg-surface-raised text-fg hover:bg-surface"
+          }`}
         >
           {reviewId ? t("reviews.rate.save") : t("reviews.rate.send")}
         </button>

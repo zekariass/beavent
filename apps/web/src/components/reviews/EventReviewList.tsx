@@ -5,7 +5,7 @@ import { createTranslator, type Language } from "@beavent/i18n";
 import { attendedText } from "@beavent/venue";
 import { useId, useState, useTransition } from "react";
 import { PhoneSignIn } from "@/components/customer/PhoneSignIn";
-import { inputClass, Notice, primaryClass, secondaryClass } from "@/components/events/ui";
+import { inputClass, Notice, secondaryClass } from "@/components/events/ui";
 import { StarRow } from "@/components/reviews/Stars";
 import {
   moreEventReviews,
@@ -229,7 +229,7 @@ function ReportForm({
             type="button"
             disabled={pending || !reason}
             onClick={send}
-            className={primaryClass}
+            className={secondaryClass}
           >
             {t("eventReviews.report.send")}
           </button>

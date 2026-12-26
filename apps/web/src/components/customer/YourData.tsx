@@ -190,7 +190,7 @@ export function YourData({ language, initial }: { language: Language; initial: P
                 type="button"
                 disabled={disabled}
                 onClick={() => setStep({ action: "download", exportId: exp.exportId })}
-                className={deletionActive ? secondaryButtonLargeClass : buttonClass}
+                className={deletionActive || step ? secondaryButtonLargeClass : buttonClass}
               >
                 {t("yourData.export.download")}
               </button>
@@ -330,7 +330,7 @@ export function YourData({ language, initial }: { language: Language; initial: P
                   apply("delete", await keepAccount(language), "yourData.delete.cancelled");
                 })
               }
-              className={buttonClass}
+              className={step ? secondaryButtonLargeClass : buttonClass}
             >
               {t("yourData.delete.keep")}
             </button>
