@@ -1,7 +1,7 @@
 "use client";
 
 import { DateInput, TimeInput } from "@/components/business/DateTimeInputs";
-import { useActionState, useState, useTransition, type FormEvent } from "react";
+import { useActionState, useRef, useState, useTransition, type FormEvent } from "react";
 import type { Language } from "@beavent/i18n";
 import {
   Field,
@@ -13,6 +13,7 @@ import {
   secondaryButtonLargeClass,
 } from "@/components/business/ui";
 import { StepUpFields } from "@/components/business/StepUpFields";
+import { useResendWait, waitClock } from "@/components/use-resend-wait";
 import { translator } from "@/lib/i18n";
 import {
   cancelEvent,
@@ -320,8 +321,14 @@ export function ExportForm({
   filters: string;
 }) {
   const t = translator(language);
-  const [state, action, pending] = useActionState<ExportState, FormData>(async (previous, form) => {
-    const next = await exportAttendees(language, orgId, eventId, filters, previous, form);
+  const form = useRef<HTMLFormElement>(null);
+  // A code went to this number a moment ago: the answer says to wait. The wait counts down here and the code is asked
+  // for again by itself when it ends.
+  const { begin, clear, waiting, seconds } = useResendWait(() => form.current?.requestSubmit());
+  const [state, action, pending] = useActionState<ExportState, FormData>(async (previous, data) => {
+    const next = await exportAttendees(language, orgId, eventId, filters, previous, data);
+    if (next.challengeId) clear();
+    if (next.wait && begin(next.wait)) return {};
     if (next.csv) {
       const url = URL.createObjectURL(new Blob([next.csv], { type: "text/csv;charset=utf-8" }));
       const link = document.createElement("a");
@@ -338,7 +345,7 @@ export function ExportForm({
       <summary className={`${secondaryButtonClass} cursor-pointer list-none`}>
         {t("events.ops.export.title")}
       </summary>
-      <form action={action} className="mt-3 flex max-w-md flex-col gap-3">
+      <form ref={form} action={action} className="mt-3 flex max-w-md flex-col gap-3">
         <p className="bv-type-caption text-fg-muted">{t("events.ops.export.help")}</p>
         {state.challengeId ? (
           <>
@@ -357,8 +364,13 @@ export function ExportForm({
             </Field>
           </>
         ) : null}
+        {waiting ? (
+          <p role="status" className="bv-type-label bv-numeric text-fg-muted">
+            {t("mobile.stepUp.wait", { time: waitClock(seconds) })}
+          </p>
+        ) : null}
         <FormMessage error={state.error} />
-        <button disabled={pending} className={`self-start ${secondaryButtonLargeClass}`}>
+        <button disabled={pending || waiting} className={`self-start ${secondaryButtonLargeClass}`}>
           {state.challengeId ? t("events.ops.export.download") : t("events.ops.export.send")}
         </button>
       </form>

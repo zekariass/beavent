@@ -1,11 +1,14 @@
 // Server-only: the fresh one-time code that a customer's sensitive actions ask for (docs/03 §2.6) — downloading their
 // data and deleting their account. The same flow as the business console's, for the WEB_MARKETPLACE session.
 import type { ApiClient } from "@beavent/api-client";
+import { classifyAuthProblem } from "./auth-problems";
 import { apiWithToken, customerApi, storeCustomerRefresh } from "./session";
 
 export type CodeSent =
   | { ok: true; challengeId: string; sentTo: string }
-  | { ok: false; problem: "signedOut" | "noContact" | "send" };
+  | { ok: false; problem: "signedOut" | "noContact" | "send" }
+  /** A code went to this number a moment ago: the seconds to wait before asking again, at most. */
+  | { ok: false; problem: "wait"; seconds: number };
 
 /** Sends a code to the signed-in person's verified phone (or, without one, their verified email). */
 export async function sendCustomerStepUpCode(language: string): Promise<CodeSent> {
@@ -32,8 +35,11 @@ export async function sendCustomerStepUpCode(language: string): Promise<CodeSent
           }
         : null;
   if (!body) return { ok: false, problem: "noContact" };
-  const { data } = await api.POST("/v1/auth/otp/request", { body });
-  if (!data) return { ok: false, problem: "send" };
+  const { data, error } = await api.POST("/v1/auth/otp/request", { body });
+  if (!data) {
+    const seconds = classifyAuthProblem(error).retryAfterSeconds;
+    return seconds ? { ok: false, problem: "wait", seconds } : { ok: false, problem: "send" };
+  }
   return {
     ok: true,
     challengeId: data.challengeId,
