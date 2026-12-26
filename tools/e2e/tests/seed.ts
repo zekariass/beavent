@@ -438,7 +438,10 @@ export async function seedPaidSale(
 }
 
 /** A person with the finance role in Ethiopia (admin console), who has signed in once. */
-export async function seedFinanceStaff(): Promise<string> {
+export const seedFinanceStaff = (): Promise<string> => seedStaff("FINANCE");
+
+/** A person with a staff role in Ethiopia (admin console, e.g. `OPS_ADMIN`), who has signed in once. */
+export async function seedStaff(role: string): Promise<string> {
   const phone = newPhone();
   const challenge = await api("POST", "/v1/auth/otp/request", {
     phone,
@@ -450,7 +453,7 @@ export async function seedFinanceStaff(): Promise<string> {
     challengeId: challenge.challengeId,
     code: await codeFor(phone),
   });
-  execSync(`db/scripts/grant-staff-role.sh ${phone} FINANCE ET`, {
+  execSync(`db/scripts/grant-staff-role.sh ${phone} ${role} ET`, {
     cwd: "../..",
     stdio: "ignore",
     env: {
