@@ -34,6 +34,12 @@
     "@redocly/cli": "^2.97.0",
     "openapi-typescript": "^7.13.0",
     "prettier": "3.10.3",
-    "turbo": "2.11.17"
+    "turbo": "2.11.17",
+    "typescript": "~6.0.3"
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
   }
 }
