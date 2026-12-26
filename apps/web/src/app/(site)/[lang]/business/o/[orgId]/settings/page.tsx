@@ -3,9 +3,9 @@ import {
   PageHeader,
   Section,
   StatusLabel,
-  buttonClass,
   listClass,
   rowLinkClass,
+  secondaryButtonLargeClass,
   Chevron,
 } from "@/components/business/ui";
 import type { Language } from "@beavent/i18n";
@@ -124,7 +124,7 @@ export default async function SettingsPage({
             </li>
           ))}
         </ul>
-        <Link href={`${base}/locations/new`} className={`${buttonClass} self-start`}>
+        <Link href={`${base}/locations/new`} className={`${secondaryButtonLargeClass} self-start`}>
           {t("settings.loc.add")}
         </Link>
       </Section>
