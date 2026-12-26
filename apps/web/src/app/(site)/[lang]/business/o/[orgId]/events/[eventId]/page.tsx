@@ -1269,7 +1269,11 @@ export default async function EventPage({
         ) : null}
       </div>
 
-      <nav aria-label={title} className="flex gap-1 overflow-x-auto border-b border-border">
+      {/* Phones scroll the tabs sideways; wider screens wrap them so none is cut off. */}
+      <nav
+        aria-label={title}
+        className="flex gap-1 overflow-x-auto border-b border-border md:flex-wrap md:overflow-x-visible"
+      >
         {[...(running ? RUNNING_STEPS : []), ...STEPS].map((s) => (
           <Link
             key={s}
