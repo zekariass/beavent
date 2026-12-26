@@ -49,7 +49,7 @@ export function DecisionButtons({
   return (
     <>
       <div className="flex flex-wrap gap-3">
-        {choices.map(([value, text], i) => (
+        {choices.map(([value, text]) => (
           <button
             key={value}
             type="button"

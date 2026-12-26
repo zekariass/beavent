@@ -1,5 +1,5 @@
 import { createApiClient } from "@beavent/api-client";
-import type { Translate } from "@beavent/i18n";
+import type { Language, Translate } from "@beavent/i18n";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
@@ -10,6 +10,7 @@ import { dayOf } from "@/components/business/when";
 import { buttonClass, secondaryButtonLargeClass } from "@/components/business/ui";
 import { roleName } from "@/lib/business/access";
 import { ACCESS_COOKIE, API_URL, publicApi } from "@/lib/business/session";
+import { Wordmark } from "@/components/Wordmark";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { InvitationAnswer } from "./InvitationAnswer";
 import { signOutForInvitation } from "./actions";
@@ -40,7 +41,7 @@ export default async function InvitationPage({
   const token = (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? "";
   if (!/^[A-Za-z0-9_-]{1,200}$/.test(token)) {
     return (
-      <Panel t={t} title={t("invite.missing.title")}>
+      <Panel language={language} t={t} title={t("invite.missing.title")}>
         <p className="bv-type-body text-fg-muted">{t("invite.missing.body")}</p>
       </Panel>
     );
@@ -70,7 +71,11 @@ export default async function InvitationPage({
   if (!read || (!read.data && read.response.status !== 404)) {
     const limited = read?.response.status === 429;
     return (
-      <Panel t={t} title={t(limited ? "invite.error.limit" : "invite.error.load")}>
+      <Panel
+        language={language}
+        t={t}
+        title={t(limited ? "invite.error.limit" : "invite.error.load")}
+      >
         <Link href={self} className={`${secondaryButtonLargeClass} self-start`}>
           {t("invite.error.retry")}
         </Link>
@@ -80,7 +85,7 @@ export default async function InvitationPage({
   const invitation = read.data;
   if (!invitation) {
     return (
-      <Panel t={t} title={t("invite.missing.title")}>
+      <Panel language={language} t={t} title={t("invite.missing.title")}>
         <p className="bv-type-body text-fg-muted">{t("invite.missing.body")}</p>
       </Panel>
     );
@@ -99,19 +104,19 @@ export default async function InvitationPage({
       break;
     case "EXPIRED":
       return (
-        <Panel t={t} title={t("invite.expired.title")}>
+        <Panel language={language} t={t} title={t("invite.expired.title")}>
           <p className="bv-type-body text-fg-muted">{t("invite.expired.body", { business })}</p>
         </Panel>
       );
     case "DECLINED":
       return (
-        <Panel t={t} title={t("invite.declined.title")}>
+        <Panel language={language} t={t} title={t("invite.declined.title")}>
           <p className="bv-type-body text-fg-muted">{t("invite.declined.body", { business })}</p>
         </Panel>
       );
     case "ACCEPTED":
       return signedIn && invitation.forYou ? (
-        <Panel t={t} title={t("invite.member.title", { business })}>
+        <Panel language={language} t={t} title={t("invite.member.title", { business })}>
           {invitation.appOnly ? (
             <p className="bv-type-body text-fg-muted">{t("invite.member.app")}</p>
           ) : (
@@ -121,7 +126,7 @@ export default async function InvitationPage({
           )}
         </Panel>
       ) : (
-        <Panel t={t} title={t("invite.accepted.title")}>
+        <Panel language={language} t={t} title={t("invite.accepted.title")}>
           <p className="bv-type-body text-fg-muted">{t("invite.accepted.body")}</p>
           <Link
             href={`/${language}/business/sign-in`}
@@ -134,7 +139,7 @@ export default async function InvitationPage({
     default:
       // REVOKED, and any state this page does not know yet: no longer open.
       return (
-        <Panel t={t} title={t("invite.revoked.title")}>
+        <Panel language={language} t={t} title={t("invite.revoked.title")}>
           <p className="bv-type-body text-fg-muted">{t("invite.revoked.body", { business })}</p>
         </Panel>
       );
@@ -158,7 +163,7 @@ export default async function InvitationPage({
 
   if (!signedIn) {
     return (
-      <Panel t={t} title={t("invite.page.title", { business })}>
+      <Panel language={language} t={t} title={t("invite.page.title", { business })}>
         {intro}
         <p className="bv-type-label text-fg">{t("invite.page.signIn", { contact })}</p>
         <SignInForm
@@ -178,7 +183,7 @@ export default async function InvitationPage({
 
   if (!invitation.forYou) {
     return (
-      <Panel t={t} title={t("invite.wrongAccount.title")}>
+      <Panel language={language} t={t} title={t("invite.wrongAccount.title")}>
         <p className="bv-type-body text-fg-muted">{t("invite.wrongAccount.body", { contact })}</p>
         <form action={signOutForInvitation.bind(null, language, token)}>
           <button className={`${secondaryButtonLargeClass} w-full`}>
@@ -190,7 +195,7 @@ export default async function InvitationPage({
   }
 
   return (
-    <Panel t={t} title={t("invite.page.title", { business })}>
+    <Panel language={language} t={t} title={t("invite.page.title", { business })}>
       {intro}
       <InvitationAnswer
         language={language}
@@ -203,13 +208,23 @@ export default async function InvitationPage({
 }
 
 /** Like the business sign-in (W-BC-01): one raised panel on the canvas with the wordmark and the page's title. */
-function Panel({ t, title, children }: { t: Translate; title: string; children: ReactNode }) {
+function Panel({
+  language,
+  t,
+  title,
+  children,
+}: {
+  language: Language;
+  t: Translate;
+  title: string;
+  children: ReactNode;
+}) {
   return (
     <main className="flex flex-1 items-center justify-center px-4 py-16">
       <div className="flex w-full max-w-110 flex-col gap-4 rounded-xl border border-border bg-surface-raised p-8">
-        <p className="bv-type-display bg-brand-gradient bg-clip-text self-start text-transparent">
-          {t("app.name")}
-        </p>
+        <span className="self-start">
+          <Wordmark href={`/${language}`} label={t("app.name")} />
+        </span>
         <h1 className="bv-type-title1 text-balance">{title}</h1>
         {children}
       </div>
