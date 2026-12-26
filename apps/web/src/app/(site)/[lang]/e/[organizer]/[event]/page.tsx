@@ -12,6 +12,7 @@ import { ReadMore } from "@/components/events/ReadMore";
 import { EventRemindMe } from "@/components/events/EventRemindMe";
 import { EventWaitlistJoin } from "@/components/events/EventWaitlistJoin";
 import { TicketPicker } from "@/components/events/TicketPicker";
+import { TicketsLoadError } from "@/components/events/TicketsLoadError";
 import { EventReviewsSection } from "@/components/reviews/EventReviewsSection";
 import { RatingInline } from "@/components/reviews/Stars";
 import { customerApi } from "@/lib/customer/session";
@@ -64,10 +65,15 @@ export default async function EventPage({ params, searchParams }: Props) {
   // Tickets are on sale for a date: the one chosen in the list of dates, else the next.
   const chosen =
     typeof rawDate === "string" ? e.occurrences.find((o) => o.id === rawDate) : undefined;
-  const tickets =
+  const loaded =
     e.status === "PUBLISHED" || e.status === "SALES_PAUSED" || e.status === "POSTPONED"
-      ? await loadTickets(organizer, event, chosen?.id, code || undefined).catch(() => null)
+      ? await loadTickets(organizer, event, chosen?.id, code || undefined).catch(
+          () => "failed" as const,
+        )
       : null;
+  // A failed call (rate limit, server error, network) keeps the tickets area with a retry; it never vanishes silently.
+  const ticketsFailed = loaded === "failed";
+  const tickets = loaded === "failed" ? null : loaded;
   const allIn = tickets ? await loadAllInPrices(organizer, event, tickets, code || undefined) : {};
   const questions = tickets ? await loadQuestions(organizer, event) : [];
   const extras = tickets ? await loadExtras(organizer, event, tickets.occurrenceId) : [];
@@ -279,7 +285,7 @@ export default async function EventPage({ params, searchParams }: Props) {
             {pick(e.category, language)}
           </p>
           {e.organizer.pastEvents || e.organizer.rating !== undefined ? (
-            <p className="bv-type-label flex flex-wrap items-center gap-x-3 gap-y-1 text-fg-muted">
+            <div className="bv-type-label flex flex-wrap items-center gap-x-3 gap-y-1 text-fg-muted">
               {e.organizer.pastEvents ? (
                 <span>{t("event.organizer.pastEvents", { count: e.organizer.pastEvents })}</span>
               ) : null}
@@ -290,7 +296,7 @@ export default async function EventPage({ params, searchParams }: Props) {
                   language={language}
                 />
               ) : null}
-            </p>
+            </div>
           ) : null}
           {cohosts.length > 0 ? (
             <p className="bv-type-label text-fg-muted">
@@ -411,6 +417,8 @@ export default async function EventPage({ params, searchParams }: Props) {
             label={t("event.map.label", { place: place.name })}
           />
         ) : null}
+
+        {ticketsFailed ? <TicketsLoadError language={language} /> : null}
 
         {tickets && (tickets.items.length > 0 || e.status === "PUBLISHED") ? (
           <TicketPicker

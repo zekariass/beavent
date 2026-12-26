@@ -1,6 +1,6 @@
 # Business app (door, box office, counter, calendar)
 
-598 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
+599 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
 
 | key | area | english | amharic | new | flags |
 | --- | --- | --- | --- | --- | --- |
@@ -602,3 +602,4 @@
 | vendorConsole.offline.title | shared (business app) | You are offline | ከመስመር ውጭ ነዎት | new 2026-12-23 |  |
 | vendorConsole.offline.body | shared (business app) | Connect to the internet and try again. Nothing was lost. | ኢንተርኔት ያገናኙና እንደገና ይሞክሩ። ምንም አልጠፋም። | new 2026-12-23 |  |
 | vendorConsole.problem.body | shared (business app) | We could not load this. Nothing was lost. | ይህንን መጫን አልተቻለም። ምንም አልጠፋም። | new 2026-12-23 |  |
+| mobile.stepUp.wait | counter and cash | A code was sent to you a moment ago. A new one goes out in `{time}`. | ከአፍታ በፊት ኮድ ተልኮልዎታል። አዲስ ኮድ በ`{time}` ውስጥ ይላካል። | new 2026-12-26 |  |

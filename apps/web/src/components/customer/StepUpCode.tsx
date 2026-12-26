@@ -3,6 +3,7 @@
 import { createTranslator, type Language } from "@beavent/i18n";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { inputClass, Notice, primaryClass, secondaryClass } from "@/components/events/ui";
+import { useResendWait, waitClock } from "@/components/use-resend-wait";
 import { confirmStepUp, sendStepUpCode } from "@/lib/customer/security-actions";
 
 /**
@@ -31,16 +32,26 @@ export function StepUpCode({
   const started = useRef(false);
   const input = useRef<HTMLInputElement>(null);
 
+  // A code went to this number a moment ago (the person has just signed in): the API says to wait. The wait counts down
+  // here and the code is asked for again by itself when it ends.
+  const asked = useRef<() => void>(() => {});
+  const wait = useResendWait(() => asked.current());
+  const { begin: beginWait, clear: clearWait } = wait;
+
   const send = useCallback(() => {
     setProblem(null);
     start(async () => {
       const r = await sendStepUpCode(language);
       if (r.ok) {
+        clearWait();
         setSent(r.value);
         setCode("");
-      } else setProblem(r.message);
+      } else if (!(r.retryAfterSeconds && beginWait(r.retryAfterSeconds))) setProblem(r.message);
     });
-  }, [language]);
+  }, [language, beginWait, clearWait]);
+  useEffect(() => {
+    asked.current = send;
+  }, [send]);
 
   useEffect(() => {
     if (started.current) return;
@@ -70,7 +81,12 @@ export function StepUpCode({
     >
       <p className="bv-type-body-strong text-fg">{t("mobile.stepUp.title")}</p>
       <p className="bv-type-body text-fg">{why}</p>
-      {pending && !sent ? (
+      {wait.waiting ? (
+        <p role="status" className="bv-type-label bv-numeric text-fg-muted">
+          {t("mobile.stepUp.wait", { time: waitClock(wait.seconds) })}
+        </p>
+      ) : null}
+      {pending && !sent && !wait.waiting ? (
         <p role="status" className="bv-type-label text-fg-muted">
           {t("mobile.stepUp.sending")}
         </p>
@@ -110,9 +126,14 @@ export function StepUpCode({
             {t("mobile.stepUp.confirm")}
           </button>
         ) : null}
-        {sent || problem ? (
-          <button type="button" disabled={pending} onClick={send} className={secondaryClass}>
-            {sent ? t("mobile.stepUp.resend") : t("mobile.stepUp.retry")}
+        {sent || problem || wait.waiting ? (
+          <button
+            type="button"
+            disabled={pending || wait.waiting}
+            onClick={send}
+            className={secondaryClass}
+          >
+            {sent || wait.waiting ? t("mobile.stepUp.resend") : t("mobile.stepUp.retry")}
           </button>
         ) : null}
         <button type="button" onClick={onCancel} className={secondaryClass}>

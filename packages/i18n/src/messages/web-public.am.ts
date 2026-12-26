@@ -10,6 +10,8 @@ export const webPublicAm: Catalogue = {
     "ለጉብኝቱ ይህን ያህል ቅርብ ሲሆን ቀጠሮውን ለማዛወር በስልክ መደወል ያስፈልጋል። መሰረዝ ግን ይችላሉ።",
 
   "event.organizer.pastEvents": "{count, plural, =1 {# ያለፈ ዝግጅት} other {# ያለፉ ዝግጅቶች}}",
+  "event.tickets.loadError": "ትኬቶችን መጫን አልቻልንም። ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።",
+  "mobile.stepUp.wait": "ከአፍታ በፊት ኮድ ተልኮልዎታል። አዲስ ኮድ በ{time} ውስጥ ይላካል።",
   "event.readMore": "ተጨማሪ አንብብ",
   "event.readLess": "አሳንስ",
   "event.map.label": "የ{place} ካርታ",

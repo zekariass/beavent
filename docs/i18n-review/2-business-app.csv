@@ -597,3 +597,4 @@ vendorConsole.showMore,shared (business app),apps/business-mobile,Show more,ተ�
 vendorConsole.offline.title,shared (business app),apps/business-mobile,You are offline,ከመስመር ውጭ ነዎት,,,new 2026-12-23,,
 vendorConsole.offline.body,shared (business app),apps/business-mobile,Connect to the internet and try again. Nothing was lost.,ኢንተርኔት ያገናኙና እንደገና ይሞክሩ። ምንም አልጠፋም።,,,new 2026-12-23,,
 vendorConsole.problem.body,shared (business app),apps/business-mobile,We could not load this. Nothing was lost.,ይህንን መጫን አልተቻለም። ምንም አልጠፋም።,,,new 2026-12-23,,
+mobile.stepUp.wait,counter and cash,apps/web packages/native,A code was sent to you a moment ago. A new one goes out in {time}.,ከአፍታ በፊት ኮድ ተልኮልዎታል። አዲስ ኮድ በ{time} ውስጥ ይላካል።,{time},,new 2026-12-26,,

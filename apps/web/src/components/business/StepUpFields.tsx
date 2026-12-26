@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Language } from "@beavent/i18n";
 import { translator } from "@/lib/i18n";
+import { useResendWait, waitClock } from "@/components/use-resend-wait";
 import { Field, inputClass, secondaryButtonClass } from "./ui";
 import { requestStepUpCode } from "./step-up-actions";
 
@@ -38,17 +39,28 @@ export function StepUpFields({
   const started = useRef(false);
   const input = useRef<HTMLInputElement>(null);
 
+  // A code went to this number a moment ago (the person has just signed in): the API says to wait. The wait counts down
+  // here and the code is asked for again by itself when it ends.
+  const asked = useRef<() => void>(() => {});
+  const wait = useResendWait(() => asked.current());
+  const { begin: beginWait, clear: clearWait } = wait;
+
   const send = useCallback(async () => {
     setSending(true);
     setProblem(null);
     const r = await requestStepUpCode(language);
-    if ("error" in r) setProblem(r.error);
-    else {
+    if ("error" in r) {
+      if (!(r.wait && beginWait(r.wait))) setProblem(r.error);
+    } else {
+      clearWait();
       setSent(r);
       setCode("");
     }
     setSending(false);
-  }, [language]);
+  }, [language, beginWait, clearWait]);
+  useEffect(() => {
+    asked.current = () => void send();
+  }, [send]);
 
   useEffect(() => {
     if (started.current) return;
@@ -72,7 +84,12 @@ export function StepUpFields({
     >
       <p className="bv-type-body font-semibold">{t("events.ops.export.codeTitle")}</p>
       <p className="bv-type-caption text-fg-muted">{why}</p>
-      {sending ? (
+      {wait.waiting ? (
+        <p role="status" className="bv-type-label bv-numeric text-fg-muted">
+          {t("mobile.stepUp.wait", { time: waitClock(wait.seconds) })}
+        </p>
+      ) : null}
+      {sending && !wait.waiting ? (
         <p role="status" className="bv-type-label text-fg-muted">
           {t("events.ops.export.sending")}
         </p>
@@ -104,14 +121,16 @@ export function StepUpFields({
         </p>
       ) : null}
       <div className="flex flex-wrap gap-3">
-        {sent || problem ? (
+        {sent || problem || wait.waiting ? (
           <button
             type="button"
-            disabled={sending}
+            disabled={sending || wait.waiting}
             onClick={() => void send()}
             className={secondaryButtonClass}
           >
-            {problem && !sent ? t("events.ops.export.retry") : t("events.ops.export.resend")}
+            {problem && !sent && !wait.waiting
+              ? t("events.ops.export.retry")
+              : t("events.ops.export.resend")}
           </button>
         ) : null}
         {onCancel ? (

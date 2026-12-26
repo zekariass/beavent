@@ -2586,6 +2586,7 @@ site.error.body,shared,apps/web,Check your connection and try again. Nothing was
 site.error.home,shared,apps/web,Back to the home page,ወደ መነሻ ገጽ ተመለስ,,,new 2026-12-24,,
 appointment.callToReschedule,booking,apps/public-mobile apps/web,Rescheduling this close to the visit needs a call. You can still cancel.,ለጉብኝቱ ይህን ያህል ቅርብ ሲሆን ቀጠሮውን ለማዛወር በስልክ መደወል ያስፈልጋል። መሰረዝ ግን ይችላሉ።,,,new 2026-12-24,,
 event.organizer.pastEvents,tickets,apps/public-mobile apps/web,"{count, plural, =1 {# past event} other {# past events}}","{count, plural, =1 {# ያለፈ ዝግጅት} other {# ያለፉ ዝግጅቶች}}",{count},en: =1 other; am: =1 other,new 2026-12-24,,
+event.tickets.loadError,tickets,apps/web,We couldn't load the tickets. Check your connection and try again.,ትኬቶችን መጫን አልቻልንም። ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።,,,new 2026-12-26,,
 event.readMore,tickets,apps/web,Read more,ተጨማሪ አንብብ,,,new 2026-12-24,,
 event.readLess,tickets,apps/web,Show less,አሳንስ,,,new 2026-12-24,,
 event.map.label,tickets,apps/web,Map of {place},የ{place} ካርታ,{place},,new 2026-12-24,,
