@@ -261,11 +261,14 @@ class VenueMergeTests extends EventSalesTestSupport {
         assertThat(call(post("/v1/admin/venues/" + b + "/archive"), Map.of("reason", "Closed for good"), confirmed)
                         .status())
                 .isEqualTo(200);
-        assertThat(merge(a, b, confirmed).status())
-                .as("keeping an archived venue")
-                .isEqualTo(409);
-        assertThat(merge(b, a, confirmed).status())
-                .as("merging an archived venue")
+        Call intoArchived = merge(a, b, confirmed);
+        assertThat(intoArchived.status()).as("keeping an archived venue").isEqualTo(409);
+        assertThat(intoArchived.text("code")).isEqualTo("CONFLICT");
+        assertThat(intoArchived.text("detail")).isEqualTo("Restore the venue you keep before merging into it.");
+        String c = venue(everywhere.token(), "ET", "C " + m, 9.03, 38.78);
+        archive(c, confirmed);
+        assertThat(merge(c, b, confirmed).status())
+                .as("an archived venue into an archived one")
                 .isEqualTo(409);
 
         // A staff member of another market does not see these venues; one without the right cannot merge.
@@ -274,6 +277,74 @@ class VenueMergeTests extends EventSalesTestSupport {
         Person moderator = staffMember("MODERATOR", "ET");
         assertThat(merge(a, b, stepUp(moderator)).status()).isEqualTo(403);
         assertThat(audits("venue.merged", a)).isZero();
+        assertThat(audits("venue.merged", c)).isZero();
+    }
+
+    @Test
+    void anArchivedDuplicateIsMergedLikeAnActiveOne() throws Exception {
+        String m = marker();
+        Person manager = staffMember("MARKET_MANAGER", "ET");
+        String duplicate = venue(manager.token(), "ET", "Shut" + m, 9.01, 38.76);
+        String kept = venue(manager.token(), "ET", "Kept " + m, 9.02, 38.77);
+
+        Live past = live("Past Night " + m, false, List.of(type("Open door", "FREE", 0, 20)));
+        holdAt(past, duplicate);
+        Live future = live("Future Night " + m, false, List.of(type("Open door", "FREE", 0, 20)));
+        holdAt(future, duplicate);
+        Person buyer = newPerson();
+        assertThat(place(past, typeId(past, "Open door"), 1, buyer.token()).status())
+                .isEqualTo(201);
+        assertThat(place(future, typeId(future, "Open door"), 1, buyer.token()).status())
+                .isEqualTo(201);
+        system.execute(
+                "UPDATE events.occurrences SET doors_open_at = NULL, starts_at = now() - interval '3 days',"
+                        + " ends_at = now() - interval '2 days' WHERE event_id = ?::uuid",
+                past.eventId());
+        // Archiving only takes the venue off the picker: the dates stay there.
+        archive(duplicate, manager.token());
+        assertThat(placeOf(past)).isEqualTo(duplicate);
+        assertThat(placeOf(future)).isEqualTo(duplicate);
+
+        String confirmed = stepUp(manager);
+        Call merged = merge(duplicate, kept, confirmed);
+        assertThat(merged.status()).as(String.valueOf(merged.body())).isEqualTo(200);
+        assertThat(merged.body().get("merged").get("status").asString()).isEqualTo("MERGED");
+        assertThat(merged.body().get("merged").get("mergedIntoId").asString()).isEqualTo(kept);
+        assertThat(merged.body().get("moved").get("events").asInt()).isEqualTo(2);
+        assertThat(merged.body().get("moved").get("dates").asInt()).isEqualTo(2);
+        assertThat(merged.body().get("moved").get("ticketsKeepingAddress").asInt())
+                .isEqualTo(2);
+        assertThat(placeOf(past)).isEqualTo(kept);
+        assertThat(placeOf(future)).isEqualTo(kept);
+        for (VenueMerge.Reference ref : VenueMerge.MOVED) {
+            assertThat(system.resultQuery(
+                                    "SELECT count(*) FROM " + ref.table() + " WHERE " + ref.column() + " = ?::uuid",
+                                    duplicate)
+                            .fetchOne(0, Integer.class))
+                    .as("nothing is left pointing at the duplicate: " + ref)
+                    .isZero();
+        }
+        // Both tickets keep the address they were sold with.
+        assertThat(system.resultQuery("SELECT count(*) FROM events.tickets WHERE sold_at_place_id = ?::uuid", duplicate)
+                        .fetchOne(0, Integer.class))
+                .isEqualTo(2);
+        assertThat(ticketsOf(buyer.token()).toString()).contains("Shut" + m).doesNotContain("Kept " + m);
+        var entry = system.selectFrom(AUDIT_LOG)
+                .where(AUDIT_LOG.ACTION.eq("venue.merged"), AUDIT_LOG.TARGET_ID.eq(duplicate))
+                .fetchSingle();
+        assertThat(entry.getBeforeState().data()).contains("ARCHIVED");
+
+        // The same merge again changes nothing.
+        Call again = merge(duplicate, kept, confirmed);
+        assertThat(again.status()).isEqualTo(200);
+        assertThat(again.body().get("replayed").asBoolean()).isTrue();
+        assertThat(audits("venue.merged", duplicate)).isEqualTo(1);
+    }
+
+    void archive(String venueId, String token) throws Exception {
+        assertThat(call(post("/v1/admin/venues/" + venueId + "/archive"), Map.of("reason", "Entered twice"), token)
+                        .status())
+                .isEqualTo(200);
     }
 
     @Test
