@@ -12,7 +12,8 @@ import { Text } from "./text";
  * — Ethiopian time carries its part-of-day word ("ጠዋት 3:00") — and the other convention small underneath ("9:00 AM").
  * `value` is `formatDualTime(...)` from `@beavent/calendar`. Selected = primary fill (solid, not the gradient: a screen has
  * one gradient button); unavailable = muted text, not pressable. `fill` makes it as wide as its cell, for the even
- * three-column grid of a day's times (Figma M-BK-02).
+ * three-column grid of a day's times (Figma M-BK-02). A long reading ("3:00 in the morning", a large font scale) wraps
+ * onto more lines inside the button and the button grows; it is never cut off or ellipsised.
  */
 export function TimeSlot({
   value,
@@ -42,6 +43,8 @@ export function TimeSlot({
       style={({ pressed }) => ({
         minWidth: fill ? 0 : sizes.touchTarget * 2,
         minHeight: sizes.slot,
+        // In a grid cell, every button of a row is as tall as its tallest neighbour.
+        ...(fill ? { flexGrow: 1 } : null),
         paddingHorizontal: space[3],
         paddingVertical: space[1],
         borderRadius: radius.md,
@@ -58,11 +61,11 @@ export function TimeSlot({
               : colors.surfaceRaised,
       })}
     >
-      <View style={{ alignItems: "center" }}>
+      <View style={{ alignItems: "center", alignSelf: "stretch" }}>
         <Text
           role="labelStrong"
           numeric
-          lines={1}
+          style={{ textAlign: "center" }}
           tone={selected ? "onPrimary" : disabled ? "subtle" : "default"}
         >
           {value.primary}
@@ -70,7 +73,7 @@ export function TimeSlot({
         <Text
           role="caption"
           numeric
-          lines={1}
+          style={{ textAlign: "center" }}
           tone={selected ? "onPrimary" : disabled ? "subtle" : "muted"}
         >
           {value.secondary}

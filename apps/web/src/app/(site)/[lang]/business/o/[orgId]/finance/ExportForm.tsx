@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import type { Language } from "@beavent/i18n";
 import {
   Field,
@@ -9,6 +9,7 @@ import {
   secondaryButtonClass,
   secondaryButtonLargeClass,
 } from "@/components/business/ui";
+import { useResendWait, waitClock } from "@/components/use-resend-wait";
 import { translator } from "@/lib/i18n";
 import { exportFinance, type FinanceExportState } from "./export-actions";
 
@@ -25,9 +26,15 @@ export function ExportForm({
   to: string;
 }) {
   const t = translator(language);
+  const form = useRef<HTMLFormElement>(null);
+  // A code went to this number a moment ago: the answer says to wait. The wait counts down here and the code is asked
+  // for again by itself when it ends.
+  const { begin, clear, waiting, seconds } = useResendWait(() => form.current?.requestSubmit());
   const [state, action, pending] = useActionState<FinanceExportState, FormData>(
     async (previous, form) => {
       const next = await exportFinance(language, orgId, from, to, previous, form);
+      if (next.challengeId) clear();
+      if (next.wait && begin(next.wait)) return {};
       if (next.csv) {
         const url = URL.createObjectURL(new Blob([next.csv], { type: "text/csv;charset=utf-8" }));
         const link = document.createElement("a");
@@ -46,7 +53,7 @@ export function ExportForm({
       <summary className={`${secondaryButtonClass} cursor-pointer list-none`}>
         {t("finance.export")}
       </summary>
-      <form action={action} className="mt-3 flex max-w-md flex-col gap-3">
+      <form ref={form} action={action} className="mt-3 flex max-w-md flex-col gap-3">
         <p className="bv-type-caption text-fg-muted">{t("finance.export.help")}</p>
         {state.challengeId ? (
           <>
@@ -65,8 +72,13 @@ export function ExportForm({
             </Field>
           </>
         ) : null}
+        {waiting ? (
+          <p role="status" className="bv-type-label bv-numeric text-fg-muted">
+            {t("mobile.stepUp.wait", { time: waitClock(seconds) })}
+          </p>
+        ) : null}
         <FormMessage error={state.error} />
-        <button disabled={pending} className={`self-start ${secondaryButtonLargeClass}`}>
+        <button disabled={pending || waiting} className={`self-start ${secondaryButtonLargeClass}`}>
           {state.challengeId ? t("events.ops.export.download") : t("events.ops.export.send")}
         </button>
       </form>

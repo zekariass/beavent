@@ -769,7 +769,7 @@ public class Waitlist {
                         timings.waitlistOfferTime(),
                         true);
             } catch (ApiException e) {
-                if (e.code() == ProblemCode.SLOT_TAKEN) {
+                if (e.code() == ProblemCode.SLOT_TAKEN && !e.extensions().containsKey("reason")) {
                     throw new ApiException(
                             ProblemCode.SLOT_TAKEN,
                             "That time is not free for this person: booked, blocked, or outside opening hours or "

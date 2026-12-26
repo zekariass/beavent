@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import type { Language, MessageKey } from "@beavent/i18n";
 import {
   blockerLines,
@@ -31,6 +31,7 @@ import {
   type PrivacyResult,
   type Proof,
 } from "@/lib/customer/privacy-actions";
+import { useResendWait, waitClock } from "@/components/use-resend-wait";
 import { translator } from "@/lib/i18n";
 
 type Step = { action: "export" } | { action: "download"; exportId: string } | { action: "delete" };
@@ -449,26 +450,38 @@ function CodeStep({
   const started = useRef(false);
   const input = useRef<HTMLInputElement>(null);
 
-  const send = () =>
-    start(async () => {
-      setProblem(null);
-      const r = await sendDataCode(language);
-      if (r.ok) {
-        setSent({ challengeId: r.challengeId, sentTo: r.sentTo });
-        setCode("");
-      } else if (r.problem === "signedOut") window.location.reload();
-      else
-        setProblem(
-          t(r.problem === "noContact" ? "yourData.code.noContact" : "yourData.code.sendError"),
-        );
-    });
+  // A code went to this number a moment ago (the person has just signed in): the API says to wait. The wait counts down
+  // here and the code is asked for again by itself when it ends.
+  const asked = useRef<() => void>(() => {});
+  const wait = useResendWait(() => asked.current());
+  const { begin: beginWait, clear: clearWait } = wait;
+
+  const send = useCallback(
+    () =>
+      start(async () => {
+        setProblem(null);
+        const r = await sendDataCode(language);
+        if (r.ok) {
+          clearWait();
+          setSent({ challengeId: r.challengeId, sentTo: r.sentTo });
+          setCode("");
+        } else if (r.problem === "signedOut") window.location.reload();
+        else if (!(r.problem === "wait" && beginWait(r.seconds)))
+          setProblem(
+            t(r.problem === "noContact" ? "yourData.code.noContact" : "yourData.code.sendError"),
+          );
+      }),
+    [language, beginWait, clearWait, t],
+  );
+  useEffect(() => {
+    asked.current = send;
+  }, [send]);
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
     send();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [send]);
 
   useEffect(() => {
     if (sent) input.current?.focus();
@@ -487,6 +500,11 @@ function CodeStep({
       className="flex max-w-prose flex-col gap-3 rounded-lg bg-surface p-4"
     >
       <p className="bv-type-body text-fg">{why}</p>
+      {wait.waiting ? (
+        <p role="status" className="bv-type-label bv-numeric text-fg-muted">
+          {t("mobile.stepUp.wait", { time: waitClock(wait.seconds) })}
+        </p>
+      ) : null}
       {sent ? (
         <>
           <p role="status" className="bv-type-label text-fg">
@@ -517,7 +535,12 @@ function CodeStep({
             {t("yourData.code.confirm")}
           </button>
         ) : null}
-        <button type="button" disabled={pending} onClick={send} className={textButtonClass}>
+        <button
+          type="button"
+          disabled={pending || wait.waiting}
+          onClick={send}
+          className={textButtonClass}
+        >
           {t("yourData.code.send")}
         </button>
         <button type="button" onClick={onCancel} className={textButtonClass}>

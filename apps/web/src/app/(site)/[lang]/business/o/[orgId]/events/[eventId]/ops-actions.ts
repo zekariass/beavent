@@ -158,6 +158,8 @@ export interface ExportState {
   challengeId?: string;
   sentTo?: string;
   error?: string;
+  /** A code went out a moment ago: the seconds to wait before asking again, at most (the form counts them down). */
+  wait?: number;
   /** The file, once the code was right. */
   csv?: string;
   filename?: string;
@@ -175,7 +177,7 @@ export async function exportAttendees(
   const t = translator(routeLanguage(language));
   if (!state.challengeId) {
     const sent = await sendStepUpCode(language);
-    return "error" in sent ? { error: sent.error } : sent;
+    return "error" in sent ? { error: sent.error, wait: sent.wait } : sent;
   }
   const stepped = await stepUpClient(language, state.challengeId, text(form, "code"));
   if ("error" in stepped) return { ...state, error: stepped.error };

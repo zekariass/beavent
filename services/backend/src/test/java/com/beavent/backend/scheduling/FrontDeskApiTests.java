@@ -73,6 +73,12 @@ class FrontDeskApiTests extends SchedulingTestSupport {
         Call busy = deskBook(shop, "10:00", shop.abebe(), Map.of("name", "Dawit"), Map.of(), desk);
         assertThat(busy.status()).isEqualTo(409);
         assertThat(busy.text("code")).isEqualTo("SLOT_TAKEN");
+        assertThat(busy.body().has("reason")).as("a busy time has no reason").isFalse();
+        // Before opening time nobody works: SLOT_TAKEN too, but with its own reason (and "book anyway" books it).
+        Call early = deskBook(shop, "05:00", shop.abebe(), Map.of("name", "Dawit"), Map.of(), desk);
+        assertThat(early.status()).isEqualTo(409);
+        assertThat(early.text("code")).isEqualTo("SLOT_TAKEN");
+        assertThat(early.text("reason")).isEqualTo("OUTSIDE_WORKING_HOURS");
         Call anyway = deskBook(shop, "10:00", shop.abebe(), Map.of("name", "Dawit"), Map.of("bookAnyway", true), desk);
         assertThat(anyway.status()).isEqualTo(201);
         assertThat(system.fetchCount(
@@ -185,6 +191,13 @@ class FrontDeskApiTests extends SchedulingTestSupport {
                 Map.of("start", at(day(), "16:00").toInstant().toString(), "staffId", shop.abebe()),
                 desk.token());
         assertThat(clash.text("code")).isEqualTo("SLOT_TAKEN");
+        assertThat(clash.body().has("reason")).isFalse();
+        Call tooEarly = call(
+                post(shop.salon().path("/appointments/" + id + "/move")),
+                Map.of("start", at(day(), "05:00").toInstant().toString(), "staffId", shop.abebe()),
+                desk.token());
+        assertThat(tooEarly.text("code")).isEqualTo("SLOT_TAKEN");
+        assertThat(tooEarly.text("reason")).isEqualTo("OUTSIDE_WORKING_HOURS");
         assertThat(call(
                                 post(shop.salon().path("/appointments/" + id + "/move")),
                                 Map.of(

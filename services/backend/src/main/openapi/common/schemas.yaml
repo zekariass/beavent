@@ -140,13 +140,16 @@ Problem:
         deleted while something is still open: see `blockers`) and `BOOKING_CANCELLED` (a vendor booking was cancelled,
         so its rest is not due: no link to pay it and nothing to record), `WAITLIST_OFFER_OPEN` (the waitlist entry has an
         open offer: wait for the answer or for it to run out) and `WAITLIST_NOT_WAITING` (the entry was booked, left or
-        ran out). The set is open: show the generic sentence for a value you do not know.
+        ran out); with `SLOT_TAKEN` from the front desk (booking, moving an appointment, offering a waitlist time by
+        hand), `OUTSIDE_WORKING_HOURS` (the time is not busy: it lies outside opening hours, the calendar or the person's
+        working time; a busy time has no reason). The set is open: show the generic sentence for a value you do not know.
       x-extensible-enum:
         - OPEN_OBLIGATIONS
         - PRE_EVENT_SALES_CAP
         - BOOKING_CANCELLED
         - WAITLIST_OFFER_OPEN
         - WAITLIST_NOT_WAITING
+        - OUTSIDE_WORKING_HOURS
         - TOO_MANY_REQUESTS_DESTINATION
         - TOO_MANY_REQUESTS_IP
         - DAILY_CEILING

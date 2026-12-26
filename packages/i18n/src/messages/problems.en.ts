@@ -29,4 +29,6 @@ export const problemsEn = {
   "problem.reason.PRE_EVENT_SALES_CAP":
     "Online sales of paid tickets are paused until you have held your first event.",
   "problem.reason.BOOKING_CANCELLED": "This booking was cancelled, so the rest is not due.",
+  "problem.reason.OUTSIDE_WORKING_HOURS":
+    "That time is outside opening hours or this person's working hours.",
 } as const;

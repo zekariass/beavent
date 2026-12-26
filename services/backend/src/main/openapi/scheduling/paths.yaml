@@ -608,7 +608,8 @@ deskAppointments:
     description: |
       Front-desk rules: any five-minute start, no notice or horizon, services hidden from online booking allowed.
       Working time, opening hours and the calendar apply: a busy time is `SLOT_TAKEN` unless `bookAnyway`, which
-      writes a deliberate overlap. `notifyCustomer` (default true) sends the confirmation; reminders follow anyway.
+      writes a deliberate overlap; a time outside opening hours or the person's working time is `SLOT_TAKEN` with reason
+      `OUTSIDE_WORKING_HOURS` (`bookAnyway` books it). `notifyCustomer` (default true) sends the confirmation; reminders follow anyway.
     parameters:
       - $ref: ../common/parameters.yaml#/OrgId
     requestBody:
@@ -1077,8 +1078,8 @@ deskWaitlistOffer:
       Works like the waitlist's own offers: the time is held for the waitlist offer time (15 minutes by default), the
       person gets the same text message and push with the link, and answers with `POST /v1/me/waitlist/{entryId}/accept`
       or `…/decline`. The time may lie outside the entry's wishes but must be free for the person: `SLOT_TAKEN` when it
-      is booked, held or blocked, or outside opening hours or their working time (and when another booking or offer
-      took it at the same moment). `CONFLICT` with reason `WAITLIST_OFFER_OPEN` while the entry has an open offer, and
+      is booked, held or blocked (and when another booking or offer took it at the same moment), with reason
+      `OUTSIDE_WORKING_HOURS` when it is outside opening hours or their working time. `CONFLICT` with reason `WAITLIST_OFFER_OPEN` while the entry has an open offer, and
       with `WAITLIST_NOT_WAITING` when the entry was booked, left or ran out; `VALIDATION_FAILED` for a time that has
       started. Audited (`waitlist.offered_by_hand`).
     parameters:

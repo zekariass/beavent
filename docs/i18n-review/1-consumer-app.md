@@ -1,6 +1,6 @@
 # Consumer app (tickets, booking, account, explore)
 
-2607 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
+2608 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
 
 | key | area | english | amharic | new | flags |
 | --- | --- | --- | --- | --- | --- |
@@ -1901,6 +1901,7 @@
 | problem.INTERNAL | shared | Something went wrong on our side. Please try again. | በእኛ በኩል ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ። | new 2026-12-24 |  |
 | problem.reason.PRE_EVENT_SALES_CAP | shared | Online sales of paid tickets are paused until you have held your first event. | የመጀመሪያ ዝግጅትዎን እስኪያካሂዱ ድረስ የሚከፈልባቸው ትኬቶች በመስመር ላይ መሸጥ ቆሟል። | new 2026-12-24 |  |
 | problem.reason.BOOKING_CANCELLED | shared | This booking was cancelled, so the rest is not due. | ይህ ቦታ ማስያዣ ስለተሰረዘ ቀሪው አይከፈልም። | new 2026-12-25 |  |
+| problem.reason.OUTSIDE_WORKING_HOURS | shared | That time is outside opening hours or this person's working hours. | ይህ ሰዓት ከመክፈቻ ሰዓት ወይም ከዚህ ሰው የሥራ ሰዓት ውጭ ነው። | new 2026-12-26 |  |
 | page.updated | shared | Last updated 23 December 2026 | መጨረሻ የተሻሻለው ታህሳስ 14 ቀን 2019 ዓ.ም. | new 2026-12-23 |  |
 | page.draft | shared | Draft — to be reviewed by a lawyer | ረቂቅ — በህግ ባለሙያ ሊታይ ይገባል | new 2026-12-23 |  |
 | page.draft.note | shared | This text describes how Beavent works today. It is not final legal text and has not been reviewed by a lawyer yet. | ይህ ጽሑፍ ቢቨንት ዛሬ እንዴት እንደሚሰራ ይገልጻል። የመጨረሻ የህግ ጽሑፍ አይደለም፤ በህግ ባለሙያም ገና አልታየም። | new 2026-12-23 |  |
