@@ -1,10 +1,14 @@
 // Server-only: the fresh one-time code that sensitive actions of the business console ask for (docs/03 §2.6).
 import { cookies } from "next/headers";
 import { createApiClient, isProblem, type ApiClient } from "@beavent/api-client";
+import { classifyAuthProblem } from "@/lib/customer/auth-problems";
 import { routeLanguage, translator } from "@/lib/i18n";
 import { API_URL, REFRESH_COOKIE, cookieOptions, portalApi } from "./session";
 
-export type CodeSent = { challengeId: string; sentTo: string } | { error: string };
+export type CodeSent =
+  | { challengeId: string; sentTo: string }
+  /** `wait`: a code went to this number a moment ago; the seconds to wait before asking again, at most. */
+  | { error: string; wait?: number };
 
 /** Sends a fresh code to the signed-in person's verified phone (or, without one, their verified email). */
 export async function sendStepUpCode(language: string): Promise<CodeSent> {
@@ -31,9 +35,14 @@ export async function sendStepUpCode(language: string): Promise<CodeSent> {
           }
         : null;
   if (!body) return { error: t("events.ops.export.error.noContact") };
-  const { data } = await api.POST("/v1/auth/otp/request", { body });
+  const { data, error } = await api.POST("/v1/auth/otp/request", { body });
   // The API explains in English only; the page says it in the reader's language.
-  if (!data) return { error: t("events.ops.export.error.sendCode") };
+  if (!data) {
+    const wait = classifyAuthProblem(error).retryAfterSeconds;
+    return wait
+      ? { error: t("auth.problem.rateLimitedWait"), wait }
+      : { error: t("events.ops.export.error.sendCode") };
+  }
   return {
     challengeId: data.challengeId,
     sentTo: ("phone" in body ? body.phone : body.email) ?? "",

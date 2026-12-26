@@ -23,12 +23,28 @@ export interface AuthProblem {
   reason?: string;
   /** With `rateLimited`: the limit is for the whole day (not "wait a moment"), when the answer says which. */
   daily?: boolean;
+  /**
+   * With `rateLimited` because a code was sent to this destination a moment ago (reason `TOO_MANY_REQUESTS_DESTINATION`):
+   * how many seconds the answer says to wait, at most (the API gives the whole resend delay, not what is left of it).
+   */
+  retryAfterSeconds?: number;
   /** With `wrongCode`: the code has no tries left, when the answer says so. */
   exhausted?: boolean;
 }
 
 const DAILY_REASONS = ["DAILY_CEILING", "FOREIGN_PREFIX_CEILING"];
 const WAIT_REASONS = ["TOO_MANY_REQUESTS_DESTINATION", "TOO_MANY_REQUESTS_IP"];
+
+/** The seconds to wait before a new code, when the answer is the resend delay and says how long. */
+function waitSeconds(error: object, reason: string | undefined): { retryAfterSeconds?: number } {
+  const seconds = (error as { retryAfterSeconds?: unknown }).retryAfterSeconds;
+  return reason === "TOO_MANY_REQUESTS_DESTINATION" &&
+    typeof seconds === "number" &&
+    seconds > 0 &&
+    seconds <= 300
+    ? { retryAfterSeconds: Math.ceil(seconds) }
+    : {};
+}
 
 /** A valid instant from the answer's own `holdUntil` member, else the one worded in `detail` (older servers). */
 function holdInstant(error: { detail?: string }): Date | null {
@@ -64,6 +80,7 @@ export function classifyAuthProblem(error: unknown, checkingCode = false): AuthP
         kind: "rateLimited",
         reason,
         ...(reason && DAILY_REASONS.includes(reason) ? { daily: true } : {}),
+        ...waitSeconds(error, reason),
       };
     case "CONFLICT":
       return { kind: "conflict" };

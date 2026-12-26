@@ -50,6 +50,28 @@ describe("what a refused identity request means", () => {
     assert.equal(classifyAuthProblem(problem(401, "UNAUTHENTICATED"), true).kind, "wrongCode");
     assert.equal(classifyAuthProblem(problem(401, "UNAUTHENTICATED")).kind, "signedOut");
   });
+  test("a code sent a moment ago carries the wait, so the screen counts down instead of failing", () => {
+    const tooSoon = classifyAuthProblem(
+      problem(429, "RATE_LIMITED", "wait", {
+        reason: "TOO_MANY_REQUESTS_DESTINATION",
+        retryAfterSeconds: 30,
+      }),
+    );
+    assert.equal(tooSoon.kind, "rateLimited");
+    assert.equal(tooSoon.retryAfterSeconds, 30);
+    // other limits (per IP, per day) and a missing or odd wait never start a countdown
+    for (const extra of [
+      { reason: "TOO_MANY_REQUESTS_IP", retryAfterSeconds: 30 },
+      { reason: "DAILY_CEILING", retryAfterSeconds: 3600 },
+      { reason: "TOO_MANY_REQUESTS_DESTINATION" },
+      { reason: "TOO_MANY_REQUESTS_DESTINATION", retryAfterSeconds: 86400 },
+    ]) {
+      assert.equal(
+        classifyAuthProblem(problem(429, "RATE_LIMITED", "wait", extra)).retryAfterSeconds,
+        undefined,
+      );
+    }
+  });
   test("the codes the API answers with each get their own sentence", () => {
     assert.equal(classifyAuthProblem(problem(403, "STEP_UP_REQUIRED")).kind, "stepUp");
     assert.equal(classifyAuthProblem(problem(429, "RATE_LIMITED")).kind, "rateLimited");

@@ -13,7 +13,14 @@ import { customerApi, storeCustomerTokens } from "@/lib/customer/session";
 export type Session = Schemas["Session"];
 export type Contact = "phone" | "email";
 
-type Failure = { ok: false; message: string; stepUp?: boolean; signedOut?: boolean };
+type Failure = {
+  ok: false;
+  message: string;
+  stepUp?: boolean;
+  signedOut?: boolean;
+  /** A code was sent to this number a moment ago: the seconds to wait before asking again, at most. */
+  retryAfterSeconds?: number;
+};
 export type Done<T = null> = { ok: true; value: T } | Failure;
 
 const lang = (language: string): Language => (isLanguage(language) ? language : "am");
@@ -24,12 +31,13 @@ const failure = (
   options: { subject?: Contact; checkingCode?: boolean } = {},
 ): Failure => {
   const l = lang(language);
-  const kind = classifyAuthProblem(error, options.checkingCode).kind;
+  const problem = classifyAuthProblem(error, options.checkingCode);
   return {
     ok: false,
     message: authProblemText(error, createTranslator(l), l, options),
-    ...(kind === "stepUp" ? { stepUp: true } : {}),
-    ...(kind === "signedOut" ? { signedOut: true } : {}),
+    ...(problem.kind === "stepUp" ? { stepUp: true } : {}),
+    ...(problem.kind === "signedOut" ? { signedOut: true } : {}),
+    ...(problem.retryAfterSeconds ? { retryAfterSeconds: problem.retryAfterSeconds } : {}),
   };
 };
 

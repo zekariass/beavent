@@ -5,6 +5,7 @@ import { View } from "react-native";
 
 import { useApp } from "./app-context";
 import { authProblemText, classifyAuthProblem } from "./auth-problems";
+import { clockText, useSecondsUntil } from "./hooks/use-countdown";
 import { Banner, BottomSheet, Button, Text, TextField } from "./ui";
 
 /** True when the API answered that the action needs a fresh one-time code first (`403 STEP_UP_REQUIRED`). */
@@ -49,11 +50,17 @@ function OpenSheet({
   const [checking, setChecking] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
+  // A code went to this number a moment ago (the person has just signed in): the API says to wait. The wait is shown
+  // as a countdown and the code goes out by itself when it ends (twice at most, then the error is shown).
+  const [holdUntil, setHoldUntil] = useState<string | null>(null);
+  const wait = useSecondsUntil(holdUntil);
+  const waited = useRef(0);
 
   const send = useCallback(async () => {
     setSending(true);
     setSendError(null);
     setWrong(null);
+    setHoldUntil(null);
     try {
       const { data: me } = await api.GET("/v1/me");
       if (!me) {
@@ -74,12 +81,20 @@ function OpenSheet({
       const { data, error } = await api.POST("/v1/auth/otp/request", { body });
       if (!data) {
         // The held-after-a-change and too-many-codes answers are worded here, in the person's language.
-        const kind = classifyAuthProblem(error).kind;
+        const problem = classifyAuthProblem(error);
+        if (problem.retryAfterSeconds && waited.current < 2) {
+          waited.current += 1;
+          setHoldUntil(new Date(Date.now() + problem.retryAfterSeconds * 1000).toISOString());
+          return;
+        }
         setSendError(
-          kind === "generic" ? t("mobile.stepUp.sendError") : authProblemText(error, t, display),
+          problem.kind === "generic"
+            ? t("mobile.stepUp.sendError")
+            : authProblemText(error, t, display),
         );
         return;
       }
+      waited.current = 0;
       setChallengeId(data.challengeId);
       setSentTo("phone" in body ? body.phone : body.email);
       setCode("");
@@ -100,6 +115,14 @@ function OpenSheet({
     }, 0);
     return () => clearTimeout(first);
   }, [send]);
+
+  // The wait is over: ask again.
+  const waiting = holdUntil !== null;
+  useEffect(() => {
+    if (!waiting || wait > 0) return;
+    const again = setTimeout(() => void send(), 0);
+    return () => clearTimeout(again);
+  }, [waiting, wait, send]);
 
   async function confirm() {
     if (!challengeId) return;
@@ -146,7 +169,7 @@ function OpenSheet({
           <Button
             block
             variant="secondary"
-            disabled={sending || checking}
+            disabled={sending || checking || waiting}
             label={sendError && !challengeId ? t("mobile.stepUp.retry") : t("mobile.stepUp.resend")}
             onPress={() => void send()}
           />
@@ -156,9 +179,14 @@ function OpenSheet({
       <Text role="body" tone="muted">
         {why}
       </Text>
-      {sending ? (
+      {sending && !waiting ? (
         <Text role="label" tone="muted" accessibilityLiveRegion="polite">
           {t("mobile.stepUp.sending")}
+        </Text>
+      ) : null}
+      {waiting ? (
+        <Text role="label" tone="muted" numeric accessibilityLiveRegion="polite">
+          {t("mobile.stepUp.wait", { time: clockText(wait) })}
         </Text>
       ) : null}
       {sendError ? <Banner tone="danger">{sendError}</Banner> : null}
