@@ -65,6 +65,7 @@ export default async function PeoplePage({ searchParams }: PageProps<"/ops-conso
               t("admin.people.col.sessions"),
               t("admin.people.col.lastSignIn"),
             ]}
+            stack
           >
             {result.items.map((u) => (
               <tr key={u.id}>
@@ -81,13 +82,13 @@ export default async function PeoplePage({ searchParams }: PageProps<"/ops-conso
                     </span>
                   )}
                 </Cell>
-                <Cell>{u.phone ?? "—"}</Cell>
-                <Cell>{u.email ?? "—"}</Cell>
-                <Cell>
+                <Cell label={t("admin.people.col.phone")}>{u.phone ?? "—"}</Cell>
+                <Cell label={t("admin.people.col.email")}>{u.email ?? "—"}</Cell>
+                <Cell label={t("admin.people.col.status")}>
                   <Badge status={u.status} />
                 </Cell>
-                <Cell>{u.activeSessions}</Cell>
-                <Cell>
+                <Cell label={t("admin.people.col.sessions")}>{u.activeSessions}</Cell>
+                <Cell label={t("admin.people.col.lastSignIn")}>
                   <Stamp value={u.lastLoginAt} language={language} />
                 </Cell>
               </tr>

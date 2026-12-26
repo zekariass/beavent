@@ -14855,12 +14855,19 @@ paths:
         - Admin
       operationId: searchAuditLog
       summary: Audit log, newest first
+      description: Needs `admin.audit.view`. Staff with the permission in every market see all rows; staff limited to some markets name an organization in their markets (`orgId`) or ask for the platform's own rows (`platform=true`). `platform=true` lists the rows that belong to no organization (venue merges, staff roles, market status and readiness, fee policy, feature flags, people's own account actions). Staff limited to some markets then see only the rows that belong to one of their markets (market status, support contacts, readiness confirmations, fee policy, shared venues, staff roles held in that market). `platform` and `orgId` cannot be combined (400).
       parameters:
         - name: orgId
           in: query
           required: false
           schema:
             $ref: '#/components/schemas/Uuid'
+        - name: platform
+          in: query
+          required: false
+          description: Only rows that belong to no organization.
+          schema:
+            type: boolean
         - name: actorUserId
           in: query
           required: false

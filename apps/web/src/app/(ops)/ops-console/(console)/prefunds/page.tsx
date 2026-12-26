@@ -58,14 +58,14 @@ export default async function PrefundsPage({ searchParams }: PageProps<"/ops-con
               {q && found.length === 0 ? (
                 <Empty>{t("admin.orgs.none")}</Empty>
               ) : found.length > 0 ? (
-                <Table head={[t("admin.col.name"), t("admin.col.market"), ""]}>
+                <Table head={[t("admin.col.name"), t("admin.col.market"), ""]} stack>
                   {found.map((o) => (
                     <tr key={o.id}>
                       <Cell>
                         <span className="font-semibold">{o.displayName}</span>
                         <p className="bv-type-caption text-fg-muted">{o.slug}</p>
                       </Cell>
-                      <Cell>{o.marketCode}</Cell>
+                      <Cell label={t("admin.col.market")}>{o.marketCode}</Cell>
                       <Cell>
                         <Link
                           href={withParams(adminPath("/prefunds"), { orgId: o.id })}

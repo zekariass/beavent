@@ -486,6 +486,12 @@ export const adminConsoleEn = {
   "admin.auditLog.actionPlaceholder": "Action, e.g. verification_case.approve",
   "admin.auditLog.filter": "Filter",
   "admin.auditLog.none": "No entries.",
+  "admin.auditLog.scope": "Whose entries",
+  "admin.auditLog.organizations": "Organizations",
+  "admin.auditLog.platform": "Platform",
+  "admin.auditLog.platformHint":
+    "Entries that belong to no organization, such as venue merges, staff roles and market settings.",
+  "admin.auditLog.chooseOrg": "Enter the id of an organization in your markets, or open Platform.",
   "admin.nav.prefunds": "Record a pre-funding",
   "admin.prefund.title": "Record a pre-funding",
   "admin.prefund.subtitle":

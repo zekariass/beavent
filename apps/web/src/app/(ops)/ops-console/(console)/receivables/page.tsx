@@ -71,32 +71,38 @@ export default async function ReceivablesPage() {
             t("admin.recv.col.paidBack"),
             t("admin.recv.col.paysBack"),
           ]}
+          stack
         >
           {sellers.map((s) => (
             <Fragment key={`${s.orgId}-${s.currency}`}>
               <tr>
                 <Cell>{s.organization}</Cell>
-                <Cell>{show(s.refundsOwedMinor + s.feesOwedMinor, s.currency)}</Cell>
-                <Cell>
+                <Cell label={t("admin.recv.col.owed")}>
+                  {show(s.refundsOwedMinor + s.feesOwedMinor, s.currency)}
+                </Cell>
+                <Cell label={t("admin.recv.col.refunds")}>
                   <span className="text-fg-muted">{show(s.refundsOwedMinor, s.currency)}</span>
                 </Cell>
-                <Cell>
+                <Cell label={t("admin.recv.col.fees")}>
                   <span className="text-fg-muted">{show(s.feesOwedMinor, s.currency)}</span>
                 </Cell>
-                <Cell>
+                <Cell label={t("admin.recv.col.paidBack")}>
                   <span className="text-fg-muted">{show(s.recoveredMinor, s.currency)}</span>
                 </Cell>
-                <Cell>
-                  <span className="text-fg-muted">
-                    {t(`admin.recv.mode.${s.mode}` as MessageKey) === `admin.recv.mode.${s.mode}`
-                      ? s.mode
-                      : t(`admin.recv.mode.${s.mode}` as MessageKey)}
-                    {s.mode === "SPLIT_TOP_UP" && t("admin.recv.upTo", { percent: s.capBps / 100 })}
-                  </span>
-                  <span className="bv-type-caption block text-fg-muted">
-                    {t("admin.recv.mostFunded", { amount: show(s.exposureCapMinor, s.currency) })}
-                    {!s.exposureCapSet && t("admin.recv.ownLimit")}
-                  </span>
+                <Cell label={t("admin.recv.col.paysBack")}>
+                  <div className="min-w-0">
+                    <span className="text-fg-muted">
+                      {t(`admin.recv.mode.${s.mode}` as MessageKey) === `admin.recv.mode.${s.mode}`
+                        ? s.mode
+                        : t(`admin.recv.mode.${s.mode}` as MessageKey)}
+                      {s.mode === "SPLIT_TOP_UP" &&
+                        t("admin.recv.upTo", { percent: s.capBps / 100 })}
+                    </span>
+                    <span className="bv-type-caption block text-fg-muted">
+                      {t("admin.recv.mostFunded", { amount: show(s.exposureCapMinor, s.currency) })}
+                      {!s.exposureCapSet && t("admin.recv.ownLimit")}
+                    </span>
+                  </div>
                 </Cell>
               </tr>
               {acting && (

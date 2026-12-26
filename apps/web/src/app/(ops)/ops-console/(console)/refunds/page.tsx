@@ -61,6 +61,7 @@ export default async function RefundsPage({ searchParams }: PageProps<"/ops-cons
             t("admin.refunds.col.backTo"),
             t("admin.col.status"),
           ]}
+          stack
         >
           {refunds.items.map((r) => (
             <Fragment key={r.id}>
@@ -71,42 +72,48 @@ export default async function RefundsPage({ searchParams }: PageProps<"/ops-cons
                     {r.organization} · {r.marketCode}
                   </span>
                 </Cell>
-                <Cell>
-                  <span className="text-fg-muted">
-                    {known(`admin.refunds.reason.${r.reason}`) ?? r.reason}
-                    {r.bookingReference ? ` · ${r.bookingReference}` : ""}
-                  </span>
-                  {r.note && (
-                    <span className="bv-type-caption block text-fg-muted">
-                      {t("admin.refunds.note", { note: r.note })}
+                <Cell label={t("admin.refunds.col.for")}>
+                  <div className="min-w-0">
+                    <span className="text-fg-muted">
+                      {known(`admin.refunds.reason.${r.reason}`) ?? r.reason}
+                      {r.bookingReference ? ` · ${r.bookingReference}` : ""}
                     </span>
-                  )}
-                  {r.reference && (
-                    <span className="bv-type-caption block text-fg-muted">
-                      {t("admin.refunds.transferRef", { reference: r.reference })}
-                    </span>
-                  )}
+                    {r.note && (
+                      <span className="bv-type-caption block text-fg-muted">
+                        {t("admin.refunds.note", { note: r.note })}
+                      </span>
+                    )}
+                    {r.reference && (
+                      <span className="bv-type-caption block text-fg-muted">
+                        {t("admin.refunds.transferRef", { reference: r.reference })}
+                      </span>
+                    )}
+                  </div>
                 </Cell>
-                <Cell>
+                <Cell label={t("admin.col.amount")}>
                   <span className="text-fg-muted">
                     {formatDisplay(money(r.amountMinor, r.currency), language)}
                   </span>
                 </Cell>
-                <Cell>
-                  <span className="text-fg-muted">
-                    {r.customerPhone ?? t("admin.refunds.noPhone")}
-                  </span>
-                  {r.paidWith && (
-                    <span className="bv-type-caption block text-fg-muted">
-                      {known(`admin.refunds.method.${r.paidWith}`) ?? r.paidWith}
+                <Cell label={t("admin.refunds.col.backTo")}>
+                  <div className="min-w-0">
+                    <span className="text-fg-muted">
+                      {r.customerPhone ?? t("admin.refunds.noPhone")}
                     </span>
-                  )}
+                    {r.paidWith && (
+                      <span className="bv-type-caption block text-fg-muted">
+                        {known(`admin.refunds.method.${r.paidWith}`) ?? r.paidWith}
+                      </span>
+                    )}
+                  </div>
                 </Cell>
-                <Cell>
-                  <Badge status={r.status} />
-                  <span className="bv-type-caption mt-1 block text-fg-muted">
-                    <Stamp value={r.createdAt} language={language} />
-                  </span>
+                <Cell label={t("admin.col.status")}>
+                  <div className="min-w-0">
+                    <Badge status={r.status} />
+                    <span className="bv-type-caption mt-1 block text-fg-muted">
+                      <Stamp value={r.createdAt} language={language} />
+                    </span>
+                  </div>
                 </Cell>
               </tr>
               {acting && (current === "APPROVAL" || current === "PAY") && (

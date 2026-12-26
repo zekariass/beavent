@@ -81,11 +81,12 @@ export default async function EventReviewPage({
               ...(current === "DRAFT" ? [t("admin.events.col.note")] : []),
               "",
             ]}
+            stack
           >
             {queue.items.map((e) => (
               <tr key={e.id}>
                 <Cell>{e.title ?? t("admin.events.untitled")}</Cell>
-                <Cell>
+                <Cell label={t("admin.events.col.organizer")}>
                   <Link
                     href={adminPath(`/organizations/${e.orgId}`)}
                     className="text-fg-muted hover:underline"
@@ -93,13 +94,15 @@ export default async function EventReviewPage({
                     {e.organizer}
                   </Link>
                 </Cell>
-                <Cell>
+                <Cell label={t("admin.events.col.when")}>
                   <Stamp value={e.startsAt} language={language} />
                 </Cell>
-                <Cell>
+                <Cell label={t("admin.events.col.sent")}>
                   <Stamp value={e.submittedAt} language={language} />
                 </Cell>
-                {current === "DRAFT" ? <Cell>{e.reviewNote ?? "—"}</Cell> : null}
+                {current === "DRAFT" ? (
+                  <Cell label={t("admin.events.col.note")}>{e.reviewNote ?? "—"}</Cell>
+                ) : null}
                 <Cell>
                   {current === "PENDING_REVIEW" ? (
                     <EventDecisionForm eventId={e.id} text={text} />

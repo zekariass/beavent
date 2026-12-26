@@ -554,12 +554,21 @@ class AdminController {
     @GetMapping("/v1/admin/audit-log")
     AdminBodies.Page<AdminBodies.AuditEntry> auditLog(
             @RequestParam(required = false) UUID orgId,
+            @RequestParam(required = false) Boolean platform,
             @RequestParam(required = false) UUID actorUserId,
             @RequestParam(required = false) String action,
             @RequestParam(required = false) String targetId,
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer limit) {
-        return auditTrail.search(StaffAccess.current(), orgId, actorUserId, action, targetId, cursor, limit(limit));
+        return auditTrail.search(
+                StaffAccess.current(),
+                orgId,
+                Boolean.TRUE.equals(platform),
+                actorUserId,
+                action,
+                targetId,
+                cursor,
+                limit(limit));
     }
 
     @GetMapping("/v1/admin/feature-flags")
