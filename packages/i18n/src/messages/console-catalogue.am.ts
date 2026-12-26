@@ -127,7 +127,6 @@ export const consoleCatalogueAm: Catalogue = {
   "catalogue.staff.saved": "መገለጫው ተቀምጧል።",
   "catalogue.staff.archive": "ይህን የቡድን አባል በማህደር አስቀምጥ",
   "catalogue.staff.archiveHint": "በቀጠሮ ሰሌዳ እና በቀጠሮ አያያዝ ላይ መታየት ያቆማሉ። ያለፉ ቀጠሮዎች ስማቸውን እንደያዙ ይቆያሉ።",
-  "catalogue.staff.archived": "የቡድን አባሉ በማህደር ተቀምጧል።",
   "catalogue.staff.error": "መገለጫው አልተቀየረም። እባክዎ እንደገና ይሞክሩ።",
   "catalogue.staff.back": "ወደ ቡድኑ ተመለስ",
 };

@@ -1,6 +1,6 @@
 # Business app (door, box office, counter, calendar)
 
-599 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
+604 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
 
 | key | area | english | amharic | new | flags |
 | --- | --- | --- | --- | --- | --- |
@@ -18,7 +18,6 @@
 | mobile.today.noCalendar | calendar and clients | Your role doesn't show the calendar. | የእርስዎ ሚና ቀን መቁጠሪያውን አያሳይም። |  |  |
 | mobile.more.mySchedule | counter and cash | My schedule | የኔ ፕሮግራም |  |  |
 | mobile.sales.drawerOpen | counter and cash | Open · `{amount}` should be in it | ክፍት ነው፤ በውስጡ `{amount}` መኖር አለበት |  |  |
-| mobile.sales.today | counter and cash | At the counter | በመደብሩ ውስጥ |  |  |
 | mobile.walkIn.title | counter and cash | New walk-in | አዲስ በአካል የመጣ |  |  |
 | mobile.walkIn.starts | counter and cash | Starts `{time}` | የሚጀምረው `{time}` |  |  |
 | business.createOnWeb | shared (business app) | Create a business on the web | በድር ንግድ ይመዝግቡ |  |  |
@@ -114,7 +113,6 @@
 | receipt.customer | counter and cash | For `{name}` | ለ`{name}` |  |  |
 | receipt.discount | counter and cash | Discount | ቅናሽ |  |  |
 | receipt.tipLine | counter and cash | Tip | ጉርሻ |  |  |
-| receipt.subtotal | counter and cash | Subtotal | ንዑስ ድምር |  |  |
 | receipt.tax.included | counter and cash | `{code}` `{rate}` included | `{code}` `{rate}` ተካቷል |  |  |
 | receipt.tax.added | counter and cash | `{code}` `{rate}` | `{code}` `{rate}` |  |  |
 | receipt.total | counter and cash | Total | ጠቅላላ |  |  |
@@ -138,7 +136,6 @@
 | refund.mode.lines | counter and cash | Choose items | ዕቃዎችን ምረጡ |  |  |
 | refund.mode.amount | counter and cash | An amount | መጠን |  |  |
 | refund.line.sub | counter and cash | `{amount}` · up to `{count}` | `{amount}`፤ እስከ `{count}` |  |  |
-| refund.line.quantity | counter and cash | How many of `{name}` | የ`{name}` ብዛት |  |  |
 | refund.restock | counter and cash | Put back on the shelf | ወደ መደርደሪያ መልስ |  |  |
 | refund.amount | counter and cash | Amount (birr) | መጠን (ብር) |  |  |
 | refund.reason | counter and cash | Why | ምክንያት |  |  |
@@ -202,7 +199,6 @@
 | sell.cancel | counter and cash | Cancel the sale | ሽያጩን ሰርዝ |  |  |
 | sell.cancelled | counter and cash | The sale was cancelled and the goods are back in stock. | ሽያጩ ተሰርዟል፤ ዕቃዎቹም ወደ መጋዘን ተመልሰዋል። |  |  |
 | sell.new | counter and cash | A new sale | አዲስ ሽያጭ |  |  |
-| sell.complete | counter and cash | Take the payment | ክፍያ ተቀበል |  |  |
 | counter.checkout.products | counter and cash | Products | ዕቃዎች |  |  |
 | counter.checkout.products.add | counter and cash | Add one `{name}` | አንድ `{name}` ጨምር |  |  |
 | counter.checkout.products.remove | counter and cash | Take one `{name}` off | አንድ `{name}` ቀንስ |  |  |
@@ -227,7 +223,6 @@
 | door.home.scan | door and box office | Scan tickets | ትኬቶችን ይቃኙ |  |  |
 | door.home.find | door and box office | Find a ticket | ትኬት ይፈልጉ |  |  |
 | door.home.thisPhone | door and box office | On this phone | በዚህ ስልክ |  |  |
-| door.home.connection | door and box office | Connection | ግንኙነት |  |  |
 | door.count.admitted | door and box office | Admitted | የገቡ |  |  |
 | door.count.exited | door and box office | Left | የወጡ |  |  |
 | door.count.already | door and box office | Already inside | ቀድሞ ውስጥ ያሉ |  |  |
@@ -261,7 +256,6 @@
 | door.unpair.waiting | door and box office | `{count, plural,` one {# scan has not been sent yet. It is kept and sent after you pair again.} other {# scans have not been sent yet. They are kept and sent after you pair again.}} | `{count, plural,` one {# ቅኝት ገና አልተላከም። ተቀምጧል፤ እንደገና ሲያጣምሩ ይላካል።} other {# ቅኝቶች ገና አልተላኩም። ተቀምጠዋል፤ እንደገና ሲያጣምሩ ይላካሉ።}} |  |  |
 | door.unpair.confirm | door and box office | Unpair | ጥምረቱን አቋርጥ |  |  |
 | door.unpair.cancel | door and box office | Keep paired | እንደተጣመረ ይቆይ |  |  |
-| door.scan.title | door and box office | Scan tickets | ትኬቶችን ይቃኙ |  |  |
 | door.scan.hint | door and box office | Point the camera at the QR code on the ticket. | ካሜራውን በትኬቱ ላይ ወዳለው ኪውአር ኮድ ያቅኑ። |  |  |
 | door.scan.close | door and box office | Close the scanner | ቃኚውን ዝጋ |  |  |
 | door.scan.in | door and box office | In | መግባት |  |  |
@@ -391,11 +385,6 @@
 | door.mine.error | door and box office | We couldn't load your events. | ዝግጅቶችዎን መጫን አልቻልንም። |  |  |
 | door.mine.untitled | door and box office | Event | ዝግጅት |  |  |
 | door.mine.all | door and box office | All events | ሁሉም ዝግጅቶች |  |  |
-| door.mine.role.CHECK_IN | door and box office | Check-in | መግቢያ ማረጋገጫ |  |  |
-| door.mine.role.BOX_OFFICE | door and box office | Box office | የትኬት መሸጫ |  |  |
-| door.mine.role.EVENT_MANAGER | door and box office | Event manager | የዝግጅት ሥራ አስኪያጅ |  |  |
-| door.mine.role.SUPPORT | door and box office | Support | ድጋፍ |  |  |
-| door.mine.role.HOST | door and box office | Host | አስተናጋጅ |  |  |
 | door.home.event | door and box office | Event, sales and drawer | ዝግጅት፣ ሽያጭና መሳቢያ |  |  |
 | door.event.title | door and box office | Event | ዝግጅት |  |  |
 | door.event.notFound | door and box office | We can't find this event, or you don't have access to it. | ይህን ዝግጅት አላገኘነውም፤ ወይም መዳረሻ የለዎትም። |  |  |
@@ -546,7 +535,6 @@
 | mobile.today.withStaff | calendar and clients | with `{name}` | ከ`{name}` ጋር |  |  |
 | mobile.calendar.day | calendar and clients | Day | ቀን |  |  |
 | mobile.calendar.week | calendar and clients | Week | ሳምንት |  |  |
-| mobile.calendar.view | calendar and clients | View | እይታ |  |  |
 | mobile.calendar.errorTitle | calendar and clients | We couldn't load the calendar | ቀን መቁጠሪያውን ማምጣት አልቻልንም |  |  |
 | mobile.calendar.errorBody | calendar and clients | Your appointments are safe. Check your connection and try again. | ቀጠሮዎችዎ ደህና ናቸው። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ። |  |  |
 | mobile.calendar.savedView | calendar and clients | Show the saved view | የተቀመጠውን እይታ አሳይ |  |  |
@@ -563,7 +551,6 @@
 | mobile.client.call | calendar and clients | Call | ይደውሉ |  |  |
 | mobile.client.errorBody | calendar and clients | The client's notes are safe. Check your connection and try again. | የደንበኛው ማስታወሻዎች ደህና ናቸው። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ። |  |  |
 | mobile.client.answered | calendar and clients | Answered `{date}` | የተመለሰው `{date}` |  |  |
-| mobile.client.consentHint | calendar and clients | Consent and intake forms the client has answered. | ደንበኛው የመለሳቸው የፈቃድ እና የመግቢያ ቅጾች። |  |  |
 | door.lookup.noName | door and box office | No name | ስም የለም | new 2026-12-23 |  |
 | door.scan.scanning | door and box office | Scanning | በመቃኘት ላይ | new 2026-12-23 |  |
 | door.lookup.footnote | door and box office | Searching by name or phone needs a connection. A serial works without one. | በስም ወይም በስልክ ለመፈለግ ግንኙነት ያስፈልጋል። በመለያ ቁጥር ያለ ግንኙነት ይሠራል። | new 2026-12-23 |  |
@@ -596,6 +583,24 @@
 | door.who.byName | door and box office | by `{name}` | ያስገባው `{name}` |  |  |
 | door.pair.staff | door and box office | Your name (optional) | ስምዎ (አማራጭ) |  |  |
 | door.pair.staffHelp | door and box office | Shown to your team when you let someone in. For example Abel T. | ሰው ሲያስገቡ ለቡድንዎ ይታያል። ለምሳሌ አበበ ከ። |  |  |
+| business-app-gaps2.reviews.hint | shared (business app) | What customers wrote, and your replies | ደንበኞች የጻፉትና የእርስዎ መልሶች | new 2026-12-25 |  |
+| business-app-gaps2.reviews.replyNeeded | shared (business app) | Write your reply. | መልስዎን ይጻፉ። | new 2026-12-25 |  |
+| business-app-gaps2.reviews.replyPosted | shared (business app) | Reply posted | መልሱ ተቀምጧል | new 2026-12-25 |  |
+| business-app-gaps2.reviews.replyRemoved | shared (business app) | Reply removed | መልሱ ተወግዷል | new 2026-12-25 |  |
+| business-app-gaps2.earnings.hint | shared (business app) | Balance and payouts | ቀሪ ሒሳብና ክፍያዎች | new 2026-12-25 |  |
+| business-app-gaps2.earnings.forbidden | shared (business app) | Your role doesn't show earnings. | የእርስዎ ሚና ገቢን አያሳይም። | new 2026-12-25 |  |
+| business-app-gaps2.earnings.account | shared (business app) | Payout account and statement | የክፍያ ሒሳብና የሒሳብ መግለጫ | new 2026-12-25 |  |
+| business-app-gaps.inbox.web | shared (business app) | Opens in your browser | በአሳሽዎ ይከፈታል | new 2026-12-24 |  |
+| business-app-gaps.waitlist.hint | shared (business app) | Who is waiting for a time | ጊዜ የሚጠብቁ ሰዎች | new 2026-12-24 |  |
+| business-app-gaps.waitlist.forbidden | shared (business app) | Your role doesn't show the waitlist. | የእርስዎ ሚና ተጠባባቂ ዝርዝሩን አያሳይም። | new 2026-12-24 |  |
+| business-app-gaps.clients.hint | shared (business app) | Search, add and open a client | ደንበኛ ይፈልጉ፣ ይጨምሩ ወይም ይክፈቱ | new 2026-12-24 |  |
+| business-app-gaps.clients.lastVisit | shared (business app) | Last visit `{date}` | የመጨረሻ ጉብኝት `{date}` | new 2026-12-24 |  |
+| business-app-gaps.clients.forbidden | shared (business app) | Your role doesn't show clients. | የእርስዎ ሚና ደንበኞችን አያሳይም። | new 2026-12-24 |  |
+| business-app-gaps.clients.added | shared (business app) | Client added | ደንበኛው ተጨምሯል | new 2026-12-24 |  |
+| business-app-gaps.clients.nameNeeded | shared (business app) | Write the client's name. | የደንበኛውን ስም ይጻፉ። | new 2026-12-24 |  |
+| business-app-gaps.visit.gone | shared (business app) | This visit is no longer in the calendar. It may have been cancelled or moved. | ይህ ቀጠሮ ከቀን መቁጠሪያው ውስጥ የለም። ተሰርዞ ወይም ተዛውሮ ሊሆን ይችላል። | new 2026-12-24 |  |
+| business-gaps-3.picker.chip | shared (business app) | Event: `{event}` | ዝግጅት፡ `{event}` | new 2026-12-25 |  |
+| business-gaps-3.picker.none | shared (business app) | No events to choose from yet. | የሚመረጥ ዝግጅት ገና የለም። | new 2026-12-25 |  |
 | vendorConsole.moreHint | shared (business app) | Quote requests, bookings, availability | የዋጋ ጥያቄዎች፣ ቦታ ማስያዞች፣ ክፍት ቀናት | new 2026-12-23 |  |
 | vendorConsole.close | shared (business app) | Close | ዝጋ | new 2026-12-23 |  |
 | vendorConsole.showMore | shared (business app) | Show more | ተጨማሪ አሳይ | new 2026-12-23 |  |

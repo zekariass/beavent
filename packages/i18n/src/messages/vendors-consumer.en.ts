@@ -39,7 +39,6 @@ export const vendorsConsumerEn = {
   "eventServices.reply": "Usually answers in {time}",
   "eventServices.date.prev": "Previous month",
   "eventServices.date.next": "Next month",
-  "eventServices.date.today": "Today",
 
   // V-03 (vendor page).
   "eventServices.profile.pastEvents": "Past events",
@@ -62,7 +61,6 @@ export const vendorsConsumerEn = {
   "eventServices.pkg.range": "{min} to {max} guests",
   "eventServices.pkg.from": "For {min} or more guests",
   "eventServices.pkg.hours": "{hours, plural, one {# hour} other {# hours}}",
-  "eventServices.review.by": "{name}, {date}",
 
   // V-04 (request form).
   "eventServices.ask.title": "Ask for a quote",
@@ -140,7 +138,6 @@ export const vendorsConsumerEn = {
     "{type} · {date} · {guests, plural, one {# guest} other {# guests}}",
   "eventServices.compare.optionSub": "{description} · deposit {deposit}",
   "eventServices.compare.sent": "Quote sent {sent} · valid until {until}",
-  "eventServices.compare.total": "Total, all in",
   "eventServices.compare.deposit": "Deposit now",
   "eventServices.compare.rest": "Rest, by {date}",
   "eventServices.compare.cancelFree":
@@ -194,8 +191,6 @@ export const vendorsConsumerEn = {
   "eventServices.booking.title": "Event booking",
   "eventServices.booking.gone": "We couldn't find this booking.",
   "eventServices.booking.error": "We couldn't load this booking.",
-  "eventServices.booking.vendor": "Vendor",
-  "eventServices.booking.reference": "What you booked",
   "eventServices.booking.total": "Total, all in",
   "eventServices.booking.deposit": "Deposit",
   "eventServices.booking.paid": "Paid through Beavent",
@@ -210,11 +205,6 @@ export const vendorsConsumerEn = {
   "eventServices.booking.status.COMPLETED": "Done",
   "eventServices.booking.status.EXPIRED": "Not paid in time",
   "eventServices.booking.status.CANCELLED": "Cancelled",
-  "eventServices.booking.payment.AWAITING_PAYMENT": "Waiting for the deposit",
-  "eventServices.booking.payment.PAID": "Deposit paid",
-  "eventServices.booking.payment.FAILED": "The payment didn't go through",
-  "eventServices.booking.payment.EXPIRED": "The time ran out",
-  "eventServices.booking.payment.NOT_REQUIRED": "Nothing to pay now",
   "eventServices.booking.expiredBody":
     "The day was released because the deposit was not paid in time. If the quote is still valid you can accept it again.",
   "eventServices.booking.seeQuotes": "See the quotes",
@@ -238,7 +228,6 @@ export const vendorsConsumerEn = {
   "eventServices.booking.cancel.confirm": "Cancel booking",
   "eventServices.booking.cancel.keep": "Keep the booking",
   "eventServices.booking.cancel.error": "We couldn't cancel the booking. Try again.",
-  "eventServices.booking.cancel.over": "The event day is over, so this booking can't be cancelled.",
   "eventServices.booking.cancelledByYou": "You cancelled this booking.",
   "eventServices.booking.cancelledByVendor":
     "The vendor cancelled this booking. Everything you paid goes back to you.",
@@ -253,7 +242,6 @@ export const vendorsConsumerEn = {
   "eventServices.booking.review.thanks": "Thanks for your review",
   "eventServices.booking.review.error": "We couldn't send your review. Try again.",
   "eventServices.booking.review.comment": "What should others know? (optional)",
-  "eventServices.booking.offline": "You're offline. Connect to see the latest.",
   "eventServices.booking.signedOut": "Sign in to see this booking.",
   "eventServices.signedOut": "Sign in to see this.",
   "eventServices.payUnavailable": "Online payment is not available right now. Try again later.",

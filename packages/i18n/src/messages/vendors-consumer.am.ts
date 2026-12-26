@@ -40,7 +40,6 @@ export const vendorsConsumerAm: Catalogue = {
   "eventServices.reply": "ብዙውን ጊዜ በ{time} ውስጥ ይመልሳሉ",
   "eventServices.date.prev": "ያለፈው ወር",
   "eventServices.date.next": "ቀጣዩ ወር",
-  "eventServices.date.today": "ዛሬ",
 
   // V-03 (vendor page).
   "eventServices.profile.pastEvents": "ያለፉ ዝግጅቶች",
@@ -62,7 +61,6 @@ export const vendorsConsumerAm: Catalogue = {
   "eventServices.pkg.range": "{min} እስከ {max} እንግዶች",
   "eventServices.pkg.from": "ከ{min} እንግዶች ጀምሮ",
   "eventServices.pkg.hours": "{hours, plural, one {# ሰዓት} other {# ሰዓታት}}",
-  "eventServices.review.by": "{name}፣ {date}",
 
   // V-04 (request form).
   "eventServices.ask.title": "ዋጋ ይጠይቁ",
@@ -134,7 +132,6 @@ export const vendorsConsumerAm: Catalogue = {
     "{type} · {date} · {guests, plural, one {# እንግዳ} other {# እንግዶች}}",
   "eventServices.compare.optionSub": "{description} · ቅድሚያ ክፍያ {deposit}",
   "eventServices.compare.sent": "ዋጋው የተላከው {sent} · እስከ {until} ድረስ ይሰራል",
-  "eventServices.compare.total": "ጠቅላላ፣ ሁሉንም ጨምሮ",
   "eventServices.compare.deposit": "አሁን የሚከፈል ቅድሚያ ክፍያ",
   "eventServices.compare.rest": "ቀሪው፣ እስከ {date}",
   "eventServices.compare.cancelFree":
@@ -184,8 +181,6 @@ export const vendorsConsumerAm: Catalogue = {
   "eventServices.booking.title": "የዝግጅት አገልግሎት ቦታ ማስያዣ",
   "eventServices.booking.gone": "ይህን ቦታ ማስያዣ አላገኘነውም።",
   "eventServices.booking.error": "ይህን ቦታ ማስያዣ መጫን አልቻልንም።",
-  "eventServices.booking.vendor": "አቅራቢ",
-  "eventServices.booking.reference": "ያስያዙት",
   "eventServices.booking.total": "ጠቅላላ፣ ሁሉንም ጨምሮ",
   "eventServices.booking.deposit": "ቅድሚያ ክፍያ",
   "eventServices.booking.paid": "በቢቨንት የተከፈለ",
@@ -200,11 +195,6 @@ export const vendorsConsumerAm: Catalogue = {
   "eventServices.booking.status.COMPLETED": "ተጠናቋል",
   "eventServices.booking.status.EXPIRED": "በጊዜው አልተከፈለም",
   "eventServices.booking.status.CANCELLED": "ተሰርዟል",
-  "eventServices.booking.payment.AWAITING_PAYMENT": "ቅድሚያ ክፍያ በመጠበቅ ላይ",
-  "eventServices.booking.payment.PAID": "ቅድሚያ ክፍያ ተከፍሏል",
-  "eventServices.booking.payment.FAILED": "ክፍያው አልተሳካም",
-  "eventServices.booking.payment.EXPIRED": "ጊዜው አልፏል",
-  "eventServices.booking.payment.NOT_REQUIRED": "አሁን የሚከፈል የለም",
   "eventServices.booking.expiredBody":
     "ቅድሚያ ክፍያው በጊዜው ስላልተከፈለ ቀኑ ተለቅቋል። ዋጋው አሁንም የሚሰራ ከሆነ እንደገና መቀበል ይችላሉ።",
   "eventServices.booking.seeQuotes": "ዋጋዎቹን ይመልከቱ",
@@ -228,7 +218,6 @@ export const vendorsConsumerAm: Catalogue = {
   "eventServices.booking.cancel.confirm": "ቦታ ማስያዣውን ሰርዝ",
   "eventServices.booking.cancel.keep": "ቦታ ማስያዣውን አቆይ",
   "eventServices.booking.cancel.error": "ቦታ ማስያዣውን መሰረዝ አልቻልንም። እንደገና ይሞክሩ።",
-  "eventServices.booking.cancel.over": "የዝግጅቱ ቀን አልፏል፣ ስለዚህ ይህ ቦታ ማስያዣ መሰረዝ አይቻልም።",
   "eventServices.booking.cancelledByYou": "ይህን ቦታ ማስያዣ ሰርዘዋል።",
   "eventServices.booking.cancelledByVendor": "አቅራቢው ይህን ቦታ ማስያዣ ሰርዟል። የከፈሉት ሁሉ ይመለስልዎታል።",
   "eventServices.booking.cancelledBySystem": "ይህ ቦታ ማስያዣ ተሰርዟል።",
@@ -242,7 +231,6 @@ export const vendorsConsumerAm: Catalogue = {
   "eventServices.booking.review.thanks": "ለግምገማዎ እናመሰግናለን",
   "eventServices.booking.review.error": "ግምገማዎን መላክ አልቻልንም። እንደገና ይሞክሩ።",
   "eventServices.booking.review.comment": "ሌሎች ምን ማወቅ አለባቸው? (አማራጭ)",
-  "eventServices.booking.offline": "ከመስመር ውጭ ነዎት። የቅርብ ጊዜውን ለማየት ይገናኙ።",
   "eventServices.booking.signedOut": "ይህን ቦታ ማስያዣ ለማየት ይግቡ።",
   "eventServices.signedOut": "ይህን ለማየት ይግቡ።",
   "eventServices.payUnavailable": "የመስመር ላይ ክፍያ አሁን አይገኝም። ቆይተው ይሞክሩ።",
