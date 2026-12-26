@@ -14,7 +14,8 @@ const primaryClass = `${base} bg-brand-gradient text-on-gradient hover:opacity-9
 const quietClass = `${base} border border-border-strong bg-surface-raised text-fg hover:bg-surface`;
 
 /**
- * One button per possible decision (the first is the main one). Pressing one opens a dialog that asks for the reason
+ * One secondary button per possible decision: these sit in lists with a decision per row, so none takes the gradient
+ * and the screen keeps its one main action. Pressing one opens a dialog that asks for the reason
  * (5 to 500 characters, kept in the audit log) and sends `decision` and `reason` to the server action.
  */
 export function DecisionButtons({
@@ -24,7 +25,6 @@ export function DecisionButtons({
   reasonLabel,
   reasonHint,
   labels,
-  quiet = false,
 }: {
   choices: [value: string, label: string][];
   action: (state: DecisionState, form: FormData) => Promise<DecisionState>;
@@ -33,8 +33,6 @@ export function DecisionButtons({
   reasonHint?: string;
   /** The dialog's two buttons; the console's own wording when not given. */
   labels?: { cancel: string; save: string };
-  /** In a list with a decision per row no button takes the gradient: the screen keeps its one main action. */
-  quiet?: boolean;
 }) {
   const { t } = useAdminT();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -55,7 +53,7 @@ export function DecisionButtons({
           <button
             key={value}
             type="button"
-            className={`${i === 0 && !quiet ? primaryClass : quietClass} min-h-10 px-4`}
+            className={`${quietClass} min-h-10 px-4`}
             onClick={() => {
               setChoice(value);
               dialog.current?.showModal();

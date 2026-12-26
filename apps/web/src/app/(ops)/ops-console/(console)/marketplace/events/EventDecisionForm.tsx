@@ -30,7 +30,6 @@ export function EventDecisionForm({
       reasonLabel={text.reason}
       reasonHint={text.hint}
       labels={{ cancel: text.cancel, save: text.save }}
-      quiet
     />
   );
 }

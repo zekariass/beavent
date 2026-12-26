@@ -9,9 +9,9 @@ import {
   PageHeader,
   Section,
   StatusLabel,
-  buttonClass,
   listClass,
   rowLinkClass,
+  secondaryButtonLargeClass,
   textButtonClass,
 } from "@/components/business/ui";
 import { portalApi } from "@/lib/business/session";
@@ -188,7 +188,7 @@ export default async function VendorProfilePage({
             )}
             <Link
               href={`${base}/vendors/profile/packages/new`}
-              className={`${buttonClass} self-start`}
+              className={`${secondaryButtonLargeClass} self-start`}
             >
               {t("vendorConsole.packages.add")}
             </Link>

@@ -22,4 +22,5 @@ tokens.css only if missing, and the orchestrator resolves the conflict in favour
 - F · QA sweep: visual QA (npm run visual -w @beavent/e2e) light/dark, am/en, phone/desktop; bundle budget. Sonnet / medium.
 
 ## Not in scope yet
-Frames marked "proposed" (M-AC-12 Help, W-BC-25/26, A-22/23) and the event-vendor proposal (V-01..10): need backend.
+Frames marked "proposed" (M-AC-12 Help, W-BC-25/26, A-22/23) and the event-vendor proposal (V-01..10) needed a backend
+when this plan was written; all of them are built since (December 2026).

@@ -6,9 +6,9 @@ import {
   Field,
   FormMessage,
   Section,
-  buttonClass,
   inputClass,
   secondaryButtonClass,
+  secondaryButtonLargeClass,
 } from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
 import { removeCover, saveCoverAlt, uploadCover, type SettingsState } from "./actions";
@@ -129,7 +129,7 @@ export function CoverForm({
         <FormMessage error={state.error} done={state.done} />
         <button
           disabled={pending || !preview || Boolean(problem)}
-          className={`${buttonClass} self-start`}
+          className={`${secondaryButtonLargeClass} self-start`}
         >
           {pending ? t("settings.cover.uploading") : t("settings.cover.upload")}
         </button>

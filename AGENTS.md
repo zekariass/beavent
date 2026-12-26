@@ -68,7 +68,9 @@ optional styling advice. **Do not invent a visual style.**
     Anything else needs approval first. Owner decisions (placeholder logo, English "Bookings" label in Amharic, 12-hour time,
     the 23 Dec 2026 Jacaranda identity): `DESIGN_PHILOSOPHY.md` §8.
 14. **Bundle budget:** `npm run bundle:check -w @beavent/public-mobile` must pass (CI runs it).
-15. **Not built yet:** frames marked "proposed" in the Figma file and the event-vendor proposal have no backend; do not build them.
+15. **Frames once marked "proposed"** (M-AC-12 Help, W-BC-25/26, A-22/23) and the event-vendor frames V-01 to V-10 are built since
+    (December 2026). The web event-vendor frames WV-01 to WV-22 (public site, customer account, business and admin consoles)
+    were drawn after the code and are the reference for those screens. Screens with no Figma frame follow the written standard.
 
 If the docs don't answer a question, use the closest documented pattern and record the gap (agent instructions §12);
 never fill it with a new style.
