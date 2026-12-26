@@ -5,6 +5,7 @@ import {
   codeCount,
   codeFor,
   giftCardCodeFor,
+  followPages,
   newPhone,
   receiptLinkFor,
   sendCode,
@@ -1967,6 +1968,7 @@ test("refunds · cancelling with a deposit, the refund's progress, the desk and 
   const refundRow = admin.getByRole("row").filter({ hasText: free.booked.phone }).first();
   // The payment form sits in the table row under the refund.
   const row = refundRow.locator("xpath=following-sibling::tr[1]");
+  await followPages(admin, refundRow); // the queue is paged, and a stack with history has more than one page
   await refundRow.waitFor();
   for (const scheme of SCHEMES) {
     await admin.emulateMedia({ colorScheme: scheme });

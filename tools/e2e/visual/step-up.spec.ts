@@ -137,7 +137,14 @@ test("step-up codes · large refund, cancel, postpone and take back, both langua
   seen = codeCount(doomed.salon.phone);
   const confirmCancel = other.getByRole("button", { name: "Yes, cancel and refund" });
   await confirmCancel.click();
-  await expect(other.getByText(/We sent a code to/)).toBeVisible();
+  // This account signed in a moment ago, and a number may be sent a new code only after the resend delay: when the first
+  // ask is refused the sheet says so and offers "Try sending again", which is what a person would press.
+  const sentToOther = other.getByText(/We sent a code to/);
+  const tryAgain = other.getByRole("button", { name: "Try sending again" });
+  await expect(async () => {
+    if (await tryAgain.isVisible()) await tryAgain.click();
+    await expect(sentToOther).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 60_000 });
   await other.locator("input[name=code]").fill(await codeFor(doomed.salon.phone, seen));
   await confirmCancel.click();
   await expect(other.getByText("This event is cancelled.")).toBeVisible();
