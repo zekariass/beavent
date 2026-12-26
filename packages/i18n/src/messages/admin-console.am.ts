@@ -475,6 +475,11 @@ export const adminConsoleAm: Catalogue = {
   "admin.auditLog.actionPlaceholder": "እርምጃ፣ ለምሳሌ verification_case.approve",
   "admin.auditLog.filter": "አጣራ",
   "admin.auditLog.none": "ምንም ግቤት የለም።",
+  "admin.auditLog.scope": "የማን ግቤቶች",
+  "admin.auditLog.organizations": "ድርጅቶች",
+  "admin.auditLog.platform": "መድረክ",
+  "admin.auditLog.platformHint": "የማንም ድርጅት ያልሆኑ ግቤቶች፤ ለምሳሌ የቦታዎች ውህደት፣ የሰራተኛ ሚናዎችና የገበያ ቅንብሮች።",
+  "admin.auditLog.chooseOrg": "በገበያዎችዎ ውስጥ ያለ ድርጅት መታወቂያ ያስገቡ፣ ወይም መድረክን ይክፈቱ።",
   "admin.nav.prefunds": "ቅድመ ክፍያ መመዝገብ",
   "admin.prefund.title": "ቅድመ ክፍያ መመዝገብ",
   "admin.prefund.subtitle":

@@ -168,14 +168,18 @@ test("an admin merges a duplicate venue into the one kept, with a fresh code, an
   expect(JSON.stringify(after.items)).toContain(duplicateName);
   expect(JSON.stringify(after.items)).not.toContain(keptName);
 
-  // The audit log has the merge with its reason and what moved. (The console's audit page lists one organization's
-  // entries at a time and a venue belongs to none, so the row is read from the table.)
-  expect(
-    query(
-      `select reason || ' | ' || (after_state->>'intoVenueId') || ' | ' || (after_state->>'dates') || ' | ' || ` +
-        `(after_state->>'ticketsKeepingAddress') from platform.audit_log ` +
-        `where action = 'venue.merged' and target_id = '${duplicateId}'`,
-    ),
-  ).toEqual([`${reason} | ${keptId} | 1 | 2`]);
+  // The audit log has the merge with its reason and what moved: a venue belongs to no organization, so it is under
+  // "Platform".
+  await page.goto(`${ADMIN}/audit`);
+  await page.getByRole("link", { name: "Platform", exact: true }).click();
+  await page.getByPlaceholder(/^Action/).fill("venue.merged");
+  await page.getByRole("button", { name: "Filter" }).click();
+  const audited = page.getByRole("row").filter({ hasText: duplicateId });
+  await expect(audited).toHaveCount(1);
+  await expect(audited).toContainText("venue.merged");
+  await expect(audited).toContainText(reason);
+  await expect(audited).toContainText(`"intoVenueId":"${keptId}"`);
+  await expect(audited).toContainText(`"dates":1`);
+  await expect(audited).toContainText(`"ticketsKeepingAddress":2`);
   await context.close();
 });
