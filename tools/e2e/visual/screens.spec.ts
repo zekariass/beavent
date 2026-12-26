@@ -3193,7 +3193,13 @@ test("business app · the counter: sales, drawer, checkout, selling goods, recei
       .getByRole("button", { name: /^(Sign in|ግባ)$/ })
       .filter({ visible: true })
       .click();
-    await page.getByText("Meron Tesfaye").filter({ visible: true }).first().waitFor();
+    // Signed in when Today shows a visit. Either one: within half an hour of midnight Meron's is already tomorrow's, and in
+    // the first three hours of a day Abel's was yesterday's.
+    await page
+      .getByText(/Meron Tesfaye|Abel Girma/)
+      .filter({ visible: true })
+      .first()
+      .waitFor();
 
     const look = async (name: string, path: string, prepare?: () => Promise<void>) => {
       for (const scheme of SCHEMES) {
