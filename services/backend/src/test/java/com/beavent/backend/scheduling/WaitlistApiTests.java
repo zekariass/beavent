@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -170,15 +171,15 @@ class WaitlistApiTests extends SchedulingTestSupport {
         system.execute(
                 "update commerce.waitlist_offers set expires_at = now() - interval '1 minute', "
                         + "offered_at = now() - interval '20 minutes' where entry_id = ?::uuid and status = 'OPEN'",
-                java.util.UUID.fromString(b));
+                UUID.fromString(b));
         system.execute(
                 "update scheduling.holds set expires_at = now() - interval '1 minute' where id in "
                         + "(select hold_id from commerce.waitlist_offers where entry_id = ?::uuid)",
-                java.util.UUID.fromString(b));
+                UUID.fromString(b));
         system.execute(
                 "update scheduling.schedule_reservations set hold_expires_at = now() - interval '1 minute' "
                         + "where hold_id in (select hold_id from commerce.waitlist_offers where entry_id = ?::uuid)",
-                java.util.UUID.fromString(b));
+                UUID.fromString(b));
         waitlist.sweep(Instant.now());
         awaitStatus(later, b, "WAITING");
         assertThat(entry(earlier, a).get("status").asString()).isEqualTo("WAITING");
@@ -214,7 +215,7 @@ class WaitlistApiTests extends SchedulingTestSupport {
                 CompletableFuture.runAsync(() -> systemTransaction.executeWithoutResult(status -> {
                     system.execute(
                             "select 1 from commerce.waitlist_entries where id = ?::uuid for update",
-                            java.util.UUID.fromString(a));
+                            UUID.fromString(a));
                     locked.countDown();
                     try {
                         release.await(60, TimeUnit.SECONDS);
@@ -234,6 +235,94 @@ class WaitlistApiTests extends SchedulingTestSupport {
 
         awaitStatus(earlier, a, "OFFERED");
         assertThat(entry(later, b).get("status").asString()).isEqualTo("WAITING");
+    }
+
+    /** An entry for a day Abebe is not free at all, and {@code copies - 1} more like it, all joined an hour ago. */
+    void unsatisfiableOlderEntries(Shop shop, int copies) throws Exception {
+        blockStaff(shop, shop.abebe(), day().plusDays(1), "09:00", "18:00");
+        Call joined = join(shop, newPerson(), List.of(day().plusDays(1)), List.of("MORNING"));
+        assertThat(joined.status()).as(String.valueOf(joined.body())).isEqualTo(201);
+        UUID template = UUID.fromString(joined.text("id"));
+        system.execute(
+                "insert into commerce.waitlist_entries (id, org_id, customer_id, user_id, contact_phone_e164, "
+                        + "location_id, service_variant_id, staff_id, preferred_windows, status, created_at) "
+                        + "select platform.uuid_v7(), org_id, customer_id, user_id, contact_phone_e164, location_id, "
+                        + "service_variant_id, staff_id, preferred_windows, status, created_at - interval '1 hour' "
+                        + "from commerce.waitlist_entries, generate_series(2, ?) where id = ?",
+                copies,
+                template);
+        system.execute(
+                "update commerce.waitlist_entries set created_at = created_at - interval '1 hour' where id = ?",
+                template);
+    }
+
+    /**
+     * Sweeps until the entry is offered, at most ten runs: a run stops taking batches after a short time, so on a slow
+     * machine (and with other tests' entries in the same database) one run may not reach every entry, but the turns
+     * bring every entry round within a bounded number of runs.
+     */
+    void sweepUntilOffered(Person person, String entryId) throws Exception {
+        for (int run = 0; run < 10; run++) {
+            waitlist.sweep(Instant.now());
+            if (entry(person, entryId).get("status").asString().equals("OFFERED")) {
+                return;
+            }
+        }
+    }
+
+    /** Other tests share the database: what was added in bulk is closed again. */
+    void close(Shop... shops) {
+        for (Shop shop : shops) {
+            system.execute(
+                    "update commerce.waitlist_entries set status = 'CANCELLED' where location_id = ?",
+                    shop.salon().location1());
+        }
+    }
+
+    @Test
+    void olderEntriesThatCannotBeSatisfiedDoNotKeepANewerOneFromBeingReached() throws Exception {
+        Shop shop = shop();
+        Shop elsewhere = shop();
+        try {
+            unsatisfiableOlderEntries(shop, 30);
+            unsatisfiableOlderEntries(elsewhere, 30);
+            Person first = newPerson();
+            String appointment = fullDay(shop, first);
+            Person waiting = newPerson();
+            String entryId =
+                    join(shop, waiting, List.of(day()), List.of("MORNING")).text("id");
+            cancel(first, appointment);
+
+            sweepUntilOffered(waiting, entryId);
+            awaitStatus(waiting, entryId, "OFFERED");
+        } finally {
+            close(shop, elsewhere);
+        }
+    }
+
+    @Test
+    void theOneWhoJoinedFirstKeepsTheTimeBehindALongList() throws Exception {
+        Shop shop = shop();
+        try {
+            unsatisfiableOlderEntries(shop, 60);
+            Person first = newPerson();
+            String appointment = fullDay(shop, first);
+            Person earlier = newPerson();
+            Person later = newPerson();
+            String a = join(shop, earlier, List.of(day()), List.of("MORNING")).text("id");
+            String b = join(shop, later, List.of(day()), List.of("MORNING")).text("id");
+            // The later person's turn comes before the earlier one's.
+            system.execute(
+                    "update commerce.waitlist_entries set last_checked_at = now() - interval '1 day' where id = ?",
+                    UUID.fromString(b));
+            cancel(first, appointment);
+
+            sweepUntilOffered(earlier, a);
+            awaitStatus(earlier, a, "OFFERED");
+            assertThat(entry(later, b).get("status").asString()).isEqualTo("WAITING");
+        } finally {
+            close(shop);
+        }
     }
 
     @Test
