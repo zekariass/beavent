@@ -19,6 +19,21 @@ import org.springframework.test.context.ActiveProfiles;
             // All test requests come from 127.0.0.1; per-phone limits stay as configured.
             "beavent.auth.otp.per-ip-per-hour=100000",
             "beavent.booking.holds-per-ip-per-hour=100000",
+            // Production gives Redis 500 ms so that an outage does not hold requests (SEC-11). The test machine runs
+            // the
+            // containers, several application contexts and the build at once, and a healthy Redis can then answer later
+            // than that. What an unreachable Redis does is tested on its own (RedisUnavailableTest,
+            // SessionRevocationsTest).
+            "spring.data.redis.timeout=10s",
+            "spring.data.redis.connect-timeout=10s",
+            // Every test class shares one application context (and one set of containers) where it can: the two
+            // settings
+            // below only matter to the email webhook and push receipt tests, and would each cost a context of their
+            // own.
+            "beavent.email.zeptomail.webhook-secret=" + IntegrationTest.ZEPTOMAIL_WEBHOOK_SECRET,
+            // Push receipts are checked right away instead of 15 minutes after the push.
+            "beavent.push.receipt-delay=0s",
+            "beavent.push.receipts-interval-ms=500",
             // Messages and booking time-outs run often enough for tests to wait on them.
             "beavent.comms.dispatch-interval-ms=300",
             // Marketing is held 20:00 to 08:00 in real life; tests must not depend on the time of day, and start
@@ -45,4 +60,7 @@ import org.springframework.test.context.ActiveProfiles;
         })
 @Import(TestcontainersConfiguration.class)
 @ActiveProfiles("local")
-public @interface IntegrationTest {}
+public @interface IntegrationTest {
+
+    String ZEPTOMAIL_WEBHOOK_SECRET = "test-authentication-key";
+}

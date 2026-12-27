@@ -23,6 +23,7 @@ import com.beavent.backend.platform.Timings;
 import com.beavent.backend.scheduling.Availability;
 import com.beavent.backend.tenancy.OrgAccess;
 import com.beavent.backend.tenancy.PublicLocations;
+import com.beavent.db.commerce.tables.records.WaitlistEntriesRecord;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -572,42 +573,8 @@ public class Waitlist {
             if (entry == null) {
                 return false;
             }
-            List<Span> spans = windows(dsl, List.of(entryId)).getOrDefault(entryId, List.of()).stream()
-                    .filter(s -> s.end().isAfter(now))
-                    .toList();
-            if (spans.isEmpty()) {
-                return false;
-            }
-            String timezone = dsl.select(LOCATIONS.TIMEZONE)
-                    .from(LOCATIONS)
-                    .where(LOCATIONS.ID.eq(entry.getLocationId()))
-                    .fetchSingle(LOCATIONS.TIMEZONE);
-            ZoneId zone = ZoneId.of(timezone);
-            Set<Instant> offeredBefore = new java.util.HashSet<>(dsl.fetch(
-                            "select lower(offered_slot) from commerce.waitlist_offers where entry_id = ? "
-                                    + "and offered_slot is not null",
-                            entryId)
-                    .map(r -> r.get(0, OffsetDateTime.class).toInstant()));
-            LocalDate from = spans.getFirst().start().atZone(zone).toLocalDate();
-            LocalDate to = spans.getLast().start().atZone(zone).toLocalDate();
-            LocalDate today = now.atZone(zone).toLocalDate();
-            if (from.isBefore(today)) from = today;
-            Availability.Result result = availability.find(
-                    new Availability.Query(
-                            entry.getLocationId(),
-                            List.of(new Availability.Item(entry.getServiceVariantId(), List.of(), entry.getStaffId())),
-                            from,
-                            to,
-                            null),
-                    now);
-            Availability.Offer slot = result.slots().stream()
-                    .filter(s -> !offeredBefore.contains(s.start()))
-                    .filter(s -> spans.stream()
-                            .anyMatch(w ->
-                                    !s.start().isBefore(w.start()) && s.start().isBefore(w.end())))
-                    .findFirst()
-                    .orElse(null);
-            if (slot == null) {
+            Availability.Offer slot = earliestFor(entry, now);
+            if (slot == null || wantedByAnEarlierEntry(entry, slot, now)) {
                 return false;
             }
             Bookings.Held held = bookings.hold(
@@ -624,6 +591,72 @@ public class Waitlist {
             recordOffer(orgId, entryId, held, slot.start(), slot.end(), now);
             return true;
         });
+    }
+
+    /** The earliest free time in the entry's windows that it was not offered before, or null. */
+    private Availability.Offer earliestFor(WaitlistEntriesRecord entry, Instant now) {
+        UUID entryId = entry.getId();
+        List<Span> spans = windows(dsl, List.of(entryId)).getOrDefault(entryId, List.of()).stream()
+                .filter(s -> s.end().isAfter(now))
+                .toList();
+        if (spans.isEmpty()) {
+            return null;
+        }
+        String timezone = dsl.select(LOCATIONS.TIMEZONE)
+                .from(LOCATIONS)
+                .where(LOCATIONS.ID.eq(entry.getLocationId()))
+                .fetchSingle(LOCATIONS.TIMEZONE);
+        ZoneId zone = ZoneId.of(timezone);
+        Set<Instant> offeredBefore = new java.util.HashSet<>(dsl.fetch(
+                        "select lower(offered_slot) from commerce.waitlist_offers where entry_id = ? "
+                                + "and offered_slot is not null",
+                        entryId)
+                .map(r -> r.get(0, OffsetDateTime.class).toInstant()));
+        LocalDate from = spans.getFirst().start().atZone(zone).toLocalDate();
+        LocalDate to = spans.getLast().start().atZone(zone).toLocalDate();
+        LocalDate today = now.atZone(zone).toLocalDate();
+        if (from.isBefore(today)) from = today;
+        Availability.Result result = availability.find(
+                new Availability.Query(
+                        entry.getLocationId(),
+                        List.of(new Availability.Item(entry.getServiceVariantId(), List.of(), entry.getStaffId())),
+                        from,
+                        to,
+                        null),
+                now);
+        return result.slots().stream()
+                .filter(s -> !offeredBefore.contains(s.start()))
+                .filter(s -> spans.stream()
+                        .anyMatch(
+                                w -> !s.start().isBefore(w.start()) && s.start().isBefore(w.end())))
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * Whether someone who joined the list earlier is waiting for this time too. The sweep goes through entries oldest
+     * first, but a time can be freed (or another instance's sweep can hold an earlier entry) after the sweep has passed
+     * that entry; without this check the time would go to the person behind. The next sweep offers it in order. Asked
+     * after {@code slot} was found, so it sees at least what made that time free.
+     */
+    private boolean wantedByAnEarlierEntry(WaitlistEntriesRecord entry, Availability.Offer slot, Instant now) {
+        UUID staff = slot.items().getFirst().staffId();
+        return dsl
+                .selectFrom(WAITLIST_ENTRIES)
+                .where(
+                        WAITLIST_ENTRIES.LOCATION_ID.eq(entry.getLocationId()),
+                        WAITLIST_ENTRIES.STATUS.eq("WAITING"),
+                        WAITLIST_ENTRIES.SERVICE_VARIANT_ID.isNotNull(),
+                        WAITLIST_ENTRIES.CREATED_AT.lt(entry.getCreatedAt()))
+                .orderBy(WAITLIST_ENTRIES.CREATED_AT)
+                .limit(SWEEP_BATCH)
+                .fetch()
+                .stream()
+                .map(earlier -> earliestFor(earlier, now))
+                .anyMatch(theirs -> theirs != null
+                        && theirs.items().getFirst().staffId().equals(staff)
+                        && theirs.start().isBefore(slot.end())
+                        && slot.start().isBefore(theirs.end()));
     }
 
     /**
