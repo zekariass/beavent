@@ -53,7 +53,13 @@ TooManyRequests:
       schema:
         $ref: ./schemas.yaml#/Problem
 ServiceUnavailable:
-  description: A service the request depends on (online payment) is unavailable; try again shortly.
+  description: >-
+    A service the request depends on is unavailable (online payment, or the store that counts rate limits); try again
+    shortly, after the `Retry-After` header when it is sent.
+  headers:
+    Retry-After:
+      schema:
+        type: integer
   content:
     application/problem+json:
       schema:
