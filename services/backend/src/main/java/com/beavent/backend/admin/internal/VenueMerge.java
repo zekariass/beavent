@@ -171,11 +171,13 @@ public class VenueMerge {
                     "UPDATE tenant.places SET status = 'MERGED', merged_into_id = ?, updated_at = now() WHERE id = ?",
                     intoId,
                     venueId);
-            // The duplicate's names stay findable on the kept venue.
+            // The duplicate's names stay findable on the kept venue, and so do the names of venues merged into the
+            // duplicate earlier (staff search reads them all).
             system.execute("""
                     UPDATE tenant.places k
                        SET external_refs = jsonb_set(k.external_refs, '{mergedFrom}',
                              COALESCE(k.external_refs -> 'mergedFrom', '[]'::jsonb)
+                               || COALESCE(d.external_refs -> 'mergedFrom', '[]'::jsonb)
                                || jsonb_build_array(jsonb_build_object(
                                     'id', d.id, 'name', d.name, 'landmark', d.landmark,
                                     'i18n', COALESCE(d.external_refs -> 'i18n', '{}'::jsonb),

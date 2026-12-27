@@ -341,6 +341,122 @@ class VenueMergeTests extends EventSalesTestSupport {
         assertThat(audits("venue.merged", duplicate)).isEqualTo(1);
     }
 
+    @Test
+    void namesOfVenuesMergedEarlierStayFindableAfterASecondMerge() throws Exception {
+        String m = marker();
+        Person manager = staffMember("MARKET_MANAGER", "ET");
+        String first = venue(manager.token(), "ET", "Oldest " + m, 9.01, 38.76);
+        String middle = venue(manager.token(), "ET", "Middle " + m, 9.02, 38.77);
+        String last = venue(manager.token(), "ET", "Last " + m, 9.03, 38.78);
+        String confirmed = stepUp(manager);
+        assertThat(merge(first, middle, confirmed).status()).isEqualTo(200);
+        assertThat(merge(middle, last, confirmed).status()).isEqualTo(200);
+
+        String refs = system.resultQuery(
+                        "SELECT external_refs -> 'mergedFrom' FROM tenant.places WHERE id = ?::uuid", last)
+                .fetchOne(0, String.class);
+        assertThat(refs).contains("Oldest " + m).contains("Middle " + m);
+        // The venue merged first now names the last one.
+        assertThat(system.resultQuery("SELECT merged_into_id FROM tenant.places WHERE id = ?::uuid", first)
+                        .fetchOne(0, UUID.class))
+                .isEqualTo(UUID.fromString(last));
+    }
+
+    @Test
+    void newDatesWaitForAMergeOfTheirVenueAndNeverLandOnTheMergedOne() throws Exception {
+        String m = marker();
+        Person manager = staffMember("MARKET_MANAGER", "ET");
+        String duplicate = venue(manager.token(), "ET", "Busy " + m, 9.01, 38.76);
+        String kept = venue(manager.token(), "ET", "Calm " + m, 9.02, 38.77);
+        Salon salon = newSalon("Pattern " + m);
+        Call made = call(
+                post(path(salon, "")),
+                Map.of("title", "Weekly " + m, "category", "MUSIC", "kind", "RECURRING", "sourceLanguage", "en"),
+                salon.owner().token());
+        assertThat(made.status()).as(String.valueOf(made.body())).isEqualTo(201);
+        String id = made.text("id");
+        java.time.LocalDate first = java.time.LocalDate.now(java.time.ZoneId.of("Africa/Addis_Ababa"))
+                .plusDays(10);
+        Map<String, Object> weekly = new HashMap<>();
+        weekly.put("frequency", "WEEKLY");
+        weekly.put("weekdays", List.of("TU"));
+        weekly.put("startsOn", first.toString());
+        weekly.put("count", 4);
+        weekly.put("timezone", "Africa/Addis_Ababa");
+        weekly.put("startTime", "19:00");
+        weekly.put("durationMinutes", 120);
+        Call dated = call(
+                put(path(salon, "/" + id + "/pattern")), weekly, salon.owner().token());
+        assertThat(dated.status()).as(String.valueOf(dated.body())).isEqualTo(200);
+        Call at = call(
+                put(path(salon, "/" + id + "/venue")),
+                Map.of("placeId", duplicate),
+                salon.owner().token());
+        assertThat(at.status()).as(String.valueOf(at.body())).isEqualTo(200);
+
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            // A merge holds the duplicate (as VenueMerge does) while the organizer makes the dates again.
+            CountDownLatch held = new CountDownLatch(1);
+            CountDownLatch release = new CountDownLatch(1);
+            Future<?> merging = pool.submit(() -> {
+                system.transaction(cfg -> {
+                    var tx = org.jooq.impl.DSL.using(cfg);
+                    tx.execute("SELECT id FROM tenant.places WHERE id = ?::uuid FOR UPDATE", duplicate);
+                    held.countDown();
+                    release.await();
+                    tx.execute(
+                            "UPDATE events.occurrences SET place_id = ?::uuid WHERE place_id = ?::uuid",
+                            kept,
+                            duplicate);
+                    tx.execute(
+                            "UPDATE tenant.places SET status = 'MERGED', merged_into_id = ?::uuid WHERE id = ?::uuid",
+                            kept,
+                            duplicate);
+                });
+                return null;
+            });
+            assertThat(held.await(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            weekly.put("count", 6);
+            Future<Call> again = pool.submit(() -> call(
+                    put(path(salon, "/" + id + "/pattern")),
+                    weekly,
+                    salon.owner().token()));
+            Thread.sleep(700);
+            assertThat(again.isDone()).as("the new dates wait for the merge").isFalse();
+            // They wait on the venue before taking the event, the order a merge locks them in (taken the other way
+            // round, the two deadlock: the new dates hold the event and wait for the venue, the merge the reverse).
+            system.transaction(cfg -> org.jooq
+                    .impl
+                    .DSL
+                    .using(cfg)
+                    .execute("SELECT id FROM events.events WHERE id = ?::uuid FOR UPDATE NOWAIT", id));
+            release.countDown();
+            merging.get(10, java.util.concurrent.TimeUnit.SECONDS);
+            Call result = again.get(10, java.util.concurrent.TimeUnit.SECONDS);
+            // The place moved under it: refused, so the organizer saves again (and the dates are then at the kept
+            // venue).
+            assertThat(result.status()).as(String.valueOf(result.body())).isEqualTo(409);
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(system.resultQuery(
+                                "SELECT count(*) FROM events.occurrences WHERE event_id = ?::uuid AND place_id = ?::uuid",
+                                id,
+                                duplicate)
+                        .fetchOne(0, Integer.class))
+                .isZero();
+        Call retried = call(
+                put(path(salon, "/" + id + "/pattern")), weekly, salon.owner().token());
+        assertThat(retried.status()).as(String.valueOf(retried.body())).isEqualTo(200);
+        assertThat(system.resultQuery(
+                                "SELECT count(*) FROM events.occurrences WHERE event_id = ?::uuid AND place_id = ?::uuid",
+                                id,
+                                kept)
+                        .fetchOne(0, Integer.class))
+                .isEqualTo(6);
+    }
+
     void archive(String venueId, String token) throws Exception {
         assertThat(call(post("/v1/admin/venues/" + venueId + "/archive"), Map.of("reason", "Entered twice"), token)
                         .status())
