@@ -46,6 +46,10 @@ export default async function VerificationPage({
   const kybOpen = kyb.some((c) => OPEN.includes(c.status));
   const ownerOpen = owner.some((c) => OPEN.includes(c.status));
   const status = org.verificationStatus;
+  const kybDone = status === "VERIFIED" && kyb.some((c) => c.status === "APPROVED");
+  const canSendBusiness = Boolean(entity) && !kybOpen && !kybDone;
+  const ownerApproved = owner.some((c) => c.status === "APPROVED");
+  const canSendOwner = !ownerOpen && !ownerApproved;
 
   return (
     <>
@@ -86,7 +90,12 @@ export default async function VerificationPage({
 
       <Section title={t("verification.details.title")}>
         <p className="bv-type-body max-w-2xl text-fg-muted">{t("verification.details.intro")}</p>
-        <BusinessDetailsForm language={language} orgId={orgId} entity={entity} />
+        <BusinessDetailsForm
+          language={language}
+          orgId={orgId}
+          entity={entity}
+          secondary={canSendBusiness || (Boolean(entity) && canSendOwner)}
+        />
       </Section>
 
       <Section title={t("verification.docs.title")}>
@@ -94,7 +103,7 @@ export default async function VerificationPage({
           <p className="bv-type-body text-fg-muted">{t("verification.docs.needDetails")}</p>
         ) : kybOpen ? (
           <p className="bv-type-body text-fg-muted">{t("verification.docs.open")}</p>
-        ) : status === "VERIFIED" && kyb.some((c) => c.status === "APPROVED") ? (
+        ) : kybDone ? (
           <p className="bv-type-body text-fg-muted">{t("verification.docs.done")}</p>
         ) : (
           <>
@@ -113,7 +122,7 @@ export default async function VerificationPage({
       <Section title={t("verification.owner.title")}>
         {ownerOpen ? (
           <p className="bv-type-body text-fg-muted">{t("verification.docs.open")}</p>
-        ) : owner.some((c) => c.status === "APPROVED") ? (
+        ) : ownerApproved ? (
           <p className="bv-type-body text-fg-muted">{t("verification.docs.done")}</p>
         ) : (
           <>
@@ -124,6 +133,7 @@ export default async function VerificationPage({
               subject="OWNER_KYC"
               legalEntityId={null}
               types={OWNER_DOCUMENTS}
+              secondary={canSendBusiness || !entity}
             />
           </>
         )}

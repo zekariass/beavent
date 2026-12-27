@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { useAdminT } from "@/components/ops/AdminLanguage";
 import { createVenue, setVenueStatus, updateVenue, type VenueState } from "./actions";
+import { secondaryButtonLargeClass } from "@/components/business/ui";
 
 const field =
   "min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary";
@@ -200,7 +201,10 @@ export function VenueForm({
         </label>
       )}
       <Message state={state} />
-      <button disabled={pending} className={primary}>
+      <button
+        disabled={pending}
+        className={venueId ? `${secondaryButtonLargeClass} self-start` : primary}
+      >
         {venueId ? t("admin.venues.saveChanges") : t("admin.venues.addBtn")}
       </button>
     </form>
@@ -230,7 +234,7 @@ export function StatusForm({
         <input name="reason" required minLength={5} maxLength={500} className={field} />
       </label>
       <Message state={state} />
-      <button disabled={pending} className={primary}>
+      <button disabled={pending} className={`${secondaryButtonLargeClass} self-start`}>
         {kind === "archive" ? t("admin.venues.archiveBtn") : t("admin.venues.restoreBtn")}
       </button>
     </form>

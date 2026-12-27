@@ -4,12 +4,12 @@ import { useActionState, useState } from "react";
 import type { Language } from "@beavent/i18n";
 import { MARKETING_CHANNELS, MAX_PUSH_TEXT, type Automation } from "@beavent/venue";
 import {
-  buttonClass,
   chipClass,
   Field,
   FormMessage,
   inputClass,
   switchClass,
+  secondaryButtonLargeClass,
 } from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
 import type { SegmentChoice } from "../CampaignForm";
@@ -159,7 +159,7 @@ export function AutomationForm({
         {t("portal.marketing.textHint", { token: "{name}" })}
       </p>
       <FormMessage error={state.error} done={state.done} />
-      <button disabled={pending} className={`self-start ${buttonClass}`}>
+      <button disabled={pending} className={`self-start ${secondaryButtonLargeClass}`}>
         {t("portal.marketing.auto.save")}
       </button>
     </form>

@@ -93,7 +93,10 @@ export default async function AuditPage({ searchParams }: PageProps<"/ops-consol
           {result.items.map((a) => (
             <tr key={a.id}>
               <Cell>
-                <Stamp value={a.occurredAt} language={language} />
+                {/* Two lines that never break, so a long Ethiopian date does not squeeze into a narrow column. */}
+                <div className="md:whitespace-nowrap">
+                  <Stamp value={a.occurredAt} language={language} />
+                </div>
               </Cell>
               <Cell label={t("admin.col.actor")}>
                 <div className="min-w-0">

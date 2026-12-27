@@ -1,0 +1,10 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "ቢቨንት",
+    "NSCalendarsUsageDescription": "“ወደ ቀን መቁጠሪያ ያክሉ” ሲነኩ ቢቨንት ቀጠሮዎን ወይም ትኬትዎን ወደ ቀን መቁጠሪያዎ ያክላል። ቀን መቁጠሪያዎን አያነብም።",
+    "NSCalendarsWriteOnlyAccessUsageDescription": "“ወደ ቀን መቁጠሪያ ያክሉ” ሲነኩ ቢቨንት ቀጠሮዎን ወይም ትኬትዎን ወደ ቀን መቁጠሪያዎ ያክላል። ቀን መቁጠሪያዎን አያነብም።"
+  },
+  "android": {
+    "app_name": "ቢቨንት"
+  }
+}

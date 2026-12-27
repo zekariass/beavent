@@ -53,7 +53,7 @@ export function ResultsWithMap({
       <button
         type="button"
         onClick={() => setShowMap(!showMap)}
-        className="bv-type-button fixed start-1/2 bottom-6 z-40 inline-flex min-h-12 -translate-x-1/2 items-center rounded-full bg-brand-gradient px-6 text-on-gradient hover:brightness-110 focus-visible:outline-2 focus-visible:outline-focus lg:hidden rtl:translate-x-1/2"
+        className="bv-type-button fixed start-1/2 bottom-6 z-40 inline-flex min-h-12 -translate-x-1/2 items-center rounded-full bg-surface-raised px-6 text-fg shadow-raised hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus lg:hidden rtl:translate-x-1/2"
       >
         {showMap ? t("map.list") : t("map.show")}
       </button>

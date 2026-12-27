@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { useAdminT } from "@/components/ops/AdminLanguage";
 import { DateInput } from "@/components/business/DateTimeInputs";
 import { resolveException, uploadStatement, type ReconState } from "./actions";
+import { secondaryButtonLargeClass } from "@/components/business/ui";
 
 const field =
   "min-h-12 rounded-lg border border-border-strong bg-surface-raised px-4 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary";
@@ -105,7 +106,7 @@ export function ResolveForm({
         <input name="note" required minLength={3} maxLength={500} className={field} />
       </label>
       <Result state={state} />
-      <button disabled={pending} className={button}>
+      <button disabled={pending} className={`${secondaryButtonLargeClass} self-start`}>
         {t("admin.recon.markExplained")}
       </button>
     </form>

@@ -9,6 +9,7 @@ import {
   buttonClass,
   inputClass,
   secondaryButtonClass,
+  secondaryButtonLargeClass,
 } from "@/components/business/ui";
 import { translator } from "@/lib/i18n";
 import { DateInput } from "@/components/business/DateTimeInputs";
@@ -35,10 +36,13 @@ export function BusinessDetailsForm({
   language,
   orgId,
   entity,
+  secondary = false,
 }: {
   language: Language;
   orgId: string;
   entity: Schemas["LegalEntity"] | null;
+  /** Sending documents is the screen's main action when that form is shown. */
+  secondary?: boolean;
 }) {
   const t = translator(language);
   const [state, action, pending] = useActionState(
@@ -131,7 +135,10 @@ export function BusinessDetailsForm({
         <p className="bv-type-caption text-fg-muted">{t("verification.details.resetHint")}</p>
       ) : null}
       <FormMessage error={state.error} done={state.done} />
-      <button disabled={pending} className={`self-start ${buttonClass}`}>
+      <button
+        disabled={pending}
+        className={`self-start ${secondary ? secondaryButtonLargeClass : buttonClass}`}
+      >
         {pending ? t("verification.saving") : t("verification.details.save")}
       </button>
     </form>
@@ -148,12 +155,15 @@ export function DocumentsForm({
   subject,
   legalEntityId,
   types,
+  secondary = false,
 }: {
   language: Language;
   orgId: string;
   subject: "ORGANIZATION_KYB" | "OWNER_KYC";
   legalEntityId: string | null;
   types: readonly string[];
+  /** Set when another form on the screen holds its one main action. */
+  secondary?: boolean;
 }) {
   const t = translator(language);
   const [state, action, pending] = useActionState(
@@ -251,7 +261,7 @@ export function DocumentsForm({
       <FormMessage error={state.error} done={state.done} />
       <button
         disabled={pending || Object.keys(problems).length > 0}
-        className={`self-start ${buttonClass}`}
+        className={`self-start ${secondary ? secondaryButtonLargeClass : buttonClass}`}
       >
         {pending ? t("verification.docs.sending") : t("verification.docs.send")}
       </button>
