@@ -256,6 +256,20 @@ class WaitlistApiTests extends SchedulingTestSupport {
                 template);
     }
 
+    /**
+     * Sweeps until the entry is offered, at most ten runs: a run stops taking batches after a short time, so on a slow
+     * machine (and with other tests' entries in the same database) one run may not reach every entry, but the turns
+     * bring every entry round within a bounded number of runs.
+     */
+    void sweepUntilOffered(Person person, String entryId) throws Exception {
+        for (int run = 0; run < 10; run++) {
+            waitlist.sweep(Instant.now());
+            if (entry(person, entryId).get("status").asString().equals("OFFERED")) {
+                return;
+            }
+        }
+    }
+
     /** Other tests share the database: what was added in bulk is closed again. */
     void close(Shop... shops) {
         for (Shop shop : shops) {
@@ -279,8 +293,7 @@ class WaitlistApiTests extends SchedulingTestSupport {
                     join(shop, waiting, List.of(day()), List.of("MORNING")).text("id");
             cancel(first, appointment);
 
-            waitlist.sweep(Instant.now());
-            waitlist.sweep(Instant.now());
+            sweepUntilOffered(waiting, entryId);
             awaitStatus(waiting, entryId, "OFFERED");
         } finally {
             close(shop, elsewhere);
@@ -304,7 +317,7 @@ class WaitlistApiTests extends SchedulingTestSupport {
                     UUID.fromString(b));
             cancel(first, appointment);
 
-            waitlist.sweep(Instant.now());
+            sweepUntilOffered(earlier, a);
             awaitStatus(earlier, a, "OFFERED");
             assertThat(entry(later, b).get("status").asString()).isEqualTo("WAITING");
         } finally {

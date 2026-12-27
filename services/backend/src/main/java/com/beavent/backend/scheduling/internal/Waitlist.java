@@ -65,8 +65,11 @@ public class Waitlist {
     static final int MAX_DAYS = 7;
     static final int DAYS_AHEAD = 60;
     private static final int SWEEP_BATCH = 50;
-    /** One run takes no new batch after this long; what is left is first in line for the next run. */
-    private static final Duration SWEEP_TIME = Duration.ofSeconds(10);
+    /**
+     * One run takes no new batch after this long; what is left is first in line for the next run. Kept short: the
+     * scheduled jobs share Spring's one scheduler thread, so a long sweep would hold up the others.
+     */
+    private static final Duration SWEEP_TIME = Duration.ofSeconds(2);
 
     private static final List<String> ACTIVE = List.of("WAITING", "OFFERED");
     private static final Logger log = LoggerFactory.getLogger(Waitlist.class);
