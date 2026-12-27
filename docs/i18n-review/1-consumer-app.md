@@ -1714,8 +1714,8 @@
 | calendar.add.file | shared | Calendar file | የቀን መቁጠሪያ ፋይል | new 2026-12-24 |  |
 | calendar.add.file.hint | shared | Opens in the calendar app on your phone | በስልክዎ ባለው የቀን መቁጠሪያ መተግበሪያ ውስጥ ይከፈታል | new 2026-12-24 |  |
 | calendar.add.google | shared | Google Calendar | ጉግል ካሌንደር | new 2026-12-24 |  |
-| calendar.add.declined | shared | Beavent is not allowed to open your calendar. You can allow it in Settings, or add the date with a file or a link instead. | Beavent የቀን መቁጠሪያዎን እንዲከፍት አልተፈቀደለትም። በቅንብሮች ውስጥ መፍቀድ ይችላሉ፤ ወይም ቀኑን በፋይል ወይም በአገናኝ ያክሉ። |  |  |
-| calendar.add.openSettings | shared | Open Settings | ቅንብሮችን ይክፈቱ |  |  |
+| calendar.add.declined | shared | Beavent is not allowed to open your calendar. You can allow it in Settings, or add the date with a file or a link instead. | Beavent የቀን መቁጠሪያዎን እንዲከፍት አልተፈቀደለትም። በቅንብሮች ውስጥ መፍቀድ ይችላሉ፤ ወይም ቀኑን በፋይል ወይም በአገናኝ ያክሉ። | new 2026-12-26 |  |
+| calendar.add.openSettings | shared | Open Settings | ቅንብሮችን ይክፈቱ | new 2026-12-26 |  |
 | refundRequest.amountInvalid | booking | Check the amount: use numbers only, for example 250 or 250.50. | መጠኑን ያረጋግጡ፤ ቁጥሮችን ብቻ ይጻፉ፣ ለምሳሌ 250 ወይም 250.50። | new 2026-12-24 |  |
 | giftcards.buy.offline | booking | You are offline. Connect and try again. | ከመስመር ውጭ ነዎት። ከተገናኙ በኋላ እንደገና ይሞክሩ። | new 2026-12-24 |  |
 | giftcards.buy.deliverNow | booking | As soon as I have paid | እንደከፈልኩ ወዲያውኑ | new 2026-12-24 |  |

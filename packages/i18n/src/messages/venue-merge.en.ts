@@ -58,8 +58,6 @@ export const venueMergeEn = {
   "admin.venue.notFound": "There is no such venue in your markets.",
   "admin.venueMerge.alreadyMerged":
     "One of these venues was merged meanwhile. Open the venue again.",
-  "admin.venueMerge.notActive":
-    "One of these venues was archived or merged meanwhile. Choose again.",
+  "admin.venueMerge.notActive": "The venue to keep was archived or merged meanwhile. Choose again.",
   "admin.venueMerge.otherCountry": "Both venues must be in the same country.",
-  "admin.venueMerge.archived": "This venue is archived. Restore it before merging it.",
 } as const;

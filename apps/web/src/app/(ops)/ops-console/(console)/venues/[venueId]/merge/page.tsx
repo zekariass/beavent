@@ -90,17 +90,7 @@ export default async function MergeVenuePage({
       subtitle={t("admin.venueMerge.subtitle", { name })}
     />
   );
-  if (venue.status !== "ACTIVE") {
-    return (
-      <>
-        {back}
-        {title}
-        <Empty>{t("admin.venueMerge.archived")}</Empty>
-      </>
-    );
-  }
-
-  // Step 1: the venue to keep, an active one in the same market.
+  // Step 1: the venue to keep, an active one in the same market. The duplicate may be active or archived.
   const keepFound = into
     ? await api.GET("/v1/admin/venues/{venueId}", { params: { path: { venueId: into } } })
     : undefined;

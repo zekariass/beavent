@@ -950,6 +950,17 @@ class EventsService implements Events, EventPages {
         }
         LocalDate today = now.atZone(zone).toLocalDate();
         transactions.executeWithoutResult(s -> {
+            // The new dates carry over the place the event is held at. Hold that place (FOR SHARE) before the event,
+            // in the order a venue merge takes its locks (the venue, then the event): a merge then either finishes
+            // first, and the place read below is the venue kept, or waits and moves the new dates too.
+            UUID heldAt = system.resultQuery(
+                            "SELECT place_id FROM events.occurrences WHERE event_id = ? ORDER BY starts_at LIMIT 1",
+                            eventId)
+                    .fetchOptional(0, UUID.class)
+                    .orElse(null);
+            if (heldAt != null) {
+                system.execute("SELECT id FROM tenant.places WHERE id = ? FOR SHARE", heldAt);
+            }
             Record e = lock(orgId, eventId);
             editable(e, true);
             Kind kind = Kind.valueOf(e.get("kind", String.class));
@@ -965,6 +976,11 @@ class EventsService implements Events, EventPages {
                                     + " WHERE o.event_id = ? ORDER BY o.starts_at LIMIT 1",
                             eventId)
                     .fetchOne();
+            UUID placeNow = old == null ? null : old.get("place_id", UUID.class);
+            if (!java.util.Objects.equals(placeNow, heldAt)) {
+                // The place changed between the first read and the locks (a merge, or another edit): start again.
+                throw conflict("Where this event is held changed while saving. Try again.");
+            }
             // A draft has sold nothing, so its buckets go with its dates and are made again below.
             system.execute("DELETE FROM events.inventory_buckets WHERE event_id = ?", eventId);
             system.execute("DELETE FROM events.occurrences WHERE event_id = ?", eventId);
@@ -1067,6 +1083,10 @@ class EventsService implements Events, EventPages {
             }
         }
         transactions.executeWithoutResult(s -> {
+            if (venue.placeId() != null) {
+                // The shared venue before the event, in the order a venue merge locks them, so the two cannot deadlock.
+                system.execute("SELECT id FROM tenant.places WHERE id = ? FOR SHARE", venue.placeId());
+            }
             Record e = lock(orgId, eventId);
             editable(e, true);
             Kind kind = Kind.valueOf(e.get("kind", String.class));

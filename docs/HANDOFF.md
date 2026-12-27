@@ -469,8 +469,8 @@ can do are below.
   server's one address until the edge forwards the client address (SEC-07, hosting D5/D6); #167 shows an error with a
   retry instead of hiding the tickets, but the limit is still shared.
 - **Smaller gaps:**
-  - Merging an archived duplicate venue is refused ("restore it first"); old tickets' calendar links follow the date
-    to the kept venue.
+  - A venue merge accepts an archived duplicate (the venue kept must be active). Old tickets' calendar links follow
+    the date to the kept venue.
   - The native tab labels stop growing at 1.3x font size (so "Bookings" is not cut at 200 %).
   - iOS calendar permission text is English only (no Amharic InfoPlist localisation); Android and the iOS 16
     permission prompt of the calendar add were never run.

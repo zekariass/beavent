@@ -56,7 +56,6 @@ export const venueMergeAm: Record<keyof typeof venueMergeEn, string> = {
   "admin.venueMerge.redirected": "{name} ከዚህ ቦታ ጋር ስለተዋሀደ ማገናኛው ይህን ቦታ ይከፍታል።",
   "admin.venue.notFound": "በገበያዎችዎ ውስጥ እንዲህ ያለ ቦታ የለም።",
   "admin.venueMerge.alreadyMerged": "ከእነዚህ ቦታዎች አንዱ በመሀሉ ተዋህዷል። ቦታውን እንደገና ይክፈቱ።",
-  "admin.venueMerge.notActive": "ከእነዚህ ቦታዎች አንዱ በመሀሉ ወደ ማህደር ገብቷል ወይም ተዋህዷል። እንደገና ይምረጡ።",
+  "admin.venueMerge.notActive": "የሚቆየው ቦታ በመሀሉ ወደ ማህደር ገብቷል ወይም ተዋህዷል። እንደገና ይምረጡ።",
   "admin.venueMerge.otherCountry": "ሁለቱም ቦታዎች በአንድ አገር ውስጥ መሆን አለባቸው።",
-  "admin.venueMerge.archived": "ይህ ቦታ በማህደር ውስጥ ነው። ከማዋሀድዎ በፊት ይመልሱት።",
 };
