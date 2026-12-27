@@ -28,6 +28,8 @@ otpRequest:
         $ref: ../common/responses.yaml#/Forbidden
       '429':
         $ref: ../common/responses.yaml#/TooManyRequests
+      '503':
+        $ref: ../common/responses.yaml#/ServiceUnavailable
 otpVerify:
   post:
     tags: [Auth]

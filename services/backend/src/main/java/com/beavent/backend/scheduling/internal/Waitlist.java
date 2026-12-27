@@ -23,6 +23,8 @@ import com.beavent.backend.platform.Timings;
 import com.beavent.backend.scheduling.Availability;
 import com.beavent.backend.tenancy.OrgAccess;
 import com.beavent.backend.tenancy.PublicLocations;
+import com.beavent.db.commerce.tables.records.WaitlistEntriesRecord;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -40,6 +42,8 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 import org.jooq.DSLContext;
+import org.jooq.Record;
+import org.jooq.Result;
 import org.jooq.impl.DSL;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -61,6 +65,12 @@ public class Waitlist {
     static final int MAX_DAYS = 7;
     static final int DAYS_AHEAD = 60;
     private static final int SWEEP_BATCH = 50;
+    /**
+     * One run takes no new batch after this long; what is left is first in line for the next run. Kept short: the
+     * scheduled jobs share Spring's one scheduler thread, so a long sweep would hold up the others.
+     */
+    private static final Duration SWEEP_TIME = Duration.ofSeconds(2);
+
     private static final List<String> ACTIVE = List.of("WAITING", "OFFERED");
     private static final Logger log = LoggerFactory.getLogger(Waitlist.class);
 
@@ -520,7 +530,16 @@ public class Waitlist {
 
     // --- the sweep: expiring and offering ------------------------------------------------------------------------
 
-    /** Runs with the system role across businesses (BookingSweeps); each entry is offered in its own transaction. */
+    /**
+     * Runs with the system role across businesses (BookingSweeps); each entry is offered in its own transaction.
+     *
+     * <p>Waiting entries are taken in turns: a batch is the entries looked at longest ago (a new entry counts from when
+     * it joined), and taking it stamps {@code last_checked_at}, whether or not there turns out to be a time. So entries
+     * that cannot be satisfied, however many, only queue with the rest and never stand in front of them. A run goes on
+     * batch by batch until every waiting entry had its turn or {@link #SWEEP_TIME} is used up; then the rest come first
+     * next time. {@code SKIP LOCKED} gives instances running at once different batches. The order of turns does not
+     * decide who gets a time: {@link #wantedByAnEarlierEntry} does.
+     */
     public int sweep(Instant now) {
         OffsetDateTime at = now.atOffset(ZoneOffset.UTC);
         systemTransactions.executeWithoutResult(status -> {
@@ -538,27 +557,45 @@ public class Waitlist {
                             + "and upper(preferred_windows) <= ?::timestamptz",
                     at);
         });
-        var waiting = systemTransactions.execute(status -> system.select(WAITLIST_ENTRIES.ID, WAITLIST_ENTRIES.ORG_ID)
-                .from(WAITLIST_ENTRIES)
-                .where(
-                        WAITLIST_ENTRIES.STATUS.eq("WAITING"),
-                        WAITLIST_ENTRIES.SERVICE_VARIANT_ID.isNotNull(),
-                        DSL.condition("upper({0}) > {1}", WAITLIST_ENTRIES.PREFERRED_WINDOWS, DSL.val(at)))
-                .orderBy(WAITLIST_ENTRIES.CREATED_AT)
-                .limit(SWEEP_BATCH)
-                .fetch());
+        OffsetDateTime runStarted = systemTransactions.execute(
+                status -> system.fetchSingle("select clock_timestamp()").get(0, OffsetDateTime.class));
+        long deadline = System.nanoTime() + SWEEP_TIME.toNanos();
         int offered = 0;
-        for (var w : waiting) {
-            try {
-                if (Boolean.TRUE.equals(RequestContext.forOrganization(null, w.value2())
-                        .call(() -> offer(w.value2(), w.value1(), now)))) {
-                    offered++;
+        Result<Record> batch;
+        do {
+            batch = nextBatch(at, runStarted);
+            for (var w : batch) {
+                UUID entryId = w.get("id", UUID.class);
+                UUID orgId = w.get("org_id", UUID.class);
+                try {
+                    if (Boolean.TRUE.equals(
+                            RequestContext.forOrganization(null, orgId).call(() -> offer(orgId, entryId, now)))) {
+                        offered++;
+                    }
+                } catch (RuntimeException e) {
+                    log.debug("No waitlist offer for {} this time: {}", entryId, e.getMessage());
                 }
-            } catch (RuntimeException e) {
-                log.debug("No waitlist offer for {} this time: {}", w.value1(), e.getMessage());
             }
-        }
+        } while (batch.size() == SWEEP_BATCH && System.nanoTime() < deadline);
         return offered;
+    }
+
+    /** Takes the next waiting entries that have not had their turn in this run, stamping them, in turn order. */
+    private Result<Record> nextBatch(OffsetDateTime at, OffsetDateTime runStarted) {
+        return systemTransactions.execute(status -> system.fetch(
+                "with due as (select id, coalesce(last_checked_at, created_at) as turn "
+                        + "from commerce.waitlist_entries "
+                        + "where status = 'WAITING' and service_variant_id is not null "
+                        + "and upper(preferred_windows) > ?::timestamptz "
+                        + "and (last_checked_at is null or last_checked_at < ?::timestamptz) "
+                        + "order by coalesce(last_checked_at, created_at), created_at "
+                        + "limit ? for no key update skip locked), "
+                        + "taken as (update commerce.waitlist_entries e set last_checked_at = clock_timestamp() "
+                        + "from due where e.id = due.id returning e.id, e.org_id, e.created_at, due.turn) "
+                        + "select id, org_id from taken order by turn, created_at",
+                at,
+                runStarted,
+                SWEEP_BATCH));
     }
 
     /** Offers the entry the earliest free time in its windows that it was not offered before. */
@@ -572,42 +609,8 @@ public class Waitlist {
             if (entry == null) {
                 return false;
             }
-            List<Span> spans = windows(dsl, List.of(entryId)).getOrDefault(entryId, List.of()).stream()
-                    .filter(s -> s.end().isAfter(now))
-                    .toList();
-            if (spans.isEmpty()) {
-                return false;
-            }
-            String timezone = dsl.select(LOCATIONS.TIMEZONE)
-                    .from(LOCATIONS)
-                    .where(LOCATIONS.ID.eq(entry.getLocationId()))
-                    .fetchSingle(LOCATIONS.TIMEZONE);
-            ZoneId zone = ZoneId.of(timezone);
-            Set<Instant> offeredBefore = new java.util.HashSet<>(dsl.fetch(
-                            "select lower(offered_slot) from commerce.waitlist_offers where entry_id = ? "
-                                    + "and offered_slot is not null",
-                            entryId)
-                    .map(r -> r.get(0, OffsetDateTime.class).toInstant()));
-            LocalDate from = spans.getFirst().start().atZone(zone).toLocalDate();
-            LocalDate to = spans.getLast().start().atZone(zone).toLocalDate();
-            LocalDate today = now.atZone(zone).toLocalDate();
-            if (from.isBefore(today)) from = today;
-            Availability.Result result = availability.find(
-                    new Availability.Query(
-                            entry.getLocationId(),
-                            List.of(new Availability.Item(entry.getServiceVariantId(), List.of(), entry.getStaffId())),
-                            from,
-                            to,
-                            null),
-                    now);
-            Availability.Offer slot = result.slots().stream()
-                    .filter(s -> !offeredBefore.contains(s.start()))
-                    .filter(s -> spans.stream()
-                            .anyMatch(w ->
-                                    !s.start().isBefore(w.start()) && s.start().isBefore(w.end())))
-                    .findFirst()
-                    .orElse(null);
-            if (slot == null) {
+            Availability.Offer slot = earliestFor(entry, now);
+            if (slot == null || wantedByAnEarlierEntry(entry, slot, now)) {
                 return false;
             }
             Bookings.Held held = bookings.hold(
@@ -624,6 +627,80 @@ public class Waitlist {
             recordOffer(orgId, entryId, held, slot.start(), slot.end(), now);
             return true;
         });
+    }
+
+    /** The earliest free time in the entry's windows that it was not offered before, or null. */
+    private Availability.Offer earliestFor(WaitlistEntriesRecord entry, Instant now) {
+        UUID entryId = entry.getId();
+        List<Span> spans = windows(dsl, List.of(entryId)).getOrDefault(entryId, List.of()).stream()
+                .filter(s -> s.end().isAfter(now))
+                .toList();
+        if (spans.isEmpty()) {
+            return null;
+        }
+        String timezone = dsl.select(LOCATIONS.TIMEZONE)
+                .from(LOCATIONS)
+                .where(LOCATIONS.ID.eq(entry.getLocationId()))
+                .fetchSingle(LOCATIONS.TIMEZONE);
+        ZoneId zone = ZoneId.of(timezone);
+        Set<Instant> offeredBefore = new java.util.HashSet<>(dsl.fetch(
+                        "select lower(offered_slot) from commerce.waitlist_offers where entry_id = ? "
+                                + "and offered_slot is not null",
+                        entryId)
+                .map(r -> r.get(0, OffsetDateTime.class).toInstant()));
+        LocalDate from = spans.getFirst().start().atZone(zone).toLocalDate();
+        LocalDate to = spans.getLast().start().atZone(zone).toLocalDate();
+        LocalDate today = now.atZone(zone).toLocalDate();
+        if (from.isBefore(today)) from = today;
+        Availability.Result result = availability.find(
+                new Availability.Query(
+                        entry.getLocationId(),
+                        List.of(new Availability.Item(entry.getServiceVariantId(), List.of(), entry.getStaffId())),
+                        from,
+                        to,
+                        null),
+                now);
+        return result.slots().stream()
+                .filter(s -> !offeredBefore.contains(s.start()))
+                .filter(s -> spans.stream()
+                        .anyMatch(
+                                w -> !s.start().isBefore(w.start()) && s.start().isBefore(w.end())))
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * Whether someone who joined the list earlier is waiting for this time too. The sweep takes entries in turns, not
+     * strictly oldest first, and a time can be freed (or another instance's sweep can hold an earlier entry) after the
+     * earlier entry's turn; without this check the time would go to the person behind. The earlier entry is offered it
+     * at its own turn. Every earlier entry at the location that could want the time is asked, however many there are
+     * ahead. Asked after {@code slot} was found, so it sees at least what made that time free.
+     */
+    private boolean wantedByAnEarlierEntry(WaitlistEntriesRecord entry, Availability.Offer slot, Instant now) {
+        UUID staff = slot.items().getFirst().staffId();
+        return dsl
+                .selectFrom(WAITLIST_ENTRIES)
+                .where(
+                        WAITLIST_ENTRIES.LOCATION_ID.eq(entry.getLocationId()),
+                        WAITLIST_ENTRIES.STATUS.eq("WAITING"),
+                        WAITLIST_ENTRIES.SERVICE_VARIANT_ID.isNotNull(),
+                        WAITLIST_ENTRIES.CREATED_AT.lt(entry.getCreatedAt()),
+                        // Only those who could: the same person or anyone, with a window near the time (a visit that
+                        // overlaps it starts less than a day before it).
+                        WAITLIST_ENTRIES.STAFF_ID.isNull().or(WAITLIST_ENTRIES.STAFF_ID.eq(staff)),
+                        DSL.condition(
+                                "{0} && tstzrange({1}::timestamptz, {2}::timestamptz)",
+                                WAITLIST_ENTRIES.PREFERRED_WINDOWS,
+                                DSL.val(slot.start().minus(Duration.ofDays(1)).atOffset(ZoneOffset.UTC)),
+                                DSL.val(slot.end().atOffset(ZoneOffset.UTC))))
+                .orderBy(WAITLIST_ENTRIES.CREATED_AT)
+                .fetch()
+                .stream()
+                .map(earlier -> earliestFor(earlier, now))
+                .anyMatch(theirs -> theirs != null
+                        && theirs.items().getFirst().staffId().equals(staff)
+                        && theirs.start().isBefore(slot.end())
+                        && slot.start().isBefore(theirs.end()));
     }
 
     /**

@@ -25,6 +25,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * {@code admin.content.manage} in the venues' market, a fresh code and a reason; one transaction under row locks on
  * both venues; cannot be undone.
  *
+ * <p>The duplicate may be active or archived (archiving only takes a venue off the picker, so it can still hold
+ * everything an active one does); the venue kept must be active.
+ *
  * <p>Every date held at the duplicate moves to the kept venue, so live event pages, the organizer's console and search
  * show the kept venue. A ticket already issued keeps printing the address it was sold with: the merge stamps the
  * duplicate on it ({@code events.tickets.sold_at_place_id}) before the date moves. The duplicate stays as
@@ -122,8 +125,10 @@ public class VenueMerge {
                         ProblemCode.CONFLICT,
                         "The venue to keep was itself merged into another venue. Merge into that one.");
             }
-            if (!"ACTIVE".equals(duplicateStatus) || !"ACTIVE".equals(keepStatus)) {
-                throw new ApiException(ProblemCode.CONFLICT, "Restore an archived venue before merging it.");
+            // The duplicate may be archived: it is merged away like an active one. The venue kept takes its dates, so
+            // it must be on the picker.
+            if (!"ACTIVE".equals(keepStatus)) {
+                throw new ApiException(ProblemCode.CONFLICT, "Restore the venue you keep before merging into it.");
             }
             if (!duplicate.get("country_code", String.class).equals(keep.get("country_code", String.class))) {
                 throw new ApiException(ProblemCode.CONSTRAINT_VIOLATION, "Both venues must be in the same country.");
@@ -166,11 +171,13 @@ public class VenueMerge {
                     "UPDATE tenant.places SET status = 'MERGED', merged_into_id = ?, updated_at = now() WHERE id = ?",
                     intoId,
                     venueId);
-            // The duplicate's names stay findable on the kept venue.
+            // The duplicate's names stay findable on the kept venue, and so do the names of venues merged into the
+            // duplicate earlier (staff search reads them all).
             system.execute("""
                     UPDATE tenant.places k
                        SET external_refs = jsonb_set(k.external_refs, '{mergedFrom}',
                              COALESCE(k.external_refs -> 'mergedFrom', '[]'::jsonb)
+                               || COALESCE(d.external_refs -> 'mergedFrom', '[]'::jsonb)
                                || jsonb_build_array(jsonb_build_object(
                                     'id', d.id, 'name', d.name, 'landmark', d.landmark,
                                     'i18n', COALESCE(d.external_refs -> 'i18n', '{}'::jsonb),

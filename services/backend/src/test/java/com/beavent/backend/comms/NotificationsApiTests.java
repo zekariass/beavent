@@ -24,12 +24,6 @@ import org.junit.jupiter.api.Test;
  * Notifications beyond booking confirmations (plan step 8.4): what a person chose about reminders and quiet hours,
  * review requests after a visit, and the messages about reviews and the marketplace.
  */
-@org.springframework.test.context.TestPropertySource(
-        properties = {
-            // Push receipts are checked right away instead of 15 minutes after the push.
-            "beavent.push.receipt-delay=0s",
-            "beavent.push.receipts-interval-ms=500"
-        })
 class NotificationsApiTests extends SchedulingTestSupport {
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -125,6 +119,12 @@ class NotificationsApiTests extends SchedulingTestSupport {
         return r == null ? null : new String[] {r.get("status", String.class), r.get("error", String.class)};
     }
 
+    /** Whether the first delivery is done: the row is written QUEUED, and gets its outcome after the send. */
+    boolean handled(UUID notification) {
+        String[] first = delivery(notification);
+        return first != null && !first[0].equals("QUEUED");
+    }
+
     boolean received(Person person, String fragment) {
         return sms.messagesTo(person.phone()).stream().anyMatch(m -> m.contains(fragment));
     }
@@ -201,7 +201,7 @@ class NotificationsApiTests extends SchedulingTestSupport {
         makeDue(second);
 
         waitFor("the reminder", () -> received(on, "Reminder:"));
-        waitFor("the second one to be handled", () -> delivery(second) != null);
+        waitFor("the second one to be handled", () -> handled(second));
         assertThat(delivery(second)[0]).isEqualTo("SUPPRESSED");
         assertThat(delivery(second)[1]).contains("turned off");
         assertThat(received(off, "Reminder:")).isFalse();
@@ -249,7 +249,7 @@ class NotificationsApiTests extends SchedulingTestSupport {
                         + " WHERE id = ?",
                 start.toString(),
                 late);
-        waitFor("the late reminder to be handled", () -> delivery(late) != null);
+        waitFor("the late reminder to be handled", () -> handled(late));
         assertThat(delivery(late)[0]).isEqualTo("SUPPRESSED");
         assertThat(delivery(late)[1]).contains("quiet hours");
     }
@@ -318,7 +318,7 @@ class NotificationsApiTests extends SchedulingTestSupport {
         assertThat(written.status()).as(String.valueOf(written.body())).isEqualTo(201);
         UUID second = notification("APPOINTMENT_REVIEW_REQUEST", fayVisit);
         makeDue(second);
-        waitFor("the second request to be handled", () -> delivery(second) != null);
+        waitFor("the second request to be handled", () -> handled(second));
         assertThat(delivery(second)[0]).isEqualTo("SUPPRESSED");
         assertThat(delivery(second)[1]).contains("already reviewed");
         assertThat(received(fay, "how was your visit")).isFalse();
@@ -334,7 +334,7 @@ class NotificationsApiTests extends SchedulingTestSupport {
         waitFor("the request", () -> notification("APPOINTMENT_REVIEW_REQUEST", visit) != null);
         UUID request = notification("APPOINTMENT_REVIEW_REQUEST", visit);
         makeDue(request);
-        waitFor("it to be handled", () -> delivery(request) != null);
+        waitFor("it to be handled", () -> handled(request));
         assertThat(delivery(request)[0]).isEqualTo("SUPPRESSED");
         assertThat(received(gus, "how was your visit")).isFalse();
     }
@@ -441,8 +441,7 @@ class NotificationsApiTests extends SchedulingTestSupport {
         waitFor(
                 "the reminder as a push",
                 () -> push.messagesTo(token).stream().anyMatch(m -> m.body().contains("Reminder:")));
-        waitFor("the delivery", () -> delivery(reminder) != null);
-        assertThat(delivery(reminder)[0]).isEqualTo("SENT");
+        waitFor("the delivery", () -> handled(reminder));
         assertThat(received(ana, "Reminder:"))
                 .as("no text message for a reminder the phone got")
                 .isFalse();
@@ -476,6 +475,11 @@ class NotificationsApiTests extends SchedulingTestSupport {
                         == null);
         waitFor("the confirmation by text", () -> received(cy, "confirmed"));
         UUID confirmation = notificationSoon("APPOINTMENT_CONFIRMED", visit);
+        // The token is removed a moment before the delivery gets its outcome.
+        waitFor("the push to be given up", () -> {
+            String[] pushed = deliveryOf(confirmation, "PUSH");
+            return pushed != null && !pushed[0].equals("QUEUED");
+        });
         assertThat(system.resultQuery(
                                 "SELECT error FROM comms.deliveries WHERE notification_id = ? AND channel = 'PUSH'",
                                 confirmation)

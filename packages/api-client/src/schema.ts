@@ -7641,11 +7641,11 @@ export interface paths {
          *     transaction under row locks on both venues: every date held at the duplicate (`venueId`) moves to `intoVenueId`, with
          *     its seat layouts and any business site there, so live event pages, the organizer's console and search show the kept
          *     venue; tickets already issued keep the address they were sold with; venues merged into the duplicate earlier now
-         *     name the kept venue. The duplicate becomes `MERGED` (with `mergedIntoId`) and is never changed again. Audited as
+         *     name the kept venue. The duplicate may be active or archived; the venue kept must be active. The duplicate becomes `MERGED` (with `mergedIntoId`) and is never changed again. Audited as
          *     `venue.merged` with both ids, what moved and the reason.
          *
          *     Refused: the same venue twice (`VALIDATION_FAILED`); a duplicate already merged into another venue (`IMMUTABLE`);
-         *     keeping a venue that was itself merged, or an archived venue on either side (`CONFLICT`); venues in different
+         *     keeping a venue that was itself merged or is archived (`CONFLICT`); venues in different
          *     countries (`CONSTRAINT_VIOLATION`). Sending the same merge again changes nothing and answers `replayed: true`.
          */
         post: operations["mergeSharedVenue"];
@@ -16194,9 +16194,10 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description A service the request depends on (online payment) is unavailable; try again shortly. */
+        /** @description A service the request depends on is unavailable (online payment, or the store that counts rate limits); try again shortly, after the `Retry-After` header when it is sent. */
         ServiceUnavailable: {
             headers: {
+                "Retry-After"?: number;
                 [name: string]: unknown;
             };
             content: {
@@ -17725,6 +17726,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     verifyOtp: {

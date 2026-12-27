@@ -5,7 +5,7 @@ This is the state of the platform at the end of a long build session, written fo
 partly built**, what is **not built**, and what has **never been looked at by a person**.
 
 **This text was written on 9 December 2026. Sections 1 to 11 describe that day, with the corrections marked "since"
-below. Section 12 is the state on 26 December 2026 (pull requests #111 to #171) and is the part to trust where the two
+below. Section 12 is the state on 27 December 2026 (pull requests #111 to #182) and is the part to trust where the two
 disagree.**
 
 Read this first, then [`README.md`](../README.md), [`AGENTS.md`](../AGENTS.md) and
@@ -352,9 +352,9 @@ preview and review reports, visual QA round 2, the pilot dry-run checklist.
 
 ---
 
-## 12. State on 26 December 2026
+## 12. State on 27 December 2026
 
-Pull requests #111 to #171, all merged into `main` with the 11 CI checks green. This section corrects sections 1 to 11
+Pull requests #111 to #182, all merged into `main` with the 11 CI checks green. This section corrects sections 1 to 11
 where they are out of date. `git log --merges` has the full list of pull requests; the ones that changed what a person
 can do are below.
 
@@ -458,6 +458,29 @@ can do are below.
   merges, staff roles, market settings, fee policies; `GET /v1/admin/audit-log?platform=true`). Staff limited to some
   markets see only the rows tied to their markets; rows with no market stay hidden from them (owner: keep the safe
   default, 26 Dec 2026). Every admin table stacks into rows on phones.
+- **Figma web vendor frames (#173, #174).** WV-01 to WV-22 (public site, customer account, business and admin consoles)
+  are in the Figma file and listed in `docs/design/figma-v2/FRAMES.md`; they are the reference for those screens.
+- **One gradient button per screen (#175, #176).** A crawl of 492 web pages found none with more than one. Buttons in
+  rows (admin queues, review decisions) are secondary; where a screen had no obvious main action the gradient went to
+  Add note (client page), Close drawer (cash) and Send now (campaign draft). The phone "Show map" pill is neutral. The
+  business sign-in and invitation panels use the `Wordmark` instead of hand-made gradient text.
+- **Apps and web polish (#177).** iOS system texts of the consumer app in Amharic (calendar prompt, app name ቢቨንት);
+  the unused Face ID text is gone from both apps. The audit log's date column stays on two lines; the event page tabs
+  wrap so "Review and publish" is not cut. The screenshot suite passed 51/51 in one uninterrupted run.
+- **Backend test flakes, root causes (#178).** A Redis that does not answer is 503 with `Retry-After` (it was 500, and
+  is declared on the code request); tests allow Redis 10 s (production keeps its 500 ms fail-fast); the email and push
+  tests share one application context; the waitlist sweep no longer gives a freed time to someone behind an earlier
+  entry; three tests wait for an outcome instead of reading a row early. Three full runs in a row passed.
+- **Venue merge (#179).** An archived duplicate can be merged (the venue kept must be active); names of venues merged
+  earlier follow to the kept venue; making a draft's dates again locks the venue before the event, the order a merge
+  takes, so new dates never land on a merged venue (and choosing a shared venue cannot deadlock with a merge).
+- **Waitlist sweep (#180).** Entries are taken in turns (`last_checked_at`, migration V9_37), so entries that cannot be
+  satisfied no longer keep newer ones from being reached; a run takes batches for at most 2 s (the scheduled jobs share
+  one thread); the person who joined first keeps a time however long the list.
+- **Polish 5 (#182).** The admin Audit log fits at 1280 px (short ids with the full value on hover, codes that break at
+  dots, wrapping change JSON); admin dates break only between date and time. 72 message keys nothing read are gone
+  (the review tool now finds keys with hyphens, which it had wrongly listed as unused). The screenshot suite covers the
+  main admin pages in both languages, themes and widths, and fails if an admin table scrolls sideways at 1280 px.
 
 ### 12.3 What is left
 
@@ -469,20 +492,26 @@ can do are below.
   server's one address until the edge forwards the client address (SEC-07, hosting D5/D6); #167 shows an error with a
   retry instead of hiding the tickets, but the limit is still shared.
 - **Smaller gaps:**
-  - Merging an archived duplicate venue is refused ("restore it first"); old tickets' calendar links follow the date
-    to the kept venue.
+  - Old tickets' calendar links follow the date to the kept venue after a merge.
   - The native tab labels stop growing at 1.3x font size (so "Bookings" is not cut at 200 %).
-  - iOS calendar permission text is English only (no Amharic InfoPlist localisation); Android and the iOS 16
-    permission prompt of the calendar add were never run.
-  - On the admin Audit log in Amharic at desktop width the date column is narrow and wraps.
-  - The web search error page uses the gradient button for "Try again".
+  - Android and the iOS 16 permission prompt of the calendar add were never run; the business app's camera prompt
+    spells the brand ቤቬንት where everything else has ቢቨንት (open in `docs/i18n-review/TERM-DRIFT.md`).
+  - The admin Audit log's Change column shows raw JSON; on phones its action codes can still break mid-word, and the
+    admin header (roles, language, sign out) takes about 200 px on every page. A refund note is English server text in
+    the Amharic console; "Events to review" has an uneven gap between its tabs.
+  - Waitlist: the check that an earlier entry wants the same time runs one availability lookup per overlapping earlier
+    entry (fine at pilot volumes, grows with the square of one busy day's list); a later person whose earliest free
+    time is wanted by an earlier one gets no offer in that turn, even with a later free time.
+  - Rate limiter: if Redis times out between counting and setting the expiry, that window's key keeps no expiry (it
+    only costs memory).
 - **Accepted behaviour, not a bug:** a vendor booking paid in several online payments can differ from the fee on the
   whole quote by one santim per extra payment (each payment's share is rounded on its own, as for every split payment,
   docs/04 §11). There is no dispute tool for vendor bookings (docs/11 §10).
-- **Tests:** the journeys pass in one run (#166); the screenshot suite never had one uninterrupted 51/51 run (its two
-  failures passed when re-run on their own). Backend tests still fail now and then under load (Redis timeouts, a 500
-  on the code request); run the class alone, CI decides. 65 unused message keys were kept because it was unclear
-  whether anything reads them.
+- **Tests:** the journeys pass in one run (#166); the screenshot suite (52 specs, now with the main admin pages, and its
+  Today steps safe late in the evening) passes, though on a loaded machine the box office and checkout forms specs can
+  hit their 60 s time-out (they pass alone); a run that itself crosses midnight in Addis could still fail. The backend
+  flakes were traced and fixed (#178). CI's report-only dependency scan can fail on a Maven Central 429; re-run that
+  job.
 - **Only the owner can unblock:** unchanged (section 9), plus ZeptoMail (sending domain, SPF and DKIM), Expo push
   credentials and `eas init`.
 - **Amharic review.** Everything agents wrote in Amharic since 9 December still needs a native speaker
