@@ -176,17 +176,17 @@ export default async function VenuesPage({ searchParams }: PageProps<"/ops-conso
                           }}
                         />
                         <StatusForm venueId={v.id} action="archive" />
-                        <div className="bv-type-body flex max-w-xl flex-col gap-3">
-                          <p className="text-fg-muted">{t("admin.venueMerge.actionHint")}</p>
-                          <Link
-                            href={adminPath(`/venues/${v.id}/merge`)}
-                            className="bv-type-label inline-flex min-h-12 items-center self-start rounded-lg border border-border-strong bg-surface-raised px-5 font-semibold hover:bg-surface"
-                          >
-                            {t("admin.venueMerge.action")}
-                          </Link>
-                        </div>
                       </>
                     )}
+                    <div className="bv-type-body flex max-w-xl flex-col gap-3">
+                      <p className="text-fg-muted">{t("admin.venueMerge.actionHint")}</p>
+                      <Link
+                        href={adminPath(`/venues/${v.id}/merge`)}
+                        className="bv-type-label inline-flex min-h-12 items-center self-start rounded-lg border border-border-strong bg-surface-raised px-5 font-semibold hover:bg-surface"
+                      >
+                        {t("admin.venueMerge.action")}
+                      </Link>
+                    </div>
                   </div>
                 </details>
               </Cell>
