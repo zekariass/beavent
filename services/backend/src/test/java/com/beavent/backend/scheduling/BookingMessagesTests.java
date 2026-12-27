@@ -216,7 +216,11 @@ class BookingMessagesTests extends SchedulingTestSupport {
         waitFor("the expiry message", () -> received(third, "ምላሽ አልሰጠም"));
         assertThat(starts(search(shop, day(), item(shop.variant(), shop.abebe()))))
                 .contains("14:00");
-        assertThat(system.fetchCount(DELIVERIES, DELIVERIES.STATUS.eq("FAILED")))
+        // This business's messages only: the database is shared, and other tests make pushes fail on purpose.
+        assertThat(system.fetchCount(
+                        DELIVERIES,
+                        DELIVERIES.STATUS.eq("FAILED"),
+                        DELIVERIES.ORG_ID.eq(shop.salon().id())))
                 .isZero();
     }
 }

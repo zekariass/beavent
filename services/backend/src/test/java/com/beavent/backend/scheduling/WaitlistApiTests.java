@@ -5,14 +5,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import com.beavent.backend.platform.SystemDb;
 import com.beavent.backend.scheduling.internal.Waitlist;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 /** The waitlist (plan step 2.6, S-15): joining, offers on a freed time, booking, declining, running out. */
@@ -20,6 +25,10 @@ class WaitlistApiTests extends SchedulingTestSupport {
 
     @Autowired
     Waitlist waitlist;
+
+    @Autowired
+    @SystemDb
+    TransactionTemplate systemTransaction;
 
     /** Abebe's day is full except 10:00–11:10, which a first customer books; returns that booking's id. */
     String fullDay(Shop shop, Person first) throws Exception {
@@ -186,6 +195,45 @@ class WaitlistApiTests extends SchedulingTestSupport {
                 .body();
         assertThat(desk.get("items").size()).isEqualTo(2);
         assertThat(desk.get("items").get(0).get("id").asString()).isEqualTo(a);
+    }
+
+    @Test
+    void theSweepNeverGivesAFreedTimeToSomeoneBehindAPersonItCouldNotReach() throws Exception {
+        Shop shop = shop();
+        Person first = newPerson();
+        String appointment = fullDay(shop, first);
+        Person earlier = newPerson();
+        Person later = newPerson();
+        String a = join(shop, earlier, List.of(day()), List.of("MORNING")).text("id");
+        String b = join(shop, later, List.of(day()), List.of("MORNING")).text("id");
+
+        // Another sweep (another instance) holds the first entry just as the time comes free.
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        CompletableFuture<Void> other =
+                CompletableFuture.runAsync(() -> systemTransaction.executeWithoutResult(status -> {
+                    system.execute(
+                            "select 1 from commerce.waitlist_entries where id = ?::uuid for update",
+                            java.util.UUID.fromString(a));
+                    locked.countDown();
+                    try {
+                        release.await(60, TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        throw new IllegalStateException(e);
+                    }
+                }));
+        try {
+            assertThat(locked.await(30, TimeUnit.SECONDS)).isTrue();
+            cancel(first, appointment);
+            waitlist.sweep(Instant.now());
+            assertThat(entry(later, b).get("status").asString()).isEqualTo("WAITING");
+        } finally {
+            release.countDown();
+        }
+        other.get(30, TimeUnit.SECONDS);
+
+        awaitStatus(earlier, a, "OFFERED");
+        assertThat(entry(later, b).get("status").asString()).isEqualTo("WAITING");
     }
 
     @Test

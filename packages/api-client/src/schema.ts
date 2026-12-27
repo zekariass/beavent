@@ -16194,9 +16194,10 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description A service the request depends on (online payment) is unavailable; try again shortly. */
+        /** @description A service the request depends on is unavailable (online payment, or the store that counts rate limits); try again shortly, after the `Retry-After` header when it is sent. */
         ServiceUnavailable: {
             headers: {
+                "Retry-After"?: number;
                 [name: string]: unknown;
             };
             content: {
@@ -17725,6 +17726,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     verifyOtp: {
