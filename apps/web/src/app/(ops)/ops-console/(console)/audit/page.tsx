@@ -6,6 +6,25 @@ import { adminT } from "@/lib/ops/language";
 import { staffApi, unwrap } from "@/lib/ops/session";
 import { adminPath } from "@/lib/admin-path";
 
+/**
+ * An id that would wrap over several lines in a column: cut short on a wide screen, with the full value in the title and
+ * still all there to copy (one click selects the whole id). Stacked on a phone it is shown in full.
+ */
+function Id({ value }: { value: string }) {
+  return (
+    <span title={value} className="select-all max-md:break-all md:block md:max-w-24 md:truncate">
+      {value}
+    </span>
+  );
+}
+
+/** A dotted code (`events.occurrence.postponed`) that may break after a dot, not in the middle of a word. */
+const breakable = (code: string) =>
+  code.split(/(?<=\.)/).flatMap((part, index) => [<wbr key={index} />, part]);
+
+/** A recorded state as JSON with spaces, so that it wraps between its fields. */
+const spaced = (state: unknown) => JSON.stringify(state, null, 1).replace(/\n\s*/g, " ");
+
 export default async function AuditPage({ searchParams }: PageProps<"/ops-console/audit">) {
   const { language, t } = await adminT();
   const { orgId, scope, action, cursor } = (await searchParams) as {
@@ -89,34 +108,37 @@ export default async function AuditPage({ searchParams }: PageProps<"/ops-consol
             t("admin.col.reason"),
           ]}
           stack
+          dense
         >
           {result.items.map((a) => (
             <tr key={a.id}>
               <Cell>
-                {/* Two lines that never break, so a long Ethiopian date does not squeeze into a narrow column. */}
-                <div className="md:whitespace-nowrap">
-                  <Stamp value={a.occurredAt} language={language} />
-                </div>
+                <Stamp value={a.occurredAt} language={language} />
               </Cell>
               <Cell label={t("admin.col.actor")}>
                 <div className="min-w-0">
                   {codeText(t, "actor", a.actorKind)}
-                  <p className="bv-type-caption text-fg-muted">{a.actorUserId ?? ""}</p>
+                  <p className="bv-type-caption text-fg-muted">
+                    {a.actorUserId ? <Id value={a.actorUserId} /> : null}
+                  </p>
                 </div>
               </Cell>
               <Cell label={t("admin.col.action")}>
-                <span className="min-w-0 font-mono max-md:break-all">{a.action}</span>
+                <span className="bv-type-caption min-w-0 font-mono max-md:break-all">
+                  {breakable(a.action)}
+                </span>
               </Cell>
               <Cell label={t("admin.col.target")}>
                 <div className="min-w-0">
-                  {a.targetType}
-                  <p className="bv-type-caption text-fg-muted">{a.targetId}</p>
+                  {breakable(a.targetType)}
+                  <p className="bv-type-caption text-fg-muted">
+                    {a.targetId ? <Id value={a.targetId} /> : null}
+                  </p>
                 </div>
               </Cell>
               <Cell label={t("admin.col.change")}>
-                <code className="bv-type-caption min-w-0 break-all md:inline-block md:min-w-48">
-                  {a.before ? JSON.stringify(a.before) : ""}{" "}
-                  {a.after ? `→ ${JSON.stringify(a.after)}` : ""}
+                <code className="bv-type-caption min-w-0 [overflow-wrap:anywhere] md:inline-block md:min-w-36">
+                  {a.before ? spaced(a.before) : ""} {a.after ? `→ ${spaced(a.after)}` : ""}
                 </code>
               </Cell>
               <Cell label={t("admin.col.reason")}>{a.reason ?? "—"}</Cell>

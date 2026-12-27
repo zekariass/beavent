@@ -85,13 +85,16 @@ export function Table({
   head,
   children,
   stack = false,
+  dense = false,
 }: {
   head: string[];
   children: ReactNode;
   stack?: boolean;
+  /** Narrower columns after the first, for a table with many. */
+  dense?: boolean;
 }) {
   return (
-    <StackTable head={head} stack={stack}>
+    <StackTable head={head} stack={stack} dense={dense}>
       {children}
     </StackTable>
   );
