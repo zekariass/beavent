@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { applyCorrections } from "../apply.mjs";
 import {
@@ -9,7 +12,7 @@ import {
   strayLatin,
 } from "../checks.mjs";
 import { csvLine } from "../lib.mjs";
-import { backendTexts, classify, toMarkdown } from "../sheets.mjs";
+import { backendTexts, classify, scanUsage, toMarkdown } from "../sheets.mjs";
 
 const codes = (key, en, am) => runChecks(key, en, am).map((f) => f.code);
 
@@ -54,6 +57,24 @@ test("Ge'ez punctuation oddities are warnings only", () => {
   const f = runChecks("a.b", "Ok?", "እሺ?");
   assert.ok(f.every((x) => x.level === "warn"));
   assert.match(formatFlags(f), /^W:punctuation/);
+});
+
+test("usage finds keys with hyphens, written out or built from a prefix", () => {
+  const root = mkdtempSync(join(tmpdir(), "i18n-usage-"));
+  mkdirSync(join(root, "apps/web"), { recursive: true });
+  mkdirSync(join(root, "packages"), { recursive: true });
+  writeFileSync(
+    join(root, "apps/web/page.tsx"),
+    't("event-waitlist.join"); t(`event-waitlist.status.${status}`);',
+  );
+  const usage = scanUsage(
+    ["event-waitlist.join", "event-waitlist.status.WAITING", "event-waitlist.leave"],
+    root,
+  );
+  assert.deepEqual(usage.get("event-waitlist.join"), ["apps/web"]);
+  assert.deepEqual(usage.get("event-waitlist.status.WAITING"), ["apps/web"]);
+  assert.deepEqual(usage.get("event-waitlist.leave"), []);
+  rmSync(root, { recursive: true });
 });
 
 test("classification by prefix, shared keys by usage", () => {

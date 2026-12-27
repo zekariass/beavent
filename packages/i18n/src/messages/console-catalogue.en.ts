@@ -129,7 +129,6 @@ export const consoleCatalogueEn = {
   "catalogue.staff.archive": "Archive this team member",
   "catalogue.staff.archiveHint":
     "They stop appearing in the calendar and for booking. Past visits keep their name.",
-  "catalogue.staff.archived": "The team member was archived.",
   "catalogue.staff.error": "The profile was not changed. Please try again.",
   "catalogue.staff.back": "Back to the team",
 } as const;

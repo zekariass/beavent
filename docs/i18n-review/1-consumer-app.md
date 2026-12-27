@@ -1,6 +1,6 @@
 # Consumer app (tickets, booking, account, explore)
 
-2610 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
+2551 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
 
 | key | area | english | amharic | new | flags |
 | --- | --- | --- | --- | --- | --- |
@@ -61,7 +61,6 @@
 | account.signedOut.title | account | Sign in or create an account | ይግቡ ወይም መለያ ይፍጠሩ |  |  |
 | account.signedOut.body | account | We send one code to your phone or email. No password to remember. | ወደ ስልክዎ ወይም ኢሜይልዎ አንድ ኮድ እንልካለን። የሚያስታውሱት የይለፍ ቃል የለም። |  |  |
 | account.signedIn | account | Signed in | ገብተዋል |  |  |
-| account.preferences | account | Preferences | ምርጫዎች |  |  |
 | account.calendar | account | Calendar | የቀን አቆጣጠር |  |  |
 | account.time | account | Time | ሰዓት |  |  |
 | account.appearance | account | Appearance | ገጽታ |  |  |
@@ -81,7 +80,6 @@
 | account.bookings.past | account | Past | ያለፉ |  |  |
 | account.bookings.emptyUpcoming | account | No upcoming bookings | የሚመጣ ቀጠሮ የለም |  |  |
 | account.bookings.emptyPast | account | Nothing here yet | እስካሁን ምንም የለም |  |  |
-| account.signIn.title | account | Sign in to see your bookings | ቀጠሮዎችዎን ለማየት ይግቡ |  |  |
 | account.signOut | account | Sign out | ውጣ |  |  |
 | status.REQUESTED | shared | Waiting for confirmation | ማረጋገጫ በመጠበቅ ላይ |  |  |
 | status.CONFIRMED | shared | Confirmed | ተረጋግጧል |  |  |
@@ -215,7 +213,6 @@
 | giftcards.use.apply | booking | Use the card | ካርዱን ተጠቀም |  |  |
 | giftcards.use.failed | booking | That code didn't work. Check it, or ask the person who gave it to you. | ኮዱ አልሰራም። ያረጋግጡት፤ ወይም ካርዱን የሰጠዎትን ሰው ይጠይቁ። |  |  |
 | giftcards.use.busy | booking | Finish or cancel the payment that is in progress first. | በሂደት ላይ ያለውን ክፍያ መጀመሪያ ያጠናቅቁ ወይም ይሰርዙ። |  |  |
-| giftcards.use.applied | booking | The card paid `{amount}`. | ካርዱ `{amount}` ከፍሏል። |  |  |
 | giftcards.use.balance | booking | Use your credit with this business: `{amount}` | ከዚህ ድርጅት ጋር ያለዎትን ቀሪ ሂሳብ ይጠቀሙ፦ `{amount}` |  |  |
 | refundRequest.title | booking | Ask for a refund | ተመላሽ ጠይቁ |  |  |
 | refundRequest.intro | booking | You paid `{amount}` online. Tell `{business}` what went wrong and they will answer you. | `{amount}` በኢንተርኔት ከፍለዋል። ምን እንደ ተከሰተ ለ`{business}` ይንገሩ፤ ይመልሱልዎታል። |  |  |
@@ -294,7 +291,6 @@
 | venue.closed | booking | Closed | ዝግ |  |  |
 | venue.openUntil | booking | Open until `{time}` | እስከ `{time}` ክፍት |  |  |
 | venue.closedNow | booking | Closed now | አሁን ዝግ |  |  |
-| venue.today | booking | Today | ዛሬ |  |  |
 | venue.directions | booking | Directions | አቅጣጫ |  |  |
 | venue.call | booking | Call | ይደውሉ |  |  |
 | venue.callToBook | booking | Call to book | ለመያዝ ይደውሉ |  |  |
@@ -322,7 +318,6 @@
 | venue.closures | booking | Upcoming closures | የሚመጡ የመዘጋት ቀናት |  |  |
 | venue.notFound | booking | This place isn't on Beavent right now. | ይህ ቦታ አሁን በቤቬንት ላይ የለም። |  |  |
 | venue.photoAlt | booking | Photo `{n}` of `{total}` of `{name}` | የ`{name}` ፎቶ `{n}` ከ`{total}` |  |  |
-| venue.logoAlt | booking | Logo of `{name}` | የ`{name}` አርማ |  |  |
 | venue.error | booking | We couldn't load this page. | ይህን ገጽ መጫን አልተቻለም። |  |  |
 | nav.saved | shared | Saved | የተቀመጡ |  |  |
 | save.add | booking | Save | አስቀምጥ |  |  |
@@ -363,7 +358,6 @@
 | event.next | tickets | Next: `{time}` | ቀጣይ፦ `{time}` |  |  |
 | event.tickets | tickets | Tickets | ትኬቶች |  |  |
 | event.tickets.for | tickets | Tickets for `{date}` | ለ`{date}` ትኬቶች |  |  |
-| event.tickets.buying | tickets | Buying opens soon. | ግዢው በቅርቡ ይከፈታል። |  |  |
 | event.tickets.pickDate | tickets | Choose another date below to see its tickets. | የሌላ ቀንን ትኬቶች ለማየት ከታች ሌላ ቀን ይምረጡ። |  |  |
 | event.ticket.free | tickets | Free | ነጻ |  |  |
 | event.ticket.donation | tickets | Give what you like, from `{price}` | የፈለጉትን ይስጡ፣ ከ`{price}` ጀምሮ |  |  |
@@ -376,7 +370,6 @@
 | event.ticket.paused | tickets | Not on sale right now | አሁን አይሸጥም |  |  |
 | event.ticket.upTo | tickets | Up to `{count}` in one order | በአንድ ትዕዛዝ እስከ `{count}` |  |  |
 | event.ticket.admits | tickets | Admits `{count}` people | `{count}` ሰዎችን ያስገባል |  |  |
-| event.ticket.date | tickets | Dates | ቀኖች |  |  |
 | event.dates | tickets | Dates | ቀኖች |  |  |
 | event.dates.more | tickets | And `{count}` more. | እና ሌሎች `{count}`። |  |  |
 | event.weekday.MO | tickets | Monday | ሰኞ |  |  |
@@ -437,7 +430,6 @@
 | reviews.anonymous | account | A customer | ደንበኛ |  |  |
 | reviews.response | account | Reply from `{business}` | ከ`{business}` የተሰጠ መልስ |  |  |
 | reviews.more | account | Show more reviews | ተጨማሪ ግምገማዎችን አሳይ |  |  |
-| reviews.verified | account | Verified visit | የተረጋገጠ ጉብኝት |  |  |
 | reviews.write | account | Write a review | ግምገማ ይጻፉ |  |  |
 | reviews.signedOut | account | Sign in to see the visits you can review. | ግምገማ የሚሰጡባቸውን ጉብኝቶች ለማየት ይግቡ። |  |  |
 | reviews.page.title | account | Your reviews | የእርስዎ ግምገማዎች |  |  |
@@ -475,7 +467,6 @@
 | search.categories | explore | Categories | ምድቦች |  |  |
 | search.places | explore | Places | ቦታዎች |  |  |
 | search.for | explore | Search for “`{q}`” | “`{q}`” ፈልግ |  |  |
-| search.needsConnection | explore | Search needs a connection. | ፍለጋ ኢንተርኔት ያስፈልገዋል። |  |  |
 | search.clearField | explore | Clear search | ፍለጋውን አጽዳ |  |  |
 | filter.close | explore | Close | ዝጋ |  |  |
 | filter.show | explore | `{count, plural,` one `{Show` # place} other `{Show` # places}} | `{count}` ቦታዎችን አሳይ |  | W:plural-flattened(English has a plural, Amharic has one form (check count 1)) |
@@ -509,7 +500,6 @@
 | search.scope.events | explore | Events | ዝግጅቶች |  |  |
 | search.scope.label | explore | What to search | ምን ይፈልጉ |  |  |
 | results.event.online | tickets | Online | በኢንተርኔት |  |  |
-| results.event.soldOut | tickets | Sold out | ተሸጧል |  |  |
 | event.by | tickets | By `{name}` | በ`{name}` |  |  |
 | event.when | tickets | When | መቼ |  |  |
 | event.where | tickets | Where | የት |  |  |
@@ -517,9 +507,7 @@
 | event.ends | tickets | Ends `{time}` | የሚያልቀው `{time}` |  |  |
 | event.online | tickets | Online | በኢንተርኔት |  |  |
 | event.onlineVia | tickets | Online on `{provider}`. The join link is sent to people with a ticket. | በ`{provider}` በኢንተርኔት ይካሄዳል። የመግቢያ አገናኙ ትኬት ላላቸው ይላካል። |  |  |
-| event.map | tickets | See on the map | በካርታ ላይ ይመልከቱ |  |  |
 | event.about | tickets | About this event | ስለዚህ ዝግጅት |  |  |
-| event.highlights | tickets | Highlights | ዋና ዋና ነገሮች |  |  |
 | event.agenda | tickets | Programme | መርሐ ግብር |  |  |
 | event.lineup | tickets | Line-up | ተሳታፊዎች |  |  |
 | event.faqs | tickets | Questions and answers | ጥያቄና መልስ |  |  |
@@ -528,7 +516,6 @@
 | event.good | tickets | Good to know | ማወቅ ያለብዎት |  |  |
 | event.minAge | tickets | For ages `{age}` and over. | ዕድሜያቸው `{age}` እና ከዚያ በላይ ለሆኑ። |  |  |
 | event.maxPerOrder | tickets | Up to `{count}` tickets in one order. | በአንድ ትዕዛዝ እስከ `{count}` ትኬቶች። |  |  |
-| event.refunds | tickets | Refunds | ተመላሽ ገንዘብ |  |  |
 | event.refund.NO_REFUNDS | tickets | Tickets are not refunded. | ትኬቶች ተመላሽ አይደረጉም። |  |  |
 | event.refund.UNTIL_1_DAY | tickets | Refunds until 1 day before the event. | እስከ ዝግጅቱ 1 ቀን በፊት ተመላሽ ይደረጋል። |  |  |
 | event.refund.UNTIL_7_DAYS | tickets | Refunds until 7 days before the event. | እስከ ዝግጅቱ 7 ቀን በፊት ተመላሽ ይደረጋል። |  |  |
@@ -537,9 +524,7 @@
 | event.status.CANCELLED | tickets | This event was cancelled. | ይህ ዝግጅት ተሰርዟል። |  |  |
 | event.status.COMPLETED | tickets | This event is over. | ይህ ዝግጅት አብቅቷል። |  |  |
 | event.status.SALES_PAUSED | tickets | Ticket sales are paused for now. | የትኬት ሽያጭ ለጊዜው ቆሟል። |  |  |
-| event.organizer.more | tickets | More from `{name}` | ተጨማሪ ከ`{name}` |  |  |
 | brand.events | explore | Upcoming events | የሚመጡ ዝግጅቶች |  |  |
-| brand.events.all | tickets | All events | ሁሉም ዝግጅቶች |  |  |
 | filter.price | explore | Price | ዋጋ |  |  |
 | filter.price.any | explore | Any price | ማንኛውም ዋጋ |  |  |
 | filter.price.under | explore | Under `{amount}` | ከ`{amount}` በታች |  |  |
@@ -563,7 +548,6 @@
 | results.moreError | explore | We couldn't load more. | ተጨማሪ መጫን አልተቻለም። |  |  |
 | results.showMore | explore | Show more | ተጨማሪ አሳይ |  |  |
 | results.seeAllServices | explore | See all `{count}` services | ሁሉንም `{count}` አገልግሎቶች ይመልከቱ |  |  |
-| results.new | explore | New on Beavent | በቢቨንት አዲስ |  |  |
 | results.next.today | explore | Next: today `{time}` | ቀጣይ፦ ዛሬ `{time}` |  |  |
 | results.next.tomorrow | explore | Next: tomorrow `{time}` | ቀጣይ፦ ነገ `{time}` |  |  |
 | results.next.date | explore | Next: `{date}`, `{time}` | ቀጣይ፦ `{date}`፣ `{time}` |  |  |
@@ -585,7 +569,6 @@
 | inbox.title | account | Inbox | መልዕክቶች |  |  |
 | inbox.nav | account | Inbox | መልዕክቶች |  |  |
 | inbox.navUnread | account | Inbox, `{count}` unread | መልዕክቶች፣ `{count}` ያልተነበቡ |  |  |
-| inbox.intro | account | Everything we sent you about your bookings, in one place. | ስለ ቀጠሮዎችዎ የላክንልዎት ሁሉ በአንድ ቦታ። |  |  |
 | inbox.settings | account | Choose how you are reminded | እንዴት እንደሚታወሱ ይምረጡ |  |  |
 | inbox.markAllRead | account | Mark all as read | ሁሉንም እንደተነበበ ምልክት ያድርጉ |  |  |
 | inbox.markRead | account | Mark as read | እንደተነበበ ምልክት ያድርጉ |  |  |
@@ -722,7 +705,6 @@
 | events.tickets.offers | tickets | Tickets sent to you | የተላኩልዎት ትኬቶች |  |  |
 | events.tickets.offers.from | tickets | `{name}` sent you a ticket | `{name}` ትኬት ልኮልዎታል |  |  |
 | events.tickets.offers.someone | tickets | Someone sent you a ticket | አንድ ሰው ትኬት ልኮልዎታል |  |  |
-| events.tickets.offers.open | tickets | Open | ይክፈቱ |  |  |
 | events.tickets.guest.note | tickets | You bought these without an account, so this browser keeps them. Sign in to keep them in your account. | እነዚህን ያለ መለያ ስለገዙ ይህ አሳሽ ይይዛቸዋል። በመለያዎ ውስጥ ለማቆየት ይግቡ። |  |  |
 | events.tickets.guest.error.title | tickets | We can't open these tickets | እነዚህን ትኬቶች መክፈት አልቻልንም |  |  |
 | events.tickets.guest.error.body | tickets | Open the link we texted you again, or sign in with the number you used to buy them. | የላክንልዎትን አገናኝ እንደገና ይክፈቱ፤ ወይም ለመግዛት በተጠቀሙበት ቁጥር ይግቡ። |  |  |
@@ -1009,7 +991,6 @@
 | payment.step.approve | booking | Approve the payment | ክፍያውን ያጽድቁ |  |  |
 | payment.step.confirm | booking | We confirm here, no need to refresh | እዚሁ እናረጋግጣለን፣ ማደስ አያስፈልግም |  |  |
 | payment.openPage | booking | Open the payment page | የክፍያ ገጹን ይክፈቱ |  |  |
-| payment.backToBooking | booking | Back to booking | ወደ ቀጠሮው ተመለስ |  |  |
 | reschedule.title | shared | Choose a new time | አዲስ ሰዓት ይምረጡ |  |  |
 | reschedule.now | shared | Now | አሁን |  |  |
 | reschedule.new | shared | New time | አዲስ ሰዓት |  |  |
@@ -1028,8 +1009,6 @@
 | appointment.cancelSheet.paid | booking | You paid | የከፈሉት |  |  |
 | appointment.cancelSheet.refund | booking | Back to you | ወደ እርስዎ የሚመለስ |  |  |
 | appointment.cancelSheet.kept | booking | Kept by `{business}` | በ`{business}` የሚያዝ |  |  |
-| appointment.cancelSheet.fee | booking | Late cancellation fee | የዘገየ ስረዛ ክፍያ |  |  |
-| appointment.cancelSheet.none | booking | You won't be charged and nothing is kept. | ምንም አይከፍሉም፤ ምንም አይያዝም። |  |  |
 | appointment.cancelled.done | booking | Your booking is cancelled. | ቀጠሮዎ ተሰርዟል። |  |  |
 | appointment.signedOut | booking | Sign in to see this booking. | ይህን ቀጠሮ ለማየት ይግቡ። |  |  |
 | appointment.gone | booking | We couldn't find this booking. | ይህን ቀጠሮ ማግኘት አልቻልንም። |  |  |
@@ -1228,28 +1207,10 @@
 | waitlist.declined | booking | Passed on. You are still on the waitlist. | ተላልፏል። አሁንም በተጠባባቂ ዝርዝር ላይ ነዎት። | new 2026-12-23 |  |
 | events.ticket.noEntry | tickets | This ticket no longer gets you in. | ይህ ትኬት ከእንግዲህ ወደ ውስጥ አያስገባዎትም። | new 2026-12-23 |  |
 | events.ticket.switchedOff | tickets | The code was switched off on `{when}`. | ኮዱ በ`{when}` ተዘግቷል። | new 2026-12-23 |  |
-| business-app-gaps2.reviews.hint | shared | What customers wrote, and your replies | ደንበኞች የጻፉትና የእርስዎ መልሶች | new 2026-12-25 |  |
 | business-app-gaps2.reviews.forbidden | shared | Your role doesn't show reviews. | የእርስዎ ሚና ግምገማዎችን አያሳይም። | new 2026-12-25 |  |
 | business-app-gaps2.reviews.unansweredEmpty | shared | Every review has an answer. | ሁሉም ግምገማዎች ተመልሰዋል። | new 2026-12-25 |  |
-| business-app-gaps2.reviews.replyNeeded | shared | Write your reply. | መልስዎን ይጻፉ። | new 2026-12-25 |  |
-| business-app-gaps2.reviews.replyPosted | shared | Reply posted | መልሱ ተቀምጧል | new 2026-12-25 |  |
-| business-app-gaps2.reviews.replyRemoved | shared | Reply removed | መልሱ ተወግዷል | new 2026-12-25 |  |
-| business-app-gaps2.earnings.hint | shared | Balance and payouts | ቀሪ ሒሳብና ክፍያዎች | new 2026-12-25 |  |
-| business-app-gaps2.earnings.forbidden | shared | Your role doesn't show earnings. | የእርስዎ ሚና ገቢን አያሳይም። | new 2026-12-25 |  |
-| business-app-gaps2.earnings.account | shared | Payout account and statement | የክፍያ ሒሳብና የሒሳብ መግለጫ | new 2026-12-25 |  |
 | business-app-gaps.inbox.intro | shared | What your business heard: bookings, requests, reviews and payouts. | ንግድዎ የሰማው፦ ቀጠሮዎች፣ ጥያቄዎች፣ ግምገማዎችና ክፍያዎች። | new 2026-12-24 |  |
 | business-app-gaps.inbox.empty.body | shared | New bookings, quote requests, reviews and payouts for your business appear here. | የንግድዎ አዲስ ቀጠሮዎች፣ የዋጋ ጥያቄዎች፣ ግምገማዎችና ክፍያዎች እዚህ ይታያሉ። | new 2026-12-24 |  |
-| business-app-gaps.inbox.web | shared | Opens in your browser | በአሳሽዎ ይከፈታል | new 2026-12-24 |  |
-| business-app-gaps.waitlist.hint | shared | Who is waiting for a time | ጊዜ የሚጠብቁ ሰዎች | new 2026-12-24 |  |
-| business-app-gaps.waitlist.forbidden | shared | Your role doesn't show the waitlist. | የእርስዎ ሚና ተጠባባቂ ዝርዝሩን አያሳይም። | new 2026-12-24 |  |
-| business-app-gaps.clients.hint | shared | Search, add and open a client | ደንበኛ ይፈልጉ፣ ይጨምሩ ወይም ይክፈቱ | new 2026-12-24 |  |
-| business-app-gaps.clients.lastVisit | shared | Last visit `{date}` | የመጨረሻ ጉብኝት `{date}` | new 2026-12-24 |  |
-| business-app-gaps.clients.forbidden | shared | Your role doesn't show clients. | የእርስዎ ሚና ደንበኞችን አያሳይም። | new 2026-12-24 |  |
-| business-app-gaps.clients.added | shared | Client added | ደንበኛው ተጨምሯል | new 2026-12-24 |  |
-| business-app-gaps.clients.nameNeeded | shared | Write the client's name. | የደንበኛውን ስም ይጻፉ። | new 2026-12-24 |  |
-| business-app-gaps.visit.gone | shared | This visit is no longer in the calendar. It may have been cancelled or moved. | ይህ ቀጠሮ ከቀን መቁጠሪያው ውስጥ የለም። ተሰርዞ ወይም ተዛውሮ ሊሆን ይችላል። | new 2026-12-24 |  |
-| business-gaps-3.picker.chip | shared | Event: `{event}` | ዝግጅት፡ `{event}` | new 2026-12-25 |  |
-| business-gaps-3.picker.none | shared | No events to choose from yet. | የሚመረጥ ዝግጅት ገና የለም። | new 2026-12-25 |  |
 | access.team.subtitle | shared | Who works here, what they can do in Beavent, and their regular hours. | እዚህ የሚሰራው ማን እንደሆነ፣ በቢቨንት ምን ማድረግ እንደሚችል እና የስራ ሰዓቱ። | new 2026-12-23 |  |
 | access.noAccess | shared | The team and its roles are for people who can manage the team. Ask the owner if you need to change something. | ቡድኑ እና ሚናዎቹ ቡድኑን ማስተዳደር ለሚችሉ ሰዎች ናቸው። የሆነ ነገር መቀየር ከፈለጉ ባለቤቱን ይጠይቁ። | new 2026-12-23 |  |
 | access.nobody | shared | Nobody else yet. Invite the first person. | እስካሁን ሌላ ሰው የለም። የመጀመሪያውን ይጋብዙ። | new 2026-12-23 |  |
@@ -1261,7 +1222,6 @@
 | access.owner | shared | Owner | ባለቤት | new 2026-12-23 |  |
 | access.allLocations | shared | All locations | ሁሉም ቦታዎች | new 2026-12-23 |  |
 | access.cancel | shared | Cancel | ተው | new 2026-12-23 |  |
-| access.close | shared | Close | ዝጋ | new 2026-12-23 |  |
 | access.error | shared | That did not work. Please try again. | አልተሳካም። እባክዎ እንደገና ይሞክሩ። | new 2026-12-23 |  |
 | access.status.active | shared | Active | ንቁ | new 2026-12-23 |  |
 | access.status.suspended | shared | Suspended | ታግዷል | new 2026-12-23 |  |
@@ -1269,7 +1229,6 @@
 | access.status.expired | shared | Invitation ran out | የጥሪው ጊዜ አልፏል | new 2026-12-23 |  |
 | access.status.until | shared | Until `{date}` | እስከ `{date}` | new 2026-12-23 |  |
 | access.member.change | shared | Change | ይቀይሩ | new 2026-12-23 |  |
-| access.member.title | shared | `{name}` | `{name}` | new 2026-12-23 |  |
 | access.member.role | shared | Role | ሚና | new 2026-12-23 |  |
 | access.member.locations | shared | Works at | የሚሰራበት | new 2026-12-23 |  |
 | access.member.locationsHint | shared | Leave all unticked for every location. | ለሁሉም ቦታዎች ሁሉንም ያለምልክት ይተዉ። | new 2026-12-23 |  |
@@ -1286,7 +1245,6 @@
 | access.invite.body | shared | We send a message with a link to join. They sign in with the phone number or email you give here. | ለመቀላቀል አገናኝ ያለው መልእክት እንልካለን። እዚህ በሚሰጡት ስልክ ቁጥር ወይም ኢሜይል ይገባሉ። | new 2026-12-23 |  |
 | access.invite.contact | shared | Phone number or email | ስልክ ቁጥር ወይም ኢሜይል | new 2026-12-23 |  |
 | access.invite.contactHint | shared | For example 0911 000 000 or name@example.com | ለምሳሌ 0911 000 000 ወይም name@example.com | new 2026-12-23 |  |
-| access.invite.role | shared | Role | ሚና | new 2026-12-23 |  |
 | access.invite.send | shared | Send invitation | ጥሪ ይላኩ | new 2026-12-23 |  |
 | access.invite.badContact | shared | Enter a phone number (09… or +251…) or an email address. | ስልክ ቁጥር (09… ወይም +251…) ወይም ኢሜይል ያስገቡ። | new 2026-12-23 |  |
 | access.invite.stepUp | shared | Inviting someone to a role that can handle money or settings asks for a fresh code. | ገንዘብን ወይም ቅንብሮችን ወደሚይዝ ሚና መጋበዝ አዲስ ኮድ ይጠይቃል። | new 2026-12-23 |  |
@@ -1295,11 +1253,9 @@
 | access.invite.cancel | shared | Cancel invitation | ጥሪውን ይሰርዙ | new 2026-12-23 |  |
 | access.invite.cancelTitle | shared | Cancel this invitation? | ይህን ጥሪ ይሰርዙ? | new 2026-12-23 | W:punctuation(ASCII ? (conventional ፧)) |
 | access.invite.cancelBody | shared | The link stops working. You can invite them again later. | አገናኙ መስራት ያቆማል። በኋላ እንደገና መጋበዝ ይችላሉ። | new 2026-12-23 |  |
-| access.invite.keep | shared | Keep it | ይቆይ | new 2026-12-23 |  |
 | access.roles.title | shared | What each role can do | እያንዳንዱ ሚና ምን ማድረግ ይችላል | new 2026-12-23 |  |
 | access.roles.subtitle | shared | Give people the least they need. Roles you make yourself can be changed. | ለሰዎች የሚያስፈልጋቸውን ያህል ብቻ ይስጡ። እራስዎ የሰሯቸውን ሚናዎች መቀየር ይችላሉ። | new 2026-12-23 |  |
 | access.roles.builtIn | shared | Built in | አብሮ የሚመጣ | new 2026-12-23 |  |
-| access.roles.custom | shared | Your own role | የእርስዎ ሚና | new 2026-12-23 |  |
 | access.roles.new | shared | New role | አዲስ ሚና | new 2026-12-23 |  |
 | access.roles.edit | shared | Edit | ያርሙ | new 2026-12-23 |  |
 | access.roles.delete | shared | Delete | ይሰርዙ | new 2026-12-23 |  |
@@ -1436,7 +1392,6 @@
 | doorStaff.unpair.title | shared | Unpair `{gate}`? | `{gate}`ን ይለዩ? | new 2026-12-23 | W:punctuation(ASCII ? (conventional ፧)) |
 | doorStaff.unpair.body | shared | This phone stops scanning at once. Tickets it already let in stay in. You can pair it again with a new code. | ይህ ስልክ ወዲያውኑ ስካን ማድረግ ያቆማል። ያስገባቸው ትኬቶች እንደገቡ ይቆያሉ። በአዲስ ኮድ እንደገና ማጣመር ይችላሉ። | new 2026-12-23 |  |
 | doorStaff.unpair.reason | shared | Reason (optional) | ምክንያት (አማራጭ) | new 2026-12-23 |  |
-| doorStaff.unpair.keep | shared | Keep it paired | እንደተጣመረ ይቆይ | new 2026-12-23 |  |
 | doorStaff.unpair.done | shared | Unpaired. | ተለያይቷል። | new 2026-12-23 |  |
 | doorStaff.newCode | shared | New code | አዲስ ኮድ | new 2026-12-23 |  |
 | doorStaff.staff.title | shared | Staff for `{date}` | የ`{date}` ሰራተኞች | new 2026-12-23 |  |
@@ -1453,7 +1408,6 @@
 | doorStaff.staff.remove | shared | Remove | ያስወግዱ | new 2026-12-23 |  |
 | doorStaff.staff.removeTitle | shared | Take `{name}` off this event? | `{name}`ን ከዚህ ዝግጅት ያስወግዱ? | new 2026-12-23 | W:punctuation(ASCII ? (conventional ፧)) |
 | doorStaff.staff.removeBody | shared | They stop working the door of this event. Their team role stays. | የዚህን ዝግጅት በር መስራት ያቆማሉ። የቡድን ሚናቸው ይቆያል። | new 2026-12-23 |  |
-| doorStaff.staff.keep | shared | Keep them | ይቆዩ | new 2026-12-23 |  |
 | doorStaff.staff.role.EVENT_MANAGER | shared | Event manager | የዝግጅት ሃላፊ | new 2026-12-23 |  |
 | doorStaff.staff.role.CHECK_IN | shared | Check-in | ትኬት አስገቢ | new 2026-12-23 |  |
 | doorStaff.staff.role.BOX_OFFICE | shared | Box office | የትኬት ቢሮ | new 2026-12-23 |  |
@@ -1580,7 +1534,6 @@
 | catalogue.staff.saved | shared | The profile was saved. | መገለጫው ተቀምጧል። | new 2026-12-24 |  |
 | catalogue.staff.archive | shared | Archive this team member | ይህን የቡድን አባል በማህደር አስቀምጥ | new 2026-12-24 |  |
 | catalogue.staff.archiveHint | shared | They stop appearing in the calendar and for booking. Past visits keep their name. | በቀጠሮ ሰሌዳ እና በቀጠሮ አያያዝ ላይ መታየት ያቆማሉ። ያለፉ ቀጠሮዎች ስማቸውን እንደያዙ ይቆያሉ። | new 2026-12-24 |  |
-| catalogue.staff.archived | shared | The team member was archived. | የቡድን አባሉ በማህደር ተቀምጧል። | new 2026-12-24 |  |
 | catalogue.staff.error | shared | The profile was not changed. Please try again. | መገለጫው አልተቀየረም። እባክዎ እንደገና ይሞክሩ። | new 2026-12-24 |  |
 | catalogue.staff.back | shared | Back to the team | ወደ ቡድኑ ተመለስ | new 2026-12-24 |  |
 | error.reference | shared | Reference for support: `{code}` | ለድጋፍ የሚሆን ቁጥር፦ `{code}` | new 2026-12-24 |  |
@@ -2339,7 +2292,6 @@
 | eventServices.reply | shared | Usually answers in `{time}` | ብዙውን ጊዜ በ`{time}` ውስጥ ይመልሳሉ | new 2026-12-23 |  |
 | eventServices.date.prev | shared | Previous month | ያለፈው ወር | new 2026-12-23 |  |
 | eventServices.date.next | shared | Next month | ቀጣዩ ወር | new 2026-12-23 |  |
-| eventServices.date.today | shared | Today | ዛሬ | new 2026-12-23 |  |
 | eventServices.profile.pastEvents | shared | Past events | ያለፉ ዝግጅቶች | new 2026-12-23 |  |
 | eventServices.profile.packages | shared | Packages | ጥቅሎች | new 2026-12-23 |  |
 | eventServices.profile.packagesNote | shared | Prices include VAT and service. The final price comes in the quote. | ዋጋዎቹ ተ.እ.ታ እና አገልግሎትን ያካትታሉ። የመጨረሻው ዋጋ በዋጋ ቅናሹ ውስጥ ይመጣል። | new 2026-12-23 |  |
@@ -2357,7 +2309,6 @@
 | eventServices.pkg.range | shared | `{min}` to `{max}` guests | `{min}` እስከ `{max}` እንግዶች | new 2026-12-23 |  |
 | eventServices.pkg.from | shared | For `{min}` or more guests | ከ`{min}` እንግዶች ጀምሮ | new 2026-12-23 |  |
 | eventServices.pkg.hours | shared | `{hours, plural,` one {# hour} other {# hours}} | `{hours, plural,` one {# ሰዓት} other {# ሰዓታት}} | new 2026-12-23 |  |
-| eventServices.review.by | shared | `{name}`, `{date}` | `{name}`፣ `{date}` | new 2026-12-23 |  |
 | eventServices.ask.title | shared | Ask for a quote | ዋጋ ይጠይቁ | new 2026-12-23 |  |
 | eventServices.ask.intro | shared | `{name}` will reply with a price. Nothing is paid until you accept a quote. | `{name}` በዋጋ ይመልስልዎታል። ዋጋ እስኪቀበሉ ድረስ ምንም አይከፈልም። | new 2026-12-23 |  |
 | eventServices.ask.introMany | shared | `{count}` vendors will reply with a price. Nothing is paid until you accept a quote. | `{count}` አቅራቢዎች በዋጋ ይመልሱልዎታል። ዋጋ እስኪቀበሉ ድረስ ምንም አይከፈልም። | new 2026-12-23 |  |
@@ -2421,7 +2372,6 @@
 | eventServices.compare.summary | shared | `{type}` · `{date}` · `{guests, plural,` one {# guest} other {# guests}} | `{type}` · `{date}` · `{guests, plural,` one {# እንግዳ} other {# እንግዶች}} | new 2026-12-23 |  |
 | eventServices.compare.optionSub | shared | `{description}` · deposit `{deposit}` | `{description}` · ቅድሚያ ክፍያ `{deposit}` | new 2026-12-23 |  |
 | eventServices.compare.sent | shared | Quote sent `{sent}` · valid until `{until}` | ዋጋው የተላከው `{sent}` · እስከ `{until}` ድረስ ይሰራል | new 2026-12-23 |  |
-| eventServices.compare.total | shared | Total, all in | ጠቅላላ፣ ሁሉንም ጨምሮ | new 2026-12-23 |  |
 | eventServices.compare.deposit | shared | Deposit now | አሁን የሚከፈል ቅድሚያ ክፍያ | new 2026-12-23 |  |
 | eventServices.compare.rest | shared | Rest, by `{date}` | ቀሪው፣ እስከ `{date}` | new 2026-12-23 |  |
 | eventServices.compare.cancelFree | shared | Cancel by `{date}` to get the deposit back. Later, the deposit is kept. | ቅድሚያ ክፍያው እንዲመለስልዎት እስከ `{date}` ድረስ ይሰርዙ። ከዚያ በኋላ ቅድሚያ ክፍያው ይቀራል። | new 2026-12-23 |  |
@@ -2466,8 +2416,6 @@
 | eventServices.booking.title | shared | Event booking | የዝግጅት አገልግሎት ቦታ ማስያዣ | new 2026-12-23 |  |
 | eventServices.booking.gone | shared | We couldn't find this booking. | ይህን ቦታ ማስያዣ አላገኘነውም። | new 2026-12-23 |  |
 | eventServices.booking.error | shared | We couldn't load this booking. | ይህን ቦታ ማስያዣ መጫን አልቻልንም። | new 2026-12-23 |  |
-| eventServices.booking.vendor | shared | Vendor | አቅራቢ | new 2026-12-23 |  |
-| eventServices.booking.reference | shared | What you booked | ያስያዙት | new 2026-12-23 |  |
 | eventServices.booking.total | shared | Total, all in | ጠቅላላ፣ ሁሉንም ጨምሮ | new 2026-12-23 |  |
 | eventServices.booking.deposit | shared | Deposit | ቅድሚያ ክፍያ | new 2026-12-23 |  |
 | eventServices.booking.paid | shared | Paid through Beavent | በቢቨንት የተከፈለ | new 2026-12-23 |  |
@@ -2482,11 +2430,6 @@
 | eventServices.booking.status.COMPLETED | shared | Done | ተጠናቋል | new 2026-12-23 |  |
 | eventServices.booking.status.EXPIRED | shared | Not paid in time | በጊዜው አልተከፈለም | new 2026-12-23 |  |
 | eventServices.booking.status.CANCELLED | shared | Cancelled | ተሰርዟል | new 2026-12-23 |  |
-| eventServices.booking.payment.AWAITING_PAYMENT | shared | Waiting for the deposit | ቅድሚያ ክፍያ በመጠበቅ ላይ | new 2026-12-23 |  |
-| eventServices.booking.payment.PAID | shared | Deposit paid | ቅድሚያ ክፍያ ተከፍሏል | new 2026-12-23 |  |
-| eventServices.booking.payment.FAILED | shared | The payment didn't go through | ክፍያው አልተሳካም | new 2026-12-23 |  |
-| eventServices.booking.payment.EXPIRED | shared | The time ran out | ጊዜው አልፏል | new 2026-12-23 |  |
-| eventServices.booking.payment.NOT_REQUIRED | shared | Nothing to pay now | አሁን የሚከፈል የለም | new 2026-12-23 |  |
 | eventServices.booking.expiredBody | shared | The day was released because the deposit was not paid in time. If the quote is still valid you can accept it again. | ቅድሚያ ክፍያው በጊዜው ስላልተከፈለ ቀኑ ተለቅቋል። ዋጋው አሁንም የሚሰራ ከሆነ እንደገና መቀበል ይችላሉ። | new 2026-12-23 |  |
 | eventServices.booking.seeQuotes | shared | See the quotes | ዋጋዎቹን ይመልከቱ | new 2026-12-23 |  |
 | eventServices.booking.call | shared | Call `{name}` | ለ`{name}` ይደውሉ | new 2026-12-23 |  |
@@ -2506,7 +2449,6 @@
 | eventServices.booking.cancel.confirm | shared | Cancel booking | ቦታ ማስያዣውን ሰርዝ | new 2026-12-23 |  |
 | eventServices.booking.cancel.keep | shared | Keep the booking | ቦታ ማስያዣውን አቆይ | new 2026-12-23 |  |
 | eventServices.booking.cancel.error | shared | We couldn't cancel the booking. Try again. | ቦታ ማስያዣውን መሰረዝ አልቻልንም። እንደገና ይሞክሩ። | new 2026-12-23 |  |
-| eventServices.booking.cancel.over | shared | The event day is over, so this booking can't be cancelled. | የዝግጅቱ ቀን አልፏል፣ ስለዚህ ይህ ቦታ ማስያዣ መሰረዝ አይቻልም። | new 2026-12-23 |  |
 | eventServices.booking.cancelledByYou | shared | You cancelled this booking. | ይህን ቦታ ማስያዣ ሰርዘዋል። | new 2026-12-23 |  |
 | eventServices.booking.cancelledByVendor | shared | The vendor cancelled this booking. Everything you paid goes back to you. | አቅራቢው ይህን ቦታ ማስያዣ ሰርዟል። የከፈሉት ሁሉ ይመለስልዎታል። | new 2026-12-23 |  |
 | eventServices.booking.cancelledBySystem | shared | This booking was cancelled. | ይህ ቦታ ማስያዣ ተሰርዟል። | new 2026-12-23 |  |
@@ -2520,7 +2462,6 @@
 | eventServices.booking.review.thanks | shared | Thanks for your review | ለግምገማዎ እናመሰግናለን | new 2026-12-23 |  |
 | eventServices.booking.review.error | shared | We couldn't send your review. Try again. | ግምገማዎን መላክ አልቻልንም። እንደገና ይሞክሩ። | new 2026-12-23 |  |
 | eventServices.booking.review.comment | shared | What should others know? (optional) | ሌሎች ምን ማወቅ አለባቸው? (አማራጭ) | new 2026-12-23 | W:punctuation(ASCII ? (conventional ፧)) |
-| eventServices.booking.offline | shared | You're offline. Connect to see the latest. | ከመስመር ውጭ ነዎት። የቅርብ ጊዜውን ለማየት ይገናኙ። | new 2026-12-23 |  |
 | eventServices.booking.signedOut | shared | Sign in to see this booking. | ይህን ቦታ ማስያዣ ለማየት ይግቡ። | new 2026-12-23 |  |
 | eventServices.signedOut | shared | Sign in to see this. | ይህን ለማየት ይግቡ። | new 2026-12-23 |  |
 | eventServices.payUnavailable | shared | Online payment is not available right now. Try again later. | የመስመር ላይ ክፍያ አሁን አይገኝም። ቆይተው ይሞክሩ። | new 2026-12-23 |  |

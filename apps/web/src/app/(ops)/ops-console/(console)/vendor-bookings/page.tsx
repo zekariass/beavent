@@ -100,7 +100,11 @@ export default async function VendorBookingsPage({
                   href={adminPath(`/vendor-bookings/${b.id}`)}
                   className="font-semibold text-primary hover:underline"
                 >
-                  {dualDayLine(b.eventOn, language)}
+                  {/* A narrow column breaks between the two calendars, never inside a date. */}
+                  {dualDayLine(b.eventOn, language)
+                    .split(" · ")
+                    .map((day) => day.replaceAll(" ", "\u00a0"))
+                    .join(" · ")}
                 </Link>
                 <p className="bv-type-caption font-normal text-fg-muted">
                   {b.orderNumber} · {b.marketCode}

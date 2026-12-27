@@ -1,6 +1,6 @@
 # Web console (business and organizer, marketing)
 
-1410 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
+1392 rows. Placeholders appear in `code`. Columns used_in, placeholders, plural_forms are in the CSV.
 
 | key | area | english | amharic | new | flags |
 | --- | --- | --- | --- | --- | --- |
@@ -41,9 +41,6 @@
 | portal.calendar.noTeam | business console | No team members work at this location yet. | በዚህ ቅርንጫፍ የሚሰሩ የቡድን አባላት ገና የሉም። |  |  |
 | portal.calendar.notWorking | business console | Not working | አይሰራም |  |  |
 | portal.calendar.empty | business console | No appointments on this day. | በዚህ ቀን ቀጠሮ የለም። |  |  |
-| portal.calendar.processing | business console | Processing (free) | በሂደት ላይ (ነጻ) |  |  |
-| portal.calendar.customer | business console | Customer | ደንበኛ |  |  |
-| portal.calendar.services | business console | Services | አገልግሎቶች |  |  |
 | portal.calendar.note | business console | Note from the customer | የደንበኛው ማስታወሻ |  |  |
 | portal.calendar.close | business console | Close | ዝጋ |  |  |
 | portal.calendar.arrived | business console | Arrived | ደርሷል |  |  |
@@ -81,7 +78,6 @@
 | portal.calendar.move | business console | Move | አዛውር |  |  |
 | portal.calendar.moveTo | business console | New time | አዲስ ሰዓት |  |  |
 | portal.calendar.person | business console | Person | ሰው |  |  |
-| portal.calendar.overlapping | business console | This booking overlaps another (booked anyway). | ይህ ቀጠሮ ከሌላ ጋር ይደራረባል (ቢሆንም ተይዟል)። |  |  |
 | portal.nav.clients | business console | Clients | ደንበኞች |  |  |
 | portal.clients.title | business console | Clients | ደንበኞች |  |  |
 | portal.clients.add | business console | Add client | ደንበኛ ጨምር |  |  |
@@ -377,7 +373,6 @@
 | portal.nav.group.business | business console | Business | ንግድ | new 2026-12-23 |  |
 | portal.nav.teamRoles | business console | Team and roles | ቡድንና ሚናዎች | new 2026-12-23 |  |
 | portal.nav.ticketWidget | business console | Ticket widget | የትኬት መስኮት | new 2026-12-23 |  |
-| portal.nav.menuToggle | business console | Menu | ዝርዝር | new 2026-12-23 |  |
 | portal.menu.title | business console | Service menu | የአገልግሎት ዝርዝር |  |  |
 | portal.menu.intro | business console | What people can book, with the time and the all-in price for each option. | ሰዎች ሊያስይዙ የሚችሉትና ለእያንዳንዱ አማራጭ ጊዜና ሁሉን ያካተተ ዋጋ። | new 2026-12-23 |  |
 | portal.menu.addSection | business console | Add section | ክፍል ጨምር |  |  |
@@ -386,7 +381,6 @@
 | portal.menu.noServices | business console | No services yet. Add your first service. | እስካሁን አገልግሎት የለም። የመጀመሪያውን ይጨምሩ። |  |  |
 | portal.menu.ungrouped | business console | Other services | ሌሎች አገልግሎቶች |  |  |
 | portal.service.newTitle | business console | New service | አዲስ አገልግሎት |  |  |
-| portal.service.editTitle | business console | Edit service | አገልግሎት አስተካክል |  |  |
 | portal.service.nameAm | business console | Name in Amharic | ስም በአማርኛ |  |  |
 | portal.service.nameEn | business console | Name in English | ስም በእንግሊዝኛ |  |  |
 | portal.service.category | business console | Category | ምድብ |  |  |
@@ -400,7 +394,6 @@
 | portal.service.addVariant | business console | Add option | አማራጭ ጨምር |  |  |
 | portal.service.remove | business console | Remove | አስወግድ |  |  |
 | portal.service.save | business console | Save | አስቀምጥ |  |  |
-| portal.service.saved | business console | Saved. | ተቀምጧል። |  |  |
 | portal.service.archive | business console | Archive service | አገልግሎቱን አስቀምጥ (ማህደር) |  |  |
 | portal.prices.title | business console | Prices per team member | ዋጋ በሠራተኛ |  |  |
 | portal.prices.hint | business console | Leave empty to use the menu price. | የዝርዝሩን ዋጋ ለመጠቀም ባዶ ይተዉት። |  |  |
@@ -617,7 +610,6 @@
 | portal.events.new.title | organizer | New event | አዲስ ዝግጅት |  |  |
 | portal.events.new.titleField | organizer | Title | ርዕስ | new 2026-12-23 |  |
 | portal.events.new.intro | organizer | Start with the title. You can add the other language, the date and the place on the next pages. | በርዕሱ ይጀምሩ። ሌላውን ቋንቋ፣ ቀኑንና ቦታውን በቀጣዮቹ ገጾች ማከል ይችላሉ። | new 2026-12-23 |  |
-| portal.events.new.name | organizer | Event title | የዝግጅቱ ርዕስ |  |  |
 | portal.events.new.category | organizer | Category | ምድብ |  |  |
 | portal.events.new.kind | organizer | How does it run? | እንዴት ይካሄዳል? |  | W:punctuation(ASCII ? (conventional ፧)) |
 | portal.events.new.language | organizer | Write it in | የሚጽፉበት ቋንቋ |  |  |
@@ -632,7 +624,6 @@
 | portal.events.tickets.types | organizer | Ticket types | የትኬት አይነቶች |  |  |
 | portal.events.tickets.none | organizer | No ticket types yet. | እስካሁን የትኬት አይነት የለም። |  |  |
 | portal.events.tickets.add | organizer | Add a ticket type | የትኬት አይነት ይጨምሩ |  |  |
-| portal.events.tickets.edit | organizer | Change | ይቀይሩ |  |  |
 | portal.events.tickets.pricing.PAID | organizer | Paid | የሚከፈልበት |  |  |
 | portal.events.tickets.pricing.FREE | organizer | Free | ነጻ |  |  |
 | portal.events.tickets.pricing.DONATION | organizer | Donation | ስጦታ |  |  |
@@ -836,7 +827,6 @@
 | portal.events.review.tickets | organizer | Selling tickets is added next; for now the event page is the announcement. | ትኬት መሸጥ ቀጥሎ ይጨመራል፤ ለአሁኑ የዝግጅቱ ገጽ ማስታወቂያ ነው። |  |  |
 | portal.events.review.delete | organizer | Delete draft | ረቂቁን ይሰርዙ |  |  |
 | portal.events.review.deleteConfirm | organizer | Delete this draft? It cannot be undone. | ይህ ረቂቅ ይሰረዝ? መመለስ አይቻልም። |  | W:punctuation(ASCII ? (conventional ፧)) |
-| portal.events.locked.pending | organizer | This event is waiting for review. Take it back to change it. | ይህ ዝግጅት ግምገማ እየጠበቀ ነው። ለመቀየር መልሰው ይውሰዱት። |  |  |
 | portal.events.error | organizer | That did not work. Please try again. | አልሆነም። እባክዎ እንደገና ይሞክሩ። |  |  |
 | portal.marketing.title | marketing | Marketing | ማስታወቂያ |  |  |
 | portal.marketing.intro | marketing | Send a text message, an email or a phone notification to people who agreed to hear from you on that channel: your followers, and clients you recorded their agreement for. Every message has a link to your page and a way to stop. | ከእርስዎ በዚያ መንገድ ለመስማት ለተስማሙ ሰዎች አጭር መልዕክት፣ ኢሜይል ወይም የስልክ ማሳወቂያ ይላኩ፦ ለተከታዮችዎና ስምምነታቸውን ለመዘገቡላቸው ደንበኞች። እያንዳንዱ መልዕክት ወደ ገጽዎ የሚወስድ አገናኝና ለማቆም የሚያስችል መንገድ አለው። |  | W:long(154 characters) |
@@ -857,7 +847,6 @@
 | portal.marketing.audience.hint | marketing | Followers keep news and offers on. Clients need their agreement recorded on their page. | ተከታዮች ዜናና ቅናሾችን አብርተው ከሆነ ይደርሳቸዋል። ደንበኞች ስምምነታቸው በገጻቸው ላይ መመዝገብ አለበት። |  |  |
 | portal.marketing.days.PAST_CLIENTS | marketing | Came within the last (days) | ባለፉት (ቀናት) ውስጥ የመጡ |  |  |
 | portal.marketing.days.LAPSED_CLIENTS | marketing | Not within the last (days) | ባለፉት (ቀናት) ውስጥ ያልመጡ |  |  |
-| portal.marketing.reach | marketing | `{count, plural,` one {# person would} other {# people would}} receive it. | `{count}` ሰዎች ይደርሳቸዋል። |  | W:plural-flattened(English has a plural, Amharic has one form (check count 1)) |
 | portal.marketing.reachStopped | marketing | `{count}` asked to stop and are left out. | `{count}` ሰዎች ለማቆም ጠይቀዋል፤ አይካተቱም። |  |  |
 | portal.marketing.name | marketing | Campaign name | የዘመቻው ስም |  |  |
 | portal.marketing.place | marketing | The link opens | አገናኙ የሚከፍተው |  |  |
@@ -875,7 +864,6 @@
 | portal.marketing.window | marketing | Messages go out between 8 AM and 8 PM, local time, and never to someone who asked to stop. | መልዕክቶች ከጠዋቱ 8 ሰዓት እስከ ምሽቱ 8 ሰዓት (በአካባቢው ሰዓት) ይላካሉ፤ ለማቆም ለጠየቀ ሰው ፈጽሞ አይላኩም። |  |  |
 | portal.marketing.cancel | marketing | Cancel campaign | ዘመቻውን ይሰርዙ |  |  |
 | portal.marketing.delete | marketing | Delete draft | ረቂቁን ይሰርዙ |  |  |
-| portal.marketing.edit | marketing | Edit | ያርሙ |  |  |
 | portal.marketing.stat.recipients | marketing | Queued | ወረፋ ላይ |  |  |
 | portal.marketing.stat.sent | marketing | Sent | የተላኩ |  |  |
 | portal.marketing.stat.failed | marketing | Failed | ያልተሳኩ |  |  |
@@ -964,7 +952,6 @@
 | events.ops.sales.takenBack | organizer | Taken back | የተሻሩ ወይም የተመለሱ |  |  |
 | events.ops.sales.inside | organizer | Came in | የገቡ |  |  |
 | events.ops.sales.noLimit | organizer | No limit | ገደብ የለም |  |  |
-| events.ops.sales.type | organizer | Ticket | ትኬት |  |  |
 | events.ops.sales.empty.title | organizer | Nothing sold yet | ገና ምንም አልተሸጠም |  |  |
 | events.ops.sales.empty.body | organizer | Sales and check-ins appear here once tickets are bought. | ትኬቶች ሲገዙ ሽያጩና የገቡት እዚህ ይታያሉ። |  |  |
 | events.ops.attendees.search | organizer | Search by name, serial, order or phone | በስም፣ በመለያ ቁጥር፣ በትዕዛዝ ወይም በስልክ ይፈልጉ |  |  |
@@ -1005,7 +992,6 @@
 | events.ops.export.sent | organizer | We sent a code to `{to}`. | ኮድ ወደ `{to}` ልከናል። |  |  |
 | events.ops.export.code | organizer | Code | ኮድ |  |  |
 | events.ops.export.download | organizer | Download | አውርድ |  |  |
-| events.ops.export.done | organizer | The file was downloaded. | ፋይሉ ወርዷል። |  |  |
 | events.ops.export.error.session | organizer | Please sign in again. | እባክዎ እንደገና ይግቡ። |  |  |
 | events.ops.export.error.noContact | organizer | Your account has no verified phone or email. | በመለያዎ ላይ የተረጋገጠ ስልክ ወይም ኢሜይል የለም። |  |  |
 | events.ops.export.error.sendCode | organizer | We could not send a code. | ኮድ መላክ አልቻልንም። |  |  |
@@ -1123,10 +1109,8 @@
 | events.class.page.full | organizer | Full | ሞልቷል |  |  |
 | events.class.page.cancelled | organizer | Cancelled | ተሰርዟል |  |  |
 | events.class.page.substitute | organizer | `{name}` teaches this one | ይህን ቀን `{name}` ያስተምራል |  |  |
-| events.thisWeekend | organizer | This weekend | በዚህ ሳምንት መጨረሻ |  |  |
 | events.chip.tomorrow | organizer | Tomorrow | ነገ |  |  |
 | events.upcoming | organizer | Coming up | የሚመጡ |  |  |
-| events.free | organizer | Free events | ነጻ ዝግጅቶች |  |  |
 | events.allIn | organizer | All events in `{city}` | በ`{city}` ያሉ ሁሉም ዝግጅቶች |  |  |
 | events.empty.title | organizer | No events in `{city}` yet | በ`{city}` እስካሁን ዝግጅት የለም |  |  |
 | events.empty.body | organizer | Organizers are joining Beavent now. Check back soon, or look at beauty and wellness. | አዘጋጆች አሁን ወደ ቢቨንት እየተቀላቀሉ ነው። ቆይተው ይመልከቱ፤ ወይም የውበት አገልግሎቶችን ይመልከቱ። |  |  |
@@ -1161,7 +1145,6 @@
 | events.questions.archiveConfirm | organizer | Buyers already answered it. It is no longer asked, and their answers stay in the list. Remove it? | ገዢዎች መልሰውታል። ከዚህ በኋላ አይጠየቅም፤ መልሶቻቸው በዝርዝሩ ውስጥ ይቆያሉ። ይወገድ? |  | W:punctuation(ASCII ? (conventional ፧)) |
 | events.questions.archived | organizer | No longer asked | ከዚህ በኋላ የማይጠየቁ |  |  |
 | events.questions.archivedHint | organizer | Their answers stay in the list of people coming and in the spreadsheet. | መልሶቻቸው በተሳታፊዎች ዝርዝርና በሰንጠረዡ ውስጥ ይቆያሉ። |  |  |
-| events.attendees.answers | organizer | Answers | መልሶች |  |  |
 | events.setup.part.questions | organizer | Questions | ጥያቄዎች |  |  |
 | events.setup.part.codes | organizer | Access codes | የመግቢያ ኮዶች |  |  |
 | events.setup.part.extras | organizer | Add-ons | ተጨማሪዎች |  |  |
@@ -1336,7 +1319,6 @@
 | getPaid.business.open | business console | Open verification | ማረጋገጫውን ክፈት |  |  |
 | form.required | business console | Answer this question | ይህን ጥያቄ ይመልሱ |  |  |
 | form.signature.required | business console | Type your full name to sign | ለመፈረም ሙሉ ስምዎን ይጻፉ |  |  |
-| form.signature.title | business console | Your agreement | ስምምነትዎ |  |  |
 | form.sentTitle | business console | Thank you | አመሰግናለሁ |  |  |
 | form.sentBody | business console | Your answers are saved with your booking. | መልሶችዎ ከቀጠሮዎ ጋር ተቀምጠዋል። |  |  |
 | form.signedOut | business console | Sign in to fill in this form. | ይህን ቅጽ ለመሙላት ይግቡ። |  |  |

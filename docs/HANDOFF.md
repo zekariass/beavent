@@ -5,7 +5,7 @@ This is the state of the platform at the end of a long build session, written fo
 partly built**, what is **not built**, and what has **never been looked at by a person**.
 
 **This text was written on 9 December 2026. Sections 1 to 11 describe that day, with the corrections marked "since"
-below. Section 12 is the state on 27 December 2026 (pull requests #111 to #180) and is the part to trust where the two
+below. Section 12 is the state on 27 December 2026 (pull requests #111 to #182) and is the part to trust where the two
 disagree.**
 
 Read this first, then [`README.md`](../README.md), [`AGENTS.md`](../AGENTS.md) and
@@ -354,7 +354,7 @@ preview and review reports, visual QA round 2, the pilot dry-run checklist.
 
 ## 12. State on 27 December 2026
 
-Pull requests #111 to #180, all merged into `main` with the 11 CI checks green. This section corrects sections 1 to 11
+Pull requests #111 to #182, all merged into `main` with the 11 CI checks green. This section corrects sections 1 to 11
 where they are out of date. `git log --merges` has the full list of pull requests; the ones that changed what a person
 can do are below.
 
@@ -477,6 +477,10 @@ can do are below.
 - **Waitlist sweep (#180).** Entries are taken in turns (`last_checked_at`, migration V9_37), so entries that cannot be
   satisfied no longer keep newer ones from being reached; a run takes batches for at most 2 s (the scheduled jobs share
   one thread); the person who joined first keeps a time however long the list.
+- **Polish 5 (#182).** The admin Audit log fits at 1280 px (short ids with the full value on hover, codes that break at
+  dots, wrapping change JSON); admin dates break only between date and time. 72 message keys nothing read are gone
+  (the review tool now finds keys with hyphens, which it had wrongly listed as unused). The screenshot suite covers the
+  main admin pages in both languages, themes and widths, and fails if an admin table scrolls sideways at 1280 px.
 
 ### 12.3 What is left
 
@@ -492,7 +496,9 @@ can do are below.
   - The native tab labels stop growing at 1.3x font size (so "Bookings" is not cut at 200 %).
   - Android and the iOS 16 permission prompt of the calendar add were never run; the business app's camera prompt
     spells the brand ቤቬንት where everything else has ቢቨንት (open in `docs/i18n-review/TERM-DRIFT.md`).
-  - On the admin Audit log at 1280 px the Change column needs sideways scrolling and user ids wrap.
+  - The admin Audit log's Change column shows raw JSON; on phones its action codes can still break mid-word, and the
+    admin header (roles, language, sign out) takes about 200 px on every page. A refund note is English server text in
+    the Amharic console; "Events to review" has an uneven gap between its tabs.
   - Waitlist: the check that an earlier entry wants the same time runs one availability lookup per overlapping earlier
     entry (fine at pilot volumes, grows with the square of one busy day's list); a later person whose earliest free
     time is wanted by an earlier one gets no offer in that turn, even with a later free time.
@@ -501,11 +507,11 @@ can do are below.
 - **Accepted behaviour, not a bug:** a vendor booking paid in several online payments can differ from the fee on the
   whole quote by one santim per extra payment (each payment's share is rounded on its own, as for every split payment,
   docs/04 §11). There is no dispute tool for vendor bookings (docs/11 §10).
-- **Tests:** the journeys pass in one run (#166); the screenshot suite passed 51/51 in one run (#177), but a few of its
-  steps click a visit booked 30 minutes ahead and would fail between about 23:30 and midnight Addis time, and it covers
-  only the admin sign-in page of the admin console. The backend flakes were traced and fixed (#178). 65 unused message
-  keys were kept because it was unclear whether anything reads them. CI's report-only dependency scan can fail on a
-  Maven Central 429; re-run that job.
+- **Tests:** the journeys pass in one run (#166); the screenshot suite (52 specs, now with the main admin pages, and its
+  Today steps safe late in the evening) passes, though on a loaded machine the box office and checkout forms specs can
+  hit their 60 s time-out (they pass alone); a run that itself crosses midnight in Addis could still fail. The backend
+  flakes were traced and fixed (#178). CI's report-only dependency scan can fail on a Maven Central 429; re-run that
+  job.
 - **Only the owner can unblock:** unchanged (section 9), plus ZeptoMail (sending domain, SPF and DKIM), Expo push
   credentials and `eas init`.
 - **Amharic review.** Everything agents wrote in Amharic since 9 December still needs a native speaker

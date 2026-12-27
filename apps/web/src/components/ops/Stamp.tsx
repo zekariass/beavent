@@ -15,7 +15,9 @@ export function Stamp({
   const s = stamp(value, language);
   return (
     <span>
-      {s.date} · {s.time}
+      {/* A narrow column breaks between the date and the time, never inside either. */}
+      <span className="whitespace-nowrap">{s.date} ·</span>{" "}
+      <span className="whitespace-nowrap">{s.time}</span>
       <span className="bv-type-caption block text-fg-muted">{s.other}</span>
     </span>
   );
