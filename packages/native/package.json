@@ -35,11 +35,11 @@
     "expo-symbols": "*",
     "expo-web-browser": "*",
     "lucide-react-native": "*",
-    "react": "*",
-    "react-native": "*",
-    "react-native-reanimated": "*",
+    "react": "^19.3.1",
+    "react-native": "^0.88.2",
+    "react-native-reanimated": "^4.9.0",
     "react-native-safe-area-context": "*",
-    "react-native-svg": "*"
+    "react-native-svg": "^15.16.2"
   },
   "devDependencies": {
     "@types/react": "~19.3.4",
